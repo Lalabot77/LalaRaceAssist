@@ -493,6 +493,10 @@
 
 # Repo Status
 
+## 2026-12-09 Strategy Live Detect effective inputs
+- Strategy Live Detect now drives effective tank capacity independently of Planning Source and presents detected laps/minutes through separate effective values; underlying Profile/Preset/manual tank and manual race-length values remain preserved. On live-cap expiry, Strategy calculations invalidate while runtime capacity consumers retain the separate `FuelCalculator.MaxFuelOverride` fallback. See `Docs/Subsystems/Strategy/Fuel_Planner_Tab.md`, `Docs/Subsystems/Strategy/Fuel_Model_Subsystem.md`, and the latest Development Changelog entry.
+- Visual Studio MSBuild 17.14.40 Release/Any CPU succeeded with 0 errors and the existing MSB3270 MSIL/x86 reference warning; `git diff --check` and Strategy XAML XML parsing passed. No automated test project/source files were found; SimHub runtime verification was not performed. Runtime race-length limits are not established by repository evidence; Live Detect slider bounds now expand dynamically.
+
 - 2026-06-08 Pit Debrief V2 progressive summary refinement validated:
   - `Pit.Debrief.SummaryText` now updates during collection and final-latches with `ENTRY ... (Δ ...) | BOX ... (Δ ...) | SVC ... | STRAT Δ ...`; driver-facing exit verdict text was removed from the summary while `Pit.Debrief.Exit.*` exports and final log fields remain intact;
   - service summary uses actual fuel added plus tyre count, not target/exit/MFD request; `FuelTargetLitres` remains debug-only from the existing MFD-request/tank-space-clamped `Fuel.Pit.WillAdd`/latched source pending a clearer authoritative target seam;

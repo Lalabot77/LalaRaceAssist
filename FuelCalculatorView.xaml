@@ -378,7 +378,7 @@
                                            ToolTip="Profile mode: limit the usable tank size for restricted fuel races (L). Live Snapshot: locked to the detected live session cap." />
                             </Grid>
 
-                            <ui:TitledSlider Title="" Minimum="0" Maximum="{Binding MaxFuelOverrideMaximum}" Value="{Binding MaxFuelOverrideDisplayValue, Mode=TwoWay}" ToolTip="Profile mode: edit the planner tank limit. Live Snapshot: this control is locked to the detected live session cap." IsEnabled="{Binding IsPlanningSourceProfile}">
+                            <ui:TitledSlider Title="" Minimum="0" Maximum="{Binding MaxFuelOverrideMaximum}" Value="{Binding MaxFuelOverrideDisplayValue, Mode=TwoWay}" ToolTip="Profile mode: edit the planner tank limit. Live Snapshot or Live Detect: locked to the detected live session cap." IsEnabled="{Binding IsMaxFuelControlEnabled}">
                                 <ui:TitledSlider.Resources>
                                     <Style TargetType="TextBlock">
                                         <Style.Triggers>
@@ -582,9 +582,9 @@
                                        Opacity="0.8"/>
                         </StackPanel>
 
-                        <ui:TitledSlider Title="Race Laps:" Minimum="1" Maximum="500" Value="{Binding RaceLaps, Mode=TwoWay}" Visibility="{Binding ShowEffectiveLapLimitedRace, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" IsEnabled="{Binding IsRaceLengthEditable}"
+                        <ui:TitledSlider Title="Race Laps:" Minimum="{Binding EffectiveRaceLapsMinimum}" Maximum="{Binding EffectiveRaceLapsMaximum}" Value="{Binding EffectiveRaceLaps, Mode=OneWay}" Visibility="{Binding ShowEffectiveLapLimitedRace, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" IsEnabled="{Binding IsRaceLengthEditable}"
                                          ToolTip="Total race distance in laps."/>
-                        <ui:TitledSlider Title="Race Minutes:" Minimum="10" Maximum="1440" Value="{Binding RaceMinutes, Mode=TwoWay}" Visibility="{Binding ShowEffectiveTimeLimitedRace, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" IsEnabled="{Binding IsRaceLengthEditable}"
+                        <ui:TitledSlider Title="Race Minutes:" Minimum="{Binding EffectiveRaceMinutesMinimum}" Maximum="{Binding EffectiveRaceMinutesMaximum}" Value="{Binding EffectiveRaceMinutes, Mode=OneWay}" Visibility="{Binding ShowEffectiveTimeLimitedRace, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" IsEnabled="{Binding IsRaceLengthEditable}"
                                          ToolTip="Total race duration in minutes."/>
 
                         <ui:TitledSlider Title="Formation Lap Fuel (liters):" Minimum="0" Maximum="10" Value="{Binding FormationLapFuelLiters, Mode=TwoWay}" Margin="0,10,0,0"

@@ -759,7 +759,9 @@ namespace LaunchPlugin
     public bool IsMaxFuelOverrideTooHigh => MaxFuelOverride > _liveMaxFuel && _liveMaxFuel > 0;
     public string MaxFuelPerLapDisplay { get; private set; } = "-";
     public bool IsMaxFuelAvailable => GetActiveLiveFuelMax().HasValue || (_plugin?.MaxFuelPerLapDisplay > 0);
-    public double MaxFuelOverrideMaximum => GetProfileBaseTankLitresOrDefault();
+    public double MaxFuelOverrideMaximum => IsLiveDetectRace
+        ? Math.Max(GetProfileBaseTankLitresOrDefault(), GetLiveSessionCapLitresOrNull() ?? 0.0)
+        : GetProfileBaseTankLitresOrDefault();
     public string MaxFuelOverridePercentDisplay => BuildMaxFuelOverridePercentDisplay();
 
         public double RefuelRateLps => _refuelRate;
@@ -1042,6 +1044,15 @@ namespace LaunchPlugin
         OnPropertyChanged(nameof(IsEffectiveTimeLimitedRace));
         OnPropertyChanged(nameof(IsEffectiveLapLimitedRace));
         OnPropertyChanged(nameof(EffectiveRaceLength));
+        OnPropertyChanged(nameof(EffectiveRaceLaps));
+        OnPropertyChanged(nameof(EffectiveRaceMinutes));
+        OnPropertyChanged(nameof(EffectiveRaceLapsMinimum));
+        OnPropertyChanged(nameof(EffectiveRaceLapsMaximum));
+        OnPropertyChanged(nameof(EffectiveRaceMinutesMinimum));
+        OnPropertyChanged(nameof(EffectiveRaceMinutesMaximum));
+        OnPropertyChanged(nameof(MaxFuelOverrideDisplayValue));
+        OnPropertyChanged(nameof(MaxFuelOverrideMaximum));
+        OnPropertyChanged(nameof(IsMaxFuelControlEnabled));
         RaisePresetStateChanged();
     }
 
@@ -1282,6 +1293,20 @@ namespace LaunchPlugin
             return TryGetEffectiveRaceBasis(out _, out double length) ? length : 0.0;
         }
     }
+
+    public double EffectiveRaceLaps => IsLiveDetectRace && _liveDetectedRaceType == RaceType.LapLimited
+        ? _lastLiveDetectedRaceLaps
+        : RaceLaps;
+
+    public double EffectiveRaceLapsMinimum => IsLiveDetectRace ? Math.Min(1.0, EffectiveRaceLaps) : 1.0;
+    public double EffectiveRaceLapsMaximum => IsLiveDetectRace ? Math.Max(500.0, EffectiveRaceLaps) : 500.0;
+
+    public double EffectiveRaceMinutes => IsLiveDetectRace && _liveDetectedRaceType == RaceType.TimeLimited
+        ? _lastLiveDetectedRaceMinutes
+        : RaceMinutes;
+
+    public double EffectiveRaceMinutesMinimum => IsLiveDetectRace ? Math.Min(10.0, EffectiveRaceMinutes) : 10.0;
+    public double EffectiveRaceMinutesMaximum => IsLiveDetectRace ? Math.Max(1440.0, EffectiveRaceMinutes) : 1440.0;
 
     public double RaceLaps
     {
@@ -2242,7 +2267,7 @@ namespace LaunchPlugin
     {
         get
         {
-            if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
+            if (IsLiveDetectRace || SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
             {
                 var liveCap = GetLiveSessionCapLitresOrNull();
                 if (liveCap.HasValue && liveCap.Value > 0.0)
@@ -2258,6 +2283,8 @@ namespace LaunchPlugin
         }
         set => MaxFuelOverride = value;
     }
+
+    public bool IsMaxFuelControlEnabled => !IsLiveDetectRace && IsPlanningSourceProfile;
 
     public double MaxFuelOverride
     {
@@ -5154,6 +5181,8 @@ namespace LaunchPlugin
 
         OnPropertyChanged(nameof(DetectedMaxFuelDisplay));
         OnPropertyChanged(nameof(IsMaxFuelOverrideTooHigh));
+        OnPropertyChanged(nameof(MaxFuelOverrideDisplayValue));
+        OnPropertyChanged(nameof(MaxFuelOverrideMaximum));
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -5170,11 +5199,19 @@ namespace LaunchPlugin
         RefreshLiveMaxFuelDisplays(liveMaxFuel);
         SimHub.Logging.Current.Info($"[LalaPlugin:Strategy] UpdateLiveDisplay: live max tank refresh {liveMaxFuel:F2}L.");
 
-        if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
-            && IsLiveSessionActive
-            && liveMaxFuel > 0.0)
+        if ((SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot || IsLiveDetectRace)
+            && IsLiveSessionActive)
         {
-            MaxFuelOverride = liveMaxFuel;
+            if (liveMaxFuel > 0.0 && SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
+            {
+                MaxFuelOverride = liveMaxFuel;
+            }
+            else
+            {
+                OnPropertyChanged(nameof(MaxFuelOverrideDisplayValue));
+                OnPropertyChanged(nameof(MaxFuelOverrideMaximum));
+                RequestStrategyRecalc();
+            }
         }
     }
 
@@ -5191,10 +5228,11 @@ namespace LaunchPlugin
             }
 
             double fuelPerLap = FuelPerLap;
-            double? liveCapLitres = SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
+            bool liveTankOwned = IsLiveDetectRace || SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot;
+            double? liveCapLitres = liveTankOwned
                 ? GetLiveSessionCapLitresOrNull()
                 : (double?)null;
-            double maxFuelLimit = SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
+            double maxFuelLimit = liveTankOwned
                 ? (liveCapLitres ?? 0.0)
                 : ClampMaxFuelOverride(MaxFuelOverride);
 
@@ -5248,9 +5286,9 @@ namespace LaunchPlugin
             bool fuelInvalid = double.IsNaN(fuelPerLap) || double.IsInfinity(fuelPerLap) ||
                                fuelPerLap <= 0.0 || fuelPerLap > 50.0;
 
-            bool liveCapMissing = SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
+            bool liveCapMissing = liveTankOwned
                                   && !liveCapLitres.HasValue;
-            double maxAllowed = SelectedPlanningSourceMode == PlanningSourceMode.Profile
+            double maxAllowed = !liveTankOwned && SelectedPlanningSourceMode == PlanningSourceMode.Profile
                 ? MaxFuelOverrideMaximum
                 : 500.0;
             bool tankInvalid = liveCapMissing ||
@@ -5856,20 +5894,9 @@ namespace LaunchPlugin
             }
             _lastLiveDetectedRaceLaps = raceLaps.Value;
             RaiseRaceBasisStateChanged(includeOwner: false);
-            if (IsLiveDetectRace && Math.Abs(RaceLaps - _lastLiveDetectedRaceLaps) > 0.001)
-            {
-                bool previousRaceBasisPlannerTouchSuppression = _suppressRaceBasisPlannerTouch;
-                _suppressRaceBasisPlannerTouch = true;
-                try
-                {
-                    RaceLaps = _lastLiveDetectedRaceLaps;
-                }
-                finally
-                {
-                    _suppressRaceBasisPlannerTouch = previousRaceBasisPlannerTouchSuppression;
-                }
-                shouldRecalculate = false; // RaceLaps setter already recalculates
-            }
+            OnPropertyChanged(nameof(EffectiveRaceLaps));
+            OnPropertyChanged(nameof(EffectiveRaceLapsMinimum));
+            OnPropertyChanged(nameof(EffectiveRaceLapsMaximum));
             string helperText = string.Format(
                 CultureInfo.InvariantCulture,
                 "Live Detect: {0}, lap-limited, {1:0} laps",
@@ -5896,20 +5923,9 @@ namespace LaunchPlugin
             }
             _lastLiveDetectedRaceMinutes = raceMinutes.Value;
             RaiseRaceBasisStateChanged(includeOwner: false);
-            if (IsLiveDetectRace && Math.Abs(RaceMinutes - _lastLiveDetectedRaceMinutes) > 0.001)
-            {
-                bool previousRaceBasisPlannerTouchSuppression = _suppressRaceBasisPlannerTouch;
-                _suppressRaceBasisPlannerTouch = true;
-                try
-                {
-                    RaceMinutes = _lastLiveDetectedRaceMinutes;
-                }
-                finally
-                {
-                    _suppressRaceBasisPlannerTouch = previousRaceBasisPlannerTouchSuppression;
-                }
-                shouldRecalculate = false; // RaceMinutes setter already recalculates
-            }
+            OnPropertyChanged(nameof(EffectiveRaceMinutes));
+            OnPropertyChanged(nameof(EffectiveRaceMinutesMinimum));
+            OnPropertyChanged(nameof(EffectiveRaceMinutesMaximum));
             string helperText = string.Format(
                 CultureInfo.InvariantCulture,
                 "Live Detect: {0}, time-limited, {1:0} min",
@@ -5929,6 +5945,12 @@ namespace LaunchPlugin
                 shouldRecalculate = true;
             }
             _liveDetectedRaceType = null;
+            OnPropertyChanged(nameof(EffectiveRaceLaps));
+            OnPropertyChanged(nameof(EffectiveRaceMinutes));
+            OnPropertyChanged(nameof(EffectiveRaceLapsMinimum));
+            OnPropertyChanged(nameof(EffectiveRaceLapsMaximum));
+            OnPropertyChanged(nameof(EffectiveRaceMinutesMinimum));
+            OnPropertyChanged(nameof(EffectiveRaceMinutesMaximum));
             RaiseRaceBasisStateChanged(includeOwner: false);
             string helperText = string.IsNullOrWhiteSpace(detectedSessionLabel)
                 ? "Live Detect: no declared race found"

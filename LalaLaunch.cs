@@ -24878,9 +24878,14 @@ namespace LaunchPlugin
             }
 
             bool fallbackFresh = HasFreshLiveMaxFuelFallback();
-            EffectiveLiveMaxTank = (LiveCarMaxFuel > 0.0)
-                ? LiveCarMaxFuel
-                : (fallbackFresh ? _lastValidLiveMaxFuel : 0.0);
+            bool liveCapExpired = EffectiveLiveMaxTank > 0.0 && !fallbackFresh;
+            EffectiveLiveMaxTank = fallbackFresh ? _lastValidLiveMaxFuel : 0.0;
+            if (liveCapExpired)
+            {
+                LiveCarMaxFuel = 0.0;
+                _lastAnnouncedMaxFuel = -1.0;
+                FuelCalculator?.UpdateLiveDisplay(0.0);
+            }
 
             LogLiveMaxFuelHealth(computedMaxFuel, fallbackFresh ? "fallback" : "none");
         }
