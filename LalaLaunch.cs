@@ -6490,6 +6490,10 @@ namespace LaunchPlugin
 
             var livePlayerEffectiveClass = ResolveLivePlayerLeagueClassInfo();
             bool enforceEffectiveMatching = livePlayerEffectiveClass.Valid && !string.IsNullOrWhiteSpace(livePlayerEffectiveClass.Name);
+            if (!enforceEffectiveMatching)
+            {
+                return null;
+            }
             string normalizedLivePlayerClassName = enforceEffectiveMatching ? livePlayerEffectiveClass.Name.Trim() : string.Empty;
 
             return (playerRow, candidateRow) =>
@@ -6515,28 +6519,7 @@ namespace LaunchPlugin
                     return string.Equals(normalizedLivePlayerClassName, enforcedCandidateEffectiveClass.Name.Trim(), StringComparison.OrdinalIgnoreCase);
                 }
 
-                var playerEffectiveClassFromRow = ResolveLeagueClassPlayerInfo(
-                    playerRow.UserID > 0 ? (int?)playerRow.UserID : null,
-                    playerRow.Name);
-                if (!playerEffectiveClassFromRow.Valid || string.IsNullOrWhiteSpace(playerEffectiveClassFromRow.Name))
-                {
-                    if (string.IsNullOrWhiteSpace(playerRow.ClassColor) || string.IsNullOrWhiteSpace(candidateRow.ClassColor))
-                    {
-                        return false;
-                    }
-
-                    return string.Equals(candidateRow.ClassColor, playerRow.ClassColor, StringComparison.Ordinal);
-                }
-
-                string normalizedPlayerClassName = playerEffectiveClassFromRow.Name.Trim();
-
-                var candidateEffectiveClass = ResolveLeagueClassDriverInfo(candidateRow.UserID > 0 ? (int?)candidateRow.UserID : null, candidateRow.Name);
-                if (!candidateEffectiveClass.Valid || string.IsNullOrWhiteSpace(candidateEffectiveClass.Name))
-                {
-                    return false;
-                }
-
-                return string.Equals(normalizedPlayerClassName, candidateEffectiveClass.Name.Trim(), StringComparison.OrdinalIgnoreCase);
+                return false;
             };
         }
 
@@ -6554,7 +6537,7 @@ namespace LaunchPlugin
 
             if (!TryBuildRaceContextNativeCarRow(pluginManager, playerCarIdx, out var playerRow))
             {
-                return IsCarInPlayerClass(pluginManager, candidateCarIdx, isMultiClassSession, playerClassShort);
+                return false;
             }
 
             if (!TryBuildRaceContextNativeCarRow(pluginManager, candidateCarIdx, out var candidateRow))
@@ -6568,31 +6551,17 @@ namespace LaunchPlugin
         private bool TryBuildRaceContextNativeCarRow(PluginManager pluginManager, int carIdx, out OpponentsEngine.NativeCarRow row)
         {
             row = null;
-            if (pluginManager == null || carIdx < 0 || carIdx >= CarSAEngine.MaxCars)
+            _ = pluginManager;
+            if (carIdx < 0 || carIdx >= CarSAEngine.MaxCars
+                || _opponentsEngine == null
+                || !_opponentsEngine.TryGetCurrentNativeRow(carIdx, out row))
             {
                 return false;
             }
 
-            TryGetCarDriverInfo(pluginManager, carIdx, out _, out string classColorHex, out _, out _, out _, out _, out string abbrevName, out _, out int userId, out _);
-            TryGetCarIdentityFromSessionInfo(pluginManager, carIdx, out string name, out string carNumber, out string identityClassColor);
-
-            string resolvedName = !string.IsNullOrWhiteSpace(name) ? name : (abbrevName ?? string.Empty);
-            string resolvedClassColor = !string.IsNullOrWhiteSpace(identityClassColor) ? identityClassColor : classColorHex;
-            string identityKey = OpponentsEngine.MakeIdentityKey(resolvedClassColor, carNumber);
-            if (string.IsNullOrWhiteSpace(identityKey))
-            {
-                return false;
-            }
-
-            row = new OpponentsEngine.NativeCarRow
-            {
-                CarIdx = carIdx,
-                IdentityKey = identityKey,
-                UserID = userId,
-                Name = resolvedName ?? string.Empty,
-                ClassColor = resolvedClassColor ?? string.Empty
-            };
-            return true;
+            return row.UserID > 0
+                || !string.IsNullOrWhiteSpace(row.IdentityKey)
+                || !string.IsNullOrWhiteSpace(row.Name);
         }
 
         private EffectiveRaceClassInfo ResolveLivePlayerLeagueClassInfo()
@@ -11803,6 +11772,7 @@ namespace LaunchPlugin
                 _lastSessionId = currentSessionId;
                 _lastSubSessionId = currentSubSessionId;
                 _lastSessionToken = currentSessionToken;
+                _opponentsEngine?.Reset();
                 ResetPitFuelControlSessionDefaults();
                 ManualRecoveryReset("Session transition");
                 QueueFuelRuntimeHealthCheck("session token change");
@@ -12034,20 +12004,12 @@ namespace LaunchPlugin
             {
                 notRelevantGapSec = CarSANotRelevantGapSecDefault;
             }
-            bool hasMultipleClassOpponents = false;
-            try
-            {
-                hasMultipleClassOpponents = Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.HasMultipleClassOpponents") ?? false);
-            }
-            catch
-            {
-                hasMultipleClassOpponents = false;
-            }
+            bool isNativeMultiClass = _opponentsEngine?.CurrentNativeClassState == OpponentsEngine.NativeClassState.MultiClass;
             bool carTrackingProbeCaptureActive = debugMaster
                 && _carTrackingProbeCsvActiveRuntime
                 && Settings?.EnableCarTrackingProbeCsv == true
                 && !_carTrackingProbeCsvFailed;
-            _carSaEngine?.Update(sessionTimeSec, sessionState, sessionTypeName, playerCarIdx, hasMultipleClassOpponents, carIdxLapDistPct, carIdxLap, carIdxTrackSurface, carIdxTrackSurfaceMaterial, carIdxOnPitRoad, carIdxSessionFlags, null, playerBestLapTimeSec, playerLastLapTimeSec, lapTimeEstimateSec, classEstLapTimeSec, notRelevantGapSec, debugMaster, carTrackingProbeCaptureActive);
+            _carSaEngine?.Update(sessionTimeSec, sessionState, sessionTypeName, playerCarIdx, isNativeMultiClass, carIdxLapDistPct, carIdxLap, carIdxTrackSurface, carIdxTrackSurfaceMaterial, carIdxOnPitRoad, carIdxSessionFlags, null, playerBestLapTimeSec, playerLastLapTimeSec, lapTimeEstimateSec, classEstLapTimeSec, notRelevantGapSec, debugMaster, carTrackingProbeCaptureActive);
             if (_carSaEngine != null)
             {
                 UpdateCarSaTelemetryCaches(pluginManager, sessionTimeSec);
@@ -21823,19 +21785,8 @@ namespace LaunchPlugin
 
         private bool IsMultiClassSession(PluginManager pluginManager)
         {
-            try
-            {
-                return Convert.ToBoolean(pluginManager?.GetPropertyValue("DataCorePlugin.GameData.HasMultipleClassOpponents") ?? false);
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private static bool HasUsableClassIdentity(string classShortName)
-        {
-            return !string.IsNullOrWhiteSpace(classShortName);
+            _ = pluginManager;
+            return _opponentsEngine?.CurrentNativeClassState == OpponentsEngine.NativeClassState.MultiClass;
         }
 
         private string ResolveCarClassShortName(PluginManager pluginManager, int carIdx)
@@ -21867,33 +21818,13 @@ namespace LaunchPlugin
             return string.Empty;
         }
 
-        private bool TryResolvePlayerClassShortName(PluginManager pluginManager, int playerCarIdx, out string playerClassShort)
-        {
-            playerClassShort = (GetString(pluginManager, "DataCorePlugin.GameData.CarClass") ?? string.Empty).Trim();
-            if (HasUsableClassIdentity(playerClassShort))
-            {
-                return true;
-            }
-
-            playerClassShort = ResolveCarClassShortName(pluginManager, playerCarIdx);
-            return HasUsableClassIdentity(playerClassShort);
-        }
-
         private bool IsCarInPlayerClass(PluginManager pluginManager, int carIdx, bool isMultiClassSession, string playerClassShort)
         {
-            if (!isMultiClassSession)
-            {
-                return true;
-            }
-
-            if (!HasUsableClassIdentity(playerClassShort))
-            {
-                return false;
-            }
-
-            string candidateClass = ResolveCarClassShortName(pluginManager, carIdx);
-            return HasUsableClassIdentity(candidateClass)
-                && string.Equals(candidateClass, playerClassShort, StringComparison.OrdinalIgnoreCase);
+            _ = pluginManager;
+            _ = isMultiClassSession;
+            _ = playerClassShort;
+            return _opponentsEngine != null
+                && _opponentsEngine.AreCurrentNativeCarsInSameClass(_opponentsEngine.CurrentNativePlayerCarIdx, carIdx);
         }
 
         private int FindOverallLeaderCarIdx(int[] overallPositions, int[] trackSurfaces)
@@ -21906,6 +21837,11 @@ namespace LaunchPlugin
             for (int i = 0; i < overallPositions.Length; i++)
             {
                 if (overallPositions[i] != 1)
+                {
+                    continue;
+                }
+
+                if (_opponentsEngine == null || !_opponentsEngine.TryGetCurrentNativeClassId(i, out _))
                 {
                     continue;
                 }
@@ -21924,20 +21860,20 @@ namespace LaunchPlugin
         private int FindResolvedClassLeaderCarIdx(PluginManager pluginManager, int playerCarIdx, bool isMultiClassSession, int[] trackSurfaces)
         {
             var raceContextMatch = BuildRaceContextLeagueClassMatchDelegate();
+            OpponentsEngine.NativeClassState nativeClassState = _opponentsEngine?.CurrentNativeClassState ?? OpponentsEngine.NativeClassState.Unresolved;
             int[] overallPositions = SafeReadIntArray(pluginManager, "DataCorePlugin.GameRawData.Telemetry.CarIdxPosition");
-            if (raceContextMatch == null && !isMultiClassSession)
+            if (raceContextMatch == null && nativeClassState == OpponentsEngine.NativeClassState.Unresolved)
+            {
+                return -1;
+            }
+            if (raceContextMatch == null && nativeClassState == OpponentsEngine.NativeClassState.SingleClass)
             {
                 return FindOverallLeaderCarIdx(overallPositions, trackSurfaces);
             }
 
-            string playerClassShort = string.Empty;
-            if (raceContextMatch == null && !TryResolvePlayerClassShortName(pluginManager, playerCarIdx, out playerClassShort))
+            if (raceContextMatch == null && !IsCarInPlayerClass(pluginManager, playerCarIdx, isMultiClassSession, string.Empty))
             {
                 return -1;
-            }
-            else if (raceContextMatch != null)
-            {
-                TryResolvePlayerClassShortName(pluginManager, playerCarIdx, out playerClassShort);
             }
 
             if (raceContextMatch != null && overallPositions != null)
@@ -21958,7 +21894,7 @@ namespace LaunchPlugin
                         continue;
                     }
 
-                    if (!IsRaceContextClassMatchForCarIdx(pluginManager, playerCarIdx, i, isMultiClassSession, playerClassShort, raceContextMatch))
+                    if (!IsRaceContextClassMatchForCarIdx(pluginManager, playerCarIdx, i, isMultiClassSession, string.Empty, raceContextMatch))
                     {
                         continue;
                     }
@@ -21994,7 +21930,7 @@ namespace LaunchPlugin
                     continue;
                 }
 
-                if (IsRaceContextClassMatchForCarIdx(pluginManager, playerCarIdx, i, isMultiClassSession, playerClassShort, raceContextMatch))
+                if (IsRaceContextClassMatchForCarIdx(pluginManager, playerCarIdx, i, isMultiClassSession, string.Empty, raceContextMatch))
                 {
                     return i;
                 }
@@ -22017,9 +21953,10 @@ namespace LaunchPlugin
             }
 
             _classBestResolveLastLogReason = normalizedReason;
+            string nativeClassState = _opponentsEngine?.CurrentNativeClassState.ToString() ?? OpponentsEngine.NativeClassState.Unresolved.ToString();
             SimHub.Logging.Current.Info(
                 $"[LalaPlugin:H2H] Native class-best unresolved reason={reason} playerCarIdx={playerCarIdx} " +
-                $"hasMultipleClassOpponents={isMultiClassSession}");
+                $"nativeClassState={nativeClassState} isMultiClass={isMultiClassSession}");
         }
 
         private double ComputeH2HClassSessionBestLapSec(PluginManager pluginManager, int playerCarIdx)
@@ -22055,11 +21992,10 @@ namespace LaunchPlugin
 
             bool isMultiClassSession = IsMultiClassSession(pluginManager);
             var raceContextMatch = BuildRaceContextLeagueClassMatchDelegate();
-            string playerClassShort = string.Empty;
-            bool hasPlayerClassShort = TryResolvePlayerClassShortName(pluginManager, playerCarIdx, out playerClassShort);
-            if (isMultiClassSession && raceContextMatch == null && !hasPlayerClassShort)
+            if (raceContextMatch == null
+                && (_opponentsEngine == null || _opponentsEngine.CurrentNativeClassState == OpponentsEngine.NativeClassState.Unresolved))
             {
-                failureReason = "blank_class_identity_multiclass";
+                failureReason = "native_class_roster_unresolved";
                 return false;
             }
 
@@ -22068,7 +22004,7 @@ namespace LaunchPlugin
             bool matchedCandidate = false;
             for (int i = 0; i < CarSAEngine.MaxCars; i++)
             {
-                if (!IsRaceContextClassMatchForCarIdx(pluginManager, playerCarIdx, i, isMultiClassSession, playerClassShort, raceContextMatch))
+                if (!IsRaceContextClassMatchForCarIdx(pluginManager, playerCarIdx, i, isMultiClassSession, string.Empty, raceContextMatch))
                 {
                     continue;
                 }
@@ -22419,9 +22355,9 @@ namespace LaunchPlugin
                 return false;
             }
 
-            bool isMultiClassSession = IsMultiClassSession(pluginManager);
-            string classShort = ResolveCarClassShortName(pluginManager, carIdx);
-            if (isMultiClassSession && !HasUsableClassIdentity(classShort))
+            if (_opponentsEngine == null
+                || _opponentsEngine.CurrentNativeClassState == OpponentsEngine.NativeClassState.Unresolved
+                || !_opponentsEngine.TryGetCurrentNativeClassId(carIdx, out _))
             {
                 return false;
             }
@@ -22430,7 +22366,7 @@ namespace LaunchPlugin
             double currentClassBestSec = double.NaN;
             for (int i = 0; i < CarSAEngine.MaxCars; i++)
             {
-                if (!IsCarInPlayerClass(pluginManager, i, isMultiClassSession, classShort))
+                if (!_opponentsEngine.AreCurrentNativeCarsInSameClass(carIdx, i))
                 {
                     continue;
                 }

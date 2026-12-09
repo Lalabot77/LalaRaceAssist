@@ -70,6 +70,7 @@ CarSA owns the per-car fixed-6-sector cache consumed by H2H:
 - **LapDelta:** computed from CarIdx lap counters with S/F straddle guards to avoid one-tick spikes when cars are physically close around the line.
 
 ## Info banner behaviour
+- The existing multiclass info-banner gate now receives Opponents' shared native class state. Only a resolved MultiClass state activates `DisableInfoWhenMulticlass`; the unreliable `GameData.HasMultipleClassOpponents` property is no longer its authority. CarSA slot selection/order, gaps, checkpoints, sectors, and class-rank styling remain unchanged.
 - **Burst model:** `InfoVisibility`/`Info` are driven by short bursts instead of continuous rotation.
   - **S/F burst:** when a same-class slot crosses the start/finish window (0.00–0.05 lap pct), a 9 s burst cycles through **laps-since-pit**, **LL vs BL**, and **LL vs Me** messages (3 s each).
   - **Half-lap burst:** when a same-class slot enters the 0.55–1.00 lap pct window, a 9 s burst cycles **Live Δ** and **laps-since-pit** (3 s phases with fallback to available messages).

@@ -24,6 +24,8 @@ Resolver source is exported as `LeagueClass.Player.Source` (`CSV`, `NAME`, `MANU
 3. **Suffix/name fallback** when mode permits and CSV path is missing/unresolved.
 4. **Native fallback** when League Class is disabled, unresolved, or invalid.
 
+For native race-context cohort matching, the fallback uses the shared Opponents roster's positive numeric `CarClassID`. `WeekendInfo.NumCarClasses` is cross-checked against distinct IDs from filtered competing rows; missing IDs, invalid expected count, or a count mismatch leave native class state unresolved. Class labels and colours remain presentation data. `GameData.HasMultipleClassOpponents` is not used to override this state. A valid resolved League Class cohort continues to take precedence over native IDs.
+
 ### Mode examples
 - **CSV only:** uses CSV rows; unresolved rows fall back native.
 - **Suffix only:** uses suffix/name classifier; unresolved rows fall back native.

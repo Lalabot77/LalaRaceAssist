@@ -9,6 +9,13 @@ namespace LaunchPlugin
 {
     public class OpponentsEngine
     {
+        public enum NativeClassState
+        {
+            Unresolved = 0,
+            SingleClass = 1,
+            MultiClass = 2
+        }
+
         private const int NeighborSlotCount = 5;
         private const double BlinkRowHoldSec = 2.0;
         private const int TrackSurfaceOnTrack = 3;
@@ -26,8 +33,16 @@ namespace LaunchPlugin
         private DateTime _lastNativeInvalidLogUtc = DateTime.MinValue;
         private string _lastNativeInvalidReason = string.Empty;
         private bool _playerPaceCarAnomalyLogged;
+        private string _lastNativeClassMismatchKey = string.Empty;
+        private IReadOnlyList<NativeCarRow> _currentNativeRoster = new List<NativeCarRow>();
+        private int _currentNativePlayerCarIdx = -1;
 
         public OpponentOutputs Outputs { get; } = new OpponentOutputs();
+        public NativeClassState CurrentNativeClassState { get; private set; } = NativeClassState.Unresolved;
+        public int ExpectedNativeClassCount { get; private set; }
+        public int ObservedNativeClassCount { get; private set; }
+        public IReadOnlyList<NativeCarRow> CurrentNativeRoster => _currentNativeRoster;
+        public int CurrentNativePlayerCarIdx => _currentNativePlayerCarIdx;
         public delegate bool TryGetCheckpointGapSec(int playerCarIdx, int targetCarIdx, out double signedGapSec);
         public delegate bool IsRaceContextClassMatch(NativeCarRow playerRow, NativeCarRow candidateRow);
 
@@ -45,6 +60,12 @@ namespace LaunchPlugin
             _lastNativeInvalidLogUtc = DateTime.MinValue;
             _lastNativeInvalidReason = string.Empty;
             _playerPaceCarAnomalyLogged = false;
+            _lastNativeClassMismatchKey = string.Empty;
+            _currentNativeRoster = new List<NativeCarRow>();
+            _currentNativePlayerCarIdx = -1;
+            CurrentNativeClassState = NativeClassState.Unresolved;
+            ExpectedNativeClassCount = 0;
+            ObservedNativeClassCount = 0;
             Outputs.Reset();
             _entityCache.Clear();
             _raceModel.Reset();
@@ -86,6 +107,11 @@ namespace LaunchPlugin
 
             if (!snapshot.IsValid)
             {
+                _currentNativeRoster = new List<NativeCarRow>();
+                _currentNativePlayerCarIdx = -1;
+                CurrentNativeClassState = NativeClassState.Unresolved;
+                ExpectedNativeClassCount = 0;
+                ObservedNativeClassCount = 0;
                 Outputs.Reset();
                 _raceModel.Reset();
                 _pitExitPredictor.Reset();
@@ -93,6 +119,13 @@ namespace LaunchPlugin
                 LogNativeInvalid(snapshot.InvalidReason);
                 return;
             }
+
+            _currentNativeRoster = snapshot.Rows;
+            _currentNativePlayerCarIdx = snapshot.PlayerCarIdx;
+            CurrentNativeClassState = snapshot.ClassState;
+            ExpectedNativeClassCount = snapshot.ExpectedClassCount;
+            ObservedNativeClassCount = snapshot.ObservedClassCount;
+            LogNativeClassCountMismatch(snapshot);
 
             _playerIdentityKey = snapshot.PlayerIdentityKey;
             double validatedMyPace = SanitizePace(myPaceSec);
@@ -109,6 +142,69 @@ namespace LaunchPlugin
                 _pitExitPredictor.Reset();
                 _pitExitWasRaceActive = false;
             }
+        }
+
+        public bool TryGetCurrentNativeClassId(int carIdx, out int classId)
+        {
+            classId = 0;
+            if (!TryGetCurrentNativeRow(carIdx, out NativeCarRow row) || row.CarClassID <= 0)
+            {
+                return false;
+            }
+
+            classId = row.CarClassID;
+            return true;
+        }
+
+        public bool TryGetCurrentNativeRow(int carIdx, out NativeCarRow row)
+        {
+            row = null;
+            if (carIdx < 0 || _currentNativeRoster == null)
+            {
+                return false;
+            }
+
+            row = _currentNativeRoster.FirstOrDefault(r => r != null && r.CarIdx == carIdx && r.IsCompetingParticipant);
+            return row != null;
+        }
+
+        public bool AreCurrentNativeCarsInSameClass(int firstCarIdx, int secondCarIdx)
+        {
+            if (CurrentNativeClassState == NativeClassState.Unresolved
+                || !TryGetCurrentNativeClassId(firstCarIdx, out int firstClassId)
+                || !TryGetCurrentNativeClassId(secondCarIdx, out int secondClassId))
+            {
+                return false;
+            }
+
+            return firstClassId == secondClassId;
+        }
+
+        private void LogNativeClassCountMismatch(NativeSnapshot snapshot)
+        {
+            if (snapshot == null || snapshot.ClassState != NativeClassState.Unresolved
+                || snapshot.ExpectedClassCount <= 0
+                || snapshot.MissingClassIdRows == 0
+                    && !snapshot.HasUnrepresentedDriverRows
+                    && snapshot.ObservedClassCount == snapshot.ExpectedClassCount)
+            {
+                return;
+            }
+
+            string key = snapshot.ExpectedClassCount.ToString(CultureInfo.InvariantCulture) + ":"
+                + snapshot.ObservedClassCount.ToString(CultureInfo.InvariantCulture) + ":"
+                + snapshot.MissingClassIdRows.ToString(CultureInfo.InvariantCulture);
+            if (string.Equals(key, _lastNativeClassMismatchKey, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _lastNativeClassMismatchKey = key;
+            SimHub.Logging.Current.Warn("[LalaPlugin:Opponents] Native class roster unresolved (expected="
+                + snapshot.ExpectedClassCount.ToString(CultureInfo.InvariantCulture)
+                + ", observed=" + snapshot.ObservedClassCount.ToString(CultureInfo.InvariantCulture)
+                + ", rowsWithoutClassId=" + snapshot.MissingClassIdRows.ToString(CultureInfo.InvariantCulture)
+                + ", unrepresentedRows=" + (snapshot.HasUnrepresentedDriverRows ? "1" : "0") + ").");
         }
 
         public static string MakeIdentityKey(string classColor, string carNumber)
@@ -725,6 +821,11 @@ namespace LaunchPlugin
             public readonly List<NativeCarRow> Rows = new List<NativeCarRow>();
             public bool IsValid;
             public string InvalidReason;
+            public NativeClassState ClassState = NativeClassState.Unresolved;
+            public int ExpectedClassCount;
+            public int ObservedClassCount;
+            public int MissingClassIdRows;
+            public bool HasUnrepresentedDriverRows;
             public int PlayerCarIdx;
             public string PlayerIdentityKey;
             public double PaceReferenceSec;
@@ -738,6 +839,9 @@ namespace LaunchPlugin
             {
                 var snapshot = new NativeSnapshot();
                 snapshot.PlayerCarIdx = ReadInt(pluginManager, "DataCorePlugin.GameRawData.Telemetry.PlayerCarIdx", -1);
+                snapshot.ExpectedClassCount = ReadInt(pluginManager, "DataCorePlugin.GameRawData.SessionData.WeekendInfo.NumCarClasses", int.MinValue);
+                int paceCarIdx = ReadInt(pluginManager, "DataCorePlugin.GameRawData.SessionData.DriverInfo.PaceCarIdx", -1);
+                bool hasPaceCarIdx = paceCarIdx >= 0;
                 if (snapshot.PlayerCarIdx < 0)
                 {
                     snapshot.IsValid = false;
@@ -780,7 +884,25 @@ namespace LaunchPlugin
                         continue;
                     }
 
-                    if (IsDriversRowPaceCarMetadata(pluginManager, basePath, out string paceCarSource))
+                    bool paceCarIdxMatch = hasPaceCarIdx && idx == paceCarIdx;
+                    if (paceCarIdxMatch && !isPlayerCarIdx)
+                    {
+                        snapshot.PaceCarRowsSkipped++;
+                        snapshot.SkippedPaceCarCarIdx.Add(idx);
+                        if (!string.IsNullOrWhiteSpace(rowIdentityKey))
+                        {
+                            snapshot.SkippedPaceCarIdentityKeys.Add(rowIdentityKey);
+                        }
+                        continue;
+                    }
+
+                    if (paceCarIdxMatch && isPlayerCarIdx)
+                    {
+                        snapshot.PlayerRowPaceCarFlagged = true;
+                        snapshot.PlayerPaceCarSource = "PaceCarIdx";
+                    }
+
+                    if (!paceCarIdxMatch && IsDriversRowPaceCarMetadata(pluginManager, basePath, out string paceCarSource))
                     {
                         if (!isPlayerCarIdx && !HasReliableCompetitorIdentity(pluginManager, basePath))
                         {
@@ -802,8 +924,18 @@ namespace LaunchPlugin
                     var row = BuildRowFromDriver(pluginManager, basePath, idx, carIdxLap, carIdxLapDist, carIdxBestLap, carIdxLastLap, carIdxClassPos, carIdxOnPitRoad, carIdxTrackSurface);
                     if (row != null)
                     {
+                        row.CarClassID = ReadInt(pluginManager, basePath + ".CarClassID", int.MinValue);
+                        row.IsCompetingParticipant = true;
+                        if (string.IsNullOrWhiteSpace(row.IdentityKey))
+                        {
+                            snapshot.HasUnrepresentedDriverRows = true;
+                        }
                         seenCarIdx.Add(idx);
                         snapshot.Rows.Add(row);
+                    }
+                    else
+                    {
+                        snapshot.HasUnrepresentedDriverRows = true;
                     }
                 }
 
@@ -824,6 +956,21 @@ namespace LaunchPlugin
                 }
 
                 snapshot.PaceReferenceSec = IsValidLapTimeSec(player.BestLapSec) ? player.BestLapSec : (IsValidLapTimeSec(player.LastLapSec) ? player.LastLapSec : 120.0);
+                snapshot.MissingClassIdRows = snapshot.Rows.Count(r => r.CarClassID <= 0);
+                snapshot.ObservedClassCount = snapshot.Rows
+                    .Where(r => r.CarClassID > 0)
+                    .Select(r => r.CarClassID)
+                    .Distinct()
+                    .Count();
+                if (!snapshot.HasUnrepresentedDriverRows
+                    && snapshot.MissingClassIdRows == 0
+                    && snapshot.ExpectedClassCount > 0
+                    && snapshot.ObservedClassCount == snapshot.ExpectedClassCount)
+                {
+                    snapshot.ClassState = snapshot.ObservedClassCount == 1
+                        ? NativeClassState.SingleClass
+                        : NativeClassState.MultiClass;
+                }
                 snapshot.IsValid = true;
                 return snapshot;
             }
@@ -1034,6 +1181,7 @@ namespace LaunchPlugin
             private readonly Dictionary<int, int> _lastPitLapByCarIdx = new Dictionary<int, int>();
             private readonly Dictionary<string, HeldOpponentRow> _heldRowsByIdentity = new Dictionary<string, HeldOpponentRow>(StringComparer.Ordinal);
             private double _lastBuildSessionTimeSec = double.NaN;
+            private NativeClassState _nativeClassState = NativeClassState.Unresolved;
 
             public NativeCarRow Player { get; private set; }
             public NativeCarRow Ahead1 => GetAheadSlot(0);
@@ -1050,6 +1198,7 @@ namespace LaunchPlugin
                 _heldRowsByIdentity.Clear();
                 _lastBuildSessionTimeSec = double.NaN;
                 _paceReferenceSec = 120.0;
+                _nativeClassState = NativeClassState.Unresolved;
             }
 
             private void ClearTransientState()
@@ -1064,6 +1213,7 @@ namespace LaunchPlugin
             {
                 ClearTransientState();
                 _raceContextClassMatchOverride = isRaceContextClassMatch;
+                _nativeClassState = snapshot != null ? snapshot.ClassState : NativeClassState.Unresolved;
                 bool timeWentBackward = !double.IsNaN(_lastBuildSessionTimeSec)
                     && !double.IsNaN(sessionTimeSec)
                     && sessionTimeSec < _lastBuildSessionTimeSec;
@@ -1112,7 +1262,7 @@ namespace LaunchPlugin
                     overallOrdered[i].PositionOverall = i + 1;
                 }
 
-                var sameClass = _rows.Where(r => IsRaceContextClassMatch(Player, r, isRaceContextClassMatch)).ToList();
+                var sameClass = _rows.Where(r => IsRaceContextClassMatch(Player, r, isRaceContextClassMatch, _nativeClassState)).ToList();
                 if (sameClass.Count == 0)
                 {
                     return;
@@ -1425,6 +1575,8 @@ namespace LaunchPlugin
                 return new NativeCarRow
                 {
                     CarIdx = row.CarIdx,
+                    CarClassID = row.CarClassID,
+                    IsCompetingParticipant = row.IsCompetingParticipant,
                     IdentityKey = row.IdentityKey,
                     Name = row.Name,
                     AbbrevName = row.AbbrevName,
@@ -1491,7 +1643,7 @@ namespace LaunchPlugin
 
             public bool IsRaceContextClassMatch(NativeCarRow playerRow, NativeCarRow candidateRow)
             {
-                return IsRaceContextClassMatch(playerRow, candidateRow, _raceContextClassMatchOverride);
+                return IsRaceContextClassMatch(playerRow, candidateRow, _raceContextClassMatchOverride, _nativeClassState);
             }
 
             public double GetBlendedPaceForPosition(int positionInClass)
@@ -1501,11 +1653,11 @@ namespace LaunchPlugin
                     return double.NaN;
                 }
 
-                var row = _rows.FirstOrDefault(r => IsRaceContextClassMatch(Player, r, _raceContextClassMatchOverride) && r.EffectivePositionInClass == positionInClass);
+                var row = _rows.FirstOrDefault(r => IsRaceContextClassMatch(Player, r, _raceContextClassMatchOverride, _nativeClassState) && r.EffectivePositionInClass == positionInClass);
                 return row != null ? row.BlendedPaceSec : double.NaN;
             }
 
-            private static bool IsRaceContextClassMatch(NativeCarRow playerRow, NativeCarRow candidateRow, IsRaceContextClassMatch classMatchOverride)
+            private static bool IsRaceContextClassMatch(NativeCarRow playerRow, NativeCarRow candidateRow, IsRaceContextClassMatch classMatchOverride, NativeClassState nativeClassState)
             {
                 if (playerRow == null || candidateRow == null)
                 {
@@ -1517,7 +1669,10 @@ namespace LaunchPlugin
                     return classMatchOverride(playerRow, candidateRow);
                 }
 
-                return string.Equals(candidateRow.ClassColor, playerRow.ClassColor, StringComparison.Ordinal);
+                return nativeClassState != NativeClassState.Unresolved
+                    && playerRow.CarClassID > 0
+                    && candidateRow.CarClassID > 0
+                    && candidateRow.CarClassID == playerRow.CarClassID;
             }
 
             public double GetPaceReferenceSec()
@@ -1573,7 +1728,7 @@ namespace LaunchPlugin
                     return double.NaN;
                 }
 
-                var leader = _rows.Where(r => string.Equals(r.ClassColor, player.ClassColor, StringComparison.Ordinal))
+                var leader = _rows.Where(r => IsRaceContextClassMatch(player, r))
                     .OrderBy(r => r.EffectivePositionInClass <= 0 ? int.MaxValue : r.EffectivePositionInClass)
                     .FirstOrDefault();
 
@@ -2158,6 +2313,8 @@ namespace LaunchPlugin
         public class NativeCarRow
         {
             public int CarIdx;
+            public int CarClassID;
+            public bool IsCompetingParticipant;
             public string IdentityKey;
             public string Name;
             public string AbbrevName;
