@@ -4,8 +4,8 @@
 
 Validated against: HEAD
 Last reviewed: 2026-04-24
-Last updated: 2026-06-23
-Branch: work
+Last updated: 2026-12-10
+Branch: codex/native-class-name-catalogue
 
 Scope: Info/Warn logs emitted via `SimHub.Logging.Current.Info(...)` and `SimHub.Logging.Current.Warn(...)`. Use the tag prefixes to filter in SimHub’s log view. Placeholder logs are noted; Debug Cleanup Phase A removed obsolete/debug-only messages and stale documentation as noted in Development_Changelog. Legacy/alternate copies of this list do not exist.
 
@@ -19,6 +19,8 @@ Scope: Info/Warn logs emitted via `SimHub.Logging.Current.Info(...)` and `SimHub
 
 ## How to read logs for debugging
 Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns debugging workflow/triage guidance; this page remains the canonical log-message/tag contract.
+
+- **`[LalaPlugin:ClassNames]`** — one bounded warning per plugin run when bundled/user class-name JSON cannot be loaded or written safely. A malformed user file is preserved and bundled defaults remain active; no per-tick class-name logging is emitted.
 
 - **Filter by tag prefix** (e.g., `[LalaPlugin:Fuel Burn]`, `[LalaPlugin:Pit Cycle]`, `[LalaPlugin:Finish]`) to isolate subsystems.
 - **Lap-coupled logs** (PACE/FUEL/RACE PROJECTION) appear once per completed lap and include acceptance reasons; correlate them with lap numbers.

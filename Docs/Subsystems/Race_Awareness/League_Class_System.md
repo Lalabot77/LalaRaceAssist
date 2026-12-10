@@ -55,7 +55,7 @@ Major affected families:
 Contract notes:
 - `ClassName` presentation prefers effective League `ShortName`, then effective League `Name`.
 - `ClassColor` and `ClassColorHex` keep family formatting contracts (`0xRRGGBB` vs `#RRGGBB`) per export family.
-- Disabled/unresolved paths keep native class presentation.
+- Disabled/unresolved paths keep native class presentation, with the Opponents-owned `CarClassID` catalogue as the fallback after valid raw native labels when those labels are blank or invalid. League Class resolution and mappings are unchanged.
 - `Car.Player.PositionInClass` and `PitExit.PredictedPositionInClass` follow effective-class cohorts only when League Class is enabled+resolved, otherwise native fallback.
 
 ## 6) Effective PositionInClass semantics

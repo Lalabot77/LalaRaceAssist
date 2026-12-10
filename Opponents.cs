@@ -23,6 +23,7 @@ namespace LaunchPlugin
         private readonly EntityCache _entityCache = new EntityCache();
         private readonly NativeRaceModel _raceModel = new NativeRaceModel();
         private readonly PitExitPredictor _pitExitPredictor;
+        private readonly Dictionary<int, ClassNameCandidate> _classNameCandidates = new Dictionary<int, ClassNameCandidate>();
         private TryGetCheckpointGapSec _tryGetCheckpointGapSec;
         private IsRaceContextClassMatch _isRaceContextClassMatch;
 
@@ -63,6 +64,7 @@ namespace LaunchPlugin
             _lastNativeClassMismatchKey = string.Empty;
             _currentNativeRoster = new List<NativeCarRow>();
             _currentNativePlayerCarIdx = -1;
+            _classNameCandidates.Clear();
             CurrentNativeClassState = NativeClassState.Unresolved;
             ExpectedNativeClassCount = 0;
             ObservedNativeClassCount = 0;
@@ -122,6 +124,7 @@ namespace LaunchPlugin
 
             _currentNativeRoster = snapshot.Rows;
             _currentNativePlayerCarIdx = snapshot.PlayerCarIdx;
+            ObserveNativeClassNames(snapshot.Rows);
             CurrentNativeClassState = snapshot.ClassState;
             ExpectedNativeClassCount = snapshot.ExpectedClassCount;
             ObservedNativeClassCount = snapshot.ObservedClassCount;
@@ -142,6 +145,74 @@ namespace LaunchPlugin
                 _pitExitPredictor.Reset();
                 _pitExitWasRaceActive = false;
             }
+        }
+
+        private void ObserveNativeClassNames(IReadOnlyList<NativeCarRow> rows)
+        {
+            var observations = new Dictionary<int, Tuple<string, int>>();
+            var conflicts = new HashSet<int>();
+            if (rows != null)
+            {
+                foreach (NativeCarRow row in rows)
+                {
+                    if (row == null || row.CarClassID <= 0)
+                        continue;
+
+                    string candidate = string.Empty;
+                    if (!NativeClassNameCatalogue.IsValidLabel(row.ClassName, out candidate)
+                        && !NativeClassNameCatalogue.IsValidLabel(row.CarClassName, out candidate))
+                    {
+                        continue;
+                    }
+
+                    if (conflicts.Contains(row.CarClassID))
+                        continue;
+
+                    if (observations.TryGetValue(row.CarClassID, out Tuple<string, int> current))
+                    {
+                        if (!string.Equals(current.Item1, candidate, StringComparison.OrdinalIgnoreCase))
+                        {
+                            observations.Remove(row.CarClassID);
+                            conflicts.Add(row.CarClassID);
+                        }
+                        else
+                        {
+                            observations[row.CarClassID] = Tuple.Create(current.Item1, current.Item2 + 1);
+                        }
+                    }
+                    else
+                    {
+                        observations[row.CarClassID] = Tuple.Create(candidate, 1);
+                    }
+                }
+            }
+
+            foreach (int classId in conflicts)
+                _classNameCandidates.Remove(classId);
+
+            foreach (KeyValuePair<int, Tuple<string, int>> observation in observations)
+            {
+                if (!_classNameCandidates.TryGetValue(observation.Key, out ClassNameCandidate candidate)
+                    || !string.Equals(candidate.Name, observation.Value.Item1, StringComparison.OrdinalIgnoreCase))
+                {
+                    candidate = new ClassNameCandidate { Name = observation.Value.Item1, Count = 0 };
+                    _classNameCandidates[observation.Key] = candidate;
+                }
+
+                candidate.Count = Math.Min(2, candidate.Count + 1);
+                if (!candidate.Confirmed && (candidate.Count >= 2 || observation.Value.Item2 >= 2))
+                {
+                    candidate.Confirmed = true;
+                    NativeClassNameCatalogue.LearnConfirmed(observation.Key, candidate.Name);
+                }
+            }
+        }
+
+        private sealed class ClassNameCandidate
+        {
+            public string Name;
+            public int Count;
+            public bool Confirmed;
         }
 
         public bool TryGetCurrentNativeClassId(int carIdx, out int classId)
@@ -925,6 +996,7 @@ namespace LaunchPlugin
                     if (row != null)
                     {
                         row.CarClassID = ReadInt(pluginManager, basePath + ".CarClassID", int.MinValue);
+                        row.CarClassName = ReadString(pluginManager, basePath + ".CarClassName");
                         row.IsCompetingParticipant = true;
                         if (string.IsNullOrWhiteSpace(row.IdentityKey))
                         {
@@ -2314,6 +2386,7 @@ namespace LaunchPlugin
         {
             public int CarIdx;
             public int CarClassID;
+            public string CarClassName;
             public bool IsCompetingParticipant;
             public string IdentityKey;
             public string Name;
