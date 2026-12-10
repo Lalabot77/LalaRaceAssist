@@ -56,12 +56,13 @@ Contract notes:
 - `ClassName` presentation prefers effective League `ShortName`, then effective League `Name`.
 - `ClassColor` and `ClassColorHex` keep family formatting contracts (`0xRRGGBB` vs `#RRGGBB`) per export family.
 - Disabled/unresolved paths keep native class presentation, with the Opponents-owned `CarClassID` catalogue as the fallback after valid raw native labels when those labels are blank or invalid. League Class resolution and mappings are unchanged.
-- `Car.Player.PositionInClass` and `PitExit.PredictedPositionInClass` follow effective-class cohorts only when League Class is enabled+resolved, otherwise native fallback.
+- `Car.Player.PositionInClass` and `PitExit.PredictedPositionInClass` follow effective-class cohorts only when League Class is enabled+resolved, otherwise native fallback. `RaceFinish.PlayerClassPosition` uses a computed Opponents effective-cohort rank when League Class is enabled+resolved; a raw native position seed is not a substitute, and unavailable computed rank returns `0`.
 
 ## 6) Effective PositionInClass semantics
 - Each published row shows position inside that driver’s **effective cohort** when effective context is available.
 - If effective context is unavailable/unresolved, publication falls back to native class position.
 - Opponents owns effective race-order seam used by published effective-position contexts; CarSA/H2H consume that seam without taking ownership.
+- `RaceFinish.PlayerClassPosition` follows the same precedence: resolved League effective position first, using only a computed effective-cohort rank; with League disabled or unresolved, retain the existing native telemetry preference and effective-position fallback. RaceFinish capture and freeze timing are unchanged.
 
 ## 7) UI workflow (League Race settings)
 - CSV load path + reload flow.

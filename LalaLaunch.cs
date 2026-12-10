@@ -6869,7 +6869,7 @@ namespace LaunchPlugin
                 playerClass = SafeReadStringProperty("DataCorePlugin.GameRawData.SessionData.DriverInfo.DriverCarClass");
             }
             int playerClassId = SafeReadIntProperty("DataCorePlugin.GameRawData.Telemetry.PlayerCarClassID", int.MinValue);
-            if (playerClassId == int.MinValue)
+            if (playerClassId <= 0)
             {
                 playerClassId = SafeReadIntProperty("DataCorePlugin.GameRawData.SessionData.DriverInfo.DriverCarClassID", int.MinValue);
             }
@@ -6890,10 +6890,13 @@ namespace LaunchPlugin
                     cls = SafeReadStringProperty(basePath + ".CarClassName");
                 }
                 int rowClassId = SafeReadIntProperty(basePath + ".CarClassID", int.MinValue);
-                bool classMatchById = playerClassId != int.MinValue && rowClassId != int.MinValue && rowClassId == playerClassId;
-                bool classMatchByName = !string.IsNullOrWhiteSpace(cls) && !string.IsNullOrWhiteSpace(playerClass)
-                    && string.Equals(cls, playerClass, StringComparison.OrdinalIgnoreCase);
-                if (classMatchById || classMatchByName)
+                bool hasPlayerClassId = playerClassId > 0;
+                bool hasRowClassId = rowClassId > 0;
+                bool classMatch = hasPlayerClassId
+                    ? hasRowClassId && rowClassId == playerClassId
+                    : !string.IsNullOrWhiteSpace(cls) && !string.IsNullOrWhiteSpace(playerClass)
+                        && string.Equals(cls, playerClass, StringComparison.OrdinalIgnoreCase);
+                if (classMatch)
                 {
                     count++;
                 }
@@ -10427,6 +10430,18 @@ namespace LaunchPlugin
 
         private int ResolveRaceFinishLiveClassPosition(PluginManager pluginManager, int playerCarIdx)
         {
+            if (IsLeagueRaceContextClassPresentationActive())
+            {
+                if (_opponentsEngine != null
+                    && _opponentsEngine.TryGetComputedEffectivePositionInClassByCarIdx(playerCarIdx, out int leagueEffectiveClassPos)
+                    && leagueEffectiveClassPos > 0)
+                {
+                    return leagueEffectiveClassPos;
+                }
+
+                return 0;
+            }
+
             int nativeTelemetryClassPosition = SafeReadInt(pluginManager, "DataCorePlugin.GameRawData.Telemetry.PlayerCarClassPosition", 0);
             if (nativeTelemetryClassPosition > 0)
             {

@@ -328,6 +328,12 @@ namespace LaunchPlugin
             return _raceModel.TryGetEffectivePositionByCarIdx(carIdx, out positionInClass);
         }
 
+        public bool TryGetComputedEffectivePositionInClassByCarIdx(int carIdx, out int positionInClass)
+        {
+            positionInClass = 0;
+            return _raceModel.TryGetComputedEffectivePositionByCarIdx(carIdx, out positionInClass);
+        }
+
         private static bool IsValidLapTimeSec(double value)
         {
             return !double.IsNaN(value)
@@ -1790,6 +1796,25 @@ namespace LaunchPlugin
                 }
 
                 positionInClass = row.EffectivePositionInClass;
+                return true;
+            }
+
+            public bool TryGetComputedEffectivePositionByCarIdx(int carIdx, out int positionInClass)
+            {
+                positionInClass = 0;
+                var row = _rows.FirstOrDefault(r => r.CarIdx == carIdx);
+                if (row == null
+                    || !object.ReferenceEquals(row, Player)
+                    || row.CarIdx != carIdx
+                    || !row.IsConnected
+                    || row.TelemetryStale
+                    || !row.HasValidLapDist
+                    || row.ProgressPositionInClass <= 0)
+                {
+                    return false;
+                }
+
+                positionInClass = row.ProgressPositionInClass;
                 return true;
             }
 
