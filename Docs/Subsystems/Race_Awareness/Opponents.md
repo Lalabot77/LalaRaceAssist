@@ -4,8 +4,8 @@
 
 
 Validated against commit: HEAD
-Last updated: 2026-06-05
-Branch: work
+Last updated: 2026-12-10
+Branch: codex/native-class-name-catalogue
 
 Purpose: own all opponent-facing calculations for strict same-class race-target selection, lap-time enrichment, and race-scoped pit-exit forecasting with SimHub exports under `Opp.*` and `PitExit.*`.
 
@@ -28,6 +28,15 @@ Opponents now reads from:
 - `DataCorePlugin.GameRawData.Telemetry.CarIdxOnPitRoad`
 - `DataCorePlugin.GameRawData.Telemetry.CarIdxTrackSurface`
 - `DataCorePlugin.GameRawData.SessionData.DriverInfo.Drivers##.*`
+
+## Native class-name catalogue
+- Opponents owns one shared `CarClassID`-to-label catalogue used by existing class-name presentation seams. It is presentation metadata only; native class membership and state continue to use positive numeric `CarClassID` and the existing roster count checks.
+- Bundled defaults are embedded in `Resources/NativeClassNames.json`. At plugin startup, defaults are merged with `NativeClassNames.json` under SimHub's common plugin storage `LalaPlugin` folder (`PluginStorage.GetPluginFilePath`). The user file is created from defaults only when missing; existing files are not replaced during initialization or plugin updates. User values override bundled values.
+- IDs must be positive integers. Labels are trimmed strings of 1–6 non-numeric-only characters. Invalid entries are skipped independently. A malformed file is left intact, bundled defaults remain available, and the catalogue emits one bounded warning for the plugin run.
+- Native learning reads only `CarClassShortName` and, when that field is not a valid label, `CarClassName` from the same `Drivers##` row as its positive `CarClassID`. A single-row name must repeat across two valid session-info observations; matching rows for the same ID can confirm it in one observation. Conflicting names for one ID in the same observation are ignored. Confirmation state resets when Opponents resets at session-token transitions.
+- Confirmed new or changed labels are written off the telemetry update path. Before replacement, valid disk entries are re-read and retained; a valid on-disk edit for the same ID that differs from the last known disk value is preserved. Writes use a temporary file and atomic replacement. Repeated unchanged observations do not write again. Manual edits are loaded on the next plugin initialization.
+- Resolution precedence remains League Class when enabled and resolved, then a valid raw native label, then catalogue lookup by the same row's `CarClassID`, then blank. Numeric IDs, car/model names, screen names, generated strings, and catalogue values are never learning inputs. Missing raw labels for an unknown ID cannot be learned automatically and require a bundled or manual mapping.
+- Initial bundled mappings: `2523=LMP2`, `4011=GT3`, `4029=GTP`. The editable file uses `{"classes":{"2523":"LMP2","4011":"GT3","4029":"GTP"}}`. No safety-car ID is reserved by this catalogue.
 
 ## Identity model
 - `DriverInfo.Drivers##.*` is the only trusted normal-driver identity/class/roster source. `DriverInfo.CompetingDrivers[*]` is not used as a runtime fallback because observed SimHub/iRacing data can represent Safety/Pace Car rows rather than normal competing drivers.
@@ -95,7 +104,7 @@ Opponents now reads from:
   - Compatibility: existing `Opp.Ahead1/2.*` and `Opp.Behind1/2.*` names remain unchanged.
   - Passive League Class metadata is exported per slot (`LeagueClassName/ShortName/Rank/ColourHex/Valid/Source`) via `LeagueClassResolver` only; no opponent selection/filter/order behavior is altered.
   - Minimum per-slot shape includes:
-    - identity/cosmetic: `CarIdx`, `Name`, `AbbrevName`, `CarNumber`, `ClassName`, `ClassColor`, `ClassColorHex`
+    - identity/cosmetic: `CarIdx`, `Name`, `AbbrevName`, `CarNumber`, `ClassName`, `ClassColor`, `ClassColorHex`; `ClassName` uses the shared presentation precedence above, without affecting membership.
     - validity/position/pit: `IsValid`, `IsOnTrack`, `IsOnPitRoad`, `PositionInClass` (effective/live race order)
     - lap context: `LastLap`, `LastLapTimeSec`, `BestLap`, `BestLapTimeSec`, `LapsSincePit`
     - race gaps/fight: `Gap.RelativeSec`, `Gap.TrackSec`, `PaceDeltaSecPerLap`, `LapsToFight`

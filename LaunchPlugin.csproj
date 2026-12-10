@@ -140,6 +140,7 @@
     </Compile>
     <Compile Include="Messaging\MessageDefinition.cs" />
     <Compile Include="Messaging\MessageDefinitionStore.cs" />
+    <Compile Include="NativeClassNameCatalogue.cs" />
     <Compile Include="Messaging\MessageEvaluators.cs" />
     <Compile Include="Messaging\MessageEngine.cs" />
     <Compile Include="Messaging\MessageInstance.cs" />
@@ -183,6 +184,11 @@
     <Compile Include="TelemetryLogger.cs" />
     <Compile Include="TrackLengthHelper.cs" />
     <Compile Include="TrackMarkerMessagingModels.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\NativeClassNames.json">
+      <LogicalName>LaunchPlugin.Resources.NativeClassNames.json</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <Page Include="CopyProfileDialog.xaml">

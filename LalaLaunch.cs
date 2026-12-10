@@ -2007,11 +2007,9 @@ namespace LaunchPlugin
             int classId = SafeReadIntProperty("DataCorePlugin.GameRawData.Telemetry.PlayerCarClassID", int.MinValue);
             if (classId <= 0)
                 classId = SafeReadIntProperty("DataCorePlugin.GameRawData.SessionData.DriverInfo.DriverCarClassID", int.MinValue);
-            string className = SafeReadStringProperty("DataCorePlugin.GameData.CarClass");
-            if (string.IsNullOrWhiteSpace(className))
-                className = SafeReadStringProperty("DataCorePlugin.GameRawData.SessionData.DriverInfo.DriverCarClass");
             VehicleClass = classId > 0 ? classId : 0;
-            VehicleClassName = (className ?? string.Empty).Trim();
+            int playerCarIdx = SafeReadIntProperty("DataCorePlugin.GameRawData.Telemetry.PlayerCarIdx", -1);
+            VehicleClassName = ResolvePlayerClassPresentationName(playerCarIdx);
         }
 
         private void UpdateStrategyDashAdvice(
@@ -6591,21 +6589,19 @@ namespace LaunchPlugin
             return (Settings?.LeagueClassEnabled == true) && player.Valid && !string.IsNullOrWhiteSpace(player.Name);
         }
 
-        private string ResolveRaceContextClassName(int? userId, string driverName, string fallback)
+        private string ResolveRaceContextClassName(int? userId, string driverName, int carIdx = -1)
         {
-            if (!IsLeagueRaceContextClassPresentationActive()) return fallback ?? string.Empty;
-            var info = ResolveLeagueClassDriverInfo(userId, driverName);
-            if (!info.Valid)
+            if (IsLeagueRaceContextClassPresentationActive())
             {
-                return fallback ?? string.Empty;
+                var info = ResolveLeagueClassDriverInfo(userId, driverName);
+                if (info.Valid)
+                {
+                    if (!string.IsNullOrWhiteSpace(info.ShortName)) return info.ShortName;
+                    if (!string.IsNullOrWhiteSpace(info.Name)) return info.Name;
+                }
             }
 
-            if (!string.IsNullOrWhiteSpace(info.ShortName))
-            {
-                return info.ShortName;
-            }
-
-            return !string.IsNullOrWhiteSpace(info.Name) ? info.Name : (fallback ?? string.Empty);
+            return ResolveNativeClassNameForCarIdx(carIdx);
         }
 
         private string ResolveRaceContextClassColorHex(int? userId, string driverName, string fallback)
@@ -6634,9 +6630,35 @@ namespace LaunchPlugin
             return "0x" + normalizedHex.TrimStart('#');
         }
 
-        private string ResolveClassPresentationName(int? userId, string driverName, string nativeClassName)
+        private string ResolveClassPresentationName(int carIdx, int? userId, string driverName)
         {
-            return ResolveRaceContextClassName(userId, driverName, nativeClassName ?? string.Empty);
+            return ResolveRaceContextClassName(userId, driverName, carIdx);
+        }
+
+        private string ResolveNativeClassNameForCarIdx(int carIdx)
+        {
+            if (PluginManager == null || carIdx < 0)
+                return string.Empty;
+
+            for (int i = 1; i <= 64; i++)
+            {
+                string basePath = $"DataCorePlugin.GameRawData.SessionData.DriverInfo.Drivers{i:00}";
+                if (GetInt(PluginManager, basePath + ".CarIdx", int.MinValue) != carIdx)
+                    continue;
+
+                int classId = GetInt(PluginManager, basePath + ".CarClassID", int.MinValue);
+                string shortName = GetString(PluginManager, basePath + ".CarClassShortName");
+                if (NativeClassNameCatalogue.IsValidLabel(shortName, out string label))
+                    return label;
+
+                string className = GetString(PluginManager, basePath + ".CarClassName");
+                if (NativeClassNameCatalogue.IsValidLabel(className, out label))
+                    return label;
+
+                return classId > 0 ? NativeClassNameCatalogue.Resolve(classId) : string.Empty;
+            }
+
+            return string.Empty;
         }
 
         private string ResolveClassPresentationColorHex(int? userId, string driverName, string nativeClassColorHex)
@@ -6669,7 +6691,7 @@ namespace LaunchPlugin
             return resolvedHex;
         }
 
-        private string ResolvePlayerClassPresentationName(string nativeClassName)
+        private string ResolvePlayerClassPresentationName(int playerCarIdx)
         {
             var player = ResolveLivePlayerLeagueClassInfo();
             if ((Settings?.LeagueClassEnabled == true) && player.Valid)
@@ -6685,7 +6707,7 @@ namespace LaunchPlugin
                 }
             }
 
-            return nativeClassName ?? string.Empty;
+            return ResolveNativeClassNameForCarIdx(playerCarIdx);
         }
 
         private string ResolvePlayerClassPresentationColorHex(string nativeClassColorHex)
@@ -8020,6 +8042,7 @@ namespace LaunchPlugin
             // --- INITIALIZATION ---
             this.PluginManager = pluginManager;
             PluginStorage.Initialize(pluginManager);
+            NativeClassNameCatalogue.Initialize();
             Settings = LoadSettings();
             EnforceHardDebugSettings(Settings);
             HookFriendSettings(Settings);
@@ -9042,7 +9065,7 @@ namespace LaunchPlugin
                 AttachCore(aheadPrefix + ".Name", () => getAheadSlot(slotIndex)?.Name ?? string.Empty);
                 AttachCore(aheadPrefix + ".AbbrevName", () => getAheadSlot(slotIndex)?.AbbrevName ?? string.Empty);
                 AttachCore(aheadPrefix + ".CarNumber", () => getAheadSlot(slotIndex)?.CarNumber ?? string.Empty);
-                AttachCore(aheadPrefix + ".ClassName", () => ResolveRaceContextClassName(getAheadSlot(slotIndex)?.UserID, getAheadSlot(slotIndex)?.Name, getAheadSlot(slotIndex)?.ClassName));
+                AttachCore(aheadPrefix + ".ClassName", () => ResolveRaceContextClassName(getAheadSlot(slotIndex)?.UserID, getAheadSlot(slotIndex)?.Name, getAheadSlot(slotIndex)?.CarIdx ?? -1));
                 AttachCore(aheadPrefix + ".ClassColor", () => ResolveRaceContextClassColorNativeFormat(getAheadSlot(slotIndex)?.UserID, getAheadSlot(slotIndex)?.Name, getAheadSlot(slotIndex)?.ClassColor));
                 AttachCore(aheadPrefix + ".ClassColorHex", () => ResolveRaceContextClassColorHex(getAheadSlot(slotIndex)?.UserID, getAheadSlot(slotIndex)?.Name, getAheadSlot(slotIndex)?.ClassColorHex));
                 AttachCore(aheadPrefix + ".IsValid", () => getAheadSlot(slotIndex)?.IsValid ?? false);
@@ -9092,7 +9115,7 @@ namespace LaunchPlugin
                 AttachCore(behindPrefix + ".Name", () => getBehindSlot(slotIndex)?.Name ?? string.Empty);
                 AttachCore(behindPrefix + ".AbbrevName", () => getBehindSlot(slotIndex)?.AbbrevName ?? string.Empty);
                 AttachCore(behindPrefix + ".CarNumber", () => getBehindSlot(slotIndex)?.CarNumber ?? string.Empty);
-                AttachCore(behindPrefix + ".ClassName", () => ResolveRaceContextClassName(getBehindSlot(slotIndex)?.UserID, getBehindSlot(slotIndex)?.Name, getBehindSlot(slotIndex)?.ClassName));
+                AttachCore(behindPrefix + ".ClassName", () => ResolveRaceContextClassName(getBehindSlot(slotIndex)?.UserID, getBehindSlot(slotIndex)?.Name, getBehindSlot(slotIndex)?.CarIdx ?? -1));
                 AttachCore(behindPrefix + ".ClassColor", () => ResolveRaceContextClassColorNativeFormat(getBehindSlot(slotIndex)?.UserID, getBehindSlot(slotIndex)?.Name, getBehindSlot(slotIndex)?.ClassColor));
                 AttachCore(behindPrefix + ".ClassColorHex", () => ResolveRaceContextClassColorHex(getBehindSlot(slotIndex)?.UserID, getBehindSlot(slotIndex)?.Name, getBehindSlot(slotIndex)?.ClassColorHex));
                 AttachCore(behindPrefix + ".IsValid", () => getBehindSlot(slotIndex)?.IsValid ?? false);
@@ -9228,7 +9251,7 @@ namespace LaunchPlugin
             AttachCore("Car.Player.ClassName", () =>
             {
                 var playerSlot = _carSaEngine?.Outputs.PlayerSlot;
-                return ResolvePlayerClassPresentationName(playerSlot?.ClassName ?? string.Empty);
+                return ResolvePlayerClassPresentationName(playerSlot?.CarIdx ?? -1);
             });
             AttachCore("Car.Player.ClassColor", () =>
             {
@@ -9306,14 +9329,14 @@ namespace LaunchPlugin
                 AttachCore($"Car.Ahead{label}.ClassName", () =>
                 {
                     var slot = _carSaEngine?.Outputs.AheadSlots[slotIndex];
-                    return ResolveClassPresentationName(slot?.UserID, slot?.Name, slot?.ClassName ?? string.Empty);
+                    return ResolveClassPresentationName(slot?.CarIdx ?? -1, slot?.UserID, slot?.Name);
                 });
                 AttachCore($"Car.Ahead{label}.ClassColorHex", () =>
                 {
                     var slot = _carSaEngine?.Outputs.AheadSlots[slotIndex];
                     return ResolveClassPresentationColorHex(slot?.UserID, slot?.Name, slot?.ClassColorHex ?? string.Empty);
                 });
-                AttachCore($"Car.Ahead{label}.CarClassShortName", () => _carSaEngine?.Outputs.AheadSlots[slotIndex].CarClassShortName ?? string.Empty);
+                AttachCore($"Car.Ahead{label}.CarClassShortName", () => ResolveClassPresentationName(_carSaEngine?.Outputs.AheadSlots[slotIndex].CarIdx ?? -1, _carSaEngine?.Outputs.AheadSlots[slotIndex].UserID, _carSaEngine?.Outputs.AheadSlots[slotIndex].Name));
                 AttachCore($"Car.Ahead{label}.Initials", () => _carSaEngine?.Outputs.AheadSlots[slotIndex].Initials ?? string.Empty);
                 AttachCore($"Car.Ahead{label}.AbbrevName", () => _carSaEngine?.Outputs.AheadSlots[slotIndex].AbbrevName ?? string.Empty);
                 AttachCore($"Car.Ahead{label}.IRating", () => _carSaEngine?.Outputs.AheadSlots[slotIndex].IRating ?? 0);
@@ -9392,14 +9415,14 @@ namespace LaunchPlugin
                 AttachCore($"Car.Behind{label}.ClassName", () =>
                 {
                     var slot = _carSaEngine?.Outputs.BehindSlots[slotIndex];
-                    return ResolveClassPresentationName(slot?.UserID, slot?.Name, slot?.ClassName ?? string.Empty);
+                    return ResolveClassPresentationName(slot?.CarIdx ?? -1, slot?.UserID, slot?.Name);
                 });
                 AttachCore($"Car.Behind{label}.ClassColorHex", () =>
                 {
                     var slot = _carSaEngine?.Outputs.BehindSlots[slotIndex];
                     return ResolveClassPresentationColorHex(slot?.UserID, slot?.Name, slot?.ClassColorHex ?? string.Empty);
                 });
-                AttachCore($"Car.Behind{label}.CarClassShortName", () => _carSaEngine?.Outputs.BehindSlots[slotIndex].CarClassShortName ?? string.Empty);
+                AttachCore($"Car.Behind{label}.CarClassShortName", () => ResolveClassPresentationName(_carSaEngine?.Outputs.BehindSlots[slotIndex].CarIdx ?? -1, _carSaEngine?.Outputs.BehindSlots[slotIndex].UserID, _carSaEngine?.Outputs.BehindSlots[slotIndex].Name));
                 AttachCore($"Car.Behind{label}.Initials", () => _carSaEngine?.Outputs.BehindSlots[slotIndex].Initials ?? string.Empty);
                 AttachCore($"Car.Behind{label}.AbbrevName", () => _carSaEngine?.Outputs.BehindSlots[slotIndex].AbbrevName ?? string.Empty);
                 AttachCore($"Car.Behind{label}.IRating", () => _carSaEngine?.Outputs.BehindSlots[slotIndex].IRating ?? 0);
