@@ -3,9 +3,9 @@
 **CANONICAL OBSERVABILITY MAP**
 
 Validated against: HEAD
-Last reviewed: 2026-04-24
-Last updated: 2026-12-10
-Branch: codex/native-class-name-catalogue
+Last reviewed: 2026-12-11
+Last updated: 2026-12-11
+Branch: codex/native-class-catalogue-diagnostics
 
 Scope: Info/Warn logs emitted via `SimHub.Logging.Current.Info(...)` and `SimHub.Logging.Current.Warn(...)`. Use the tag prefixes to filter in SimHub’s log view. Placeholder logs are noted; Debug Cleanup Phase A removed obsolete/debug-only messages and stale documentation as noted in Development_Changelog. Legacy/alternate copies of this list do not exist.
 
@@ -20,7 +20,7 @@ Scope: Info/Warn logs emitted via `SimHub.Logging.Current.Info(...)` and `SimHub
 ## How to read logs for debugging
 Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns debugging workflow/triage guidance; this page remains the canonical log-message/tag contract.
 
-- **`[LalaPlugin:ClassNames]`** — one bounded warning per plugin run when bundled/user class-name JSON cannot be loaded or written safely. A malformed user file is preserved and bundled defaults remain active; no per-tick class-name logging is emitted.
+- **`[LalaPlugin:ClassNames]`** — existing one-bounded-warning-per-plugin-run family for unsafe catalogue load/write conditions, plus temporary ID 100 diagnostics for the GTE replay investigation. Diagnostic records are transition-deduplicated and asynchronously logged with a process-wide `seq=<n> id=100 stage=<observe|learn-rejected|learn-decision|save-queue|save-worker|save-read|save-merge|save-write|save-file-op|persistence|retry-state>`; they identify snapshot/row label evidence, selection and validation, candidate state/confirmation, learn/no-op/blocked decisions, queue outcomes, actual worker path, disk read/edit handling, temp write, `File.Replace`/`File.Move`, completion, retry state, and exceptions. Raw input values are escaped and limited to 96 characters (`...(truncated)` marks longer values). No per-tick logging is intended. Remove the ID 100 diagnostic after the runtime investigation; class-name validation, confirmation, persistence and retry behavior are unchanged. Asynchronous callbacks can appear out of order; sort by `seq` to reconstruct stage order.
 
 - **Filter by tag prefix** (e.g., `[LalaPlugin:Fuel Burn]`, `[LalaPlugin:Pit Cycle]`, `[LalaPlugin:Finish]`) to isolate subsystems.
 - **Lap-coupled logs** (PACE/FUEL/RACE PROJECTION) appear once per completed lap and include acceptance reasons; correlate them with lap numbers.

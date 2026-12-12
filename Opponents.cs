@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 
 namespace LaunchPlugin
 {
@@ -19,11 +20,15 @@ namespace LaunchPlugin
         private const int NeighborSlotCount = 5;
         private const double BlinkRowHoldSec = 2.0;
         private const int TrackSurfaceOnTrack = 3;
+        // Temporary, bounded diagnostics for the reported GTE catalogue case. Remove after runtime diagnosis.
+        private const int ClassNameDiagnosticId = 100;
 
         private readonly EntityCache _entityCache = new EntityCache();
         private readonly NativeRaceModel _raceModel = new NativeRaceModel();
         private readonly PitExitPredictor _pitExitPredictor;
         private readonly Dictionary<int, ClassNameCandidate> _classNameCandidates = new Dictionary<int, ClassNameCandidate>();
+        private readonly object _classNameDiagnosticGate = new object();
+        private readonly Dictionary<string, string> _classNameDiagnosticStates = new Dictionary<string, string>(StringComparer.Ordinal);
         private TryGetCheckpointGapSec _tryGetCheckpointGapSec;
         private IsRaceContextClassMatch _isRaceContextClassMatch;
 
@@ -62,6 +67,12 @@ namespace LaunchPlugin
             _lastNativeInvalidReason = string.Empty;
             _playerPaceCarAnomalyLogged = false;
             _lastNativeClassMismatchKey = string.Empty;
+            if (_classNameCandidates.TryGetValue(ClassNameDiagnosticId, out ClassNameCandidate classNameCandidate))
+            {
+                LogClassNameDiagnostic("candidate", "cleared-by-reset:" + classNameCandidate.LongName + ":" + classNameCandidate.ShortName,
+                    "candidate cleared reason=Opponents.Reset previousLong=" + FormatClassNameDiagnosticValue(classNameCandidate.LongName)
+                        + " previousShort=" + FormatClassNameDiagnosticValue(classNameCandidate.ShortName));
+            }
             _currentNativeRoster = new List<NativeCarRow>();
             _currentNativePlayerCarIdx = -1;
             _classNameCandidates.Clear();
@@ -82,6 +93,7 @@ namespace LaunchPlugin
 
             if (!isEligibleSession)
             {
+                LogClassNameDiagnostic("observe-gate", "ineligible", "observation not reached eligible=false snapshot=not-built");
                 if (_gateActive || _entityCache.Count > 0)
                 {
                     Reset();
@@ -109,6 +121,8 @@ namespace LaunchPlugin
 
             if (!snapshot.IsValid)
             {
+                LogClassNameDiagnostic("observe-gate", "invalid:" + (snapshot.InvalidReason ?? string.Empty),
+                    "observation not reached eligible=true snapshot=invalid reason=" + FormatClassNameDiagnosticValue(snapshot.InvalidReason));
                 _currentNativeRoster = new List<NativeCarRow>();
                 _currentNativePlayerCarIdx = -1;
                 CurrentNativeClassState = NativeClassState.Unresolved;
@@ -124,6 +138,7 @@ namespace LaunchPlugin
 
             _currentNativeRoster = snapshot.Rows;
             _currentNativePlayerCarIdx = snapshot.PlayerCarIdx;
+            LogClassNameDiagnostic("observe-gate", "reached", "observation reached eligible=true snapshot=valid rows=" + snapshot.Rows.Count.ToString(CultureInfo.InvariantCulture));
             ObserveNativeClassNames(snapshot.Rows);
             CurrentNativeClassState = snapshot.ClassState;
             ExpectedNativeClassCount = snapshot.ExpectedClassCount;
@@ -149,8 +164,9 @@ namespace LaunchPlugin
 
         private void ObserveNativeClassNames(IReadOnlyList<NativeCarRow> rows)
         {
-            var observations = new Dictionary<int, Tuple<string, int>>();
+            var observations = new Dictionary<int, Tuple<string, string, int>>();
             var conflicts = new HashSet<int>();
+            var class100Rows = new List<string>();
             if (rows != null)
             {
                 foreach (NativeCarRow row in rows)
@@ -158,59 +174,174 @@ namespace LaunchPlugin
                     if (row == null || row.CarClassID <= 0)
                         continue;
 
-                    string candidate = string.Empty;
-                    if (!NativeClassNameCatalogue.IsValidLabel(row.ClassName, out candidate)
-                        && !NativeClassNameCatalogue.IsValidLabel(row.CarClassName, out candidate))
-                    {
+                    bool shortNameValid = NativeClassNameCatalogue.IsValidLabel(row.ClassName, out string rawShortName);
+                    bool longNameValid = NativeClassNameCatalogue.IsValidLabel(row.CarClassName, out string longName);
+                    if (!longNameValid && shortNameValid)
+                        longName = rawShortName;
+                    if (!shortNameValid && longNameValid)
+                        rawShortName = longName;
+                    if (!longNameValid && !shortNameValid)
                         continue;
+
+                    string generatedShortName = NativeClassNameCatalogue.GenerateShortName(rawShortName);
+
+                    if (row.CarClassID == ClassNameDiagnosticId)
+                    {
+                        class100Rows.Add("short=" + FormatClassNameDiagnosticValue(row.ClassName)
+                            + " full=" + FormatClassNameDiagnosticValue(row.CarClassName)
+                            + " shortValid=" + shortNameValid.ToString().ToLowerInvariant()
+                            + " longValid=" + longNameValid.ToString().ToLowerInvariant()
+                            + " selectedLong=" + FormatClassNameDiagnosticValue(longName)
+                            + " selectedShort=" + FormatClassNameDiagnosticValue(generatedShortName));
                     }
 
                     if (conflicts.Contains(row.CarClassID))
                         continue;
 
-                    if (observations.TryGetValue(row.CarClassID, out Tuple<string, int> current))
+                    if (observations.TryGetValue(row.CarClassID, out Tuple<string, string, int> current))
                     {
-                        if (!string.Equals(current.Item1, candidate, StringComparison.OrdinalIgnoreCase))
+                        if (!string.Equals(current.Item1, longName, StringComparison.OrdinalIgnoreCase)
+                            || !string.Equals(current.Item2, generatedShortName, StringComparison.OrdinalIgnoreCase))
                         {
                             observations.Remove(row.CarClassID);
                             conflicts.Add(row.CarClassID);
                         }
                         else
                         {
-                            observations[row.CarClassID] = Tuple.Create(current.Item1, current.Item2 + 1);
+                            observations[row.CarClassID] = Tuple.Create(current.Item1, current.Item2, current.Item3 + 1);
                         }
                     }
                     else
                     {
-                        observations[row.CarClassID] = Tuple.Create(candidate, 1);
+                        observations[row.CarClassID] = Tuple.Create(longName, generatedShortName, 1);
                     }
                 }
             }
 
-            foreach (int classId in conflicts)
-                _classNameCandidates.Remove(classId);
+            string rowEvidence = class100Rows.Count == 0 ? "none" : string.Join("; ", class100Rows);
+            LogClassNameDiagnostic("row-evidence", rowEvidence,
+                "snapshot rowsWithId=" + class100Rows.Count.ToString(CultureInfo.InvariantCulture) + " details=" + rowEvidence);
 
-            foreach (KeyValuePair<int, Tuple<string, int>> observation in observations)
+            foreach (int classId in conflicts)
             {
-                if (!_classNameCandidates.TryGetValue(observation.Key, out ClassNameCandidate candidate)
-                    || !string.Equals(candidate.Name, observation.Value.Item1, StringComparison.OrdinalIgnoreCase))
+                _classNameCandidates.Remove(classId);
+                if (classId == ClassNameDiagnosticId)
                 {
-                    candidate = new ClassNameCandidate { Name = observation.Value.Item1, Count = 0 };
+                    LogClassNameDiagnostic("candidate", "cleared-by-conflict:" + rowEvidence,
+                        "candidate cleared reason=conflicting-labels rows=" + rowEvidence);
+                }
+            }
+
+            if (!observations.ContainsKey(ClassNameDiagnosticId) && !conflicts.Contains(ClassNameDiagnosticId))
+            {
+                string candidateState = _classNameCandidates.TryGetValue(ClassNameDiagnosticId, out ClassNameCandidate retained)
+                    ? "retainedLong=" + FormatClassNameDiagnosticValue(retained.LongName) + " retainedShort=" + FormatClassNameDiagnosticValue(retained.ShortName) + " count=" + retained.Count.ToString(CultureInfo.InvariantCulture) + " confirmed=" + retained.Confirmed.ToString().ToLowerInvariant()
+                    : "none";
+                LogClassNameDiagnostic("candidate", "no-observation:" + rowEvidence + ":" + candidateState,
+                    "no valid ID observation candidateState=" + candidateState);
+            }
+
+            foreach (KeyValuePair<int, Tuple<string, string, int>> observation in observations)
+            {
+                bool hadCandidate = _classNameCandidates.TryGetValue(observation.Key, out ClassNameCandidate candidate);
+                if (!hadCandidate
+                    || !string.Equals(candidate.LongName, observation.Value.Item1, StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(candidate.ShortName, observation.Value.Item2, StringComparison.OrdinalIgnoreCase))
+                {
+                    string prior = hadCandidate
+                        ? "long=" + FormatClassNameDiagnosticValue(candidate.LongName) + " short=" + FormatClassNameDiagnosticValue(candidate.ShortName) + " count=" + candidate.Count.ToString(CultureInfo.InvariantCulture)
+                        : "none";
+                    candidate = new ClassNameCandidate { LongName = observation.Value.Item1, ShortName = observation.Value.Item2, Count = 0 };
                     _classNameCandidates[observation.Key] = candidate;
+                    if (observation.Key == ClassNameDiagnosticId)
+                    {
+                        LogClassNameDiagnostic("candidate", "retained:" + candidate.LongName + ":" + candidate.ShortName + ":from:" + prior,
+                            "candidate retained/replaced previous=" + prior + " long=" + FormatClassNameDiagnosticValue(candidate.LongName)
+                                + " short=" + FormatClassNameDiagnosticValue(candidate.ShortName));
+                    }
                 }
 
+                int priorCount = candidate.Count;
                 candidate.Count = Math.Min(2, candidate.Count + 1);
-                if (!candidate.Confirmed && (candidate.Count >= 2 || observation.Value.Item2 >= 2))
+                string confirmationSource = observation.Value.Item3 >= 2 ? "same-snapshot-rows" : "repeated-observations";
+                if (observation.Key == ClassNameDiagnosticId)
+                {
+                    LogClassNameDiagnostic("candidate-count", candidate.LongName + ":" + candidate.ShortName + ":" + candidate.Count.ToString(CultureInfo.InvariantCulture),
+                        "candidate updated long=" + FormatClassNameDiagnosticValue(candidate.LongName)
+                            + " short=" + FormatClassNameDiagnosticValue(candidate.ShortName)
+                            + " observations=" + priorCount.ToString(CultureInfo.InvariantCulture) + "->" + candidate.Count.ToString(CultureInfo.InvariantCulture)
+                            + " sameSnapshotRows=" + observation.Value.Item3.ToString(CultureInfo.InvariantCulture));
+                }
+                if (!candidate.Confirmed && (candidate.Count >= 2 || observation.Value.Item3 >= 2))
                 {
                     candidate.Confirmed = true;
-                    NativeClassNameCatalogue.LearnConfirmed(observation.Key, candidate.Name);
+                    if (observation.Key == ClassNameDiagnosticId)
+                    {
+                        LogClassNameDiagnostic("candidate", "confirmed:" + candidate.LongName + ":" + candidate.ShortName + ":" + confirmationSource,
+                            "candidate confirmed long=" + FormatClassNameDiagnosticValue(candidate.LongName)
+                                + " short=" + FormatClassNameDiagnosticValue(candidate.ShortName) + " source=" + confirmationSource);
+                        LogClassNameDiagnostic("learn-call", "called:" + candidate.LongName + ":" + candidate.ShortName,
+                            "calling LearnConfirmed long=" + FormatClassNameDiagnosticValue(candidate.LongName)
+                                + " short=" + FormatClassNameDiagnosticValue(candidate.ShortName));
+                    }
+                    NativeClassNameCatalogue.LearnConfirmed(observation.Key, candidate.LongName, candidate.ShortName);
                 }
             }
         }
 
+        private void LogClassNameDiagnostic(string stage, string state, string message)
+        {
+            lock (_classNameDiagnosticGate)
+            {
+                if (_classNameDiagnosticStates.TryGetValue(stage, out string prior)
+                    && string.Equals(prior, state, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                _classNameDiagnosticStates[stage] = state;
+            }
+
+            int sequence = NativeClassNameCatalogue.NextClassNameDiagnosticSequence();
+            try
+            {
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    try
+                    {
+                        SimHub.Logging.Current.Info("[LalaPlugin:ClassNames] seq=" + sequence.ToString(CultureInfo.InvariantCulture)
+                            + " id=" + ClassNameDiagnosticId.ToString(CultureInfo.InvariantCulture)
+                            + " stage=observe " + message);
+                    }
+                    catch
+                    {
+                        // Diagnostics must not affect Opponents updates.
+                    }
+                });
+            }
+            catch
+            {
+                // Failure to enqueue a diagnostic must not affect Opponents updates.
+            }
+        }
+
+        private static string FormatClassNameDiagnosticValue(string value)
+        {
+            string escaped = (value ?? string.Empty)
+                .Replace("\\", "\\\\")
+                .Replace("\r", "\\r")
+                .Replace("\n", "\\n")
+                .Replace("\t", "\\t");
+            const int maxLength = 96;
+            if (escaped.Length > maxLength)
+                escaped = escaped.Substring(0, maxLength) + "...(truncated)";
+            return "\"" + escaped + "\"";
+        }
+
         private sealed class ClassNameCandidate
         {
-            public string Name;
+            public string LongName;
+            public string ShortName;
             public int Count;
             public bool Confirmed;
         }

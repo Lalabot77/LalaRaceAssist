@@ -1,7 +1,22 @@
 {
   "classes": {
-    "2523": "LMP2",
-    "4011": "GT3",
-    "4029": "GTP"
+    "2523": {
+      "LongName": "LMP2",
+      "ShortName": "LMP2",
+      "ShortNameIsCustom": true,
+      "GeneratedShortName": "LMP2"
+    },
+    "4011": {
+      "LongName": "GT3",
+      "ShortName": "GT3",
+      "ShortNameIsCustom": true,
+      "GeneratedShortName": "GT3"
+    },
+    "4029": {
+      "LongName": "GTP",
+      "ShortName": "GTP",
+      "ShortNameIsCustom": true,
+      "GeneratedShortName": "GTP"
+    }
   }
 }
