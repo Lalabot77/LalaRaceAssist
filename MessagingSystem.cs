@@ -68,7 +68,7 @@ namespace LaunchPlugin
         // Very short hold to avoid flicker if the signal blips
         private DateTime _lastHitUtc = DateTime.MinValue;
         private const double HoldAfterMissSec = 0.35;
-        public void Update(GameData data, PluginManager pm)
+        public void Update(GameData data, PluginManager pm, Func<string, string> effectiveClassNameResolver = null)
         {
             if (!Enabled || data?.NewData == null || pm == null || data.GameName != "IRacing")
             {
@@ -115,7 +115,7 @@ namespace LaunchPlugin
                         bestEta = e;
                         int posInClass = opp.PositionInClass > 0 ? opp.PositionInClass : opp.Position;
                         bestPos = Math.Max(0, posInClass);
-                        bestClass = string.IsNullOrWhiteSpace(oppClass) ? "CLASS" : oppClass;
+                        bestClass = ResolveOpponentDisplayClassName(opp, effectiveClassNameResolver);
                     }
                 }
 
@@ -436,6 +436,45 @@ namespace LaunchPlugin
                 return longName;
             }
             return null;
+        }
+
+        private static string ResolveOpponentDisplayClassName(GameReaderCommon.Opponent opponent, Func<string, string> effectiveClassNameResolver)
+        {
+            if (opponent == null)
+            {
+                return "CLASS";
+            }
+
+            string effectiveClassName = effectiveClassNameResolver?.Invoke(opponent.Name);
+            if (IsReadableClassLabel(effectiveClassName))
+            {
+                return effectiveClassName.Trim();
+            }
+
+            string simHubClassName = opponent.CarClass;
+            if (IsReadableClassLabel(simHubClassName))
+            {
+                return simHubClassName.Trim();
+            }
+
+            if (int.TryParse(opponent.CarClassID, NumberStyles.Integer, CultureInfo.InvariantCulture, out int classId)
+                && classId > 0)
+            {
+                string catalogueShortName = NativeClassNameCatalogue.ResolveShortName(classId);
+                if (IsReadableClassLabel(catalogueShortName))
+                {
+                    return catalogueShortName.Trim();
+                }
+            }
+
+            return "CLASS";
+        }
+
+        private static bool IsReadableClassLabel(string value)
+        {
+            string label = (value ?? string.Empty).Trim();
+            return label.Length > 0
+                && !int.TryParse(label, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
         }
 
         private static bool[] GetBoolArray(PluginManager pm, string path)

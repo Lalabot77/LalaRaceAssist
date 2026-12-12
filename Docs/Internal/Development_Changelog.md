@@ -3844,3 +3844,9 @@
 - Planning Source/Race Basis ownership, manual race-length write-through, Refresh Calcs, tank expiry/runtime fallback, fuel learning, pit/refuel behavior, and exports are unchanged. Property Snapshot list reviewed: no exported properties or groups changed.
 - Verification: Visual Studio MSBuild 17.14.60 Release / Any CPU rebuild succeeded with 0 errors and no warnings. `git diff --check` and `FuelCalculatorView.xaml` XML parsing passed. No automated test project/source files were found. Manual SimHub runtime verification was not performed; the task includes a manual test checklist.
 
+## 2026-12-12 — Prevent numeric IDs in overtake approach class labels
+- Classification: **both** (corrects a driver-visible traffic-message label; no selection, filtering, ETA, position, warning, or hold behavior changes).
+- `MSG.OvertakeApproachLine` now prefers the existing effective League Class presentation resolver using the opponent name, then preserves readable nonnumeric `Opponent.CarClass`, then resolves positive `Opponent.CarClassID` through the native ShortName catalogue. The SimHub opponent object has no CarIdx, and no identity is inferred from `Opponent.Id`. Blank, numeric-only, invalid-ID, or unknown-ID values use `CLASS`; numeric IDs are not displayed as names.
+- The existing CarIdx telemetry fallback, opponent scan and same-class comparison are unchanged. No property names, types, exports, settings, or snapshot groups changed. Property Snapshot list reviewed: yes; the existing message property remains in its current group and no group membership changed.
+- Verification: Visual Studio MSBuild 17.14.60 `LaunchPlugin.sln` Debug / Any CPU rebuild succeeded with 0 errors and the existing MSB3270 MSIL/x86 reference warning. Focused static assertions and `git diff --check` passed. No automated test project was found; manual SimHub runtime verification was not performed.
+
