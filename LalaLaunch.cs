@@ -7429,6 +7429,9 @@ namespace LaunchPlugin
         private string _lastSeenTrack = "";
         private string _lastSnapshotCar = string.Empty;
         private string _lastSnapshotTrack = string.Empty;
+        private string _lastSnapshotIdentityDecision = string.Empty;
+        private bool _lastSnapshotReplayActive;
+        private bool _hasSnapshotReplayState;
         private double _lastLapTimeSec = 0.0;   // last completed lap time
         private int _lastSavedLap = -1;   // last completedLaps value we saved against
 
@@ -10935,6 +10938,7 @@ namespace LaunchPlugin
             _lastSeenTrack = string.Empty;
             _lastSnapshotCar = string.Empty;
             _lastSnapshotTrack = string.Empty;
+            _lastSnapshotIdentityDecision = string.Empty;
             _lastAnnouncedMaxFuel = -1;
             _lastValidLapMs = 0;
             _lastValidLapNumber = -1;
@@ -11079,37 +11083,129 @@ namespace LaunchPlugin
 
         #region Core Update Method
 
-        private void PushLiveSnapshotIdentity()
+        private void PushLiveSnapshotIdentity(
+            string carName,
+            string trackLabel,
+            bool sessionContextValid,
+            string sessionToken,
+            bool sessionTokenChanged,
+            string sessionTypeRefreshReason,
+            bool replayTransition,
+            int sessionState)
         {
-            string carName = (!string.IsNullOrWhiteSpace(CurrentCarModel) && !CurrentCarModel.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
-                ? CurrentCarModel
-                : string.Empty;
-
-            string trackLabel = (!string.IsNullOrWhiteSpace(CurrentTrackName) && !CurrentTrackName.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
-                ? CurrentTrackName
-                : (!string.IsNullOrWhiteSpace(CurrentTrackKey) && !CurrentTrackKey.Equals("unknown", StringComparison.OrdinalIgnoreCase)
-                    ? CurrentTrackKey
-                    : string.Empty);
-
             if (FuelCalculator == null)
             {
                 return;
             }
 
-            if (carName == _lastSnapshotCar && trackLabel == _lastSnapshotTrack)
+            carName = !string.IsNullOrWhiteSpace(carName) && !carName.Equals("Unknown", StringComparison.OrdinalIgnoreCase)
+                ? carName.Trim()
+                : string.Empty;
+            trackLabel = !string.IsNullOrWhiteSpace(trackLabel) && !trackLabel.Equals("Unknown", StringComparison.OrdinalIgnoreCase)
+                ? trackLabel.Trim()
+                : string.Empty;
+            bool hasLiveIdentity = !string.IsNullOrWhiteSpace(carName) && !string.IsNullOrWhiteSpace(trackLabel);
+            bool contextValid = sessionContextValid && hasLiveIdentity;
+            bool identityChanged = !string.Equals(carName, _lastSnapshotCar, StringComparison.OrdinalIgnoreCase)
+                                   || !string.Equals(trackLabel, _lastSnapshotTrack, StringComparison.OrdinalIgnoreCase);
+            bool plannerInactive = !FuelCalculator.IsLiveSessionActive;
+
+            if (!contextValid)
+            {
+                string invalidReason = !sessionContextValid ? "session-invalid" : "identity-unavailable";
+                string invalidDecisionSignature = $"{invalidReason}|{sessionState}";
+                bool enteringInvalidState = !_lastSnapshotIdentityDecision.StartsWith("session-invalid|", StringComparison.Ordinal)
+                                            && !_lastSnapshotIdentityDecision.StartsWith("identity-unavailable|", StringComparison.Ordinal);
+                if (!string.Equals(invalidDecisionSignature, _lastSnapshotIdentityDecision, StringComparison.Ordinal))
+                {
+                    SimHub.Logging.Current.Debug(
+                        $"[LalaPlugin:Strategy] Snapshot identity skipped: reason={invalidReason} sessionState={sessionState}.");
+                    _lastSnapshotIdentityDecision = invalidDecisionSignature;
+                }
+
+                if (enteringInvalidState)
+                {
+                    SimHub.Logging.Current.Info(
+                        $"[LalaPlugin:Strategy] Live Snapshot session invalid: reason={invalidReason} sessionState={sessionState}.");
+                }
+
+                if (FuelCalculator.IsLiveSessionActive || !string.IsNullOrEmpty(_lastSnapshotCar) || !string.IsNullOrEmpty(_lastSnapshotTrack))
+                {
+                    FuelCalculator.SetLiveSession(string.Empty, string.Empty);
+                }
+                _lastSnapshotCar = string.Empty;
+                _lastSnapshotTrack = string.Empty;
+                return;
+            }
+
+            bool forceRefresh = sessionTokenChanged || !string.IsNullOrEmpty(sessionTypeRefreshReason) || replayTransition;
+            string decision = sessionTokenChanged
+                ? "session-token-refresh"
+                : (!string.IsNullOrEmpty(sessionTypeRefreshReason)
+                    ? "session-type-refresh"
+                    : (replayTransition
+                        ? "replay-transition-refresh"
+                        : (identityChanged ? "identity-changed-apply" : (plannerInactive ? "inactive-reassert" : "unchanged-active-skip"))));
+            string decisionSignature = $"{decision}|{sessionToken}|{carName}|{trackLabel}";
+            if (!string.Equals(decisionSignature, _lastSnapshotIdentityDecision, StringComparison.Ordinal))
+            {
+                SimHub.Logging.Current.Debug(
+                    $"[LalaPlugin:Strategy] Snapshot identity decision: decision={decision} car={carName} track={trackLabel} plannerActive={!plannerInactive}.");
+                _lastSnapshotIdentityDecision = decisionSignature;
+            }
+
+            if (!identityChanged && !plannerInactive && !forceRefresh)
             {
                 return;
             }
 
-            FuelCalculator.SetLiveSession(carName, trackLabel);
+            FuelCalculator.SetLiveSession(carName, trackLabel, forceRefresh);
             _lastSnapshotCar = carName;
             _lastSnapshotTrack = trackLabel;
+            if (plannerInactive && FuelCalculator.IsLiveSessionActive)
+            {
+                SimHub.Logging.Current.Info(
+                    $"[LalaPlugin:Strategy] Live Snapshot recovered: car={carName} track={trackLabel}.");
+            }
+            else if (forceRefresh && FuelCalculator.IsLiveSessionActive)
+            {
+                SimHub.Logging.Current.Info(
+                    $"[LalaPlugin:Strategy] Live Snapshot refreshed for lifecycle transition: reason={(sessionTokenChanged ? "session-token" : (!string.IsNullOrEmpty(sessionTypeRefreshReason) ? sessionTypeRefreshReason : "replay-transition"))} session={sessionToken} car={carName} track={trackLabel}.");
+            }
+            else if (identityChanged && FuelCalculator.IsLiveSessionActive)
+            {
+                SimHub.Logging.Current.Info(
+                    $"[LalaPlugin:Strategy] Live Snapshot identity changed: car={carName} track={trackLabel}.");
+            }
 
             // Reset max fuel announcement throttle so the live display refreshes immediately for the new snapshot
             _lastAnnouncedMaxFuel = -1;
             if (LiveCarMaxFuel > 0)
             {
                 FuelCalculator.UpdateLiveDisplay(LiveCarMaxFuel);
+            }
+        }
+
+        private static bool IsReplayActiveForSnapshot(PluginManager pluginManager)
+        {
+            if (pluginManager == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                object replayModeRaw = pluginManager.GetPropertyValue("DataCorePlugin.GameData.ReplayMode");
+                if (IsReplayModeActiveValue(replayModeRaw))
+                {
+                    return true;
+                }
+
+                return TryReadNullableBool(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.IsReplayPlaying")) == true;
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -11789,6 +11885,8 @@ namespace LaunchPlugin
             // ==== New, Simplified Car & Track Detection ====
             // This is the function that needs to exist for the car model detection below
             string FirstNonEmpty(params object[] vals) => vals.Select(v => Convert.ToString(v)).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "";
+            string snapshotCarName = string.Empty;
+            string snapshotTrackLabel = string.Empty;
             try
             {
                 string trackKey = Convert.ToString(pluginManager.GetPropertyValue("DataCorePlugin.GameData.TrackCode"));
@@ -11805,6 +11903,9 @@ namespace LaunchPlugin
                 if (string.Equals(trackDisplay, "unknown", StringComparison.OrdinalIgnoreCase)) trackDisplay = string.Empty;
                 if (string.Equals(carModel, "unknown", StringComparison.OrdinalIgnoreCase)) carModel = string.Empty;
 
+                snapshotCarName = carModel;
+                snapshotTrackLabel = !string.IsNullOrWhiteSpace(trackDisplay) ? trackDisplay : trackKey;
+
                 if (!string.IsNullOrWhiteSpace(carModel))
                 {
                     CurrentCarModel = carModel;
@@ -11820,7 +11921,6 @@ namespace LaunchPlugin
                     CurrentTrackName = trackDisplay;
                 }
 
-                PushLiveSnapshotIdentity();
             }
             catch (Exception ex) { SimHub.Logging.Current.Warn($"[LalaPlugin:Profile] Simplified Car/Track probe failed: {ex.Message}"); }
 
@@ -11841,6 +11941,7 @@ namespace LaunchPlugin
             // --- MASTER GUARD CLAUSES ---
             if (Settings == null || pluginManager == null)
             {
+                PushLiveSnapshotIdentity(string.Empty, string.Empty, false, string.Empty, false, string.Empty, false, 0);
                 _pitStopsRequiredByFuelValid = false;
                 ClearPitLimiterAndRunwayExports();
                 return;
@@ -11865,6 +11966,7 @@ namespace LaunchPlugin
             }
             if (!data.GameRunning || data.NewData == null)
             {
+                PushLiveSnapshotIdentity(string.Empty, string.Empty, false, string.Empty, false, string.Empty, false, 0);
                 SessionType = 0;
                 SessionTypeName = "UNKNOWN";
                 ActivityPhase = 0;
@@ -11917,7 +12019,8 @@ namespace LaunchPlugin
             long currentSessionId = Convert.ToInt64(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.SessionData.WeekendInfo.SessionID") ?? -1);
             long currentSubSessionId = Convert.ToInt64(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.SessionData.WeekendInfo.SubSessionID") ?? -1);
             string currentSessionToken = $"{currentSessionId}:{currentSubSessionId}";
-            if (!string.Equals(currentSessionToken, _lastSessionToken, StringComparison.Ordinal))
+            bool sessionTokenChanged = !string.Equals(currentSessionToken, _lastSessionToken, StringComparison.Ordinal);
+            if (sessionTokenChanged)
             {
                 string oldToken = string.IsNullOrWhiteSpace(_lastSessionToken) ? "none" : _lastSessionToken;
                 string sessionTypeForLog = string.IsNullOrWhiteSpace(currentSessionTypeForConfidence) ? "unknown" : currentSessionTypeForConfidence;
@@ -11948,6 +12051,37 @@ namespace LaunchPlugin
 
                 SimHub.Logging.Current.Info($"[LalaPlugin:Profile] Session start snapshot: Car='{CurrentCarModel}'  Track='{CurrentTrackName}'");
             }
+
+            bool? gameConnected = null;
+            try
+            {
+                gameConnected = TryReadNullableBool(pluginManager.GetPropertyValue("DataCorePlugin.GameData.GameConnected"));
+            }
+            catch
+            {
+                gameConnected = null;
+            }
+            int snapshotSessionState = ReadSessionStateInt(pluginManager);
+            bool replayActive = IsReplayActiveForSnapshot(pluginManager);
+            bool snapshotSessionValid = gameConnected == true && data.GameRunning && data.NewData != null
+                                       && snapshotSessionState > 0;
+            bool replayTransition = _hasSnapshotReplayState && replayActive != _lastSnapshotReplayActive;
+            _lastSnapshotReplayActive = replayActive;
+            _hasSnapshotReplayState = true;
+            bool hasUsableSessionToken = currentSessionId >= 0 && currentSubSessionId >= 0;
+            string normalizedSnapshotSessionType = NormalizeSessionTypeName(data.NewData?.SessionTypeName ?? string.Empty);
+            bool sessionTypeChanged = !string.IsNullOrEmpty(_lastFuelSessionType)
+                                      && !string.Equals(normalizedSnapshotSessionType, _lastFuelSessionType, StringComparison.OrdinalIgnoreCase);
+            string sessionTypeRefreshReason = sessionTypeChanged ? "session-type" : string.Empty;
+            PushLiveSnapshotIdentity(
+                snapshotCarName,
+                snapshotTrackLabel,
+                snapshotSessionValid,
+                currentSessionToken,
+                sessionTokenChanged && hasUsableSessionToken,
+                sessionTypeRefreshReason,
+                replayTransition,
+                snapshotSessionState);
 
             UpdateLiveSurfaceSummary(pluginManager);
             if (!_msgV1InfoLogged && _msgV1Engine != null && IsVerboseDebugLoggingOn)
@@ -12837,7 +12971,12 @@ namespace LaunchPlugin
                 bool hasCar = !string.IsNullOrEmpty(CurrentCarModel) && CurrentCarModel != "Unknown";
                 bool hasTrack = !string.IsNullOrWhiteSpace(trackIdentity);
 
-                if (hasCar && hasTrack && (CurrentCarModel != _lastSeenCar || trackIdentity != _lastSeenTrack))
+                if (snapshotSessionValid
+                    && !string.IsNullOrWhiteSpace(snapshotCarName)
+                    && !string.IsNullOrWhiteSpace(snapshotTrackLabel)
+                    && hasCar
+                    && hasTrack
+                    && (CurrentCarModel != _lastSeenCar || trackIdentity != _lastSeenTrack))
                 {
                     // It's a new combo, so we'll perform the auto-selection.
                     SimHub.Logging.Current.Info($"[LalaPlugin:Profile] New live combo detected. Auto-selecting profile for Car='{CurrentCarModel}', Track='{trackIdentity}'.");
@@ -12877,7 +13016,19 @@ namespace LaunchPlugin
                         string trackNameForSnapshot = !string.IsNullOrWhiteSpace(CurrentTrackName)
                             ? CurrentTrackName
                             : trackIdentity;
-                        FuelCalculator?.SetLiveSession(CurrentCarModel, trackNameForSnapshot);
+                        var selectedSnapshotTrack = FuelCalculator?.SelectedTrackStats;
+                        bool selectedTrackMatches = selectedSnapshotTrack != null
+                            && ((!string.IsNullOrWhiteSpace(CurrentTrackKey)
+                                 && string.Equals(selectedSnapshotTrack.Key, CurrentTrackKey, StringComparison.OrdinalIgnoreCase))
+                                || string.Equals(selectedSnapshotTrack.DisplayName, trackNameForSnapshot, StringComparison.OrdinalIgnoreCase));
+                        bool snapshotIdentityMatches = FuelCalculator != null
+                            && FuelCalculator.IsLiveSessionActive
+                            && string.Equals(FuelCalculator.LiveCarName, CurrentCarModel, StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(FuelCalculator.LiveTrackName, trackNameForSnapshot, StringComparison.OrdinalIgnoreCase);
+                        if (!snapshotIdentityMatches || !selectedTrackMatches)
+                        {
+                            FuelCalculator?.SetLiveSession(CurrentCarModel, trackNameForSnapshot);
+                        }
                     });
 
                 }

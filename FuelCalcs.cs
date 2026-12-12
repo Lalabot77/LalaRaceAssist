@@ -567,6 +567,8 @@ namespace LaunchPlugin
             if (_isLiveSessionActive != value)
             {
                 _isLiveSessionActive = value;
+                SimHub.Logging.Current.Info(
+                    $"[LalaPlugin:Strategy] Live Snapshot availability changed: active={value} car={LiveCarName} track={LiveTrackName} source={SelectedPlanningSourceMode}.");
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanSelectLiveSnapshot));
                 UpdateSurfaceModeLabel();
@@ -1294,16 +1296,36 @@ namespace LaunchPlugin
         }
     }
 
-    public double EffectiveRaceLaps => IsLiveDetectRace && _liveDetectedRaceType == RaceType.LapLimited
-        ? _lastLiveDetectedRaceLaps
-        : RaceLaps;
+    public double EffectiveRaceLaps
+    {
+        get => IsLiveDetectRace && _liveDetectedRaceType == RaceType.LapLimited
+            ? _lastLiveDetectedRaceLaps
+            : RaceLaps;
+        set
+        {
+            if (SelectedRaceBasisMode == RaceBasisMode.LapLimited)
+            {
+                RaceLaps = value;
+            }
+        }
+    }
 
     public double EffectiveRaceLapsMinimum => IsLiveDetectRace ? Math.Min(1.0, EffectiveRaceLaps) : 1.0;
     public double EffectiveRaceLapsMaximum => IsLiveDetectRace ? Math.Max(500.0, EffectiveRaceLaps) : 500.0;
 
-    public double EffectiveRaceMinutes => IsLiveDetectRace && _liveDetectedRaceType == RaceType.TimeLimited
-        ? _lastLiveDetectedRaceMinutes
-        : RaceMinutes;
+    public double EffectiveRaceMinutes
+    {
+        get => IsLiveDetectRace && _liveDetectedRaceType == RaceType.TimeLimited
+            ? _lastLiveDetectedRaceMinutes
+            : RaceMinutes;
+        set
+        {
+            if (SelectedRaceBasisMode == RaceBasisMode.TimeLimited)
+            {
+                RaceMinutes = value;
+            }
+        }
+    }
 
     public double EffectiveRaceMinutesMinimum => IsLiveDetectRace ? Math.Min(10.0, EffectiveRaceMinutes) : 10.0;
     public double EffectiveRaceMinutesMaximum => IsLiveDetectRace ? Math.Max(1440.0, EffectiveRaceMinutes) : 1440.0;
@@ -1321,6 +1343,11 @@ namespace LaunchPlugin
                 }
                 _raceLaps = value;
                 OnPropertyChanged("RaceLaps");
+                if (!_suppressRaceBasisPlannerTouch && SelectedRaceBasisMode == RaceBasisMode.LapLimited)
+                {
+                    SimHub.Logging.Current.Debug(
+                        $"[LalaPlugin:Strategy] Manual race length changed: basis=LapLimited laps={value:F3} recalc={(_isBatchUpdatingPlannerInputs ? "deferred" : "requested")}.");
+                }
                 RaiseRaceBasisStateChanged(includeOwner: false);
                 RequestStrategyRecalc();
             }
@@ -1340,6 +1367,11 @@ namespace LaunchPlugin
                 }
                 _raceMinutes = value;
                 OnPropertyChanged("RaceMinutes");
+                if (!_suppressRaceBasisPlannerTouch && SelectedRaceBasisMode == RaceBasisMode.TimeLimited)
+                {
+                    SimHub.Logging.Current.Debug(
+                        $"[LalaPlugin:Strategy] Manual race length changed: basis=TimeLimited minutes={value:F3} recalc={(_isBatchUpdatingPlannerInputs ? "deferred" : "requested")}.");
+                }
                 RaiseRaceBasisStateChanged(includeOwner: false);
                 RequestStrategyRecalc();
             }
@@ -2770,6 +2802,11 @@ namespace LaunchPlugin
             if (_validationMessage != value)
             {
                 _validationMessage = value;
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    SimHub.Logging.Current.Info(
+                        $"[LalaPlugin:Strategy] Calculation validation failed: reason={value} basis={SelectedRaceBasisMode} length={EffectiveRaceLength:F3} tank={PlannerTankBasisLitres:F2}.");
+                }
                 OnPropertyChanged("ValidationMessage");
                 OnPropertyChanged("IsValidationMessageVisible");
             }
@@ -3737,17 +3774,17 @@ namespace LaunchPlugin
         return false;
     }
 
-    public void SetLiveSession(string carName, string trackName)
+    public void SetLiveSession(string carName, string trackName, bool forceSnapshotRefresh = false)
     {
         // Always push these UI-bound mutations to the Dispatcher thread
         var disp = System.Windows.Application.Current?.Dispatcher;
         if (disp == null || disp.CheckAccess())
         {
-            ApplyLiveSession(carName, trackName);
+            ApplyLiveSession(carName, trackName, forceSnapshotRefresh);
         }
         else
         {
-            disp.Invoke(() => ApplyLiveSession(carName, trackName));
+            disp.Invoke(() => ApplyLiveSession(carName, trackName, forceSnapshotRefresh));
         }
     }
 
@@ -4315,7 +4352,7 @@ namespace LaunchPlugin
     }
 
         // Helper does the actual updates (runs on UI thread)
-        private void ApplyLiveSession(string carName, string trackName)
+    private void ApplyLiveSession(string carName, string trackName, bool forceSnapshotRefresh = false)
     {
         bool hasCar = !string.IsNullOrWhiteSpace(carName) && !carName.Equals("Unknown", StringComparison.OrdinalIgnoreCase);
         bool hasTrack = !string.IsNullOrWhiteSpace(trackName) && !trackName.Equals("Unknown", StringComparison.OrdinalIgnoreCase);
@@ -4393,7 +4430,7 @@ namespace LaunchPlugin
             && (!string.Equals(normalizedCar, _activeLiveCarKey, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(resolvedTrackKey, _activeLiveTrackKey, StringComparison.OrdinalIgnoreCase));
 
-        bool startingNewLiveSession = hasCar && hasTrack && (!IsLiveSessionActive || comboChanged);
+        bool startingNewLiveSession = hasCar && hasTrack && (!IsLiveSessionActive || comboChanged || forceSnapshotRefresh);
 
         // 4) Select it by instance (this triggers LoadProfileData via SelectedTrackStats setter)
         try

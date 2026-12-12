@@ -3829,3 +3829,18 @@
 - Runtime capacity consumers retain their separate existing fallback to `FuelCalculator.MaxFuelOverride` when `EffectiveLiveMaxTank` is zero; they may continue using the stored planner override after live-cap expiry. Strategy planner invalidation and runtime fallback are documented separately in the Strategy Planner and Fuel Model subsystem pages.
 - Verification: Visual Studio MSBuild 17.14.40 Release/Any CPU rebuild succeeded with 0 errors and the existing MSB3270 MSIL/x86 reference warning. `git diff --check` and Strategy XAML XML parsing passed. No automated test project/source files were found. Manual SimHub verification was not performed.
 
+## 2026-12-12 — Strategy manual race-length editing and Snapshot recovery
+- Classification: **both** (restores manual Strategy slider recalculation and recovers live Snapshot availability after same-identity resets).
+- Lap and time sliders now write through effective properties only to the corresponding manual Race Basis owner. Live Detect remains read-only and stored manual values remain preserved; existing setters continue to notify and recalculate. Refresh Calcs remains recompute-only.
+- Live Snapshot identity publication now reasserts a valid unchanged car/track identity when the planner is inactive, without making Profile selection imply live availability or adding telemetry polling/subscriptions.
+- Added transition-based Strategy diagnostics for manual length updates and batching, changed calculation validation failures, live availability transitions, and deduplicated snapshot identity decisions/recovery.
+- Property Snapshot list reviewed: yes; no SimHub exports or snapshot groups changed. PreRaceMode, tank-capacity authority/fallback, fuel learning, pit control, refuelling, and dashboard contracts are unchanged.
+- Verification: Visual Studio MSBuild 17.14.60 Release/Any CPU rebuild succeeded with 0 errors and no warnings in this run. `git diff --check` and Strategy XAML XML parsing passed. No automated test project/source files were found. Manual SimHub verification was not performed.
+
+## 2026-12-12 — Strategy Snapshot lifecycle validation and same-session refresh
+- Classification: **internal-only** (corrects Strategy live snapshot validity and recovery lifecycle).
+- Snapshot identity publication now requires connected/running game context, a valid SessionState, and fresh car/track values from current telemetry. Retained identity strings cannot reactivate an invalid snapshot; invalid context clears active snapshot state.
+- Existing SessionID/SubSessionID and session-type transitions refresh snapshot data even when car and track are unchanged. The existing replay-mode transition signal may refresh context; replay-time rollback is not used. Driver-out state is not treated as session end; identity is already rechecked from current telemetry each update.
+- Planning Source/Race Basis ownership, manual race-length write-through, Refresh Calcs, tank expiry/runtime fallback, fuel learning, pit/refuel behavior, and exports are unchanged. Property Snapshot list reviewed: no exported properties or groups changed.
+- Verification: Visual Studio MSBuild 17.14.60 Release / Any CPU rebuild succeeded with 0 errors and no warnings. `git diff --check` and `FuelCalculatorView.xaml` XML parsing passed. No automated test project/source files were found. Manual SimHub runtime verification was not performed; the task includes a manual test checklist.
+

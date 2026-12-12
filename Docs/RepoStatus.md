@@ -529,6 +529,14 @@
 
 # Repo Status
 
+## 2026-12-12 Strategy Snapshot lifecycle validation and same-session refresh
+- Snapshot activation now requires current connected/running game context, valid SessionState, and fresh car/track telemetry. Invalid context clears the snapshot. Session token/type and established replay-mode transitions refresh same-identity snapshot data; replay-time rollback does not. Driver-out state does not deactivate it.
+- Visual Studio MSBuild 17.14.60 Release / Any CPU rebuild succeeded with 0 errors and no warnings; `git diff --check` and Strategy XAML XML parsing passed. No automated test project/source files were found; manual SimHub testing was not performed.
+
+## 2026-12-12 Strategy manual race-length editing and Snapshot recovery
+- Manual lap/time sliders now write through to their manual owner and recalculate; Live Detect remains read-only. Snapshot identity publication reasserts valid unchanged identity when planner state is inactive. Transition-based diagnostics were added; exports and tank/fuel/pit contracts are unchanged.
+- Visual Studio MSBuild 17.14.60 Release/Any CPU rebuild succeeded with 0 errors and no warnings in this run; `git diff --check` and Strategy XAML XML parsing passed. No automated test project/source files were found; manual SimHub runtime verification has not been performed.
+
 ## 2026-12-09 Strategy Live Detect effective inputs
 - Strategy Live Detect now drives effective tank capacity independently of Planning Source and presents detected laps/minutes through separate effective values; underlying Profile/Preset/manual tank and manual race-length values remain preserved. On live-cap expiry, Strategy calculations invalidate while runtime capacity consumers retain the separate `FuelCalculator.MaxFuelOverride` fallback. See `Docs/Subsystems/Strategy/Fuel_Planner_Tab.md`, `Docs/Subsystems/Strategy/Fuel_Model_Subsystem.md`, and the latest Development Changelog entry.
 - Visual Studio MSBuild 17.14.40 Release/Any CPU succeeded with 0 errors and the existing MSB3270 MSIL/x86 reference warning; `git diff --check` and Strategy XAML XML parsing passed. No automated test project/source files were found; SimHub runtime verification was not performed. Runtime race-length limits are not established by repository evidence; Live Detect slider bounds now expand dynamically.
