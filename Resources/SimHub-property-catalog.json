@@ -38253,6 +38253,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Car.Ahead01.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Car.Ahead01.ClosingRateSecPerSec",
       "type": "System.Object",
       "value": -0.012583068435368564
@@ -38583,6 +38588,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Car.Ahead02.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Car.Ahead02.ClosingRateSecPerSec",
       "type": "System.Object",
       "value": -0.085520277396056554
@@ -38906,6 +38916,11 @@
       "name": "LalaLaunch.Car.Ahead03.ClassName",
       "type": "System.Object",
       "value": "Caterham 420R"
+    },
+    {
+      "name": "LalaLaunch.Car.Ahead03.ClassLongName",
+      "type": "System.Object",
+      "value": ""
     },
     {
       "name": "LalaLaunch.Car.Ahead03.ClosingRateSecPerSec",
@@ -39233,6 +39248,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Car.Ahead04.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Car.Ahead04.ClosingRateSecPerSec",
       "type": "System.Object",
       "value": 0.21037649128854347
@@ -39558,6 +39578,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Car.Ahead05.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Car.Ahead05.ClosingRateSecPerSec",
       "type": "System.Object",
       "value": 0.30368142221194872
@@ -39881,6 +39906,11 @@
       "name": "LalaLaunch.Car.Behind01.ClassName",
       "type": "System.Object",
       "value": "Caterham 420R"
+    },
+    {
+      "name": "LalaLaunch.Car.Behind01.ClassLongName",
+      "type": "System.Object",
+      "value": ""
     },
     {
       "name": "LalaLaunch.Car.Behind01.ClosingRateSecPerSec",
@@ -40213,6 +40243,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Car.Behind02.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Car.Behind02.ClosingRateSecPerSec",
       "type": "System.Object",
       "value": 0.039551408939856314
@@ -40536,6 +40571,11 @@
       "name": "LalaLaunch.Car.Behind03.ClassName",
       "type": "System.Object",
       "value": "Caterham 420R"
+    },
+    {
+      "name": "LalaLaunch.Car.Behind03.ClassLongName",
+      "type": "System.Object",
+      "value": ""
     },
     {
       "name": "LalaLaunch.Car.Behind03.ClosingRateSecPerSec",
@@ -40863,6 +40903,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Car.Behind04.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Car.Behind04.ClosingRateSecPerSec",
       "type": "System.Object",
       "value": -0.018191942964853249
@@ -41186,6 +41231,11 @@
       "name": "LalaLaunch.Car.Behind05.ClassName",
       "type": "System.Object",
       "value": "Caterham 420R"
+    },
+    {
+      "name": "LalaLaunch.Car.Behind05.ClassLongName",
+      "type": "System.Object",
+      "value": ""
     },
     {
       "name": "LalaLaunch.Car.Behind05.ClosingRateSecPerSec",
@@ -41596,6 +41646,21 @@
       "name": "LalaLaunch.Car.Player.ClassName",
       "type": "System.Object",
       "value": "Caterham 420R"
+    },
+    {
+      "name": "LalaLaunch.VehicleClassName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
+      "name": "LalaLaunch.Car.Player.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
+      "name": "LalaLaunch.VehicleClassLongName",
+      "type": "System.Object",
+      "value": ""
     },
     {
       "name": "LalaLaunch.Car.Player.IRating",
@@ -44178,6 +44243,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Opp.Ahead1.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Opp.Ahead1.Gap.RelativeSec",
       "type": "System.Object",
       "value": 0.54999999999949978
@@ -44361,6 +44431,11 @@
       "name": "LalaLaunch.Opp.Ahead2.ClassName",
       "type": "System.Object",
       "value": "Caterham 420R"
+    },
+    {
+      "name": "LalaLaunch.Opp.Ahead2.ClassLongName",
+      "type": "System.Object",
+      "value": ""
     },
     {
       "name": "LalaLaunch.Opp.Ahead2.Gap.RelativeSec",
@@ -44548,6 +44623,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Opp.Ahead3.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Opp.Ahead3.Gap.RelativeSec",
       "type": "System.Object",
       "value": 4.3207415047287938
@@ -44731,6 +44811,11 @@
       "name": "LalaLaunch.Opp.Ahead4.ClassName",
       "type": "System.Object",
       "value": "Caterham 420R"
+    },
+    {
+      "name": "LalaLaunch.Opp.Ahead4.ClassLongName",
+      "type": "System.Object",
+      "value": ""
     },
     {
       "name": "LalaLaunch.Opp.Ahead4.Gap.RelativeSec",
@@ -44918,6 +45003,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Opp.Ahead5.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Opp.Ahead5.Gap.RelativeSec",
       "type": "System.Object",
       "value": 6.1572991204261776
@@ -45101,6 +45191,11 @@
       "name": "LalaLaunch.Opp.Behind1.ClassName",
       "type": "System.Object",
       "value": "Caterham 420R"
+    },
+    {
+      "name": "LalaLaunch.Opp.Behind1.ClassLongName",
+      "type": "System.Object",
+      "value": ""
     },
     {
       "name": "LalaLaunch.Opp.Behind1.Gap.RelativeSec",
@@ -45288,6 +45383,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Opp.Behind2.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Opp.Behind2.Gap.RelativeSec",
       "type": "System.Object",
       "value": 3.3751738216280938
@@ -45471,6 +45571,11 @@
       "name": "LalaLaunch.Opp.Behind3.ClassName",
       "type": "System.Object",
       "value": "Caterham 420R"
+    },
+    {
+      "name": "LalaLaunch.Opp.Behind3.ClassLongName",
+      "type": "System.Object",
+      "value": ""
     },
     {
       "name": "LalaLaunch.Opp.Behind3.Gap.RelativeSec",
@@ -45658,6 +45763,11 @@
       "value": "Caterham 420R"
     },
     {
+      "name": "LalaLaunch.Opp.Behind4.ClassLongName",
+      "type": "System.Object",
+      "value": ""
+    },
+    {
       "name": "LalaLaunch.Opp.Behind4.Gap.RelativeSec",
       "type": "System.Object",
       "value": 6.5403536183238025
@@ -45841,6 +45951,11 @@
       "name": "LalaLaunch.Opp.Behind5.ClassName",
       "type": "System.Object",
       "value": "Caterham 420R"
+    },
+    {
+      "name": "LalaLaunch.Opp.Behind5.ClassLongName",
+      "type": "System.Object",
+      "value": ""
     },
     {
       "name": "LalaLaunch.Opp.Behind5.Gap.RelativeSec",
