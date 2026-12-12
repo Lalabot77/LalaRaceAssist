@@ -308,7 +308,7 @@ League Class canonical subsystem reference: `Docs/Subsystems/Race_Awareness/Leag
 ## Messages & Rejoin
 | Exported name | Type | Units / meaning | Update cadence | Defined in |
 | --- | --- | --- | --- | --- |
-| MSG.OvertakeApproachLine | double | Relative line metric for approaching traffic. | Per tick. | `LalaLaunch.cs` — `_msgSystem` outputs + `AttachCore`【F:LalaLaunch.cs†L2899-L2940】 |
+| MSG.OvertakeApproachLine | string | Formatted approaching-car line (`P{position} {class label} {ETA}s`); primary path prefers resolved League Class, then readable SimHub class text or catalogue ShortName by positive CarClassID, and uses `CLASS` when unresolved. Numeric class IDs are not displayed; the existing CarIdx fallback path is unchanged. | Every 250 ms when enabled. | `LalaLaunch.cs` — `_msgSystem` outputs + `AttachCore` |
 | MSG.OtherClassBehindGap | double | Seconds behind for the selected different-class car (or -1 when none); no `MSGOtherClassBehindGap` alias. | Per tick. | `LalaLaunch.cs` — `_msgSystem` outputs + `AttachCore`【F:LalaLaunch.cs†L2899-L2940】 |
 | MSG.OvertakeWarnSeconds | double | Approach buffer seconds to warn (from profile). | Per tick. | `LalaLaunch.cs` — profile read + `AttachCore`【F:LalaLaunch.cs†L2899-L2940】 |
 | MSG.MsgCxTimeMessage / MsgCxStateMessage / MsgCxActionMessage | string | Message text for time/state/action lanes. | Per tick. | `LalaLaunch.cs` — `_msgSystem` outputs + `AttachCore`【F:LalaLaunch.cs†L2899-L2940】 |

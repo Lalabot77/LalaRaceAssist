@@ -12912,7 +12912,7 @@ namespace LaunchPlugin
                 if (!(warn > 0)) warn = 5.0;
                 _msgSystem.WarnSeconds = warn;
                 if (_msgSystem.Enabled)
-                    _msgSystem.Update(data, pluginManager);
+                    _msgSystem.Update(data, pluginManager, driverName => ResolveRaceContextClassName(null, driverName));
                 else
                     _msgSystem.MaintainMsgCxTimers();
 

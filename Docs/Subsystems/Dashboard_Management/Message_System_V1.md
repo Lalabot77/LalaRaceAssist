@@ -17,6 +17,7 @@ Evaluate message definitions against telemetry and plugin signals, maintain an a
 - MsgCx action pulses (driver cancel/override).
 - Pit marker pulses (`TrackMarkers.Pulse.*`) produced by `PitEngine`/`LalaLaunch`.
 - Legacy MSG lane signals from `MessagingSystem` (e.g., `MSG.OvertakeApproachLine`, `MSG.OtherClassBehindGap`) feeding catalog evaluators; there is no `MSGOtherClassBehindGap` alias.
+- `MSG.OvertakeApproachLine` is a formatted string. Its primary SimHub-opponent path asks the existing race-context presentation resolver for a League label using `Opponent.Name`, then prefers readable `Opponent.CarClass`, then the native catalogue ShortName resolved from positive `Opponent.CarClassID`; if none is readable it displays `CLASS`. The SimHub opponent object has no `CarIdx`; no identity is inferred from `Opponent.Id`. Numeric IDs are never emitted as class labels. Its existing CarIdx-based telemetry fallback is unchanged.
 - Legacy `IRacingExtraProperties` traffic/slowdown signal paths are removed; signals without native/plugin-owned authority now remain unavailable and log a bounded warning.
 
 ---
