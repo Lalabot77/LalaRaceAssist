@@ -185,6 +185,34 @@ Every task's verification report must state its status at each level:
 3. **Static and integration checks:** checks performed and their scope/results (for example static validation, packaging, or integration boundaries).
 4. **Manual SimHub runtime verification:** state verified only when the plugin has actually been loaded and exercised in SimHub; otherwise explicitly state not performed.
 
+## 8b. Optional Runtime Integration Testing and SimHub Deployment
+
+Select runtime integration testing according to task risk and behavior. It is optional and not a universal completion requirement. Record the decision and rationale in the task plan using `CODEX_TASK_TEMPLATE.txt`. When a replay is suitable, follow `Docs/Internal/SimHub_Replay_Testing.md`; replay evidence alone does not establish live-session behavior.
+
+Deployment is separate from testing and must be explicitly authorized by the task. Use normal application permissions; do not introduce unnecessary elevation or bypass Windows security controls.
+
+Before building or deploying:
+
+* Verify and record the branch, commit, and complete working-tree state as required by §1a. Preserve existing user changes; do not clean, stash, reset, overwrite, or silently incorporate them.
+* Use the established Visual Studio MSBuild process in §8a. Record build configuration, output DLL path, assembly version, and SHA-256.
+
+Before replacing the installed plugin DLL:
+
+* Verify the target SimHub installation and record the existing DLL version and SHA-256.
+* Close SimHub completely and confirm its processes have exited.
+* Create a timestamped backup of the installed DLL and verify its hash matches the original.
+* Replace only the authorized plugin DLL, then verify the installed hash matches the intended build.
+* Restart SimHub and confirm the plugin loads at the expected version; inspect relevant startup logs.
+* If deployment or plugin loading fails, restore the hash-verified backup, verify the restored hash, and stop runtime testing.
+
+During runtime testing:
+
+* Do not change unrelated settings, profiles, replay recordings, or dashboard definitions. Edit or save a dashboard definition only when explicitly authorized.
+* Identify expected profile/configuration changes and capture a pre-test baseline. Compare changed files and relevant values after testing. Record authorized learning/persistence changes and preserve legitimate test-generated data; do not automatically restore it.
+* Capture relevant screenshots and logs. Compare observed behavior with expected behavior, separate confirmed results from assumptions, and state incomplete checks and reasons.
+* Use PASS, FAIL, PARTIAL, or UNCERTAIN for runtime outcomes. Never report an uncertain observation as PASS.
+* Stop replay playback and close test dashboard windows during cleanup. Keep backups and evidence. Do not commit, merge, or push without explicit authorization.
+
 ---
 
 ## 9. Logging Discipline
@@ -209,6 +237,7 @@ A task is complete ONLY when:
 * Code compiles
 * The solution build and applicable tests were run; any blocked or unavailable validation is explicitly reported
 * Verification levels 1–4 are individually reported, and runtime verification is claimed only with direct SimHub execution evidence
+* The task's risk-based runtime-testing decision is documented; runtime testing is not a universal completion prerequisite
 * Scope respected
 * No unintended behaviour changes
 * Regression risks evaluated

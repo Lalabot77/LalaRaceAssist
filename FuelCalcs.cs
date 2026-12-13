@@ -19,6 +19,7 @@ namespace LaunchPlugin
         // --- Enums and Structs ---
         public enum RaceType { LapLimited, TimeLimited, LiveDetect }
         public enum RaceBasisMode { Preset, LapLimited, TimeLimited, LiveDetect }
+        public enum PlanningMode { Live, Manual }
         public enum TrackCondition { Dry, Wet }
         public enum PlanningSourceMode { Profile, LiveSnapshot }
         public enum PreRaceMode
@@ -42,58 +43,81 @@ namespace LaunchPlugin
         }
     }
 
+    private bool TryGetPresetRaceBasis(out bool isTimeLimited, out double raceLength)
+    {
+        isTimeLimited = false;
+        raceLength = 0.0;
+
+        if (_appliedPreset == null) return false;
+        if (_appliedPreset.Type == RacePresetType.TimeLimited && _appliedPreset.RaceMinutes.HasValue
+            && !double.IsNaN(_appliedPreset.RaceMinutes.Value) && !double.IsInfinity(_appliedPreset.RaceMinutes.Value)
+            && _appliedPreset.RaceMinutes.Value > 0)
+        {
+            isTimeLimited = true;
+            raceLength = _appliedPreset.RaceMinutes.Value;
+            return true;
+        }
+        if (_appliedPreset.Type == RacePresetType.LapLimited && _appliedPreset.RaceLaps.HasValue
+            && !double.IsNaN(_appliedPreset.RaceLaps.Value) && !double.IsInfinity(_appliedPreset.RaceLaps.Value)
+            && _appliedPreset.RaceLaps.Value > 0)
+        {
+            isTimeLimited = false;
+            raceLength = _appliedPreset.RaceLaps.Value;
+            return true;
+        }
+        return false;
+    }
+
+    private bool TryGetLiveDetectedRaceBasis(out bool isTimeLimited, out double raceLength)
+    {
+        isTimeLimited = false;
+        raceLength = 0.0;
+        if (!IsLiveSessionActive || !_liveDetectedRaceType.HasValue) return false;
+
+        if (_liveDetectedRaceType.Value == RaceType.TimeLimited && _lastLiveDetectedRaceMinutes > 0.0
+            && !double.IsNaN(_lastLiveDetectedRaceMinutes) && !double.IsInfinity(_lastLiveDetectedRaceMinutes))
+        {
+            isTimeLimited = true;
+            raceLength = _lastLiveDetectedRaceMinutes;
+            return true;
+        }
+        if (_liveDetectedRaceType.Value == RaceType.LapLimited && _lastLiveDetectedRaceLaps > 0.0
+            && !double.IsNaN(_lastLiveDetectedRaceLaps) && !double.IsInfinity(_lastLiveDetectedRaceLaps))
+        {
+            raceLength = _lastLiveDetectedRaceLaps;
+            return true;
+        }
+        return false;
+    }
+
     private bool TryGetEffectiveRaceBasis(out bool isTimeLimited, out double raceLength)
     {
+        if (SelectedPlanningMode == PlanningMode.Live)
+        {
+            if (TryGetLiveDetectedRaceBasis(out isTimeLimited, out raceLength)) return true;
+            return TryGetPresetRaceBasis(out isTimeLimited, out raceLength);
+        }
+
         isTimeLimited = false;
         raceLength = 0.0;
 
         if (SelectedRaceBasisMode == RaceBasisMode.Preset)
         {
-            if (_appliedPreset == null) return false;
-            if (_appliedPreset.Type == RacePresetType.TimeLimited && _appliedPreset.RaceMinutes.HasValue)
-            {
-                isTimeLimited = true;
-                raceLength = Math.Max(0.0, _appliedPreset.RaceMinutes.Value);
-                return true;
-            }
-            if (_appliedPreset.Type == RacePresetType.LapLimited && _appliedPreset.RaceLaps.HasValue)
-            {
-                isTimeLimited = false;
-                raceLength = Math.Max(0.0, _appliedPreset.RaceLaps.Value);
-                return true;
-            }
-            return false;
+            return TryGetPresetRaceBasis(out isTimeLimited, out raceLength);
         }
 
         if (SelectedRaceBasisMode == RaceBasisMode.TimeLimited)
         {
             isTimeLimited = true;
-            raceLength = Math.Max(0.0, RaceMinutes);
-            return true;
+            raceLength = RaceMinutes;
+            return raceLength > 0.0 && !double.IsNaN(raceLength) && !double.IsInfinity(raceLength);
         }
 
         if (SelectedRaceBasisMode == RaceBasisMode.LapLimited)
         {
             isTimeLimited = false;
-            raceLength = Math.Max(0.0, RaceLaps);
-            return true;
-        }
-
-        if (SelectedRaceBasisMode == RaceBasisMode.LiveDetect && _liveDetectedRaceType.HasValue)
-        {
-            if (_liveDetectedRaceType.Value == RaceType.TimeLimited)
-            {
-                isTimeLimited = true;
-                raceLength = Math.Max(0.0, _lastLiveDetectedRaceMinutes);
-                return true;
-            }
-
-            if (_liveDetectedRaceType.Value == RaceType.LapLimited)
-            {
-                isTimeLimited = false;
-                raceLength = Math.Max(0.0, _lastLiveDetectedRaceLaps);
-                return true;
-            }
+            raceLength = RaceLaps;
+            return raceLength > 0.0 && !double.IsNaN(raceLength) && !double.IsInfinity(raceLength);
         }
 
         return false;
@@ -116,7 +140,9 @@ namespace LaunchPlugin
             plannerTrack = _lastLoadedTrackKey.Trim();
         }
 
-        bool hasComparableBasis = TryGetEffectiveRaceBasis(out bool plannerTimeLimited, out double plannerRaceLength);
+        bool hasComparableBasis = SelectedPlanningMode == PlanningMode.Live
+            ? TryGetLiveDetectedRaceBasis(out bool plannerTimeLimited, out double plannerRaceLength)
+            : TryGetEffectiveRaceBasis(out plannerTimeLimited, out plannerRaceLength);
 
         return new PlannerLiveSessionMatchSnapshot
         {
@@ -195,6 +221,8 @@ namespace LaunchPlugin
         // Separate storage for live vs manual deltas
         private double _liveLeaderDeltaSeconds;      // from telemetry
         private double _manualLeaderDeltaSeconds;    // from the slider
+        private string _manualLeaderDeltaCarKey = string.Empty;
+        private string _manualLeaderDeltaTrackKey = string.Empty;
         private double _storedLeaderDeltaSeconds;    // per-track default loaded from profile
 
         private bool _hasLiveLeaderDelta;
@@ -225,6 +253,7 @@ namespace LaunchPlugin
     private string _liveSurfaceSummary;
     private bool _isLiveSessionActive;
     private bool _isLiveSessionSnapshotExpanded;
+    private PlanningMode _planningMode = PlanningMode.Live;
     private string _liveCarName = "—";
     private string _liveTrackName = "—";
     private string _activeLiveCarKey;
@@ -268,7 +297,6 @@ namespace LaunchPlugin
     private double _conditionRefuelSecondsPerSquare = 0;
     private bool _isRefreshingConditionParameters = false;
     private string _lastTyreChangeDisplay = "-";
-    private double _lastProfileMaxFuelOverride;
 
     // --- Planner state tracking ---
     private bool _isPlannerDirty = false;
@@ -410,7 +438,7 @@ namespace LaunchPlugin
         set { if (_isLeaderDeltaManual != value) { _isLeaderDeltaManual = value; OnPropertyChanged(); } }
     }
 
-    public bool IsLeaderDeltaEditable => SelectedPlanningSourceMode == PlanningSourceMode.Profile;
+    public bool IsLeaderDeltaEditable => SelectedPlanningMode == PlanningMode.Manual;
 
     public double LiveLeaderDeltaSeconds
     {
@@ -420,6 +448,7 @@ namespace LaunchPlugin
             if (Math.Abs(_liveLeaderDeltaSeconds - value) < 0.0001) return;
             _liveLeaderDeltaSeconds = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(LivePaceVersusLeaderDisplay));
 
             if (!IsLeaderDeltaManual || SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
             {
@@ -428,12 +457,125 @@ namespace LaunchPlugin
         }
     }
 
-    private PlanningSourceMode _planningSourceMode = PlanningSourceMode.Profile;
+    private PlanningSourceMode _planningSourceMode = PlanningSourceMode.LiveSnapshot;
+
+    /// <summary>
+    /// Controls LIVE detected versus MANUAL planner input ownership. This mode is in-memory only.
+    /// </summary>
+    public PlanningMode SelectedPlanningMode
+    {
+        get => _planningMode;
+        set
+        {
+            if (_planningMode == value) return;
+
+            bool preserveManualPace = value == PlanningMode.Manual && IsLeaderDeltaManual;
+            double preservedManualPace = _manualLeaderDeltaSeconds;
+            string preservedManualPaceCar = _manualLeaderDeltaCarKey;
+            string preservedManualPaceTrack = _manualLeaderDeltaTrackKey;
+
+            _planningMode = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsPlanningModeLive));
+            OnPropertyChanged(nameof(IsPlanningModeManual));
+            OnPropertyChanged(nameof(ShowPlannerIdentitySelectors));
+            OnPropertyChanged(nameof(ShowLivePlanningLayout));
+            OnPropertyChanged(nameof(ShowManualPlanningLayout));
+            OnPropertyChanged(nameof(ShowRacePresetControls));
+            OnPropertyChanged(nameof(ShowRacePresetSetupControls));
+            OnPropertyChanged(nameof(ShowManualPresetRaceLength));
+            OnPropertyChanged(nameof(SelectedPresetRaceLengthDisplay));
+            OnPropertyChanged(nameof(IsMaxFuelControlEnabled));
+            OnPropertyChanged(nameof(MaxFuelOverrideMaximum));
+            OnPropertyChanged(nameof(LiveRaceDefinitionStatus));
+            OnPropertyChanged(nameof(LiveTankCapacityStatus));
+            RaiseRaceBasisStateChanged(includeOwner: false);
+
+            if (value == PlanningMode.Manual)
+            {
+                if (SelectedRaceBasisMode == RaceBasisMode.LiveDetect)
+                {
+                    SetRaceBasisMode(_appliedPreset != null ? RaceBasisMode.Preset : RaceBasisMode.TimeLimited, markUserTouched: false);
+                }
+
+                // MANUAL owns an explicit deterministic condition. Do not carry an
+                // automatically detected condition across the mode boundary.
+                _isTrackConditionManualOverride = true;
+                if (SelectedTrackCondition != TrackCondition.Dry)
+                {
+                    SelectedTrackCondition = TrackCondition.Dry;
+                }
+                else
+                {
+                    OnPropertyChanged(nameof(IsTrackConditionManualDry));
+                    OnPropertyChanged(nameof(IsTrackConditionManualWet));
+                }
+                UpdateTrackConditionModeLabel();
+                SelectedPlanningSourceMode = PlanningSourceMode.Profile;
+                // LIVE may have loaded the selected profile without initializing the
+                // MANUAL tank input. Seed an unavailable value from the selected car's
+                // actual base tank, while preserving any existing manual or preset value.
+                if (!(MaxFuelOverride > 0.0)
+                    && TryGetSelectedProfileBaseTankLitres(out double profileTankLitres))
+                {
+                    MaxFuelOverride = profileTankLitres;
+                }
+                LoadProfileData();
+
+                // Profile reload and identity synchronization can refresh the track's
+                // stored pace. Keep a user-entered MANUAL pace across a mode round trip.
+                if (preserveManualPace)
+                {
+                    _manualLeaderDeltaSeconds = preservedManualPace;
+                    _manualLeaderDeltaCarKey = preservedManualPaceCar;
+                    _manualLeaderDeltaTrackKey = preservedManualPaceTrack;
+                    IsLeaderDeltaManual = true;
+                    UpdateEffectiveLeaderDelta();
+                }
+            }
+            else
+            {
+                SelectedPlanningSourceMode = PlanningSourceMode.LiveSnapshot;
+                _isTrackConditionManualOverride = false;
+                MaybeAutoApplyTrackConditionFromTelemetry(_liveWeatherIsWet);
+                OnPropertyChanged(nameof(IsTrackConditionAuto));
+                OnPropertyChanged(nameof(IsTrackConditionManualDry));
+                OnPropertyChanged(nameof(IsTrackConditionManualWet));
+            }
+
+            if (value == PlanningMode.Live && IsLiveSessionActive)
+            {
+                ApplyLiveSession(LiveCarName, LiveTrackName);
+            }
+
+            RequestStrategyRecalc();
+        }
+    }
+
+    public bool IsPlanningModeLive
+    {
+        get => SelectedPlanningMode == PlanningMode.Live;
+        set { if (value) SelectedPlanningMode = PlanningMode.Live; }
+    }
+
+    public bool IsPlanningModeManual
+    {
+        get => SelectedPlanningMode == PlanningMode.Manual;
+        set { if (value) SelectedPlanningMode = PlanningMode.Manual; }
+    }
+
+    public bool ShowPlannerIdentitySelectors => IsPlanningModeManual;
+    public bool ShowLivePlanningLayout => IsPlanningModeLive;
+    public bool ShowManualPlanningLayout => IsPlanningModeManual;
+
     public PlanningSourceMode SelectedPlanningSourceMode
     {
         get => _planningSourceMode;
         set
         {
+            value = SelectedPlanningMode == PlanningMode.Live
+                ? PlanningSourceMode.LiveSnapshot
+                : PlanningSourceMode.Profile;
             if (_planningSourceMode == value) return;
 
             var previousMode = _planningSourceMode;
@@ -442,6 +584,7 @@ namespace LaunchPlugin
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsPlanningSourceProfile));
             OnPropertyChanged(nameof(IsPlanningSourceLiveSnapshot));
+            OnPropertyChanged(nameof(ShowPlannerIdentitySelectors));
             OnPropertyChanged(nameof(IsLeaderDeltaEditable));
             OnPropertyChanged(nameof(ShowLiveLapHelper));
             OnPropertyChanged(nameof(ShowProfileLapHelper));
@@ -456,7 +599,7 @@ namespace LaunchPlugin
             // drop any manual overrides so the new source fully takes over.
             IsEstimatedLapTimeManual = false;
             IsFuelPerLapManual = false;
-            ClearManualLeaderDeltaOverride();
+            // Keep MANUAL pace storage while mode-owned source selection changes.
 
             // Auto-expand/collapse the Live Session telemetry panel based on planning source.
             if (value == PlanningSourceMode.LiveSnapshot)
@@ -470,20 +613,8 @@ namespace LaunchPlugin
 
             ApplyPlanningSourceToAutoFields(applyLapTime: true, applyFuel: true);
 
-            if (value == PlanningSourceMode.LiveSnapshot)
-            {
-                _lastProfileMaxFuelOverride = MaxFuelOverride;
-
-                double? liveCap = GetLiveSessionCapLitresOrNull();
-                MaxFuelOverride = liveCap ?? 0.0;
-            }
-
             if (value == PlanningSourceMode.Profile)
             {
-                if (previousMode == PlanningSourceMode.LiveSnapshot)
-                {
-                    MaxFuelOverride = _lastProfileMaxFuelOverride;
-                }
                 ClampMaxFuelOverrideToProfileBaseTank();
                 UpdateProfileAverageDisplaysForCondition();
                 if (previousMode != PlanningSourceMode.Profile && SelectedPreset != null)
@@ -524,6 +655,7 @@ namespace LaunchPlugin
                 _isLiveLapPaceAvailable = value;
                 OnPropertyChanged(nameof(IsLiveLapPaceAvailable));
                 OnPropertyChanged(nameof(ShowLiveLapHelper));
+                OnPropertyChanged(nameof(LiveAverageLapTimeDisplay));
             }
         }
     }
@@ -572,11 +704,10 @@ namespace LaunchPlugin
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanSelectLiveSnapshot));
                 UpdateSurfaceModeLabel();
-
-                if (!_isLiveSessionActive && SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
-                {
-                    SelectedPlanningSourceMode = PlanningSourceMode.Profile;
-                }
+                OnPropertyChanged(nameof(LiveRaceDefinitionStatus));
+                OnPropertyChanged(nameof(LiveTankCapacityStatus));
+                RaiseRaceBasisStateChanged(includeOwner: false);
+                RequestStrategyRecalc();
             }
         }
     }
@@ -761,9 +892,9 @@ namespace LaunchPlugin
     public bool IsMaxFuelOverrideTooHigh => MaxFuelOverride > _liveMaxFuel && _liveMaxFuel > 0;
     public string MaxFuelPerLapDisplay { get; private set; } = "-";
     public bool IsMaxFuelAvailable => GetActiveLiveFuelMax().HasValue || (_plugin?.MaxFuelPerLapDisplay > 0);
-    public double MaxFuelOverrideMaximum => IsLiveDetectRace
-        ? Math.Max(GetProfileBaseTankLitresOrDefault(), GetLiveSessionCapLitresOrNull() ?? 0.0)
-        : GetProfileBaseTankLitresOrDefault();
+    public double MaxFuelOverrideMaximum => TryGetSelectedProfileBaseTankLitres(out double baseTank)
+        ? baseTank
+        : 500.0;
     public string MaxFuelOverridePercentDisplay => BuildMaxFuelOverridePercentDisplay();
 
         public double RefuelRateLps => _refuelRate;
@@ -825,7 +956,20 @@ namespace LaunchPlugin
                 OnPropertyChanged(nameof(HasSelectedPreset));
 
                 // Auto-apply on selection change (removes need for an Apply button)
-                ApplySelectedPreset(activatePresetOwner: ShouldActivatePresetOwnerForPresetApply());
+                if (value == null)
+                {
+                    // A cleared selection must also remove the applied fallback;
+                    // otherwise the previous preset can silently remain effective.
+                    _appliedPreset = null;
+                    OnPropertyChanged(nameof(PresetBadge));
+                    OnPropertyChanged(nameof(IsPresetModifiedFlag));
+                    RaiseRaceBasisStateChanged(includeOwner: false);
+                    RequestStrategyRecalc();
+                }
+                else
+                {
+                    ApplySelectedPreset(activatePresetOwner: IsPlanningModeManual || ShouldActivatePresetOwnerForPresetApply());
+                }
             }
         }
     }
@@ -859,8 +1003,17 @@ namespace LaunchPlugin
         get { return IsPresetModified(); }
     }
 
-    public bool ShowRacePresetControls => IsRaceBasisPreset;
-    public bool ShowRacePresetSetupControls => IsRaceBasisPreset || IsRaceBasisLiveDetect;
+    public bool ShowRacePresetControls => IsPlanningModeLive || IsRaceBasisPreset;
+    public bool ShowRacePresetSetupControls => IsPlanningModeLive || IsRaceBasisPreset;
+    public bool ShowManualPresetRaceLength => IsPlanningModeManual && IsRaceBasisPreset;
+    public string SelectedPresetRaceLengthDisplay
+    {
+        get
+        {
+            if (!TryGetPresetRaceBasis(out bool timed, out double length)) return "Preset race length unavailable";
+            return timed ? $"Preset race length: {length:0} min" : $"Preset race length: {length:0} laps";
+        }
+    }
 
     // Pit-lane live detection not implemented yet; hide the button for now
     public bool IsLivePitLaneLossAvailable => false;
@@ -889,7 +1042,7 @@ namespace LaunchPlugin
 
     private bool ShouldActivatePresetOwnerForPresetApply(bool explicitOwnerActivation = false)
     {
-        return explicitOwnerActivation || IsRaceBasisPreset;
+        return explicitOwnerActivation || (IsPlanningModeManual && IsRaceBasisPreset);
     }
 
     private void ApplyPresetValues(RacePreset preset, bool activatePresetOwner)
@@ -904,7 +1057,7 @@ namespace LaunchPlugin
 
         // Race type + duration are only applied for explicit user intent paths
         // (preset select / preset reapply) that activate Preset ownership.
-        if (activatePresetOwner)
+        if (activatePresetOwner && IsPlanningModeManual)
         {
             bool previousRaceBasisPlannerTouchSuppression = _suppressRaceBasisPlannerTouch;
             _suppressRaceBasisPlannerTouch = true;
@@ -926,7 +1079,7 @@ namespace LaunchPlugin
         StrategyTyresExpected = p.ResolvedTyreStopExpected;
 
         // Max fuel override: only when specified
-        if (SelectedPlanningSourceMode == PlanningSourceMode.Profile)
+        if (IsPlanningModeManual)
         {
             var presetMaxFuel = GetPresetMaxFuelOverrideLitres(p);
             if (presetMaxFuel.HasValue)
@@ -941,13 +1094,13 @@ namespace LaunchPlugin
         ContingencyValue = p.ContingencyValue;
 
         _appliedPreset = p;
-        if (activatePresetOwner)
+        if (activatePresetOwner && IsPlanningModeManual)
         {
             SetRaceBasisMode(RaceBasisMode.Preset, markUserTouched: true);
         }
         RaiseRaceBasisStateChanged(includeOwner: false);
 
-        if (SelectedPlanningSourceMode == PlanningSourceMode.Profile)
+        if (IsPlanningModeManual)
         {
             ClampMaxFuelOverrideToProfileBaseTank();
         }
@@ -988,20 +1141,24 @@ namespace LaunchPlugin
     {
         if (_appliedPreset == null) return false;
 
-        bool hasEffectiveBasis = TryGetEffectiveRaceBasis(out bool effectiveTimeLimited, out double effectiveLength);
-        bool typeDiff = !hasEffectiveBasis ||
+        bool comparePresetRaceBasis = IsPlanningModeManual && IsRaceBasisPreset;
+        bool effectiveTimeLimited = false;
+        double effectiveLength = 0.0;
+        bool hasEffectiveBasis = !comparePresetRaceBasis
+            || TryGetEffectiveRaceBasis(out effectiveTimeLimited, out effectiveLength);
+        bool typeDiff = comparePresetRaceBasis && (!hasEffectiveBasis ||
             (_appliedPreset.Type == RacePresetType.TimeLimited && !effectiveTimeLimited) ||
-            (_appliedPreset.Type == RacePresetType.LapLimited && effectiveTimeLimited);
+            (_appliedPreset.Type == RacePresetType.LapLimited && effectiveTimeLimited));
 
         double appliedLength = _appliedPreset.Type == RacePresetType.TimeLimited
             ? (_appliedPreset.RaceMinutes ?? 0.0)
             : (_appliedPreset.RaceLaps ?? 0.0);
-        bool durDiff = !hasEffectiveBasis || Math.Abs(appliedLength - effectiveLength) > 0.05;
+        bool durDiff = comparePresetRaceBasis && (!hasEffectiveBasis || Math.Abs(appliedLength - effectiveLength) > 0.05);
 
         bool regulationDiff = PitServiceTimeModel.NormalizeRegulation(_appliedPreset.PitServiceRegulation) != SelectedPitServiceRegulation;
         bool tyreIntentDiff = _appliedPreset.ResolvedTyreStopExpected != StrategyTyresExpected;
 
-        var appliedMaxFuel = SelectedPlanningSourceMode == PlanningSourceMode.Profile
+        var appliedMaxFuel = IsPlanningModeManual
             ? GetPresetMaxFuelOverrideLitres(_appliedPreset)
             : null;
 
@@ -1042,6 +1199,8 @@ namespace LaunchPlugin
 
         OnPropertyChanged(nameof(ShowEffectiveLapLimitedRace));
         OnPropertyChanged(nameof(ShowEffectiveTimeLimitedRace));
+        OnPropertyChanged(nameof(ShowManualPresetRaceLength));
+        OnPropertyChanged(nameof(SelectedPresetRaceLengthDisplay));
         OnPropertyChanged(nameof(EffectiveRaceBasisValid));
         OnPropertyChanged(nameof(IsEffectiveTimeLimitedRace));
         OnPropertyChanged(nameof(IsEffectiveLapLimitedRace));
@@ -1055,6 +1214,11 @@ namespace LaunchPlugin
         OnPropertyChanged(nameof(MaxFuelOverrideDisplayValue));
         OnPropertyChanged(nameof(MaxFuelOverrideMaximum));
         OnPropertyChanged(nameof(IsMaxFuelControlEnabled));
+        OnPropertyChanged(nameof(LiveRaceDefinitionStatus));
+        OnPropertyChanged(nameof(LiveTankCapacityStatus));
+        OnPropertyChanged(nameof(LivePresetOverrideStatus));
+        OnPropertyChanged(nameof(IsLiveRaceDefinitionOverridingPreset));
+        OnPropertyChanged(nameof(IsLiveTankOverridingPreset));
         RaisePresetStateChanged();
     }
 
@@ -1279,9 +1443,89 @@ namespace LaunchPlugin
         get => SelectedRaceBasisMode == RaceBasisMode.TimeLimited;
         set { if (value) SelectedRaceBasisMode = RaceBasisMode.TimeLimited; }
     }
-    public bool ShowEffectiveLapLimitedRace => IsEffectiveLapLimitedRace;
-    public bool ShowEffectiveTimeLimitedRace => IsEffectiveTimeLimitedRace;
+    public bool ShowEffectiveLapLimitedRace => IsPlanningModeManual && IsRaceBasisLapLimited;
+    public bool ShowEffectiveTimeLimitedRace => IsPlanningModeManual && IsRaceBasisTimeLimited;
     public string LiveDetectHelperText => _liveDetectHelperText;
+    public string LiveRaceDefinitionStatus
+    {
+        get
+        {
+            if (TryGetLiveDetectedRaceBasis(out bool liveTimeLimited, out double liveLength))
+            {
+                return liveTimeLimited
+                    ? $"Live race definition: {liveLength:0} min"
+                    : $"Live race definition: {liveLength:0} laps";
+            }
+            if (TryGetPresetRaceBasis(out bool presetTimeLimited, out double presetLength))
+            {
+                return presetTimeLimited
+                    ? $"Preset fallback: {presetLength:0} min"
+                    : $"Preset fallback: {presetLength:0} laps";
+            }
+            return "Race length unavailable";
+        }
+    }
+
+    public string LiveTankCapacityStatus
+    {
+        get
+        {
+            double? currentLiveCap = GetCurrentLiveSessionCapLitresOrNull();
+            if (currentLiveCap.HasValue) return $"Live max tank: {currentLiveCap.Value:F1} L";
+            double? presetTank = GetPresetMaxFuelOverrideLitres(_appliedPreset);
+            return presetTank.HasValue && presetTank.Value > 0.0
+                ? $"Preset fallback: {presetTank.Value:F1} L"
+                : "Max tank capacity unavailable";
+        }
+    }
+
+    public string LiveAverageLapTimeDisplay => IsLiveSessionActive && IsLiveLapPaceAvailable && _liveAvgLapSeconds > 0.0
+        ? TimeSpan.FromSeconds(_liveAvgLapSeconds).ToString(@"m\:ss\.fff")
+        : "Waiting for live pace";
+
+    public string LivePaceVersusLeaderDisplay
+    {
+        get
+        {
+            if (!IsLiveSessionActive || !IsLiveLapPaceAvailable) return "Waiting for live pace";
+            return !string.IsNullOrWhiteSpace(LiveLeaderPaceInfo) && LiveLeaderPaceInfo != "-"
+                ? $"{LiveLeaderDeltaSeconds:F1} s"
+                : "Waiting for leader pace";
+        }
+    }
+
+    public bool IsLiveRaceDefinitionOverridingPreset
+    {
+        get
+        {
+            if (!TryGetLiveDetectedRaceBasis(out bool liveTimed, out double liveLength)
+                || !TryGetPresetRaceBasis(out bool presetTimed, out double presetLength)) return false;
+            return liveTimed != presetTimed || Math.Abs(liveLength - presetLength) > 0.05;
+        }
+    }
+
+    public bool IsLiveTankOverridingPreset
+    {
+        get
+        {
+            double? currentLiveCap = GetCurrentLiveSessionCapLitresOrNull();
+            double? presetTank = GetPresetMaxFuelOverrideLitres(_appliedPreset);
+            return currentLiveCap.HasValue && presetTank.HasValue && Math.Abs(currentLiveCap.Value - presetTank.Value) > 0.05;
+        }
+    }
+
+    public string LivePresetOverrideStatus
+    {
+        get
+        {
+            bool race = IsLiveRaceDefinitionOverridingPreset;
+            bool tank = IsLiveTankOverridingPreset;
+            if (race && tank) return "Live race length and tank override preset";
+            if (race) return "Live race length overrides preset";
+            if (tank) return "Live tank capacity overrides preset";
+            return string.Empty;
+        }
+    }
 
     // Legacy owner helpers (IsLapLimitedRace/IsTimeLimitedRace/IsLiveDetectRace) are owner-mode flags.
     // Use effective helpers below for strategy/effective-basis semantics.
@@ -1298,8 +1542,8 @@ namespace LaunchPlugin
 
     public double EffectiveRaceLaps
     {
-        get => IsLiveDetectRace && _liveDetectedRaceType == RaceType.LapLimited
-            ? _lastLiveDetectedRaceLaps
+        get => TryGetEffectiveRaceBasis(out bool timeLimited, out double length) && !timeLimited
+            ? length
             : RaceLaps;
         set
         {
@@ -1315,8 +1559,8 @@ namespace LaunchPlugin
 
     public double EffectiveRaceMinutes
     {
-        get => IsLiveDetectRace && _liveDetectedRaceType == RaceType.TimeLimited
-            ? _lastLiveDetectedRaceMinutes
+        get => TryGetEffectiveRaceBasis(out bool timeLimited, out double length) && timeLimited
+            ? length
             : RaceMinutes;
         set
         {
@@ -1417,8 +1661,28 @@ namespace LaunchPlugin
                 }
 
                 _manualLeaderDeltaSeconds = value;
+                _manualLeaderDeltaCarKey = SelectedCarProfile?.ProfileName ?? string.Empty;
+                _manualLeaderDeltaTrackKey = SelectedTrackStats?.Key ?? SelectedTrack ?? string.Empty;
                 IsLeaderDeltaManual = true;
 
+                UpdateEffectiveLeaderDelta();
+            }
+        }
+
+        /// <summary>Planner-only MANUAL pace input, kept separate from live/effective pace.</summary>
+        public double ManualLeaderDeltaSeconds
+        {
+            get => IsLeaderDeltaManual ? _manualLeaderDeltaSeconds : _storedLeaderDeltaSeconds;
+            set
+            {
+                if (SelectedPlanningMode != PlanningMode.Manual) return;
+                if (IsLeaderDeltaManual && Math.Abs(_manualLeaderDeltaSeconds - value) < 0.001) return;
+
+                _manualLeaderDeltaSeconds = value;
+                _manualLeaderDeltaCarKey = SelectedCarProfile?.ProfileName ?? string.Empty;
+                _manualLeaderDeltaTrackKey = SelectedTrackStats?.Key ?? SelectedTrack ?? string.Empty;
+                IsLeaderDeltaManual = true;
+                OnPropertyChanged();
                 UpdateEffectiveLeaderDelta();
             }
         }
@@ -1455,6 +1719,7 @@ namespace LaunchPlugin
             // Same behaviour as before: changing the effective delta recalculates the strategy.
             RequestStrategyRecalc();
             OnPropertyChanged(nameof(LeaderDeltaSeconds));
+            OnPropertyChanged(nameof(ManualLeaderDeltaSeconds));
         }
 
         /// <summary>
@@ -1464,6 +1729,8 @@ namespace LaunchPlugin
         {
             LiveLeaderDeltaSeconds = 0.0;
             _manualLeaderDeltaSeconds = 0.0;
+            _manualLeaderDeltaCarKey = string.Empty;
+            _manualLeaderDeltaTrackKey = string.Empty;
             if (clearStoredDelta)
             {
                 _storedLeaderDeltaSeconds = 0.0;
@@ -1472,13 +1739,30 @@ namespace LaunchPlugin
             IsLeaderDeltaManual = false;
             _leaderDeltaSeconds = 0.0;
             OnPropertyChanged(nameof(LeaderDeltaSeconds));
+            OnPropertyChanged(nameof(ManualLeaderDeltaSeconds));
+        }
+
+        private void ClearLiveLeaderDeltaState()
+        {
+            LiveLeaderDeltaSeconds = 0.0;
+            _hasLiveLeaderDelta = false;
+            UpdateEffectiveLeaderDelta();
         }
 
         private void ClearManualLeaderDeltaOverride()
         {
             _manualLeaderDeltaSeconds = 0.0;
+            _manualLeaderDeltaCarKey = string.Empty;
+            _manualLeaderDeltaTrackKey = string.Empty;
             IsLeaderDeltaManual = false;
+            OnPropertyChanged(nameof(ManualLeaderDeltaSeconds));
             UpdateEffectiveLeaderDelta();
+        }
+
+        private bool ManualLeaderDeltaMatchesIdentity(string carKey, string trackKey)
+        {
+            return string.Equals(_manualLeaderDeltaCarKey, carKey ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(_manualLeaderDeltaTrackKey, trackKey ?? string.Empty, StringComparison.OrdinalIgnoreCase);
         }
 
     public double FuelPerLap
@@ -1546,7 +1830,11 @@ namespace LaunchPlugin
         return value.HasValue ? $"{value.Value:F2}L" : "-";
     }
 
-    private bool IsWetSurface() => _liveWeatherIsWet ?? IsWet;
+    private bool IsWetSurface() => SelectedPlanningMode == PlanningMode.Live
+        && !_isTrackConditionManualOverride
+        && _liveWeatherIsWet.HasValue
+            ? _liveWeatherIsWet.Value
+            : IsWet;
 
     private string FormatConditionSourceLabel(string baseLabel)
     {
@@ -1555,6 +1843,7 @@ namespace LaunchPlugin
 
     private double? GetLiveAverageFuelPerLapForCurrentCondition()
     {
+        if (!IsLiveSessionActive) return null;
         bool isWetSurface = IsWetSurface();
 
         if (isWetSurface && _liveWetFuelAvg > 0)
@@ -1648,10 +1937,13 @@ namespace LaunchPlugin
 
         if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
             && !IsFuelPerLapManual
-            && value > 0
             )
         {
             ApplyPlanningSourceToAutoFields(applyLapTime: false, applyFuel: true);
+        }
+        else if (value <= 0.0 && SelectedPlanningMode == PlanningMode.Live)
+        {
+            InvalidateUnavailableLivePlanningInputs();
         }
     }
 
@@ -1698,8 +1990,14 @@ namespace LaunchPlugin
 
     public void ResetTrackConditionOverrideForSessionChange()
     {
-        _isTrackConditionManualOverride = false;
-        MaybeAutoApplyTrackConditionFromTelemetry(_liveWeatherIsWet);
+        if (SelectedPlanningMode == PlanningMode.Manual) return;
+        _liveWeatherIsWet = null;
+        _liveSurfaceSummary = null;
+        if (!_isTrackConditionManualOverride)
+        {
+            MaybeAutoApplyTrackConditionFromTelemetry(null);
+        }
+        UpdateSurfaceModeLabel();
     }
 
     private void ApplyLiveSurfaceSummary(bool? isDeclaredWet, string summary)
@@ -2101,10 +2399,19 @@ namespace LaunchPlugin
         return baseTank.Value;
     }
 
+    private bool TryGetSelectedProfileBaseTankLitres(out double baseTank)
+    {
+        baseTank = 0.0;
+        double? value = SelectedCarProfile?.BaseTankLitres;
+        if (!value.HasValue || double.IsNaN(value.Value) || double.IsInfinity(value.Value) || value.Value <= 0.0)
+            return false;
+        baseTank = value.Value;
+        return true;
+    }
+
     private double? ConvertMaxFuelOverrideToPercent(double overrideLitres)
     {
-        var baseTank = GetProfileBaseTankLitresOrDefault();
-        if (baseTank <= 0.0)
+        if (!TryGetSelectedProfileBaseTankLitres(out double baseTank))
         {
             return null;
         }
@@ -2114,8 +2421,8 @@ namespace LaunchPlugin
 
     private double? ConvertPresetPercentToLitres(double percent)
     {
-        var baseTank = GetProfileBaseTankLitresOrDefault();
-        if (baseTank <= 0.0)
+        if (double.IsNaN(percent) || double.IsInfinity(percent) || percent <= 0.0
+            || !TryGetSelectedProfileBaseTankLitres(out double baseTank))
         {
             return null;
         }
@@ -2135,7 +2442,10 @@ namespace LaunchPlugin
             return ConvertPresetPercentToLitres(preset.MaxFuelPercent.Value);
         }
 
-        if (preset.LegacyMaxFuelLitres.HasValue)
+        if (preset.LegacyMaxFuelLitres.HasValue
+            && !double.IsNaN(preset.LegacyMaxFuelLitres.Value)
+            && !double.IsInfinity(preset.LegacyMaxFuelLitres.Value)
+            && preset.LegacyMaxFuelLitres.Value > 0.0)
         {
             return preset.LegacyMaxFuelLitres.Value;
         }
@@ -2168,6 +2478,52 @@ namespace LaunchPlugin
         }
 
         return available ? (double?)liveCap : null;
+    }
+
+    private double? GetCurrentLiveSessionCapLitresOrNull()
+    {
+        if (_plugin == null || !IsLiveSessionActive) return null;
+
+        double liveCap;
+        string source;
+        if (!_plugin.TryGetRuntimeLiveCapForStrategy(out liveCap, out source)
+            || !string.Equals(source, "raw", StringComparison.Ordinal)
+            || double.IsNaN(liveCap) || double.IsInfinity(liveCap) || liveCap <= 0.0)
+        {
+            return null;
+        }
+        return liveCap;
+    }
+
+    private bool TryGetEffectiveTankCapacity(out double tankCapacity, out string source)
+    {
+        tankCapacity = 0.0;
+        source = "unavailable";
+
+        if (SelectedPlanningMode == PlanningMode.Live)
+        {
+            var liveTank = GetCurrentLiveSessionCapLitresOrNull();
+            if (liveTank.HasValue)
+            {
+                tankCapacity = liveTank.Value;
+                source = "live";
+                return true;
+            }
+
+            var presetTank = GetPresetMaxFuelOverrideLitres(_appliedPreset);
+            if (presetTank.HasValue && presetTank.Value > 0.0
+                && !double.IsNaN(presetTank.Value) && !double.IsInfinity(presetTank.Value))
+            {
+                tankCapacity = presetTank.Value;
+                source = "preset";
+                return true;
+            }
+            return false;
+        }
+
+        tankCapacity = ClampMaxFuelOverride(MaxFuelOverride);
+        source = SelectedCarProfile != null ? "profile/manual" : "manual";
+        return tankCapacity > 0.0 && !double.IsNaN(tankCapacity) && !double.IsInfinity(tankCapacity);
     }
 
     private static double SafeReadDouble(PluginManager pluginManager, string propertyName, double fallback)
@@ -2255,9 +2611,9 @@ namespace LaunchPlugin
 
         clamped = Math.Max(0.0, clamped);
 
-        if (SelectedPlanningSourceMode == PlanningSourceMode.Profile)
+        if (SelectedPlanningSourceMode == PlanningSourceMode.Profile && SelectedCarProfile != null
+            && TryGetSelectedProfileBaseTankLitres(out double max))
         {
-            double max = GetProfileBaseTankLitresOrDefault();
             clamped = Math.Min(clamped, max);
         }
 
@@ -2316,7 +2672,7 @@ namespace LaunchPlugin
         set => MaxFuelOverride = value;
     }
 
-    public bool IsMaxFuelControlEnabled => !IsLiveDetectRace && IsPlanningSourceProfile;
+    public bool IsMaxFuelControlEnabled => IsPlanningModeManual;
 
     public double MaxFuelOverride
     {
@@ -2896,7 +3252,7 @@ namespace LaunchPlugin
         }
 
         // Smartly default Max Fuel: use the profile base tank (or default).
-        if (!preserveMaxFuel)
+        if (!preserveMaxFuel && SelectedPlanningMode == PlanningMode.Manual)
             this.MaxFuelOverride = GetProfileBaseTankLitresOrDefault();
 
         var nowUtc = DateTime.UtcNow;
@@ -2970,7 +3326,7 @@ namespace LaunchPlugin
             }
         }
 
-        if (saveWet)
+        if (SelectedPlanningMode == PlanningMode.Live && saveWet)
         {
             if (_liveWetFuelAvg > 0)
             {
@@ -2982,7 +3338,7 @@ namespace LaunchPlugin
             if (_liveWetFuelMax > 0) trackRecord.MaxFuelPerLapWet = _liveWetFuelMax;
             if (_liveWetSamples > 0) trackRecord.WetFuelSampleCount = _liveWetSamples;
         }
-        else
+        else if (SelectedPlanningMode == PlanningMode.Live)
         {
             if (_liveDryFuelAvg > 0)
             {
@@ -3489,7 +3845,7 @@ namespace LaunchPlugin
                 else if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
                 {
                     // Lap time follows pace availability, not fuel readiness
-                    if (IsLiveLapPaceAvailable)
+                    if (IsLiveSessionActive && IsLiveLapPaceAvailable)
                     {
                         lap = GetLiveAverageLapTimeSnapshot();
                         lapSource = "Live avg";
@@ -3521,11 +3877,22 @@ namespace LaunchPlugin
                         {
                             EstimatedLapTime = lap.Value.ToString("m\\:ss\\.fff");
                             IsEstimatedLapTimeManual = false;
-                            LapTimeSourceInfo = SelectedPlanningSourceMode == PlanningSourceMode.Profile
-                                ? FormatConditionSourceLabel("Profile avg")
-                                : FormatConditionSourceLabel("Live avg");
+                            LapTimeSourceInfo = isLiveLap
+                                ? FormatConditionSourceLabel("Live avg")
+                                : (lapSource ?? FormatConditionSourceLabel("Profile avg"));
                         });
                     }
+                }
+                else if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
+                    && !IsEstimatedLapTimeManual
+                    && (LapTimeSourceInfo?.IndexOf("Live", StringComparison.OrdinalIgnoreCase) >= 0
+                        || string.Equals(LapTimeSourceInfo, "SimHub est", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ApplySourceUpdate(() =>
+                    {
+                        EstimatedLapTime = string.Empty;
+                        LapTimeSourceInfo = "Waiting for live pace or profile data";
+                    });
                 }
             }
 
@@ -3608,6 +3975,19 @@ namespace LaunchPlugin
                             FuelPerLapSourceInfo = nextFuelSourceInfo;
                         });
                     }
+                }
+                else if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
+                    && (FuelPerLapSourceInfo?.IndexOf("Live", StringComparison.OrdinalIgnoreCase) >= 0
+                        || string.Equals(FuelPerLapSourceInfo, "SimHub", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(FuelPerLapSourceInfo, "Max", StringComparison.OrdinalIgnoreCase)))
+                {
+                    IsFuelPerLapManual = false;
+                    ApplySourceUpdate(() =>
+                    {
+                        FuelPerLap = 0.0;
+                        FuelPerLapText = string.Empty;
+                        FuelPerLapSourceInfo = "Waiting for live or profile fuel data";
+                    });
                 }
             }
         }
@@ -3853,6 +4233,7 @@ namespace LaunchPlugin
             LiveLapPaceInfo = "-";
             LivePaceDeltaInfo = ""; // Clear delta info when not available
         }
+        OnPropertyChanged(nameof(LiveAverageLapTimeDisplay));
 
         // Update Delta to Leader Value + store their rolling average pace
         double leaderAvgPace = _plugin.LiveLeaderAvgPaceSeconds;
@@ -3886,6 +4267,7 @@ namespace LaunchPlugin
         UpdateEffectiveLeaderDelta();
 
         OnPropertyChanged(nameof(AvgDeltaToLdrValue));
+        OnPropertyChanged(nameof(LivePaceVersusLeaderDisplay));
 
         // Update Delta to PB Value
         if (avgSeconds > 0 && _loadedBestLapTimeSeconds > 0)
@@ -3900,14 +4282,6 @@ namespace LaunchPlugin
         OnPropertyChanged(nameof(AvgDeltaToPbValue));
         UpdateTrackDerivedSummaries();
 
-        if (IsLiveLapPaceAvailable
-            && !IsEstimatedLapTimeManual
-            && SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
-        {
-            ApplyPlanningSourceToAutoFields(applyLapTime: true, applyFuel: false);
-        }
-
-        // If user is in LiveSnapshot and hasn't manually overridden lap time, auto-apply when live becomes valid
         if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot && !IsEstimatedLapTimeManual)
         {
             ApplyPlanningSourceToAutoFields(applyLapTime: true, applyFuel: false);
@@ -3959,8 +4333,21 @@ namespace LaunchPlugin
 
     private void MaybeAutoApplyTrackConditionFromTelemetry(bool? isDeclaredWet)
     {
-        if (_isTrackConditionManualOverride || !isDeclaredWet.HasValue)
+        if (SelectedPlanningMode == PlanningMode.Manual) return;
+        if (_isTrackConditionManualOverride)
         {
+            UpdateTrackConditionModeLabel();
+            return;
+        }
+
+        if (!isDeclaredWet.HasValue)
+        {
+            if (SelectedTrackCondition != TrackCondition.Dry)
+            {
+                _isApplyingAutomaticTrackCondition = true;
+                SelectedTrackCondition = TrackCondition.Dry;
+                _isApplyingAutomaticTrackCondition = false;
+            }
             UpdateTrackConditionModeLabel();
             return;
         }
@@ -3985,8 +4372,9 @@ namespace LaunchPlugin
         }
         else
         {
-            string condition = IsWet ? "wet" : "dry";
-            modeText = $"Automatic ({condition})";
+            modeText = _liveWeatherIsWet.HasValue
+                ? $"Automatic ({(IsWet ? "wet" : "dry")})"
+                : "Automatic (waiting for live condition)";
         }
 
         TrackConditionModeLabel = modeText;
@@ -4006,12 +4394,23 @@ namespace LaunchPlugin
             return;
         }
 
-        bool isWet = _liveWeatherIsWet ?? IsWet;
-        LiveSurfaceModeDisplay = isWet ? "Wet" : "Dry";
+        LiveSurfaceModeDisplay = _liveWeatherIsWet.HasValue
+            ? (_liveWeatherIsWet.Value ? "Wet" : "Dry")
+            : "Waiting for live condition";
     }
 
     private void ResetSnapshotDisplays()
     {
+        _liveAvgLapSeconds = 0.0;
+        IsLiveLapPaceAvailable = false;
+        ClearLiveFuelSnapshot();
+        ClearLiveLeaderDeltaState();
+        _liveWeatherIsWet = null;
+        _liveSurfaceSummary = null;
+        MaybeAutoApplyTrackConditionFromTelemetry(null);
+        OnPropertyChanged(nameof(ShowWetSnapshotRows));
+        UpdateSurfaceModeLabel();
+        InvalidateUnavailableLivePlanningInputs();
         IsLiveSessionActive = false;
         LiveCarName = "-";
         LiveTrackName = "-";
@@ -4022,7 +4421,6 @@ namespace LaunchPlugin
         LiveLeaderPaceInfo = "-";
         LiveLapPaceInfo = "-";
         AvgDeltaToLdrValue = "-";
-        ClearLeaderDeltaState(clearStoredDelta: false);
         _hasLiveLeaderDelta = false;
         var nowUtc = DateTime.UtcNow;
         if ((nowUtc - _lastSnapshotResetLogUtc) > TimeSpan.FromSeconds(1))
@@ -4041,16 +4439,6 @@ namespace LaunchPlugin
         LastPitDriveThroughDisplay = "-";
         LastRefuelRateDisplay = "-";
         LastTyreChangeDisplay = "-";
-        bool wasWetVisible = ShowWetSnapshotRows;
-        _liveWeatherIsWet = null;
-        _liveSurfaceSummary = null;
-        LiveSurfaceModeDisplay = "-";
-        if (ShowWetSnapshotRows != wasWetVisible)
-        {
-            OnPropertyChanged(nameof(ShowWetSnapshotRows));
-            UpdateLapTimeSummaries();
-            UpdatePaceSummaries();
-        }
         ConditionRefuelBaseSeconds = 0;
         ConditionRefuelSecondsPerLiter = 0;
         ConditionRefuelSecondsPerSquare = 0;
@@ -4063,6 +4451,8 @@ namespace LaunchPlugin
     private void ClearLiveFuelSnapshot()
     {
         LiveFuelPerLap = 0.0;
+        OnPropertyChanged(nameof(LiveFuelPerLap));
+        OnPropertyChanged(nameof(IsLiveFuelPerLapAvailable));
         RefreshLiveMaxFuelDisplays(0);
         _liveDryFuelAvg = 0;
         _liveDryFuelMin = 0;
@@ -4100,11 +4490,35 @@ namespace LaunchPlugin
         LiveLeaderPaceInfo = "-";
         AvgDeltaToLdrValue = "-";
         RacePaceVsLeaderSummary = "-";
-        ClearLeaderDeltaState(clearStoredDelta: false);
+        ClearLiveLeaderDeltaState();
+        _liveWeatherIsWet = null;
+        _liveSurfaceSummary = null;
+        MaybeAutoApplyTrackConditionFromTelemetry(null);
+        OnPropertyChanged(nameof(ShowWetSnapshotRows));
+        UpdateSurfaceModeLabel();
+        InvalidateUnavailableLivePlanningInputs();
 
         ApplyLiveConfidenceLevels(0, 0, 0);
 
         UpdateTrackDerivedSummaries();
+    }
+
+    private void InvalidateUnavailableLivePlanningInputs()
+    {
+        if (SelectedPlanningMode != PlanningMode.Live) return;
+
+        // AVG/ECO/MAX selections use the shared FuelPerLap setter. Provenance
+        // distinguishes those live-owned values from an actual typed entry.
+        if (FuelPerLapSourceInfo?.IndexOf("Live", StringComparison.OrdinalIgnoreCase) >= 0
+            || string.Equals(FuelPerLapSourceInfo, "Max", StringComparison.OrdinalIgnoreCase))
+        {
+            IsFuelPerLapManual = false;
+        }
+
+        // Re-resolve non-manual fields from the current profile when possible.
+        // ApplyPlanningSourceToAutoFields clears a missing live value when no
+        // profile fallback exists, instead of retaining the prior session value.
+        ApplyPlanningSourceToAutoFields(applyLapTime: true, applyFuel: true);
     }
 
     private void UpdateTrackDerivedSummaries()
@@ -4376,38 +4790,43 @@ namespace LaunchPlugin
             preliminaryTrackKey = normalizedTrack;
         }
 
-        // Keep pending live context active before any profile-selection mutation that can trigger LoadProfileData().
-        _isApplyingLiveSessionSelection = hasCar && hasTrack;
+        // Live identity can continue updating while MANUAL owns planner selection. Only
+        // LIVE mode may route detected identity through the profile/track loading path.
+        bool applyDetectedIdentityToPlanner = SelectedPlanningMode == PlanningMode.Live;
+        _isApplyingLiveSessionSelection = applyDetectedIdentityToPlanner && hasCar && hasTrack;
         _pendingLiveCarKey = _isApplyingLiveSessionSelection ? normalizedCar : null;
         _pendingLiveTrackKey = _isApplyingLiveSessionSelection ? preliminaryTrackKey : null;
 
-        // 1) Make sure the car profile object is selected (this will also rebuild AvailableTracks once below)
+        // Resolve detected identity independently of the planner's current selection.
         var carProfile = AvailableCarProfiles.FirstOrDefault(
             p => p.ProfileName.Equals(carName, StringComparison.OrdinalIgnoreCase));
 
-        if (this.SelectedCarProfile != carProfile)
-        {
-            this.SelectedCarProfile = carProfile;
-        }
-
-        // 2) Rebuild the Fuel tab track list strictly from the selected profile
-        AvailableTrackStats.Clear();
-        if (SelectedCarProfile?.TrackStats != null)
-        {
-            foreach (var t in SelectedCarProfile.TrackStats.Values
-                         .OrderBy(t => t.DisplayName ?? t.Key ?? string.Empty, StringComparer.OrdinalIgnoreCase))
-            {
-                AvailableTrackStats.Add(t);
-            }
-        }
-        OnPropertyChanged(nameof(AvailableTrackStats));
-
-        // 3) Resolve the actual TrackStats to select:
-        //    Prefer the plugin's reliable key; fall back to the live display if needed.
-        var ts =
-            SelectedCarProfile?.FindTrack(_plugin.CurrentTrackKey) ??
-            SelectedCarProfile?.TrackStats?.Values
+        TrackStats ts =
+            carProfile?.FindTrack(_plugin.CurrentTrackKey) ??
+            carProfile?.TrackStats?.Values
                 .FirstOrDefault(t => t.DisplayName?.Equals(trackName, StringComparison.OrdinalIgnoreCase) == true);
+
+        // In LIVE mode, preserve the existing detected-car/profile loading path. In MANUAL
+        // mode, do not touch the selected profile, track list, or loaded planner values.
+        if (applyDetectedIdentityToPlanner)
+        {
+            if (this.SelectedCarProfile != carProfile)
+            {
+                this.SelectedCarProfile = carProfile;
+            }
+
+            // Rebuild the Fuel tab track list strictly from the detected profile.
+            AvailableTrackStats.Clear();
+            if (SelectedCarProfile?.TrackStats != null)
+            {
+                foreach (var t in SelectedCarProfile.TrackStats.Values
+                             .OrderBy(t => t.DisplayName ?? t.Key ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+                {
+                    AvailableTrackStats.Add(t);
+                }
+            }
+            OnPropertyChanged(nameof(AvailableTrackStats));
+        }
 
         string resolvedTrackKey = null;
         if (ts != null && !string.IsNullOrWhiteSpace(ts.Key))
@@ -4431,20 +4850,29 @@ namespace LaunchPlugin
                 || !string.Equals(resolvedTrackKey, _activeLiveTrackKey, StringComparison.OrdinalIgnoreCase));
 
         bool startingNewLiveSession = hasCar && hasTrack && (!IsLiveSessionActive || comboChanged || forceSnapshotRefresh);
+        bool losingValidLiveSession = IsLiveSessionActive && (!hasCar || !hasTrack);
 
-        // 4) Select it by instance (this triggers LoadProfileData via SelectedTrackStats setter)
-        try
+        // Select by instance only in LIVE mode (this triggers LoadProfileData).
+        if (applyDetectedIdentityToPlanner)
         {
-            if (ts != null && !ReferenceEquals(this.SelectedTrackStats, ts))
+            try
             {
-                this.SelectedTrackStats = ts;
+                if (ts != null && !ReferenceEquals(this.SelectedTrackStats, ts))
+                {
+                    this.SelectedTrackStats = ts;
+                }
+            }
+            finally
+            {
+                _isApplyingLiveSessionSelection = false;
+                _pendingLiveCarKey = null;
+                _pendingLiveTrackKey = null;
             }
         }
-        finally
+
+        if (startingNewLiveSession || losingValidLiveSession)
         {
-            _isApplyingLiveSessionSelection = false;
-            _pendingLiveCarKey = null;
-            _pendingLiveTrackKey = null;
+            ClearLiveSnapshotForNewCombination();
         }
 
         LiveCarName = hasCar ? carName : "-";
@@ -4461,11 +4889,6 @@ namespace LaunchPlugin
         LiveSessionHeader = (IsLiveSessionActive && (hasCar || hasTrack))
             ? $"LIVE SESSION: {FormatLabel(displayCarName, "-")} @ {FormatLabel(displayTrackName, "-")}"
             : "LIVE SESSION TELEMETRY (no live data)";
-
-        if (startingNewLiveSession)
-        {
-            ClearLiveSnapshotForNewCombination();
-        }
 
         _activeLiveCarKey = IsLiveSessionActive ? normalizedCar : null;
         _activeLiveTrackKey = IsLiveSessionActive ? resolvedTrackKey : null;
@@ -4489,6 +4912,7 @@ namespace LaunchPlugin
 
     private void TryAutoSelectLiveDetectRaceBasisDefault()
     {
+        if (SelectedPlanningMode == PlanningMode.Manual) return;
         if (_hasAutoSelectedLiveDetectDefault) return;
         if (!IsLiveSessionActive) return;
 
@@ -4521,9 +4945,11 @@ namespace LaunchPlugin
         _raceBasisPlannerTouchedByUser = false;
         _suppressRaceBasisPlannerTouch = false;
         _hasAutoSelectedLiveDetectDefault = false;
-        _estimatedLapTime = "2:45.500";
-        FuelPerLap = 2.8; // ensures _baseDryFuelPerLap is set
-        _maxFuelOverride = 120.0;
+        _estimatedLapTime = string.Empty;
+        LapTimeSourceInfo = "Waiting for live pace or profile data";
+        FuelPerLap = 0.0;
+        FuelPerLapSourceInfo = "Waiting for live or profile fuel data";
+        _maxFuelOverride = 0.0;
         _tireChangeTime = 30.0;
         _pitLaneTimeLoss = 22.5;
         _selectedPitServiceRegulation = PitServiceRegulation.DefaultSequential;
@@ -4539,7 +4965,15 @@ namespace LaunchPlugin
         ProfileFuelMaxDisplay = "-";
         IsProfileFuelSaveAvailable = false;
         IsProfileFuelMaxAvailable = false;
-        ClearLeaderDeltaState();
+        // UI/source defaults may be applied while LIVE identity resolution briefly
+        // has no profile. Clear live and stored values without erasing the user's
+        // MANUAL pace input.
+        ClearLiveLeaderDeltaState();
+        _storedLeaderDeltaSeconds = 0.0;
+        if (!IsLeaderDeltaManual)
+        {
+            UpdateEffectiveLeaderDelta();
+        }
     }
 
     private void ApplyTrackPlannerSettings(TrackStats track)
@@ -4573,6 +5007,9 @@ namespace LaunchPlugin
 
     public void ForceProfileDataReload()
     {
+        // Live profile-learning callbacks may refresh persisted data while MANUAL is
+        // active. Keep planner inputs stable; explicit manual selection still loads.
+        if (SelectedPlanningMode == PlanningMode.Manual) return;
         LoadProfileData();
     }
 
@@ -4660,7 +5097,8 @@ namespace LaunchPlugin
         UpdateFuelBurnSummaries();
 
         bool isProfileSource = FuelPerLapSourceInfo?.IndexOf("Profile", StringComparison.OrdinalIgnoreCase) >= 0;
-        bool shouldRefreshActiveProfileFuelBasis = SelectedPlanningSourceMode == PlanningSourceMode.Profile
+        bool shouldRefreshActiveProfileFuelBasis = SelectedPlanningMode == PlanningMode.Live
+            && SelectedPlanningSourceMode == PlanningSourceMode.Profile
             && updateCurrentCondition
             && !IsFuelPerLapManual
             && (isProfileSource || !hadValidProfileFuelForCurrentCondition);
@@ -4746,7 +5184,21 @@ namespace LaunchPlugin
             {
                 _lastLoadedCarProfile = null;
                 _lastLoadedTrackKey = null;
-                SetUIDefaults();
+                if (SelectedPlanningMode == PlanningMode.Manual)
+                {
+                    ResetTrackScopedProfileData();
+                    EstimatedLapTime = string.Empty;
+                    LapTimeSourceInfo = "Enter manually";
+                    FuelPerLap = 0.0;
+                    FuelPerLapText = string.Empty;
+                    FuelPerLapSourceInfo = "Enter manually";
+                    MaxFuelOverride = TryGetSelectedProfileBaseTankLitres(out double blankSelectionTank)
+                        ? blankSelectionTank
+                        : 0.0;
+                    IsEstimatedLapTimeManual = true;
+                    IsFuelPerLapManual = true;
+                }
+                else SetUIDefaults();
                 RequestStrategyRecalc();
                 return;
             }
@@ -4764,10 +5216,20 @@ namespace LaunchPlugin
             // a car/track swap cannot leak lap times or fuel numbers from the
             // previous selection (e.g., switching from McLaren 720S to Ferrari 296).
             ResetTrackScopedProfileData();
-            ClearManualLeaderDeltaOverride();
-
             if (ts == null)
             {
+                if (SelectedPlanningMode == PlanningMode.Manual)
+                {
+                    EstimatedLapTime = string.Empty;
+                    LapTimeSourceInfo = "Enter manually";
+                    FuelPerLap = 0.0;
+                    FuelPerLapText = string.Empty;
+                    FuelPerLapSourceInfo = "Enter manually";
+                    IsEstimatedLapTimeManual = true;
+                    IsFuelPerLapManual = true;
+                    if (TryGetSelectedProfileBaseTankLitres(out double profileTank))
+                        MaxFuelOverride = profileTank;
+                }
                 UpdateProfileAverageDisplaysForCondition(null);
                 UpdateTrackDerivedSummaries();
                 RequestStrategyRecalc();
@@ -4803,7 +5265,7 @@ namespace LaunchPlugin
             }
             else
             {
-                var simHubLap = GetSimHubEstimatedLapTime();
+                var simHubLap = SelectedPlanningMode == PlanningMode.Manual ? null : GetSimHubEstimatedLapTime();
                 if (simHubLap.HasValue)
                 {
                     ApplySourceUpdate(() =>
@@ -4816,8 +5278,8 @@ namespace LaunchPlugin
                 {
                     ApplySourceUpdate(() =>
                     {
-                        EstimatedLapTime = "2:45.500";
-                        LapTimeSourceInfo = "Default";
+                        EstimatedLapTime = string.Empty;
+                        LapTimeSourceInfo = SelectedPlanningMode == PlanningMode.Manual ? "Enter manually" : "Waiting for live pace or profile data";
                     });
                 }
             }
@@ -4901,7 +5363,7 @@ namespace LaunchPlugin
             }
             else
             {
-                var simHubFuel = GetSimHubComputedFuelPerLap();
+                var simHubFuel = SelectedPlanningMode == PlanningMode.Manual ? null : GetSimHubComputedFuelPerLap();
                 if (simHubFuel.HasValue)
                 {
                     ApplySourceUpdate(() =>
@@ -4916,12 +5378,15 @@ namespace LaunchPlugin
                     // Handle case where track exists but has no fuel data.
                     // Reset to the global default value and update the source text.
                     var defaultProfile = _plugin.ProfilesViewModel.GetProfileForCar("Default Settings");
-                    var defaultFuel = defaultProfile?.TrackStats?["default"]?.AvgFuelPerLapDry ?? 2.8;
+                    var defaultFuel = SelectedPlanningMode == PlanningMode.Manual
+                        ? 0.0
+                        : (defaultProfile?.TrackStats?["default"]?.AvgFuelPerLapDry ?? 0.0);
                     ApplySourceUpdate(() =>
                     {
                         FuelPerLap = defaultFuel;
-                        _baseDryFuelPerLap = ResolveDryEquivalentFuelBasis(defaultFuel);
-                        FuelPerLapSourceInfo = "Default";
+                        FuelPerLapText = SelectedPlanningMode == PlanningMode.Manual ? string.Empty : FuelPerLapText;
+                        _baseDryFuelPerLap = defaultFuel > 0.0 ? ResolveDryEquivalentFuelBasis(defaultFuel) : 0.0;
+                        FuelPerLapSourceInfo = SelectedPlanningMode == PlanningMode.Manual ? "Enter manually" : "Waiting for live or profile fuel data";
                     });
                 }
             }
@@ -5220,6 +5685,9 @@ namespace LaunchPlugin
         OnPropertyChanged(nameof(IsMaxFuelOverrideTooHigh));
         OnPropertyChanged(nameof(MaxFuelOverrideDisplayValue));
         OnPropertyChanged(nameof(MaxFuelOverrideMaximum));
+        OnPropertyChanged(nameof(LiveTankCapacityStatus));
+        OnPropertyChanged(nameof(IsLiveTankOverridingPreset));
+        OnPropertyChanged(nameof(LivePresetOverrideStatus));
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -5236,20 +5704,10 @@ namespace LaunchPlugin
         RefreshLiveMaxFuelDisplays(liveMaxFuel);
         SimHub.Logging.Current.Info($"[LalaPlugin:Strategy] UpdateLiveDisplay: live max tank refresh {liveMaxFuel:F2}L.");
 
-        if ((SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot || IsLiveDetectRace)
-            && IsLiveSessionActive)
-        {
-            if (liveMaxFuel > 0.0 && SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
-            {
-                MaxFuelOverride = liveMaxFuel;
-            }
-            else
-            {
-                OnPropertyChanged(nameof(MaxFuelOverrideDisplayValue));
-                OnPropertyChanged(nameof(MaxFuelOverrideMaximum));
-                RequestStrategyRecalc();
-            }
-        }
+        OnPropertyChanged(nameof(LiveTankCapacityStatus));
+        OnPropertyChanged(nameof(IsLiveTankOverridingPreset));
+        OnPropertyChanged(nameof(LivePresetOverrideStatus));
+        RequestStrategyRecalc();
     }
 
     public void CalculateStrategy()
@@ -5265,13 +5723,9 @@ namespace LaunchPlugin
             }
 
             double fuelPerLap = FuelPerLap;
-            bool liveTankOwned = IsLiveDetectRace || SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot;
-            double? liveCapLitres = liveTankOwned
-                ? GetLiveSessionCapLitresOrNull()
-                : (double?)null;
-            double maxFuelLimit = liveTankOwned
-                ? (liveCapLitres ?? 0.0)
-                : ClampMaxFuelOverride(MaxFuelOverride);
+            bool liveTankOwned = SelectedPlanningMode == PlanningMode.Live;
+            bool hasTankCapacity = TryGetEffectiveTankCapacity(out double effectiveTankCapacity, out _);
+            double maxFuelLimit = hasTankCapacity ? effectiveTankCapacity : 0.0;
 
             double num = PitLaneTimeLoss; // use the current value directly
 
@@ -5323,9 +5777,8 @@ namespace LaunchPlugin
             bool fuelInvalid = double.IsNaN(fuelPerLap) || double.IsInfinity(fuelPerLap) ||
                                fuelPerLap <= 0.0 || fuelPerLap > 50.0;
 
-            bool liveCapMissing = liveTankOwned
-                                  && !liveCapLitres.HasValue;
-            double maxAllowed = !liveTankOwned && SelectedPlanningSourceMode == PlanningSourceMode.Profile
+            bool liveCapMissing = liveTankOwned && !hasTankCapacity;
+            double maxAllowed = !liveTankOwned && SelectedCarProfile != null
                 ? MaxFuelOverrideMaximum
                 : 500.0;
             bool tankInvalid = liveCapMissing ||
@@ -5349,7 +5802,7 @@ namespace LaunchPlugin
             else if (tankInvalid)
             {
                 ValidationMessage = liveCapMissing
-                    ? "Error: Live max fuel cap unavailable."
+                    ? "Error: Live or preset max tank capacity unavailable."
                     : $"Error: Max Fuel Override must be between 0 and {maxAllowed:F1} litres.";
             }
             else
@@ -5377,7 +5830,9 @@ namespace LaunchPlugin
             bool hasEffectiveRaceBasis = TryGetEffectiveRaceBasis(out bool effectiveRaceIsTimeLimited, out double effectiveRaceLength);
             if (!hasEffectiveRaceBasis || effectiveRaceLength <= 0.0)
             {
-                ValidationMessage = IsRaceBasisPreset && _appliedPreset == null
+                ValidationMessage = IsPlanningModeLive
+                    ? "Error: Live race definition and preset fallback unavailable."
+                    : IsRaceBasisPreset && _appliedPreset == null
                     ? "Error: Select a race preset."
                     : IsLiveDetectRace
                     ? "Error: Live Detect race definition unavailable."
@@ -5905,11 +6360,11 @@ namespace LaunchPlugin
 
     public bool IsLiveDetectRace
     {
-        get => SelectedRaceBasisMode == RaceBasisMode.LiveDetect;
-        set { if (value) SelectedRaceBasisMode = RaceBasisMode.LiveDetect; }
+        get => IsPlanningModeLive || SelectedRaceBasisMode == RaceBasisMode.LiveDetect;
+        set { if (value && IsPlanningModeManual) SelectedRaceBasisMode = RaceBasisMode.LiveDetect; }
     }
 
-    public bool IsRaceLengthEditable => IsRaceBasisLapLimited || IsRaceBasisTimeLimited;
+    public bool IsRaceLengthEditable => IsPlanningModeManual && (IsRaceBasisLapLimited || IsRaceBasisTimeLimited);
 
     public void UpdateLiveDetectedRaceDefinition(string detectedSessionLabel, bool? isLapLimited, double? raceLaps, bool? isTimeLimited, double? raceMinutes)
     {

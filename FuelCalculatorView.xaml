@@ -85,21 +85,23 @@
                     <Grid Grid.Column="0" Margin="0,0,15,0">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
-                                <!-- 0: Section header -->
+                                <!-- 0: Section header and Planning Mode -->
                                 <RowDefinition Height="Auto"/>
-                                <!-- 1: Live Session telemetry -->
+                                <!-- 1: Existing Planning Source controls -->
                                 <RowDefinition Height="Auto"/>
-                                <!-- 2: Car + Track -->
+                                <!-- 2: Live Session telemetry -->
                                 <RowDefinition Height="Auto"/>
-                                <!-- 3: Track Condition + Wet factor -->
+                                <!-- 3: Car + Track -->
                                 <RowDefinition Height="Auto"/>
-                                <!-- 4: Est Avg Lap Time -->
+                                <!-- 4: Track Condition + Wet factor -->
                                 <RowDefinition Height="Auto"/>
-                                <!-- 5: Pace vs Leader / Race Pace vs PB -->
+                                <!-- 5: Est Avg Lap Time -->
                                 <RowDefinition Height="Auto"/>
-                                <!-- 6: Max Fuel Override -->
+                                <!-- 6: Pace vs Leader / Race Pace vs PB -->
                                 <RowDefinition Height="Auto"/>
-                                <!-- 7: Fuel per Lap -->
+                                <!-- 7: Max Fuel Override -->
+                                <RowDefinition Height="Auto"/>
+                                <!-- 8: Fuel per Lap -->
                             </Grid.RowDefinitions>
 
                             <!-- Row 0: Car/Track header + planning source toggle -->
@@ -114,11 +116,30 @@
                                    FontWeight="Bold"
                                    ToolTip="Inputs used to calculate the race strategy plan."/>
 
-                                <!-- Planning source selector (Profile / Live) -->
+                                <!-- Explicit planner mode; separate from input source. -->
                                 <StackPanel Grid.Column="1"
                                     Orientation="Horizontal"
                                     Margin="12,0,0,0"
                                     VerticalAlignment="Center">
+                                    <TextBlock Text="Planning Mode:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <RadioButton Content="LIVE"
+                                         IsChecked="{Binding IsPlanningModeLive, Mode=TwoWay}"
+                                         GroupName="PlanningMode"
+                                         Margin="0,0,8,0"
+                                         ToolTip="Allow detected session identity to select the planner car and track."/>
+                                    <RadioButton Content="MANUAL"
+                                         IsChecked="{Binding IsPlanningModeManual, Mode=TwoWay}"
+                                         GroupName="PlanningMode"
+                                         ToolTip="Keep planner car and track selections independent of live session detection."/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Existing calculation input source remains independent of Planning Mode. -->
+                            <StackPanel Grid.Row="1" Visibility="Collapsed"
+                                    Orientation="Horizontal"
+                                    Margin="0,0,0,8"
+                                    VerticalAlignment="Center">
+                                    <TextBlock Text="Input Source:" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <RadioButton Content="Profile"
                                          IsChecked="{Binding IsPlanningSourceProfile, Mode=TwoWay}"
                                          GroupName="PlanningSourceMode"
@@ -130,12 +151,12 @@
                                          IsEnabled="{Binding CanSelectLiveSnapshot}"
                                          ToolTip="Use live session data once confidence builds (may take a few laps)."/>
                                 </StackPanel>
-                            </Grid>
                             <!-- Live session telemetry, styled like LAUNCH SUMMARY on Post-Launch tab -->
-                            <styles:SHExpander Grid.Row="1"
+                            <styles:SHExpander Grid.Row="2"
                                Header="{Binding LiveSessionHeader}"
                                IsExpanded="{Binding IsLiveSessionSnapshotExpanded}"
                                Margin="0,0,0,10"
+                               Visibility="Collapsed"
                                ToolTip="Live session snapshot used for planning when available. Confidence improves with more laps.">
 
                                 <Grid Margin="5">
@@ -221,8 +242,17 @@
                                 </Grid>
                             </styles:SHExpander>
 
+                            <Grid Grid.Row="3" Margin="0,4,0,10" Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="Detected car:" Style="{StaticResource SnapshotLabelStyle}"/><TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding LiveCarName}" Style="{StaticResource SnapshotValueStyle}"/>
+                                <TextBlock Grid.Row="1" Text="Detected track:" Style="{StaticResource SnapshotLabelStyle}"/><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LiveTrackName}" Style="{StaticResource SnapshotValueStyle}"/>
+                                <TextBlock Grid.Row="2" Text="Maximum tank:" Style="{StaticResource SnapshotLabelStyle}"/><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LiveTankCapacityStatus}" Style="{StaticResource SnapshotValueStyle}"/>
+                                <TextBlock Grid.Row="3" Text="Track state:" Style="{StaticResource SnapshotLabelStyle}"/><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding LiveSurfaceModeDisplay}" Style="{StaticResource SnapshotValueStyle}"/>
+                            </Grid>
+
                             <!-- NEW: Car + Track selectors inside the section -->
-                            <Grid Grid.Row="2" Margin="0,5,0,10" Visibility="{Binding IsPlanningSourceProfile,Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Grid Grid.Row="3" Margin="0,5,0,10" Visibility="{Binding ShowPlannerIdentitySelectors,Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="250"/>
@@ -262,13 +292,13 @@
                                 </Grid>
                             </Grid>
 
-                            <!-- Track condition (Profile planning only) -->
-                            <StackPanel Grid.Row="3" Margin="0,5,0,5">
+                            <!-- LIVE condition follows current telemetry unless explicitly overridden. -->
+                            <StackPanel Grid.Row="4" Margin="0,5,0,5" Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                                     <TextBlock Text="Track Condition:" VerticalAlignment="Center" Margin="0,0,10,0"
-                                               ToolTip="Select dry or wet planning mode for this track."/>
+                                               ToolTip="Auto follows valid live track-condition telemetry; Dry and Wet are explicit overrides."/>
                                     <RadioButton Content="Auto" IsChecked="{Binding IsTrackConditionAuto, Mode=TwoWay}" GroupName="TrackCondition"
-                                                 ToolTip="Use automatic dry/wet detection."/>
+                                                 ToolTip="Follow current valid live track-condition telemetry. Waiting telemetry is not treated as confirmed."/>
                                     <RadioButton Content="Dry" IsChecked="{Binding IsTrackConditionManualDry, Mode=TwoWay}" GroupName="TrackCondition" Margin="10,0,0,0"
                                                  ToolTip="Plan using dry track data."/>
                                     <RadioButton Content="Wet" IsChecked="{Binding IsTrackConditionManualWet, Mode=TwoWay}" GroupName="TrackCondition" Margin="10,0,0,0"
@@ -284,8 +314,21 @@
                                 </StackPanel>
                             </StackPanel>
 
+                            <!-- MANUAL condition is always an explicit Dry/Wet choice. -->
+                            <StackPanel Grid.Row="4" Margin="0,5,0,5" Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                    <TextBlock Text="Track Condition:" VerticalAlignment="Center" Margin="0,0,10,0"
+                                               ToolTip="Choose the dry or wet profile basis for manual planning."/>
+                                    <RadioButton Content="Dry" IsChecked="{Binding IsTrackConditionManualDry, Mode=TwoWay}" GroupName="ManualTrackCondition"
+                                                 ToolTip="Plan using the dry profile condition; live telemetry does not change this selection."/>
+                                    <RadioButton Content="Wet" IsChecked="{Binding IsTrackConditionManualWet, Mode=TwoWay}" GroupName="ManualTrackCondition" Margin="10,0,0,0"
+                                                 ToolTip="Plan using wet profile data and the wet factor; live telemetry does not change this selection."/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding TrackConditionModeLabel}" Style="{StaticResource UnitHint}" Margin="2,2,0,0"/>
+                            </StackPanel>
+
                             <!-- Avg Lap Time -->
-                            <Grid Grid.Row="4" Margin="0,15,0,0">
+                            <Grid Grid.Row="5" Margin="0,15,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="100"/>
                                     <ColumnDefinition Width="60"/>
@@ -296,6 +339,7 @@
                                            ToolTip="Average lap time used for strategy (m:ss.fff)." />
 
                                 <TextBox Grid.Column="1" VerticalAlignment="Center" Width="60" HorizontalAlignment="Left"
+                                         Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"
                                          ToolTip="Edit average lap time in m:ss.fff (used for strategy calculations).">
                                     <TextBox.Text>
                                         <Binding Path="EstimatedLapTime" Mode="TwoWay" UpdateSourceTrigger="PropertyChanged">
@@ -305,8 +349,10 @@
                                         </Binding>
                                     </TextBox.Text>
                                 </TextBox>
+                                <TextBlock Grid.Column="1" Text="{Binding LiveAverageLapTimeDisplay}" VerticalAlignment="Center" Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0"
+                                            Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"
                                             ToolTip="Data source hint for the lap time estimate.">
                                     <TextBlock Text="{Binding LapTimeSourceInfo}" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding LiveLapPaceInfo, StringFormat=Live avg: {0}}"
@@ -327,7 +373,7 @@
 
                             </Grid>
 
-                        <StackPanel Grid.Row="5" Margin="0,10,0,10" Grid.IsSharedSizeScope="True">
+                        <StackPanel Grid.Row="6" Margin="0,10,0,10" Grid.IsSharedSizeScope="True">
 
                             <!-- Leader delta -->
                             <Grid HorizontalAlignment="Stretch">
@@ -336,7 +382,7 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
 
-                                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,5,0,5">
+                                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,5,0,5" Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <TextBlock Text="Your Pace vs Leader (s):" ToolTip="How many seconds slower your average lap time is compared to the race leader."/>
                                     <TextBlock Text=" Live Avg Delta to Ldr: " Foreground="Gray" FontStyle="Italic" Margin="10,1,0,5"/>
                                         <TextBlock Text="{Binding AvgDeltaToLdrValue}" Foreground="Gray" FontStyle="Italic" Margin="10,1,0,5"/>
@@ -353,32 +399,36 @@
 
                                     <Slider Grid.Column="0"
               VerticalAlignment="Center"
-              Value="{Binding LeaderDeltaSeconds, Mode=TwoWay}"
+              Value="{Binding ManualLeaderDeltaSeconds, Mode=TwoWay}"
               Margin="0,2,0,0"
               Minimum="0" Maximum="5"
               SmallChange="0.1" TickFrequency="0.1"
               IsSnapToTickEnabled="True"
               IsEnabled="{Binding IsLeaderDeltaEditable}"
+              Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"
               ToolTip="Adjust the pace delta to the leader (sec) used in the plan." />
 
                                     <TextBlock Grid.Column="1"
                 Text="{Binding LeaderDeltaSeconds, StringFormat=N1}"
+                Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"
                 VerticalAlignment="Center"
                 Margin="10,0,0,0"
                 MinWidth="35"
                 TextAlignment="Right"/>
+                                    <TextBlock Grid.Column="0" Text="{Binding LivePaceVersusLeaderDisplay, StringFormat=Leader delta: {0}}" VerticalAlignment="Center" Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                                 </Grid>
                             </Grid>
 
                         </StackPanel>
 
-                        <StackPanel Grid.Row="6" Margin="0,15,0,0">
+                        <StackPanel Grid.Row="7" Margin="0,15,0,0">
                             <Grid Margin="0,0,0,4">
-                                <TextBlock Text="Max Fuel Override (litres):" VerticalAlignment="Center"
-                                           ToolTip="Profile mode: limit the usable tank size for restricted fuel races (L). Live Snapshot: locked to the detected live session cap." />
+                                <TextBlock Text="Maximum Fuel (litres):" VerticalAlignment="Center"
+                                           Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                           ToolTip="Manual planning: set the usable tank capacity. Defaults to 100% of the selected profile's base tank when available." />
                             </Grid>
 
-                            <ui:TitledSlider Title="" Minimum="0" Maximum="{Binding MaxFuelOverrideMaximum}" Value="{Binding MaxFuelOverrideDisplayValue, Mode=TwoWay}" ToolTip="Profile mode: edit the planner tank limit. Live Snapshot or Live Detect: locked to the detected live session cap." IsEnabled="{Binding IsMaxFuelControlEnabled}">
+                            <ui:TitledSlider Title="" Minimum="0" Maximum="{Binding MaxFuelOverrideMaximum}" Value="{Binding MaxFuelOverrideDisplayValue, Mode=TwoWay}" ToolTip="Set the maximum usable tank capacity for manual planning." IsEnabled="{Binding IsMaxFuelControlEnabled}" Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <ui:TitledSlider.Resources>
                                     <Style TargetType="TextBlock">
                                         <Style.Triggers>
@@ -394,7 +444,7 @@
                                        FontStyle="Italic" Opacity="0.7"/>
                         </StackPanel>
 
-                        <Grid Grid.Row="7" Margin="0,15,0,0" Grid.IsSharedSizeScope="True">
+                        <Grid Grid.Row="8" Margin="0,15,0,0" Grid.IsSharedSizeScope="True">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="100"/>
                                 <ColumnDefinition Width="50"/>
@@ -491,7 +541,7 @@
 
                             <!-- Race Preset selector (inline, auto-apply) -->
                             <Grid Margin="0,10,0,10"
-                                  Visibility="{Binding ShowRacePresetSetupControls, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                  Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
@@ -545,7 +595,7 @@
                             ToolTip="Open the Preset Manager to create, rename, edit, or delete strategy presets."/>
                             </Grid>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,5,0,10">
+                        <StackPanel Orientation="Horizontal" Margin="0,5,0,10" Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <TextBlock Text="Race Basis:" VerticalAlignment="Center" Margin="0,0,10,0"
                                        ToolTip="Choose which source owns race type and race length."/>
                             <RadioButton Content="Preset" IsChecked="{Binding IsRaceBasisPreset, Mode=TwoWay}" GroupName="RaceBasis"
@@ -554,14 +604,37 @@
                                          ToolTip="Use manual lap length slider."/>
                             <RadioButton Content="Time-Limited" IsChecked="{Binding IsRaceBasisTimeLimited, Mode=TwoWay}" GroupName="RaceBasis" Margin="10,0,0,0"
                                          ToolTip="Use manual time length slider."/>
-                            <RadioButton Content="Live Detect" IsChecked="{Binding IsRaceBasisLiveDetect, Mode=TwoWay}" GroupName="RaceBasis" Margin="10,0,0,0"
-                                         ToolTip="Use declared race metadata as race type/length while selected. Does not overwrite saved preset/profile values."/>
                         </StackPanel>
+                        <Grid Margin="0,0,0,8" Visibility="{Binding ShowManualPresetRaceLength, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Race Preset:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="Bold"/>
+                            <ComboBox Grid.Column="1" Width="140" MinWidth="140" ItemsSource="{Binding AvailablePresets}" SelectedItem="{Binding SelectedPreset, Mode=TwoWay}" DisplayMemberPath="Name" ToolTip="Select and apply a race preset."/>
+                            <Button Grid.Column="2" Content="↻" Width="24" Height="22" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Reapply selected preset values." Click="OnReapplySelectedPreset" IsEnabled="{Binding HasSelectedPreset}"/>
+                            <TextBlock Grid.Column="3" Text="modified" Foreground="Yellow" Margin="10,0,0,0" VerticalAlignment="Center" FontStyle="Italic" Opacity="0.8" Visibility="{Binding IsPresetModifiedFlag, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            <styles:SHButtonPrimary Grid.Column="4" Content="Presets..." Height="28" Margin="12,0,0,0" VerticalAlignment="Center" Click="OnOpenPresetManager" ToolTip="Open the Preset Manager to create, rename, edit, or delete strategy presets."/>
+                        </Grid>
+                        <TextBlock Text="{Binding LiveRaceDefinitionStatus}" Margin="0,-6,0,4" Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <TextBlock Text="{Binding SelectedPresetRaceLengthDisplay}" Margin="0,-6,0,6" Visibility="{Binding ShowManualPresetRaceLength, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <TextBlock Text="{Binding LivePresetOverrideStatus}" FontSize="11" Opacity="0.75" Margin="0,0,0,8" Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <ui:TitledSlider Title="Race Laps:" Minimum="{Binding EffectiveRaceLapsMinimum}" Maximum="{Binding EffectiveRaceLapsMaximum}" Value="{Binding EffectiveRaceLaps, Mode=TwoWay}" Visibility="{Binding ShowEffectiveLapLimitedRace, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" IsEnabled="{Binding IsRaceLengthEditable}" ToolTip="Total race distance in laps."/>
+                        <ui:TitledSlider Title="Race Minutes:" Minimum="{Binding EffectiveRaceMinutesMinimum}" Maximum="{Binding EffectiveRaceMinutesMaximum}" Value="{Binding EffectiveRaceMinutes, Mode=TwoWay}" Visibility="{Binding ShowEffectiveTimeLimitedRace, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" IsEnabled="{Binding IsRaceLengthEditable}" ToolTip="Total race duration in minutes."/>
                         <TextBlock Text="{Binding LiveDetectHelperText}"
                                    Margin="0,-6,0,10"
                                    FontSize="12"
                                    Opacity="0.8"
-                                   Visibility="{Binding IsLiveDetectRace, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                   Visibility="Collapsed"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Stint Plan" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"
+                                       ToolTip="Driver-selected intent for the PreRace on-grid info layer only. This does not change planner or runtime fuel authority."/>
+                            <ComboBox Width="170" VerticalAlignment="Center" SelectedValuePath="Tag"
+                                      SelectedValue="{Binding SelectedPreRaceMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      ToolTip="Stint Plan controls PreRace strategy intent only; it does not control planner or runtime fuel calculations.">
+                                <ComboBoxItem Content="No Stop"><ComboBoxItem.Tag><sys:Int32>0</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+                                <ComboBoxItem Content="Single Stop"><ComboBoxItem.Tag><sys:Int32>1</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+                                <ComboBoxItem Content="Multi Stop"><ComboBoxItem.Tag><sys:Int32>2</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
+                            </ComboBox>
+                        </StackPanel>
 
                         <StackPanel Margin="0,0,0,10">
                             <StackPanel Orientation="Horizontal">
@@ -582,11 +655,6 @@
                                        Opacity="0.8"/>
                         </StackPanel>
 
-                        <ui:TitledSlider Title="Race Laps:" Minimum="{Binding EffectiveRaceLapsMinimum}" Maximum="{Binding EffectiveRaceLapsMaximum}" Value="{Binding EffectiveRaceLaps, Mode=TwoWay}" Visibility="{Binding ShowEffectiveLapLimitedRace, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" IsEnabled="{Binding IsRaceLengthEditable}"
-                                         ToolTip="Total race distance in laps."/>
-                        <ui:TitledSlider Title="Race Minutes:" Minimum="{Binding EffectiveRaceMinutesMinimum}" Maximum="{Binding EffectiveRaceMinutesMaximum}" Value="{Binding EffectiveRaceMinutes, Mode=TwoWay}" Visibility="{Binding ShowEffectiveTimeLimitedRace, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" IsEnabled="{Binding IsRaceLengthEditable}"
-                                         ToolTip="Total race duration in minutes."/>
-
                         <ui:TitledSlider Title="Formation Lap Fuel (liters):" Minimum="0" Maximum="10" Value="{Binding FormationLapFuelLiters, Mode=TwoWay}" Margin="0,10,0,0"
                                          ToolTip="Fuel to reserve for formation or pace laps (L)." />
 
@@ -604,32 +672,6 @@
                             <ui:TitledSlider Title="Contingency Litres:" Minimum="0" Maximum="20" Value="{Binding ContingencyValue, Mode=TwoWay}" Visibility="{Binding IsContingencyLitres, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}"
                                              ToolTip="Extra fuel to add as a safety margin (L)." />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
-                            <TextBlock Text="PreRace Mode" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"
-                                       ToolTip="Driver-selected mode for the PreRace on-grid info layer only. Auto mirrors planner-derived assumptions; manual modes only affect PreRace outputs and never alter planner/live fuel behavior."/>
-                            <ComboBox Width="170"
-                                      VerticalAlignment="Center"
-                                      SelectedValuePath="Tag"
-                                      SelectedValue="{Binding SelectedPreRaceMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                      ToolTip="PreRace Mode is strategy intent only. Use No Stop / Single Stop / Multi Stop for pre-green strategy intent; fuel/pace authority is controlled by Pit.FuelControl.DATA.">
-                                    <ComboBoxItem Content="No Stop">
-                                        <ComboBoxItem.Tag>
-                                            <sys:Int32>0</sys:Int32>
-                                        </ComboBoxItem.Tag>
-                                    </ComboBoxItem>
-                                    <ComboBoxItem Content="Single Stop">
-                                        <ComboBoxItem.Tag>
-                                            <sys:Int32>1</sys:Int32>
-                                        </ComboBoxItem.Tag>
-                                    </ComboBoxItem>
-                                    <ComboBoxItem Content="Multi Stop">
-                                        <ComboBoxItem.Tag>
-                                            <sys:Int32>2</sys:Int32>
-                                        </ComboBoxItem.Tag>
-                                    </ComboBoxItem>
-                                </ComboBox>
-                        </StackPanel>
-
                         <!-- Full-width sliders (restored to original single-column layout) -->
                         <ui:TitledSlider
                             Title="Pit Drive-Through Loss (s):"

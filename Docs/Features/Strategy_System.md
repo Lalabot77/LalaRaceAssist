@@ -33,37 +33,29 @@ The plugin keeps a deliberate split between:
 
 That split is intentional. Stable planning should not drift every lap just because live conditions are still settling.
 
-## 3. Planning sources
+## 3. Planning modes
 
-### Profile/manual planning
+The Strategy page has two upper input layouts. Planning Mode starts at **LIVE** each time SimHub starts and is not saved.
 
-Use this when you want a stable plan built from:
+### LIVE
 
-- saved track values,
-- saved profile values,
-- manually chosen planning inputs.
+LIVE uses detected car and track identity, live lap pace and pace-versus-leader information when available, and the existing live fuel AVG/ECO/MAX choices. Telemetry can take time to settle; the page shows waiting or fallback status while values are unavailable.
 
-This is the right choice when predictability matters most.
+The current live race definition takes priority over the selected preset's race definition. The current live maximum tank takes priority over the preset's tank assumption. When either live value is unavailable, Strategy can use the corresponding valid preset value. Other preset assumptions continue to apply. Stored preset values are left intact.
 
-### Live Snapshot
+### MANUAL
 
-Use this when you want Strategy to follow the current session snapshot.
+MANUAL keeps the selected car profile, track, and planner values independent of session detection. Selecting a profile or track loads its saved values. You can leave both selectors blank and enter lap time, fuel burn, and maximum fuel yourself. Live detection and learning continue in the background but do not fill or replace these planning inputs.
 
-When valid live values exist, the matching manual controls are disabled. That keeps the source of the plan clear instead of blending manual and live ownership.
+Manual Race Basis has three choices: **Preset**, **Lap-Limited**, and **Time-Limited**. Preset owns race type and length only when selected. Choosing Lap-Limited or Time-Limited makes the corresponding manual race-length input authoritative; the selected preset can still supply other assumptions.
 
-## 4. What Live Snapshot means in practice
+Presets remain available in either mode. Stint Plan is a PreRace display intent setting; it does not control planner or runtime fuel authority.
 
-Live Snapshot is about **using the session as the source** for the relevant planning values. That can include:
+## 4. What LIVE information means in practice
 
-- live lap-time context,
-- live fuel-per-lap context,
-- live confidence,
-- live tank-cap information,
-- live pace-versus-leader behavior when available.
+LIVE shows detected car, track, tank capacity, track state, average lap time, and pace-versus-leader as read-only information. Track Condition offers Auto, Dry, and Wet: Auto follows valid current-session tyre telemetry and reports waiting when unavailable; Dry/Wet remain explicit overrides until changed or Auto is selected. Fuel per Lap retains AVG/ECO/MAX controls and existing live learning. Invalidated live lap/fuel values fall back to valid profile data or become unavailable; they are not reused from a previous session.
 
-Important rule:
-
-> Live Snapshot helps you adapt to the session, but it does not erase the difference between observing the session and committing to a stable plan.
+MANUAL Track Condition offers only Dry and Wet. It starts deterministically on Dry, remains user-owned through session changes, and is never changed by telemetry.
 
 ## 5. Why confidence matters
 
@@ -164,7 +156,7 @@ If Strategy looks repeatedly wrong, the usual causes are:
 
 - Check the selected profile and track.
 - Pick the right preset if you use presets.
-- Decide whether you want Profile/manual planning or Live Snapshot.
+- Select LIVE to plan from the current session with preset fallbacks, or MANUAL to own the planner inputs yourself.
 - Confirm tank assumptions and contingency look sensible.
 - Use PreRace for on-grid context only.
 
