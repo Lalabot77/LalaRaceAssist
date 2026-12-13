@@ -12052,18 +12052,9 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info($"[LalaPlugin:Profile] Session start snapshot: Car='{CurrentCarModel}'  Track='{CurrentTrackName}'");
             }
 
-            bool? gameConnected = null;
-            try
-            {
-                gameConnected = TryReadNullableBool(pluginManager.GetPropertyValue("DataCorePlugin.GameData.GameConnected"));
-            }
-            catch
-            {
-                gameConnected = null;
-            }
             int snapshotSessionState = ReadSessionStateInt(pluginManager);
             bool replayActive = IsReplayActiveForSnapshot(pluginManager);
-            bool snapshotSessionValid = gameConnected == true && data.GameRunning && data.NewData != null
+            bool snapshotSessionValid = data.GameRunning && data.NewData != null
                                        && snapshotSessionState > 0;
             bool replayTransition = _hasSnapshotReplayState && replayActive != _lastSnapshotReplayActive;
             _lastSnapshotReplayActive = replayActive;
@@ -26160,8 +26151,11 @@ namespace LaunchPlugin
             int trackWetness = ReadTrackWetness(pluginManager);
             TrackWetness = trackWetness;
             TrackWetnessLabel = MapWetnessLabel(trackWetness);
-            bool isWet = _isWetMode;
-            parts.Add(isWet ? "Wet" : "Dry");
+            bool? isWet = _lastIsWetTyres;
+            if (isWet.HasValue)
+            {
+                parts.Add(isWet.Value ? "Wet" : "Dry");
+            }
 
             string tempSegment = ComposeTemperatureSegment(airTemp, trackTemp);
             if (!string.IsNullOrWhiteSpace(tempSegment)) parts.Add(tempSegment);

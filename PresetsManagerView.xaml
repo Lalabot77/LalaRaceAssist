@@ -236,9 +236,9 @@
                         </ui:TitledSlider.Style>
                     </ui:TitledSlider>
 
-                    <!-- PreRace Mode -->
+                    <!-- Stint Plan display terminology; underlying PreRaceMode value is unchanged. -->
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
-                        <TextBlock Text="PreRace Mode" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"
+                        <TextBlock Text="Stint Plan" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"
                                    ToolTip="Preset PreRace mode for on-grid outputs only. It is persisted with the preset and affects LalaLaunch.PreRace.* outputs, not planner calculations."/>
                         <ComboBox MaxWidth="120" MinWidth="60"
           VerticalAlignment="Center"
@@ -247,7 +247,7 @@
           BorderBrush="{StaticResource PresetManagerInputBorderBrush}"
           SelectedValuePath="Tag"
           SelectedValue="{Binding PreRaceMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-          ToolTip="PreRace Mode is strategy intent only. Use No Stop / Single Stop / Multi Stop for pre-green strategy intent; fuel/pace authority is controlled by Pit.FuelControl.DATA.">
+          ToolTip="Stint Plan is strategy intent for the PreRace display only. Use No Stop / Single Stop / Multi Stop; planner and runtime fuel authority are separate.">
 
                             <ComboBox.Resources>
                                 <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#171A20"/>

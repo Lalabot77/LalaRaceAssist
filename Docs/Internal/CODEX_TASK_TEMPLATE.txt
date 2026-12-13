@@ -143,6 +143,20 @@ Verification levels (state each as completed, failed, or not performed):
 3. Static and integration checks — checks performed and scope/results.
 4. Manual SimHub runtime verification — claim completed only after actually loading and testing the plugin in SimHub; otherwise state not performed.
 
+Optional runtime integration testing (risk-based; after build/static verification):
+
+* Decide whether runtime testing is required for this task. It is optional and must not become a universal completion requirement.
+* Runtime testing is likely appropriate for changes involving telemetry interpretation or session lifecycle, Strategy/fuel calculations, learning or persistence, pit timing/refuelling, dashboard expressions/exports, live-telemetry UI workflows, or interactions between subsystems.
+* It may not be necessary for documentation-only changes, isolated visual polish with no behavioral impact, or simple internal refactoring when existing verification is sufficient.
+* Record:
+  * Is runtime testing required? Why or why not?
+  * Which replay or other test scenario is appropriate?
+  * What behavior is expected?
+  * What observable evidence will demonstrate the result?
+  * Which profile or configuration side effects are authorized?
+  * What cleanup is required?
+* If selected, use `Docs/Internal/SimHub_Replay_Testing.md` for the reusable SimHub replay procedure. Mark uncompleted or uncertain checks honestly; an uncertain observation is not a PASS.
+
 ---
 
 Output

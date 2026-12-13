@@ -3850,3 +3850,44 @@
 - The existing CarIdx telemetry fallback, opponent scan and same-class comparison are unchanged. No property names, types, exports, settings, or snapshot groups changed. Property Snapshot list reviewed: yes; the existing message property remains in its current group and no group membership changed.
 - Verification: Visual Studio MSBuild 17.14.60 `LaunchPlugin.sln` Debug / Any CPU rebuild succeeded with 0 errors and the existing MSB3270 MSIL/x86 reference warning. Focused static assertions and `git diff --check` passed. No automated test project was found; manual SimHub runtime verification was not performed.
 
+## 2026-12-12 — Strategy LIVE / MANUAL ownership foundation
+- Classification: **both** (adds a visible in-memory Planning Mode selector and protects manual planner identity from automatic live detection).
+- Added `FuelCalcs.SelectedPlanningMode` with LIVE startup default; it is not persisted and remains independent of the existing Planning Source and Race Basis.
+- Live session identity/validity and live snapshot presentation continue to update in either mode. Only LIVE routes detected car/track identity through planner profile/track selection and `LoadProfileData()`; MANUAL preserves current planner selections and continues to load data on explicit manual selection. Switching to LIVE during a valid session uses the existing identity path.
+- Calculation authority, manual race length write-through, preset behavior, Snapshot lifecycle, runtime fuel/pit behavior, PreRace outputs, and public SimHub exports are unchanged. Property Snapshot list reviewed: yes; no exports/properties/groups changed.
+- Verification: Visual Studio MSBuild 17.14.60 `LaunchPlugin.sln` Release / Any CPU rebuild succeeded with 0 errors and no warnings. XAML XML parsing, focused static ownership checks, and `git diff --check` passed. No automated test project/source files were found. Manual SimHub runtime verification was not performed.
+
+
+## 2026-12-13 — Strategy LIVE/MANUAL effective input authority and upper UI
+- Classification: **both** (Strategy upper-page input layouts and effective race/tank/input ownership).
+- LIVE now uses current detected race definition and raw live tank capacity first, with valid selected preset race/tank values as fallbacks. Stored preset and manual tank values remain unchanged by live authority; missing required values block strategy calculation. Existing profile seeding and live AVG/ECO/MAX learning remain active.
+- MANUAL forces profile/manual input ownership, protects selected identity and inputs from live detection and automatic profile reloads, loads values on explicit profile/track selection, and permits blank identity with entered lap/fuel/tank inputs. Manual Race Basis has Preset, Lap-Limited, and Time-Limited choices.
+- Strategy upper controls now show mutually exclusive LIVE/MANUAL layouts. Shared calculated strategy, Refresh Calcs, Save All, and Fuel Save vs Time Loss remain single-instance. The display label is Stint Plan; underlying PreRace/preset fields and serialization are unchanged.
+- No runtime fuel, pit/refuel, Snapshot lifecycle, public SimHub registration/export, dashboard contract, or persistence schema changes. Property Snapshot list reviewed: no public property/group changes.
+- Verification: Visual Studio MSBuild 17.14.60 `LaunchPlugin.sln` Release / Any CPU succeeded with 0 errors and 0 warnings. Strategy XAML XML parsing, focused static ownership checks, and `git diff --check` passed. No automated test project/files were found. Manual SimHub runtime verification was not performed.
+
+## 2026-12-13 — SimHub replay-based runtime integration testing baseline
+- Classification: **internal-only** (adds an optional maintainer/Codex workflow; no user-facing product or runtime behavior change).
+- Added a risk-based optional runtime-testing phase to the task template and deployment/runtime safeguards to the Codex contract. Runtime checks are selected per task rather than required universally.
+- Added the canonical SimHub replay-testing procedure and linked it from Project Index. RepoStatus records the demonstrated Windows/SimHub workflow and its known Computer Use limitations without asserting coverage of every subsystem.
+- Documentation-only change. No plugin source, build settings, dashboard definitions, SimHub configuration, or runtime deployment was changed or tested.
+
+## 2026-12-13 — Strategy ownership and stale-input corrections
+- Classification: **both** (corrects Strategy input availability and track-condition behavior visible to drivers).
+- LIVE session invalidation clears live snapshot pace/fuel and re-resolves automatic lap/fuel inputs from valid profile data, or marks them unavailable. Session/identity snapshot resets clear only live leader pace; MANUAL pace storage remains intact across session changes and mode switching.
+- LIVE Auto track condition now requires a valid tyre-condition signal and reports waiting when unavailable. Live identity/session transitions clear stale condition telemetry; explicit Dry/Wet overrides persist until changed or Auto is selected. MANUAL exposes only Dry/Wet and starts deterministically Dry; telemetry cannot change its effective condition.
+- Clearing the selected preset now clears its applied fallback as well. Preset race values remain finite-positive checked. The Preset Manager sliders stop at 1440 minutes/1000 laps, but larger positive integers loaded from an externally edited preset are not rejected by calculation; this remains a boundary risk for follow-up rather than adding a new cap in this correction.
+- Property Snapshot list reviewed: yes; no public SimHub property, registration, export, or group changed. Persistence schemas, runtime fuel/pit logic, and PreRace contracts are unchanged.
+- Verification: Visual Studio MSBuild 17.14.60 `LaunchPlugin.sln` Release / Any CPU rebuild succeeded with 0 errors and no warnings. Both Strategy XAML files parsed as XML; focused ownership/reset and contract checks plus `git diff --check` passed. No automated test project/source files were found. Manual SimHub runtime verification was not performed.
+## 2026-12-13 — Restore Strategy LIVE detection in SimHub
+- Removed the `GameData.GameConnected` requirement from LIVE Snapshot validity because that property is not available in SimHub. `GameRunning`, current game data, valid `SessionState`, and fresh car/track identity remain required.
+- SimHub replay verification showed LIVE identity and dependent values clear when replay stops, then recover with the recognized Daytona replay. MANUAL editing remained intact while replay telemetry continued. A normal iRacing session was not runtime-tested.
+- No calculation authority, session recovery rule, learning, public property/export, registration, persistence, pit/refuel, or dashboard contract changed.
+- Visual Studio MSBuild Release / Any CPU succeeded with 0 errors and no warnings; static checks and `git diff --check` passed. No automated test project/files were found.
+
+
+## 2026-12-13 — Strategy functional acceptance and promotion review
+- Daytona replay confirmed LIVE startup/unavailable behavior, detected identity, tank/race/fuel information, and MANUAL pace retention at 2.0 s through repeated mode transitions after fixing a profile-default reset that cleared manual pace. The manual pace slider now binds to separate manual storage. Replay lap pace remained unavailable at the observed positions.
+- Save All persisted an edited 1:40.000 Daytona profile lap time and 2.0 s pace. Switching away from Daytona and back reloaded 1:40.000. The pre-Save All profile snapshot was restored after the check, preserving replay learning present before the test. The temporary test preset was removed and the prior RacePresets.json contents restored.
+- The earlier yellow badge was the planner dirty state, not the preset-specific indicator. A runtime check changed IMSA Tyres Expected, observed the preset modified badge, then reapplied the preset and confirmed the badge cleared while planner dirty state remained. The user subsequently created and saved a test preset and confirmed it persisted after a full SimHub restart (user-reported PASS). A normal live iRacing session was not separately tested; Daytona replay was used for runtime acceptance.
+- Visual Studio MSBuild 17.14.60 Release / Any CPU succeeded with 0 errors and no warnings; backup-first deployment hashes matched. Strategy XAML XML parsing, `git diff --check`, public registration/export review, and Property Snapshot comparison passed. No automated test project/source files were found. Functional acceptance is complete; visual refinement remains separate.

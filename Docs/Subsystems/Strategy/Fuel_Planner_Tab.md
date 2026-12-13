@@ -1,21 +1,20 @@
 # Fuel Planner / Strategy Tab
 
 Validated against commit: HEAD
-Last updated: 2026-04-21
-Branch: work
+Last updated: 2026-12-13
+Branch: feature/strategy-live-manual-redesign
 
 ## Purpose
 The Fuel Planner (surfaced as the top-level **Strategy** tab in the plugin UI) is the **human-in-the-loop planning interface** that:
-- Presents a snapshot of live session state (fuel, pace, confidence).
-- Allows the driver to **select authoritative planning inputs** (lap time + fuel per lap).
-- Computes a **deterministic pit plan** using planner inputs, independent of live volatility.
+- Presents live session state (fuel, pace, confidence) separately from planner-selected identity and inputs.
+- Uses the selected LIVE or MANUAL ownership rules for lap time, fuel, race definition, tank capacity, and track condition.
+- Computes a pit plan from effective inputs and blocks calculation when required current/fallback inputs are unavailable.
 - Exposes “readiness” gates so dashboards can safely auto-apply or inhibit live suggestions.
 
-The planner does **not** replace the Fuel Model.
-It consumes the Fuel Model’s **live snapshot** and produces **explicit planning outputs** that are stable unless the user changes them.
+The planner does **not** replace the Fuel Model. The Fuel Model and pace telemetry continue updating independently; LIVE may use valid current-session values while MANUAL remains isolated from them.
 Live snapshot `Max Tank Limit` follows Fuel Model runtime live-cap authority, including early pre-grid DriverInfo restricted-cap detection when available.
 
-Preset management remains part of the same subsystem, but it is no longer a separate top-level navigation tab. The Strategy tab keeps the inline `Race Preset` selector and opens the existing preset editor via a modal **Preset Manager** dialog beside that selector. The Preset Manager still owns preset editing only; its `PreRace Mode` combo now reuses the same standard WPF ComboBox pattern already working on the main Strategy page so the selected value stays readable without breaking normal dropdown interaction.
+Preset management remains part of the same subsystem, but it is no longer a separate top-level navigation tab. The Strategy tab keeps the inline `Race Preset` selector and opens the existing preset editor via a modal **Preset Manager** dialog beside that selector. The Strategy page and Preset Manager call the existing PreRace intent selector **Stint Plan**; its `SelectedPreRaceMode` binding and persisted `PreRaceMode` values are unchanged.
 
 Canonical references:
 - Fuel behaviour contract: `Docs/FuelProperties_Spec.md`
@@ -40,20 +39,16 @@ Out of scope:
 
 ## Inputs (planner-side)
 
-### User-controlled inputs
-These are **authoritative** once set by the user:
+### Planner inputs and mode ownership
+MANUAL values and selections are planner-owned until the user changes them or explicitly selects another profile/track. LIVE uses current valid session telemetry for LIVE-owned inputs, with valid profile and preset values as the documented fallbacks. Live-owned values are invalidated when the session inputs become invalid; a previous session's lap, fuel, or condition is never treated as current.
 
 - **Estimated Lap Time**
-  - Manual entry (explicit numeric value).
-  - PB-derived race pace.
-  - Profile average.
-  - Live average (if explicitly applied).
+  - LIVE: current valid live average, otherwise profile/SimHub estimate when available.
+  - MANUAL: selected profile average or manual entry.
 
 - **Fuel Per Lap**
-  - Manual entry.
-  - Profile average.
-  - Live average.
-  - Session max (for safety scenarios).
+  - LIVE: existing live AVG/ECO/MAX learning choices, with profile seeding/fallback as available.
+  - MANUAL: profile-derived AVG/ECO/MAX starting choices or manual entry.
 
 - **Fuel to Add (MFD request)**
   - Used for pit math and pit window evaluation.
@@ -78,7 +73,7 @@ The current car profile still owns per-car items such as refuel rate, refuel-rat
 - Strategy tyre slider basis remains profile-owned: planner tyre time now seeds from active profile tyre time on profile load/switch and refreshes on active-profile tyre learn updates (no manual slider interaction required). Live pit prediction full-4 basis remains active profile tyre time (not Strategy slider what-if).
 Tyre-change time follows the same car-level lock philosophy: `TireChangeTime` remains car-scoped and live tyre-time learning can update it only while unlocked (or one-time locked first-fill when no usable stored tyre time exists). Learning persists a corrected all-four service-time model from per-wheel clear flags (median-interval derived preferred, fixed-tail fallback), not raw start->all-four-clear timing. Derived correction uses `(firstClear-start) + 4*medianInterval + 1.0s` (jack/drop allowance), while fallback uses `raw + 6.0s + 1.0s`. Drivers should perform one clean all-four tyre stop to learn, validate, then lock in Profiles.
 
-Planner inputs persist until explicitly changed by the user or reset by session identity change.
+MANUAL planner inputs are not reset by session identity changes. LIVE continues the detected profile/track loading path when identity changes.
 
 ### Save All to Profile ownership (Strategy planner)
 - `Save All to Profile` persists planner state to the **currently selected Strategy planner target** only:
@@ -90,7 +85,7 @@ Planner inputs persist until explicitly changed by the user or reset by session 
 
 ---
 
-### Live snapshot inputs (read-only unless applied)
+### Live observation and planning inputs
 From the Fuel Model and Pace subsystem:
 - Live fuel-per-lap (raw + stable).
 - Fuel confidence.
@@ -100,13 +95,25 @@ From the Fuel Model and Pace subsystem:
 - Session context (race vs non-race).
 - Live surface mode (wet/dry from tyre compound) and track wetness label for display.
 
-These values **inform** the planner but do not overwrite user-selected inputs unless the user opts in.
+Live observation continues in both modes. LIVE uses the live race/tank authority rules above and existing learned pace/fuel behavior. MANUAL does not consume telemetry as a planning input; live detection and learning continue independently.
 
 Source of truth for snapshot flow: `FuelTab_SourceFlowNotes.md`.
 
 ---
 
 ## Internal state
+
+### Planning Mode and identity ownership
+- `SelectedPlanningMode` is an in-memory Strategy planner setting with LIVE as its startup default; it is not persisted. `FuelCalcs` owns the only mode state.
+- Live car/track identity and session validity continue to update through `LalaLaunch` → `FuelCalcs.ApplyLiveSession(...)` in both modes. LIVE uses detected identity for the existing profile/track lookup and seeding path. MANUAL preserves its selected profile, track, and loaded values during all automatic identity updates.
+- Explicit MANUAL profile/track changes load their saved data. With no profile or track, lap time and fuel burn are blank and the user can enter them; when the editable maximum has no meaningful value, it initializes from 100% of the selected profile's actual base tank, otherwise it must be entered.
+- Stint Plan starts at the existing Single Stop default, then follows the selected car profile or applied preset. It remains PreRace intent only; the preset modified badge intentionally ignores a Stint Plan-only difference.
+- Planning Source remains an internal compatibility/input provenance property, forced to Live Snapshot in LIVE and Profile in MANUAL. It is not a second user mode. Live telemetry cannot supply MANUAL lap, fuel, pace, tank, or track-condition inputs. Live fuel/pace learning and snapshot validity continue independently.
+- Background profile-learning callbacks do not reload MANUAL planner inputs. Explicit MANUAL car/track selection still loads saved data, while learning/persistence continues through its existing live path.
+- LIVE race length uses a valid current detected race definition, then the selected preset as fallback. MANUAL exposes exactly Preset, Lap-Limited, and Time-Limited Race Basis choices. Preset selection applies setup values normally; manual lap/minute values own race length when their basis is selected.
+- LIVE tank capacity uses the current raw live cap, then a valid selected preset tank assumption. A stale last-valid runtime cap is not a planning fallback. MANUAL uses its editable maximum-fuel value, limited by the selected car's actual base tank when present. Percentage preset values resolve against that selected profile base tank; without one, that percentage cannot supply a tank value.
+- Effective live race/tank values never overwrite stored preset or manual values. Presets continue applying their non-race setup assumptions in both modes. Refresh Calcs remains recompute-only.
+- Snapshot activation/recovery, fuel learning, pit/refuel behavior, PreRace outputs, exports, and the Strategy calculation engine retain their existing subsystem contracts.
 
 ### Planner-selected sources
 The planner tracks *what source is currently active* for each input:
@@ -117,37 +124,27 @@ The planner tracks *what source is currently active* for each input:
   - manual / profile / live / max
 
 ### Race pace delta behaviour
-- Each track stores a **default** race-pace delta for **Profile** planning mode.
+- Each track stores a **default** race-pace delta used by MANUAL planning until the user adjusts it.
 - Loading a track does **not** force manual leader-delta mode.
-- **Profile mode:** the pace-vs-leader slider remains editable, and planner saves persist the stored/default pace delta (or an explicit manual override).
-- **Live Snapshot mode:** the effective planner delta follows the current live leader delta whenever live leader pace is available; entering Live Snapshot clears any manual leader-delta override instead of preserving it behind the scenes.
-- **Live Snapshot fallback:** if live leader pace is unavailable, the effective leader delta falls back to `0.0` rather than reusing a stale manual or stored profile delta, so the planner does not masquerade as live while using old data.
-- **Live Snapshot fuel-source recovery:** when live fuel becomes valid again after a profile fallback, `FuelPerLapSourceInfo` immediately flips back to live provenance even if the numeric fuel value remains inside deadband (source and value no longer require the same update trigger).
+- **MANUAL:** the pace-vs-leader slider is editable, and planner saves persist the stored/default pace delta or explicit manual override.
+- **LIVE:** the effective planner delta follows current live leader pace when available and falls back to `0.0` when unavailable. The LIVE UI presents pace as read-only.
+- **LIVE fuel-source recovery:** when live fuel becomes valid again after profile seeding, `FuelPerLapSourceInfo` immediately flips back to live provenance even if the numeric fuel value remains inside deadband.
 - The old manual "use live/reset to live" recovery path is no longer part of normal leader-delta operation.
 
 ### Track-condition handling (dry vs wet)
-- **Manual selection:** Drivers can explicitly switch the planner into dry or wet mode (per-track).
-- **Live Snapshot sync:** When the live surface mode is known (tyre compound), Live Snapshot mode auto-switches the planner to match unless the user has manually overridden the condition.
+- **LIVE:** Auto, Dry, and Wet are available. Auto follows valid current-session tyre-condition telemetry. When that telemetry is unavailable, the UI reports that Auto is waiting and uses the dry profile basis until a condition is confirmed. Dry/Wet are explicit overrides that survive identity/session transitions until the user selects the other override or Auto.
+- **MANUAL:** Only Dry and Wet are available. MANUAL starts with a deterministic Dry selection and telemetry never changes its selection or effective profile basis. Switching into MANUAL does not carry an automatically detected wet condition across from LIVE.
 - **Wet factor support:** If wet mode is selected but only dry profile stats exist, the planner scales dry values by the selected track's wet-factor percentage and labels the source accordingly.
 
 ### Max fuel override handling (profile vs live)
-- **Live Detect tank ownership:** while Race Basis is Live Detect, effective tank capacity comes from the current runtime live-cap resolver regardless of Planning Source. The tank slider is disabled and displays that cap, while the stored Profile/Preset/manual override remains unchanged. Leaving Live Detect restores the normal Profile or Live Snapshot authority.
-- **Live Detect race-length presentation:** detected laps or minutes are exposed as effective display values without writing them into stored manual `RaceLaps` / `RaceMinutes`. The matching slider is displayed and disabled while Live Detect owns the basis; its range expands as needed to represent the detected value exactly. The inactive alternative remains hidden. Outside Live Detect the original slider limits remain. Leaving Live Detect restores its normal owner value.
-- **Manual race-length editing:** the effective lap/time slider bindings write through to `RaceLaps` or `RaceMinutes` only when the matching manual Race Basis owner is selected. Live Detect continues to expose detected values read-only and cannot overwrite the stored manual values. Manual changes use the existing property notification and strategy recalculation path.
-- **Live Snapshot lifecycle:** activation requires current connected/running game context, a valid SessionState, and fresh car plus track identity from current telemetry. Cached identity strings alone cannot reactivate the snapshot. Invalid context clears the live snapshot. SessionID/SubSessionID and session-type changes refresh snapshot data even when car and track are unchanged. An established replay-mode transition can refresh context but cannot independently make an invalid session valid; replay position or session-time movement does not trigger Snapshot resets. Driver-out state does not deactivate the snapshot because ordinary pit activity can produce that transition. Profile selection alone does not activate Live Snapshot.
-- **Profile mode:** `MaxFuelOverride` is clamped to the profile base tank (`BaseTankLitres`), remains manually editable, and the UI shows a percent-of-base-tank badge.
-- **Preset max fuel input:** Preset max fuel is expressed as a **percentage of base tank** (default 100%), making presets portable across cars with different base tanks.
-- **Preset application in Profile mode:** applying/selecting a preset can still set the active planner max fuel exactly as before, subject to the existing profile-side clamp.
+- **MANUAL:** `MaxFuelOverride` is editable and capped at the selected car profile's actual `BaseTankLitres` when available. Without a selected car with a valid base tank, the manual value is not clamped to a guessed profile capacity.
+- **LIVE:** the current raw live tank cap is authoritative. If it is unavailable, a valid selected preset max-fuel assumption is used. If neither exists, strategy calculation is blocked with an unavailable-capacity message. The 30-second last-valid runtime cap is not used as a planner fallback.
+- Preset percentage values resolve against the selected profile's actual base tank. A percentage cannot supply a fallback when no such base tank is selected; legacy positive litre values remain supported.
+- Applying presets updates their normal setup assumptions in both modes. In LIVE, effective race length and tank capacity can override preset values without changing the stored preset or planner max-fuel value. In MANUAL, a preset owns race length only while Race Basis is Preset; Lap-Limited and Time-Limited use the manual lap/minute fields.
+- The Strategy upper layout shows effective LIVE race/tank status and a small override note. MANUAL shows the editable maximum-fuel input.
+- **Live Snapshot lifecycle:** activation requires `GameRunning`, current game data, a valid `SessionState`, and fresh car plus track identity from current telemetry. SimHub does not expose `GameData.GameConnected` in the supported property set, so activation does not depend on that unavailable property. Cached identity strings alone cannot reactivate the snapshot. Invalid context clears the live snapshot. SessionID/SubSessionID and session-type changes refresh snapshot data even when car and track are unchanged. Replay uses the same validity criteria; a replay-mode transition can refresh context but cannot independently make an invalid session valid, and replay position or session-time movement does not trigger Snapshot resets. Driver-out state does not deactivate the snapshot because ordinary pit activity can produce that transition. Profile selection alone does not activate Live Snapshot.
+- **Runtime separation:** runtime fuel, pit-space, refuelling, PreRace, and remaining-stint capacity retain the Fuel Model's existing authority and fallback behavior. Strategy's effective LIVE capacity is planner-only.
 - **Shipped preset defaults:** when no persisted preset store exists yet, the plugin seeds the shipped default set directly from the embedded preset payload in `RacePresetStore`; there is no separate external default file dependency for repo/package shipping.
-- **Live Snapshot mode:** the planner tank basis comes only from the live detected session cap (`MaxFuel × BoP`). Manual/profile/preset max-fuel values do not remain active underneath Live Snapshot.
-- **Live Snapshot UI lock:** the max-fuel slider/input is non-editable in Live Snapshot and shows the live cap when available.
-- **Runtime separation:** planner `MaxFuelOverride` ownership remains unchanged for strategy math, but this planner value no longer clamps live runtime pit tank-space exports when live cap authority exists.
-- **Live Snapshot fallback:** if the live cap is unavailable, the planner uses `0` as the effective tank basis, surfaces an explicit “Live max fuel cap unavailable” validation error, and blocks strategy outputs rather than silently reusing an older profile/preset/manual value.
-- **Mode transitions:** switching into Live Snapshot stores the prior Profile-mode override for later restoration but immediately stops using it as the active planner tank basis; switching back to Profile restores normal editability, restores the remembered profile value, and reapplies the selected preset (if any) under Profile-mode rules.
-- **Ongoing live updates:** while Live Snapshot is active, live cap changes automatically update the planner tank basis and downstream strategy outputs, including first-stint fuel.
-- **Live-cap expiry and runtime fallback:** the live-cap resolver uses the last valid cap for up to 30 seconds during missing telemetry. After expiry, Strategy Live Detect and Live Snapshot treat the planner cap as unavailable, notify calculations, and clear tank-dependent planner outputs until valid telemetry returns. Runtime capacity consumers have a separate existing fallback: when `EffectiveLiveMaxTank` is zero, `ResolveRuntimeLiveMaxTankCapacity()` returns `FuelCalculator.MaxFuelOverride`. Runtime pit-space, refuelling, PreRace, and remaining-stint calculations can therefore continue using the stored planner override after live-cap expiry. That override reflects current Profile/Preset/manual state or the existing Live Snapshot state. Fresh valid telemetry restores live-cap authority.
-
-These are exposed to the UI so the driver can see **why** a number changed.
 
 ---
 
@@ -170,15 +167,14 @@ This separation is intentional and contractual.
 
 ## Calculation blocks (planner-side)
 
-### 1) Source selection (authoritative precedence)
-For both lap time and fuel per lap:
+### 1) Source selection (current LIVE/MANUAL ownership)
+- **LIVE lap time:** valid current-session average pace; otherwise a valid selected profile estimate; otherwise unavailable.
+- **LIVE fuel per lap:** the selected current-session AVG/ECO/MAX learning choice; otherwise the valid profile seed/fallback; otherwise unavailable.
+- **MANUAL lap time and fuel:** profile-seeded values or user-entered values. Telemetry does not populate or replace them.
+- Explicit MANUAL profile/track selection reloads that target's saved values. A session identity change only reloads planner identity/data in LIVE.
+- Session invalidation clears live-owned values and re-resolves profile fallbacks. If no fallback exists, calculation validation blocks the strategy.
 
-1. Manual entry (highest priority).
-2. Explicit user action (PB / LIVE / PROFILE buttons).
-3. Profile default (on load).
-4. Live snapshot (suggestion only, unless applied).
-
-At no point does live data silently override a user-selected value.
+The older source-flow notes below describe historical source-button behavior and are not the current mode ownership contract.
 
 Contractual flow: `FuelTab_SourceFlowNotes.md`.
 
@@ -214,16 +210,12 @@ Fuel/tyre service-time rules are routed through the shared `PitServiceTimeModel`
 ---
 
 ### 4) Snapshot refresh rules
-Live snapshot values update continuously, but planner-selected values:
-- Only change on explicit user action.
-- Or reset on session identity change.
-
-This ensures that the planner remains **predictable mid-race**.
+Live detection and learning continue independently in both modes. In LIVE, current-session inputs can update the planner and are invalidated on session loss or a new session/identity combination; profile values remain eligible fallbacks. In MANUAL, snapshot updates do not replace selected identity, lap/fuel inputs, pace, or track condition. Snapshot display values clear when their live session becomes invalid.
 
 Additional Live Session rules:
 - The Live Session panel is **live-only**. When no live samples exist, summaries render `-` rather than falling back to profile values.
 - When the car/track combination changes, the live snapshot is cleared immediately to prevent stale values (including max-fuel displays).
-- Live-cap authority for Strategy now follows plugin runtime authority (same seam as fuel runtime recovery), with bounded fallback behavior to avoid single-tick raw-read dropouts collapsing the live cap display.
+- Strategy tank authority uses the current raw live cap or preset fallback; it does not use the Fuel Model's retained runtime cap after live validity expires.
 
 ---
 
@@ -264,13 +256,7 @@ These indicators exist to explain behaviour, not just decorate the UI.
 
 ## Reset rules
 
-Planner state resets on:
-- Session identity change (new session token).
-- Car or track change.
-
-On reset:
-- Session/combo identity resets still clear live snapshot displays until live data rehydrates.
-- Planner-safe runtime recovery paths are expected to preserve planner intent (planning source, manual lap/fuel entries, and preset intent) while rebuilding runtime live-cap/fuel state.
+Session token, identity, invalid-context, and forced snapshot refreshes clear live snapshot state. In LIVE, live-sourced planner lap/fuel inputs are replaced by valid profile fallback values or marked unavailable; MANUAL entries and pace remain owned by MANUAL. MANUAL profile/track changes are explicit user actions and load the newly selected saved data. LIVE explicit Dry/Wet overrides survive resets; Auto clears stale telemetry condition and waits for a current valid signal.
 
 Reset semantics are shared with the Fuel Model and documented centrally in:
 `Docs/Reset_And_Session_Identity.md`.
@@ -332,6 +318,8 @@ Reset semantics are shared with the Fuel Model and documented centrally in:
 
 
 ## 2026-05 Strategy UI pass
+
+> Historical implementation notes below are superseded by the current LIVE/MANUAL ownership rules above. `Live Detect` remains an internal compatibility state, not a user-facing Planning Mode or Race Basis choice.
 - Fuel-per-lap source/helper text now renders below the input to avoid narrow-width clipping.
 - Track Condition now has explicit `Auto` / `Dry` / `Wet` ownership states. Auto clears manual override and shows `Automatic (dry|wet)`; manual states show `Manual override: dry|wet`.
 - Race Type now includes persistent `Live Detect` ownership. While selected, race type/length consume declared race metadata (`SessionInfo.SessionsXX` where `IsRace==true`) and race-length controls are read-only.

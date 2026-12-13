@@ -1,8 +1,8 @@
 # Plugin UI Tooltips
 
 Validated against commit: HEAD
-Last updated: 2026-06-11
-Branch: work
+Last updated: 2026-12-13
+Branch: feature/strategy-live-manual-redesign
 
 ## CopyProfileDialog.xaml
 - L17: Profile you are copying from.
@@ -39,9 +39,13 @@ Branch: work
 ## FuelCalculatorView.xaml
 - Main planner navigation: top-level `FUEL` tab is now `STRATEGY`, and preset management is opened from the `Presets...` button beside the `Race Preset` selector instead of a separate top-level `PRESETS` tab.
 - L114: Inputs used to calculate the race strategy plan.
-- L125: Use saved profile/track data for planning.
-- L130: Use live session data once confidence builds (may take a few laps).
-- L138: Live session snapshot used for planning when available. Confidence improves with more laps.
+- Planning Mode LIVE/MANUAL is in-memory and owned by FuelCalcs. LIVE uses detected identity and gives current valid live race/tank values priority over preset fallbacks. MANUAL protects selected profile, track, and planner inputs from live telemetry; profile/track selection still loads saved values.
+- LIVE shows read-only detected car/track/tank/track state/lap pace/leader delta. MANUAL shows editable profile/track, lap time, pace, and maximum fuel controls.
+- LIVE Track Condition offers Auto/Dry/Wet; Auto follows valid tyre telemetry and shows waiting when unavailable, while Dry/Wet overrides survive session transitions until changed or Auto is selected. MANUAL offers only Dry/Wet and telemetry cannot alter its selection.
+- Session loss/new identity invalidates live-owned lap/fuel values; valid profile seeds remain usable, otherwise those inputs become unavailable and block calculation.
+- Planning Source radio is hidden; the internal source is mode-owned (Live Snapshot in LIVE, Profile in MANUAL).
+- Fuel per Lap retains mode-matched AVG/ECO/MAX selections and existing live learning.
+- Legacy Live Session expander is hidden; the LIVE layout shows concise read-only status rows.
 - L190: Confidence in the live fuel/pace data. Low confidence may use profile estimates.
 - L195: Confidence builds with more clean laps; some fields stay locked until confident.
 - L247: Choose which car profile to use for planning.
@@ -60,9 +64,9 @@ Branch: work
 - L314: Live rolling average lap time.
 - L321: Saved average lap time from profile (condition aware).
 - L337: How many seconds slower your average lap time is compared to the race leader.
-- L359: Adjust the pace delta to the leader (sec) used in the plan. Disabled while Planning Source is Live Snapshot.
-- L382: Profile mode: limit the usable tank size for restricted fuel races (L). Live Snapshot: locked to the detected live session cap.
-- L385: Profile mode: edit the planner tank limit. Live Snapshot: this control is locked to the detected live session cap.
+- L359: Adjust the pace delta to the leader (sec) used in MANUAL planning; LIVE shows read-only live pace.
+- L382: User-facing label is Maximum Fuel (litres), editable only in MANUAL.
+- L385: MANUAL edits maximum fuel; LIVE displays live capacity or preset fallback as read-only status.
 - L414: Fuel burn per lap used for strategy (L/lap).
 - L417: Fuel burn per lap (L/lap). Edit to override the suggested value.
 - L452: Use the average fuel per lap saved in the selected profile.
@@ -77,10 +81,10 @@ Branch: work
 - L513: Select which preset is active for Preset race-basis ownership.
 - L520: Reapply selected preset values.
 - L526: Open the Preset Manager to create, rename, edit, or delete strategy presets.
-- L533: Choose which Race Basis owner controls race type/length (Preset, Lap-Limited, Time-Limited, Live Detect).
+- Race Basis appears only in MANUAL and offers Preset, Lap-Limited, and Time-Limited. LIVE uses current live race definition with preset fallback.
 - L535: Lap-Limited owner: use the manual race laps slider.
 - L537: Time-Limited owner: use the manual race minutes slider.
-- L539: Live Detect owner: use declared race metadata while selected only; does not overwrite saved preset/profile values.
+- The LIVE layout indicates when detected race length or tank capacity overrides a preset.
 - L541: Total race distance in laps.
 - L543: Total race duration in minutes.
 - L546: Fuel to reserve for formation or pace laps (L).
@@ -171,7 +175,7 @@ Branch: work
 - L289: Rename the selected preset using the name box.
 - L301: Revert edits to the last saved preset values.
 - L303: Save edits to the selected preset.
-- The `PreRace Mode` combo now reuses the same standard ComboBox interaction pattern as the main Strategy tab while keeping the selected value readable against the plugin’s dark theme.
+- The `Stint Plan` combo now reuses the same standard ComboBox interaction pattern as the main Strategy tab while keeping the selected value readable against the plugin’s dark theme.
 
 ## ProfilesManagerView.xaml
 - L22: Manage car profiles stored on disk.
@@ -278,3 +282,8 @@ Branch: work
 - FuelCalculatorView.xaml: Pit Service Regulations combo chooses the manual service model for Strategy stop timing: Default = fuel then tyres; IMSA = fuel and tyres together; NEC = fuel and tyres together with the car-profile NEC refuel-rate factor. No automatic series/track/session/preset-name detection is performed.
 - PresetsManagerView.xaml: Pit Service Regulations persists the same strategy assumption into RacePreset JSON; missing/legacy values default to Default sequential.
 - ProfilesManagerView.xaml: Pit Stop / Pit Assist group contains Base Tank, Refuel Rate, NEC Refuel Rate Factor (%), Tyre Change Time, Pit Entry Decel, and Pit Entry Buffer. Base Tank uses a constrained textbox with Learn from Live beside it; Refuel Rate displays to two decimals; Refuel Rate, NEC factor, and Tyre Change Time use aligned narrow numeric textboxes; Pit Entry Decel/Buffer are full-width bottom sliders. Refuel Rate remains the normal baseline; NEC factor is clamped to 20–120% and only applies to NEC regulation calculations. Pit Entry controls remain Pit Entry Assist-owned even though they are visually grouped near pit service fields.
+
+### Strategy LIVE/MANUAL redesign (2026-12-13)
+- LIVE and MANUAL are mutually exclusive upper input layouts; calculated strategy, Refresh Calcs, Save All, and Fuel Save vs Time Loss remain shared single-instance sections below.
+- Race Basis is hidden in LIVE. MANUAL exposes exactly Preset, Lap-Limited, and Time-Limited with conditional race controls.
+- The Strategy page and Preset Manager display Stint Plan; the bound SelectedPreRaceMode and persisted PreRaceMode field are unchanged.
