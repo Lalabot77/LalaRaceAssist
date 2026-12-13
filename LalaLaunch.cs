@@ -4438,6 +4438,10 @@ namespace LaunchPlugin
             double raceSessionDurationSeconds = SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.CurrentSessionInfo._SessionTime", double.NaN);
             long raceSessionLaps = Convert.ToInt64(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.CurrentSessionInfo._SessionLaps") ?? 0L);
             int sessionStateNumeric = ReadSessionStateInt(pluginManager);
+            FuelCalculator?.UpdateLiveStatusBanner(
+                data.NewData?.SessionTypeName,
+                sessionStateNumeric,
+                sessionTimeRemain);
             bool isGridOrFormation = sessionStateNumeric >= 1 && sessionStateNumeric < 4;
             bool isRaceRunning = sessionStateNumeric == 4;
             bool isOnTrackCar = SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.IsOnTrackCar", false);

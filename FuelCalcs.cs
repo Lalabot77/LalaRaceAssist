@@ -3205,6 +3205,67 @@ namespace LaunchPlugin
         }
     }
 
+    private string _liveStatusSummary = "LIVE | Waiting for session data";
+    public string LiveStatusSummary
+    {
+        get => _liveStatusSummary;
+        private set { if (_liveStatusSummary != value) { _liveStatusSummary = value; OnPropertyChanged(); } }
+    }
+
+    private string _liveStatusRemainingTime = "--:--";
+    public string LiveStatusRemainingTime
+    {
+        get => _liveStatusRemainingTime;
+        private set { if (_liveStatusRemainingTime != value) { _liveStatusRemainingTime = value; OnPropertyChanged(); } }
+    }
+
+    // Presentation only: consumes the existing session identity/state and direct telemetry timer.
+    internal void UpdateLiveStatusBanner(string sessionType, int sessionState, double secondsRemaining)
+    {
+        if (!IsLiveSessionActive)
+        {
+            LiveStatusSummary = "LIVE | Waiting for session data";
+            LiveStatusRemainingTime = "--:--";
+            return;
+        }
+
+        string normalized = string.IsNullOrWhiteSpace(sessionType) ? string.Empty : sessionType.Trim();
+        string typeLabel;
+        if (string.Equals(normalized, "Warmup", StringComparison.OrdinalIgnoreCase)) typeLabel = "Warm-up";
+        else if (string.Equals(normalized, "Practice", StringComparison.OrdinalIgnoreCase)) typeLabel = "Practice";
+        else if (string.Equals(normalized, "Lone Qualify", StringComparison.OrdinalIgnoreCase)) typeLabel = "Lone Qualifying";
+        else if (string.Equals(normalized, "Open Qualify", StringComparison.OrdinalIgnoreCase)) typeLabel = "Open Qualifying";
+        else if (string.Equals(normalized, "Race", StringComparison.OrdinalIgnoreCase)) typeLabel = sessionState >= 5 ? "Race Finished" : "Race";
+        else typeLabel = string.Empty;
+
+        if (string.IsNullOrEmpty(typeLabel))
+        {
+            LiveStatusSummary = "LIVE | Waiting for session data";
+            LiveStatusRemainingTime = "--:--";
+            return;
+        }
+
+        string car = string.IsNullOrWhiteSpace(LiveCarName) || LiveCarName == "-" ? "Car unavailable" : LiveCarName;
+        string track = string.IsNullOrWhiteSpace(LiveTrackName) || LiveTrackName == "-" ? "Track unavailable" : LiveTrackName;
+        LiveStatusSummary = $"LIVE | {car} | {track} | {typeLabel}";
+
+        if (typeLabel == "Race Finished")
+        {
+            LiveStatusRemainingTime = "00:00";
+        }
+        else if (double.IsNaN(secondsRemaining) || double.IsInfinity(secondsRemaining) || secondsRemaining < 0.0 || secondsRemaining > TimeSpan.MaxValue.TotalSeconds)
+        {
+            LiveStatusRemainingTime = "--:--";
+        }
+        else
+        {
+            TimeSpan remaining = TimeSpan.FromSeconds(Math.Floor(secondsRemaining));
+            LiveStatusRemainingTime = remaining.TotalHours >= 1.0
+                ? string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}", (long)Math.Floor(remaining.TotalHours), remaining.Minutes, remaining.Seconds)
+                : remaining.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
+        }
+    }
+
     private string _seenSessionSummary = "No Live Data";
     public string SeenSessionSummary
     {
@@ -4446,6 +4507,8 @@ namespace LaunchPlugin
         SeenTrackName = LiveTrackName;
         SeenSessionSummary = "No Live Data";
         LiveSessionHeader = "LIVE SESSION (no live data)";
+        LiveStatusSummary = "LIVE | Waiting for session data";
+        LiveStatusRemainingTime = "--:--";
     }
 
     private void ClearLiveFuelSnapshot()
@@ -4479,6 +4542,8 @@ namespace LaunchPlugin
 
     private void ClearLiveSnapshotForNewCombination()
     {
+        LiveStatusSummary = "LIVE | Waiting for session data";
+        LiveStatusRemainingTime = "--:--";
         ClearLiveFuelSnapshot();
 
         _liveAvgLapSeconds = 0;

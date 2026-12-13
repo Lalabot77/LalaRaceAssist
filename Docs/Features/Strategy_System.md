@@ -10,6 +10,8 @@ For a full post-install SimHub walkthrough of the plugin tabs and setup flow, se
 
 **Strategy** is the main planning tab and the single user-facing entry point for race planning.
 
+The Strategy planner uses a dark navy and teal two-column input layout with cyan car, flag, calculator, and speedometer section icons. Calculated Strategy and the Fuel Save vs. Time Loss simulator remain shared below the LIVE/MANUAL inputs. The green LIVE banner shows detected car and track, session type, and the direct time-remaining value with a clock icon; MANUAL keeps its blue status banner. A Daytona replay was used to inspect both layouts; calculated inputs were populated from existing profile/replay sources while replay lap time and pace remained unavailable in the observed LIVE view. This confirms rendered replay layouts, not a normal live-session result.
+
 It brings together:
 
 - saved profile and track data,
@@ -36,6 +38,8 @@ That split is intentional. Stable planning should not drift every lap just becau
 ## 3. Planning modes
 
 The Strategy page has two upper input layouts. Planning Mode starts at **LIVE** each time SimHub starts and is not saved.
+
+The LIVE and MANUAL inputs appear in separate, compact Car & Track and Race Strategy panels. Calculated Strategy and Fuel Save vs. Time Loss remain shared sections below the panels.
 
 ### LIVE
 

@@ -100,6 +100,9 @@ Branch: feature/strategy-live-manual-redesign
 - L612: Save the current Race and PreRace mode parameters to the selected car/track profile (PreRace mode persistence is independent from planner calculations).
 - L697: Fuel to save per lap (L/lap) for the simulator.
 - L702: Estimated time lost per lap when saving fuel (m:ss.fff).
+- LIVE and MANUAL use one shared Strategy page with separate two-column input cards; calculated outputs and Fuel Save vs. Time Loss are single shared panels.
+- Panel labels use `CAR & TRACK`, `LIVE RACE STRATEGY`, and `MANUAL RACE STRATEGY`. The tyre time slider is labelled `Tyre Time (s)` with `Tyres Expected` alongside it.
+- Fuel-per-lap helper text identifies the active source as Profile or Live session.
 
 ## LaunchAnalysisControl.xaml
 - L27: Select a launch trace file to review in this tab.
@@ -284,6 +287,8 @@ Branch: feature/strategy-live-manual-redesign
 - ProfilesManagerView.xaml: Pit Stop / Pit Assist group contains Base Tank, Refuel Rate, NEC Refuel Rate Factor (%), Tyre Change Time, Pit Entry Decel, and Pit Entry Buffer. Base Tank uses a constrained textbox with Learn from Live beside it; Refuel Rate displays to two decimals; Refuel Rate, NEC factor, and Tyre Change Time use aligned narrow numeric textboxes; Pit Entry Decel/Buffer are full-width bottom sliders. Refuel Rate remains the normal baseline; NEC factor is clamped to 20–120% and only applies to NEC regulation calculations. Pit Entry controls remain Pit Entry Assist-owned even though they are visually grouped near pit service fields.
 
 ### Strategy LIVE/MANUAL redesign (2026-12-13)
+- LIVE status banner shows current detected identity, session type, and direct session time remaining; unavailable values are shown as waiting/placeholder information. The clock display is not projected. MANUAL retains its blue mode banner.
 - LIVE and MANUAL are mutually exclusive upper input layouts; calculated strategy, Refresh Calcs, Save All, and Fuel Save vs Time Loss remain shared single-instance sections below.
+- The Strategy visual refinement uses a full-width mode status banner, teal bordered panels, cyan vector section icons (car, checkered flag, calculator, speedometer), compact single-row sliders where the SimHub `TitledSlider` allows them, and a bounded scroll area for long stint breakdowns. This pass changes XAML presentation only. The final build was deployed and viewed in SimHub 9.13.11 using a Daytona replay; LIVE and MANUAL layouts and the shared lower panels fit the captured 1290×1028 viewport with the navigation rail collapsed. LIVE lap time and pace were still waiting in that replay capture.
 - Race Basis is hidden in LIVE. MANUAL exposes exactly Preset, Lap-Limited, and Time-Limited with conditional race controls.
 - The Strategy page and Preset Manager display Stint Plan; the bound SelectedPreRaceMode and persisted PreRaceMode field are unchanged.
