@@ -1,8 +1,8 @@
 # Track Markers (Pit Entry/Exit) — Auto-Learn, Storage, MSGV1
 
 Validated against commit: HEAD
-Last updated: 2026-03-24
-Branch: work
+Last updated: 2026-12-14
+Branch: main
 
 ## Purpose
 Capture pit entry/exit lines per track, keep them stable across sessions via persisted storage, and surface lifecycle notifications through MSGV1. The pattern is intentionally reusable: **auto-learn → lock → notify**.
@@ -12,6 +12,10 @@ Capture pit entry/exit lines per track, keep them stable across sessions via per
 - **Keys:** Canonicalised track key from SimHub (`TrackCode`, then display/config/name fallbacks). Unknown/blank keys short-circuit all marker handling.
 - **Embedded seed support:** If the persisted store does not exist yet, `PitEngine` seeds defaults from an embedded in-code track-marker set. Only records with valid seeded entry and exit percents are accepted; invalid / `NaN` / incomplete entries are skipped rather than coerced. The shipped embedded rows also carry fixed stored timestamps, so first-run seeded JSON stays deterministic instead of picking up the current clock time.
 - **Defaults after seeding:** New tracks still start **locked = true** with empty percents when no valid embedded seed entry exists for that track. Lock can be toggled via UI or actions; lock state is persisted with the markers.
+
+## Comparing historical replays
+
+The same track key can span simulator revisions. Check the recorded build, layout, length, pit-road rising and falling positions, stored entry and exit, lock state and timestamps before diagnosing a crossing. A shifted line can leave the total length effectively unchanged. Reproduce with a matching marker pair and profile at 1×. Keep original markers backed up before allowing captures.
 
 ## Inputs and guards
 - **Track length:** Parsed once per session from `WeekendInfo.TrackLength` (kilometres). Values outside **500–20000 m** are ignored.

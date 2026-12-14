@@ -4,8 +4,8 @@
 
 
 Validated against commit: HEAD
-Last updated: 2026-06-11
-Branch: work
+Last updated: 2026-12-14
+Branch: main
 
 ## Purpose
 Profiles provide **persistent baselines** for saved setup data; personal-best/reference values are stored profile data for:
@@ -20,6 +20,10 @@ Profiles provide **persistent baselines** for saved setup data; personal-best/re
 They seed live models but never override confirmed live data when locks are enabled.
 
 ---
+
+## Editing a profile
+
+The profile Settings tab sizes the Tyre Time field to show long learned values (42–160 device-independent units). The existing numeric binding, focus-loss update and lock still govern edits. Changing the selected car retains in-memory edits. A normal host shutdown can persist them even without another Save All Changes.
 
 ## Inputs
 - Car ID + track identity

@@ -43,6 +43,10 @@ The LIVE and MANUAL inputs appear in separate, compact Car & Track and Race Stra
 
 ### LIVE
 
+Green **(live)** marks current lap pace or leader delta. Green fuel source text means the selected burn comes from live learning. Each value can switch independently. Profile and other fallbacks stay neutral. During a condition change, a pending average can carry the previous burn until a matching sample arrives. Formation fuel, contingency, pit lane loss and tyre time show up to two decimals. If validation blocks a plan, ignore the zero totals and **No stops** until the missing input is available.
+
+When fuel is tight, check that the stint laps add up to the race distance and allow enough fuel to cross the line. The planner can miss a lap when each tank leaves a fraction of a lap unused. A timed plan can also show rounded laps while calculating fuel for a fractional distance. Treat a wet pace estimate based only on a dry profile with caution until a wet lap is available.
+
 LIVE uses detected car and track identity, live lap pace and pace-versus-leader information when available, and the existing live fuel AVG/ECO/MAX choices. Before live learning becomes authoritative, matching profile values can seed the plan. The selected AVG/ECO/MAX basis remains selected as its effective source changes; the source helper identifies the current calculation value. Telemetry can take time to settle; the page shows waiting or fallback status while values are unavailable.
 
 The current live race definition takes priority over the selected preset's race definition. The current live maximum tank takes priority over the preset's tank assumption. When either live value is unavailable, Strategy can use the corresponding valid preset value. Other preset assumptions continue to apply. Stored preset values are left intact.

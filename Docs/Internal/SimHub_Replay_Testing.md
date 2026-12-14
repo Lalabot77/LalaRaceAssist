@@ -1,7 +1,7 @@
 # SimHub Replay Runtime Integration Testing
 
 Validated against commit: HEAD
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ## Purpose and scope
 
@@ -11,7 +11,7 @@ Deployment and profile/configuration changes require explicit authorization in t
 
 ## Known demonstrated environment
 
-The workflow has been demonstrated once on a Windows development PC with:
+The workflow has been demonstrated on a Windows development PC with:
 
 - SimHub 9.13.11 installed under `C:\Program Files (x86)\SimHub`.
 - Lala Race Assist plugin v1.1 at `C:\Program Files (x86)\SimHub\LaunchPlugin.dll`.
@@ -46,6 +46,10 @@ Follow `CODEX_CONTRACT.txt` for deployment safeguards and verification levels. D
 2. Leave the original recording unchanged. Start playback and verify that the replay position advances and SimHub reports replay mode.
 3. Where relevant, inspect Pause, Resume, playback speed, return to normal speed, seek, and Stop/return-to-Live controls. Verify each result visibly instead of assuming the control worked.
 4. Use only enough replay time to exercise the expected behavior. Replay timing, hydration, and session lifecycle can differ from a live session; record replay-only findings as such.
+
+### Clock and recording checks
+
+Use acceleration for navigation, broad transitions and non-timing UI checks. Run continuously at 1× before, through and after any measured event, including the next lap for delayed debrief. Restart from a clean baseline after seeking across a state edge. Some measurements use elapsed host time. Accelerated service, launch and lap samples can distort statistics and be saved to unlocked profiles. Check both initial and subsequent track identities in multi-session files. Preserve the recording, its index and available metadata together. A synthetic timestamp mode can demonstrate sequence but cannot establish true reaction time. See the [dated regression matrix](Replay_Matrix_2026-12-14.md).
 
 ### 4. Observe the plugin UI
 

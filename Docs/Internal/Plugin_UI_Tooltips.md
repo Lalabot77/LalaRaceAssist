@@ -30,6 +30,7 @@ Branch: main
 - `Launch Mode`, `Event Marker`, and `Post-Launch Results Display Time` are split between Standing Start Assist settings and the Bindings tab after this reorganisation.
 
 ## GlobalSettingsView.xaml
+- Fuel readiness help refers to the configured confidence threshold. The previous fixed 20% example did not follow the slider.
 - Debug Options: `Enable Monitor Event CSV` writes changed non-normal MonitorSystem publications to `Logs/LalaPluginData/MonitorSystem_Events.csv` for troubleshooting only. It is off by default and depends on `Enable Monitor System`.
 - Debug Options: Car Tracking Probe CSV shows a `PROBE CSV:` status pill (`OFF`, `READY`, `RECORDING`, `FAILED`) under the START/STOP/RESET row; START is enabled only in `READY`, STOP only in `RECORDING`, and RESET in `READY`/`RECORDING`/`FAILED`.
 
@@ -41,6 +42,8 @@ Branch: main
 - L114: Inputs used to calculate the race strategy plan.
 - Planning Mode LIVE/MANUAL is in-memory and owned by FuelCalcs. LIVE uses detected identity and gives current valid live race/tank values priority over preset fallbacks. MANUAL protects selected profile, track, and planner inputs from live telemetry; profile/track selection still loads saved values.
 - LIVE shows read-only detected car/track/tank/track state/lap pace/leader delta. MANUAL shows editable profile/track, lap time, pace, and maximum fuel controls.
+- Only effective `(live)` pace and delta suffixes and the effective live fuel helper turn green. Fallback and waiting text stay neutral. An invalid plan clears the stop estimate along with the count.
+- A generic live average without a matching condition window shows neutral pending text. Formation, contingency laps or litres, pit lane loss and tyre time show up to two decimal places.
 - LIVE Track Condition offers Auto/Dry/Wet; Auto follows valid tyre telemetry and shows waiting when unavailable, while Dry/Wet overrides survive session transitions until changed or Auto is selected. MANUAL offers only Dry/Wet and telemetry cannot alter its selection.
 - Session loss/new identity invalidates live-owned lap/fuel values; valid profile seeds remain usable, otherwise those inputs become unavailable and block calculation.
 - Planning Source radio is hidden; the internal source is mode-owned (Live Snapshot in LIVE, Profile in MANUAL).

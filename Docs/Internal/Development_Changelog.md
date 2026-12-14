@@ -3915,3 +3915,20 @@
 - In SimHub 9.13.11, changing Sprint from 20 to 21 minutes retained `PreRaceMode: 0`. After a full restart, applying Sprint showed 21 minutes and No Stop. The original user JSON was restored byte-for-byte. Replay testing showed LIVE selected after restart, valid profile values, live race and tank overrides, live leader delta alongside MAX profile fuel, and a populated MANUAL calculation with stable lap, pace, burn and tank inputs. The replay did not reach stable live fuel authority.
 - Visual Studio MSBuild 17.14.60 Release / Any CPU Rebuild succeeded with 0 warnings and 0 errors. Both changed XAML files parsed as XML and `git diff --check` passed. No automated test project was found.
 - The user subsequently confirmed the remaining functional test passed and approved merging the refinement into `main`.
+
+## 2026-12-14 — Strategy source colours and invalid stop estimate
+
+- Both user-facing and internal. View-local green styling follows the final live suffix and effective live fuel source. Waiting and profile text remain neutral. Validation clears first-stop seconds on both early exits and the count setter notifies the WPF trigger. No fuel, timing, learning or export changes.
+- Visual Studio 17.14.60 Release / Any CPU Rebuild passed with zero warnings and errors. SimHub 9.13.11 Daytona replay showed independent profile/live transitions, MAX retention, ECO and AVG, plus a clean return to zero stops. The Zandvoort race also showed a green live zero delta. No physical or connected-session validation.
+
+## 2026-12-14 — Replay audit and follow-up corrections
+
+- Both user-facing and internal. A generic live AVG with no matching condition sample now reads as a neutral pending fallback while retaining numeric behaviour. Fractional formation, contingency and service inputs show up to two decimal places. The profile Tyre Time editor can expand and the confidence hint follows the configurable threshold.
+- Final Visual Studio MSBuild Release / Any CPU Rebuild passed with no warnings or errors. Verified deployment by hash, then exercised SimHub 9.13.11 including wet transition, restart persistence, standing starts and session changes. Restored original settings and histories. No physical controls or live driving verification.
+- Added isolated strategy checks (91 passed plus four diagnostic cases), [review](Overnight_Review_2026-12-14.md), [replay inventory](Replay_Matrix_2026-12-14.md) and five separate design studies. Distance, fuel conservation, after-zero projections, cooldown and approach timing concerns remain open. No changes to algorithms, export groups, logging contracts or persistent schemas.
+
+## 2026-12-14 — Overnight acceptance and laptop handover
+
+- Both user-facing and internal. The user accepted the six bounded fixes in `603478a` and approved main publication with the three existing encrypted PDFs, isolated runner, Markdown reviews and five unimplemented design studies. No additional production, algorithm, export, schema or dependency changes at closeout. No release.
+- Added the [laptop handover](Laptop_Development_Handover.md) and expanded the [matrix](Replay_Matrix_2026-12-14.md) with deliberate Watkins Glen scenarios, seven F3 launch candidates at Sebring, Imola roster prerequisites and historical Daytona edges. The Daytona wrap is an investigation, with no confirmed implementation cause. UI work requires an approved control and capability map, including complete saved launch analysis.
+- Visual Studio MSBuild 17.14.60 Release / Any CPU Rebuild passed with zero warnings and errors. Assembly hash matched the earlier deployment. All 91 assertions passed and four observations remain separate. Checked XAML, contracts, encrypted artifacts and diff. Runtime evidence remains the previous SimHub 9.13.11 replay work. Additional file sampling was offline. No new deployment, connected session or hardware test.

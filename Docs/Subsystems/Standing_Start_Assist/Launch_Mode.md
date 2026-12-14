@@ -4,8 +4,8 @@
 
 
 Validated against commit: HEAD
-Last updated: 2026-04-09
-Branch: work
+Last updated: 2026-12-14
+Branch: main
 
 ## Purpose
 Launch Mode owns the live race-start assistance path. It coordinates:
@@ -65,6 +65,8 @@ Launch Mode can be blocked before or during a launch attempt when:
 - the runtime no longer considers the launch attempt valid.
 
 When blocked, Launch Mode is prevented from arming or is aborted back to idle.
+
+For replay coverage, `HandleLaunchState` requires start-ready, standing-start, race session and speed under 1 km/h for automatic activation. Manual priming checks speed under 2 km/h. Account for the disabled latch and blockers. Offline Testing supports investigation of the manual path. Use a representative race grid for automatic arming.
 
 ### 2) Manual action behavior
 The `LaunchMode` action behaves as a three-way control:

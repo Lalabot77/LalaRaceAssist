@@ -1,3 +1,12 @@
+## 2026-12-14 — Overnight review accepted
+
+- [Laptop development handover](Internal/Laptop_Development_Handover.md) covers setup, baseline checks and priorities. Production and harness revision `603478a` follows [three encrypted historical reports](Reviews/2026-12-14/) at `f5dcfc8`. No PDF password or raw user data is distributed with the documentation. The five static UI studies remain unapproved.
+- Closeout verification used Visual Studio MSBuild 17.14.60 Release / Any CPU, zero warnings and errors. The rebuilt assembly matched the replay-tested deployment. All 91 checks passed, with four separate boundary observations. No new runtime run or deployment was needed for documentation and publication. No release was cut.
+
+- Strategy highlights effective live pace, leader delta and fuel independently. Invalid plans clear stale stop time. Verified on a Release / Any CPU build and SimHub 9.13.11 Daytona replay, including return to Live. No connected iRacing test.
+- Accepted baseline `7840587` already includes user confirmation for the functional refinement. The user accepted all six overnight corrections and approved publication on main, including the encrypted PDF set and the isolated regression harness.
+- Final replay retest confirmed neutral pending fuel until matching learning, fractional strategy inputs, the configurable confidence hint and wider Tyre Time editor. All 91 isolated assertions passed. Stint feasibility, residual accounting, timer boundaries, repeated finish updates and wet pace remain open. Daytona line positions vary across builds. The entry wrap requires matching historical markers and is not a confirmed implementation defect. See the [review and verification record](Internal/Overnight_Review_2026-12-14.md) and [replay matrix](Internal/Replay_Matrix_2026-12-14.md).
+
 ## 2026-12-14 — Strategy Planner functional refinement accepted
 - The user completed the remaining functional test, confirmed it passed and approved merging `feature/strategy-planner-functional-refinement` into `main`. The refinement builds on the accepted visual layout at `0acdd90`.
 - LIVE presents the effective lap-time source, uses stored track leader delta as fallback, recognizes a valid live zero delta, and retains AVG/ECO/MAX selection while stable live authority is available or falls back to condition-matched profile values. Embedded Sprint 20m defaults to No Stop; populated user preset JSON remains authoritative without merging.

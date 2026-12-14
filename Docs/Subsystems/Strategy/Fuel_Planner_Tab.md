@@ -43,6 +43,22 @@ Out of scope:
 
 ## Inputs (planner-side)
 
+### Effective source indicators and invalid plans
+
+Formation, contingency, lane and tyre inputs now show up to two decimals on the existing SimHub controls. In LIVE, a generic live AVG carried while the selected condition has no matching window is labelled `Fallback live avg (wet pending)` or `Fallback live avg (dry pending)` in neutral text. The live deadband and session reset still apply. The matching window restores the green live helper. No change to the numeric choice.
+
+The lap-time and leader-delta readouts colour only the final `(live)` suffix green. The fuel helper is green only for an effective source beginning with `Live `. Profile, SimHub, manual and waiting text stay neutral. Each indicator updates independently, including a valid live zero delta. The view does not infer authority from the mode or the availability of telemetry.
+
+When a required input or race definition fails validation, the planner clears both the stop count and first-stop seconds. The time card returns to `No stops` while the validation message explains why there is no valid plan. Consumers of the first-stop value, including session summaries, no longer receive an estimate from the previous valid plan.
+
+### Calculation boundaries
+
+`FuelCalcs.CalculateStrategy` calls `CalculateSingleStrategy` for both the base and saving plans. Total fuel includes the formation allowance once and one contingency in litres or laps. The current stop estimate uses aggregate fuel capacity while actual stints use whole laps. With non-integral tank range, check the sum of scheduled laps and the residual at every stop before trusting the estimate. A remaining short final stint can lose credit for carried fuel.
+
+Time-limited plans can retain fractional lap distance while rendering whole laps. `ComputeDriveTimeAfterZero` uses the fractional driver lap time as a lower bound and the leader's remaining fraction for leader extra time. A displayed count alone does not guarantee fuel through the next line crossing. Treat the finish interpretation as open. See [reproducible boundary observations](../../Internal/Overnight_Review_2026-12-14.md#defect-register).
+
+For profile pace, `GetProfileLapTimeForCondition` prefers the matching average. Without a wet time it multiplies dry milliseconds by the wet factor. Below 100% this gives a faster estimate. This planner fallback is separate from observed live wet pace and from runtime projection authority.
+
 ### Planner inputs and mode ownership
 MANUAL values and selections are planner-owned until the user changes them or explicitly selects another profile/track. LIVE uses current valid session telemetry for LIVE-owned inputs, with valid profile and preset values as the documented fallbacks. Live-owned values are invalidated when the session inputs become invalid; a previous session's lap, fuel, or condition is never treated as current.
 
