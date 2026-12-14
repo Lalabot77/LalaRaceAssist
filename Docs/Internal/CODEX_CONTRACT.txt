@@ -31,6 +31,24 @@ If something appears wrong but is outside scope:
 
 ---
 
+## 1b. GitHub Issues
+
+Use ChatGPT to coordinate requirements and GitHub Issues to track outstanding work across machines. Start with the relevant issue and its discussion. The [development tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) links the current workstreams. Search open and closed issues before adding work.
+
+* Record significant findings, decisions, revised requirements and acceptance criteria on the owning issue. Keep priorities, status, dependencies and blockers current.
+* Reference the issue in the branch name and pull request. Record all four verification results, including skipped checks and reasons. Keep private evidence and credentials out of GitHub.
+* Track newly discovered defects separately without expanding the active task. Close only after the acceptance criteria and required verification are satisfied. Apply the task's authority limits to all writes.
+
+---
+
+## 1c. Usage limits and task continuity
+
+Before the usage allowance runs out, leave the environment safe to resume. Finish or safely pause active operations and preserve existing edits and private evidence. Save a durable checkpoint with the branch, HEAD commit, working tree status, completed work, findings, test results, outstanding decisions and next step. Update the owning GitHub issue within the task's permissions. If posting is unavailable, retain the update locally with the checkpoint.
+
+An interruption leaves the task open. Resume automatically after reset where the environment supports it. Otherwise give the user the checkpoint for immediate continuation on prompt. Recheck the issue and repository state against the checkpoint, keep existing approval limits and repeat completed work only where new evidence or changed inputs require it.
+
+---
+
 ## 2. Documentation Is Mandatory
 
 Every code change must update relevant documentation.

@@ -2,7 +2,7 @@
 
 14 December 2026 · Windows · accepted overnight work · v1.1 development
 
-**Start with [the first laptop task](#m-first-laptop-task) if you only need to establish the environment.** You can reproduce the planner boundary cases without recordings, a running SimHub instance, the desktop's files or the PDF password. A compatible SimHub installation supplies build references. Do not apply the original offline patch over main.
+**For repeat runs, start with [the single-screen workflow](#o-single-screen-runtime-check).** Keep [the first laptop task](#m-first-laptop-task) for a fresh setup. You can reproduce the planner boundary cases without recordings, a running SimHub instance, the desktop's files or the PDF password. A compatible SimHub installation supplies build references. Do not apply the original offline patch over main.
 
 ## A. Project orientation
 
@@ -265,3 +265,19 @@ Return separate compilation, automated logic, static/integration and manual SimH
 7. Approve a complete control map and navigation for each redesign, especially saved launch analysis. Agree release gates for connected driving, hardware, dashboards and remaining regression gaps.
 
 Acceptance covers the six bounded fixes. These questions and the studies remain proposals.
+
+## O. Single-screen runtime check
+
+Follow the [shared replay procedure](SimHub_Replay_Testing.md) for future tests. This section records the laptop setup for [#905](https://github.com/Lalabot77/LalaRaceAssist/issues/905) on 14 December 2026. The first-run checklist in M is historical once commissioning is complete.
+
+**Launch.** On this laptop, turning off SimHub's own administrator preference left the executable's all-users Windows Compatibility setting **Run this program as an administrator** enabled. The owner cleared that setting. No global Windows policy change was required. Use the ordinary SimHub shortcut and check the new session in `Logs\SimHub.txt` for non-elevated execution. Recheck both settings with the owner if controls ever become read-only again. Do not elevate the automation helper.
+
+**Windows.** SimHub 9.13.11 opened as **SimHub - IRacing** on one display. Replay Manager appeared inside the host capture. **Replay Controls** was a separate window that covered part of Strategy even after switching back to the host. Minimize the controls and reactivate the host. Restore the controls by title when needed. All tested windows were reachable without changing display settings or selecting a saved monitor.
+
+**Short regression run.** Start in Strategy LIVE and use the [Imola full race](Replay_Matrix_2026-12-14.md#repeatable-checks) dated 12 March 2026. Match the McLaren 720S GT3 EVO, Imola GP and 1 h 07 min 42 s in Replay Manager. While paused on the grid, select 2× and return to 1× by mouse. The left arrow did not reliably move the slider. Resume with recorded timestamps and run uninterrupted through lap four. Compare formation and race running in Available properties with the dashboard. Check the fuel log for sample acceptance. On this run the first lap failed the pace check, the next three were accepted and Strategy changed from profile to live dry fuel. Treat this as an observation. The stable number can hold when its source changes.
+
+**Renderers.** The Strategy dashboard opened as **Lala-Strategy Dash (WPF Renderer)**. The existing Alerts overlay had no saved layout. A temporary layout minimized the host. Reactivating it exposed an owned **Overlay edition** dialog. **OK** opened **Overlay control : Unsaved**. Close that layout without saving and recheck the original autostart state. Alert content and all package combinations remain separate checks under [#904](https://github.com/Lalabot77/LalaRaceAssist/issues/904).
+
+**Reset and exit.** Choose **Live** in the host. Strategy returned to waiting with no detected car, track, tank or race length, zero totals and an empty stint breakdown. Profile values and the last car and track in Overview remained until restart. Return to Overview, focus the host and use **Alt+F4**. Confirm plugin shutdown, `Final Exit` and process exit. Both launches ran without a prompt. After restart, Overview showed Loaded with no car or track detected. No operator input was needed for this sequence.
+
+**Data and limitations.** Before each run, follow [preflight](SimHub_Replay_Testing.md#1-plan-and-preflight) and [cleanup](SimHub_Replay_Testing.md#8-cleanup). Here the backup covered `LaunchPlugin.dll`, all of `PluginsData`, `Logs\LalaPluginData` and `Logs\LaunchData`. Even a short replay changed dry sample counts and native classes, added a backup and a trace, and updated SimHub's own fuel history, database and window state. An idle launch also rewrote host settings and rotated backups. Compare against the immediate pre-run snapshot after each shutdown. Check other plugins separately if browsing properties reports errors. Third-party sector reads failed on this run while Lala telemetry continued.
