@@ -43,7 +43,7 @@ The LIVE and MANUAL inputs appear in separate, compact Car & Track and Race Stra
 
 ### LIVE
 
-LIVE uses detected car and track identity, live lap pace and pace-versus-leader information when available, and the existing live fuel AVG/ECO/MAX choices. Telemetry can take time to settle; the page shows waiting or fallback status while values are unavailable.
+LIVE uses detected car and track identity, live lap pace and pace-versus-leader information when available, and the existing live fuel AVG/ECO/MAX choices. Before live learning becomes authoritative, matching profile values can seed the plan. The selected AVG/ECO/MAX basis remains selected as its effective source changes; the source helper identifies the current calculation value. Telemetry can take time to settle; the page shows waiting or fallback status while values are unavailable.
 
 The current live race definition takes priority over the selected preset's race definition. The current live maximum tank takes priority over the preset's tank assumption. When either live value is unavailable, Strategy can use the corresponding valid preset value. Other preset assumptions continue to apply. Stored preset values are left intact.
 
@@ -57,7 +57,7 @@ Presets remain available in either mode. Stint Plan is a PreRace display intent 
 
 ## 4. What LIVE information means in practice
 
-LIVE shows detected car, track, tank capacity, track state, average lap time, and pace-versus-leader as read-only information. Track Condition offers Auto, Dry, and Wet: Auto follows valid current-session tyre telemetry and reports waiting when unavailable; Dry/Wet remain explicit overrides until changed or Auto is selected. Fuel per Lap retains AVG/ECO/MAX controls and existing live learning. Invalidated live lap/fuel values fall back to valid profile data or become unavailable; they are not reused from a previous session.
+LIVE shows detected car, track, tank capacity, track state, average lap time, and pace-versus-leader as read-only information. Track Condition offers Auto, Dry, and Wet: Auto follows valid current-session tyre telemetry and reports waiting when unavailable; Dry/Wet remain explicit overrides until changed or Auto is selected. Fuel per Lap retains AVG/ECO/MAX controls and existing live learning. The current valid live pace value uses the existing three-sample planner gate; otherwise the displayed/calculated lap time falls back to the selected condition's profile value or a valid SimHub estimate. Live leader delta, including a measured zero, takes priority; a stored track delta is used if live leader pace is unavailable. Invalidated live lap/fuel values fall back to valid profile data or become unavailable; they are not reused from a previous session.
 
 MANUAL Track Condition offers only Dry and Wet. It starts deterministically on Dry, remains user-owned through session changes, and is never changed by telemetry.
 
@@ -82,6 +82,7 @@ Presets are part of the Strategy workflow.
 - Open **`Presets...`** to create, rename, edit, save, or delete presets.
 - Return to Strategy to apply and use them.
 - The Preset Manager popup now uses the same working ComboBox behavior as the main Strategy page, keeping the selected value readable against the dark theme without breaking dropdown selection.
+- Editing a preset and saving a different field preserves its Stint Plan. The embedded Sprint 20m default uses No Stop; existing user preset files continue to load as-is without merging shipped defaults.
 
 There is no separate top-level Presets tab.
 

@@ -32,6 +32,22 @@ namespace LaunchPlugin
             {
                 _editingPreset = value;
                 OnPropertyChanged(nameof(EditingPreset));
+                OnPropertyChanged(nameof(EditingPreRaceModeIndex));
+            }
+        }
+
+        public int EditingPreRaceModeIndex
+        {
+            get
+            {
+                int mode = EditingPreset?.PreRaceMode ?? 2;
+                return mode >= 0 && mode <= 2 ? mode : 2;
+            }
+            set
+            {
+                if (EditingPreset == null || value < 0 || value > 2 || EditingPreset.PreRaceMode == value) return;
+                EditingPreset.PreRaceMode = value;
+                OnPropertyChanged(nameof(EditingPreRaceModeIndex));
             }
         }
 

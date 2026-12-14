@@ -331,6 +331,7 @@ namespace LaunchPlugin
             {
                 _lapTimeSourceInfo = value;
                 OnPropertyChanged(nameof(LapTimeSourceInfo));
+                OnPropertyChanged(nameof(LiveAverageLapTimeDisplay));
             }
         }
     }
@@ -376,6 +377,9 @@ namespace LaunchPlugin
         set { if (_isEstimatedLapTimeManual != value) { _isEstimatedLapTimeManual = value; OnPropertyChanged(); } }
     }
     private string _fuelPerLapSourceInfo = "Manual";
+    private enum FuelChoiceBasis { Average, Eco, Max }
+    private FuelChoiceBasis _selectedFuelChoiceBasis = FuelChoiceBasis.Average;
+    private bool _hasStoredLeaderDelta;
     public string FuelPerLapSourceInfo
     {
         get => _fuelPerLapSourceInfo;
@@ -391,22 +395,22 @@ namespace LaunchPlugin
     }
 
     public bool IsProfileAverageFuelChoiceActive => SelectedPlanningSourceMode == PlanningSourceMode.Profile
-        && FuelPerLapSourceInfo?.Contains("Profile avg") == true;
+        && _selectedFuelChoiceBasis == FuelChoiceBasis.Average;
 
     public bool IsProfileEcoFuelChoiceActive => SelectedPlanningSourceMode == PlanningSourceMode.Profile
-        && FuelPerLapSourceInfo?.Contains("Profile eco") == true;
+        && _selectedFuelChoiceBasis == FuelChoiceBasis.Eco;
 
     public bool IsProfileMaxFuelChoiceActive => SelectedPlanningSourceMode == PlanningSourceMode.Profile
-        && FuelPerLapSourceInfo?.Contains("Profile max") == true;
+        && _selectedFuelChoiceBasis == FuelChoiceBasis.Max;
 
     public bool IsLiveAverageFuelChoiceActive => SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
-        && FuelPerLapSourceInfo?.Contains("Live avg") == true;
+        && _selectedFuelChoiceBasis == FuelChoiceBasis.Average;
 
     public bool IsLiveSaveFuelChoiceActive => SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
-        && FuelPerLapSourceInfo?.Contains("Live save") == true;
+        && _selectedFuelChoiceBasis == FuelChoiceBasis.Eco;
 
     public bool IsLiveMaxFuelChoiceActive => SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
-        && FuelPerLapSourceInfo?.Contains("Max") == true;
+        && _selectedFuelChoiceBasis == FuelChoiceBasis.Max;
 
     private void RaiseFuelChoiceIndicators()
     {
@@ -592,6 +596,7 @@ namespace LaunchPlugin
             OnPropertyChanged(nameof(MaxFuelOverridePercentDisplay));
             OnPropertyChanged(nameof(MaxFuelOverrideDisplayValue));
             RaiseFuelChoiceIndicators();
+            UpdateLiveFuelChoiceDisplays();
             RaiseSourceWetFactorIndicators();
             CommandManager.InvalidateRequerySuggested();
 
@@ -704,6 +709,7 @@ namespace LaunchPlugin
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanSelectLiveSnapshot));
                 UpdateSurfaceModeLabel();
+                UpdateLiveFuelChoiceDisplays();
                 OnPropertyChanged(nameof(LiveRaceDefinitionStatus));
                 OnPropertyChanged(nameof(LiveTankCapacityStatus));
                 RaiseRaceBasisStateChanged(includeOwner: false);
@@ -884,14 +890,14 @@ namespace LaunchPlugin
 
     // Live availability (fuel per lap comes from LalaLaunch)
     public double LiveFuelPerLap { get; private set; }
-    public bool IsLiveFuelPerLapAvailable => GetActiveAverageFuel().value.HasValue;
+    public bool IsLiveFuelPerLapAvailable => ResolveFuelChoice(FuelChoiceBasis.Average).value.HasValue;
     public bool IsLiveFuelSaveAvailable { get; private set; }
 
 
     private double _liveMaxFuel;
     public bool IsMaxFuelOverrideTooHigh => MaxFuelOverride > _liveMaxFuel && _liveMaxFuel > 0;
     public string MaxFuelPerLapDisplay { get; private set; } = "-";
-    public bool IsMaxFuelAvailable => GetActiveLiveFuelMax().HasValue || (_plugin?.MaxFuelPerLapDisplay > 0);
+    public bool IsMaxFuelAvailable => ResolveFuelChoice(FuelChoiceBasis.Max).value.HasValue;
     public double MaxFuelOverrideMaximum => TryGetSelectedProfileBaseTankLitres(out double baseTank)
         ? baseTank
         : 500.0;
@@ -1479,18 +1485,28 @@ namespace LaunchPlugin
         }
     }
 
-    public string LiveAverageLapTimeDisplay => IsLiveSessionActive && IsLiveLapPaceAvailable && _liveAvgLapSeconds > 0.0
-        ? TimeSpan.FromSeconds(_liveAvgLapSeconds).ToString(@"m\:ss\.fff")
-        : "Waiting for live pace";
+    public string LiveAverageLapTimeDisplay
+    {
+        get
+        {
+            double lapSeconds = ParseLapTime(EstimatedLapTime);
+            if (!(lapSeconds > 0.0)) return "Waiting for live or profile pace";
+            string source = LapTimeSourceInfo?.IndexOf("Live", StringComparison.OrdinalIgnoreCase) >= 0
+                ? "live"
+                : LapTimeSourceInfo?.IndexOf("Profile", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? "profile"
+                    : LapTimeSourceInfo;
+            return $"{EstimatedLapTime} ({source})";
+        }
+    }
 
     public string LivePaceVersusLeaderDisplay
     {
         get
         {
-            if (!IsLiveSessionActive || !IsLiveLapPaceAvailable) return "Waiting for live pace";
-            return !string.IsNullOrWhiteSpace(LiveLeaderPaceInfo) && LiveLeaderPaceInfo != "-"
-                ? $"{LiveLeaderDeltaSeconds:F1} s"
-                : "Waiting for leader pace";
+            if (IsLiveSessionActive && _hasLiveLeaderDelta) return $"{LiveLeaderDeltaSeconds:F1} s (live)";
+            if (_hasStoredLeaderDelta) return $"{_storedLeaderDeltaSeconds:F1} s (profile)";
+            return "Waiting for leader pace";
         }
     }
 
@@ -1631,6 +1647,7 @@ namespace LaunchPlugin
             {
                 _estimatedLapTime = value;
                 OnPropertyChanged("EstimatedLapTime");
+                OnPropertyChanged(nameof(LiveAverageLapTimeDisplay));
 
                 if (!_isApplyingPlanningSourceUpdates && !_suppressManualOverrideTracking)
                 {
@@ -1694,11 +1711,13 @@ namespace LaunchPlugin
         /// </summary>
         private void UpdateEffectiveLeaderDelta()
         {
+            OnPropertyChanged(nameof(LivePaceVersusLeaderDisplay));
             double newDelta;
 
             if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
             {
-                newDelta = _hasLiveLeaderDelta ? LiveLeaderDeltaSeconds : 0.0;
+                newDelta = _hasLiveLeaderDelta ? LiveLeaderDeltaSeconds
+                    : _hasStoredLeaderDelta ? _storedLeaderDeltaSeconds : 0.0;
             }
             else if (IsLeaderDeltaManual)
             {
@@ -1715,6 +1734,7 @@ namespace LaunchPlugin
             }
 
             _leaderDeltaSeconds = newDelta;
+            OnPropertyChanged(nameof(LivePaceVersusLeaderDisplay));
 
             // Same behaviour as before: changing the effective delta recalculates the strategy.
             RequestStrategyRecalc();
@@ -1734,8 +1754,10 @@ namespace LaunchPlugin
             if (clearStoredDelta)
             {
                 _storedLeaderDeltaSeconds = 0.0;
+                _hasStoredLeaderDelta = false;
             }
             _hasLiveLeaderDelta = false;
+            OnPropertyChanged(nameof(LivePaceVersusLeaderDisplay));
             IsLeaderDeltaManual = false;
             _leaderDeltaSeconds = 0.0;
             OnPropertyChanged(nameof(LeaderDeltaSeconds));
@@ -1858,6 +1880,50 @@ namespace LaunchPlugin
 
         return LiveFuelPerLap > 0 ? LiveFuelPerLap : (double?)null;
     }
+
+    private (double? value, string source) ResolveFuelChoice(FuelChoiceBasis basis)
+    {
+        bool liveSource = SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot;
+        bool liveFuelAuthority = liveSource && IsLiveSessionActive
+            && string.Equals(_plugin?.LiveFuelPerLap_StableSource, "Live", StringComparison.OrdinalIgnoreCase);
+        if (liveFuelAuthority)
+        {
+            double? live = basis == FuelChoiceBasis.Average
+                ? GetLiveAverageFuelPerLapForCurrentCondition()
+                : basis == FuelChoiceBasis.Eco ? GetActiveLiveFuelMin() : GetActiveLiveFuelMax();
+            if (live.HasValue && live.Value > 0.0)
+            {
+                string label = basis == FuelChoiceBasis.Average ? "Live avg"
+                    : basis == FuelChoiceBasis.Eco ? "Live save" : "Live max";
+                return (live, FormatConditionSourceLabel(label));
+            }
+        }
+
+        if (basis == FuelChoiceBasis.Average)
+        {
+            if (TryGetProfileFuelForCondition(IsWet, out double profileAverage, out string profileSource))
+                return (profileAverage, profileSource);
+            double? simHubFuel = liveSource ? GetSimHubComputedFuelPerLap() : null;
+            if (simHubFuel.HasValue && simHubFuel.Value > 0.0) return (simHubFuel, "SimHub computed");
+        }
+        else if (basis == FuelChoiceBasis.Eco)
+        {
+            double? profileEco = GetProfileFuelSaveForCurrentCondition();
+            if (profileEco.HasValue && profileEco.Value > 0.0)
+                return (profileEco, FormatConditionSourceLabel("Profile eco"));
+        }
+        else
+        {
+            double? profileMax = GetProfileFuelMaxForCurrentCondition();
+            if (profileMax.HasValue && profileMax.Value > 0.0)
+                return (profileMax, FormatConditionSourceLabel("Profile max"));
+            if (liveFuelAuthority && _plugin?.MaxFuelPerLapDisplay > 0.0)
+                return (_plugin.MaxFuelPerLapDisplay, "Live max (detected)");
+        }
+
+        return (null, null);
+    }
+
     private (double? value, string source) GetActiveAverageFuel()
     {
         if (IsWet)
@@ -1889,29 +1955,12 @@ namespace LaunchPlugin
 
     private void UseLiveFuelSave()
     {
-        var min = GetActiveLiveFuelMin();
-        if (min.HasValue)
-        {
-            FuelPerLap = min.Value;
-            FuelPerLapSourceInfo = FormatConditionSourceLabel("Live save");
-        }
+        ApplySelectedFuelBasis(FuelChoiceBasis.Eco);
     }
 
     private void UseMaxFuelPerLap()
     {
-        var liveMax = GetActiveLiveFuelMax();
-        if (liveMax.HasValue)
-        {
-            FuelPerLap = liveMax.Value;
-            FuelPerLapSourceInfo = FormatConditionSourceLabel("Live max");
-            return;
-        }
-
-        if (_plugin.MaxFuelPerLapDisplay > 0)
-        {
-            FuelPerLap = _plugin.MaxFuelPerLapDisplay;
-            FuelPerLapSourceInfo = "Max";
-        }
+        ApplySelectedFuelBasis(FuelChoiceBasis.Max);
     }
 
     // This pair correctly handles UI thread updates for Live Fuel
@@ -2082,25 +2131,23 @@ namespace LaunchPlugin
         UpdateFuelBurnSummaries();
         UpdateLiveFuelChoiceDisplays();
         RaiseSourceWetFactorIndicators();
+        if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot && !IsFuelPerLapManual)
+        {
+            ApplyPlanningSourceToAutoFields(applyLapTime: false, applyFuel: true);
+        }
     }
 
     private void UpdateLiveFuelChoiceDisplays()
     {
-        var avg = GetActiveAverageFuel();
-        var min = GetActiveLiveFuelMin();
-        var max = GetActiveLiveFuelMax();
-
-        // If we don't have a live max yet, fall back to the plugin's detected max for availability + display
-        if (!max.HasValue && _plugin?.MaxFuelPerLapDisplay > 0)
-        {
-            max = _plugin.MaxFuelPerLapDisplay;
-        }
+        var avg = ResolveFuelChoice(FuelChoiceBasis.Average);
+        var min = ResolveFuelChoice(FuelChoiceBasis.Eco);
+        var max = ResolveFuelChoice(FuelChoiceBasis.Max);
 
         LiveFuelPerLapDisplay = FormatFuelPerLapDisplay(avg.value);
-        LiveFuelSaveDisplay = FormatFuelPerLapDisplay(min);
-        LiveFuelMaxDisplay = FormatFuelPerLapDisplay(max);
+        LiveFuelSaveDisplay = FormatFuelPerLapDisplay(min.value);
+        LiveFuelMaxDisplay = FormatFuelPerLapDisplay(max.value);
 
-        IsLiveFuelSaveAvailable = min.HasValue;
+        IsLiveFuelSaveAvailable = min.value.HasValue;
 
         OnPropertyChanged(nameof(LiveFuelPerLapDisplay));
         OnPropertyChanged(nameof(LiveFuelSaveDisplay));
@@ -2108,6 +2155,7 @@ namespace LaunchPlugin
         OnPropertyChanged(nameof(IsLiveFuelSaveAvailable));
         OnPropertyChanged(nameof(IsLiveFuelPerLapAvailable));
         OnPropertyChanged(nameof(IsMaxFuelAvailable));
+        CommandManager.InvalidateRequerySuggested();
     }
 
     private double? GetProfileFuelSaveForCurrentCondition()
@@ -2167,6 +2215,7 @@ namespace LaunchPlugin
         OnPropertyChanged(nameof(ProfileFuelMaxDisplay));
         OnPropertyChanged(nameof(IsProfileFuelSaveAvailable));
         OnPropertyChanged(nameof(IsProfileFuelMaxAvailable));
+        UpdateLiveFuelChoiceDisplays();
     }
 
     private void UpdateProfileAverageDisplays()
@@ -3106,29 +3155,17 @@ namespace LaunchPlugin
 
     private void UseProfileFuelPerLap()
     {
-        var avg = GetProfileAverageFuelPerLapForCurrentCondition();
-        if (avg.HasValue)
-        {
-            ApplyProfileFuelBasis(avg.Value, "Profile avg");
-        }
+        ApplySelectedFuelBasis(FuelChoiceBasis.Average);
     }
 
     private void UseProfileFuelSave()
     {
-        var min = GetProfileFuelSaveForCurrentCondition();
-        if (min.HasValue)
-        {
-            ApplyProfileFuelBasis(min.Value, "Profile eco");
-        }
+        ApplySelectedFuelBasis(FuelChoiceBasis.Eco);
     }
 
     private void UseProfileFuelMax()
     {
-        var max = GetProfileFuelMaxForCurrentCondition();
-        if (max.HasValue)
-        {
-            ApplyProfileFuelBasis(max.Value, "Profile max");
-        }
+        ApplySelectedFuelBasis(FuelChoiceBasis.Max);
     }
     public double TotalFuelNeeded { get => _totalFuelNeeded; private set { _totalFuelNeeded = value; OnPropertyChanged("TotalFuelNeeded"); } }
     public int RequiredPitStops { get => _requiredPitStops; private set { _requiredPitStops = value; OnPropertyChanged("RequiredPitStops"); } }
@@ -3281,12 +3318,23 @@ namespace LaunchPlugin
     }
     private void UseLiveFuelPerLap()
     {
-        var liveFuel = GetLiveAverageFuelPerLapForCurrentCondition();
-        if (liveFuel.HasValue)
+        ApplySelectedFuelBasis(FuelChoiceBasis.Average);
+    }
+
+    private void ApplySelectedFuelBasis(FuelChoiceBasis basis)
+    {
+        _selectedFuelChoiceBasis = basis;
+        RaiseFuelChoiceIndicators();
+        var resolved = ResolveFuelChoice(basis);
+        if (!resolved.value.HasValue || !(resolved.value.Value > 0.0)) return;
+        ApplySourceUpdate(() =>
         {
-            FuelPerLap = liveFuel.Value;
-            FuelPerLapSourceInfo = FormatConditionSourceLabel("Live avg");
-        }
+            FuelPerLap = resolved.value.Value;
+            FuelPerLapText = resolved.value.Value.ToString("0.00", CultureInfo.InvariantCulture);
+            IsFuelPerLapManual = false;
+            FuelPerLapSourceInfo = resolved.source;
+        });
+        RequestStrategyRecalc();
     }
 
     private void ResetStrategyInputs(bool preserveMaxFuel = false, bool preserveRaceDuration = false, bool preservePreRaceMode = false)
@@ -3800,10 +3848,10 @@ namespace LaunchPlugin
         UpdateLiveFuelChoiceDisplays();
 
         UseLiveLapPaceCommand = new RelayCommand(_ => UseLiveLapPace(),_ => IsLiveLapPaceAvailable);
-        UseLiveFuelPerLapCommand = new RelayCommand(_ => UseLiveFuelPerLap());
+        UseLiveFuelPerLapCommand = new RelayCommand(_ => UseLiveFuelPerLap(), _ => IsLiveFuelPerLapAvailable);
         UseLiveFuelSaveCommand = new RelayCommand(_ => UseLiveFuelSave(), _ => IsLiveFuelSaveAvailable);
         LoadProfileLapTimeCommand = new RelayCommand(_ => LoadProfileLapTime(),_ => SelectedCarProfile != null && !string.IsNullOrEmpty(SelectedTrack));
-        UseProfileFuelPerLapCommand = new RelayCommand(_ => UseProfileFuelPerLap());
+        UseProfileFuelPerLapCommand = new RelayCommand(_ => UseProfileFuelPerLap(), _ => HasProfileFuelPerLap);
         UseProfileFuelSaveCommand = new RelayCommand(_ => UseProfileFuelSave(), _ => IsProfileFuelSaveAvailable);
         UseProfileFuelMaxCommand = new RelayCommand(_ => UseProfileFuelMax(), _ => IsProfileFuelMaxAvailable);
         UseMaxFuelPerLapCommand = new RelayCommand(_ => UseMaxFuelPerLap(), _ => IsMaxFuelAvailable);
@@ -3959,56 +4007,16 @@ namespace LaunchPlugin
 
             if (applyFuel && !IsFuelPerLapManual)
             {
-                double? fuel = null;
-                string fuelSource = null;
-                bool isLiveFuel = false;
-
-                if (SelectedPlanningSourceMode == PlanningSourceMode.Profile)
+                var effectiveFuel = ResolveFuelChoice(_selectedFuelChoiceBasis);
+                if (effectiveFuel.value.HasValue && effectiveFuel.value.Value > 0.0)
                 {
-                    if (TryGetProfileFuelForCondition(IsWet, out var profileFuel, out var profileSource))
-                    {
-                        fuel = profileFuel;
-                        fuelSource = profileSource;
-                    }
-                }
-                else if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
-                {
-                    fuel = GetLiveAverageFuelPerLapForCurrentCondition();
-                    if (fuel.HasValue && fuel.Value > 0.0)
-                    {
-                        isLiveFuel = true;
-                    }
-                    else if (TryGetProfileFuelForCondition(IsWet, out var profileFuel, out var profileSource))
-                    {
-                        fuel = profileFuel;
-                        fuelSource = profileSource;
-                        isLiveFuel = false;
-                    }
-                }
-
-                if (fuel.HasValue)
-                {
-                    string nextFuelSourceInfo;
-                    if (SelectedPlanningSourceMode == PlanningSourceMode.Profile)
-                    {
-                        nextFuelSourceInfo = FormatConditionSourceLabel("Profile avg");
-                    }
-                    else if (isLiveFuel)
-                    {
-                        nextFuelSourceInfo = FormatConditionSourceLabel("Live avg");
-                    }
-                    else
-                    {
-                        nextFuelSourceInfo = !string.IsNullOrWhiteSpace(fuelSource)
-                            ? fuelSource
-                            : FormatConditionSourceLabel("Profile avg");
-                    }
+                    string nextFuelSourceInfo = effectiveFuel.source;
 
                     bool shouldApplyFuelValue = true;
                     if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
-                        && isLiveFuel
+                        && nextFuelSourceInfo?.IndexOf("Live", StringComparison.OrdinalIgnoreCase) >= 0
                         && FuelPerLap > 0.0
-                        && Math.Abs(fuel.Value - FuelPerLap) < LiveFuelPerLapDeadband)
+                        && Math.Abs(effectiveFuel.value.Value - FuelPerLap) < LiveFuelPerLapDeadband)
                     {
                         shouldApplyFuelValue = false;
                     }
@@ -4020,11 +4028,11 @@ namespace LaunchPlugin
                         {
                             if (shouldApplyFuelValue)
                             {
-                                FuelPerLap = fuel.Value;
+                                FuelPerLap = effectiveFuel.value.Value;
                                 _suppressFuelTextSync = true;
                                 try
                                 {
-                                    FuelPerLapText = fuel.Value.ToString("0.00", CultureInfo.InvariantCulture);
+                                    FuelPerLapText = effectiveFuel.value.Value.ToString("0.00", CultureInfo.InvariantCulture);
                                 }
                                 finally
                                 {
@@ -4037,17 +4045,16 @@ namespace LaunchPlugin
                         });
                     }
                 }
-                else if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
-                    && (FuelPerLapSourceInfo?.IndexOf("Live", StringComparison.OrdinalIgnoreCase) >= 0
-                        || string.Equals(FuelPerLapSourceInfo, "SimHub", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(FuelPerLapSourceInfo, "Max", StringComparison.OrdinalIgnoreCase)))
+                else
                 {
                     IsFuelPerLapManual = false;
                     ApplySourceUpdate(() =>
                     {
                         FuelPerLap = 0.0;
                         FuelPerLapText = string.Empty;
-                        FuelPerLapSourceInfo = "Waiting for live or profile fuel data";
+                        FuelPerLapSourceInfo = SelectedPlanningSourceMode == PlanningSourceMode.Profile
+                            ? "Waiting for profile fuel data"
+                            : "Waiting for live or profile fuel data";
                     });
                 }
             }
@@ -4313,7 +4320,7 @@ namespace LaunchPlugin
             AvgDeltaToLdrValue = $"{delta:F2}s";
 
             LiveLeaderDeltaSeconds = Math.Max(0.0, delta);
-            _hasLiveLeaderDelta = LiveLeaderDeltaSeconds > 0.0;
+            _hasLiveLeaderDelta = true;
         }
         else
         {
@@ -5035,6 +5042,7 @@ namespace LaunchPlugin
         // MANUAL pace input.
         ClearLiveLeaderDeltaState();
         _storedLeaderDeltaSeconds = 0.0;
+        _hasStoredLeaderDelta = false;
         if (!IsLeaderDeltaManual)
         {
             UpdateEffectiveLeaderDelta();
@@ -5048,10 +5056,10 @@ namespace LaunchPlugin
         ContingencyValue = track.FuelContingencyValue;
         IsContingencyInLaps = track.IsContingencyInLaps;
         WetFactorPercent = track.WetFuelMultiplier;
-        ApplyStoredLeaderDelta(track.RacePaceDeltaSeconds);
+        ApplyStoredLeaderDelta(track.RacePaceDeltaSeconds, track.HasRacePaceDeltaSeconds);
     }
 
-    private void ApplyStoredLeaderDelta(double deltaSeconds)
+    private void ApplyStoredLeaderDelta(double deltaSeconds, bool isAvailable = true)
     {
         if (double.IsNaN(deltaSeconds) || double.IsInfinity(deltaSeconds) || deltaSeconds < 0.0)
         {
@@ -5059,6 +5067,8 @@ namespace LaunchPlugin
         }
 
         _storedLeaderDeltaSeconds = deltaSeconds;
+        _hasStoredLeaderDelta = isAvailable;
+        OnPropertyChanged(nameof(LivePaceVersusLeaderDisplay));
         if (!IsLeaderDeltaManual)
         {
             UpdateEffectiveLeaderDelta();
@@ -5499,6 +5509,9 @@ namespace LaunchPlugin
                 ClampMaxFuelOverrideToProfileBaseTank();
                 OnPropertyChanged(nameof(MaxFuelOverridePercentDisplay));
 
+                // Keep the user's AVG/ECO/MAX basis across identity and source transitions.
+                ApplyPlanningSourceToAutoFields(applyLapTime: false, applyFuel: true);
+
                 // Recompute with the newly loaded data
                 RequestStrategyRecalc();
 
@@ -5796,10 +5809,10 @@ namespace LaunchPlugin
 
             double num3 = ParseLapTime(EstimatedLapTime);          // your estimated lap time
             bool leaderPaceAvailable = SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
-                ? _hasLiveLeaderDelta
+                ? (_hasLiveLeaderDelta || _hasStoredLeaderDelta)
                 : LeaderDeltaSeconds > 0.0;
             double appliedDelta = SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
-                ? LiveLeaderDeltaSeconds
+                ? (_hasLiveLeaderDelta ? LiveLeaderDeltaSeconds : _storedLeaderDeltaSeconds)
                 : LeaderDeltaSeconds;
             double num2 = leaderPaceAvailable
                 ? num3 - appliedDelta                       // leader pace (your pace - delta)

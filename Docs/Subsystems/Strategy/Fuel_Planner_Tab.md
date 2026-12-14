@@ -1,8 +1,8 @@
 # Fuel Planner / Strategy Tab
 
 Validated against commit: HEAD
-Last updated: 2026-12-13
-Branch: feature/strategy-live-manual-redesign
+Last updated: 2026-12-14
+Branch: main
 
 ## Purpose
 The Fuel Planner (surfaced as the top-level **Strategy** tab in the plugin UI) is the **human-in-the-loop planning interface** that:
@@ -18,7 +18,7 @@ The Strategy page presents LIVE and MANUAL inputs in mutually exclusive two-colu
 
 The current visual treatment uses a dark navy page, teal bordered input/output panels, mode-specific status banners, and cyan vector section icons. In LIVE, the green single-line banner presents live identity, session type, and direct session time remaining; unavailable session data is shown as waiting, and the timer does not use a projection. MANUAL retains its blue banner. The shared output area uses four aligned headline metrics, a readable scrollable stint breakdown, and a two-column fuel-save simulator. These are presentation-only choices; existing bindings and commands remain authoritative. The latest replay review used SimHub 9.13.11 at 1290×1028 with the navigation rail collapsed. A Daytona replay populated LIVE identity, tank, track state, race definition, and fuel burn; this replay continued to report live lap time and pace as waiting. MANUAL profile inputs and a valid time-limited calculation were visible. At shorter viewport heights the simulator and action buttons may require scrolling; the stint breakdown remains readable and scrollable. This is replay-based visual/integration evidence, not a normal live-session test.
 
-Preset management remains part of the same subsystem, but it is no longer a separate top-level navigation tab. The Strategy tab keeps the inline `Race Preset` selector and opens the existing preset editor via a modal **Preset Manager** dialog beside that selector. The Strategy page and Preset Manager call the existing PreRace intent selector **Stint Plan**; its `SelectedPreRaceMode` binding and persisted `PreRaceMode` values are unchanged.
+Preset management remains part of the same subsystem, but it is no longer a separate top-level navigation tab. The Strategy tab keeps the inline `Race Preset` selector and opens the existing preset editor via a modal **Preset Manager** dialog beside that selector. The Strategy page and Preset Manager call the existing PreRace intent selector **Stint Plan**; its `SelectedPreRaceMode` binding and persisted `PreRaceMode` values are unchanged. In the editor, Stint Plan is bound to the editable preset copy; legacy mode value `3` displays as Multi Stop without being rewritten merely by opening the editor.
 
 Canonical references:
 - Fuel behaviour contract: `Docs/FuelProperties_Spec.md`
@@ -47,11 +47,11 @@ Out of scope:
 MANUAL values and selections are planner-owned until the user changes them or explicitly selects another profile/track. LIVE uses current valid session telemetry for LIVE-owned inputs, with valid profile and preset values as the documented fallbacks. Live-owned values are invalidated when the session inputs become invalid; a previous session's lap, fuel, or condition is never treated as current.
 
 - **Estimated Lap Time**
-  - LIVE: current valid live average, otherwise profile/SimHub estimate when available.
+  - LIVE: current valid live average after the existing three-sample planner pace gate; otherwise the condition-aware profile or valid SimHub estimate. The readout shows the effective value and its source.
   - MANUAL: selected profile average or manual entry.
 
 - **Fuel Per Lap**
-  - LIVE: existing live AVG/ECO/MAX learning choices, with profile seeding/fallback as available.
+  - LIVE: the selected AVG/ECO/MAX basis is retained independently from its source. The effective value uses current-session fuel only when Fuel Model stable authority is `Live`; otherwise it uses the matching condition-aware profile value, then the existing SimHub computed fallback for AVG. Missing choices are unavailable. Source text identifies the value used by the calculation.
   - MANUAL: profile-derived AVG/ECO/MAX starting choices or manual entry.
 
 - **Fuel to Add (MFD request)**
@@ -62,6 +62,7 @@ MANUAL values and selections are planner-owned until the user changes them or ex
   - The Strategy tab keeps the inline preset combo as the active apply/select control.
   - The adjacent `Presets...` button opens the modal Preset Manager for create/rename/delete/edit/save-current flows without introducing a second preset-editing path.
   - Preset load/open paths now defensively skip null preset entries before binding the modal editor so malformed persisted rows do not hard-fail the popup open flow.
+  - The embedded `Sprint 20m` default uses No Stop. A populated user `RacePresets.json` continues to take precedence as-is; shipped defaults are not merged into an existing user file. When canonical `PreRaceMode` and legacy alias properties conflict, a valid canonical value controls the in-memory preset; loading does not rewrite the user's JSON.
 - **Preset tyre intent ownership:** presets now store `TyreStopExpected` intent only (include tyres vs no tyres in planned stop math). Presets no longer own tyre timing seconds.
 - **Strategy tyre timing ownership:** `TireChangeTime` stays profile/strategy-slider owned; planner uses `EffectiveStrategyTyreTimeSeconds = StrategyTyresExpected ? TireChangeTime : 0` for strategy calculations only.
 
@@ -131,8 +132,8 @@ The planner tracks *what source is currently active* for each input:
 - Each track stores a **default** race-pace delta used by MANUAL planning until the user adjusts it.
 - Loading a track does **not** force manual leader-delta mode.
 - **MANUAL:** the pace-vs-leader slider is editable, and planner saves persist the stored/default pace delta or explicit manual override.
-- **LIVE:** the effective planner delta follows current live leader pace when available and falls back to `0.0` when unavailable. The LIVE UI presents pace as read-only.
-- **LIVE fuel-source recovery:** when live fuel becomes valid again after profile seeding, `FuelPerLapSourceInfo` immediately flips back to live provenance even if the numeric fuel value remains inside deadband.
+- **LIVE:** the effective planner delta follows a valid current-session driver/leader pace pair, including a measured `0.0 s` delta. When current live leader pace is unavailable, a stored selected-track delta is used if the profile contains one; otherwise the plan uses no leader adjustment. The LIVE UI labels live and profile values distinctly.
+- **LIVE fuel-source recovery:** the selected AVG/ECO/MAX basis survives source changes. It resolves to Fuel Model stable `Live` authority when available and returns to a matching profile fallback when live authority is lost. Button availability, command behavior, helper values, and `FuelPerLapSourceInfo` use the same resolver.
 - The old manual "use live/reset to live" recovery path is no longer part of normal leader-delta operation.
 
 ### Track-condition handling (dry vs wet)

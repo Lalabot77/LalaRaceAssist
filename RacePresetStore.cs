@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace LaunchPlugin
 {
@@ -67,6 +68,7 @@ namespace LaunchPlugin
                 if (list == null) list = new List<RacePreset>();
 
                 if (list.Count == 0) { var d = DefaultPresets(); SaveAll(d); return d; }
+                RestoreCanonicalPreRaceModes(json, list);
                 return list;
             }
             catch (Exception ex)
@@ -75,6 +77,27 @@ namespace LaunchPlugin
                 var d = DefaultPresets(); SafeTry(() => SaveAll(d));
                 DebugWrite("RacePresetStore: Error loading presets, wrote defaults. " + ex.Message);
                 return d;
+            }
+        }
+
+        private static void RestoreCanonicalPreRaceModes(string json, List<RacePreset> presets)
+        {
+            // Legacy alias setters can run after PreRaceMode during JSON deserialization.
+            // When both are present, preserve the canonical field without rewriting the file.
+            JToken document = JToken.Parse(json);
+            JArray rows = document as JArray;
+            JObject root = document as JObject;
+            if (root != null) rows = root["Presets"] as JArray;
+            if (rows == null) return;
+
+            int count = Math.Min(rows.Count, presets.Count);
+            for (int i = 0; i < count; i++)
+            {
+                if (!(rows[i] is JObject row) || presets[i] == null) continue;
+                JToken canonical = row["PreRaceMode"];
+                if (canonical == null || canonical.Type != JTokenType.Integer) continue;
+                int mode = canonical.Value<int>();
+                if (mode >= 0 && mode <= 3) presets[i].PreRaceMode = mode;
             }
         }
 
@@ -152,7 +175,7 @@ namespace LaunchPlugin
                     Type = RacePresetType.TimeLimited,
                     RaceMinutes = 20,
                     RaceLaps = null,
-                    PreRaceMode = 2,
+                    PreRaceMode = 0,
                     PitServiceRegulation = PitServiceRegulation.DefaultSequential,
                     TireChangeTimeSec = 0.0,
                     MaxFuelPercent = null,

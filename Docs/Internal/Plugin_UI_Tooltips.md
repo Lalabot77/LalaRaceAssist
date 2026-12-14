@@ -1,8 +1,8 @@
 # Plugin UI Tooltips
 
 Validated against commit: HEAD
-Last updated: 2026-12-13
-Branch: feature/strategy-live-manual-redesign
+Last updated: 2026-12-14
+Branch: main
 
 ## CopyProfileDialog.xaml
 - L17: Profile you are copying from.
@@ -44,7 +44,7 @@ Branch: feature/strategy-live-manual-redesign
 - LIVE Track Condition offers Auto/Dry/Wet; Auto follows valid tyre telemetry and shows waiting when unavailable, while Dry/Wet overrides survive session transitions until changed or Auto is selected. MANUAL offers only Dry/Wet and telemetry cannot alter its selection.
 - Session loss/new identity invalidates live-owned lap/fuel values; valid profile seeds remain usable, otherwise those inputs become unavailable and block calculation.
 - Planning Source radio is hidden; the internal source is mode-owned (Live Snapshot in LIVE, Profile in MANUAL).
-- Fuel per Lap retains mode-matched AVG/ECO/MAX selections and existing live learning.
+- Fuel per Lap retains AVG/ECO/MAX selection across source transitions. LIVE uses Fuel Model stable Live authority when available and otherwise the corresponding condition-aware profile value; the source helper identifies the value actually used. Button availability and commands share that resolution.
 - Legacy Live Session expander is hidden; the LIVE layout shows concise read-only status rows.
 - L190: Confidence in the live fuel/pace data. Low confidence may use profile estimates.
 - L195: Confidence builds with more clean laps; some fields stay locked until confident.
@@ -286,9 +286,11 @@ Branch: feature/strategy-live-manual-redesign
 - PresetsManagerView.xaml: Pit Service Regulations persists the same strategy assumption into RacePreset JSON; missing/legacy values default to Default sequential.
 - ProfilesManagerView.xaml: Pit Stop / Pit Assist group contains Base Tank, Refuel Rate, NEC Refuel Rate Factor (%), Tyre Change Time, Pit Entry Decel, and Pit Entry Buffer. Base Tank uses a constrained textbox with Learn from Live beside it; Refuel Rate displays to two decimals; Refuel Rate, NEC factor, and Tyre Change Time use aligned narrow numeric textboxes; Pit Entry Decel/Buffer are full-width bottom sliders. Refuel Rate remains the normal baseline; NEC factor is clamped to 20–120% and only applies to NEC regulation calculations. Pit Entry controls remain Pit Entry Assist-owned even though they are visually grouped near pit service fields.
 
-### Strategy LIVE/MANUAL redesign (2026-12-13)
+### Strategy LIVE/MANUAL redesign (2026-12-14)
 - LIVE status banner shows current detected identity, session type, and direct session time remaining; unavailable values are shown as waiting/placeholder information. The clock display is not projected. MANUAL retains its blue mode banner.
 - LIVE and MANUAL are mutually exclusive upper input layouts; calculated strategy, Refresh Calcs, Save All, and Fuel Save vs Time Loss remain shared single-instance sections below.
 - The Strategy visual refinement uses a full-width mode status banner, teal bordered panels, cyan vector section icons (car, checkered flag, calculator, speedometer), compact single-row sliders where the SimHub `TitledSlider` allows them, and a bounded scroll area for long stint breakdowns. This pass changes XAML presentation only. The final build was deployed and viewed in SimHub 9.13.11 using a Daytona replay; LIVE and MANUAL layouts and the shared lower panels fit the captured 1290×1028 viewport with the navigation rail collapsed. LIVE lap time and pace were still waiting in that replay capture.
 - Race Basis is hidden in LIVE. MANUAL exposes exactly Preset, Lap-Limited, and Time-Limited with conditional race controls.
 - The Strategy page and Preset Manager display Stint Plan; the bound SelectedPreRaceMode and persisted PreRaceMode field are unchanged.
+- LIVE lap pace falls back to the matching profile value until the existing three-sample planner pace gate is met. The live fuel choice retains AVG/ECO/MAX independently of its current live/profile source, and helper text reflects the resolved calculation input.
+- Preset Manager Stint Plan edits the selected working copy. A valid canonical PreRaceMode takes precedence over legacy aliases in memory; loading does not rewrite user preset JSON. The embedded Sprint 20m default uses No Stop.
