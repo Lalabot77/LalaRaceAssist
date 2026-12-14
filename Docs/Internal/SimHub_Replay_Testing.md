@@ -21,6 +21,8 @@ The workflow has been demonstrated on a Windows development PC with:
 
 These are observed test conditions, not a supported-environment matrix. Verify actual installed versions, paths, replay availability, and display arrangement before each task.
 
+For the single-display laptop, see the [commissioning notes](Laptop_Development_Handover.md#o-single-screen-runtime-check). Use the procedure below across machines.
+
 ## Reusable test procedure
 
 ### 1. Plan and preflight
@@ -29,6 +31,8 @@ These are observed test conditions, not a supported-environment matrix. Verify a
 2. State why runtime testing is appropriate or unnecessary for this task. Select a replay or other scenario, expected behavior, observable evidence, authorized profile/configuration side effects, and cleanup.
 3. Confirm deployment is explicitly authorized before replacing an installed plugin. Do not change Windows display configuration or modify the original replay.
 4. Identify the expected car/track profile or configuration and capture a pre-test baseline before playback if learning or persistence may occur.
+
+Record whether the host is open and which renderers belong to the user. With SimHub fully closed, hash and copy the installed DLL, plugin data including backups, mappings, settings, snapshots, summaries and traces to private timestamped storage. Resolve custom log and trace paths first. Verify each copy and retain relative names, sizes, modification times and SHA-256 values. Close offline replay readers before starting the host.
 
 ### 2. Build and deploy, when authorized
 
@@ -40,12 +44,25 @@ These are observed test conditions, not a supported-environment matrix. Verify a
 
 Follow `CODEX_CONTRACT.txt` for deployment safeguards and verification levels. Do not commit, merge, or push without explicit authorization.
 
+For a runtime-only follow-up on an already verified build, compare the installed assembly version and hash with the recorded local Release artifact. Investigate any mismatch before playback. Skip replacement when they match.
+
+Launch the registered SimHub shortcut once. Wait for the splash screen to give way to the game window. Check the **current** startup log for `Administrator privileges : False`, creation and initialisation of `LaunchPlugin.LalaLaunch`, and load errors. Confirm Loaded and the expected version in Overview. Test a visible tab change. If the log reports elevation or input has no effect, stop and resolve the host privilege mismatch with the owner. A readable screen alone does not prove input works.
+
 ### 3. Operate the replay
 
 1. Open Replay Manager and select an existing recording suitable for the behavior under test. Confirm its displayed identity, car, track, and duration against the intended recording.
 2. Leave the original recording unchanged. Start playback and verify that the replay position advances and SimHub reports replay mode.
 3. Where relevant, inspect Pause, Resume, playback speed, return to normal speed, seek, and Stop/return-to-Live controls. Verify each result visibly instead of assuming the control worked.
 4. Use only enough replay time to exercise the expected behavior. Replay timing, hydration, and session lifecycle can differ from a live session; record replay-only findings as such.
+
+Treat Replay Manager as a dialog owned by SimHub. Click the recording's play triangle after matching the metadata. Find **Replay Controls** separately by title. Compare its Position frame counter twice, pause and confirm it holds, then resume and confirm it advances. To check speed selection without contaminating learning, change the multiplier while paused, verify the displayed value, then restore and verify 1× with **Use record timestamps** before resuming. Keep pauses outside measured intervals.
+
+### Working on one display
+
+- Enumerate windows after each launch or close. Select one matching window by application and title, activate it and capture its current state. Use coordinates relative to that capture. After each action, check the resulting screen before continuing. Reacquire windows after restart. A popup or modal can have its own capture under the owner. Match visible content each time since capture order can change.
+- Check window origins, bounds and reachable title bars against the current display. If a window is minimized, activate it, reacquire it and capture again. If an old position is unreachable, use the application's windowed launch or a supported window move. Leave monitor configuration and saved locations alone.
+- Minimize **Replay Controls** using its title bar to expose the full plugin. Restore it by activating the named window. Verify the frame counter advanced. A foreground host may still be obscured by a topmost renderer.
+- In **Available properties**, focus the filter and check for a caret. Enter `ActivityPhaseName;SessionTypeName;Fuel.LiveFuelPerLap;Fuel.Burn.Analysis.SampleCount;SpeedKmh`. Compare the **LalaLaunch** group with the host speed, Strategy and the log. A nonzero burn can be a profile seed. Check the stable source and fresh sample count. Restore the previous filter afterwards.
 
 ### Clock and recording checks
 
@@ -60,9 +77,13 @@ Use acceleration for navigation, broad transitions and non-timing UI checks. Run
 ### 5. Launch and observe a dashboard
 
 1. Open the existing dashboard from Dash Studio using its normal launch flow. Choose Windowed mode where appropriate.
-2. Identify the renderer window and arrange the plugin UI, replay controls, and dashboard so they can be observed without obscuring one another. Position and resize by hand when necessary.
+2. Identify the renderer window. On one screen, activate and capture each window in turn and correlate the session clock or frame with the log. On larger displays, arrange windows side by side when useful.
 3. Confirm the dashboard renders and that relevant values change during playback. Compare related values with the plugin UI where possible.
 4. Do not edit or save dashboard definitions unless explicitly authorized. Do not make automated resizing or physical monitor identification a prerequisite; record any placement limitation.
+
+In Dash Studio, choose the dashboard tile and **Quick run → Windowed**. Target the named WPF Renderer directly for captures. Compare changing values or phase transitions with the plugin. Reveal the renderer title bar with a right-click on a non-interactive header and close only the test window. Avoid **Close all** when user windows exist.
+
+For an authorised temporary overlay check, use **Overlays → New layout** on the existing overlay tile. The main window may minimize. Locate **Overlay edition** under the host, confirm the unsaved layout and on-screen position, then choose **OK** without saving. Select **Overlay control** and check the connection and visibility status. Use **Close layout** and verify the original saved layouts and autostart selections remain intact. Controller status alone cannot prove a particular alert rendered.
 
 ### 6. Compare profile and configuration data
 
@@ -92,11 +113,15 @@ Use these outcome labels:
 
 ### 8. Cleanup
 
-Stop replay playback, close test dashboard windows, and leave SimHub running normally on Live, Overview, or the task's requested page. Do not change monitor configuration. Preserve backups, evidence, legitimate test-generated data, and all repository changes. If deployment failed, restore and verify the original DLL before ending the test.
+1. Close the test renderer and temporary overlay. Return to the plugin, select **Live** in the host and verify Replay Controls closes. In Strategy LIVE, check that session identity, countdown, detected race and tank clear. Confirm an invalid plan clears totals and the stop estimate. Profile fallbacks may remain.
+2. Save the completed log after shutdown and before another launch rotates it. Store window captures, traces and logs outside the checkout in a private run folder. Label captures by sequence and event, verify their hashes and record capture times. Avoid desktop-wide captures when a separate window image is available.
+3. For a shutdown comparison, close the main window normally. Check for a tray process and wait for the final shutdown log and process exit before comparing files. Preserve the post-run state separately.
+4. Where restoration is authorised, compare hashes and changed fields against the immediate pre-test snapshot. Restore only established test changes. Archive new test-only files outside active histories. Check for concurrent edits before restoring any file and verify the resulting file list and hashes. Leave unrelated host changes alone.
+5. Return the host to its initial or requested state. If relaunching, check the new log and plugin status. Preserve backups and private evidence. If deployment failed, follow the rollback procedure in section 2.
 
 ## Known limitations
 
 - Computer Use may not be able to resize some dashboard windows or independently confirm which physical monitor contains a window. Manual mouse positioning/resizing is acceptable when available; a usable, visible layout is the goal.
 - Replay telemetry can differ from live telemetry, especially around session transitions, hydration, timing, and opponent data. Replay-only evidence should not be presented as proof of live-session behavior.
-- The demonstrated workflow covers one Windows/SimHub setup and selected replay operations. It does not establish that every plugin subsystem, replay format, dashboard, or Windows display arrangement can be tested autonomously.
+- These checks cover specific Windows hosts, renderers and replay operations. Recheck window titles, control locations and access after host or display changes.
 - Use normal application permissions. If the application or tool blocks access, record the limitation rather than adding unnecessary elevation or bypassing security.

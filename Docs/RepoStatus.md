@@ -1,3 +1,11 @@
+## 2026-12-14 — Laptop replay verification
+
+The [single-screen check](Internal/Laptop_Development_Handover.md#o-single-screen-runtime-check) for [#905](https://github.com/Lalabot77/LalaRaceAssist/issues/905) passed on SimHub 9.13.11 at `77c8f5f`. Two ordinary launches, Imola playback at 1×, live learning, Strategy reset, shutdown and file restoration were verified. Use the [replay procedure](Internal/SimHub_Replay_Testing.md) for repeat runs. Connected driving, hardware and detailed overlay checks remain separate.
+
+## 2026-12-14 — Development tracking
+
+The [GitHub tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) links outstanding work and decisions after the overnight review. See [the engineering contract](Internal/CODEX_CONTRACT.txt) §1b for the issue workflow. The accepted runtime baseline is unchanged.
+
 ## 2026-12-14 — Overnight review accepted
 
 - [Laptop development handover](Internal/Laptop_Development_Handover.md) covers setup, baseline checks and priorities. Production and harness revision `603478a` follows [three encrypted historical reports](Reviews/2026-12-14/) at `f5dcfc8`. No PDF password or raw user data is distributed with the documentation. The five static UI studies remain unapproved.

@@ -15,7 +15,11 @@ Context
 
 <List subsystem, constraints, and known state>
 
+<Link the GitHub issue, review its discussion and identify acceptance criteria and dependencies. Follow CODEX_CONTRACT §1b for branch and PR references, findings, decisions, verification and status updates.>
+
 ---
+
+<If usage is running low, follow CODEX_CONTRACT §1c to checkpoint and resume.>
 
 Phase 1 - Analysis (NO EDITS)
 

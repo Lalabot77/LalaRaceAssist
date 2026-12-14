@@ -3932,3 +3932,14 @@
 - Both user-facing and internal. The user accepted the six bounded fixes in `603478a` and approved main publication with the three existing encrypted PDFs, isolated runner, Markdown reviews and five unimplemented design studies. No additional production, algorithm, export, schema or dependency changes at closeout. No release.
 - Added the [laptop handover](Laptop_Development_Handover.md) and expanded the [matrix](Replay_Matrix_2026-12-14.md) with deliberate Watkins Glen scenarios, seven F3 launch candidates at Sebring, Imola roster prerequisites and historical Daytona edges. The Daytona wrap is an investigation, with no confirmed implementation cause. UI work requires an approved control and capability map, including complete saved launch analysis.
 - Visual Studio MSBuild 17.14.60 Release / Any CPU Rebuild passed with zero warnings and errors. Assembly hash matched the earlier deployment. All 91 assertions passed and four observations remain separate. Checked XAML, contracts, encrypted artifacts and diff. Runtime evidence remains the previous SimHub 9.13.11 replay work. Additional file sampling was offline. No new deployment, connected session or hardware test.
+
+## 2026-12-14 — GitHub issue workflow
+
+- Internal only. Added usage-limit checkpoints and resumption guidance to the contract and task template.
+
+- Internal only. Linked the [development tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) and added issue review, decision recording, verification and closure guidance to the contract and task template. No change to plugin behaviour or release status.
+
+## 2026-12-14 — Laptop runtime commissioning
+
+- Internal only. Documented the [single-screen setup](Laptop_Development_Handover.md#o-single-screen-runtime-check) and [shared replay procedure](SimHub_Replay_Testing.md) for [#905](https://github.com/Lalabot77/LalaRaceAssist/issues/905). No production, export, fixture or release changes.
+- Reused the verified Release build and 91 passing assertions from Task 001. Checked the installed DLL against that build. Exercised ordinary launch, input, replay controls, properties, Strategy learning and reset, the windowed dashboard, temporary overlay controls, clean exit and relaunch. Restored verified test changes and confirmed the original file list and hashes. Triggered alerts, connected driving and hardware remain unverified.
