@@ -307,7 +307,7 @@
                       IsExpanded="False">
                 <StackPanel Margin="0,10,0,0">
                     <ui:TitledSlider Title="Fuel Ready Confidence: " Minimum="0" Maximum="100" Value="{Binding Settings.FuelReadyConfidence, Mode=TwoWay}" ToolTip="Minimum confidence (%) before pit strategy uses live fuel. Below this, profile estimates may be used." />
-                    <TextBlock Text="Below 20%, profile fuel may be used for early estimates. Above 20%, pit strategy waits for live fuel data." FontSize="11" Opacity="0.7" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="Live fuel use requires a valid burn rate and confidence at or above this threshold. Until then, a profile estimate may be used." FontSize="11" Opacity="0.7" TextWrapping="Wrap" Margin="0,2,0,0"/>
                     <ui:TitledSlider Title="Pit-in Fuel Reserve (% lap): " Margin="0,8,0,0" Minimum="0" Maximum="30" Value="{Binding Settings.StintFuelMarginPct, Mode=TwoWay}" ToolTip="Reserve fuel as a percentage of one lap (based on stable fuel burn) when calculating stint burn targets." />
                     <styles:SHToggleCheckbox Content="Fuel Data Plan Mode" Margin="0,8,0,0" IsChecked="{Binding Settings.PitFuelControlDataPlanModeEnabled, Mode=TwoWay}" ToolTip="Toggle Pit Fuel Control DATA. OFF = LIVE runtime burn assumptions, ON = PLAN memory/profile assumptions for PUSH/SAVE. Changing DATA parks SOURCE at STBY." />
                     <TextBlock Text="OFF = LIVE, ON = PLAN" FontSize="11" Opacity="0.7" TextWrapping="Wrap" Margin="0,2,0,0"/>

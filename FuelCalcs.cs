@@ -1863,24 +1863,6 @@ namespace LaunchPlugin
         return IsWetSurface() ? $"{baseLabel} (wet)" : $"{baseLabel} (dry)";
     }
 
-    private double? GetLiveAverageFuelPerLapForCurrentCondition()
-    {
-        if (!IsLiveSessionActive) return null;
-        bool isWetSurface = IsWetSurface();
-
-        if (isWetSurface && _liveWetFuelAvg > 0)
-        {
-            return _liveWetFuelAvg;
-        }
-
-        if (!isWetSurface && _liveDryFuelAvg > 0)
-        {
-            return _liveDryFuelAvg;
-        }
-
-        return LiveFuelPerLap > 0 ? LiveFuelPerLap : (double?)null;
-    }
-
     private (double? value, string source) ResolveFuelChoice(FuelChoiceBasis basis)
     {
         bool liveSource = SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot;
@@ -1888,14 +1870,23 @@ namespace LaunchPlugin
             && string.Equals(_plugin?.LiveFuelPerLap_StableSource, "Live", StringComparison.OrdinalIgnoreCase);
         if (liveFuelAuthority)
         {
-            double? live = basis == FuelChoiceBasis.Average
-                ? GetLiveAverageFuelPerLapForCurrentCondition()
-                : basis == FuelChoiceBasis.Eco ? GetActiveLiveFuelMin() : GetActiveLiveFuelMax();
-            if (live.HasValue && live.Value > 0.0)
+            if (basis == FuelChoiceBasis.Average)
             {
-                string label = basis == FuelChoiceBasis.Average ? "Live avg"
-                    : basis == FuelChoiceBasis.Eco ? "Live save" : "Live max";
-                return (live, FormatConditionSourceLabel(label));
+                bool wet = IsWetSurface();
+                double average = wet ? _liveWetFuelAvg : _liveDryFuelAvg;
+                if (average > 0.0)
+                    return (average, FormatConditionSourceLabel("Live avg"));
+
+                // A compound change can leave a live burn from the previous condition.
+                // Keep live ownership for reset/deadband without claiming a matching sample.
+                if (LiveFuelPerLap > 0.0)
+                    return (LiveFuelPerLap, wet ? "Fallback live avg (wet pending)" : "Fallback live avg (dry pending)");
+            }
+            else
+            {
+                double? live = basis == FuelChoiceBasis.Eco ? GetActiveLiveFuelMin() : GetActiveLiveFuelMax();
+                if (live.HasValue && live.Value > 0.0)
+                    return (live, FormatConditionSourceLabel(basis == FuelChoiceBasis.Eco ? "Live save" : "Live max"));
             }
         }
 
@@ -3168,7 +3159,16 @@ namespace LaunchPlugin
         ApplySelectedFuelBasis(FuelChoiceBasis.Max);
     }
     public double TotalFuelNeeded { get => _totalFuelNeeded; private set { _totalFuelNeeded = value; OnPropertyChanged("TotalFuelNeeded"); } }
-    public int RequiredPitStops { get => _requiredPitStops; private set { _requiredPitStops = value; OnPropertyChanged("RequiredPitStops"); } }
+    public int RequiredPitStops
+    {
+        get => _requiredPitStops;
+        private set
+        {
+            _requiredPitStops = value;
+            OnPropertyChanged(nameof(RequiredPitStops));
+            OnPropertyChanged(nameof(IsPitstopRequired));
+        }
+    }
     public double PlannerTankBasisLitres { get; private set; }
     public int LastLapsLappedExpected { get; private set; }
     public string StintBreakdown { get => _stintBreakdown; private set { _stintBreakdown = value; OnPropertyChanged("StintBreakdown"); } }
@@ -5892,6 +5892,7 @@ namespace LaunchPlugin
             {
                 TotalFuelNeeded = 0.0;
                 RequiredPitStops = 0;
+                FirstStopTimeLoss = 0.0;
                 StintBreakdown = "";
                 StopsSaved = 0;
                 TotalTimeDifference = "N/A";
@@ -5921,6 +5922,7 @@ namespace LaunchPlugin
             {
                 TotalFuelNeeded = 0.0;
                 RequiredPitStops = 0;
+                FirstStopTimeLoss = 0.0;
                 StintBreakdown = "";
                 StopsSaved = 0;
                 TotalTimeDifference = "N/A";
@@ -6016,7 +6018,6 @@ namespace LaunchPlugin
             FirstStintFuel = strategyResult.FirstStintFuel;
             PlannerNextAddLitres = Math.Max(0.0, strategyResult.FirstPlannedAddLitres);
             FirstStopTimeLoss = strategyResult.FirstStopTimeLoss;
-            OnPropertyChanged(nameof(IsPitstopRequired));
 
             ApplyStrategyDriveTimeAfterZero(baseSeconds, num2, num3, strategyResult);
 

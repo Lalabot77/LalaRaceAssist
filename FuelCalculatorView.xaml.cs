@@ -1,8 +1,33 @@
 ﻿using System;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
+
 namespace LaunchPlugin
 {
+    // FuelCalcs selects the source. Split only its final display text for inline colouring.
+    public sealed class PlannerSourceConverter : IValueConverter
+    {
+        private const string LiveSuffix = " (live)";
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            string text = value as string ?? string.Empty;
+            if (Equals(parameter, "LiveFuel"))
+                return text.StartsWith("Live ", StringComparison.Ordinal);
+
+            bool live = text.EndsWith(LiveSuffix, StringComparison.Ordinal);
+            if (Equals(parameter, "Suffix"))
+                return live ? LiveSuffix : string.Empty;
+
+            return live ? text.Substring(0, text.Length - LiveSuffix.Length) : text;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => throw new NotSupportedException();
+    }
+
     /// <summary>
     /// Interaction logic for FuelCalculatorView.xaml
     /// </summary>

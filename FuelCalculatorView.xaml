@@ -13,6 +13,8 @@
              d:DesignHeight="800" d:DesignWidth="800">
 
     <UserControl.Resources>
+        <local:PlannerSourceConverter x:Key="PlannerSource"/>
+        <SolidColorBrush x:Key="PlannerLiveBrush" Color="#71FF74"/>
         <SolidColorBrush x:Key="PlannerPanelBrush" Color="#07151C"/>
         <SolidColorBrush x:Key="PlannerHeaderBrush" Color="#063541"/>
         <SolidColorBrush x:Key="PlannerAccentBrush" Color="#00B8E6"/>
@@ -480,7 +482,10 @@
                                         </Binding>
                                     </TextBox.Text>
                                 </TextBox>
-                                <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding LiveAverageLapTimeDisplay}" VerticalAlignment="Center" Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                <TextBlock Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <Run Text="{Binding LiveAverageLapTimeDisplay, Mode=OneWay, Converter={StaticResource PlannerSource}}"/><Run Foreground="{StaticResource PlannerLiveBrush}"
+                                         Text="{Binding LiveAverageLapTimeDisplay, Mode=OneWay, Converter={StaticResource PlannerSource}, ConverterParameter=Suffix}"/>
+                                </TextBlock>
 
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0"
                                             Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"
@@ -509,7 +514,10 @@
                             <TextBlock Grid.Column="0" Text="Pace vs Leader:" VerticalAlignment="Center" Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}" ToolTip="Manual pace delta used by the plan. Live average delta remains available in the live pace display."/>
                             <Slider Grid.Column="1" VerticalAlignment="Center" Value="{Binding ManualLeaderDeltaSeconds, Mode=TwoWay}" Margin="0,2,0,0" Minimum="0" Maximum="5" SmallChange="0.1" TickFrequency="0.1" IsSnapToTickEnabled="True" IsEnabled="{Binding IsLeaderDeltaEditable}" Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}" ToolTip="Adjust the pace delta to the leader (sec) used in the plan." />
                             <TextBlock Grid.Column="2" Text="{Binding LeaderDeltaSeconds, StringFormat=N1}" Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="30" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding LivePaceVersusLeaderDisplay, StringFormat=Leader delta: {0}}" VerticalAlignment="Center" Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            <TextBlock Grid.Column="0" Grid.ColumnSpan="3" VerticalAlignment="Center" Visibility="{Binding ShowLivePlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Run Text="{Binding LivePaceVersusLeaderDisplay, Mode=OneWay, Converter={StaticResource PlannerSource}, StringFormat=Leader delta: {0}}"/><Run Foreground="{StaticResource PlannerLiveBrush}"
+                                     Text="{Binding LivePaceVersusLeaderDisplay, Mode=OneWay, Converter={StaticResource PlannerSource}, ConverterParameter=Suffix}"/>
+                            </TextBlock>
                         </Grid>
 
                         <Grid Grid.Row="7" Margin="0,4,0,4">
@@ -549,7 +557,17 @@
                             <TextBox Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Width="64" HorizontalAlignment="Left" Text="{Binding FuelPerLapText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="Fuel burn per lap (L/lap). Edit to override the suggested value." />
 
-                            <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding FuelPerLapSourceInfo, StringFormat=Source: {0}}" Margin="2,4,0,0" VerticalAlignment="Center" FontSize="11" Opacity="0.85"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding FuelPerLapSourceInfo, StringFormat=Source: {0}}" Margin="2,4,0,0" VerticalAlignment="Center" FontSize="11" Opacity="0.85">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FuelPerLapSourceInfo, Converter={StaticResource PlannerSource}, ConverterParameter=LiveFuel}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource PlannerLiveBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
 
                             <Grid Grid.Row="0" Grid.Column="3" Grid.RowSpan="2" Margin="10,5,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
@@ -744,7 +762,7 @@
                             <TextBlock Text="{Binding PitServiceRegulationHelperText}" Visibility="Collapsed"/>
                         </Grid>
 
-                        <Grid Margin="0,1,0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Formation Lap Fuel:" VerticalAlignment="Center" ToolTip="Fuel to reserve for formation or pace laps (L)."/><ui:TitledSlider Grid.Column="1" Title="" Height="32" Minimum="0" Maximum="10" Value="{Binding FormationLapFuelLiters, Mode=TwoWay}" ToolTip="Fuel to reserve for formation or pace laps (L)." /></Grid>
+                        <Grid Margin="0,1,0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Formation Lap Fuel:" VerticalAlignment="Center" ToolTip="Fuel to reserve for formation or pace laps (L)."/><ui:TitledSlider Grid.Column="1" Title="" Height="32" Minimum="0" Maximum="10" StringFormat="0.##" Value="{Binding FormationLapFuelLiters, Mode=TwoWay}" ToolTip="Fuel to reserve for formation or pace laps (L)." /></Grid>
 
                         <StackPanel Margin="0,3,0,0">
                             <StackPanel Orientation="Horizontal" Margin="0,1,0,3">
@@ -755,12 +773,12 @@
                                 <RadioButton Content="Extra Litres" IsChecked="{Binding IsContingencyLitres, Mode=TwoWay}" GroupName="ContingencyType" Margin="10,0,0,0"
                                              ToolTip="Add extra litres as a safety margin."/>
                             </StackPanel>
-                            <Grid Margin="0,1,0,1" Visibility="{Binding IsContingencyInLaps, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}"><Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Contingency Laps:" VerticalAlignment="Center"/><ui:TitledSlider Grid.Column="1" Title="" Height="32" Minimum="0" Maximum="5" Value="{Binding ContingencyValue, Mode=TwoWay}" ToolTip="Number of extra laps of fuel to add."/></Grid>
-                            <Grid Margin="0,1,0,1" Visibility="{Binding IsContingencyLitres, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}"><Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Contingency Litres:" VerticalAlignment="Center"/><ui:TitledSlider Grid.Column="1" Title="" Height="32" Minimum="0" Maximum="20" Value="{Binding ContingencyValue, Mode=TwoWay}" ToolTip="Extra fuel to add as a safety margin (L)." /></Grid>
+                            <Grid Margin="0,1,0,1" Visibility="{Binding IsContingencyInLaps, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}"><Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Contingency Laps:" VerticalAlignment="Center"/><ui:TitledSlider Grid.Column="1" Title="" Height="32" Minimum="0" Maximum="5" StringFormat="0.##" Value="{Binding ContingencyValue, Mode=TwoWay}" ToolTip="Number of extra laps of fuel to add."/></Grid>
+                            <Grid Margin="0,1,0,1" Visibility="{Binding IsContingencyLitres, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}"><Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Contingency Litres:" VerticalAlignment="Center"/><ui:TitledSlider Grid.Column="1" Title="" Height="32" Minimum="0" Maximum="20" StringFormat="0.##" Value="{Binding ContingencyValue, Mode=TwoWay}" ToolTip="Extra fuel to add as a safety margin (L)." /></Grid>
                         </StackPanel>
                         <!-- Full-width sliders (restored to original single-column layout) -->
                         <Grid Margin="0,1,0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="138"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock FontSize="11" VerticalAlignment="Center" ToolTip="Pit Drive-Through Loss (s). Estimated pit lane loss per stop." Text="Pit Drive-Through Loss:"/>
-                        <ui:TitledSlider Grid.Column="1" Title="" Height="32" Minimum="0" Maximum="60" Value="{Binding PitLaneTimeLoss, Mode=TwoWay}">
+                        <ui:TitledSlider Grid.Column="1" Title="" Height="32" Minimum="0" Maximum="60" StringFormat="0.##" Value="{Binding PitLaneTimeLoss, Mode=TwoWay}">
                             <ui:TitledSlider.ToolTip>
                                 <ToolTip>
                                     <TextBlock Text="Estimated pit lane loss per stop. Auto selection uses: drive-through loss, then direct pit entry-to-exit time, then the default."
@@ -776,7 +794,7 @@
                             <ui:TitledSlider Grid.Column="2"
                                 Title="" Height="32"
                                 Minimum="0" Maximum="60"
-                                Value="{Binding TireChangeTime, Mode=TwoWay}">
+                                StringFormat="0.##" Value="{Binding TireChangeTime, Mode=TwoWay}">
                                 <ui:TitledSlider.ToolTip>
                                     <ToolTip>
                                         <TextBlock Text="Planner tyre-time input used when Tyres Expected is ON. This slider is seeded from profile tyre time and can be overridden for what-if planning."
