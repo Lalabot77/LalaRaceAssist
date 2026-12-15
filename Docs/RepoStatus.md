@@ -2,7 +2,11 @@
 
 [Timed predictions](Subsystems/Strategy/Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage) use independent elapsed crossings and the whole-lap fuel allocation from #882. The equality case retains 12 predicted laps and funds 13 when the extra fuel fits. Exact simulator thresholds remain uncertain. See [#911](https://github.com/Lalabot77/LalaRaceAssist/issues/911) and [#912](https://github.com/Lalabot77/LalaRaceAssist/issues/912) for deferred live work.
 
-Release / Any CPU passed. The [fixture](../Tools/StrategyRegression.cs) passed 347 checks (91 original, 155 stint, 101 timed) and 5,040 minimum-stop cases. An independent linear scan of 4,608 synthetic timed cases matched. Static checks covered the WPF binding, PreRace and runtime handoff. The installed build logged plugin initialisation. Interactive verification is pending desktop access. No connected driving verification or acceptance claimed.
+Release / Any CPU passed. The [fixture](../Tools/StrategyRegression.cs) passed 347 checks (91 original, 155 stint, 101 timed) and 5,040 minimum-stop cases. An independent linear scan of 4,608 synthetic timed cases matched. Static checks covered the WPF binding, PreRace and runtime handoff.
+
+The tested Release DLL loaded in SimHub. MANUAL checks covered nominal and conditional fuel, the comparison display and 20/25-lap controls. With 100 s laps at 3 L/lap for 40 minutes, 1.5 L formation and 4.5 L reserve, both tank sizes predicted 24 laps and zero required stops. An 85 L tank allowed 81 L on board. A 78 L tank showed the longer 81 L plan as conditional. An isolated check confirmed zero first addition and loss in both cases and checked matched and rejected PreRace totals at three formation levels.
+
+Continuous 1× SimHub replay segments covered three starts and a dry-to-wet tyre change. Two dry predictions matched the earlier finish observations. The third started three laps high on dry inputs and matched after switching to wet. Cooldown was excluded. PreRace removed formation once and the active planner handoff followed the change in driving seconds. The LIVE result cleared on disconnect. These checks used retained finish evidence, with no connected driving or exact timer-zero claim. The summary can require scrolling back after a plan change. See [#914](https://github.com/Lalabot77/LalaRaceAssist/issues/914). Acceptance remains pending.
 
 ## 2026-12-15 — Lap-limited Strategy accepted
 
