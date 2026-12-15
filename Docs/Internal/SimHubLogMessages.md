@@ -2,6 +2,8 @@
 
 **CANONICAL OBSERVABILITY MAP**
 
+For timed Strategy checks, compare the predicted player crossing with the first racing finish. `After0Result`, state changes and lap-counter updates can occur at different times. The planner adds no log messages.
+
 Validated against: HEAD
 Last reviewed: 2026-12-11
 Last updated: 2026-12-11

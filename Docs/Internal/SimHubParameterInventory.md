@@ -2,6 +2,8 @@
 
 **CANONICAL CONTRACT**
 
+Timed `PreRace.TotalFuelNeeded` uses a matched planner total with remaining formation substituted once, or a whole-lap pre-grid fallback. `Fuel.After0.PlannerSeconds` excludes stop losses overlapping expiry. No new properties. Snapshot grouping remains `FuelStrategy`.
+
 Validated against: HEAD
 Last reviewed: 2026-12-12
 Last updated: 2026-12-12

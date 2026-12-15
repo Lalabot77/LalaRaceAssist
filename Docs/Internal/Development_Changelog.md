@@ -1,3 +1,10 @@
+## 2026-12-15 — Predict whole timed racing laps and fund the finish (#883)
+
+- Classification: **both**. FuelCalcs now estimates overall P1 and player visits independently, searches for the first eligible crossing and retains actual residuals, formation and reserve. The breakdown separates elapsed and driving times, nominal burn, reserve, surplus and conditional extensions. See [calculation boundaries](../Subsystems/Strategy/Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage).
+- Matched PreRace totals substitute remaining formation once. Timed burn variants use funded laps when matched. Unmatched pre-grid estimates round up whole laps using their existing pace and time inputs. The Fuel Model still receives driving seconds after zero. Property Snapshot list reviewed: yes, FuelStrategy grouping unchanged. No new actions, exports, settings or logging.
+- The six timed comparisons now assert independently derived finish and service results. Previous figures preserved the fractional calculation which #883 replaces. The saving plan still shares the base distance. #884 comparison policy, #886 and #887 runtime lifecycle and #909 saving-result publication remain separate.
+- Visual Studio MSBuild Release / Any CPU passed without reported warnings or errors. The isolated fixture passed 347 checks and 5,040 minimum-stop cases. Manual planner and LIVE checks pending desktop access.
+
 ## 2026-12-13 — Strategy visual refinement follow-up
 - Classification: **both** (display-only LIVE session banner and Strategy presentation refinements; no planning, calculation, persistence, or export behavior changed).
 - The LIVE banner now shows `LIVE | car | track | session type` with direct session time remaining aligned to the right beside a cyan vector clock. It consumes the existing session name, session-state value, live identity, and `Telemetry.SessionTimeRemain`; no new detection or projection was added. Unknown session/time inputs show waiting or `--:--`; MANUAL retains its existing blue banner.

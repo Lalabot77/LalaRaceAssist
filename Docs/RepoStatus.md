@@ -1,3 +1,9 @@
+## 2026-12-15 — Timed Strategy candidate (#883)
+
+[Timed predictions](Subsystems/Strategy/Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage) use independent elapsed crossings and the whole-lap fuel allocation from #882. The equality case retains 12 predicted laps and funds 13 when the extra fuel fits. Exact simulator thresholds remain uncertain. See [#911](https://github.com/Lalabot77/LalaRaceAssist/issues/911) and [#912](https://github.com/Lalabot77/LalaRaceAssist/issues/912) for deferred live work.
+
+Release / Any CPU passed. The [fixture](../Tools/StrategyRegression.cs) passed 347 checks (91 original, 155 stint, 101 timed) and 5,040 minimum-stop cases. An independent linear scan of 4,608 synthetic timed cases matched. Static checks covered the WPF binding, PreRace and runtime handoff. The installed build logged plugin initialisation. Interactive verification is pending desktop access. No connected driving verification or acceptance claimed.
+
 ## 2026-12-15 — Lap-limited Strategy accepted
 
 The owner accepted Tasks 004 and 004A in [PR #908](https://github.com/Lalabot77/LalaRaceAssist/pull/908) using local verification. The final tested implementation is `319da6b`. See [#882](https://github.com/Lalabot77/LalaRaceAssist/issues/882) for the merge and rollback references. The pre-PR baseline is `d54ccbf`.

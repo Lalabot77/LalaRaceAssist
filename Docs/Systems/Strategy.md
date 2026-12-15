@@ -1,5 +1,7 @@
 # Strategy
 
+For timed races the planner estimates separate overall leader and player crossings, including necessary fuel stops. See [timed fuel coverage](../Subsystems/Strategy/Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage) for ties, surplus and conditional visits.
+
 Lap-limited plans count the stops needed to drive complete stints. Fuel carries forward between stops. A finishing reserve can require an extra visit, in which case the planner balances the last two stints within tank limits. See [Reading a lap-limited plan](../Features/Strategy_System.md#reading-a-lap-limited-plan).
 
 Strategy is where you turn a race format into a plan you can actually drive. It brings together the selected profile, track data, race length, fuel assumptions, pit service rules, and live context so the dashboard can answer practical questions: can you make the stint, when is the window, and how much margin do you have?

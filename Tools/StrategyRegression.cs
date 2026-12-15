@@ -42,11 +42,12 @@ internal static class StrategyRegression
             string root = RedirectStorage();
             if (!timedOnly) Run(root);
             int original = passed;
+            CheckCrossings();
             CheckTimedControls(timedOnly);
             int timed = passed - original;
             if (timedOnly)
             {
-                Console.WriteLine("PASS {0} timed compatibility checks", timed);
+                Console.WriteLine("PASS {0} timed checks", timed);
                 return 0;
             }
             CheckStints();
@@ -174,17 +175,8 @@ internal static class StrategyRegression
         Set(p, "_maxFuelOverride", 75d);
         Set(p, "_raceMinutes", 20d);
         p.CalculateStrategy();
-        Check(p.TotalFuelNeeded == 36 && p.StrategyDriverExtraSecondsAfterZero == 0, "exact multiple");
+        Check(p.TotalFuelNeeded == 39 && StintSum(p) == 12 && p.StrategyDriverExtraSecondsAfterZero == 0, "nominal tie with coverage");
         Check(p.StopsSaved == 0 && p.TotalTimeDifference == "+0:00.000", "identical strategies");
-
-        // Observations only. Avoid making known projection questions into acceptance criteria.
-        foreach (double minutes in new[] { 19.99, 20.01 })
-        {
-            Set(p, "_raceMinutes", minutes);
-            p.CalculateStrategy();
-            Console.WriteLine("OBS {0:F1}s clock, {1} displayed laps, {2:F3} L, {3:F1}s driver after zero",
-                minutes * 60, StintSum(p), p.TotalFuelNeeded, p.StrategyDriverExtraSecondsAfterZero);
-        }
         Set(p, "_raceBasisMode", FuelCalcs.RaceBasisMode.LapLimited);
         Set(p, "_maxFuelOverride", 30d);
         Set(p, "_fuelPerLap", 3.1d);
@@ -273,13 +265,114 @@ internal static class StrategyRegression
         return p;
     }
 
-    // Compatibility with d54ccbf only. These controls do not settle #883 or #884.
+    // Independent crossing and fuel examples. Equality is a planner policy, not an SDK assertion.
+    private static FuelCalcs Timed(double clock, double delta = 0, double tank = 75,
+        double lane = 0, double reserve = 0, double formation = 0, string pace = "1:40.000")
+    {
+        var p = Plan(10, 3, reserve, formation, tank);
+        Set(p, "_raceBasisMode", FuelCalcs.RaceBasisMode.TimeLimited);
+        Set(p, "_raceMinutes", clock / 60);
+        Set(p, "_leaderDeltaSeconds", delta);
+        Set(p, "_pitLaneTimeLoss", lane);
+        Set(p, "_estimatedLapTime", pace);
+        p.CalculateStrategy();
+        return p;
+    }
+
+    private static void CheckCrossings()
+    {
+        foreach (double offset in new[] { -0.6, -0.000001, 0, 0.000001, 0.6 })
+        {
+            var p = Timed(1200 + offset);
+            int laps = offset > 0 ? 13 : 12;
+            double extra = laps * 100 - (1200 + offset);
+            Check(StintSum(p) == laps && p.RequiredPitStops == 0 &&
+                p.StintBreakdown.Contains("Race " + laps * 3 + ".00 L"), "nominal distance " + offset);
+            Check(p.TotalFuelNeeded == (offset < 0 ? 36 : 39) && p.FirstStintFuel == p.TotalFuelNeeded &&
+                p.StintBreakdown.Contains("Finish " + (offset == 0 ? "3.00" : "0.00") + " L"), "coverage " + offset);
+            Check(Math.Abs(p.StrategyDriverExtraSecondsAfterZero - extra) < 1e-8 &&
+                Math.Abs(p.StrategyLeaderExtraSecondsAfterZero - extra) < 1e-8, "clock " + offset);
+        }
+        var tie = Timed(1200, reserve: 3, formation: 1);
+        Check(tie.TotalFuelNeeded == 43 && tie.StintBreakdown.Contains("Finish 6.00 L") &&
+            tie.StintBreakdown.Contains("reserve 3.00 L") && tie.StintBreakdown.Contains("coverage 3.00 L"), "separate reserve");
+        var tight = Timed(1200, tank: 36);
+        Check(tight.RequiredPitStops == 0 && tight.TotalFuelNeeded == 36 &&
+            tight.StintBreakdown.Contains("Conditional") && tight.StintBreakdown.Contains("39.00 L"), "no post-finish stop");
+        var oscillation = Timed(1200.6, tank: 36, lane: 10);
+        Ledger(oscillation, 3m, "12+1", "3", tank: 36, lane: 10);
+        Check(Math.Abs(oscillation.StrategyLeaderExtraSecondsAfterZero - 110.9) < 1e-8 &&
+            Math.Abs(oscillation.StrategyDriverExtraSecondsAfterZero - 100) < 1e-8 &&
+            oscillation.StintBreakdown.Contains("1311.500"), "service across zero");
+        var cycle = Timed(1300, 19, 30, 10);
+        Check(cycle.StrategyLeaderExtraSecondsAfterZero == 15 && StintSum(cycle) == 13 &&
+            cycle.TotalFuelNeeded == 42 && cycle.PlannerNextAddLitres == 12 && cycle.RequiredPitStops == 1 &&
+            cycle.StrategyDriverExtraSecondsAfterZero == 16 && cycle.StintBreakdown.Contains("Finish 3.00 L") &&
+            cycle.TotalTimeDifference == "+0:00.000", "1314.5 too early, 1316 qualifies with surplus");
+        var close = Timed(1188.1, 8.24, pace: "1:47.240");
+        Check(StintSum(close) == 13 && Math.Abs(close.StrategyDriverExtraSecondsAfterZero - 206.02) < 1e-8,
+            "player crosses 0.12 s before P1");
+        foreach (var c in new[] { (5d, 1235, 0), (10d, 1260, 1), (18d, 1230, 2) })
+        {
+            var p = Timed(1199.4, c.Item1);
+            Check(StintSum(p) == 13 && p.TotalFuelNeeded == 39 &&
+                Math.Abs(p.StrategyLeaderExtraSecondsAfterZero + 1199.4 - c.Item2) < 1e-8 &&
+                Math.Abs(p.StrategyDriverExtraSecondsAfterZero - 100.6) < 1e-8 &&
+                Regex.Matches(p.StintBreakdown, "LAPPED:").Count == c.Item3, "independent P1 " + c.Item1);
+        }
+        Check(StintSum(Timed(1199.4, -5, pace: "1:35.000")) == 13, "faster player governs");
+        Check(StintSum(Timed(1199.4)) == 12, "missing leader uses player");
+        var bad = Timed(1199.4, 90);
+        Check(bad.IsValidationMessageVisible && bad.TotalFuelNeeded == 0, "invalid leader");
+        Set(bad, "_leaderDeltaSeconds", 0d);
+        bad.CalculateStrategy();
+        Check(bad.TotalFuelNeeded == 36, "recovered pace");
+        Ledger(Timed(999, tank: 30, reserve: 3), 3m, "5+5", "3", 3);
+        Ledger(Timed(1050, tank: 30, formation: 1), 3m, "9+2", "4", formation: 1);
+        Check(Timed(1050, tank: 30, reserve: 28).IsValidationMessageVisible, "reserve infeasible");
+        CheckPreRaceFormation(tie, 42);
+        Ledger(Timed(150, tank: 6, reserve: 1, formation: 3), 3m, "1+1", "4", 1, 3, 6);
+        var different = Timed(1100.6, 20, 36, 10);
+        // P1 needs lap 14 (1120 + 10 + 6/2). Player finishes on 12 without stopping.
+        Check(different.StintBreakdown.Contains("P1 1133.000s (1 stops)") &&
+            different.RequiredPitStops == 0 && StintSum(different) == 12, "independent leader stop");
+        var longLoss = Timed(1200.6, tank: 36, lane: 250);
+        Check(Math.Abs(longLoss.StrategyLeaderExtraSecondsAfterZero - 350.9) < 1e-8 &&
+            longLoss.StrategyDriverExtraSecondsAfterZero == 100, "uncapped elapsed and stationary overlap");
+        var near = Timed(1200 + 2.3e-13);
+        Check(StintSum(near) == 12 && near.StrategyDriverExtraSecondsAfterZero == 0, "double noise");
+        var provisional = typeof(FuelCalcs).GetMethod("SolveCrossing", Private);
+        Set(tie, "<LastLapsLappedExpected>k__BackingField", 7);
+        provisional.Invoke(tie, new object[] { 1800d, 100d, 3d, 0d, 30d, 10d, false });
+        Check(tie.LastLapsLappedExpected == 7, "candidate publication");
+        Set(tie, "_planningSourceMode", FuelCalcs.PlanningSourceMode.LiveSnapshot);
+        Set(tie, "_hasStoredLeaderDelta", true);
+        Set(tie, "_storedLeaderDeltaSeconds", 5d);
+        Set(tie, "_hasLiveLeaderDelta", true);
+        Set(tie, "_liveLeaderDeltaSeconds", 0d);
+        tie.CalculateStrategy();
+        Check(StintSum(tie) == 12, "live zero takes priority over stored leader");
+        Set(tie, "_hasLiveLeaderDelta", false);
+        tie.CalculateStrategy();
+        Check(StintSum(tie) == 13, "stored leader fallback");
+
+        var fallback = typeof(LalaLaunch).GetMethod("PreRaceTimedLaps", BindingFlags.NonPublic | BindingFlags.Static);
+        Check((double)fallback.Invoke(null, new object[] { 1199.4, 0.6, 100d }) == 12 &&
+            (double)fallback.Invoke(null, new object[] { 1200.6, 0d, 100d }) == 13, "unmatched pre-grid full laps");
+    }
+
     private static void CheckTimedControls(bool verbose)
     {
+        // 2250s: 22 laps. P1 adds 28.9 + 10.3 L, player adds 28.9 + 12.3.
+        // 3630s: P1 needs 37 laps (38 IMSA). 36 player laps cost 114.15 L.
+        // IMSA needs lap 37, including a fourth 25s loss after expiry.
         var controls = new[] {
-            (rule: PitServiceRegulation.DefaultSequential, first: 39.45, shortDelta: "+0:02.150", longDelta: "+0:32.261"),
-            (rule: PitServiceRegulation.ImsaSimultaneous, first: 29.45, shortDelta: "+0:05.550", longDelta: "+0:32.571"),
-            (rule: PitServiceRegulation.NecSimultaneous, first: 43.90, shortDelta: "+0:01.200", longDelta: "+0:28.100")
+            (rule: PitServiceRegulation.DefaultSequential, first: 39.45, shortDelta: "+0:02.200", longDelta: "+0:30.525",
+                shortLeader: 19.6, shortPlayer: 20.6, longLeader: 27.85, longPlayer: 87.075),
+            (rule: PitServiceRegulation.ImsaSimultaneous, first: 29.45, shortDelta: "+0:05.550", longDelta: "+0:08.150",
+                shortLeader: 4.45, shortPlayer: 4.45, longLeader: 92.35, longPlayer: 157.35),
+            (rule: PitServiceRegulation.NecSimultaneous, first: 43.90, shortDelta: "+0:03.300", longDelta: "+0:25.050",
+                shortLeader: 19.2, shortPlayer: 21.2, longLeader: 39.7, longPlayer: 99.15)
         };
         foreach (var control in controls)
         foreach (bool fractional in new[] { false, true })
@@ -301,16 +394,17 @@ internal static class StrategyRegression
                     $"saved={p.StopsSaved} delta={p.TotalTimeDifference} lapped={p.LastLapsLappedExpected}");
                 Console.WriteLine(p.StintBreakdown);
             }
+            bool extraStop = fractional && rule == PitServiceRegulation.ImsaSimultaneous;
             string label = rule + (fractional ? " 60.5 min" : " 37.5 min");
-            Check(!p.IsValidationMessageVisible && p.RequiredPitStops == (fractional ? 3 : 2)
-                && StintSum(p) == (fractional ? 36 : 22), label + " distance");
-            Check(Math.Abs(p.TotalFuelNeeded - (fractional ? 115.45526315789473 : 71.2)) < 1e-9
+            Check(!p.IsValidationMessageVisible && p.RequiredPitStops == (extraStop ? 4 : fractional ? 3 : 2)
+                && StintSum(p) == (extraStop ? 37 : fractional ? 36 : 22), label + " distance");
+            Check(Math.Abs(p.TotalFuelNeeded - (extraStop ? 117.25 : fractional ? 114.15 : 71.2)) < 1e-9
                 && p.FirstStintFuel == 30 && Math.Abs(p.PlannerNextAddLitres - 28.9) < 1e-9, label + " fuel");
             Check(Math.Abs(p.FirstStopTimeLoss - control.first) < 1e-9, label + " service");
-            Check(Math.Abs(p.StrategyLeaderExtraSecondsAfterZero - (fractional ? 75 : 50)) < 1e-9
-                && Math.Abs(p.StrategyDriverExtraSecondsAfterZero - (fractional ? 42.105263157894512 : 0)) < 1e-9,
+            Check(Math.Abs(p.StrategyLeaderExtraSecondsAfterZero - (fractional ? control.longLeader : control.shortLeader)) < 1e-9
+                && Math.Abs(p.StrategyDriverExtraSecondsAfterZero - (fractional ? control.longPlayer : control.shortPlayer)) < 1e-9,
                 label + " after zero");
-            Check(p.StopsSaved == 0 && p.TotalTimeDifference == (fractional ? control.longDelta : control.shortDelta),
+            Check(p.StopsSaved == (extraStop ? 1 : 0) && p.TotalTimeDifference == (fractional ? control.longDelta : control.shortDelta),
                 label + " comparison");
             // #909 tracks the legacy mismatch and stale value. Keep them visible until separately approved.
             Check(p.LastLapsLappedExpected == (fractional ? 2 : 0) &&
@@ -426,22 +520,24 @@ internal static class StrategyRegression
         Console.WriteLine("PASS {0} minimum-stop cases ({1} feasible, {2} infeasible)", cases, feasible, cases - feasible);
     }
 
-    private static void CheckPreRaceFormation()
+    private static void CheckPreRaceFormation(FuelCalcs planner = null, double withoutFormation = 36)
     {
-        var planner = Plan(11, 3, 3, 1);
+        planner = planner ?? Plan(11, 3, 3, 1);
         var owner = (LalaLaunch)typeof(FuelCalcs).GetField("_plugin", Private).GetValue(planner);
         Set(owner, "<FuelCalculator>k__BackingField", planner);
         var resolve = typeof(LalaLaunch).GetMethod("TryResolvePlannerAuthoritativePreRaceTotal", Private);
         var parameters = resolve.GetParameters();
         var snapshot = Activator.CreateInstance(parameters[0].ParameterType);
         var match = Activator.CreateInstance(parameters[1].ParameterType);
+        snapshot.GetType().GetField("LiveBasisIsTimeLimited").SetValue(snapshot, withoutFormation == 42);
         snapshot.GetType().GetField("LiveRaceLengthValue").SetValue(snapshot, 11d);
         snapshot.GetType().GetField("PlannerRaceLengthValue").SetValue(snapshot, 11d);
+        Check(!(bool)resolve.Invoke(owner, new object[] { snapshot, match, 1d, 1d, true, false, 0d }), "unmatched rejects planner");
         match.GetType().GetField("IsMatch").SetValue(match, true);
         foreach (double remaining in new[] { 1d, 0.5d, 0d })
         {
             object[] args = { snapshot, match, 1d, remaining, true, false, 0d };
-            Check((bool)resolve.Invoke(owner, args) && (double)args[6] == 36 + remaining,
+            Check((bool)resolve.Invoke(owner, args) && (double)args[6] == withoutFormation + remaining,
                 "matched PreRace formation remaining " + remaining);
         }
     }
@@ -449,7 +545,7 @@ internal static class StrategyRegression
     // Replay independently specified decimal amounts. Check numeric properties
     // before comparing the one-decimal breakdown, which can hide a 0.01 L add.
     private static void Ledger(FuelCalcs p, decimal burn, string split, string additions,
-        decimal reserve = 0, decimal formation = 0, decimal tank = 30)
+        decimal reserve = 0, decimal formation = 0, decimal tank = 30, double lane = 0)
     {
         int[] lengths = Array.ConvertAll(split.Split('+'), int.Parse);
         decimal[] adds = additions == "" ? new decimal[0] : Array.ConvertAll(additions.Split(','), decimal.Parse);
@@ -464,7 +560,7 @@ internal static class StrategyRegression
             Regex.Matches(p.StintBreakdown, @"STOP \d+:").Count == adds.Length, label);
         Check((decimal)p.TotalFuelNeeded == required && (decimal)p.FirstStintFuel == start &&
             Math.Abs(p.PlannerNextAddLitres - (adds.Length == 0 ? 0 : (double)adds[0])) < 1e-9 &&
-            Math.Abs(p.FirstStopTimeLoss - p.PlannerNextAddLitres / 2) < 1e-9, label);
+            Math.Abs(p.FirstStopTimeLoss - lane - p.PlannerNextAddLitres / 2) < 1e-9, label);
         decimal fuel = start - formation;
         for (int i = 0; i < lengths.Length; i++)
         {

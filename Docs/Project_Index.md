@@ -3,7 +3,7 @@
 Validated against commit: HEAD
 Last updated: 2026-12-15
 
-For lap-limited stop allocation, carried fuel and reserve-driven splits see [Fuel Planner calculation boundaries](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries). The [Strategy fixture](../Tools/StrategyRegression.cs) now asserts both previously diagnostic fuel cases. The two timer-zero observations remain separate.
+See [Fuel Planner calculation boundaries](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries) for whole-lap stints, timed crossings, tie coverage and reserve. The [Strategy fixture](../Tools/StrategyRegression.cs) checks both formats and three service rules.
 
 Strategy shows green effective live source indicators. Validation clears the previous stop estimate when a plan becomes invalid. See [Fuel Planner](Subsystems/Strategy/Fuel_Planner_Tab.md).
 

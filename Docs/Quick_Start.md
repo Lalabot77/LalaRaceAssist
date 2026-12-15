@@ -46,6 +46,8 @@ See [Profiles](Systems/Profiles.md) and [Profiles System](Features/Profiles_Syst
 
 Set up the race plan, fuel/reserve expectations, pit service assumptions, and relevant race preset information in Strategy.
 
+For a timed race, check the [predicted laps, finish fuel and any conditional stop](Features/Strategy_System.md#reading-a-timed-plan) before setting the starting load.
+
 See [Strategy](Systems/Strategy.md), [Strategy System](Features/Strategy_System.md), and [Fuel Guidance](Features/Fuel_Guidance.md).
 
 ## 8. First smoke test

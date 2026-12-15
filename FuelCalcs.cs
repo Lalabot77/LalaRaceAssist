@@ -155,20 +155,26 @@ namespace LaunchPlugin
         };
     }
 
-    private struct StrategyResult
+    private struct Visit
+    {
+        public int AfterLap;
+        public double Start, Loss, Add, Refuel;
+    }
+
+    private sealed class StrategyResult
     {
         public string Error;
-        public int Stops;
-        public double TotalFuel;
-        public string Breakdown;
-        public double TotalTime;
-        // Driving-only duration used by after-zero/fuel projection; TotalTime intentionally keeps pit loss for strategy time comparisons.
-        public double TotalDriveTime;
-        public double PlayerLaps;
-        public double FirstStintFuel;
-        public double FirstPlannedAddLitres;
-        public double FirstStopTimeLoss;
+        public readonly List<Visit> Visits = new List<Visit>();
+        public int PlayerLaps, FundedLaps;
+        public double Pace, TotalFuel, FirstStintFuel, TotalTime;
+        public string Conditional;
+        public double TotalDriveTime => PlayerLaps * Pace;
+        public int Stops => Visits.Count;
     }
+
+    // Matched pre-grid burn variants use the same funded distance, including any tie coverage.
+    internal int TimedFuelLaps { get; private set; }
+
     // --- Private Fields ---
     private readonly LalaLaunch _plugin;
     private CarProfile _selectedCarProfile; // CHANGED to CarProfile object
@@ -5805,6 +5811,8 @@ namespace LaunchPlugin
             FirstStintFuel = 0.0;
             PlannerNextAddLitres = 0.0;
             PlannerTankBasisLitres = 0.0;
+            TimedFuelLaps = 0;
+            LiveDriverExtraSecondsAfterZero = 0;
         }
         var ts = _plugin.ProfilesViewModel.TryGetCarTrack(SelectedCarProfile?.ProfileName, SelectedTrack);
             bool usingDefaultProfile = false;
@@ -5821,52 +5829,52 @@ namespace LaunchPlugin
             bool hasTankCapacity = TryGetEffectiveTankCapacity(out double effectiveTankCapacity, out _);
             double maxFuelLimit = hasTankCapacity ? effectiveTankCapacity : 0.0;
 
-            double num = PitLaneTimeLoss; // use the current value directly
+            double laneLoss = PitLaneTimeLoss; // use the current value directly
 
-            double num3 = ParseLapTime(EstimatedLapTime);          // your estimated lap time
+            double playerPace = ParseLapTime(EstimatedLapTime);          // your estimated lap time
             bool leaderPaceAvailable = SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
                 ? (_hasLiveLeaderDelta || _hasStoredLeaderDelta)
                 : LeaderDeltaSeconds > 0.0;
             double appliedDelta = SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
                 ? (_hasLiveLeaderDelta ? LiveLeaderDeltaSeconds : _storedLeaderDeltaSeconds)
                 : LeaderDeltaSeconds;
-            double num2 = leaderPaceAvailable
-                ? num3 - appliedDelta                       // leader pace (your pace - delta)
-                : num3;                                           // fall back to your pace when no leader data
+            double estimatedLeaderPace = leaderPaceAvailable
+                ? playerPace - appliedDelta                       // leader pace (your pace - delta)
+                : playerPace;                                           // fall back to your pace when no leader data
 
-            if (appliedDelta > 0.0 && num3 > 0.0)
+            if (appliedDelta > 0.0 && playerPace > 0.0)
             {
-                double leaderLap = num2;
+                double leaderLap = estimatedLeaderPace;
                 bool shouldLog = Math.Abs(leaderLap - _lastLoggedStrategyLeaderLap) > 0.01 ||
-                                 Math.Abs(num3 - _lastLoggedStrategyEstLap) > 0.01 ||
+                                 Math.Abs(playerPace - _lastLoggedStrategyEstLap) > 0.01 ||
                                  Math.Abs(appliedDelta - _lastLoggedLeaderDeltaSeconds) > 0.01;
                 if (shouldLog)
                 {
                     SimHub.Logging.Current.Info(string.Format(
                         "[LalaPlugin:Leader Lap] CalculateStrategy: estLap={0:F3}, leaderDelta={1:F3}, leaderLap={2:F3}",
-                        num3,
+                        playerPace,
                         appliedDelta,
                         leaderLap));
 
                     _lastLoggedStrategyLeaderLap = leaderLap;
-                    _lastLoggedStrategyEstLap = num3;
+                    _lastLoggedStrategyEstLap = playerPace;
                     _lastLoggedLeaderDeltaSeconds = appliedDelta;
                 }
             }
 
-            double num4 = ParseLapTime(TimeLossPerLapOfFuelSave);  // fuel-save lap time loss
-            if (double.IsNaN(num4) || double.IsInfinity(num4) || num4 < 0.0)
+            double savingPenalty = ParseLapTime(TimeLossPerLapOfFuelSave);  // fuel-save lap time loss
+            if (double.IsNaN(savingPenalty) || double.IsInfinity(savingPenalty) || savingPenalty < 0.0)
             {
-                num4 = 0.0;
+                savingPenalty = 0.0;
             }
 
             // --- Validation guards ---------------------------------------------------
             
-            bool lapInvalid = double.IsNaN(num3) || double.IsInfinity(num3) ||
-                              num3 <= 0.0 || num3 < 20.0 || num3 > 900.0;
+            bool lapInvalid = double.IsNaN(playerPace) || double.IsInfinity(playerPace) ||
+                              playerPace <= 0.0 || playerPace < 20.0 || playerPace > 900.0;
 
-            bool leaderInvalid = leaderPaceAvailable && (double.IsNaN(num2) || double.IsInfinity(num2) ||
-                                 num2 <= 0.0 || num2 < 20.0 || num2 > 900.0);
+            bool leaderInvalid = leaderPaceAvailable && (double.IsNaN(estimatedLeaderPace) || double.IsInfinity(estimatedLeaderPace) ||
+                                 estimatedLeaderPace <= 0.0 || estimatedLeaderPace < 20.0 || estimatedLeaderPace > 900.0);
 
             bool fuelInvalid = double.IsNaN(fuelPerLap) || double.IsInfinity(fuelPerLap) ||
                                fuelPerLap <= 0.0 || fuelPerLap > 50.0;
@@ -5935,191 +5943,158 @@ namespace LaunchPlugin
                 return;
             }
 
-            double num6 = 0.0;
-            double baseSeconds = effectiveRaceIsTimeLimited ? (effectiveRaceLength * 60.0) : 0.0;
+            double clock = effectiveRaceIsTimeLimited ? effectiveRaceLength * 60.0 : 0.0;
+            double leaderPace = Math.Min(playerPace, estimatedLeaderPace);
+            double reserve = ReserveLitres(fuelPerLap);
+            StrategyResult leader = null;
+            StrategyResult plan;
             if (effectiveRaceIsTimeLimited)
             {
-                double availableDriveSeconds = baseSeconds;
-                int num7 = 0;
-                int num8 = -1;
-                int num9 = 0;
-                double num10 = fuelPerLap; // already includes wet factor when IsWet
-                double num11 = availableDriveSeconds;
-                while (num7 != num8 && num9 < 10)
+                // Equivalent endurance and service, independent schedule. Personal reserve and
+                // the saving simulator must not delay the governing car.
+                leader = SolveCrossing(clock, leaderPace, fuelPerLap, 0, maxFuelLimit, laneLoss);
+                plan = leader.Error != null ? leader :
+                    SolveCrossing(leader.TotalTime, playerPace, fuelPerLap, reserve, maxFuelLimit, laneLoss);
+                if (plan.Error == null && SameInstant(leader.TotalTime, clock))
                 {
-                    num9++;
-                    num8 = num7;
-                    double num12 = (double)num7 * (num + EffectiveStrategyTyreTimeSeconds);
-                    double num13 = num11 - num12;
-                    if (num13 < 0.0)
+                    var laterLeader = SolveCrossing(clock, leaderPace, fuelPerLap, 0, maxFuelLimit, laneLoss, true);
+                    var cover = laterLeader.Error != null ? laterLeader :
+                        SolveCrossing(laterLeader.TotalTime, playerPace, fuelPerLap, reserve, maxFuelLimit, laneLoss);
+                    if (cover.Error != null)
+                        plan = cover;
+                    else if (cover.TotalFuel > plan.TotalFuel && cover.Stops == plan.Stops)
                     {
-                        num13 = 0.0;
+                        // Keep the longer fill, but stop counting laps at the nominal finish.
+                        plan = FinishAt(cover, leader.TotalTime);
                     }
-                    double num14 = num13 / num2;
-                    int num15 = 0;
-                    if (num3 - num2 > 0.0 && num3 > 0.0)
+                    else if (cover.TotalFuel > plan.TotalFuel)
                     {
-                        num15 = (int)Math.Floor(num14 / (num2 / (num3 - num2)));
+                        plan.Conditional = $"Conditional if extended: {cover.PlayerLaps} laps, {cover.TotalFuel:F2} L total, {cover.Stops} stops";
                     }
-                    num6 = Math.Max(0.0, num14 - (double)num15);
-                    double num17 = num6 * num10;
-                    double num18 = (IsContingencyInLaps ? (ContingencyValue * num10) : ContingencyValue);
-                    double num19 = num17 + num18;
-                    num7 = ((num19 > maxFuelLimit)
-                        ? (int)Math.Ceiling((num19 - maxFuelLimit) / maxFuelLimit)
-                        : 0);
                 }
             }
             else
             {
-                int num20 = 0;
-                if (num3 - num2 > 0.0 && num3 > 0.0)
-                {
-                    num20 = (int)Math.Floor(effectiveRaceLength / (num2 / (num3 - num2)));
-                }
-                num6 = Math.Max(0.0, effectiveRaceLength - (double)num20);
+                int down = playerPace > estimatedLeaderPace ? (int)Math.Floor(effectiveRaceLength / (estimatedLeaderPace / (playerPace - estimatedLeaderPace))) : 0;
+                plan = CalculateSingleStrategy((int)effectiveRaceLength - down, fuelPerLap, playerPace, laneLoss, maxFuelLimit, reserve);
             }
 
-            double driveSecondsAvailable = baseSeconds;
-            StrategyResult strategyResult;
-
-            if (effectiveRaceIsTimeLimited)
+            if (plan.Error != null)
             {
-                var provisional = CalculateSingleStrategy(
-                    num6, fuelPerLap, num3, num2, num, driveSecondsAvailable, maxFuelLimit);
-
-                double projectedDriverAfterZero = 0.0;
-                if (num3 > 0.0)
-                {
-                    var afterZero = ComputeDriveTimeAfterZero(
-                        baseSeconds,
-                        num2,
-                        num3,
-                        provisional.PlayerLaps,
-                        provisional.TotalDriveTime);
-
-                    projectedDriverAfterZero = afterZero.driverExtraSeconds;
-                }
-
-                driveSecondsAvailable = baseSeconds + Math.Max(0.0, projectedDriverAfterZero);
-
-                strategyResult = CalculateSingleStrategy(
-                    num6, fuelPerLap, num3, num2, num, driveSecondsAvailable, maxFuelLimit);
-            }
-            else
-            {
-                strategyResult = CalculateSingleStrategy(
-                    num6, fuelPerLap, num3, num2, num, driveSecondsAvailable, maxFuelLimit, lapLimited: true);
-            }
-
-            if (strategyResult.Error != null)
-            {
-                ValidationMessage = strategyResult.Error;
+                ValidationMessage = plan.Error;
                 ClearInvalidPlan();
                 return;
             }
-            TotalFuelNeeded = strategyResult.TotalFuel;
-            RequiredPitStops = strategyResult.Stops;
-            StintBreakdown = strategyResult.Breakdown;
-            FirstStintFuel = strategyResult.FirstStintFuel;
-            PlannerNextAddLitres = Math.Max(0.0, strategyResult.FirstPlannedAddLitres);
-            FirstStopTimeLoss = strategyResult.FirstStopTimeLoss;
 
-            ApplyStrategyDriveTimeAfterZero(baseSeconds, num2, num3, strategyResult);
+            int fundedLaps = plan.FundedLaps;
+            TimedFuelLaps = effectiveRaceIsTimeLimited ? fundedLaps : 0;
+            TotalFuelNeeded = plan.TotalFuel;
+            RequiredPitStops = plan.Stops;
+            FirstStintFuel = plan.FirstStintFuel;
+            PlannerNextAddLitres = plan.Stops > 0 ? plan.Visits[0].Add : 0;
+            FirstStopTimeLoss = plan.Stops > 0 ? plan.Visits[0].Loss : 0;
+            ApplyStrategyDriveTimeAfterZero(clock, leader, plan);
+            StintBreakdown = DescribeStrategy(plan, leader, clock, fuelPerLap, reserve, out int lapped);
+            LastLapsLappedExpected = lapped;
 
-            double num24 = fuelPerLap - FuelSaveTarget;
-            if (num24 <= 0.0)
+            // #884 retains the base distance, including funded headroom, at the saving burn.
+            double savingBurn = fuelPerLap - FuelSaveTarget;
+            double savingReserve = ReserveLitres(savingBurn);
+            var saving = savingBurn > 0 ? CalculateSingleStrategy(fundedLaps, savingBurn,
+                playerPace + savingPenalty, laneLoss, maxFuelLimit, savingReserve) : null;
+            if (saving != null && saving.Error == null && fundedLaps > plan.PlayerLaps)
+                saving = FinishAt(saving, 0, plan.PlayerLaps);
+
+            if (saving == null || saving.Error != null)
             {
                 StopsSaved = 0;
                 TotalTimeDifference = "N/A";
                 return;
             }
 
-            StrategyResult strategyResult2 = CalculateSingleStrategy(
-                num6, num24, num3 + num4, num2, num, baseSeconds, maxFuelLimit, !effectiveRaceIsTimeLimited);
-
-            if (strategyResult2.Error != null)
-            {
-                StopsSaved = 0;
-                TotalTimeDifference = "N/A";
-                return;
-            }
-
-            StopsSaved = strategyResult.Stops - strategyResult2.Stops;
-            double num25 = strategyResult2.TotalTime - strategyResult.TotalTime;
+            // Preserve the successful saving call's legacy publication and invalidation policy (#909).
+            LastLapsLappedExpected = clock / leaderPace >= saving.PlayerLaps + 1
+                ? Math.Max(0, (int)Math.Floor(saving.TotalDriveTime / leaderPace) - saving.PlayerLaps) : 0;
+            StopsSaved = plan.Stops - saving.Stops;
+            double difference = saving.TotalTime - plan.TotalTime;
             TotalTimeDifference =
-                $"{(num25 >= 0.0 ? "+" : "-")}{TimeSpan.FromSeconds(Math.Abs(num25)):m\\:ss\\.fff}";
+                $"{(difference >= 0.0 ? "+" : "-")}{TimeSpan.FromSeconds(Math.Abs(difference)):m\\:ss\\.fff}";
         }
 
 
-        private void ApplyStrategyDriveTimeAfterZero(double raceClockSeconds, double leaderPaceSeconds, double playerPaceSeconds, StrategyResult strategyResult)
+    private double ReserveLitres(double burn) => IsContingencyInLaps ? ContingencyValue * burn : ContingencyValue;
+
+    // Relative numerical noise only. This is not a race-control time window.
+    private static bool SameInstant(double a, double b) => Math.Abs(a - b) <= 1e-12 * Math.Max(1, Math.Abs(b));
+
+    private static bool Reached(double crossing, double target, bool strict) =>
+        SameInstant(crossing, target) ? !strict : crossing > target;
+
+    private StrategyResult SolveCrossing(double target, double pace, double burn, double reserve,
+        double tank, double lane, bool strict = false)
+    {
+        // With non-negative service, even uninterrupted running bounds the distance.
+        // Full prefix fills followed by a growing final shortfall give non-decreasing
+        // service cost. Search the first sufficient ledger, never iterate a stop guess.
+        double upper = Math.Ceiling(target / pace) + (strict ? 1 : 0);
+        if (!(upper >= 1 && upper <= 100000 && lane >= 0 && !double.IsInfinity(lane)))
+            return new StrategyResult { Error = "Error: Invalid timed race duration or lane loss." };
+
+        // A one-lap plan may be infeasible when formation and reserve cannot
+        // coexist on the starting tank. Never probe it when it cannot reach the target.
+        int low = Reached(pace, target, strict) ? 1 : 2;
+        int high = (int)upper;
+        while (low < high)
         {
-            bool isTimeLimited = TryGetEffectiveRaceBasis(out bool effectiveRaceIsTimeLimited, out _)
-                && effectiveRaceIsTimeLimited;
-            if (isTimeLimited && playerPaceSeconds > 0.0)
-            {
-                var (leaderExtraSeconds, driverExtraSeconds) = ComputeDriveTimeAfterZero(
-                    raceClockSeconds,
-                    leaderPaceSeconds,
-                    playerPaceSeconds,
-                    strategyResult.PlayerLaps,
-                    strategyResult.TotalDriveTime);
-
-                StrategyLeaderExtraSecondsAfterZero = leaderExtraSeconds;
-                StrategyDriverExtraSecondsAfterZero = driverExtraSeconds;
-                LiveDriverExtraSecondsAfterZero = StrategyDriverExtraSecondsAfterZero;
-                ExtraTimeAfterLeader = TimeSpan.FromSeconds(driverExtraSeconds).ToString("m\\:ss");
-            }
-            else
-            {
-                StrategyLeaderExtraSecondsAfterZero = 0.0;
-                StrategyDriverExtraSecondsAfterZero = 0.0;
-                LiveDriverExtraSecondsAfterZero = StrategyDriverExtraSecondsAfterZero;
-                ExtraTimeAfterLeader = "N/A";
-            }
+            int mid = low + (high - low) / 2;
+            var trial = CalculateSingleStrategy(mid, burn, pace, lane, tank, reserve);
+            if (trial.Error != null)
+                return trial;
+            if (Reached(trial.TotalTime, target, strict)) high = mid;
+            else low = mid + 1;
         }
 
-        private (double leaderExtraSeconds, double driverExtraSeconds) ComputeDriveTimeAfterZero(
-            double raceClockSeconds,
-            double leaderPaceSeconds,
-            double playerPaceSeconds,
-            double strategyTotalLaps,
-            double strategyTotalSeconds)
+        var result = CalculateSingleStrategy(low, burn, pace, lane, tank, reserve);
+        if (result.Error != null) return result;
+        return FinishAt(result, target, strict: strict);
+    }
+
+    // When N-1's minimum fill finishes too early but N's fill delays crossing N-1
+    // past the target, retain the necessary fill and its surplus. Never visit after finish.
+    private static StrategyResult FinishAt(StrategyResult plan, double target, int fixedLaps = 0, bool strict = false)
+    {
+        double delay = 0;
+        int visit = 0;
+        for (int lap = 1; lap <= plan.PlayerLaps; lap++)
         {
-            double leaderExtraSeconds = 0.0;
-            if (leaderPaceSeconds > 0.0 && raceClockSeconds > 0.0)
+            double crossing = lap * plan.Pace + delay;
+            if (fixedLaps > 0 ? lap == fixedLaps : Reached(crossing, target, strict))
             {
-                double leaderLapsAtZero = raceClockSeconds / leaderPaceSeconds;
-                double leaderLapFraction = leaderLapsAtZero - Math.Floor(leaderLapsAtZero);
-                leaderExtraSeconds = leaderPaceSeconds * (1.0 - leaderLapFraction);
+                if (visit != plan.Stops)
+                    return new StrategyResult { Error = "Error: Planned stop would follow the finish." };
+
+                plan.PlayerLaps = lap;
+                plan.TotalTime = crossing;
+                return plan;
             }
-
-            double driverExtraSeconds = Math.Max(0.0, strategyTotalSeconds - raceClockSeconds);
-
-            double fractionalLaps = strategyTotalLaps - Math.Floor(strategyTotalLaps);
-            if (playerPaceSeconds > 0.0 && fractionalLaps > 0.0)
-            {
-                double fractionalSeconds = fractionalLaps * playerPaceSeconds;
-                driverExtraSeconds = Math.Max(driverExtraSeconds, fractionalSeconds);
-            }
-
-            if (leaderExtraSeconds > 0.0 && playerPaceSeconds > 0.0)
-            {
-                double maxAfterZero = leaderExtraSeconds + playerPaceSeconds;
-                driverExtraSeconds = Math.Min(driverExtraSeconds, maxAfterZero);
-            }
-
-            if (playerPaceSeconds > 0.0)
-            {
-                double driverCap = Math.Max(0.0, playerPaceSeconds * 2.0);
-                driverExtraSeconds = Math.Min(driverExtraSeconds, driverCap);
-            }
-
-            leaderExtraSeconds = Math.Max(0.0, leaderExtraSeconds);
-            driverExtraSeconds = Math.Max(0.0, driverExtraSeconds);
-
-            return (leaderExtraSeconds, driverExtraSeconds);
+            if (visit < plan.Stops && plan.Visits[visit].AfterLap == lap)
+                delay += plan.Visits[visit++].Loss;
         }
+        return new StrategyResult { Error = "Error: Plan does not reach the finish." };
+    }
+
+    private void ApplyStrategyDriveTimeAfterZero(double clock, StrategyResult leader, StrategyResult plan)
+    {
+        StrategyLeaderExtraSecondsAfterZero = leader == null || SameInstant(leader.TotalTime, clock)
+            ? 0 : Math.Max(0, leader.TotalTime - clock);
+        double drive = leader == null || SameInstant(plan.TotalTime, clock) ? 0 : Math.Max(0, plan.TotalTime - clock);
+        foreach (var visit in plan.Visits)
+            drive -= Math.Max(0, visit.Start + visit.Loss - Math.Max(clock, visit.Start));
+        StrategyDriverExtraSecondsAfterZero = Math.Max(0, drive);
+        LiveDriverExtraSecondsAfterZero = StrategyDriverExtraSecondsAfterZero;
+        ExtraTimeAfterLeader = leader == null ? "N/A" :
+            TimeSpan.FromSeconds(StrategyDriverExtraSecondsAfterZero).ToString(@"h\:mm\:ss\.fff");
+    }
 
     // The prefix stays greedy. Only split when the remaining distance needs zero stops
     // without reserve and one with it. The final tank bounds the shorter half.
@@ -6134,173 +6109,45 @@ namespace LaunchPlugin
         return last > 0 ? remaining - last : 0;
     }
 
-    private StrategyResult CalculateSingleStrategy(double totalLaps, double fuelPerLap, double playerPaceSeconds, double leaderPaceSeconds, double pitLaneTimeLoss, double raceClockSeconds, double maxFuelLimit, bool lapLimited = false)
+    // Shared #882 ledger. Allocation is side-effect free, including provisional timed candidates.
+    private StrategyResult CalculateSingleStrategy(int totalLaps, double fuelPerLap, double playerPaceSeconds,
+        double pitLaneTimeLoss, double maxFuelLimit, double contingencyFuel)
     {
-        StrategyResult result = new StrategyResult { PlayerLaps = totalLaps };
-        // Can the leader ever get at least +1 lap within the race clock?
-        bool anyLappingPossible =
-            (leaderPaceSeconds > 0) &&
-            ((raceClockSeconds / leaderPaceSeconds) >= (totalLaps + 1));
+        var result = new StrategyResult { PlayerLaps = totalLaps, FundedLaps = totalLaps, Pace = playerPaceSeconds };
+        result.TotalFuel = totalLaps * fuelPerLap + contingencyFuel + FormationLapFuelLiters;
+        double tolerance = Math.Min(maxFuelLimit, fuelPerLap) * 1e-12;
+        if (!(totalLaps >= 1 && fuelPerLap > 0 && FormationLapFuelLiters >= 0 && contingencyFuel >= 0)
+            || double.IsInfinity(result.TotalFuel))
+            return new StrategyResult { Error = "Error: Invalid lap distance or fuel allowances." };
+        if (FormationLapFuelLiters + fuelPerLap > maxFuelLimit + tolerance)
+            return new StrategyResult { Error = "Error: Not enough fuel for one racing lap after formation." };
+        if (contingencyFuel + fuelPerLap > maxFuelLimit + tolerance)
+            return new StrategyResult { Error = "Error: Final lap and reserve exceed tank capacity." };
 
-
-        // 1. Calculate Total Fuel Needed for the entire race
-        double contingencyFuel = IsContingencyInLaps ? (ContingencyValue * fuelPerLap) : ContingencyValue;
-        result.TotalFuel = (totalLaps * fuelPerLap) + contingencyFuel + FormationLapFuelLiters;
-        double tolerance = lapLimited ? Math.Min(maxFuelLimit, fuelPerLap) * 1e-12 : 0.0;
-        if (lapLimited)
+        result.FirstStintFuel = Math.Min(result.TotalFuel, maxFuelLimit);
+        double supplied = result.FirstStintFuel;
+        double aboard = supplied - FormationLapFuelLiters;
+        double delay = 0;
+        int remaining = totalLaps;
+        while (remaining > 0)
         {
-            if (!(totalLaps >= 1 && fuelPerLap > 0 && FormationLapFuelLiters >= 0 && contingencyFuel >= 0)
-                || double.IsInfinity(result.TotalFuel))
-                return new StrategyResult { Error = "Error: Invalid lap distance or fuel allowances." };
-            if (FormationLapFuelLiters + fuelPerLap > maxFuelLimit + tolerance)
-                return new StrategyResult { Error = "Error: Not enough fuel for one racing lap after formation." };
-            if (contingencyFuel + fuelPerLap > maxFuelLimit + tolerance)
-                return new StrategyResult { Error = "Error: Final lap and reserve exceed tank capacity." };
-        }
+            int stint = DepartureLaps(remaining, aboard, fuelPerLap, contingencyFuel, maxFuelLimit, tolerance);
+            if (stint < 1 || stint > remaining || aboard > maxFuelLimit + tolerance)
+                return new StrategyResult { Error = "Error: No feasible racing stint." };
+            double residual = aboard - stint * fuelPerLap;
+            if (residual < -tolerance)
+                return new StrategyResult { Error = "Error: Stint exceeds available fuel." };
+            aboard = Math.Max(0, residual);
+            remaining -= stint;
+            if (remaining == 0) break;
 
-        // If no stop is needed, we're done.
-        if (result.TotalFuel <= maxFuelLimit + tolerance)
-        {
-            result.Stops = 0;
-            result.FirstStintFuel = Math.Min(result.TotalFuel, maxFuelLimit);
-            result.FirstPlannedAddLitres = 0.0;
-
-            var bodyNoStop = new StringBuilder();
-            bodyNoStop.Append($"STINT 1:  {totalLaps:F0} Laps   Est {TimeSpan.FromSeconds(totalLaps * playerPaceSeconds):hh\\:mm\\:ss}   Start {result.TotalFuel:F1} litres");
-
-            var lappedEventsNoStop = new List<int>();
-            double cumP = 0, cumL = 0;          // player and leader clocks (same wall time)
-            int playerLap = 0, nextAhead = 1;   // report +1 first, then +2, ...
-
-            if ((leaderPaceSeconds > 0) && ((raceClockSeconds / leaderPaceSeconds) >= (totalLaps + 1)))
-            {
-                for (int lap = 0; lap < (int)totalLaps; lap++)
-                {
-                    // Advance BOTH timelines by the same wall time: one of your laps
-                    cumP += playerPaceSeconds;
-                    cumL += playerPaceSeconds;
-                    playerLap++;
-
-                    int leaderLap = (int)Math.Floor(cumL / leaderPaceSeconds);
-
-                    while (leaderLap >= (playerLap + nextAhead))
-                    {
-                        var ts = TimeSpan.FromSeconds(cumP);
-                        int down = leaderLap - playerLap;
-                        bodyNoStop.AppendLine();
-                        bodyNoStop.AppendLine($"LAPPED:   {ts:hh\\:mm\\:ss}   Around Lap {playerLap}   (+{down})");
-                        lappedEventsNoStop.Add(playerLap);
-                        nextAhead++;
-                    }
-                }
-            }
-
-            // Summary: only include segments that have data
-            var summaryPartsNoStop = new List<string> { $"{totalLaps:F0} Laps" };
-            // No “0 Stops” segment for no-stop races
-            if (lappedEventsNoStop.Count > 0)
-                summaryPartsNoStop.Add($"Lapped on Lap {string.Join(", ", lappedEventsNoStop)}");
-
-            var headerNoStop = "Summary:  " + string.Join(" | ", summaryPartsNoStop);
-            result.Breakdown = headerNoStop + Environment.NewLine + Environment.NewLine + bodyNoStop.ToString();
-
-            result.TotalDriveTime = totalLaps * playerPaceSeconds;
-            result.TotalTime = result.TotalDriveTime;
-            LastLapsLappedExpected = lappedEventsNoStop.Count;
-            return result;
-        }
-        // --- Logic for races requiring pit stops ---
-        // We build the body first, then prepend a one-line Summary header.
-        var body = new StringBuilder();
-        double lapsRemaining = totalLaps;
-        double fuelNeededFromPits = result.TotalFuel - maxFuelLimit;
-        double totalPitTime = 0.0;
-
-        // --- Lapping bookkeeping (multi-events, leader pits same cadence) ---
-        double cumPlayerTime = 0.0;        // your race clock (s)
-        double cumLeaderDriveTime = 0.0;   // leader's DRIVING time (s) – excludes pit time
-        int playerLapsSoFar = 0;           // completed player laps
-        int nextCatchAhead = 1;            // we’ll report +1 lap first, then +2, etc.
-        var lappedEvents = new List<int>(); // for Summary: lap numbers the leader catches you
-
-        // Calculate how many stops are required
-        // Fractional timed projections retain their existing stop budget.
-        int timedStops = lapLimited ? 0 : (int)Math.Ceiling(fuelNeededFromPits / maxFuelLimit);
-
-        // Stint 1 (starting stint)
-        // Include formation fuel in the starting load, but respect the tank cap.
-        // Start grid is FULL, but we already BURN formation fuel before Lap 1 starts.
-        double effectiveStartFuel = Math.Max(0.0, maxFuelLimit - FormationLapFuelLiters);
-
-        // First-stint laps must be based on *effective* fuel at Lap 1 start
-        double lapsInFirstStint = lapLimited
-            ? DepartureLaps((int)totalLaps, effectiveStartFuel, fuelPerLap, contingencyFuel, maxFuelLimit, tolerance)
-            : Math.Floor(effectiveStartFuel / fuelPerLap);
-        if (lapLimited && lapsInFirstStint < 1)
-            return new StrategyResult { Error = "Error: No feasible stop before the finish." };
-
-        // UI should always show a full tank at the start of the race
-        result.FirstStintFuel = lapLimited ? maxFuelLimit : Math.Round(maxFuelLimit, 1);
-        double supplied = maxFuelLimit;
-
-        lapsRemaining -= lapsInFirstStint;
-
-        // Fuel actually in the tank when you reach pit-in (after formation burn + first-stint laps)
-        double fuelAtPitIn = Math.Max(0.0, effectiveStartFuel - (lapsInFirstStint * fuelPerLap));
-
-
-        body.Append($"STINT 1:  {lapsInFirstStint:F0} Laps   Est {TimeSpan.FromSeconds(lapsInFirstStint * playerPaceSeconds):hh\\:mm\\:ss}   Start {result.FirstStintFuel:F1} litres");
-
-        // Stint 1: walk each lap so we can emit exact catch lap(s)
-        if (anyLappingPossible)
-        {
-            for (int lap = 0; lap < (int)lapsInFirstStint; lap++)
-            {
-                cumPlayerTime += playerPaceSeconds;
-                cumLeaderDriveTime += playerPaceSeconds;
-                playerLapsSoFar++;
-
-                int leaderLaps = (int)Math.Floor(cumLeaderDriveTime / leaderPaceSeconds);
-
-                while (leaderLaps >= (playerLapsSoFar + nextCatchAhead))
-                {
-                    var ts = TimeSpan.FromSeconds(cumPlayerTime);
-                    int lapsDown = leaderLaps - playerLapsSoFar;
-                    body.AppendLine();
-                    body.AppendLine($"LAPPED:   {ts:hh\\:mm\\:ss}   Around Lap {playerLapsSoFar}   (+{lapsDown})");
-                    lappedEvents.Add(playerLapsSoFar);
-                    nextCatchAhead++;
-                }
-            }
-        }
-        else
-        {
-            // no lapping possible; advance in bulk
-            cumPlayerTime += lapsInFirstStint * playerPaceSeconds;
-            cumLeaderDriveTime += lapsInFirstStint * playerPaceSeconds;
-            playerLapsSoFar += (int)lapsInFirstStint;
-        }
-
-
-        // Every lap-limited iteration must consume at least one of the remaining laps.
-        for (int i = 1; lapLimited ? lapsRemaining > 0 : i <= timedStops; i++)
-        {
-            body.AppendLine();
-
-            // Target the shortfall to the finish. The tank cap limits intermediate
-            // fills. Timed projections still include reserve only at the last stop.
-            double reserve = lapLimited || i == timedStops ? contingencyFuel : 0.0;
-            double fuelForRemainingLaps = lapsRemaining * fuelPerLap + reserve;
-            double fuelToAdd = Math.Max(0.0, Math.Min(maxFuelLimit - fuelAtPitIn, fuelForRemainingLaps - fuelAtPitIn));
+            double target = Math.Min(maxFuelLimit, remaining * fuelPerLap + contingencyFuel);
+            double fuelToAdd = target - aboard;
+            if (!(fuelToAdd > 0))
+                return new StrategyResult { Error = "Error: Unnecessary refuelling stop." };
             supplied += fuelToAdd;
-            result.Stops++;
-            double fuelToFillTo = fuelToAdd; // In iRacing, "Fill To" is the amount to add.
-            if (i == 1)
-            {
-                result.FirstPlannedAddLitres = Math.Max(0.0, fuelToAdd);
-            }
+            aboard = target;
 
-            // Calculate pit stop time for this specific stop. Service-rule math is shared with runtime pit-box prediction.
             double necFactorPercent = GetSelectedCarNecRefuelRatePercent();
             double refuelRateFactor = SelectedPitServiceRegulation == PitServiceRegulation.NecSimultaneous
                 ? necFactorPercent / 100.0
@@ -6315,119 +6162,84 @@ namespace LaunchPlugin
                 serviceOverheadSeconds: 0.0,
                 necRefuelRatePercent: necFactorPercent);
             double totalStopTime = pitLaneTimeLoss + serviceTime.CoreServiceSeconds;
-            // ... STOP line (now using BuildStopSuffix(this.EffectiveStrategyTyreTimeSeconds, refuelTime)) ...
-            if (i == 1) { result.FirstStopTimeLoss = totalStopTime; }
-            totalPitTime += totalStopTime;
 
-            // STOP line (one line, hh:mm:ss total + components) + clear suffix
-            var stopTs = TimeSpan.FromSeconds(totalStopTime);
-            body.AppendLine();
-            string stopSuffix = BuildStopSuffix(this.EffectiveStrategyTyreTimeSeconds, refuelTime);
-            body.AppendLine($"STOP {i}:   Est {totalStopTime:F1}s   Lane {pitLaneTimeLoss:F1}s   Tyres {this.EffectiveStrategyTyreTimeSeconds:F1}s   Fuel {refuelTime:F1}s  {stopSuffix}");
-            body.AppendLine();
+            if (!(totalStopTime >= 0 && totalStopTime < TimeSpan.MaxValue.TotalSeconds))
+                return new StrategyResult { Error = "Error: Invalid service time." };
+            int completed = totalLaps - remaining;
+            result.Visits.Add(new Visit { AfterLap = completed, Start = completed * playerPaceSeconds + delay,
+                Loss = totalStopTime, Add = fuelToAdd, Refuel = refuelTime });
+            delay += totalStopTime;
+        }
+        if (Math.Abs(aboard - contingencyFuel) > tolerance || Math.Abs(supplied - result.TotalFuel) > tolerance * totalLaps)
+            return new StrategyResult { Error = "Error: Stint distance or fuel balance is invalid." };
+        result.TotalTime = result.TotalDriveTime + delay;
+        return result;
+    }
 
-            // Next stint length in laps — robustly clamped to [0, lapsRemaining]
-            double fuelAtPitExit = fuelAtPitIn + fuelToAdd;
-            double lapsInNextStint = 0.0;
-            if (lapLimited)
+    private string DescribeStrategy(StrategyResult plan, StrategyResult leader, double clock,
+        double burn, double reserve, out int lapped)
+    {
+        var body = new StringBuilder();
+        var events = new List<int>();
+        double delay = 0, leaderDelay = 0;
+        int completed = 0, leaderLap = 0, leaderVisit = 0;
+        for (int i = 0; i <= plan.Stops; i++)
+        {
+            string action = $"Start {plan.FirstStintFuel:F1} litres";
+            if (i > 0)
             {
-                lapsInNextStint = DepartureLaps((int)lapsRemaining, fuelAtPitExit, fuelPerLap, contingencyFuel, maxFuelLimit, tolerance);
-                if (lapsInNextStint < 1 || lapsInNextStint > lapsRemaining || fuelAtPitExit > maxFuelLimit + tolerance)
-                    return new StrategyResult { Error = "Error: No feasible racing stint." };
-            }
-            else if (fuelPerLap > 0.0)
-            {
-                lapsInNextStint = Math.Floor(fuelAtPitExit / fuelPerLap);
-                lapsInNextStint = Math.Max(0.0, Math.Min(lapsRemaining, lapsInNextStint));
-            }
-
-            // Hide an insignificantly small final stint to avoid “-1 Laps” style artifacts
-            bool showNextStint = lapsInNextStint >= 0.5;
-
-            if (showNextStint)
-            {
-                body.Append($"STINT {i + 1}:  {lapsInNextStint:F0} Laps   Est {TimeSpan.FromSeconds(lapsInNextStint * playerPaceSeconds):hh\\:mm\\:ss}   Add {fuelToFillTo:F1} litres");
-            }
-            else
-            {
-                // Nothing meaningful to print; treat as race end after this stop
-                lapsInNextStint = 0.0;
+                var stop = plan.Visits[i - 1];
+                delay += stop.Loss;
+                body.AppendLine();
+                body.AppendLine();
+                string suffix = BuildStopSuffix(EffectiveStrategyTyreTimeSeconds, stop.Refuel);
+                body.AppendLine($"STOP {i}:   Est {stop.Loss:F1}s   Lane {PitLaneTimeLoss:F1}s   Tyres {EffectiveStrategyTyreTimeSeconds:F1}s   Fuel {stop.Refuel:F1}s  {suffix}");
+                body.AppendLine();
+                action = $"Add {stop.Add:F1} litres";
             }
 
-            // Advance your race clock by the pit time. The leader loses the same wall time,
-            // but we do **not** convert that into laps for the leader’s driving time.
-            cumPlayerTime += totalStopTime;
-
-            // Now walk the stint lap-by-lap and emit every catch that occurs
-            if (anyLappingPossible)
+            int end = i < plan.Stops ? plan.Visits[i].AfterLap : plan.PlayerLaps;
+            int count = end - completed;
+            body.Append($"STINT {i + 1}:  {count} Laps   Est {TimeSpan.FromSeconds(count * plan.Pace):hh\\:mm\\:ss}   {action}");
+            if (leader != null && leader.PlayerLaps > plan.PlayerLaps)
             {
-                for (int lap = 0; lap < (int)lapsInNextStint; lap++)
+                for (int lap = completed + 1; lap <= end; lap++)
                 {
-                    cumPlayerTime += playerPaceSeconds;
-                    cumLeaderDriveTime += playerPaceSeconds;
-
-                    playerLapsSoFar++;
-
-                    int leaderLaps = (int)Math.Floor(cumLeaderDriveTime / leaderPaceSeconds);
-
-                    while (leaderLaps >= (playerLapsSoFar + nextCatchAhead))
+                    double elapsed = lap * plan.Pace + delay;
+                    while (leaderLap < leader.PlayerLaps &&
+                        Reached(elapsed, (leaderLap + 1) * leader.Pace + leaderDelay, false))
                     {
-                        var ts = TimeSpan.FromSeconds(cumPlayerTime);
-                        int lapsDown = leaderLaps - playerLapsSoFar;
+                        leaderLap++;
+                        if (leaderVisit < leader.Stops && leader.Visits[leaderVisit].AfterLap == leaderLap)
+                            leaderDelay += leader.Visits[leaderVisit++].Loss;
+                    }
+                    int down = Math.Min(leaderLap - lap, leader.PlayerLaps - plan.PlayerLaps);
+                    while (events.Count < down)
+                    {
                         body.AppendLine();
-                        body.AppendLine($"LAPPED:   {ts:hh\\:mm\\:ss}   Around Lap {playerLapsSoFar}   (+{lapsDown})");
-                        lappedEvents.Add(playerLapsSoFar);
-                        nextCatchAhead++;
+                        body.Append($"LAPPED:   {TimeSpan.FromSeconds(elapsed):hh\\:mm\\:ss}   Around Lap {lap}   (+{down})");
+                        events.Add(lap);
                     }
                 }
             }
-            else
-            {
-                // no lapping expected; advance in bulk
-                cumPlayerTime += lapsInNextStint * playerPaceSeconds;
-                cumLeaderDriveTime += lapsInNextStint * playerPaceSeconds;
-                playerLapsSoFar += (int)lapsInNextStint;
-            }
-
-
-            lapsRemaining -= lapsInNextStint;
-            if (lapLimited)
-            {
-                double residual = fuelAtPitExit - lapsInNextStint * fuelPerLap;
-                if (residual < -tolerance)
-                    return new StrategyResult { Error = "Error: Stint exceeds available fuel." };
-                fuelAtPitIn = Math.Max(0.0, residual);
-            }
-            else if (lapsInNextStint < lapsRemaining)
-            {
-                // carry leftover fuel into the next pit-in calculation
-                fuelAtPitIn = Math.Max(0.0, fuelAtPitExit - (lapsInNextStint * fuelPerLap));
-            }
-            else
-            {
-                fuelAtPitIn = 0.0; // race is done after this stint, no next pit
-            }
+            completed = end;
         }
 
-        // Summary: only include non-empty facts
-        if (lapLimited && (lapsRemaining != 0 || Math.Abs(fuelAtPitIn - contingencyFuel) > tolerance
-            || Math.Abs(supplied - result.TotalFuel) > tolerance * totalLaps))
-            return new StrategyResult { Error = "Error: Stint distance or fuel balance is invalid." };
-
-        var summaryParts = new List<string> { $"{totalLaps:F0} Laps" };
-        if (result.Stops > 0) summaryParts.Add($"{result.Stops} Stops");
-        if (lappedEvents.Count > 0) summaryParts.Add($"Lapped on Lap {string.Join(", ", lappedEvents)}");
-
-        var summary = "Summary:  " + string.Join(" | ", summaryParts);
-        result.Breakdown = summary + Environment.NewLine + Environment.NewLine + body.ToString();
-
-        // Keep stationary pit/service time out of drive-time projections; slower service is
-        // still reflected in TotalTime/FirstStopTimeLoss for strategy loss comparison.
-        result.TotalDriveTime = totalLaps * playerPaceSeconds;
-        result.TotalTime = result.TotalDriveTime + totalPitTime;
-        LastLapsLappedExpected = lappedEvents.Count;
-        return result;
+        lapped = events.Count;
+        string summary = $"Summary:  {plan.PlayerLaps} Laps";
+        if (plan.Stops > 0) summary += $" | {plan.Stops} Stops";
+        if (lapped > 0) summary += " | Lapped on Lap " + string.Join(", ", events);
+        if (leader != null)
+        {
+            double race = plan.PlayerLaps * burn;
+            double finish = Math.Max(0, plan.TotalFuel - FormationLapFuelLiters - race);
+            summary += Environment.NewLine + $"Race {race:F2} L | Finish {finish:F2} L (reserve {reserve:F2} L, coverage {Math.Max(0, finish - reserve):F2} L)";
+            summary += Environment.NewLine + $"P1 {leader.TotalTime:F3}s ({leader.Stops} stops) | Player {plan.TotalTime:F3}s | Drive {plan.TotalDriveTime:F3}s | After zero {Math.Max(0, plan.TotalTime - clock):F3}s elapsed";
+            if (plan.Conditional != null) summary += Environment.NewLine + plan.Conditional;
+        }
+        return summary + Environment.NewLine + Environment.NewLine + body;
     }
+
     public double ParseLapTime(string timeString)
     {
         if (string.IsNullOrWhiteSpace(timeString)) return 0.0;

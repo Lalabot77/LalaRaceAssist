@@ -31,6 +31,8 @@ Lala Race Assist is a SimHub plugin for iRacing that provides driver dashboards,
 3. Import the matching dashboard package.
 4. Open the plugin UI, check Monitor System status, choose or create Profiles, create a Strategy, and bind core controls.
 
+For timed races, [read the finish and fuel forecast](Docs/Features/Strategy_System.md#reading-a-timed-plan) to distinguish racing laps, extra coverage and your selected reserve.
+
 `RSC.iRacingExtraProperties.dll` is no longer required for current v1.1 plugin-owned runtime, pit command, or custom command workflows. Users upgrading older installs may still have legacy dashboards or button bindings that reference the old plugin, so review those during upgrade.
 
 See [Quick Start](Docs/Quick_Start.md) for the install-first setup path.
