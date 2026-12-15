@@ -1,10 +1,12 @@
-## 2026-12-15 — Lap-limited Strategy candidate
+## 2026-12-15 — Lap-limited Strategy accepted
+
+The owner accepted Tasks 004 and 004A in [PR #908](https://github.com/Lalabot77/LalaRaceAssist/pull/908) using local verification. The final tested implementation is `319da6b`. See [#882](https://github.com/Lalabot77/LalaRaceAssist/issues/882) for the merge and rollback references. The pre-PR baseline is `d54ccbf`.
 
 [Task 004 and 004A](https://github.com/Lalabot77/LalaRaceAssist/issues/882) start from `d54ccbf`. The [planner](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries) now accounts for residual fuel, complete lap coverage and finishing reserve. The [fixture](../Tools/StrategyRegression.cs) passes 91 existing, 154 stint and 42 timed assertions, plus 5,040 independent feasibility and minimum-stop comparisons. Two timer-zero observations remain under [#883](https://github.com/Lalabot77/LalaRaceAssist/issues/883).
 
 Task 004A restored baseline expected-lapping writes and invalidation. [#909](https://github.com/Lalabot77/LalaRaceAssist/issues/909) tracks the CSV inconsistency. Six multi-stop timed outputs matched a separate baseline rebuild, including full breakdowns. The final DLL passed SimHub MANUAL timed lapping, invalidation at 51 L/lap, recovery, switching to a lap-limited plan and returning to idle LIVE. All 76 protected files matched the pre-test data. [#910](https://github.com/Lalabot77/LalaRaceAssist/issues/910) tracks the pre-existing zero-text input behaviour. The earlier replay evidence below applies to the unchanged learning and source-selection paths.
 
-Visual Studio MSBuild Release / Any CPU passed with zero warnings or errors. SimHub 9.13.11 MANUAL confirmed 9 + 9 + 1 and 9 + 9 + 3 at 3.1 L/lap and 10 + 5 + 4 with a 6 L reserve at 3 L/lap. All used a 30 L tank and zero formation. No release or main merge.
+Visual Studio MSBuild Release / Any CPU passed with zero warnings or errors. SimHub 9.13.11 MANUAL confirmed 9 + 9 + 1 and 9 + 9 + 3 at 3.1 L/lap and 10 + 5 + 4 with a 6 L reserve at 3 L/lap. All used a 30 L tank and zero formation. No release was cut.
 
 The [review branch](https://github.com/Lalabot77/LalaRaceAssist/pull/908) includes project guidance in `ba3b335` and the tested calculation in `b78cd4a`. Imola playback at 1× through lap four confirmed live dry learning, a revised Strategy plan and reset on returning to Live. SimHub exited and all 76 protected files matched the pre-test names, lengths and hashes after restoration. This was a smoke test. Connected driving and a full race remain outside this evidence.
 
