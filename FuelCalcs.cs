@@ -158,7 +158,6 @@ namespace LaunchPlugin
     private struct StrategyResult
     {
         public string Error;
-        public int LappedCount;
         public int Stops;
         public double TotalFuel;
         public string Breakdown;
@@ -5806,7 +5805,6 @@ namespace LaunchPlugin
             FirstStintFuel = 0.0;
             PlannerNextAddLitres = 0.0;
             PlannerTankBasisLitres = 0.0;
-            LastLapsLappedExpected = 0;
         }
         var ts = _plugin.ProfilesViewModel.TryGetCarTrack(SelectedCarProfile?.ProfileName, SelectedTrack);
             bool usingDefaultProfile = false;
@@ -6020,7 +6018,6 @@ namespace LaunchPlugin
                 ClearInvalidPlan();
                 return;
             }
-            LastLapsLappedExpected = strategyResult.LappedCount;
             TotalFuelNeeded = strategyResult.TotalFuel;
             RequiredPitStops = strategyResult.Stops;
             StintBreakdown = strategyResult.Breakdown;
@@ -6209,7 +6206,7 @@ namespace LaunchPlugin
 
             result.TotalDriveTime = totalLaps * playerPaceSeconds;
             result.TotalTime = result.TotalDriveTime;
-            result.LappedCount = lappedEventsNoStop.Count;
+            LastLapsLappedExpected = lappedEventsNoStop.Count;
             return result;
         }
         // --- Logic for races requiring pit stops ---
@@ -6428,7 +6425,7 @@ namespace LaunchPlugin
         // still reflected in TotalTime/FirstStopTimeLoss for strategy loss comparison.
         result.TotalDriveTime = totalLaps * playerPaceSeconds;
         result.TotalTime = result.TotalDriveTime + totalPitTime;
-        result.LappedCount = lappedEvents.Count;
+        LastLapsLappedExpected = lappedEvents.Count;
         return result;
     }
     public double ParseLapTime(string timeString)

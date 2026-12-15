@@ -38,10 +38,19 @@ internal static class StrategyRegression
         };
         try
         {
-            Run();
+            bool timedOnly = args.Length > 1 && args[1] == "--timed-only";
+            string root = RedirectStorage();
+            if (!timedOnly) Run(root);
             int original = passed;
+            CheckTimedControls(timedOnly);
+            int timed = passed - original;
+            if (timedOnly)
+            {
+                Console.WriteLine("PASS {0} timed compatibility checks", timed);
+                return 0;
+            }
             CheckStints();
-            Console.WriteLine("PASS {0} checks ({1} original, {2} stint)", passed, original, passed - original);
+            Console.WriteLine("PASS {0} checks ({1} original, {2} stint, {3} timed)", passed, original, passed - original - timed, timed);
             CheckMinimumStops();
             return 0;
         }
@@ -52,11 +61,16 @@ internal static class StrategyRegression
         }
     }
 
-    private static void Run()
+    private static string RedirectStorage()
     {
         // Redirect storage before calling any plugin path or loading any fixtures.
         string root = Path.Combine(Path.GetTempPath(), "LalaTests-" + Guid.NewGuid());
         typeof(PluginStorage).GetField("_commonBase", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, root);
+        return root;
+    }
+
+    private static void Run(string root)
+    {
         string file = RacePresetStore.GetFilePath();
         Check(file == Path.Combine(root, "LalaPlugin", "RacePresets.json"), "test root");
         try
@@ -257,6 +271,54 @@ internal static class StrategyRegression
             Set(p, "_selectedCarProfile", new CarProfile { NecRefuelRatePercent = 50 });
         p.CalculateStrategy();
         return p;
+    }
+
+    // Compatibility with d54ccbf only. These controls do not settle #883 or #884.
+    private static void CheckTimedControls(bool verbose)
+    {
+        var controls = new[] {
+            (rule: PitServiceRegulation.DefaultSequential, first: 39.45, shortDelta: "+0:02.150", longDelta: "+0:32.261"),
+            (rule: PitServiceRegulation.ImsaSimultaneous, first: 29.45, shortDelta: "+0:05.550", longDelta: "+0:32.571"),
+            (rule: PitServiceRegulation.NecSimultaneous, first: 43.90, shortDelta: "+0:01.200", longDelta: "+0:28.100")
+        };
+        foreach (var control in controls)
+        foreach (bool fractional in new[] { false, true })
+        {
+            var rule = control.rule;
+            var p = Plan(10, 3.1, reserve: fractional ? 0.5 : 2, formation: 1,
+                reserveLaps: fractional, regulation: rule, tyres: 10, saving: 0.3);
+            Set(p, "_raceBasisMode", FuelCalcs.RaceBasisMode.TimeLimited);
+            Set(p, "_raceMinutes", fractional ? 60.5d : 37.5d);
+            Set(p, "_pitLaneTimeLoss", 15d);
+            Set(p, "_leaderDeltaSeconds", fractional ? 5d : 0d);
+            Set(p, "_timeLossPerLapOfFuelSave", fractional ? "0:01.000" : "0:00.250");
+            p.CalculateStrategy();
+            if (verbose)
+            {
+                Console.WriteLine($"{rule} fractional={fractional} fuel={p.TotalFuelNeeded:R} start={p.FirstStintFuel:R} " +
+                    $"stops={p.RequiredPitStops} add={p.PlannerNextAddLitres:R} loss={p.FirstStopTimeLoss:R} " +
+                    $"leader={p.StrategyLeaderExtraSecondsAfterZero:R} driver={p.StrategyDriverExtraSecondsAfterZero:R} " +
+                    $"saved={p.StopsSaved} delta={p.TotalTimeDifference} lapped={p.LastLapsLappedExpected}");
+                Console.WriteLine(p.StintBreakdown);
+            }
+            string label = rule + (fractional ? " 60.5 min" : " 37.5 min");
+            Check(!p.IsValidationMessageVisible && p.RequiredPitStops == (fractional ? 3 : 2)
+                && StintSum(p) == (fractional ? 36 : 22), label + " distance");
+            Check(Math.Abs(p.TotalFuelNeeded - (fractional ? 115.45526315789473 : 71.2)) < 1e-9
+                && p.FirstStintFuel == 30 && Math.Abs(p.PlannerNextAddLitres - 28.9) < 1e-9, label + " fuel");
+            Check(Math.Abs(p.FirstStopTimeLoss - control.first) < 1e-9, label + " service");
+            Check(Math.Abs(p.StrategyLeaderExtraSecondsAfterZero - (fractional ? 75 : 50)) < 1e-9
+                && Math.Abs(p.StrategyDriverExtraSecondsAfterZero - (fractional ? 42.105263157894512 : 0)) < 1e-9,
+                label + " after zero");
+            Check(p.StopsSaved == 0 && p.TotalTimeDifference == (fractional ? control.longDelta : control.shortDelta),
+                label + " comparison");
+            // #909 tracks the legacy mismatch and stale value. Keep them visible until separately approved.
+            Check(p.LastLapsLappedExpected == (fractional ? 2 : 0) &&
+                Regex.Matches(p.StintBreakdown, "LAPPED:").Count == (fractional ? 1 : 0), label + " lapping");
+            Set(p, "_fuelPerLap", 0d);
+            p.CalculateStrategy();
+            Check(p.IsValidationMessageVisible && p.LastLapsLappedExpected == (fractional ? 2 : 0), label + " invalidation");
+        }
     }
 
     private static void CheckStints()

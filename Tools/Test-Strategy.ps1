@@ -1,5 +1,5 @@
 # Build the Release solution first. Launch the tests in a separate x86 process.
-param([string] $SimHub = 'C:\Program Files (x86)\SimHub')
+param([string] $SimHub = 'C:\Program Files (x86)\SimHub', [switch] $TimedOnly)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $release = Join-Path $root 'bin\Release'
@@ -22,5 +22,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Strategy test compilation failed.' }
   <log4net><root><level value="OFF"/></root></log4net>
 </configuration>
 '@ | Set-Content -LiteralPath "$exe.config" -Encoding ASCII
-& $exe $SimHub
+if ($TimedOnly) { & $exe $SimHub --timed-only }
+else { & $exe $SimHub }
 if ($LASTEXITCODE -ne 0) { throw 'Strategy regression failed.' }
