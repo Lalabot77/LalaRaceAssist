@@ -4,6 +4,8 @@
 
 Visual Studio MSBuild Release / Any CPU passed with zero warnings or errors. SimHub 9.13.11 MANUAL confirmed 9 + 9 + 1 and 9 + 9 + 3 at 3.1 L/lap and 10 + 5 + 4 with a 6 L reserve at 3 L/lap. All used a 30 L tank and zero formation. No release or main merge.
 
+The [review branch](https://github.com/Lalabot77/LalaRaceAssist/pull/908) includes project guidance in `ba3b335` and the tested calculation in `b78cd4a`. Imola playback at 1× through lap four confirmed live dry learning, a revised Strategy plan and reset on returning to Live. SimHub exited and all 76 protected files matched the pre-test names, lengths and hashes after restoration. This was a smoke test. Connected driving and a full race remain outside this evidence.
+
 ## 2026-12-14 — Laptop replay verification
 
 The [single-screen check](Internal/Laptop_Development_Handover.md#o-single-screen-runtime-check) for [#905](https://github.com/Lalabot77/LalaRaceAssist/issues/905) passed on SimHub 9.13.11 at `77c8f5f`. Two ordinary launches, Imola playback at 1×, live learning, Strategy reset, shutdown and file restoration were verified. Use the [replay procedure](Internal/SimHub_Replay_Testing.md) for repeat runs. Connected driving, hardware and detailed overlay checks remain separate.
