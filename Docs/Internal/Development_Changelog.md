@@ -1,3 +1,7 @@
+## 2026-12-15 — Race Engineer Phase 1 (#898)
+
+Internal-only [capability study](Race_Engineer_Phase_1.md) covering the paired Daytona replays, non-team control, dashboard and planner behaviour, persistence and connected test gaps. Release and Strategy fixture passed. Replay verification partial. No runtime changes.
+
 ## 2026-12-15 — Predict whole timed racing laps and fund the finish (#883)
 
 - Classification: **both**. FuelCalcs now estimates overall P1 and player visits independently, searches for the first eligible crossing and retains actual residuals, formation and reserve. The breakdown separates elapsed and driving times, nominal burn, reserve, surplus and conditional extensions. See [calculation boundaries](../Subsystems/Strategy/Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage).

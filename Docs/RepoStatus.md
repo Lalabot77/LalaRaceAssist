@@ -1,3 +1,7 @@
+## 2026-12-15 — Race Engineer investigation (#898) | Review pending
+
+[Paired Daytona replay evidence](Internal/Race_Engineer_Phase_1.md) supports indexed traffic in sampled spectator windows. Rank dropouts, unavailable fuel and split pit events limit reliance. Connected verification remains open. No production changes.
+
 ## 2026-12-15 — Timed Strategy accepted (#883)
 
 [Timed predictions](Subsystems/Strategy/Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage) use independent elapsed crossings and the whole-lap fuel allocation from #882. The equality case retains 12 predicted laps and funds 13 when the extra fuel fits. Exact simulator thresholds remain uncertain. See [#911](https://github.com/Lalabot77/LalaRaceAssist/issues/911) and [#912](https://github.com/Lalabot77/LalaRaceAssist/issues/912) for deferred live work.
