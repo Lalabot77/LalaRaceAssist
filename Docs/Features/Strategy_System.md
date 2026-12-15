@@ -111,6 +111,14 @@ That helps prevent carrying the wrong assumptions between venues. Examples inclu
 - fuel contingency settings.
 
 
+### Reading a lap-limited plan
+
+Enter a whole number of race laps. A no-stop plan starts with exactly the fuel needed. A stopped plan starts full and deducts formation fuel once. Each **Add** figure is the extra fuel to put in at that stop. Fuel still aboard counts towards the next stint.
+
+Contingency is the fuel you want left at the finish. If it forces another stop, the planner balances the last two stints as closely as the tank allows. For example, 19 laps at 3 L per lap with a 30 L tank, no formation fuel and a 6 L reserve gives 10 + 5 + 4 laps. Add 30 L, then 3 L. You finish with 6 L.
+
+If the planner shows an error, check that the first racing lap fits after formation and the final lap fits with the reserve. Cleared stop figures during an error are unavailable estimates.
+
 ## Pit Service Regulations
 
 Strategy includes a manual **Pit Service Regulations** selector. It is a strategy/preset assumption, not an automatic series detector.

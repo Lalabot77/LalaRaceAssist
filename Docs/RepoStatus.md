@@ -1,3 +1,9 @@
+## 2026-12-15 — Lap-limited Strategy candidate
+
+[Task 004](https://github.com/Lalabot77/LalaRaceAssist/issues/882) starts from `d54ccbf`. The [planner](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries) now accounts for residual fuel, complete lap coverage and finishing reserve. The [fixture](../Tools/StrategyRegression.cs) passes 91 existing and 154 new assertions, plus 5,040 independent feasibility and minimum-stop comparisons. Two timer-zero observations remain under [#883](https://github.com/Lalabot77/LalaRaceAssist/issues/883).
+
+Visual Studio MSBuild Release / Any CPU passed with zero warnings or errors. SimHub 9.13.11 MANUAL confirmed 9 + 9 + 1 and 9 + 9 + 3 at 3.1 L/lap and 10 + 5 + 4 with a 6 L reserve at 3 L/lap. All used a 30 L tank and zero formation. No release or main merge.
+
 ## 2026-12-14 — Laptop replay verification
 
 The [single-screen check](Internal/Laptop_Development_Handover.md#o-single-screen-runtime-check) for [#905](https://github.com/Lalabot77/LalaRaceAssist/issues/905) passed on SimHub 9.13.11 at `77c8f5f`. Two ordinary launches, Imola playback at 1×, live learning, Strategy reset, shutdown and file restoration were verified. Use the [replay procedure](Internal/SimHub_Replay_Testing.md) for repeat runs. Connected driving, hardware and detailed overlay checks remain separate.

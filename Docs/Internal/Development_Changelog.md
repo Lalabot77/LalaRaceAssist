@@ -3947,3 +3947,9 @@
 ## 2026-12-15 — Project authority
 
 - Internal only. Aligned the agent entry point, contract, task template, index and replay procedure with standing permission for approved task work. Each merge to main still requires explicit user approval. Deployment safeguards and application controls remain in force.
+
+## 2026-12-15 — Lap-limited stint allocation and fuel conservation
+
+- Classification **both**. [#882](https://github.com/Lalabot77/LalaRaceAssist/issues/882) corrects lap coverage and residual credit in both lap-limited plans. Reserve alone can force a balanced final pair. Invalid inputs and physically impossible plans clear estimates. The base plan owns expected lapping in the session summary. Existing timed projection, comparison policy, service regulations, PreRace intent and runtime fuel ownership remain in place.
+- [#901](https://github.com/Lalabot77/LalaRaceAssist/issues/901) reproduced the two failures on the unchanged baseline. New checks cover decimal fuel ledgers, reserve in litres and laps, formation and matched PreRace adjustment, invalidation and recovery, service modes and saving comparisons. An independent integer-millilitre search checks minimum stops and feasibility.
+- Release / Any CPU rebuilt with Visual Studio MSBuild 18.12.3, zero warnings and errors. All 245 assertions and 5,040 minimum-stop cases passed. The two timer-zero observations remain separate. Property Snapshot list reviewed. Fuel and PreRace remain in FuelStrategy with unchanged names and types. SimHub MANUAL confirmed both corrections and the 6 L reserve split. No release notes prepared.
