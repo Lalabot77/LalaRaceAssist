@@ -140,6 +140,8 @@ Before practice, confirm the active car and track. During practice, drive clean 
 
 ## 6. Strategy
 
+In a [timed plan](Features/Strategy_System.md#reading-a-timed-plan), read the first stint for the starting load. The total includes later additions. Check the finish fuel split before increasing your reserve, especially if overall P1 is predicted to cross just as time expires.
+
 Strategy is the system that turns race format, fuel use, pit service assumptions, profile data, and live context into a plan. It is not just a fuel calculator. It is the bridge between what the car is doing now and what the stint or race requires.
 
 ### Planning

@@ -45,7 +45,13 @@ The LIVE and MANUAL inputs appear in separate, compact Car & Track and Race Stra
 
 Green **(live)** marks current lap pace or leader delta. Green fuel source text means the selected burn comes from live learning. Each value can switch independently. Profile and other fallbacks stay neutral. During a condition change, a pending average can carry the previous burn until a matching sample arrives. Formation fuel, contingency, pit lane loss and tyre time show up to two decimals. If validation blocks a plan, ignore the zero totals and **No stops** until the missing input is available.
 
-When fuel is tight, check that the stint laps add up to the race distance and allow enough fuel to cross the line. The planner can miss a lap when each tank leaves a fraction of a lap unused. A timed plan can also show rounded laps while calculating fuel for a fractional distance. Treat a wet pace estimate based only on a dry profile with caution until a wet lap is available.
+### Reading a timed plan
+
+Strategy estimates when overall P1 will cross at or after time runs out. You finish on your first crossing at or after that point. A faster class can therefore affect the forecast. The planner assumes similar tanks and pit service across the field, so check multiclass estimates carefully.
+
+**Race** is fuel for complete predicted laps. **Finish** is what you expect to have left, including your chosen **reserve** and any extra **coverage**. For example, at exactly 20 minutes with 100 s laps and 3 L/lap, the prediction is 12 laps and 36 L. With room in the tank and no other allowances, the plan supplies 39 L in case timing requires lap 13. A **Conditional** line shows the longer case if it would need an extra stop. Check it before committing to your last fill.
+
+Pit delays affect which crossing finishes the race. The driving time after zero excludes any part of those delays after expiry. Exact iRacing flag thresholds remain uncertain. Check wet estimates against actual wet laps.
 
 LIVE uses detected car and track identity, live lap pace and pace-versus-leader information when available, and the existing live fuel AVG/ECO/MAX choices. Before live learning becomes authoritative, matching profile values can seed the plan. The selected AVG/ECO/MAX basis remains selected as its effective source changes; the source helper identifies the current calculation value. Telemetry can take time to settle; the page shows waiting or fallback status while values are unavailable.
 

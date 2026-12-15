@@ -55,7 +55,7 @@ When a required input or race definition fails validation, the planner clears bo
 
 `FuelCalcs.CalculateStrategy` calls `CalculateSingleStrategy` for both the base and saving plans. Each uses its own burn to convert contingency laps into litres. The base result supplies the displayed strategy. An invalid saving plan suppresses the comparison.
 
-**Known exception for session summaries.** Each completed strategy calculation writes `LastLapsLappedExpected`. A saving calculation can overwrite the base count. Validation exits retain the previous value. The green snapshot can therefore record a different count in `Planner_LapsLappedExpected` from the base breakdown. [#909](https://github.com/Lalabot77/LalaRaceAssist/issues/909) tracks the ownership and invalidation decision separately.
+**Known exception for session summaries.** The final base and successful saving calculations write `LastLapsLappedExpected`. A saving calculation can overwrite the base count. Validation exits retain the previous value. The green snapshot can therefore record a different count in `Planner_LapsLappedExpected` from the base breakdown. [#909](https://github.com/Lalabot77/LalaRaceAssist/issues/909) tracks the ownership and invalidation decision separately.
 
 Lap-limited races require positive whole laps. The planner allocates the projected driver distance after the existing pace adjustment. A no-stop start carries exactly formation fuel, racing burn and finishing reserve. A stopped plan starts full. Deduct formation once before lap one. Reject a start that cannot complete a racing lap, a final tank that cannot carry one lap plus reserve, or a plan that would need a stop before starting or after finishing.
 
@@ -71,9 +71,27 @@ At every stop carry the actual residual. The target is the smaller of tank capac
 
 These examples assume zero formation. See the [isolated regression fixture](../../../Tools/StrategyRegression.cs) for controls and service timing.
 
-To compare timed behaviour, build Release / Any CPU for both revisions separately. Use the same candidate copies of `Tools/Test-Strategy.ps1` and `Tools/StrategyRegression.cs` with each Release directory. Run `./Tools/Test-Strategy.ps1 -TimedOnly` from each root and compare the full output. These 37.5 and 60.5 minute cases exercise Default, IMSA and NEC against `d54ccbf`. They document compatibility, including known limitations pending #883 and #909. The normal run also includes these assertions and retains the two timer-zero observations.
+### Timed finish and fuel coverage
 
-Time-limited plans can retain fractional lap distance while rendering whole laps. `ComputeDriveTimeAfterZero` uses the fractional driver lap time as a lower bound and the leader's remaining fraction for leader extra time. A displayed count alone does not guarantee fuel through the next line crossing. Treat the finish interpretation as open. See [reproducible boundary observations](../../Internal/Overnight_Review_2026-12-14.md#defect-register).
+Predict the first **overall** leader crossing at or after expiry, then the player's first crossing at or after that finish. The model starts both clocks together, with constant pace and no initial gap. Use the existing overall P1 delta (including live zero), stored or MANUAL inputs as applicable, and player pace if missing. A faster player can set the pace. Do not deduct lapping again. Class comparisons retain their own sources.
+
+Estimate P1 separately using the same tank, burn, formation, lane and service characteristics, without the player's finishing reserve or optional saving choice. This simple assumption is less reliable across different classes. There is no opponent pit tracking. Stint Plan does not force a visit.
+
+`SolveCrossing` searches whole distances up to the uninterrupted crossing bound. For a given distance, the same whole-lap allocation as above computes actual visits, refuel additions and Default, IMSA or NEC service. Full prefix fills and a growing last shortfall give non-decreasing elapsed finish times. Search for the smallest sufficient distance, then replay its scheduled crossings. A visit starts after its assigned lap. If the longer fill makes an earlier crossing eligible, keep the necessary fuel and end the last stint there. Reject a visit at or beyond the finish. This avoids alternating between two stop guesses. Provisional plans publish nothing.
+
+For example, with 100 s laps, 3 L/lap, a 36 L tank, 10 s lane loss and 2 L/s, 1200.6 s requires 12 + 1 laps. Both cars add 3 L and finish at 1311.5 s. Of 110.9 s elapsed after expiry, 10.9 s overlaps the stop. The driving allowance is 100 s. It has no one- or two-lap cap. A 1300 s race at 81 s P1 and 100 s player pace with a 30 L tank instead gives P1 at 1315 s. A 9 L fill finishes lap 13 at 1314.5 s. Funding the possible next lap requires 12 L, moving lap 13 to 1316 s and leaving 3 L surplus.
+
+| Clock at equal 100 s pace | Racing laps | Race burn at 3 L/lap | Drive after zero | Total supplied with 75 L tank |
+|---|---:|---:|---:|---:|
+| 1199.4 s | 12 | 36 L | 0.6 s | 36 L |
+| 1200 s | 12 | 36 L | 0 s | 39 L |
+| 1200.6 s | 13 | 39 L | 99.4 s | 39 L |
+
+Examples exclude formation, selected reserve and service unless stated. Compare unrounded seconds with a relative 1e-12 numerical tolerance. Only a P1 tie with expiry triggers a second, strictly later forecast. Carry the higher supply if the visit count is unchanged and calculate nominal crossing times with those fills. When the extended case requires another visit, label its distance, total and stops **Conditional** in the breakdown. The main plan retains only necessary nominal visits. Finish fuel includes selected reserve plus any surplus coverage. Coverage is separate from the user's contingency. There is no unconditional extra lap.
+
+This is a prediction. The [Sporting Code §§7.2–7.3](https://ir-core-sites.iracing.com/members/pdfs/iRacing_Sporting_Code.pdf#page=28) explains the flags. The exact equality and predictive white thresholds remain unconfirmed. Recorded flag, session-state and lap-counter edges can differ. Exclude cooldown.
+
+The saving comparison retains the base distance and coverage, converting reserve with its own burn and using its own pace and service. It does not solve a new finish. The six timed fixture controls now verify whole crossings, replacing comparisons with fractional outputs from before #883. Run `./Tools/Test-Strategy.ps1 -TimedOnly` after a Release build.
 
 For profile pace, `GetProfileLapTimeForCondition` prefers the matching average. Without a wet time it multiplies dry milliseconds by the wet factor. Below 100% this gives a faster estimate. This planner fallback is separate from observed live wet pace and from runtime projection authority.
 
@@ -244,7 +262,7 @@ Planner pit math incorporates:
 - Pit service regulations selected manually in Strategy and persisted in Race Presets: Default sequential (`fuel + tyres`), IMSA simultaneous (`max(fuel, tyres)`), and NEC simultaneous with the selected car profile's `NecRefuelRatePercent` applied to the normal refuel rate.
 - Pit lane travel loss (direct or DTL-based).
 
-Fuel/tyre service-time rules are routed through the shared `PitServiceTimeModel` seam used by runtime boxed-stop prediction; the planner does not own a duplicate `max(...)` or sequential formula. Loss values are sourced from the live pit timing subsystem but applied deterministically in the planner. No series, track, car, session, or preset-name auto-detection is performed. Pit/service loss remains a stationary time-loss input for strategy stop timing and comparisons only; after-zero and runtime fuel-to-end drive-time projection consume the planner's driving-only duration so slower service cannot add fuel-burn time.
+Fuel/tyre service-time rules are routed through the shared `PitServiceTimeModel` seam used by runtime boxed-stop prediction; the planner does not own a duplicate `max(...)` or sequential formula. Loss values are sourced from the live pit timing subsystem but applied deterministically in the planner. No series, track, car, session, or preset-name auto-detection is performed. Pit/service loss changes elapsed crossing times. Only driving after expiry feeds the planner allowance in the runtime projection.
 
 ---
 

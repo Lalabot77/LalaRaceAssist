@@ -43,6 +43,8 @@ The plugin does not blindly trust every lap equally. That is why clean represent
 
 ## 5. Relationship to Strategy
 
+[Timed Strategy](Strategy_System.md#reading-a-timed-plan) predicts whole racing laps. Its allowance after expiry includes driving only. Live guidance can change as pace and consumption samples arrive. The planner does not release your chosen contingency late in the race.
+
 The fuel model and Strategy work together, but they are not the same thing.
 
 - The **fuel model** learns and stabilizes burn behavior.

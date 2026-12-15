@@ -2109,6 +2109,16 @@ namespace LaunchPlugin
                 : contingencyText;
         }
 
+        // Unmatched pre-grid estimates retain their own pace and timing authority.
+        // Cover the next whole lap without rounding a floating-point tie upward.
+        private static double PreRaceTimedLaps(double seconds, double afterZero, double pace)
+        {
+            double laps = (seconds + afterZero) / pace;
+            double nearest = Math.Round(laps);
+            return nearest > 0 && Math.Abs(laps - nearest) <= 1e-12 * Math.Max(1, laps)
+                ? nearest : Math.Ceiling(laps);
+        }
+
         private double ResolvePreRaceAfterZeroSeconds()
         {
             double runtimeAfterZero = _afterZeroUsedSeconds;
@@ -2242,7 +2252,7 @@ namespace LaunchPlugin
             double afterZeroSecondsForPreRace = ResolvePreRaceAfterZeroSeconds();
             if (raceSessionDurationSeconds > 0.0 && preRaceProjectionLapSeconds > 0.0)
             {
-                forecastRaceLaps = Math.Max(0.0, (raceSessionDurationSeconds + afterZeroSecondsForPreRace) / preRaceProjectionLapSeconds);
+                forecastRaceLaps = PreRaceTimedLaps(raceSessionDurationSeconds, afterZeroSecondsForPreRace, preRaceProjectionLapSeconds);
             }
             else if (raceSessionLaps > 0)
             {
@@ -2266,14 +2276,17 @@ namespace LaunchPlugin
                 sessionStateNumeric);
             double fallbackTotalFuelNeeded =
                 baseRaceFuelLitres + contingencyLitres + PreRace_FormationFuelRemaining;
-            PreRace_TotalFuelNeeded = TryResolvePlannerAuthoritativePreRaceTotal(
+            bool usePlannerTotal = TryResolvePlannerAuthoritativePreRaceTotal(
                 plannerMatchSnapshot,
                 plannerMatchResult,
                 PreRace_FormationFuelPlanned,
                 PreRace_FormationFuelRemaining,
                 hasKnownLiveCondition,
                 liveConditionIsWet,
-                out double plannerAuthoritativeTotalFuelNeeded)
+                out double plannerAuthoritativeTotalFuelNeeded);
+            if (usePlannerTotal && plannerMatchSnapshot.LiveBasisIsTimeLimited && FuelCalculator.TimedFuelLaps > 0)
+                forecastRaceLaps = FuelCalculator.TimedFuelLaps;
+            PreRace_TotalFuelNeeded = usePlannerTotal
                     ? plannerAuthoritativeTotalFuelNeeded
                     : Math.Max(0.0, fallbackTotalFuelNeeded);
 

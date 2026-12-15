@@ -99,6 +99,8 @@ The subsystem selects a runtime projection lap time and then stabilizes it so da
 The exported source label reflects whether the runtime is using live pace, profile-backed pace, session PB, or a deeper fallback path.
 
 ### 5) Timed-race projection support
+
+Strategy uses the overall P1 delta to forecast whole crossings. The [planner allowance](Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage) measures driving between expiry and the player finish, excluding overlapping stop loss. It may exceed one lap. Runtime projection retains its existing source gates and update cadence.
 The resulting projection lap time feeds the Fuel Model’s timed-race math together with:
 - session time remaining,
 - planner after-zero allowance,
