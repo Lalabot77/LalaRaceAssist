@@ -38,6 +38,8 @@ Branch: main
 - `Enable Monitor System` no longer appears in the Launch UI / Bindings section; the persisted setting is shown under Settings -> Plugin Monitor.
 
 ## FuelCalculatorView.xaml
+
+Lap-limited output guidance for existing controls. **Add** accounts for residual fuel. The reserve applies at the finish and may split the last two stints. A validation message takes precedence over cleared stop metrics. No tooltip or binding changes.
 - Main planner navigation: top-level `FUEL` tab is now `STRATEGY`, and preset management is opened from the `Presets...` button beside the `Race Preset` selector instead of a separate top-level `PRESETS` tab.
 - L114: Inputs used to calculate the race strategy plan.
 - Planning Mode LIVE/MANUAL is in-memory and owned by FuelCalcs. LIVE uses detected identity and gives current valid live race/tank values priority over preset fallbacks. MANUAL protects selected profile, track, and planner inputs from live telemetry; profile/track selection still loads saved values.

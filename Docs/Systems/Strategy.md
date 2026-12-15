@@ -1,5 +1,7 @@
 # Strategy
 
+Lap-limited plans count the stops needed to drive complete stints. Fuel carries forward between stops. A finishing reserve can require an extra visit, in which case the planner balances the last two stints within tank limits. See [Reading a lap-limited plan](../Features/Strategy_System.md#reading-a-lap-limited-plan).
+
 Strategy is where you turn a race format into a plan you can actually drive. It brings together the selected profile, track data, race length, fuel assumptions, pit service rules, and live context so the dashboard can answer practical questions: can you make the stint, when is the window, and how much margin do you have?
 
 Strategy offers LIVE and MANUAL planning layouts. LIVE uses detected identity and valid current-session inputs, with profile/preset fallbacks where defined; invalidated live lap/fuel/condition data is not treated as current. Track Condition Auto waits for valid live tyre-condition telemetry, while Dry/Wet are explicit overrides. MANUAL keeps planner inputs independent of session detection, starts with a deterministic Dry condition, and offers only Dry/Wet. LIVE is the default after each SimHub restart; MANUAL is an in-memory choice. Presets remain useful in both modes.

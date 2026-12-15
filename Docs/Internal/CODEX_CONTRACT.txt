@@ -27,7 +27,8 @@ If something appears wrong but is outside scope:
 * Do not stash, discard, reset, overwrite, or incorporate pre-existing changes. Proceed only after the user explicitly resolves them or authorizes a specific safe approach.
 * Once this preflight is resolved or explicitly authorized, fetch `origin`, confirm `origin/main` is available, and create a dedicated feature branch from the latest `origin/main`.
 * Never make development changes directly on `main`.
-* Do not commit or push without explicit user approval. Do not merge into `main` or create a pull request unless explicitly requested.
+* Standing project authority covers creating task branches, editing files within the approved scope, committing and pushing those branches, creating and updating pull requests, managing GitHub issues, building, deploying locally and conducting tests. Work autonomously within that scope unless the current task sets narrower limits.
+* Obtain explicit user approval for each merge to `main`. Never force-push or rewrite main history. Respect application security and approval controls. Record the baseline, implementation commits and PR on the owning issue for rollback.
 
 ---
 
@@ -207,7 +208,7 @@ Every task's verification report must state its status at each level:
 
 Select runtime integration testing according to task risk and behavior. It is optional and not a universal completion requirement. Record the decision and rationale in the task plan using `CODEX_TASK_TEMPLATE.txt`. When a replay is suitable, follow `Docs/Internal/SimHub_Replay_Testing.md`; replay evidence alone does not establish live-session behavior.
 
-Deployment is separate from testing and must be explicitly authorized by the task. Use normal application permissions; do not introduce unnecessary elevation or bypass Windows security controls.
+Local deployment for in-scope testing is covered by §1a. Use normal application permissions and respect Windows security controls. Keep the deployment and data protection checks below.
 
 Before building or deploying:
 
@@ -229,7 +230,7 @@ During runtime testing:
 * Identify expected profile/configuration changes and capture a pre-test baseline. Compare changed files and relevant values after testing. Record authorized learning/persistence changes and preserve legitimate test-generated data; do not automatically restore it.
 * Capture relevant screenshots and logs. Compare observed behavior with expected behavior, separate confirmed results from assumptions, and state incomplete checks and reasons.
 * Use PASS, FAIL, PARTIAL, or UNCERTAIN for runtime outcomes. Never report an uncertain observation as PASS.
-* Stop replay playback and close test dashboard windows during cleanup. Keep backups and evidence. Do not commit, merge, or push without explicit authorization.
+* Stop replay playback and close test dashboard windows during cleanup. Keep backups and evidence. Follow §1a for commits, pushes and merge approval.
 
 ---
 

@@ -7,7 +7,7 @@ Last updated: 2026-12-14
 
 This guide describes an optional, risk-based way to exercise the installed plugin with an existing SimHub telemetry replay. Use it when a task changes behavior that benefits from direct runtime evidence. It complements compilation, automated tests, static checks, and release validation; it is not required for every task and does not replace live-session verification when live behavior is material.
 
-Deployment and profile/configuration changes require explicit authorization in the task. This guide is for repeatable testing, not for changing plugin behavior or dashboard design.
+Standing authority in [the contract](CODEX_CONTRACT.txt) §1a covers local deployment for in-scope testing. Profile and configuration changes still require specific task authorisation.
 
 ## Known demonstrated environment
 
@@ -29,7 +29,7 @@ For the single-display laptop, see the [commissioning notes](Laptop_Development_
 
 1. Read the current repository status, contract, and relevant subsystem documentation. Record branch, commit, and the complete working-tree state; preserve existing changes.
 2. State why runtime testing is appropriate or unnecessary for this task. Select a replay or other scenario, expected behavior, observable evidence, authorized profile/configuration side effects, and cleanup.
-3. Confirm deployment is explicitly authorized before replacing an installed plugin. Do not change Windows display configuration or modify the original replay.
+3. Confirm local deployment is within the approved scope before replacing an installed plugin. Do not change Windows display configuration or modify the original replay.
 4. Identify the expected car/track profile or configuration and capture a pre-test baseline before playback if learning or persistence may occur.
 
 Record whether the host is open and which renderers belong to the user. With SimHub fully closed, hash and copy the installed DLL, plugin data including backups, mappings, settings, snapshots, summaries and traces to private timestamped storage. Resolve custom log and trace paths first. Verify each copy and retain relative names, sizes, modification times and SHA-256 values. Close offline replay readers before starting the host.

@@ -157,6 +157,7 @@ namespace LaunchPlugin
 
     private struct StrategyResult
     {
+        public string Error;
         public int Stops;
         public double TotalFuel;
         public string Breakdown;
@@ -5790,6 +5791,21 @@ namespace LaunchPlugin
 
     public void CalculateStrategy()
     {
+        void ClearInvalidPlan()
+        {
+            TotalFuelNeeded = 0.0;
+            RequiredPitStops = 0;
+            FirstStopTimeLoss = 0.0;
+            StintBreakdown = "";
+            StopsSaved = 0;
+            TotalTimeDifference = "N/A";
+            ExtraTimeAfterLeader = "N/A";
+            StrategyLeaderExtraSecondsAfterZero = 0.0;
+            StrategyDriverExtraSecondsAfterZero = 0.0;
+            FirstStintFuel = 0.0;
+            PlannerNextAddLitres = 0.0;
+            PlannerTankBasisLitres = 0.0;
+        }
         var ts = _plugin.ProfilesViewModel.TryGetCarTrack(SelectedCarProfile?.ProfileName, SelectedTrack);
             bool usingDefaultProfile = false;
             if (ts == null)
@@ -5890,18 +5906,7 @@ namespace LaunchPlugin
 
             if (IsValidationMessageVisible)
             {
-                TotalFuelNeeded = 0.0;
-                RequiredPitStops = 0;
-                FirstStopTimeLoss = 0.0;
-                StintBreakdown = "";
-                StopsSaved = 0;
-                TotalTimeDifference = "N/A";
-                ExtraTimeAfterLeader = "N/A";
-                StrategyLeaderExtraSecondsAfterZero = 0.0;
-                StrategyDriverExtraSecondsAfterZero = 0.0;
-                FirstStintFuel = 0.0;
-                PlannerNextAddLitres = 0.0;
-                PlannerTankBasisLitres = 0.0;
+                ClearInvalidPlan();
                 return;
             }
             // ------------------------------------------------------------------------
@@ -5918,20 +5923,15 @@ namespace LaunchPlugin
                     : "Error: Race length must be greater than zero.";
             }
 
+            else if (!effectiveRaceIsTimeLimited && (effectiveRaceLength != Math.Truncate(effectiveRaceLength)
+                || effectiveRaceLength > int.MaxValue))
+            {
+                ValidationMessage = "Error: Race laps must be a positive whole number.";
+            }
+
             if (IsValidationMessageVisible)
             {
-                TotalFuelNeeded = 0.0;
-                RequiredPitStops = 0;
-                FirstStopTimeLoss = 0.0;
-                StintBreakdown = "";
-                StopsSaved = 0;
-                TotalTimeDifference = "N/A";
-                ExtraTimeAfterLeader = "N/A";
-                StrategyLeaderExtraSecondsAfterZero = 0.0;
-                StrategyDriverExtraSecondsAfterZero = 0.0;
-                FirstStintFuel = 0.0;
-                PlannerNextAddLitres = 0.0;
-                PlannerTankBasisLitres = 0.0;
+                ClearInvalidPlan();
                 return;
             }
 
@@ -6009,9 +6009,15 @@ namespace LaunchPlugin
             else
             {
                 strategyResult = CalculateSingleStrategy(
-                    num6, fuelPerLap, num3, num2, num, driveSecondsAvailable, maxFuelLimit);
+                    num6, fuelPerLap, num3, num2, num, driveSecondsAvailable, maxFuelLimit, lapLimited: true);
             }
 
+            if (strategyResult.Error != null)
+            {
+                ValidationMessage = strategyResult.Error;
+                ClearInvalidPlan();
+                return;
+            }
             TotalFuelNeeded = strategyResult.TotalFuel;
             RequiredPitStops = strategyResult.Stops;
             StintBreakdown = strategyResult.Breakdown;
@@ -6030,7 +6036,14 @@ namespace LaunchPlugin
             }
 
             StrategyResult strategyResult2 = CalculateSingleStrategy(
-                num6, num24, num3 + num4, num2, num, baseSeconds, maxFuelLimit);
+                num6, num24, num3 + num4, num2, num, baseSeconds, maxFuelLimit, !effectiveRaceIsTimeLimited);
+
+            if (strategyResult2.Error != null)
+            {
+                StopsSaved = 0;
+                TotalTimeDifference = "N/A";
+                return;
+            }
 
             StopsSaved = strategyResult.Stops - strategyResult2.Stops;
             double num25 = strategyResult2.TotalTime - strategyResult.TotalTime;
@@ -6108,7 +6121,20 @@ namespace LaunchPlugin
             return (leaderExtraSeconds, driverExtraSeconds);
         }
 
-        private StrategyResult CalculateSingleStrategy(double totalLaps, double fuelPerLap, double playerPaceSeconds, double leaderPaceSeconds, double pitLaneTimeLoss, double raceClockSeconds, double maxFuelLimit)
+    // The prefix stays greedy. Only split when the remaining distance needs zero stops
+    // without reserve and one with it. The final tank bounds the shorter half.
+    private static int DepartureLaps(int remaining, double aboard, double burn, double reserve, double tank, double tolerance)
+    {
+        if (remaining * burn > aboard + tolerance)
+            return (int)Math.Floor((aboard + tolerance) / burn);
+        if (remaining * burn + reserve <= aboard + tolerance)
+            return remaining;
+
+        int last = (int)Math.Min(remaining / 2, Math.Floor((tank - reserve + tolerance) / burn));
+        return last > 0 ? remaining - last : 0;
+    }
+
+    private StrategyResult CalculateSingleStrategy(double totalLaps, double fuelPerLap, double playerPaceSeconds, double leaderPaceSeconds, double pitLaneTimeLoss, double raceClockSeconds, double maxFuelLimit, bool lapLimited = false)
     {
         StrategyResult result = new StrategyResult { PlayerLaps = totalLaps };
         // Can the leader ever get at least +1 lap within the race clock?
@@ -6120,12 +6146,23 @@ namespace LaunchPlugin
         // 1. Calculate Total Fuel Needed for the entire race
         double contingencyFuel = IsContingencyInLaps ? (ContingencyValue * fuelPerLap) : ContingencyValue;
         result.TotalFuel = (totalLaps * fuelPerLap) + contingencyFuel + FormationLapFuelLiters;
+        double tolerance = lapLimited ? Math.Min(maxFuelLimit, fuelPerLap) * 1e-12 : 0.0;
+        if (lapLimited)
+        {
+            if (!(totalLaps >= 1 && fuelPerLap > 0 && FormationLapFuelLiters >= 0 && contingencyFuel >= 0)
+                || double.IsInfinity(result.TotalFuel))
+                return new StrategyResult { Error = "Error: Invalid lap distance or fuel allowances." };
+            if (FormationLapFuelLiters + fuelPerLap > maxFuelLimit + tolerance)
+                return new StrategyResult { Error = "Error: Not enough fuel for one racing lap after formation." };
+            if (contingencyFuel + fuelPerLap > maxFuelLimit + tolerance)
+                return new StrategyResult { Error = "Error: Final lap and reserve exceed tank capacity." };
+        }
 
         // If no stop is needed, we're done.
-        if (result.TotalFuel <= maxFuelLimit)
+        if (result.TotalFuel <= maxFuelLimit + tolerance)
         {
             result.Stops = 0;
-            result.FirstStintFuel = result.TotalFuel;
+            result.FirstStintFuel = Math.Min(result.TotalFuel, maxFuelLimit);
             result.FirstPlannedAddLitres = 0.0;
 
             var bodyNoStop = new StringBuilder();
@@ -6187,8 +6224,8 @@ namespace LaunchPlugin
         var lappedEvents = new List<int>(); // for Summary: lap numbers the leader catches you
 
         // Calculate how many stops are required
-        int baseStopsRequired = (int)Math.Ceiling(fuelNeededFromPits / maxFuelLimit);
-        result.Stops = baseStopsRequired;
+        // Fractional timed projections retain their existing stop budget.
+        int timedStops = lapLimited ? 0 : (int)Math.Ceiling(fuelNeededFromPits / maxFuelLimit);
 
         // Stint 1 (starting stint)
         // Include formation fuel in the starting load, but respect the tank cap.
@@ -6196,10 +6233,15 @@ namespace LaunchPlugin
         double effectiveStartFuel = Math.Max(0.0, maxFuelLimit - FormationLapFuelLiters);
 
         // First-stint laps must be based on *effective* fuel at Lap 1 start
-        double lapsInFirstStint = (fuelPerLap > 0.0) ? Math.Floor(effectiveStartFuel / fuelPerLap) : 0.0;
+        double lapsInFirstStint = lapLimited
+            ? DepartureLaps((int)totalLaps, effectiveStartFuel, fuelPerLap, contingencyFuel, maxFuelLimit, tolerance)
+            : Math.Floor(effectiveStartFuel / fuelPerLap);
+        if (lapLimited && lapsInFirstStint < 1)
+            return new StrategyResult { Error = "Error: No feasible stop before the finish." };
 
         // UI should always show a full tank at the start of the race
-        result.FirstStintFuel = Math.Round(maxFuelLimit, 1);
+        result.FirstStintFuel = lapLimited ? maxFuelLimit : Math.Round(maxFuelLimit, 1);
+        double supplied = maxFuelLimit;
 
         lapsRemaining -= lapsInFirstStint;
 
@@ -6240,45 +6282,18 @@ namespace LaunchPlugin
         }
 
 
-        // --- Contingency bookkeeping ---
-        // If the UI is "extra laps", carry those laps and convert to fuel only when (and if) we apply them.
-        // If the UI is "extra litres", that's a fixed fuel amount we only apply once (final stop).
-        double remainingContingencyLaps = _isContingencyInLaps ? _contingencyValue : 0.0;
-        double contingencyLitresOnce = _isContingencyInLaps ? 0.0 : _contingencyValue;
-
-        // Loop through each required pit stop
-        for (int i = 1; i <= result.Stops; i++)
+        // Every lap-limited iteration must consume at least one of the remaining laps.
+        for (int i = 1; lapLimited ? lapsRemaining > 0 : i <= timedStops; i++)
         {
             body.AppendLine();
 
-            // Calculate fuel needed for the REST of the race
-            // Apply contingency ONLY on the final stop
-            // - If contingency is "extra laps": convert those laps to litres here, once, on the last stop.
-            // - If contingency is "extra litres": add that litre amount here, once, on the last stop.
-            bool isFinalStop = (i == result.Stops);
-
-            double contingencyForThisStopFuel = 0.0;
-            if (isFinalStop)
-            {
-                if (_isContingencyInLaps)
-                {
-                    contingencyForThisStopFuel = remainingContingencyLaps * fuelPerLap;
-                    remainingContingencyLaps = 0.0; // consumed
-                }
-                else
-                {
-                    contingencyForThisStopFuel = contingencyLitresOnce; // a single-shot fuel amount
-                    contingencyLitresOnce = 0.0; // consumed
-                }
-            }
-
-            // Fuel you need for the rest of the race (this stop and beyond)
-            double fuelForRemainingLaps = (lapsRemaining * fuelPerLap) + contingencyForThisStopFuel;
-
-
-            // The fuel to add is enough for the rest of the race, capped by tank size.
-            // Only add what you need beyond what is already in the tank at pit-in, capped by tank size
+            // Target the shortfall to the finish. The tank cap limits intermediate
+            // fills. Timed projections still include reserve only at the last stop.
+            double reserve = lapLimited || i == timedStops ? contingencyFuel : 0.0;
+            double fuelForRemainingLaps = lapsRemaining * fuelPerLap + reserve;
             double fuelToAdd = Math.Max(0.0, Math.Min(maxFuelLimit - fuelAtPitIn, fuelForRemainingLaps - fuelAtPitIn));
+            supplied += fuelToAdd;
+            result.Stops++;
             double fuelToFillTo = fuelToAdd; // In iRacing, "Fill To" is the amount to add.
             if (i == 1)
             {
@@ -6314,7 +6329,13 @@ namespace LaunchPlugin
             // Next stint length in laps — robustly clamped to [0, lapsRemaining]
             double fuelAtPitExit = fuelAtPitIn + fuelToAdd;
             double lapsInNextStint = 0.0;
-            if (fuelPerLap > 0.0)
+            if (lapLimited)
+            {
+                lapsInNextStint = DepartureLaps((int)lapsRemaining, fuelAtPitExit, fuelPerLap, contingencyFuel, maxFuelLimit, tolerance);
+                if (lapsInNextStint < 1 || lapsInNextStint > lapsRemaining || fuelAtPitExit > maxFuelLimit + tolerance)
+                    return new StrategyResult { Error = "Error: No feasible racing stint." };
+            }
+            else if (fuelPerLap > 0.0)
             {
                 lapsInNextStint = Math.Floor(fuelAtPitExit / fuelPerLap);
                 lapsInNextStint = Math.Max(0.0, Math.Min(lapsRemaining, lapsInNextStint));
@@ -6370,7 +6391,14 @@ namespace LaunchPlugin
 
 
             lapsRemaining -= lapsInNextStint;
-            if (lapsInNextStint < lapsRemaining)
+            if (lapLimited)
+            {
+                double residual = fuelAtPitExit - lapsInNextStint * fuelPerLap;
+                if (residual < -tolerance)
+                    return new StrategyResult { Error = "Error: Stint exceeds available fuel." };
+                fuelAtPitIn = Math.Max(0.0, residual);
+            }
+            else if (lapsInNextStint < lapsRemaining)
             {
                 // carry leftover fuel into the next pit-in calculation
                 fuelAtPitIn = Math.Max(0.0, fuelAtPitExit - (lapsInNextStint * fuelPerLap));
@@ -6382,6 +6410,10 @@ namespace LaunchPlugin
         }
 
         // Summary: only include non-empty facts
+        if (lapLimited && (lapsRemaining != 0 || Math.Abs(fuelAtPitIn - contingencyFuel) > tolerance
+            || Math.Abs(supplied - result.TotalFuel) > tolerance * totalLaps))
+            return new StrategyResult { Error = "Error: Stint distance or fuel balance is invalid." };
+
         var summaryParts = new List<string> { $"{totalLaps:F0} Laps" };
         if (result.Stops > 0) summaryParts.Add($"{result.Stops} Stops");
         if (lappedEvents.Count > 0) summaryParts.Add($"Lapped on Lap {string.Join(", ", lappedEvents)}");

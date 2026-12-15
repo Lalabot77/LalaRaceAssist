@@ -53,7 +53,25 @@ When a required input or race definition fails validation, the planner clears bo
 
 ### Calculation boundaries
 
-`FuelCalcs.CalculateStrategy` calls `CalculateSingleStrategy` for both the base and saving plans. Total fuel includes the formation allowance once and one contingency in litres or laps. The current stop estimate uses aggregate fuel capacity while actual stints use whole laps. With non-integral tank range, check the sum of scheduled laps and the residual at every stop before trusting the estimate. A remaining short final stint can lose credit for carried fuel.
+`FuelCalcs.CalculateStrategy` calls `CalculateSingleStrategy` for both the base and saving plans. Each uses its own burn to convert contingency laps into litres. The base result supplies the displayed strategy. An invalid saving plan suppresses the comparison.
+
+**Known exception for session summaries.** Each completed strategy calculation writes `LastLapsLappedExpected`. A saving calculation can overwrite the base count. Validation exits retain the previous value. The green snapshot can therefore record a different count in `Planner_LapsLappedExpected` from the base breakdown. [#909](https://github.com/Lalabot77/LalaRaceAssist/issues/909) tracks the ownership and invalidation decision separately.
+
+Lap-limited races require positive whole laps. The planner allocates the projected driver distance after the existing pace adjustment. A no-stop start carries exactly formation fuel, racing burn and finishing reserve. A stopped plan starts full. Deduct formation once before lap one. Reject a start that cannot complete a racing lap, a final tank that cannot carry one lap plus reserve, or a plan that would need a stop before starting or after finishing.
+
+Each departure normally runs as many whole laps as possible. Once the remaining laps fit without reserve, compare them with the fuel needed including reserve. If reserve alone changes zero further stops to one, split that remaining distance as evenly as possible. Give the earlier stint the odd lap and shorten the last stint only as needed to fit its burn plus reserve. Earlier stints remain unchanged. Stint Plan still controls PreRace intent.
+
+At every stop carry the actual residual. The target is the smaller of tank capacity and remaining burn plus finishing reserve. Add only the positive difference between target and arrival fuel. Intermediate stints may use the whole tank. Count actual visits and compute existing service times from unrounded additions. Each iteration must reduce the remaining distance. Check complete coverage, tank bounds, final reserve and total supply before publishing. Invalid plans clear the results. Numeric comparisons allow floating-point noise at whole-lap boundaries.
+
+| Laps | Tank | Burn per lap | Reserve | Stints | Additions | Finish |
+|---|---|---|---|---|---|---|
+| 19 | 30 L | 3.1 L | 0 L | 9 + 9 + 1 | 27.9 L, 1 L | 0 L |
+| 21 | 30 L | 3.1 L | 0 L | 9 + 9 + 3 | 27.9 L, 7.2 L | 0 L |
+| 19 | 30 L | 3 L | 6 L | 10 + 5 + 4 | 30 L, 3 L | 6 L |
+
+These examples assume zero formation. See the [isolated regression fixture](../../../Tools/StrategyRegression.cs) for controls and service timing.
+
+To compare timed behaviour, build Release / Any CPU for both revisions separately. Use the same candidate copies of `Tools/Test-Strategy.ps1` and `Tools/StrategyRegression.cs` with each Release directory. Run `./Tools/Test-Strategy.ps1 -TimedOnly` from each root and compare the full output. These 37.5 and 60.5 minute cases exercise Default, IMSA and NEC against `d54ccbf`. They document compatibility, including known limitations pending #883 and #909. The normal run also includes these assertions and retains the two timer-zero observations.
 
 Time-limited plans can retain fractional lap distance while rendering whole laps. `ComputeDriveTimeAfterZero` uses the fractional driver lap time as a lower bound and the leader's remaining fraction for leader extra time. A displayed count alone does not guarantee fuel through the next line crossing. Treat the finish interpretation as open. See [reproducible boundary observations](../../Internal/Overnight_Review_2026-12-14.md#defect-register).
 

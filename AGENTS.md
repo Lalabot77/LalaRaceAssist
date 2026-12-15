@@ -15,7 +15,7 @@ Start with `Docs/Project_Index.md`.
 ## Git and build rules
 
 * Work in the local repository on a dedicated feature branch created from the latest `origin/main`; never develop directly on `main`.
-* Do not commit or push without explicit user approval.
+* Follow standing project authority in `Docs/Internal/CODEX_CONTRACT.txt` §1a. Task branch commits and pushes are authorised within scope. Merging to `main` requires explicit user approval.
 * Keep the target framework at .NET Framework 4.8 and use the explicitly configured C# 7.3 language version.
 * For builds, locate the installed Visual Studio `MSBuild.exe` (for example with `vswhere`) and use it as the authoritative engine for this classic WPF/.NET Framework solution. Do not treat `dotnet build` as authoritative unless it independently produces the WPF-generated code and passes.
 * Report verification separately at four levels: compilation, automated logic tests, static/integration checks, and manual SimHub runtime checks. Never claim SimHub runtime verification unless the plugin was actually loaded and exercised in SimHub.
