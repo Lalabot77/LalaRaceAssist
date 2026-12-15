@@ -10,6 +10,10 @@ Branch: codex/native-class-catalogue-diagnostics
 ## Purpose
 Define how Lala Race Assist Plugin exports should be consumed by dashboards.
 
+## HMI design reference
+
+New and revised dashboard presentation should follow the [HMI Design Standard](../../Product/HMI_Design_Standard.md) (v0.1 review baseline). This standard governs visual and interaction design, not subsystem logic, export semantics, action ownership or existing technical contracts. Preserve existing plugin-owned colours, severity, timing and visibility contracts until an explicitly approved migration reconciles them with the HMI standard. Existing dashboards are not changed by adoption of the design reference.
+
 ## Dashboard state resolver
 The plugin publishes `SessionType` / `SessionTypeName`, `ActivityPhase` / `ActivityPhaseName`, and `VehicleClass` / `VehicleClassName` / `VehicleClassLongName` as presentation-only state catalogues. These values are resolved in `LalaLaunch` from existing session, StrategyDash, PitEngine, race-finish, and native iRacing telemetry sources. They are intended for page and overlay visibility; they do not replace subsystem exports or move detection ownership into dashboards.
 

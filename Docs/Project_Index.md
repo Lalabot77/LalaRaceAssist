@@ -47,6 +47,7 @@ Product surfaces are the outside-in entry points for what the driver or support 
 - [Strategy Dash](Product/Strategy_Dash.md)
 - [Plugin UI](Product/Plugin_UI.md)
 - [Overlays](Product/Overlays.md)
+- [HMI Design Standard](Product/HMI_Design_Standard.md) — shared visual and interaction design reference for new and revised dashboards.
 
 ## Core systems
 
