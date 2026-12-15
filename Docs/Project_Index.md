@@ -32,7 +32,7 @@ This page is the canonical documentation map for the v1.1 GitHub documentation s
 ## Development environment
 
 - Work against this local repository on a dedicated feature branch based on the latest `origin/main`; never develop directly on `main`.
-- Do not commit or push without explicit user approval.
+- See [standing project authority](Internal/CODEX_CONTRACT.txt) §1a for task branches, commits, pushes, PRs, issues and local testing. Each merge to `main` requires explicit user approval.
 - `LaunchPlugin.csproj` targets .NET Framework 4.8 and explicitly enforces C# 7.3.
 - Build the solution and run applicable tests before reporting implementation work complete; record any validation that cannot run.
 

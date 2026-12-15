@@ -3943,3 +3943,7 @@
 
 - Internal only. Documented the [single-screen setup](Laptop_Development_Handover.md#o-single-screen-runtime-check) and [shared replay procedure](SimHub_Replay_Testing.md) for [#905](https://github.com/Lalabot77/LalaRaceAssist/issues/905). No production, export, fixture or release changes.
 - Reused the verified Release build and 91 passing assertions from Task 001. Checked the installed DLL against that build. Exercised ordinary launch, input, replay controls, properties, Strategy learning and reset, the windowed dashboard, temporary overlay controls, clean exit and relaunch. Restored verified test changes and confirmed the original file list and hashes. Triggered alerts, connected driving and hardware remain unverified.
+
+## 2026-12-15 — Project authority
+
+- Internal only. Aligned the agent entry point, contract, task template, index and replay procedure with standing permission for approved task work. Each merge to main still requires explicit user approval. Deployment safeguards and application controls remain in force.
