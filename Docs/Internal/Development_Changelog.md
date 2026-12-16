@@ -1,3 +1,9 @@
+## 2026-12-16 — Race Engineer Package 3 · #927
+
+### Public review workflow
+
+Internal guidance only. Development branches can host inspected evidence with provenance, privacy, retention and release checks. No application or dashboard changes.
+
 ## 2026-12-16 — Race Engineer Package 2 · #927
 
 ### Package 2 · A · Authority and recovery (#927)

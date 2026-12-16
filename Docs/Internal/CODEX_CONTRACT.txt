@@ -42,6 +42,12 @@ Use ChatGPT to coordinate requirements and GitHub Issues to track outstanding wo
 
 ---
 
+### Public development reviews
+
+Review-safe screenshots and supporting evidence may be published to the task development branch without another approval. Use Docs/Reviews/YYYY-MM-DD_Topic/ with a README linking individual images by relative path. Identify build, renderer or synthetic fixture, context, expected result and limitations for each image. An optional archive supplements the individual files.
+
+Before staging, inspect each image, its metadata, filenames and the staged file list. Use synthetic or offline examples where possible. Keep originals private. Omit identifying details, credentials, private paths, sensitive telemetry, raw recordings, decrypted reports, diagnostic bundles and recovery data. Withhold uncertain material. Deletion cannot guarantee removal from public history. Link the review from the PR, review retention before merging and exclude temporary evidence from release packages.
+
 ## 1c. Usage limits and task continuity
 
 Before the usage allowance runs out, leave the environment safe to resume. Finish or safely pause active operations and preserve existing edits and private evidence. Save a durable checkpoint with the branch, HEAD commit, working tree status, completed work, findings, test results, outstanding decisions and next step. Update the owning GitHub issue within the task's permissions. If posting is unavailable, retain the update locally with the checkpoint.
