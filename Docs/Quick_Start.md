@@ -46,7 +46,7 @@ See [Profiles](Systems/Profiles.md) and [Profiles System](Features/Profiles_Syst
 
 Set up the race plan, fuel/reserve expectations, pit service assumptions, and relevant race preset information in Strategy.
 
-For a timed race, check the [predicted laps, finish fuel and any conditional stop](Features/Strategy_System.md#reading-a-timed-plan) before setting the starting load.
+For a timed race, check the [predicted laps, finish fuel and any conditional stop](Features/Strategy_System.md#reading-a-timed-plan) before setting the starting load. Expected laps down is already reflected in the timed distance. Do not subtract those laps from your fuel plan.
 
 See [Strategy](Systems/Strategy.md), [Strategy System](Features/Strategy_System.md), and [Fuel Guidance](Features/Fuel_Guidance.md).
 

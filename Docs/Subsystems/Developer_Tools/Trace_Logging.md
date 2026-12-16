@@ -42,7 +42,7 @@ This subsystem documents **session summary / per-lap race traces**. Launch trace
 ### 1) File Lifecycle
 - Open on race start and create a per-session trace filename once car/track identity is available.
 - Append one row per completed lap for the trace output.
-- Append a summary row only once green + checkered are seen.
+- Append a summary row when the Race-entry latch and driver checkered are both set. The internal `GreenSeen` flag is set at Race entry, including startup in Race.
 - Optionally embed the summary line into the trace file (wrapped by `#[SessionSummary]` markers) for full context.
 - Discard invalid traces (e.g., missing identity, replay gating).
 
@@ -59,13 +59,15 @@ One row per lap crossing:
 
 ## Outputs
 
-- Summary file: `SessionSummary.csv` under `Logs/LalaPluginData/LalaSessionSummaries` (or configured path). Rows are only written once green + checkered are seen and include planner, profile, and actual race stats in schema version `v2`.
+- Summary file: `SessionSummary.csv` under `Logs/LalaPluginData/LalaSessionSummaries` (or configured path). Rows require the Race-entry latch and checkered and include planner, profile, and actual race stats in schema version `v2`.
 - Per-lap trace files: `SessionTrace_<car>_<track>_<timestamp>.csv` under `.../LalaSessionSummaries/Traces`. Trace rows include `PitStopIndex` and `PitStopPhase` alongside lap/fuel snapshots.
 - Summary embedded in trace: the summary row can be appended inside the trace file between `#[SessionSummary]` markers for later parsing.
 
 ---
 
 ## Session summary CSV v2 column map
+Column 12 copies the [timed base forecast](../Strategy/Fuel_Planner_Tab.md#expected-laps-down) at Race entry. A valid same-lap prediction writes `0`. Invalid, absent and lap-limited predictions leave the field empty. Repeated starts for the same active key and subsequent recalculations leave this copy intact. Capture can precede green. [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) covers timing, eligibility and the separate unpopulated `Actual_LapsLapped` field.
+
 Columns are emitted in the exact order below (see `SessionSummaryLogger.BuildSummaryHeaderLine`).
 
 1. `SchemaVersion`
@@ -122,7 +124,7 @@ The values above map directly to `SessionSummaryModel` fields, and the `SchemaVe
 
 - Trace opens on race.
 - One row per lap (with pit stop index/phase fields populated as expected).
-- Summary row appended once green + checkered are seen.
+- Confirm one row after Race entry and checkered. Change the plan after capture and verify column 12 retains the original value.
 
 ---
 

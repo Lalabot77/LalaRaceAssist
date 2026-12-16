@@ -3177,7 +3177,7 @@ namespace LaunchPlugin
         }
     }
     public double PlannerTankBasisLitres { get; private set; }
-    public int LastLapsLappedExpected { get; private set; }
+    public int? LastLapsLappedExpected { get; private set; }
     public string StintBreakdown { get => _stintBreakdown; private set { _stintBreakdown = value; OnPropertyChanged("StintBreakdown"); } }
     public int StopsSaved { get => _stopsSaved; private set { _stopsSaved = value; OnPropertyChanged("StopsSaved"); } }
     public string TotalTimeDifference { get => _totalTimeDifference; private set { _totalTimeDifference = value; OnPropertyChanged("TotalTimeDifference"); } }
@@ -4527,6 +4527,8 @@ namespace LaunchPlugin
 
     private void ClearLiveFuelSnapshot()
     {
+        // Withdraw the superseded session's prediction before resolving any LIVE fallbacks.
+        if (IsPlanningModeLive) LastLapsLappedExpected = null;
         LiveFuelPerLap = 0.0;
         OnPropertyChanged(nameof(LiveFuelPerLap));
         OnPropertyChanged(nameof(IsLiveFuelPerLapAvailable));
@@ -4576,6 +4578,11 @@ namespace LaunchPlugin
         OnPropertyChanged(nameof(ShowWetSnapshotRows));
         UpdateSurfaceModeLabel();
         InvalidateUnavailableLivePlanningInputs();
+
+        // Equal fallback inputs may skip every setter. Revalidate a withdrawn timed plan
+        // once so the breakdown and nullable prediction agree even on a forced refresh.
+        if (IsPlanningModeLive && TimedFuelLaps > 0 && !LastLapsLappedExpected.HasValue)
+            RequestStrategyRecalc();
 
         ApplyLiveConfidenceLevels(0, 0, 0);
 
@@ -5799,6 +5806,7 @@ namespace LaunchPlugin
     {
         void ClearInvalidPlan()
         {
+            LastLapsLappedExpected = null;
             TotalFuelNeeded = 0.0;
             RequiredPitStops = 0;
             FirstStopTimeLoss = 0.0;
@@ -5994,8 +6002,10 @@ namespace LaunchPlugin
             PlannerNextAddLitres = plan.Stops > 0 ? plan.Visits[0].Add : 0;
             FirstStopTimeLoss = plan.Stops > 0 ? plan.Visits[0].Loss : 0;
             ApplyStrategyDriveTimeAfterZero(clock, leader, plan);
-            StintBreakdown = DescribeStrategy(plan, leader, clock, fuelPerLap, reserve, out int lapped);
-            LastLapsLappedExpected = lapped;
+            // Only the final timed base has two nominal racing distances. Funded laps can include tie coverage.
+            int? expected = leader == null ? (int?)null : Math.Max(0, leader.PlayerLaps - plan.PlayerLaps);
+            LastLapsLappedExpected = expected;
+            StintBreakdown = DescribeStrategy(plan, leader, clock, fuelPerLap, reserve, expected);
 
             // #884 retains the base distance, including funded headroom, at the saving burn.
             double savingBurn = fuelPerLap - FuelSaveTarget;
@@ -6012,9 +6022,6 @@ namespace LaunchPlugin
                 return;
             }
 
-            // Preserve the successful saving call's legacy publication and invalidation policy (#909).
-            LastLapsLappedExpected = clock / leaderPace >= saving.PlayerLaps + 1
-                ? Math.Max(0, (int)Math.Floor(saving.TotalDriveTime / leaderPace) - saving.PlayerLaps) : 0;
             StopsSaved = plan.Stops - saving.Stops;
             double difference = saving.TotalTime - plan.TotalTime;
             TotalTimeDifference =
@@ -6176,20 +6183,50 @@ namespace LaunchPlugin
         return result;
     }
 
-    private string DescribeStrategy(StrategyResult plan, StrategyResult leader, double clock,
-        double burn, double reserve, out int lapped)
+    // Track the beginning of the current uninterrupted run for each displayed deficit.
+    // A recovery cancels that threshold, even if it was first reached many stints ago.
+    private static string DescribeLapLosses(StrategyResult player, StrategyResult leader, int expected)
+    {
+        if (expected == 0) return "None";
+
+        var laps = new int[Math.Min(3, expected)];
+        int leaderLap = 0, leaderVisit = 0, playerVisit = 0;
+        double leaderDelay = 0, playerDelay = 0;
+        for (int lap = 1; lap <= player.PlayerLaps; lap++)
+        {
+            double elapsed = lap * player.Pace + playerDelay;
+            while (leaderLap < leader.PlayerLaps &&
+                Reached(elapsed, (leaderLap + 1) * leader.Pace + leaderDelay, false))
+            {
+                leaderLap++;
+                if (leaderVisit < leader.Stops && leader.Visits[leaderVisit].AfterLap == leaderLap)
+                    leaderDelay += leader.Visits[leaderVisit++].Loss;
+            }
+
+            int down = leaderLap - lap;
+            for (int i = 0; i < laps.Length; i++)
+            {
+                if (down <= i) laps[i] = 0;
+                else if (laps[i] == 0) laps[i] = lap;
+            }
+            if (playerVisit < player.Stops && player.Visits[playerVisit].AfterLap == lap)
+                playerDelay += player.Visits[playerVisit++].Loss;
+        }
+
+        string remaining = expected > laps.Length ? $" (+{expected - laps.Length} further)" : "";
+        return string.Join(", ", laps.Select(lap => $"L{lap}")) + remaining;
+    }
+
+    private string DescribeStrategy(StrategyResult plan, StrategyResult leader, double clock, double burn, double reserve, int? expected)
     {
         var body = new StringBuilder();
-        var events = new List<int>();
-        double delay = 0, leaderDelay = 0;
-        int completed = 0, leaderLap = 0, leaderVisit = 0;
+        int completed = 0;
         for (int i = 0; i <= plan.Stops; i++)
         {
             string action = $"Start {plan.FirstStintFuel:F1} litres";
             if (i > 0)
             {
                 var stop = plan.Visits[i - 1];
-                delay += stop.Loss;
                 body.AppendLine();
                 body.AppendLine();
                 string suffix = BuildStopSuffix(EffectiveStrategyTyreTimeSeconds, stop.Refuel);
@@ -6201,34 +6238,16 @@ namespace LaunchPlugin
             int end = i < plan.Stops ? plan.Visits[i].AfterLap : plan.PlayerLaps;
             int count = end - completed;
             body.Append($"STINT {i + 1}:  {count} Laps   Est {TimeSpan.FromSeconds(count * plan.Pace):hh\\:mm\\:ss}   {action}");
-            if (leader != null && leader.PlayerLaps > plan.PlayerLaps)
-            {
-                for (int lap = completed + 1; lap <= end; lap++)
-                {
-                    double elapsed = lap * plan.Pace + delay;
-                    while (leaderLap < leader.PlayerLaps &&
-                        Reached(elapsed, (leaderLap + 1) * leader.Pace + leaderDelay, false))
-                    {
-                        leaderLap++;
-                        if (leaderVisit < leader.Stops && leader.Visits[leaderVisit].AfterLap == leaderLap)
-                            leaderDelay += leader.Visits[leaderVisit++].Loss;
-                    }
-                    int down = Math.Min(leaderLap - lap, leader.PlayerLaps - plan.PlayerLaps);
-                    while (events.Count < down)
-                    {
-                        body.AppendLine();
-                        body.Append($"LAPPED:   {TimeSpan.FromSeconds(elapsed):hh\\:mm\\:ss}   Around Lap {lap}   (+{down})");
-                        events.Add(lap);
-                    }
-                }
-            }
             completed = end;
         }
 
-        lapped = events.Count;
         string summary = $"Summary:  {plan.PlayerLaps} Laps";
         if (plan.Stops > 0) summary += $" | {plan.Stops} Stops";
-        if (lapped > 0) summary += " | Lapped on Lap " + string.Join(", ", events);
+        summary += Environment.NewLine + (expected.HasValue
+            ? $"Leader distance: {leader.PlayerLaps} laps | Player distance: {plan.PlayerLaps} laps | Expected laps down: {expected}"
+                + Environment.NewLine + "Predicted laps lost (indicative, completed player laps): "
+                + DescribeLapLosses(plan, leader, expected.Value)
+            : "Expected laps down: unavailable");
         if (leader != null)
         {
             double race = plan.PlayerLaps * burn;

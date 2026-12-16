@@ -1,6 +1,6 @@
 # Strategy
 
-For timed races the planner estimates separate overall leader and player crossings, including necessary fuel stops. See [timed fuel coverage](../Subsystems/Strategy/Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage) for ties, surplus and conditional visits.
+For timed races the planner estimates separate overall leader and player crossings, including necessary fuel stops. The [expected deficit](../Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-down) uses those racing distances. The first three sustained losses appear in the breakdown. See [timed fuel coverage](../Subsystems/Strategy/Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage) for ties, surplus and conditional visits.
 
 Lap-limited plans count the stops needed to drive complete stints. Fuel carries forward between stops. A finishing reserve can require an extra visit, in which case the planner balances the last two stints within tank limits. See [Reading a lap-limited plan](../Features/Strategy_System.md#reading-a-lap-limited-plan).
 
