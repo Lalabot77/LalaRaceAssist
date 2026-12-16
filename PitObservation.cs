@@ -12,6 +12,9 @@ namespace LaunchPlugin
         // Keep the driver's normal display signal except during a disputed team transition.
         internal bool DisplayLane(bool raw) => _team && !Learn ? Lane : raw;
 
+        internal bool AllowsFuelAdvice(EngineerFrame frame) =>
+            !frame.ObserverFuelUnavailable && (Learn || frame.SessionState < 4);
+
         internal void Update(EngineerFrame frame, bool scalarLane, bool? indexedLane, double speedKph)
         {
             if (_generation != frame.Generation || frame.Status == "Offline")

@@ -1,5 +1,7 @@
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
+Monitor now keeps pit edges but withholds pit fuel warnings during observation or disputed service (#916). A 1× handover previously emitted EXIT FUEL SHORT on lost driver fuel. The repeat gave one entry, one exit and no false warning. Release and 90 Engineer checks passed.
+
 Fuel edits retain the progress and report time of a prefilled quantity. A changed keyboard quantity is current on Apply. Full-tank estimates debit distance since a verified exit and yield to measured departure fuel. Release, 86 Engineer checks, 23 packaged cases and moving WPF tests passed.
 
 #917 Driver Timing now withdraws a positive host rank when it disagrees with the current indexed team rank while observing. A 1× replay in an isolated copy with Timing selected on entry confirmed valid, unavailable and recovered display states. The candidate passed 23 packaged expression cases. SimHub was closed and production and protected files restored after testing.

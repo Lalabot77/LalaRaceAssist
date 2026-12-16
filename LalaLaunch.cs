@@ -18423,6 +18423,9 @@ namespace LaunchPlugin
             PitFuelControlData fuelControlData = _pitFuelControlEngine?.Data ?? PitFuelControlData.Live;
             string phase = ResolveMonitorPitPhase(onPitRoad, inPitBox);
             var snapshot = BuildMonitorPitStopSnapshot(data, pluginManager, sessionTimeSec, sessionType, sessionState, onPitRoad, inPitStall, inPitBox);
+            // Keep lane edges observable even when seat loss invalidates the driver's fuel.
+            if (!_pitObservation.AllowsFuelAdvice(_engineer.Current) && _monitorSystem?.IsMonitorPitWarningActive == true)
+                PublishMonitorPitWarningOrClear(MonitorPitWarningResult.None);
             bool pitRoadExitThisTick = false;
 
             bool firstTick = !_monitorPitFrameworkPrimed;
@@ -18549,7 +18552,7 @@ namespace LaunchPlugin
         private bool IsMonitorPitPredictiveCheckEligible(string sessionType, int sessionState, bool onPitRoad)
         {
             double lapsRemainingInTank = LapsRemainingInTank;
-            return IsRaceSession(sessionType) &&
+            return _pitObservation.AllowsFuelAdvice(_engineer.Current) && IsRaceSession(sessionType) &&
                 sessionState == 4 &&
                 !onPitRoad &&
                 IsFinitePositive(lapsRemainingInTank) &&
@@ -18589,7 +18592,7 @@ namespace LaunchPlugin
 
         private MonitorPitWarningResult EvaluateMonitorPitServiceWarnings(MonitorPitStopSnapshot snapshot, MonitorSeverity serviceSeverity, bool includeBaselineFuelCheck)
         {
-            if (snapshot == null)
+            if (snapshot == null || !_pitObservation.AllowsFuelAdvice(_engineer.Current))
             {
                 return MonitorPitWarningResult.None;
             }
@@ -18695,7 +18698,7 @@ namespace LaunchPlugin
 
         private MonitorPitWarningResult EvaluateMonitorPitExitWarning(MonitorPitStopSnapshot snapshot)
         {
-            if (snapshot == null || _monitorPitEntrySnapshot == null)
+            if (snapshot == null || _monitorPitEntrySnapshot == null || !_pitObservation.AllowsFuelAdvice(_engineer.Current))
             {
                 return MonitorPitWarningResult.None;
             }

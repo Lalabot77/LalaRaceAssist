@@ -125,9 +125,13 @@ internal static class EngineerRegression
         pit.Update(Tick(), false, false, 55);
         Check(!pit.Lane && !pit.Learn, "relief departure");
         Check(!pit.DisplayLane(false), "presentation relief departure");
+        Check(!pit.AllowsFuelAdvice(Tick()), "no fuel warnings without seat");
+        Check(!pit.AllowsFuelAdvice(start), "no exit comparison across disputed service");
+        Check(pit.AllowsFuelAdvice(driver), "pregrid not blocked by service gate");
         pit.Update(start, true, true, 20);
         pit.Update(start, false, false, 35);
         Check(!pit.Lane && pit.Learn, "independent second stop");
+        Check(pit.AllowsFuelAdvice(start), "valid driver fuel warnings resume");
         values[d+"Drivers07.CarIdx"] = 0;
         Check(!Tick().Bound, "duplicate");
         values.Remove(d+"Drivers07.CarIdx");
