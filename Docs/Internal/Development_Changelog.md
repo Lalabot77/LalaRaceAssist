@@ -30,6 +30,10 @@ Both internal and user-facing. A private replay comparison exposed false class w
 
 Both internal and user-facing. On the integrated candidate, 1× driving and spotter replay supported one handover cycle, local service changes and unchanged driver Strategy selections with tracking on and off. Follow-up fixes passed Release, 139 Engineer checks, Strategy, compiled WPF and package checks. Host coverage remains partial.
 
+### Package 2 · E follow-up · Final tank and service rate (#927)
+
+Both internal and user-facing. Local trials can vary the effective refuel rate and the planned last exit quantity with fixed stops. Release, 143 Engineer checks, Strategy, package and WPF preview and apply passed. Fresh host testing awaits exclusive access.
+
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
 The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.

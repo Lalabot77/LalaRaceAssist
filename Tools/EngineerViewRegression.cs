@@ -128,6 +128,12 @@ internal static class EngineerViewRegression
             Tap(control,"TrialApply");
             if(!((TextBlock)control.FindName("TrialResult")).Text.StartsWith("Applied"))throw new Exception("apply failed");
             Render(control,1050,Path.Combine(args[2],"Applied.png"));
+            ((ComboBox)control.FindName("TrialScope")).SelectedIndex=1;
+            ((ComboBox)control.FindName("TrialTyres")).SelectedIndex=0;
+            Enter("TrialLaps",""); Enter("TrialPace",""); Enter("TrialTank","39"); Enter("TrialRate","1.8");
+            Tap(control,"TrialPreview");
+            if(!((TextBlock)control.FindName("TrialResult")).Text.Contains("Final tank 39"))throw new Exception("last stop");
+            Render(control,1050,Path.Combine(args[2],"FinalTank.png"));
             trials.IsExpanded=false;
             Tap(control,"FuelTab");
             Set(frame,"Received",Stopwatch.GetTimestamp());
@@ -214,12 +220,20 @@ internal static class EngineerViewRegression
             Set(frame,"Received",Stopwatch.GetTimestamp());
             Call(session,"SetPlan",Read(session,"Forecast"),false,true);
             if((int)Read(session,"LockedRuns")!=5)throw new Exception("actual lock");
-            var future=Call(session,"Preview",true,"Normal",null,101d,null,3,null);
+            var future=Call(session,"Preview",true,"Normal",null,101d,null,3,null,null,null);
             Call(session,"Apply",future);
             var list=(System.Collections.IList)Read(session,"Runs");
             if((double)list[4].GetType().GetField("Pace").GetValue(list[4])==101d ||
                 (double)list[5].GetType().GetField("Pace").GetValue(list[5])!=101d)throw new Exception("live trial scope");
             Tap(control,"PlanTab");
+            ((ComboBox)control.FindName("TrialScope")).SelectedIndex=1;
+            ((ComboBox)control.FindName("TrialTyres")).SelectedIndex=0;
+            Enter("TrialLaps",""); Enter("TrialPace",""); Enter("TrialTank","39"); Enter("TrialRate","1.8");
+            Tap(control,"TrialPreview");
+            if(!((TextBlock)control.FindName("TrialResult")).Text.Contains("Final tank 39"))throw new Exception("last stop");
+            Render(control,1050,Path.Combine(args[2],"FutureTank.png"));
+            Tap(control,"TrialApply");
+            if(!((TextBlock)control.FindName("TrialResult")).Text.StartsWith("Applied"))throw new Exception("future final tank");
             trials.IsExpanded=false;
             control.UpdateLayout();
             ((ScrollViewer)control.Content).ScrollToBottom();

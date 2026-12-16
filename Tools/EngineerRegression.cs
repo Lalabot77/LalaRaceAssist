@@ -469,6 +469,20 @@ internal static class EngineerRegression
             bool stale=false;
             try { session.Apply(preview); } catch(System.IO.InvalidDataException){ stale=true; }
             Check(stale,"stale trial rejected");
+            var partial = session.Preview(true,null,null,null,null,null,null,44,1);
+            var projected = partial.Candidate.Schedule();
+            Check(projected[3].FillTo == 44 && projected[3].Loss == 65 && projected[4].Laps == 10 &&
+                projected[4].Reserve == 4 && projected[4].Loss == 0, "service only adds the difference and final reserve retained");
+            Check(session.Runs[4].Laps == 19 && !session.Forecast.FinalTank.HasValue, "trial leaves active schedule alone");
+            int rejected = 0;
+            foreach (double target in new[] { 0, 4, 81, double.NaN })
+                try { session.Preview(true,null,null,null,null,null,null,target); } catch(System.IO.InvalidDataException){ rejected++; }
+            try { session.Preview(false,null,null,null,null,null,null,44); } catch(System.IO.InvalidDataException){ rejected++; }
+            try { session.Preview(true,null,null,null,5,null,null,40); } catch(System.IO.InvalidDataException){ rejected++; }
+            Check(rejected == 6, "no drain, invalid tank or scope");
+            session.Apply(partial);
+            Check(session.Forecast.FinalTank == 44 && !session.Original.FinalTank.HasValue &&
+                session.Runs[3].Stop == "44 / DRY", "final target applied locally");
             var history=new EngineerEvent { Actual={new EngineerStint { Start=100,End=1650 }} };
             Check(EngineerSession.Anchor(history,rows)==1550+rows[0].Loss,"provisional lane");
             history.Current=new EngineerStint { Start=1720 };

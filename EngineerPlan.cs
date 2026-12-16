@@ -26,6 +26,7 @@ namespace LaunchPlugin
         public double? Pace { get; set; }
         public double? Burn { get; set; }
         public int? Laps { get; set; }
+        public double? ServiceRate { get; set; }
     }
 
     internal sealed class EngineerRun
@@ -40,7 +41,8 @@ namespace LaunchPlugin
         public string Elapsed => EngineerSession.Duration(Start);
         public string Local { get; set; }
         public string Tyres { get; set; }
-        public string Stop => Tyres == "END" ? "—" : "MAX / " + Tyres;
+        public double? FillTo { get; set; }
+        public string Stop => Tyres == "END" ? "—" : (FillTo?.ToString("0.##") ?? "MAX") + " / " + Tyres;
         public string Pit => Tyres == "END" ? "—" : Loss.ToString("0.0") + " s";
         public string Status { get; set; }
     }
@@ -52,6 +54,7 @@ namespace LaunchPlugin
         public DateTime Start;
         public double Capacity, Burn, Pace, Lane, Rate, TyreTime, Reserve, Formation;
         public int Count, Cadence;
+        public double? FinalTank { get; set; }
         public bool Parallel;
         [JsonRequired] public List<EngineerDuty> Roster = new List<EngineerDuty>();
         [JsonRequired] public Dictionary<int, EngineerStop> Changes = new Dictionary<int, EngineerStop>();
@@ -68,6 +71,8 @@ namespace LaunchPlugin
                 Cadence >= 0 && Cadence <= 240, "Check local date, stint count (1–240) and tyre cadence.");
             Require(Capacity > 0 && Capacity < 5000 && Burn >= .01 && Burn <= Capacity && Pace >= 20 && Pace <= 900 &&
                 Reserve >= 0 && Formation >= 0 && Reserve + Formation < Capacity, "Check capacity, burn, pace, reserve and formation.");
+            Require(!FinalTank.HasValue || (Count >= 2 && FinalTank > Reserve && FinalTank <= Capacity),
+                "Final tank must exceed reserve and fit in the car after a planned stop.");
             Require(Lane >= 0 && Lane < 3600 && Rate > 0 && Rate < 1000 && TyreTime >= 0 && TyreTime < 3600,
                 "Enter lane loss, effective refuel rate and tyre time.");
             Require(Roster != null && Roster.Count > 0 && Roster.Count <= 128 && Changes != null &&
@@ -97,15 +102,22 @@ namespace LaunchPlugin
                 double pace = x.Pace ?? person.Pace ?? Pace, burn = x.Burn ?? person.Burn ?? Burn;
                 Require(pace >= 20 && pace <= 900 && burn >= .01 && burn <= Capacity, "Check pace and burn on stint " + i);
                 double formation = i == 1 ? Formation : 0;
-                double usable = Capacity - formation - Reserve;
+                double tank = i == Count ? FinalTank ?? Capacity : Capacity;
+                double usable = tank - formation - Reserve;
                 int max = (int)StintFuelMath.Calculate(usable, burn, burn, burn, 0, 0).Stable;
                 int laps = x.Laps ?? max;
                 Require(laps >= 1 && laps <= max && laps * burn <= usable + .00001, "Insufficient fuel on stint " + i);
                 string tyres = i == Count ? "END" : x.Tyres ?? (Cadence > 0 && i % Cadence == 0 ? "DRY" : "OFF");
                 Require(tyres == "OFF" || tyres == "DRY" || tyres == "WET" || (i == Count && tyres == "END"), "Check compound.");
                 Require(tyres == "END" || tyres == "OFF" || TyreTime > 0, "Enter a tyre service time.");
+                double? fillTo = i == Count - 1 ? FinalTank : null;
+                double remaining = tank - formation - laps * burn;
+                double add = (fillTo ?? Capacity) - remaining;
+                double rate = x.ServiceRate ?? Rate;
+                Require(add >= -0.00001, "Final tank below planned arrival fuel. Increase litres or extend the prior run.");
+                Require(rate > 0 && rate < 1000 && add / rate < 604800, "Check effective service rate.");
                 var service = PitServiceTimeModel.Calculate(Parallel ? PitServiceRegulation.ImsaSimultaneous :
-                    PitServiceRegulation.DefaultSequential, laps * burn + formation, Rate, tyres == "OFF" ? 0 : TyreTime, 0, 100);
+                    PitServiceRegulation.DefaultSequential, Math.Max(0, add), rate, tyres == "OFF" ? 0 : TyreTime, 0, 100);
                 double loss = i == Count ? 0 : Lane + service.CoreServiceSeconds;
                 var from = Start.AddSeconds(start);
                 var end = from.AddSeconds(laps * pace + loss);
@@ -115,7 +127,7 @@ namespace LaunchPlugin
                 if (people[engineer] == person) status.Add("Dual duty");
                 rows.Add(new EngineerRun { No = i, Driver = driver, Engineer = engineer, Laps = laps, Burn = burn,
                     Pace = pace, Seconds = laps * pace, Start = start, Loss = loss, Tyres = tyres,
-                    Reserve = Capacity - formation - laps * burn, Local = from.ToString("dd MMM HH:mm:ss", CultureInfo.InvariantCulture),
+                    Reserve = remaining, FillTo = fillTo, Local = from.ToString("dd MMM HH:mm:ss", CultureInfo.InvariantCulture),
                     Status = status.Count > 0 ? string.Join(" / ",status) : "Planned" });
                 start += laps * pace + loss;
                 Require(start < 604800, "Schedule exceeds the supported time display.");

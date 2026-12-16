@@ -148,7 +148,7 @@
                         <Button Content="DETACH" Click="SetFollow" ToolTip="Return to the offline schedule."/>
                         <TextBlock x:Name="DriftLabel" VerticalAlignment="Center"/>
                     </WrapPanel>
-                    <Expander x:Name="Trials" Foreground="#76E5E1" Header="WHAT IF    /    Full tanks · fixed stop count">
+                    <Expander x:Name="Trials" Foreground="#76E5E1" Header="WHAT IF    /    Local schedule · fixed stop count">
                         <StackPanel>
                             <WrapPanel>
                                 <StackPanel><TextBlock Text="Scope"/><ComboBox x:Name="TrialScope" Width="143"/></StackPanel>
@@ -158,13 +158,15 @@
                                 <StackPanel><TextBlock Text="Laps"/><TextBox x:Name="TrialLaps" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
                                 <StackPanel><TextBlock Text="Tyres every"/><TextBox x:Name="TrialCadence" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
                                 <StackPanel><TextBlock Text="Tyres"/><ComboBox x:Name="TrialTyres" Width="110"/></StackPanel>
+                                <StackPanel><TextBlock Text="Rate L/s"/><TextBox x:Name="TrialRate" Width="80" ToolTip="Effective refuelling rate at future stops in scope."/></StackPanel>
+                                <StackPanel><TextBlock Text="Final tank L"/><TextBox x:Name="TrialTank" Width="92" ToolTip="All future only. Litres on board leaving the last stop. Enter capacity to restore full."/></StackPanel>
                             </WrapPanel>
                             <WrapPanel>
                                 <Button x:Name="TrialPreview" Click="TryScenario" Tag="Preview" Content="PREVIEW"/>
                                 <Button x:Name="TrialApply" Click="TryScenario" Tag="Apply" Content="APPLY TO RACE FORECAST"/>
                                 <Button Click="TryScenario" Content="DISCARD"/>
                             </WrapPanel>
-                            <TextBlock x:Name="TrialResult" Foreground="#FFC247" Text="Blank keeps forecast. Preview changes before applying."/>
+                            <TextBlock x:Name="TrialResult" TextWrapping="Wrap" Foreground="#FFC247" Text="Blank keeps forecast. Preview changes before applying."/>
                         </StackPanel>
                     </Expander>
                     <WrapPanel>
@@ -195,7 +197,7 @@
                         <Button Content="COPY" Click="CopySchedule"/>
                         <Button Content="PRINT…" Click="PrintSchedule"/>
                     </WrapPanel>
-                    <TextBlock x:Name="PlanResult" Foreground="#FFC247" Text="Add drivers in Driver Rotation. Full-tank schedule only. No finish prediction."/>
+                    <TextBlock x:Name="PlanResult" Foreground="#FFC247" Text="Add drivers in Driver Rotation. Fixed stop count. No finish prediction."/>
                     <DataGrid x:Name="Schedule" Height="265" IsReadOnly="True" SelectionMode="Single" SelectionChanged="SelectRun">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="No" Binding="{Binding No}"/>
@@ -205,7 +207,7 @@
                             <DataGridTextColumn Header="Duration" Width="92" Binding="{Binding Duration}"/>
                             <DataGridTextColumn Header="Elapsed" Width="92" Binding="{Binding Elapsed}"/>
                             <DataGridTextColumn Header="Local" Width="150" Binding="{Binding Local}"/>
-                            <DataGridTextColumn Header="Stop" Width="104" Binding="{Binding Stop}"/>
+                            <DataGridTextColumn Header="Fill L / tyres" Width="120" Binding="{Binding Stop}"/>
                             <DataGridTextColumn Header="Pit" Binding="{Binding Pit}"/>
                             <DataGridTextColumn Header="Status" Width="140" Binding="{Binding Status}"/>
                         </DataGrid.Columns>

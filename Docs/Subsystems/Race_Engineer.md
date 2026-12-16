@@ -1,5 +1,9 @@
 # Race Engineer
 
+## E follow-up · Final tank and service rate
+
+Final tank L sets an explicit exit quantity on the last future stop. Choose All future with the preceding stop unlocked. Planned arrival fuel cannot be removed. Rate L/s applies to eligible future services in scope. The service owner receives only the difference. The last run uses the specified onboard quantity and the same reserve and reachable-lap calculation. The table shows fill-to litres or MAX. Changing run count resets the last quantity. This does not determine whether the race can be finished. #929 tracks detached continuation.
+
 ## G · Handover and recovery
 
 Pit exit refreshes the selected lane and fuel-rise evidence without replacing an unsaved note. RE.Driver withdraws on expired frames. Detail traffic starts below the alert mask and tear-off shows unknown when local controls are unavailable. Invalid totals, excessive trips, overlapping observations and non-finite lane durations require recovery. Synthetic consecutive visits preserve separate short intervals. Genuine closely spaced stops and sustained driver parity remain open.
@@ -14,7 +18,7 @@ The four equal headers show time, estimated stint remaining, track before air an
 
 ## E · Schedule drift and trials
 
-Race Plan → What If previews changes to the first future run or all future runs. Explicit laps, burn, pace, tyre cadence or compound override the working copy. Live bands require available operational values. Apply checks the originating revision, generation, locked rows and band again. Discard leaves the forecast alone. Follow requires coverage from pre-green with no partial stints. It locks planned rows through the current run, leaves observed results in Stint History and replaces elapsed time at pit boundaries. The next exit replaces provisional lane loss. Displayed drift compares against an original with matching start when available. Interruptions can detach follow. Stop count is fixed. Service uses the existing timing owner. No race finish, partial final refuel, remaining-race optimisation or arbitrary continuation is inferred. Those require a detached Strategy solution for that state.
+Race Plan → What If previews changes to the first future run or all future runs. Explicit laps, burn, pace, tyre cadence or compound override the working copy. Live bands require available operational values. Apply checks the originating revision, generation, locked rows and band again. Discard leaves the forecast alone. Follow requires coverage from pre-green with no partial stints. It locks planned rows through the current run, leaves observed results in Stint History and replaces elapsed time at pit boundaries. The next exit replaces provisional lane loss. Displayed drift compares against an original with matching start when available. Interruptions can detach follow. Stop count is fixed. Service uses the existing timing owner. No race finish, optimal final refuel, remaining-race optimisation or arbitrary continuation is inferred. Those require a detached Strategy solution for that state.
 
 ## D · Competitors
 
@@ -26,7 +30,7 @@ Stint History lists intervals up to pit entry including short runs. Select a row
 
 ## B · Race Plan and Driver Rotation
 
-Add an ordered roster in Driver Rotation. Runs repeats a driver. Optional unavailable periods use local dates and times. The next different driver defaults to engineer. Single-person rotation flags dual duty. Race Plan uses a specified number of full-tank runs. The reserve is in litres on each run. Formation applies once. Each service before the last run fills to capacity at the entered effective linear rate using parallel or sequential service. The last row ends the schedule with no added stop. No race finish prediction. LIVE reads active data. MANUAL reads the currently selected manual planner only. Otherwise enter local inputs. Build Forecast applies fields. Select a row and Update Row to change driver, engineer and tyres. Save Original creates a timestamped schema 1 version in RaceEngineer/Plans. Load Original opens the latest. Forecast edits are local in memory. Copy or print an explicit built schedule. No Strategy mutation.
+Add an ordered roster in Driver Rotation. Runs repeats a driver. Optional unavailable periods use local dates and times. The next different driver defaults to engineer. Single-person rotation flags dual duty. Race Plan uses a specified number of runs, initially full tanks. The reserve is in litres on each run. Formation applies once. Unless the final tank level is overridden, each service fills to capacity at the entered effective linear rate using parallel or sequential service. The last row ends the schedule with no added stop. No race finish prediction. LIVE reads active data. MANUAL reads the currently selected manual planner only. Otherwise enter local inputs. Build Forecast applies fields. Select a row and Update Row to change driver, engineer and tyres. Save Original creates a timestamped schema 1 version in RaceEngineer/Plans. Load Original opens the latest. Forecast edits are local in memory. Copy or print an explicit built schedule. No Strategy mutation.
 
 ## A · Authority and recovery
 

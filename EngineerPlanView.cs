@@ -28,21 +28,26 @@ namespace LaunchPlugin
 
         private EngineerTrial _trial;
         private string TrialKey() => string.Join("/", TrialScope.SelectedIndex, TrialBand.SelectedIndex, TrialTyres.SelectedIndex,
-            TrialBurn.Text, TrialPace.Text, TrialLaps.Text, TrialCadence.Text);
+            TrialBurn.Text, TrialPace.Text, TrialLaps.Text, TrialCadence.Text, TrialTank.Text, TrialRate.Text);
         private string _trialKey;
 
         private void TryScenario(object sender, RoutedEventArgs e)
         {
             try
             {
-                double? Value(TextBox b) => string.IsNullOrWhiteSpace(b.Text) ? (double?)null : double.Parse(b.Text);
+                double? Value(TextBox b)
+                {
+                    if (string.IsNullOrWhiteSpace(b.Text)) return null;
+                    if (!Parse(b.Text, out double number)) throw new InvalidDataException("Invalid " + b.Name);
+                    return number;
+                }
                 int? Whole(TextBox b) => string.IsNullOrWhiteSpace(b.Text) ? (int?)null : int.Parse(b.Text);
                 string Choice(ComboBox b) => b.SelectedIndex > 0 ? (string)b.SelectedItem : null;
                 switch ((string)((Button)sender).Tag)
                 {
                     case "Preview":
                         _trial = _state.Preview(TrialScope.SelectedIndex == 1, Choice(TrialBand), Value(TrialBurn),
-                            Value(TrialPace), Whole(TrialLaps), Whole(TrialCadence), Choice(TrialTyres));
+                            Value(TrialPace), Whole(TrialLaps), Whole(TrialCadence), Choice(TrialTyres), Value(TrialTank), Value(TrialRate));
                         _trialKey = TrialKey();
                         TrialResult.Text = "Preview · " + _trial.Description;
                         return;
@@ -123,6 +128,7 @@ namespace LaunchPlugin
                 };
                 if (_state.Forecast != null)
                     plan.Changes = _state.Forecast.Changes.Where(p => p.Key <= plan.Count).ToDictionary(p => p.Key, p => p.Value);
+                if (_state.Forecast?.Count == plan.Count) plan.FinalTank = _state.Forecast.FinalTank;
                 _state.SetPlan(plan, false, _state.FollowKey != null);
                 ShowSchedule();
             });
@@ -133,7 +139,7 @@ namespace LaunchPlugin
             Schedule.ItemsSource = _state.Runs;
             PlanResult.Text = "Revision " + _state.ForecastRevision + "   /   " + _state.Runs.Count +
                 " planned runs   /   " + _state.Runs.Count(x => x.Status.Contains("away") || x.Status.Contains("Dual duty")) +
-                " duty flags   /   Full tanks, linear service, no finish prediction.";
+                " duty flags   /   Stop shows fill to litres or MAX. Linear service. No finish prediction.";
         }
 
         private void Populate(EngineerPlan plan)

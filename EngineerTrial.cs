@@ -42,6 +42,9 @@ namespace LaunchPlugin
             EngineerPlan.Require(n > 0 && n <= plan.Count && n <= basis.Count, "Check schedule coverage.");
             EngineerPlan.Require(FollowKey == null || (Record.Key == FollowKey && plan.Start == Forecast.Start),
                 "Detach before moving the race start.");
+            if (FollowKey != null && n >= Math.Min(plan.Count, Forecast.Count) - 1)
+                EngineerPlan.Require(plan.Count == Forecast.Count && plan.Capacity == Forecast.Capacity &&
+                    plan.FinalTank == Forecast.FinalTank, "The last fill is already locked. Keep the existing tank and run count.");
             var rows = plan.Schedule(basis.Take(n).ToList(), Anchor(Record, basis));
             for (int i = 0; i < n; i++)
             {
@@ -94,7 +97,8 @@ namespace LaunchPlugin
             Drift = "Follow stopped · offline schedule only";
         }
 
-        internal EngineerTrial Preview(bool all, string band, double? burn, double? pace, int? laps, int? cadence, string tyres)
+        internal EngineerTrial Preview(bool all, string band, double? burn, double? pace, int? laps, int? cadence, string tyres,
+            double? finalTank = null, double? rate = null)
         {
             lock (Sync)
             {
@@ -108,9 +112,15 @@ namespace LaunchPlugin
                 }
                 EngineerPlan.Require(!cadence.HasValue || (cadence >= 0 && cadence <= 240 && tyres == null),
                     "Enter a cadence or a tyre selection.");
-                EngineerPlan.Require(laps.HasValue || burn.HasValue || pace.HasValue || cadence.HasValue || tyres != null,
+                EngineerPlan.Require(!finalTank.HasValue || (all && first < Runs.Count - 1),
+                    "Final tank requires All future and an unlocked stop before the final stint.");
+                EngineerPlan.Require(first < Runs.Count - 1 || (!rate.HasValue && !cadence.HasValue && tyres == null),
+                    "There are no future services.");
+                EngineerPlan.Require(laps.HasValue || burn.HasValue || pace.HasValue || cadence.HasValue || tyres != null ||
+                    finalTank.HasValue || rate.HasValue,
                     "Enter a trial change.");
                 var candidate = Forecast.Copy();
+                if (finalTank.HasValue) candidate.FinalTank = finalTank;
                 int through = all ? candidate.Count : first + 1;
                 for (int n = first + 1; n <= through; n++)
                 {
@@ -118,6 +128,7 @@ namespace LaunchPlugin
                     if (burn.HasValue) x.Burn = burn;
                     if (pace.HasValue) x.Pace = pace;
                     if (laps.HasValue) x.Laps = laps;
+                    if (n < candidate.Count && rate.HasValue) x.ServiceRate = rate;
                     if (n < candidate.Count && cadence.HasValue)
                         x.Tyres = cadence > 0 && n % cadence == 0 ? "DRY" : "OFF";
                     if (n < candidate.Count && tyres != null) x.Tyres = tyres;
@@ -135,7 +146,9 @@ namespace LaunchPlugin
                         " laps · " + before.Duration + " → " + after.Duration + " · reserve " +
                         before.Reserve.ToString("0.00") + " → " + after.Reserve.ToString("0.00") + " L · " + after.Stop +
                         "\nService Δ " + loss.ToString("+0.0;-0.0;0.0") + " s · schedule end Δ " +
-                        end.ToString("+0.0;-0.0;0.0") + " s · " + (Runs.Count-1) + " fixed stops · no finish prediction"
+                        end.ToString("+0.0;-0.0;0.0") + " s · " + (Runs.Count-1) + " fixed stops · no finish prediction" +
+                        (candidate.FinalTank.HasValue ? "\nFinal tank " + candidate.FinalTank.Value.ToString("0.##") +
+                            " L · " + preview.Last().Laps + " laps · reserve " + preview.Last().Reserve.ToString("0.00") + " L" : "")
                 };
             }
         }
