@@ -6114,7 +6114,17 @@ namespace LaunchPlugin
         }
     }
 
-    public bool IsSimulatorExpanded { get; set; }
+    public bool IsSimulatorExpanded
+    {
+        get => _plugin?.Settings?.FuelSimulatorExpanded ?? false;
+        set
+        {
+            var settings = _plugin?.Settings;
+            if (settings == null || settings.FuelSimulatorExpanded == value) return;
+            settings.FuelSimulatorExpanded = value;
+            OnPropertyChanged();
+        }
+    }
 
     public ScenarioView StandardScenario { get; private set; }
     public ScenarioView SavingScenario { get; private set; }

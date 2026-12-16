@@ -1017,6 +1017,32 @@ internal static class StrategyRegression
             stable.ExtraTimeAfterLeader, stable.IsPlannerDirty,
             typeof(FuelCalcs).GetProperty("FundedRaceLaps", Private).GetValue(stable),
             typeof(FuelCalcs).GetProperty("TimedFuelLaps", Private).GetValue(stable));
+        var owner = (LalaLaunch)typeof(FuelCalcs).GetField("_plugin", Private).GetValue(stable);
+        var read = typeof(LalaLaunch).GetMethod("ReadSettingsFromPath", Private);
+        var write = typeof(LalaLaunch).GetMethod("SaveSettingsToPath", Private);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "{\"SchemaVersion\":2}");
+            void Reload() => Set(owner, "<Settings>k__BackingField", read.Invoke(owner, new object[] { path }));
+            Reload();
+            Check(!stable.IsSimulatorExpanded, "existing configuration starts collapsed");
+            foreach (bool expanded in new[] { true, false })
+            {
+                stable.IsSimulatorExpanded = expanded;
+                stable.FuelSaveTarget = 0.45;
+                stable.TimeLossPerLapOfFuelSave = "0:01.234";
+                stable.RefreshPlannerView();
+                write.Invoke(owner, new object[] { path, owner.Settings });
+                Reload();
+                var json = File.ReadAllText(path);
+                Check(stable.IsSimulatorExpanded == expanded && !stable.IsPlannerDirty &&
+                    json.Contains("FuelSimulatorExpanded") && !json.Contains("FuelSaveTarget") &&
+                    !json.Contains("TimeLossPerLapOfFuelSave") && !json.Contains("SavingScenario") &&
+                    !json.Contains("0:01.234"), "global preference only " + expanded);
+            }
+        }
+        finally { File.Delete(path); }
         string baseline = Authoritative();
         var standard = stable.StandardScenario;
         bool published = false;

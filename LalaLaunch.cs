@@ -27487,6 +27487,9 @@ namespace LaunchPlugin
         public event PropertyChangedEventHandler PropertyChanged;
         protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null) { PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName)); }
 
+        // Application UI preference only. Existing settings default to collapsed.
+        public bool FuelSimulatorExpanded { get; set; }
+
         // --- Global Settings with Corrected Defaults ---
         public bool EnableSoftDebug { get; set; } = false;
         public bool DebugHide1 { get; set; } = false;
