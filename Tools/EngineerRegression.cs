@@ -287,6 +287,11 @@ internal static class EngineerRegression
         Check(EngineerSession.Duration(86400) == "24:00:00", "24h");
         Check(EngineerSession.Duration(null) == "--", "unknown clock");
         Check(EngineerSession.SignedGap(60, false) == "-01:00", "gap minute");
+        Check(EngineerSession.RivalDelta(0.5,true)==-0.5 && EngineerSession.RivalDelta(-0.5,true)==0.5, "rear gains adverse");
+        Check(EngineerSession.RivalDelta(0.5,false)==0.5 && EngineerSession.RivalDelta(-0.5,false)==-0.5, "front gains adverse");
+        Check(EngineerSession.RivalDelta(0,true)==0 && !EngineerSession.RivalDelta(double.NaN,true).HasValue, "equal and absent");
+        Check(EngineerSession.RacingTime(99.2)=="1:39.200" && EngineerSession.RacingTime(59.9998)=="1:00.000", "lap display");
+        Check(EngineerSession.RacingTime(null)=="—" && EngineerSession.RacingTime(0)=="—" && EngineerSession.RacingTime(double.NaN)=="—", "invalid lap");
         Check(EngineerSession.SignedGap(-0.5, true) == "+0.5s", "physical ahead");
         session = new EngineerSession();
         values[t+"CarIdxLapDistPct"] = new[] { 0.95 };

@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+RE.Board1 through RE.Board8 also publish .Rank, .Number, .Driver, .Gap, .Last, .Three, .Delta and .Status under CarOppH2H. These are nullable display cells. Gap is positive ahead. RE.Ahead.PaceDeltaSec and RE.Behind.PaceDeltaSec use rival minus team in seconds per lap, positive for a slower rival. FightLaps retains the Opponents projection.
+
 RE.Board1 through RE.Board8 (CarOppH2H) are the effective class window. P1 is pinned, the team appears once, up to eight slots use current class rows. RE.Board1Us through RE.Board8Us identify the team. RE.TeamClass, RE.Run1 through RE.Run4 (offline plan or following estimates), RE.ServiceAction and local action RE.ToggleServices share this group.
 
 RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit. RE.TrafficScale switches the Engineer-only physical traffic scale.

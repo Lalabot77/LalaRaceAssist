@@ -1,5 +1,9 @@
 # Race Engineer
 
+## Package 3 · Class presentation
+
+The display adapter converts Opponents closing rate to rival minus team for the rear target. A negative delta means a faster rival on either side. A positive delta indicates a slower rival. Gap signs continue to describe position, not pace. Class cells use the same current rows and pinned leader as the existing lines. Lap times use minutes and seconds to milliseconds. Missing lap times remain unavailable. No driver, Strategy, Opponents, logging or action contracts changed.
+
 ## E follow-up · Final tank and service rate
 
 Final tank L sets an explicit exit quantity on the last future stop. Choose All future with the preceding stop unlocked. Planned arrival fuel cannot be removed. Rate L/s applies to eligible future services in scope. The service owner receives only the difference. The last run uses the specified onboard quantity and the same reserve and reachable-lap calculation. The table shows fill-to litres or MAX. Changing run count resets the last quantity. This does not determine whether the race can be finished. #929 tracks detached continuation.

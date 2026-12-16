@@ -45,6 +45,8 @@ namespace LaunchPlugin
             {
                 RegisterField(attach, "Board" + i);
                 RegisterField(attach, "Board" + i + "Us");
+                foreach (string column in new[] { "Rank", "Number", "Driver", "Gap", "Last", "Three", "Delta", "Status" })
+                    RegisterField(attach, "Board" + i + "." + column);
             }
             RegisterField(attach, "TeamClass");
             for (int i = 1; i <= 4; i++)
@@ -105,6 +107,22 @@ namespace LaunchPlugin
             if (!(seconds >= 0 && seconds < 604800)) return "--";
             var t = TimeSpan.FromSeconds(seconds.Value);
             return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}", (int)t.TotalHours, t.Minutes, t.Seconds);
+        }
+
+        // Opponents publishes closing rate. For the car behind, positive means it gains on us.
+        internal static double? RivalDelta(double closing, bool behind)
+        {
+            var delta = EngineerContext.Numeric(closing);
+            return behind ? -delta : delta;
+        }
+
+        internal static string RacingTime(double? seconds)
+        {
+            if (!(seconds > 0 && seconds < 86400)) return "—";
+            int ms = (int)Math.Round(seconds.Value * 1000, MidpointRounding.AwayFromZero);
+            return (ms / 60000).ToString(CultureInfo.InvariantCulture) + ":" +
+                ((ms / 1000) % 60).ToString("00", CultureInfo.InvariantCulture) + "." +
+                (ms % 1000).ToString("000", CultureInfo.InvariantCulture);
         }
 
         internal static string SignedGap(double seconds, bool ahead)
@@ -221,7 +239,7 @@ namespace LaunchPlugin
                 bool team = r.CarIdx == f.Player;
                 string key = "Board" + (i+1);
                 var observation = ClassField.FirstOrDefault(c => c.Position == p);
-                string last = r.LastLapSec > 0 ? r.LastLapSec.ToString("0.00") : "—";
+                string last = RacingTime(r.LastLapSec);
                 var gap = owner.ClassGap(r);
                 string distance = team ? "OUR CAR" : gap.HasValue ? SignedGap(gap.Value, p < position) : "—";
                 string status = EngineerContext.Flag(Indexed(read, "CarIdxOnPitRoad", r.CarIdx)) == true
@@ -229,9 +247,16 @@ namespace LaunchPlugin
                 var name = (team ? f.Driver : r.Name) ?? "";
                 if (name.Length > 18) name = name.Substring(0,17) + "…";
                 view[key + "Us"] = team;
+                view[key + ".Rank"] = "P" + p;
+                view[key + ".Number"] = "#" + r.CarNumber;
+                view[key + ".Driver"] = name;
+                view[key + ".Gap"] = distance;
+                view[key + ".Last"] = last;
+                view[key + ".Three"] = team ? RacingTime(Record.Current?.LastThree) : observation?.Three ?? "—";
+                view[key + ".Delta"] = team ? "—" : observation?.PaceDelta ?? "—";
+                view[key + ".Status"] = status;
                 view[key] = "P" + p + "    #" + r.CarNumber + "    " + name + "      " + distance +
-                    "      LAST  " + last + "     AVG3  " + (team ? Record.Current?.LastThree?.ToString("0.00") ?? "—" :
-                    observation?.Three ?? "—") + "     Δ  " + (team ? "—" : observation?.PaceDelta ?? "—") + "    " + status;
+                    "      LAST  " + last + "     AVG3  " + view[key + ".Three"] + "     Δ  " + (team ? "—" : observation?.PaceDelta ?? "—") + "    " + status;
             }
         }
 
@@ -308,7 +333,7 @@ namespace LaunchPlugin
             view[p + "Class"] = car.ClassName;
             view[p + "Position"] = car.PositionInClass;
             view[p + "GapSec"] = EngineerContext.Numeric(car.GapToPlayerSec);
-            view[p + "PaceDeltaSec"] = EngineerContext.Numeric(car.PaceDeltaSecPerLap);
+            view[p + "PaceDeltaSec"] = RivalDelta(car.PaceDeltaSecPerLap, side == "Behind");
             // Opponents caps longer projections at 999. Never show that ceiling as a prediction.
             view[p + "FightLaps"] = car.LapsToFight >= 0 && car.LapsToFight < 999 ?
                 EngineerContext.Numeric(car.LapsToFight) : null;

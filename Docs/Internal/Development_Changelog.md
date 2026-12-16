@@ -1,5 +1,9 @@
 ## 2026-12-16 — Race Engineer Package 3 · #927
 
+### Class presentation (#904)
+
+User-facing Engineer correction. Normalise rear closing rate to rival minus team, expose eight display cells per class slot and format lap times. Release passed with 148 Engineer checks, 23 package cases, recorded adapter, Strategy suites and synthetic WPF. Host verification pending.
+
 ### Screen inventory and baseline (#904)
 
 Review documentation only. Added the packaged screen map, assessed all sixteen definitions and linked inspected paused and synthetic captures.
