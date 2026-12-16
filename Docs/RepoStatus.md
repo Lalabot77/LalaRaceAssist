@@ -1,5 +1,9 @@
 ## 2026-12-16 — Race Engineer Package 3 · #927
 
+### Owner milestone and v0.2 reference (#927)
+
+The owner accepts the development milestone with HMI and verification gaps open. Added the 33-page approved design and coverage table alongside the separate HMI standard. The inspected review images are retained as documentation outside the product packages. No production changes since 0a29a15. No Daytona readiness or release approval.
+
 ### Visual review (#904)
 
 Public, inspected evidence for 0a29a15, 7d1ff63 and the incoming baseline. Host images and synthetic examples are labelled separately. Review retention before merge. No product changes.

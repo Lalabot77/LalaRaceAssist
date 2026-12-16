@@ -2,7 +2,7 @@
 
 Version: 0.1 | Review baseline | 15 December 2026
 
-Companion: [Illustrated HMI Design Standard (PDF)](HMI_Design_Standard.pdf).
+Companion: [Illustrated HMI Design Standard (PDF)](Lala_HMI_Design_Standard.pdf).
 
 ## 1. Purpose and principles
 

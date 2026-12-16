@@ -1,5 +1,22 @@
 # Race Engineer
 
+## v0.2 milestone coverage
+
+The owner accepted #927 as a development milestone with incomplete HMI coverage. [Technical briefing v0.2](../Product/Race_Engineer_Technical_Briefing_v0.2.pdf) governs the design alongside the separate [HMI standard](../Product/HMI_Design_Standard.md). The design examples are illustrative. See [evidence and verification limits](../Reviews/2026-12-16_Race_Engineer_Package_3/Verification.md) before relying on a field.
+
+|Briefing pages|Current implementation|Open work|
+|---|---|---|
+|1–6, 30–33|Independent local context, observation, recovery and authority checks|Full endurance, driver lifecycle parity and connected verification|
+|7–8|Four headers, six tiles, scale controls, traffic, RETURN and message mask|Final visual review, tablet targets and native conditions destination|
+|9–12|Upcoming schedule, current stint and observed weather|Recent comparisons on tablet, weather detail, native map and verified team marker|
+|13–16|Class rivals and separate physical neighbour, driving-only H2H, pinned class table|Subject selector, attributable references and observer fallback|
+|17–20|Local fuel corrections and shared service intent|Full service breakdown, attributable car controls and reliable rejoin information|
+|21–22|Physical traffic scales, local acknowledgements and optional pit screen|Four-widget gallery, remaining alert types and arbitration checks|
+|23–25|Permanent tab, original schedule, forecast and isolated Strategy trials|Full remaining-race feasibility awaits #929|
+|26–29|History, competitor observations, roster and unavailable intervals|Graphical timelines, comparison charts and verified longer observations|
+
+The verified development installation may remain on the owner laptop. Retain rollback copies before replacing an installed build. No public release or Daytona readiness is implied.
+
 See the [Dash Studio owner guide](../Features/Race_Engineer_Dash_Studio.md) and [screen map](../Reviews/2026-12-16_Race_Engineer_Package_3/Navigation.md). The tablet uses 5 or 25 seconds either side of the centre. Cars beyond the scale retain their text and lose their marker. Race remaining goes straight to the schedule. Conditions uses Weather while the map is unverified. RETURN stays available alongside detail alerts.
 
 ## Package 3 · Class presentation

@@ -1,10 +1,10 @@
 # Race Engineer · Package 3 review
 
-[Dash Studio owner guide](../../Features/Race_Engineer_Dash_Studio.md) · [Screen coverage](Verification.md) · [Navigation and touch regions](Navigation.md) · [Draft #927](https://github.com/Lalabot77/LalaRaceAssist/pull/927)
+[Dash Studio owner guide](../../Features/Race_Engineer_Dash_Studio.md) · [Screen coverage](Verification.md) · [Navigation and touch regions](Navigation.md) · [PR #927](https://github.com/Lalabot77/LalaRaceAssist/pull/927)
 
 ## Current candidate · 0a29a15
 
-**Owner review requested.** The production files were restored. No release decision. Start with [matched results and gaps](Verification.md). For editing, use the [layer and button map](Navigation.md).
+**Accepted for development under #927.** Test runs restored the original files before the separate milestone deployment. [Design and remaining gaps](../../Subsystems/Race_Engineer.md#v02-milestone-coverage). No public release approval. Start with [matched results and gaps](Verification.md). For editing, use the [layer and button map](Navigation.md).
 
 ### SimHub 9.13.11 · actual WPF renderer
 
@@ -55,4 +55,4 @@ All five are compiled WPF fixture renders from the Package 2 integration build (
 |[History](Screenshots/Plugin_Workspaces/History.png)|Selected run and editable note|Raw lap seconds and narrow selection|
 |[Competitors](Screenshots/Plugin_Workspaces/Competitors.png)|Observed runs and conditional estimate|Text history only|
 
-Public development review only. Retain originals privately. Decide retention before merge and keep this directory out of distributions.
+Public development review only. Retain originals privately. The inspected comparison set is retained as development documentation. Keep this directory out of distributions.

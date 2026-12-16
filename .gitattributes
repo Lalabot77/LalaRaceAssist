@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Preserve product PDFs and their byte offsets on every checkout.
+Docs/Product/*.pdf binary
