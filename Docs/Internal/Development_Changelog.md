@@ -1,3 +1,7 @@
+## 2026-12-16 — Team pit continuity (#915)
+
+Both internal and user-facing. Hold disputed exits and discard interrupted learning. Replay and real handover checks pending.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

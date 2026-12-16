@@ -304,9 +304,9 @@ namespace LaunchPlugin
             PitEntryCue = 0;
         }
 
-        public void Update(GameData data, PluginManager pluginManager, bool pitScreenActive)
+        public void Update(GameData data, PluginManager pluginManager, bool pitScreenActive, bool isInPitLane, bool allowLearning)
         {
-            bool isInPitLane = data.NewData.IsInPitLane != 0;
+            if (!allowLearning) _paceDeltaState = PaceDeltaState.Idle;
             bool isInPitStall = Convert.ToBoolean(
                 pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall") ?? false);
             string trackKey = GetCanonicalTrackKey(pluginManager);
@@ -381,9 +381,9 @@ namespace LaunchPlugin
                     // suppressed. Without this, an EnteringPits pre-line phase can remain latched
                     // through pit lane and block Box Entry visibility/assist handover.
                     UpdatePitStallTimingTransition(isInPitStall, pluginManager);
-                    UpdatePitPhase(data, pluginManager);
+                    UpdatePitPhase(data, pluginManager, isInPitLane);
                     UpdatePitEntryAssist(data, pluginManager, ConfigPitEntryDecelMps2, ConfigPitEntryBufferM, pitScreenActive);
-                    UpdateTrackMarkers(trackKey, carPct, trackLenM, isInPitLane, justExitedPits, isInPitStall, speedKph);
+                    if (allowLearning) UpdateTrackMarkers(trackKey, carPct, trackLenM, isInPitLane, justExitedPits, isInPitStall, speedKph);
                     _paceDeltaState = PaceDeltaState.Idle;
                     IsOnPitRoad = isInPitLane;
                     _wasInPitLane = isInPitLane;
@@ -400,17 +400,17 @@ namespace LaunchPlugin
 
             // --- Store the previous phase before updating to the new one ---
             //var previousPhase = CurrentPitPhase;
-            UpdatePitPhase(data, pluginManager);
+            UpdatePitPhase(data, pluginManager, isInPitLane);
            
             UpdatePitEntryAssist(data, pluginManager, ConfigPitEntryDecelMps2, ConfigPitEntryBufferM, pitScreenActive);
-            UpdateTrackMarkers(trackKey, carPct, trackLenM, isInPitLane, justExitedPits, isInPitStall, speedKph);
+            if (allowLearning) UpdateTrackMarkers(trackKey, carPct, trackLenM, isInPitLane, justExitedPits, isInPitStall, speedKph);
 
             // If we have just left the pits, start waiting for the out-lap.
             if (justExitedPits)
             {
                 // Only arm if we've actually started racing
                 var lapsCompleted = data?.NewData?.CompletedLaps ?? 0;
-                if (lapsCompleted >= 1)
+                if (allowLearning && lapsCompleted >= 1)
                 {
                     SimHub.Logging.Current.Info(
                         $"[LalaPlugin:Pit Cycle] Pit exit detected – lane={_lastTimeOnPitRoad.TotalSeconds:F2}s, stop={_lastPitStopDuration.TotalSeconds:F2}s, direct={LastDirectTravelTime:F2}s. Awaiting pit-lap completion.");
@@ -1587,12 +1587,10 @@ namespace LaunchPlugin
             _pitPhaseSeeded = true;
         }
 
-        private void UpdatePitPhase(GameData data, PluginManager pluginManager)
+        private void UpdatePitPhase(GameData data, PluginManager pluginManager, bool isInPitLane)
         {
             // Ensure the state is initialized
             SeedPitPhaseIfNeeded(data, pluginManager);
-
-            var isInPitLane = data.NewData.IsInPitLane != 0;
             var isInPitStall = Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall") ?? false);
 
             // Reset "after box" latch on lane entry/exit

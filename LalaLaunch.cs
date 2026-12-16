@@ -9642,6 +9642,7 @@ namespace LaunchPlugin
 
         private void Pit_OnValidPitStopTimeLossCalculated(double timeLossSeconds, string sourceFromPublisher)
         {
+            if (!_pitObservation.Learn) return;
             // Guards
             if (ActiveProfile == null || string.IsNullOrEmpty(CurrentTrackKey))
             {
@@ -11901,6 +11902,7 @@ namespace LaunchPlugin
             _pitTyreControlHasIsOnTrackCarSample = true;
         }
 
+        private readonly PitObservation _pitObservation = new PitObservation();
         private readonly EngineerContext _engineer = new EngineerContext();
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
@@ -12115,7 +12117,13 @@ namespace LaunchPlugin
 
             // --- Pit System Monitoring (needs tick granularity for phase detection) ---
             UpdatePitScreenState(pluginManager);
-            _pit.Update(data, pluginManager, _pitScreenActive);
+            var pitSubject = _engineer.Current;
+            bool[] indexedLaneFlags = pitSubject.TeamRace == true
+                ? SafeReadBoolArray(pluginManager, "DataCorePlugin.GameRawData.Telemetry.CarIdxOnPitRoad") : null;
+            bool? teamLane = pitSubject.Bound && indexedLaneFlags != null && pitSubject.Player < indexedLaneFlags.Length
+                ? (bool?)indexedLaneFlags[pitSubject.Player.Value] : null;
+            _pitObservation.Update(pitSubject, data.NewData.IsInPitLane != 0, teamLane, data.NewData.SpeedKmh);
+            _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---
             bool inLane = _pit?.IsOnPitRoad ?? (data.NewData.IsInPitLane != 0);
@@ -12154,7 +12162,8 @@ namespace LaunchPlugin
             bool isInPitStall = Convert.ToBoolean(
                 pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall") ?? false);
             double speedKph = data.NewData?.SpeedKmh ?? 0.0;
-            _pitLite?.Update(inLane, completedLaps, lastLapSec, avgUsed, isInPitStall, speedKph);
+            if (!_pitObservation.Learn) _pitLite?.ResetCycle();
+            else _pitLite?.Update(inLane, completedLaps, lastLapSec, avgUsed, isInPitStall, speedKph);
 
             bool pitEntryEdge = false;
             bool pitExitEdge = false;
@@ -12528,7 +12537,7 @@ namespace LaunchPlugin
             bool hasAllTyreFlags = tyreLf.HasValue && tyreRf.HasValue && tyreLr.HasValue && tyreRr.HasValue;
             bool allFourSelected = hasAllTyreFlags && tyreLf.Value && tyreRf.Value && tyreLr.Value && tyreRr.Value;
             bool allFourCleared = hasAllTyreFlags && !tyreLf.Value && !tyreRf.Value && !tyreLr.Value && !tyreRr.Value;
-            bool inPitRoadNow = (data.NewData?.IsInPitLane ?? 0) != 0;
+            bool inPitRoadNow = _pitObservation.Learn && _pitObservation.Lane;
             bool inPitStallNow = Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall") ?? false);
             bool inPitBoxServiceContext = inPitRoadNow && inPitStallNow && _pit != null && _pit.CurrentPitPhase == PitPhase.InBox;
             string activeProfileName = ActiveProfile?.ProfileName ?? string.Empty;
@@ -12776,7 +12785,7 @@ namespace LaunchPlugin
             bool inPitLaneFlag = (data.NewData?.IsInPitLane ?? 0) != 0;
 
             // Cooldown: avoid re-learning immediately after a save
-            bool refuelCooldownActive = sessionTime < _refuelLearnCooldownEnd;
+            bool refuelCooldownActive = !_pitObservation.Learn || sessionTime < _refuelLearnCooldownEnd;
             if (refuelCooldownActive)
             {
                 _lastFuel = currentFuel;   // keep last fuel fresh
