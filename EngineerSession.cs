@@ -10,6 +10,12 @@ namespace LaunchPlugin
 {
     internal sealed class EngineerStint
     {
+        internal EngineerStint Copy()
+        {
+            var copy = (EngineerStint)MemberwiseClone();
+            copy.Pace = new List<double>(Pace);
+            return copy;
+        }
         public double Start;
         public double? End;
         public int? FirstLap, LastLap, InitialPoints, Points;
@@ -39,6 +45,15 @@ namespace LaunchPlugin
         public int? Total;
         public string Limit;
         public int Trips;
+        internal EngineerEvent Snapshot()
+        {
+            var copy = (EngineerEvent)MemberwiseClone();
+            copy.Operations = Operations.Copy();
+            copy.Drivers = new List<EngineerDriverChange>(Drivers);
+            copy.Actual = new List<EngineerStint>(Actual);
+            copy.Current = Current?.Copy();
+            return copy;
+        }
     }
 
     internal sealed class EngineerStore
@@ -52,17 +67,27 @@ namespace LaunchPlugin
 
         internal EngineerEvent Read(string key)
         {
-            if (!File.Exists(_path)) return new EngineerEvent { Key = key };
+            if (!File.Exists(_path))
+            {
+                if (File.Exists(_path + ".bak")) throw new InvalidDataException();
+                return new EngineerEvent { Key = key };
+            }
             var doc = JsonConvert.DeserializeObject<EngineerEvent>(File.ReadAllText(_path));
             if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Operations == null || doc.Actual == null || doc.Drivers == null ||
-                !(doc.Through >= 0 && doc.Through < double.PositiveInfinity) || doc.Drivers.Any(d => d == null) ||
+                !(doc.Through >= 0 && doc.Through < double.PositiveInfinity) || !doc.Operations.Valid() || doc.Trips < 0 ||
+                doc.Drivers.Any(d => d == null || !(d.At >= 0 && d.At <= doc.Through && d.User > 0)) ||
+                doc.Drivers.Zip(doc.Drivers.Skip(1), (a,b) => a.At > b.At).Any(x => x) ||
+                doc.Actual.Any(s => s == null || (!s.Partial && !s.End.HasValue) || s.End > doc.Through || s.Start > doc.Through) ||
+                doc.Actual.Zip(doc.Actual.Skip(1), (a,b) => a.End > b.Start).Any(x => x) ||
+                (doc.Current != null && (doc.Current.End.HasValue || doc.Current.Start > doc.Through)) ||
                 doc.Actual.Any(s => s == null || !ValidStint(s)) || (doc.Current != null && !ValidStint(doc.Current)))
                 throw new InvalidDataException();
             return doc;
         }
 
         private static bool ValidStint(EngineerStint s) =>
-            s.Start >= 0 && s.Start < double.PositiveInfinity && s.Pace != null && s.Pace.All(x => x > 20 && x < 900);
+            s.Start >= 0 && s.Start < double.PositiveInfinity && (!s.End.HasValue || s.End >= s.Start) &&
+            !(s.Points < 0 || s.InitialPoints < 0 || s.FirstLap < 0 || s.LastLap < 0) && s.Pace != null && s.Pace.All(x => x > 20 && x < 900);
 
         internal void Save(string snapshot)
         {
@@ -105,79 +130,84 @@ namespace LaunchPlugin
             }
         }
 
+        private System.Threading.Tasks.Task _tail = System.Threading.Tasks.Task.CompletedTask;
+        private System.Threading.Tasks.Task<EngineerEvent> _loading;
+        private volatile bool _failed;
+        internal Action BeforeWrite { get; set; } // Deterministic storage barrier for isolated regression tests.
+
         private void Open(EngineerFrame f, string folder)
         {
-            Flush();
+            Suspend();
             _failed = false;
             _generation = f.Generation;
             string key = f.Event + "/" + f.Entry;
             Record = new EngineerEvent { Key = key };
             _store = null;
+            _loading = null;
             Storage = "Replay";
             if (f.Replay == false && !string.IsNullOrWhiteSpace(folder))
             {
-                try
-                {
-                    var store = new EngineerStore(folder, key);
-                    var saved = store.Read(key);
-                    if (saved.Through > f.Time) throw new InvalidDataException();
-                    Record = saved;
-                    _store = store;
-                    Storage = "Local";
-                }
-                catch (Exception) { Storage = "Recovery required"; }
+                var store = new EngineerStore(folder, key);
+                _store = store;
+                Storage = "Loading";
+                // Reads queue behind earlier writes, even on a rapid return to the same entry.
+                _loading = _tail.ContinueWith(_ => store.Read(key), System.Threading.Tasks.TaskScheduler.Default);
+                _tail = _loading;
             }
             _lane = null;
             _lap = null;
-            _driver = Record.Drivers.LastOrDefault()?.User;
+            _driver = null;
             _skewSince = null;
             _excludeLap = _gap = true;
             _greenSeen = false;
             Progress = null;
         }
 
-        private readonly object _io = new object();
-        private string _pending;
-        private bool _writing;
-        private volatile bool _failed;
+        private bool Loaded(EngineerFrame f)
+        {
+            if (_loading == null) return true;
+            if (!_loading.IsCompleted) return false;
+            try
+            {
+                var saved = _loading.GetAwaiter().GetResult();
+                if (saved.Through > f.Time) throw new InvalidDataException();
+                Record = saved;
+                _driver = Record.Drivers.LastOrDefault()?.User;
+                Storage = "Local";
+            }
+            catch (Exception)
+            {
+                _store = null;
+                Storage = "Recovery required";
+            }
+            _loading = null;
+            return true;
+        }
 
         internal void Flush()
         {
-            lock (_io)
-                while (_writing) System.Threading.Monitor.Wait(_io);
+            System.Threading.Tasks.Task pending;
+            lock (Sync) pending = _tail;
+            try { pending.GetAwaiter().GetResult(); }
+            catch (Exception) { /* A failed read is handled by Loaded on the next update. */ }
         }
 
         private void Save()
         {
-            if (_store == null) return;
-            lock (_io)
+            var store = _store;
+            if (store == null || _loading != null) return;
+            var snapshot = Record.Snapshot();
+            _tail = _tail.ContinueWith(_ =>
             {
-                _pending = JsonConvert.SerializeObject(Record);
-                if (_writing) return;
-                _writing = true;
-                System.Threading.ThreadPool.QueueUserWorkItem(WritePending, _store);
-            }
-        }
-
-        private void WritePending(object store)
-        {
-            while (true)
-            {
-                string next;
-                lock (_io)
+                bool failed = false;
+                try
                 {
-                    next = _pending;
-                    if (next == null)
-                    {
-                        _writing = false;
-                        System.Threading.Monitor.PulseAll(_io);
-                        return;
-                    }
-                    _pending = null;
+                    BeforeWrite?.Invoke();
+                    store.Save(JsonConvert.SerializeObject(snapshot));
                 }
-                try { ((EngineerStore)store).Save(next); _failed = false; }
-                catch (Exception) { _failed = true; }
-            }
+                catch (Exception) { failed = true; }
+                lock (Sync) if (ReferenceEquals(_store, store)) _failed = failed;
+            }, System.Threading.Tasks.TaskScheduler.Default);
         }
 
         private static object Indexed(Func<string, object> read, string field, int index)
@@ -205,6 +235,7 @@ namespace LaunchPlugin
                 if (lap < 0) lap = null;
                 if (_generation != f.Generation || Record == null || Record.Key != f.Event + "/" + f.Entry)
                     Open(f, folder);
+                if (!Loaded(f)) return;
                 var e = Record;
                 Clock = f.Time;
                 e.Limit = Convert.ToString(read(EngineerContext.Y + "WeekendInfo.WeekendOptions.IncidentLimit"));

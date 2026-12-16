@@ -101,16 +101,37 @@ internal static class EngineerRegression
         int calls = 0;
         bool FakeSend() { calls++; return true; }
         int ticket = authority.CommandGeneration().Value;
-        Check(DriverAuthority.RunWhileCurrent(ticket, authority.CommandGeneration, FakeSend), "authorised fake send");
+        Check(authority.RunWhileCurrent(ticket, FakeSend), "authorised fake send");
         driver.SimulatorPlayback = true;
         authority.Observe(driver);
-        Check(!DriverAuthority.RunWhileCurrent(ticket, authority.CommandGeneration, FakeSend) && calls == 1,
+        Check(!authority.RunWhileCurrent(ticket, FakeSend) && calls == 1,
             "revocation during transport");
         driver.SimulatorPlayback = false;
         driver.Driving = false;
         driver.SessionState = 2;
         authority.Observe(driver);
         Check(authority.Controls && !authority.Samples, "team pregrid");
+        var offline = new DriverAuthority();
+        Check(offline.CanConfigure && !offline.Controls && !offline.CommandGeneration().HasValue, "offline configuration only");
+        var oldTicket = authority.CommandGeneration().Value;
+        Action queued = () => authority.RunWhileCurrent(oldTicket, FakeSend);
+        authority.Observe(Tick());
+        authority.Observe(driver);
+        queued();
+        Check(calls == 1, "queued operation invalid after returning");
+        var frozen = new EngineerContext();
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        frozen.Timestamp = () => now - 3 * System.Diagnostics.Stopwatch.Frequency;
+        object ReadFrame(string key) => values.TryGetValue(key, out var val) ? val : null;
+        frozen.Update(ReadFrame);
+        frozen.Timestamp = System.Diagnostics.Stopwatch.GetTimestamp;
+        frozen.Update(ReadFrame);
+        Check(!frozen.Current.Fresh, "paused frames expire");
+        values[t+"SessionTime"] = 1;
+        frozen.Update(ReadFrame);
+        Check(frozen.Current.Fresh && frozen.Current.Team == start.Team, "unchanged measurement advancing clock");
+        Check(EngineerSession.SameNumber("#01", "01") && !EngineerSession.SameNumber("01", "1") &&
+            !EngineerSession.SameNumber(null, "12"), "reused slot number and missing identity");
         var pit = new PitObservation();
         pit.Update(start, true, true, 0);
         Check(pit.Learn && pit.Lane, "ordinary stop");
@@ -167,7 +188,12 @@ internal static class EngineerRegression
             values[t+"CarIdxLapCompleted"] = new[] { lap };
             var f = Tick();
             if (live) { f.Replay = false; f.Event = "test"; }
-            session.Update(f, folder, key => values.TryGetValue(key, out object v) ? v : null, lane);
+            session.Update(f, folder, ReadFrame, lane);
+            if (live && session.Storage == "Loading")
+            {
+                session.Flush();
+                session.Update(f, folder, ReadFrame, lane);
+            }
         }
         Feed(3);
         Check(session.Record.Current.Partial && session.Record.Current.Points == 0, "late join zero points");
@@ -199,7 +225,9 @@ internal static class EngineerRegression
         Check(session.Record.Current.Partial && session.Storage == "Local", "partial restore");
         var savedPath = System.IO.Directory.GetFiles(folder, "*.json")[0];
         var saved = System.IO.File.ReadAllText(savedPath);
-        foreach (var invalid in new[] { saved.Replace("\"Schema\":1", "\"Schema\":2"),
+        foreach (var invalid in new[] { saved.Replace("\"Mode\":\"NORMAL\"", "\"Mode\":\"INVALID\""),
+            saved.Replace("\"Add\":0.0", "\"Add\":-1"), saved.Replace("\"Key\":\"test/", "\"Key\":\"alien/"),
+            saved.Replace("\"Trips\":0", "\"Trips\":-1"), saved.Replace("\"Schema\":1", "\"Schema\":2"),
             saved.Replace("\"Schema\":1,", ""), saved.Replace("\"Actual\":[]", "\"Actual\":[null]"),
             System.Text.RegularExpressions.Regex.Replace(saved, "\"Pace\":\\[[^\\]]*\\]", "\"Pace\":null"), "{" })
         {
@@ -209,6 +237,33 @@ internal static class EngineerRegression
             session.Flush();
             Check(session.Storage == "Recovery required" && System.IO.File.ReadAllText(savedPath) == invalid,
                 "reject damaged or unknown local history without overwrite");
+        }
+        System.IO.File.Copy(savedPath + ".bak", savedPath, true);
+        session = new EngineerSession();
+        Feed(9, false, true);
+        session.Flush();
+        Check(session.Storage == "Local" && session.Record.Drivers.Count == 1, "restore known good backup without duplicate");
+        using (var blockedDisk = new System.Threading.ManualResetEventSlim())
+        using (var waiting = new System.Threading.ManualResetEventSlim())
+        {
+            session.BeforeWrite = () => { waiting.Set(); blockedDisk.Wait(5000); };
+            Feed(10, false, true);
+            Check(waiting.Wait(2000), "delayed write scheduled");
+            var other = Tick();
+            other.Event = "next";
+            other.Replay = false;
+            session.Update(other, folder, ReadFrame, false);
+            Check(!session.Available && session.Storage == "Loading" && !blockedDisk.IsSet,
+                "no event wait or cross-entry publication");
+            blockedDisk.Set();
+            session.Flush();
+            session.BeforeWrite = () => { throw new System.IO.IOException(); };
+            session.Update(other, folder, ReadFrame, false);
+            session.Flush();
+            Check(session.Storage == "Unsaved", "failed write observable");
+            Feed(10);
+            Check(session.Storage == "Replay" && System.IO.Directory.GetFiles(folder, "*.json").Length == 1,
+                "replay isolated after failure");
         }
         Check(session.TrafficVisible("P2 Fast Car 3.0s", 10), "traffic starts");
         Check(!session.TrafficVisible("P2 Fast Car 1.0s", 16), "changing ETA does not restart pop-up");
@@ -324,6 +379,9 @@ internal static class EngineerRegression
         Refresh();
         Check(!session.Act("AssumeFull") && (double)session.Operation("Fuel") == 40,
             "measured departure invalidates full assumption");
+        Check(session.Confirm(session.EditToken, 20, 4.5) && !session.Act("Push") && session.Operation("Target") == null, "withdraw inverted push band");
+        Check(session.Confirm(session.EditToken, 20, 2.6) && !session.Act("Save") &&
+            (string)session.Operation("BurnSource") == "MANUAL", "withdraw inverted save band");
         Console.WriteLine("PASS " + checks + " Engineer checks");
     }
 }

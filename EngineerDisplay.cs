@@ -123,27 +123,40 @@ namespace LaunchPlugin
                 view["AirC"] = EngineerContext.Numeric(read(EngineerContext.G + "AirTemperature"));
                 view["TrackC"] = EngineerContext.Numeric(read(EngineerContext.G + "RoadTemperature"));
 
-                if (traffic?.Valid == true && traffic.PlayerSlot.CarIdx == f.Player)
+                var active = new Dictionary<int, string>();
+                for (int n = 1; n <= 64; n++)
+                {
+                    var path = EngineerContext.Y + "DriverInfo.Drivers" + n.ToString("00", CultureInfo.InvariantCulture) + ".";
+                    var idx = EngineerContext.Integer(read(path + "CarIdx"));
+                    if (idx >= 0 && idx < 64)
+                        active[idx.Value] = active.ContainsKey(idx.Value) ? null : Convert.ToString(read(path + "CarNumber"));
+                }
+                bool Match(int idx, string number) => active.TryGetValue(idx, out var seen) && SameNumber(number, seen);
+                if (traffic?.Valid == true && traffic.PlayerSlot.CarIdx == f.Player && Match(f.Player.Value, f.Number))
                 {
                     for (int i = 0; i < 5; i++)
                     {
-                        if (i < traffic.AheadSlots.Length) Track(view, traffic.AheadSlots[i], i, true);
-                        if (i < traffic.BehindSlots.Length) Track(view, traffic.BehindSlots[i], i, false);
+                        if (i < traffic.AheadSlots.Length && Match(traffic.AheadSlots[i].CarIdx, traffic.AheadSlots[i].CarNumber)) Track(view, traffic.AheadSlots[i], i, true);
+                        if (i < traffic.BehindSlots.Length && Match(traffic.BehindSlots[i].CarIdx, traffic.BehindSlots[i].CarNumber)) Track(view, traffic.BehindSlots[i], i, false);
                     }
                 }
                 else message = null;
                 if (opponents?.CurrentNativePlayerCarIdx == f.Player && f.Rank > 0)
                 {
+                    _currentRows = opponents.CurrentClassRows(f.Time.Value).Where(row =>
+                        Match(row.CarIdx, row.CarNumber) && row.OfficialPositionInClass > 0 &&
+                        row.OfficialPositionInClass == EngineerContext.Integer(Indexed(read, "CarIdxClassPosition", row.CarIdx)))
+                        .ToDictionary(row => row.CarIdx);
                     var output = opponents.Outputs;
                     var leader = opponents.GetCurrentClassLeader();
-                    if (opponents.TryGetEffectivePositionInClassByCarIdx(f.Player.Value, out var position) && position > 0)
+                    if (_currentRows.ContainsKey(f.Player.Value) && opponents.TryGetEffectivePositionInClassByCarIdx(f.Player.Value, out var position) && position > 0)
                     {
                         view["Team"] = "#" + f.Number + "   P" + position;
                         Board(view, f, position, output, leader, read);
+                        Race(view, output.Ahead1, "Ahead", read);
+                        Race(view, output.Behind1, "Behind", read);
+                        Race(view, leader, "Leader", read);
                     }
-                    Race(view, output.Ahead1, "Ahead", read);
-                    Race(view, output.Behind1, "Behind", read);
-                    Race(view, leader, "Leader", read);
                 }
                 ChooseMessage(view, f, message);
                 _published = f;
@@ -152,7 +165,11 @@ namespace LaunchPlugin
         }
 
         // Slots arrive in owner order, nearest first. Never infer class order from track position.
-        private static void Board(Dictionary<string, object> view, EngineerFrame f, int position,
+        private Dictionary<int, OpponentsEngine.NativeCarRow> _currentRows;
+        internal static bool SameNumber(string a, string b) => !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) &&
+            a.Trim().TrimStart('#') == b.Trim().TrimStart('#');
+
+        private void Board(Dictionary<string, object> view, EngineerFrame f, int position,
             OpponentsEngine.OpponentOutputs source, OpponentsEngine.OpponentTargetOutput first, Func<string, object> read)
         {
             var ids = new HashSet<int> { f.Player.Value };
@@ -193,12 +210,14 @@ namespace LaunchPlugin
             for (int i = 0; i < rows.Count; i++) view["Board" + (i + 1)] = rows[i];
         }
 
-        private static bool CurrentTarget(OpponentsEngine.OpponentTargetOutput car, Func<string, object> read)
+        private bool CurrentTarget(OpponentsEngine.OpponentTargetOutput car, Func<string, object> read)
         {
             if (car == null || !car.IsValid || car.CarIdx < 0 || car.PositionInClass <= 0) return false;
             int? raw = EngineerContext.Integer(Indexed(read, "CarIdxClassPosition", car.CarIdx));
             double? progress = EngineerContext.Numeric(Indexed(read, "CarIdxLapDistPct", car.CarIdx));
-            return raw > 0 && progress >= 0 && progress < 1;
+            return raw > 0 && progress >= 0 && progress < 1 && _currentRows.TryGetValue(car.CarIdx, out var row)
+                && row.EffectivePositionInClass == car.PositionInClass && SameNumber(row.CarNumber, car.CarNumber)
+                && (car.TeamID <= 0 || row.TeamID == car.TeamID) && (car.UserID <= 0 || row.UserID == car.UserID);
         }
 
         private readonly HashSet<string> _dismissed = new HashSet<string>();
@@ -252,7 +271,7 @@ namespace LaunchPlugin
                 SignedGap(car.GapTrackSec, ahead) + "  " + car.StatusShort;
         }
 
-        private static void Race(Dictionary<string, object> view, OpponentsEngine.OpponentTargetOutput car,
+        private void Race(Dictionary<string, object> view, OpponentsEngine.OpponentTargetOutput car,
             string side, Func<string, object> read)
         {
             if (!CurrentTarget(car, read)) return;

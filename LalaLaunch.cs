@@ -393,56 +393,56 @@ namespace LaunchPlugin
         public void PitWindshield() => ExecutePitCommand(PitCommandAction.Windshield);
         public void PitFuelControlSourceCycle()
         {
-            if (!_driverAuthority.Controls) return;
+            if (!_driverAuthority.CanConfigure) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSourceCycle action received");
             _pitFuelControlEngine.SourceCycle();
         }
 
         public void PitFuelControlModeCycle()
         {
-            if (!_driverAuthority.Controls) return;
+            if (!_driverAuthority.CanConfigure) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlModeCycle action received");
             _pitFuelControlEngine.ModeCycle();
         }
 
         public void PitFuelControlSetPush()
         {
-            if (!_driverAuthority.Controls) return;
+            if (!_driverAuthority.CanConfigure) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetPush action received");
             _pitFuelControlEngine.SetPush();
         }
 
         public void PitFuelControlSetNorm()
         {
-            if (!_driverAuthority.Controls) return;
+            if (!_driverAuthority.CanConfigure) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetNorm action received");
             _pitFuelControlEngine.SetNorm();
         }
 
         public void PitFuelControlSetSave()
         {
-            if (!_driverAuthority.Controls) return;
+            if (!_driverAuthority.CanConfigure) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetSave action received");
             _pitFuelControlEngine.SetSave();
         }
 
         public void PitFuelControlSetDataLive()
         {
-            if (!_driverAuthority.Controls) return;
+            if (!_driverAuthority.CanConfigure) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetDataLive action received");
             ApplyPitFuelControlData(PitFuelControlData.Live, "Pit.FuelControl.SetDataLive");
         }
 
         public void PitFuelControlSetDataPlan()
         {
-            if (!_driverAuthority.Controls) return;
+            if (!_driverAuthority.CanConfigure) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetDataPlan action received");
             ApplyPitFuelControlData(PitFuelControlData.Plan, "Pit.FuelControl.SetDataPlan");
         }
 
         public void PitFuelControlCycleData()
         {
-            if (!_driverAuthority.Controls) return;
+            if (!_driverAuthority.CanConfigure) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlCycleData action received");
             PitFuelControlData nextData = _pitFuelControlEngine.Data == PitFuelControlData.Live
                 ? PitFuelControlData.Plan
@@ -452,7 +452,7 @@ namespace LaunchPlugin
 
         public void PitFuelControlSetPlan()
         {
-            if (!_driverAuthority.Controls) return;
+            if (!_driverAuthority.CanConfigure) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetPlan action received");
             ApplyPitFuelControlData(PitFuelControlData.Plan, "Pit.FuelControl.SetPlan");
         }
@@ -480,7 +480,7 @@ namespace LaunchPlugin
         private void ResetPitFuelControlSessionDefaults()
         {
             _pitFuelControlEngine?.ResetToOffStby();
-            if (!_driverAuthority.Controls) return;
+            if (!_driverAuthority.CanConfigure) return;
             PublishFuelRefuelDataModeSelection();
             if (Settings == null)
             {
@@ -510,11 +510,11 @@ namespace LaunchPlugin
             SimHub.Logging.Current.Info($"[LalaPlugin:MonitorSystem] MonitorSystemToggle -> Enabled={Settings.MonitorSystemEnabled}");
         }
 
-        public void PitTyreControlModeCycle() { if (_driverAuthority.Controls) _pitTyreControlEngine.ModeCycle(); }
-        public void PitTyreControlSetOff() { if (_driverAuthority.Controls) _pitTyreControlEngine.SetOff(); }
-        public void PitTyreControlSetDry() { if (_driverAuthority.Controls) _pitTyreControlEngine.SetDry(); }
-        public void PitTyreControlSetWet() { if (_driverAuthority.Controls) _pitTyreControlEngine.SetWet(); }
-        public void PitTyreControlSetAuto() { if (_driverAuthority.Controls) _pitTyreControlEngine.SetAuto(); }
+        public void PitTyreControlModeCycle() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.ModeCycle(); }
+        public void PitTyreControlSetOff() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.SetOff(); }
+        public void PitTyreControlSetDry() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.SetDry(); }
+        public void PitTyreControlSetWet() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.SetWet(); }
+        public void PitTyreControlSetAuto() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.SetAuto(); }
         public void TriggerCustomMessageSlot(int slotNumber)
         {
             string customActionName = $"CustomMessage{slotNumber:00}";
@@ -8143,7 +8143,7 @@ namespace LaunchPlugin
             this.AddAction("RE.DismissPit", (a, b) => Engineer.DismissPit());
             this.AddAction("RE.TrafficScale", (a, b) => Engineer.TrafficScale());
             _engineerFolder = System.IO.Path.Combine(PluginStorage.GetPluginFolder(), "RaceEngineer");
-            _pitCommandEngine.ReadAuthority = _driverAuthority.CommandGeneration;
+            _pitCommandEngine.Authority = _driverAuthority;
             NativeClassNameCatalogue.Initialize();
             Settings = LoadSettings();
             EnforceHardDebugSettings(Settings);

@@ -6,6 +6,15 @@ namespace LaunchPlugin
     internal sealed class EngineerOperations
     {
         public int Revision;
+        internal EngineerOperations Copy() => (EngineerOperations)MemberwiseClone();
+        internal bool Valid()
+        {
+            bool Amount(double? x) => !x.HasValue || (x >= 0 && x < double.PositiveInfinity);
+            return Revision >= 0 && Amount(Quantity) && Amount(ReportedAt) && Amount(Anchor) && Amount(AtProgress)
+                && Anchor.HasValue == AtProgress.HasValue && Amount(Add) && (!Burn.HasValue || (Amount(Burn) && Burn >= .01))
+                && (Compound == "OFF" || Compound == "DRY" || Compound == "WET")
+                && (Previous == "DRY" || Previous == "WET") && (Mode == "NORMAL" || Mode == "SAVE" || Mode == "PUSH");
+        }
         public double? Quantity, ReportedAt, Burn, Anchor, AtProgress;
         public bool Assumed;
         public string Compound = "OFF", Previous = "DRY", Mode = "NORMAL";
@@ -36,6 +45,8 @@ namespace LaunchPlugin
             _inputs != null && Ops != null;
         internal string EditToken => Ready ? _generation + "/" + Ops.Revision : "";
         private double? Burn => Ops.Burn ?? _inputs.Normal;
+        private double? Push => _inputs.Push >= Burn && Burn > 0 ? _inputs.Push : null;
+        private double? Economy => _inputs.Save <= Burn && _inputs.Save > 0 ? _inputs.Save : null;
         private double? Balance
         {
             get
@@ -172,7 +183,7 @@ namespace LaunchPlugin
                         o.Compound = o.Max ? o.Previous : "OFF";
                         break;
                     case "Push": case "Normal": case "Save":
-                        if ((action == "Push" && !(_inputs.Push > 0)) || (action == "Save" && !(_inputs.Save > 0)))
+                        if ((action == "Push" && !(Push > 0)) || (action == "Save" && !(Economy > 0)))
                             return false;
                         o.Mode = action.ToUpperInvariant();
                         break;
@@ -184,7 +195,7 @@ namespace LaunchPlugin
 
         private static readonly string[] OperationsFields =
         {
-            "Fuel", "Burn", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
+            "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
             "Reserve", "Mode", "Push", "Normal", "Save", "Target", "Reach", "PitLap", "StintRemaining",
             "StintRemainingSec", "FuelAdd", "Tyres", "TearOff", "Repair", "RepairAvailable", "BoxSec", "LossSec",
             "CanAssume", "Revision"
@@ -225,8 +236,9 @@ namespace LaunchPlugin
                     case "PreviewBurn": return _previewToken == EditToken ? _previewBurn : null;
                     case "Reserve": return reserve;
                     case "Mode": return o.Mode;
-                    case "Push": return input.Push;
-                    case "Save": return input.Save;
+                    case "Push": return Push;
+                    case "BurnSource": return o.Burn.HasValue ? "MANUAL" : burn.HasValue ? "INHERITED" : "--";
+                    case "Save": return Economy;
                     case "FuelAdd": return o.Max ? "MAX" : o.Add.ToString("0.#", CultureInfo.InvariantCulture) + " L";
                     case "Tyres": return o.Compound;
                     case "TearOff": return o.TearOff;
@@ -237,16 +249,16 @@ namespace LaunchPlugin
                 }
 
                 if (!(fuel > reserve && burn > 0 && input.Pit >= 0 && input.Pit <= 1 && Progress.HasValue)) return null;
-                double? selected = o.Mode == "SAVE" ? input.Save : o.Mode == "PUSH" ? input.Push : burn;
+                double? selected = o.Mode == "SAVE" ? Economy : o.Mode == "PUSH" ? Push : burn;
                 if (!(selected > 0)) return null;
                 var reach = StintFuelMath.Calculate((fuel - reserve).Value, burn.Value,
-                    input.Save ?? burn.Value, input.Push ?? burn.Value, Progress.Value % 1, input.Pit.Value);
+                    Economy ?? burn.Value, Push ?? burn.Value, Progress.Value % 1, input.Pit.Value);
                 double laps = o.Mode == "SAVE" ? reach.Economy : o.Mode == "PUSH" ? reach.Push : reach.Stable;
                 if (laps < 0) return null;
                 var distance = laps + reach.Fraction;
                 switch (field)
                 {
-                    case "Target": return input.Save > 0 && input.Push > 0 ? (object)reach.Target : null;
+                    case "Target": return Economy > 0 && Push > 0 && reach.Target >= Economy && reach.Target <= Push && distance > 0 && distance * reach.Target <= fuel - reserve + .00001 ? (object)reach.Target : null;
                     case "Reach": return distance;
                     case "PitLap": return Math.Floor(Progress.Value + distance) + 1;
                     case "StintRemainingSec": return distance * input.Pace;

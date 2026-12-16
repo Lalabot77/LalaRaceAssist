@@ -436,6 +436,16 @@ namespace LaunchPlugin
             _pitExitPredictor.NotifyPitExitLine(completedLaps, sessionTimeSec, trackPct);
         }
 
+        // Borrowed rows for a synchronous projection only. Never feed the entity cache here.
+        public IEnumerable<NativeCarRow> CurrentClassRows(double sessionSeconds)
+        {
+            if (!_raceModel.TryGetPlayerRow(out var player) || player == null || player.TelemetryStale ||
+                !(sessionSeconds >= _raceModel.LastBuild && sessionSeconds - _raceModel.LastBuild <= 1)) yield break;
+            foreach (var row in _raceModel.Rows)
+                if (!row.TelemetryStale && row.IsConnected && row.HasValidLapDist &&
+                    _raceModel.IsRaceContextClassMatch(player, row)) yield return row;
+        }
+
         // Read-only effective P1. Avoid PopulateTarget, which also feeds the entity cache.
         public OpponentTargetOutput GetCurrentClassLeader()
         {
@@ -1419,6 +1429,7 @@ namespace LaunchPlugin
             public NativeCarRow Behind2 => GetBehindSlot(1);
 
             public IReadOnlyList<NativeCarRow> Rows => _rows;
+            public double LastBuild => _lastBuildSessionTimeSec;
 
             public void Reset()
             {

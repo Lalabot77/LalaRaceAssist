@@ -54,7 +54,8 @@ namespace LaunchPlugin
 
         private const int FuelSetMaxCommandLitres = 150;
         private const string FuelSetZeroCommand = "#fuel 0.01$";
-        internal Func<int?> ReadAuthority { get; set; }
+        internal DriverAuthority Authority { get; set; }
+        private int? ReadAuthority() => Authority?.CommandGeneration();
         private const int ConfirmationDelayMs = 180;
         private const int MessageHoldMs = 3000;
         private const uint WmKeyDown = 0x0100;
@@ -74,7 +75,7 @@ namespace LaunchPlugin
 
         public bool Execute(PitCommandAction action, PluginManager pluginManager, double tankSpaceLitres, PitCommandTransportMode transportMode)
         {
-            int? generation = ReadAuthority?.Invoke();
+            int? generation = ReadAuthority();
             if (!generation.HasValue) return false;
             LastAction = action.ToString();
             if (action == PitCommandAction.FuelSetMax)
@@ -104,7 +105,7 @@ namespace LaunchPlugin
             string reason;
             string fallbackFrom;
             bool transportAttempted = TryInjectChatCommand(generation.Value, command, transportMode, out transportUsed, out reason, out fallbackFrom);
-            if (ReadAuthority?.Invoke() != generation) return false;
+            if (ReadAuthority() != generation) return false;
             if (!transportAttempted)
             {
                 PublishFailure(MapTransportFailureReason(reason));
@@ -128,7 +129,7 @@ namespace LaunchPlugin
 
         public bool ExecuteCustomMessage(string actionName, string messageText, string feedbackLabel, PitCommandTransportMode transportMode)
         {
-            int? generation = ReadAuthority?.Invoke();
+            int? generation = ReadAuthority();
             if (!generation.HasValue) return false;
             LastAction = string.IsNullOrWhiteSpace(actionName) ? "CustomMessage" : actionName.Trim();
             string normalized = NormalizeCustomMessage(messageText);
@@ -144,7 +145,7 @@ namespace LaunchPlugin
             string reason;
             string fallbackFrom;
             bool transportAttempted = TryInjectChatCommand(generation.Value, normalized, transportMode, out transportUsed, out reason, out fallbackFrom);
-            if (ReadAuthority?.Invoke() != generation) return false;
+            if (ReadAuthority() != generation) return false;
             if (!transportAttempted)
             {
                 PublishFailure(MapTransportFailureReason(reason));
@@ -159,7 +160,7 @@ namespace LaunchPlugin
 
         public bool ExecuteRawPitCommand(string actionName, string rawCommandText, string feedbackLabel, PitCommandTransportMode transportMode)
         {
-            int? generation = ReadAuthority?.Invoke();
+            int? generation = ReadAuthority();
             if (!generation.HasValue) return false;
             LastAction = string.IsNullOrWhiteSpace(actionName) ? "PitRawCommand" : actionName.Trim();
             LastRaw = rawCommandText ?? string.Empty;
@@ -176,7 +177,7 @@ namespace LaunchPlugin
             string reason;
             string fallbackFrom;
             bool transportAttempted = TryInjectChatCommand(generation.Value, normalized, transportMode, out transportUsed, out reason, out fallbackFrom);
-            if (ReadAuthority?.Invoke() != generation) return false;
+            if (ReadAuthority() != generation) return false;
             if (!transportAttempted)
             {
                 PublishFailure(MapTransportFailureReason(reason));
@@ -225,7 +226,7 @@ namespace LaunchPlugin
             }
 
             Thread.Sleep(ConfirmationDelayMs);
-            if (ReadAuthority?.Invoke() != generation) return false;
+            if (ReadAuthority() != generation) return false;
             bool? after = ReadToggleState(action, pluginManager);
             bool expected = !before.Value;
             if (!after.HasValue || after.Value != expected)
@@ -475,7 +476,7 @@ namespace LaunchPlugin
                 return false;
             }
 
-            if (ReadAuthority?.Invoke() != generation)
+            if (ReadAuthority() != generation)
             {
                 reason = "driver-context-changed";
                 return false;
@@ -504,7 +505,7 @@ namespace LaunchPlugin
             bool chatOpenSucceeded = false;
 
             preCloseAttempted = true;
-            if (DriverAuthority.RunWhileCurrent(generation, ReadAuthority, () => PostVirtualKey(iracingWindow, Keys.Escape)))
+            if (Authority.RunWhileCurrent(generation, () => PostVirtualKey(iracingWindow, Keys.Escape)))
             {
                 preCloseSucceeded = true;
                 chatStateMutated = true;
@@ -512,7 +513,7 @@ namespace LaunchPlugin
 
             Thread.Sleep(12);
             chatOpenAttempted = true;
-            if (!DriverAuthority.RunWhileCurrent(generation, ReadAuthority, () => PostVirtualKey(iracingWindow, Keys.T)))
+            if (!Authority.RunWhileCurrent(generation, () => PostVirtualKey(iracingWindow, Keys.T)))
             {
                 reason = "postmessage-open-chat-failed";
                 SimHub.Logging.Current.Warn($"[LalaPlugin:PitCommand] transport=postmessage abort=true reason={reason} pre-close-attempted={preCloseAttempted} pre-close-succeeded={preCloseSucceeded} chat-open-attempted={chatOpenAttempted} text-send-attempted={textSendAttempted} submit-attempted={submitAttempted}");
@@ -526,7 +527,7 @@ namespace LaunchPlugin
             textSendAttempted = true;
             foreach (char c in command)
             {
-                if (ReadAuthority?.Invoke() != generation || !PostMessage(iracingWindow, WmChar, (IntPtr)c, IntPtr.Zero))
+                if (!Authority.RunWhileCurrent(generation, () => PostMessage(iracingWindow, WmChar, (IntPtr)c, IntPtr.Zero)))
                 {
                     reason = "postmessage-char-failed";
                     SimHub.Logging.Current.Warn($"[LalaPlugin:PitCommand] transport=postmessage abort=true reason={reason} pre-close-attempted={preCloseAttempted} pre-close-succeeded={preCloseSucceeded} chat-open-attempted={chatOpenAttempted} text-send-attempted={textSendAttempted} submit-attempted={submitAttempted}");
@@ -538,7 +539,7 @@ namespace LaunchPlugin
 
             Thread.Sleep(12);
             submitAttempted = true;
-            if (!DriverAuthority.RunWhileCurrent(generation, ReadAuthority, () => PostVirtualKey(iracingWindow, Keys.Enter)))
+            if (!Authority.RunWhileCurrent(generation, () => PostVirtualKey(iracingWindow, Keys.Enter)))
             {
                 reason = "postmessage-submit-failed";
                 SimHub.Logging.Current.Warn($"[LalaPlugin:PitCommand] transport=postmessage abort=true reason={reason} pre-close-attempted={preCloseAttempted} pre-close-succeeded={preCloseSucceeded} chat-open-attempted={chatOpenAttempted} text-send-attempted={textSendAttempted} submit-attempted={submitAttempted}");

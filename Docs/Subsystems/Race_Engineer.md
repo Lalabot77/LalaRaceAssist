@@ -1,5 +1,9 @@
 # Race Engineer
 
+## A · Authority and recovery
+
+Offline selection is local. An immediate command stage and authority change share a lock. Delays remain outside it. Frames expire two seconds after session time last advanced. Constant readings with advancing time are valid. Class rows require owner build age within one session second, unheld identity, matching car number and indexed position. Event reads wait on earlier writes on a background queue. Loading withdraws edits. For recovery stop the host, preserve both files and restore a validated matching prior revision. Corrupt data is never overwritten. PUSH below adopted burn or SAVE above it is withdrawn, as are infeasible targets.
+
 ## Tablet prototype
 
 The four top areas open race, current stint and conditions details. The six main tiles open racing ahead, our car, racing behind, the local class window, fuel and the next stop. The physical strip opens bar lengths in seconds, with 5/25 second scale. Return goes home. Tap a traffic message to dismiss it locally. A changing ETA does not restart the six-second overlay for that position and class. The traffic column separates identification from gap and status. Class P1 reads the existing Opponents effective leader and gap without feeding its pace cache. Auto pit is optional. Enable Automatic Engineer pit screen in Settings under Dashboards. The opaque panel opens on lane entry. Dismiss below the service controls keeps the plan and hides the panel for that visit. Fuel preview changes become active only on Apply. Reload refreshes a stale preview. All services are local.
@@ -26,7 +30,7 @@ RaceEngineer under plugin storage contains one schema 1 JSON file per hashed eve
 
 ## Passive context
 
-EngineerContext.Update reads the current iRacing session and joins the player slot against Drivers01–64 on CarIdx. A team uses its team ID and car number across substitutions. Solo uses user ID and number. The camera is diagnostic only. Conflicting indexes, duplicate matches, unknown team mode and changed entry identity withdraw the binding. Session change, replay rewind, a gap over five session seconds or disconnect starts a new observation generation. A fresh frame can contain unchanged values. The two-second host arrival limit is provisional pending replay.
+EngineerContext.Update reads the current iRacing session and joins the player slot against Drivers01–64 on CarIdx. A team uses its team ID and car number across substitutions. Solo uses user ID and number. The camera is diagnostic only. Conflicting indexes, duplicate matches, unknown team mode and changed entry identity withdraw the binding. Session change, replay rewind, a gap over five session seconds or disconnect starts a new observation generation. A fresh frame can contain unchanged values. The two-second advancing frame limit is provisional pending replay.
 
 RE.Driving requires matching local and active IDs, both track flags and explicit non-spectator status. It describes observed driving only. It does not decide pre-grid commands. RoleKnown distinguishes unknown from a negative observation. DriverAuthority now separates control eligibility from team driving samples. The driver may configure controls before gridding. During a team handover the crossing detector continues, but mixed laps do not enter fuel, pace, LapRef or summary learning. Loss cancels launch traces and shift cues. Existing authorised dirty profile edits may still save. Connected role semantics and delayed callback behaviour need verification.
 

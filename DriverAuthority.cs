@@ -9,6 +9,7 @@ namespace LaunchPlugin
         private EngineerFrame _frame = new EngineerFrame();
         internal bool Samples { get; private set; }
         internal bool Controls { get; private set; }
+        internal bool CanConfigure { get { lock (_sync) return Controls || _frame.Status == "Offline"; } }
         internal bool Revoked { get; private set; }
 
         internal void Observe(EngineerFrame frame)
@@ -44,9 +45,10 @@ namespace LaunchPlugin
             return false;
         }
 
-        internal static bool RunWhileCurrent(int epoch, System.Func<int?> read, System.Func<bool> stage)
+        internal bool RunWhileCurrent(int epoch, System.Func<bool> stage)
         {
-            return read?.Invoke() == epoch && stage();
+            // Serialize just the immediate post with revocation. Never hold this lock over a delay.
+            lock (_sync) return CommandGeneration() == epoch && stage();
         }
 
         internal int? CommandGeneration()

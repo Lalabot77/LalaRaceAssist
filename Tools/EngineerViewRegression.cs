@@ -48,6 +48,13 @@ internal static class EngineerViewRegression
             Set(frame,"Active",7); Set(frame,"Rank",3); Set(frame,"Driver","Example driver"); Set(frame,"Replay",true); Set(frame,"Time",16342d);
             double fraction=.62;
             Func<string,object> read = key => {
+                if(key.EndsWith(".CarIdx") || key.EndsWith(".CarNumber"))
+                {
+                    int n=int.Parse(key.Substring(key.IndexOf("Drivers")+7,2))-1;
+                    if(n>10)return null;
+                    if(key.EndsWith(".CarIdx"))return n;
+                    return n==0?"42":(n<6?n+11:n+67).ToString();
+                }
                 if(key.EndsWith("CarIdxLapCompleted"))return new[]{87};
                 if(key.EndsWith("CarIdxLapDistPct"))return new[]{fraction};
                 if(key.EndsWith("SessionTimeRemain"))return 56434;

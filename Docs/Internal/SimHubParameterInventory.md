@@ -6,6 +6,8 @@ RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this 
 
 RE.AutoPit (CarOppH2H) follows EngineerAutoPit, default off. EngineerTraffic filters the existing traffic message for the local audience.
 
+RE.BurnSource (CarOppH2H) distinguishes MANUAL and INHERITED burn. RE.FrameAgeSec tracks the last advancing session timestamp.
+
 RE operations (CarOppH2H). Fuel and Confirmed in L, Burn, Push, Normal, Save and Target in L/lap, FuelSource, AgeSec, Reminder, PreviewFuel, PreviewBurn, Reserve (L), Mode, Reach (fractional laps), PitLap, StintRemaining, StintRemainingSec, FuelAdd, Tyres, TearOff, Repair, RepairAvailable, BoxSec, LossSec, CanAssume and Revision. RE actions Preview, Cancel, LitreUp/Down, BurnUp/Down, Apply, AssumeFull, ZeroMax, AddUp/Down, Tyres, TearOff, Repair, Clear, Select, Push, Normal and Save. Each property/action takes RE. prefix. Local only.
 
 RE overview (CarOppH2H, nullable). RaceRemainingSec, RaceRemaining, StintElapsedSec, StintLaps, StintPartial, StintAverageSec, LastThreeSec, BestSec, Incidents, IncidentLimit, StintPoints, Lane, Stops, Surface, AirC, TrackC, Message, Team, Points and Storage use RE. prefix. RE.Ahead, Behind and Leader expose CarIdx, Number, Name, Position, Class, GapSec, PaceDeltaSec, FightLaps, LastLapSec, InPit and Line. RE.Track.Ahead1–5 and Behind1–5 expose CarIdx, Number, GapSec, Status, Class, InPit, Line, Label, Distance and Color. Label and Distance split identification from gap and status. RE.Acknowledge dismisses the current local message.

@@ -41,6 +41,8 @@ namespace LaunchPlugin
 
         private string _event, _entry;
         private double? _last;
+        private long _advanced;
+        internal Func<long> Timestamp = Stopwatch.GetTimestamp;
         private int? _lastRank;
         private int _generation;
         internal volatile EngineerFrame Current = new EngineerFrame();
@@ -72,7 +74,7 @@ namespace LaunchPlugin
 
         internal void Update(Func<string, object> read)
         {
-            var f = new EngineerFrame { Received = Stopwatch.GetTimestamp() };
+            var f = new EngineerFrame { Received = Timestamp() };
             try
             {
                 if (read == null)
@@ -116,11 +118,14 @@ namespace LaunchPlugin
             f.Event = (f.Replay.Value ? "replay-" : "live-") + sub + "-" + session + (f.TeamRace.Value ? "-team" : "-solo");
             if (_event != f.Event || f.Time < _last || f.Time - _last > 5)
             {
+                _advanced = 0;
                 _generation++;
                 _entry = null;
                 _lastRank = null;
                 _event = f.Event;
             }
+            if (f.Time != _last || _advanced == 0 || _entry == null) _advanced = f.Received;
+            f.Received = _advanced;
             _last = f.Time;
             if (!f.Player.HasValue || (f.DriverIndex.HasValue && f.Player != f.DriverIndex))
                 return "Unconfirmed player";

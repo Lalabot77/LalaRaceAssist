@@ -1,3 +1,7 @@
+### Package 2 · A · Authority and recovery (#927)
+
+Both internal and user-facing. Offline fuel and tyre selection, immediate transport checks, telemetry expiry, owner rank checks, ordered asynchronous history and burn validity. 106 Engineer and 23 package assertions passed with Release, WPF and Strategy tests. Longer replay parity pending.
+
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
 The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.
