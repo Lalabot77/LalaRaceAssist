@@ -2,6 +2,10 @@
 
 Both internal and user-facing. Offline fuel and tyre selection, immediate transport checks, telemetry expiry, owner rank checks, ordered asynchronous history and burn validity. 106 Engineer and 23 package assertions passed with Release, WPF and Strategy tests. Longer replay parity pending.
 
+### Package 2 · B · Race Plan and Driver Rotation (#927)
+
+Both internal and user-facing. Offline scheduling and local rotation, snapshot inputs, dated original versions and service edits passed Release and 111 Engineer checks plus package, Strategy and compiled WPF tests. Copy and print dialogs need manual checks.
+
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
 The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.

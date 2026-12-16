@@ -54,6 +54,25 @@
             <Setter Property="Margin" Value="0,5"/>
             <Setter Property="CornerRadius" Value="4"/>
         </Style>
+        <Style TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#18414E"/>
+            <Setter Property="Background" Value="#07151C"/>
+            <Setter Property="Foreground" Value="#F2F6F8"/>
+            <Setter Property="RowBackground" Value="#0C232E"/>
+            <Setter Property="AlternatingRowBackground" Value="#103342"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="RowHeight" Value="31"/>
+            <Setter Property="MinColumnWidth" Value="68"/>
+            <Setter Property="CanUserSortColumns" Value="False"/>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Foreground" Value="#60DFF4"/>
+            <Setter Property="Background" Value="#063541"/>
+            <Setter Property="Padding" Value="7,5"/>
+        </Style>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="16">
@@ -66,6 +85,7 @@
                 <Button x:Name="PlanTab" Content="RACE PLAN" Tag="Plan"/>
                 <Button x:Name="FuelTab" Content="STRATEGY" Tag="Fuel"/>
                 <Button x:Name="HistoryTab" Content="STINT HISTORY" Tag="History"/>
+                <Button x:Name="RotationTab" Content="DRIVER ROTATION" Tag="Rotation"/>
                 <Button x:Name="CarsTab" Content="COMPETITORS" Tag="Cars"/>
             </WrapPanel>
             <StackPanel x:Name="Fuel" Button.Click="Operate">
@@ -124,10 +144,80 @@
             </StackPanel>
             <Border Style="{StaticResource Panel}" x:Name="Plan" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Label}" Text="STRATEGY INPUTS   /   READ ONLY"/>
-                    <TextBlock x:Name="StrategySource" Style="{StaticResource Number}"/>
-                    <TextBlock x:Name="StrategyInputs"/>
-                    <TextBlock Text="Check the selected car and track in Strategy before using these planning inputs."/>
+                    <WrapPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="STRATEGY SNAPSHOT"/>
+                        <Button Content="LIVE" Click="ImportBasis" Tag="LIVE"/>
+                        <Button Content="MANUAL" Click="ImportBasis" Tag="MANUAL"/>
+                        <TextBlock x:Name="StrategySource" VerticalAlignment="Center"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="StrategyInputs" Text="Choose a source or enter local assumptions. Times in seconds. Blank = missing."/>
+                    <WrapPanel>
+                        <StackPanel><TextBlock Text="Local start"/><TextBox x:Name="StartDate" Width="177" ToolTip="yyyy-MM-dd HH:mm"/></StackPanel>
+                        <StackPanel><TextBlock Text="Stints"/><TextBox Width="93" x:Name="RunCount" Text="12" ToolTip="Engineer override only. Stints"/></StackPanel>
+                        <StackPanel><TextBlock Text="Tank L"/><TextBox Width="93" x:Name="Tank" Text="" ToolTip="Engineer override only. Tank L"/></StackPanel>
+                        <StackPanel><TextBlock Text="L/lap"/><TextBox Width="93" x:Name="PlanBurn" Text="" ToolTip="Engineer override only. L/lap"/></StackPanel>
+                        <StackPanel><TextBlock Text="Lap s"/><TextBox Width="93" x:Name="PlanPace" Text="" ToolTip="Engineer override only. Lap s"/></StackPanel>
+                        <StackPanel><TextBlock Text="Reserve L"/><TextBox Width="93" x:Name="MarginLitres" Text="0" ToolTip="Engineer override only. Reserve L"/></StackPanel>
+                        <StackPanel><TextBlock Text="Formation L"/><TextBox Width="93" x:Name="Formation" Text="0" ToolTip="Engineer override only. Formation L"/></StackPanel>
+                        <StackPanel><TextBlock Text="Lane loss s"/><TextBox Width="93" x:Name="Lane" Text="" ToolTip="Engineer override only. Lane loss s"/></StackPanel>
+                        <StackPanel><TextBlock Text="Rate L/s"/><TextBox Width="93" x:Name="RateLps" Text="" ToolTip="Effective linear refuelling rate including any event factor."/></StackPanel>
+                        <StackPanel><TextBlock Text="Tyres s"/><TextBox Width="93" x:Name="TyreTime" Text="" ToolTip="Engineer override only. Tyres s"/></StackPanel>
+                        <StackPanel><TextBlock Text="Every N"/><TextBox Width="93" x:Name="Frequency" Text="0" ToolTip="Change tyres after each N stints. Zero disables scheduled changes."/></StackPanel>
+                        <CheckBox x:Name="ParallelService" Foreground="White" Margin="6,28,4,0" Content="Parallel service"/>
+                    </WrapPanel>
+                    <WrapPanel>
+                        <Button x:Name="BuildSchedule" Content="BUILD FORECAST" Click="BuildPlan"/>
+                        <Button x:Name="SavePlan" Content="SAVE ORIGINAL" Click="SavePlanClick" ToolTip="Archive the built schedule as a new original version."/>
+                        <Button Content="LOAD ORIGINAL" Click="LoadPlan" ToolTip="Replace the working schedule with the last saved version."/>
+                        <Button Content="COPY" Click="CopySchedule"/>
+                        <Button Content="PRINT…" Click="PrintSchedule"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="PlanResult" Foreground="#FFC247" Text="Add drivers in Driver Rotation. Full-tank schedule only. No finish prediction."/>
+                    <DataGrid x:Name="Schedule" Height="265" IsReadOnly="True" SelectionMode="Single" SelectionChanged="SelectRun">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="No" Binding="{Binding No}"/>
+                            <DataGridTextColumn Header="Driver" Width="104" Binding="{Binding Driver}"/>
+                            <DataGridTextColumn Header="Engineer" Width="104" Binding="{Binding Engineer}"/>
+                            <DataGridTextColumn Header="Laps" Binding="{Binding Laps}"/>
+                            <DataGridTextColumn Header="Duration" Width="92" Binding="{Binding Duration}"/>
+                            <DataGridTextColumn Header="Elapsed" Width="92" Binding="{Binding Elapsed}"/>
+                            <DataGridTextColumn Header="Local" Width="150" Binding="{Binding Local}"/>
+                            <DataGridTextColumn Header="Stop" Width="104" Binding="{Binding Stop}"/>
+                            <DataGridTextColumn Header="Pit" Binding="{Binding Pit}"/>
+                            <DataGridTextColumn Header="Status" Width="140" Binding="{Binding Status}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <WrapPanel>
+                        <TextBlock Text="Selected stint" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="RunDriver" Width="125" Margin="4"/>
+                        <ComboBox x:Name="RunEngineer" Width="125" Margin="4"/>
+                        <ComboBox x:Name="RunTyres" Width="92" Margin="4"/>
+                        <Button Content="UPDATE ROW" Click="ChangeRow"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Panel}" x:Name="Rotation" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="DRIVING ORDER   /   LOCAL ROSTER"/>
+                    <TextBlock Text="Enter drivers in order. Runs sets consecutive stints. Leave pace and burn blank for team defaults. Enter both local absence times or neither."/>
+                    <DataGrid x:Name="Roster" Height="210" CanUserAddRows="False" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Driver" Width="180" Binding="{Binding Driver, ValidatesOnExceptions=True}"/>
+                            <DataGridTextColumn Header="Runs" Width="70" Binding="{Binding Runs, ValidatesOnExceptions=True}"/>
+                            <DataGridTextColumn Header="Lap s" Width="70" Binding="{Binding Pace, ValidatesOnExceptions=True}"/>
+                            <DataGridTextColumn Header="L/lap" Width="70" Binding="{Binding Burn, ValidatesOnExceptions=True}"/>
+                            <DataGridTextColumn Header="Away from" Width="190" Binding="{Binding AwayFrom, ValidatesOnExceptions=True}"/>
+                            <DataGridTextColumn Header="Until" Width="190" Binding="{Binding Until, ValidatesOnExceptions=True}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <WrapPanel>
+                        <Button Content="+ DRIVER" Click="RosterAction" Tag="Add"/>
+                        <Button Content="UP" Click="RosterAction" Tag="Up"/>
+                        <Button Content="DOWN" Click="RosterAction" Tag="Down"/>
+                        <Button Content="REMOVE" Click="RosterAction" Tag="Remove"/>
+                    </WrapPanel>
+                    <TextBlock Text="Build Forecast in Race Plan to use changes. The next scheduled driver is the default engineer. Duties are planned only."/>
+                    <TextBlock x:Name="DrivingTotals" FontFamily="Consolas"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Panel}" x:Name="History" Visibility="Collapsed">

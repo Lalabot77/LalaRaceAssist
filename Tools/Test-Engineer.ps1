@@ -4,7 +4,7 @@ $root = Split-Path $PSScriptRoot
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $compiler = & $vswhere -all -products '*' -find 'MSBuild\**\Bin\Roslyn\csc.exe' | Select-Object -First 1
 $exe = Join-Path $root 'bin\Release\EngineerRegression.exe'
-& $compiler /nologo /langversion:7.3 /target:exe /platform:x86 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/r:$SimHub\NCalc.dll" "$PSScriptRoot\EngineerBindings.cs" "/out:$exe" "$root\PitObservation.cs" "$root\DriverAuthority.cs" "/r:$root\bin\Release\Newtonsoft.Json.dll" "/r:$root\bin\Release\LaunchPlugin.dll" "$root\StintFuelMath.cs" "$root\EngineerOperations.cs" "$root\EngineerDisplay.cs" "$root\EngineerSession.cs" "$root\EngineerContext.cs" "$PSScriptRoot\EngineerRegression.cs" "$PSScriptRoot\EngineerRecording.cs"
+& $compiler /nologo /langversion:7.3 /target:exe /platform:x86 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/r:$SimHub\NCalc.dll" "$PSScriptRoot\EngineerBindings.cs" "/out:$exe" "$root\PitObservation.cs" "$root\DriverAuthority.cs" "/r:$root\bin\Release\Newtonsoft.Json.dll" "/r:$root\bin\Release\LaunchPlugin.dll" "$root\StintFuelMath.cs" "$root\EngineerOperations.cs" "$root\EngineerDisplay.cs" "$root\EngineerPlan.cs" "$root\EngineerSession.cs" "$root\EngineerContext.cs" "$PSScriptRoot\EngineerRegression.cs" "$PSScriptRoot\EngineerRecording.cs"
 if ($LASTEXITCODE) { throw 'Engineer test compilation failed.' }
 & $exe $SimHub $Samples
 if ($LASTEXITCODE) { throw 'Engineer regression failed.' }

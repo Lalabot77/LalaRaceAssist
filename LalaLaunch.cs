@@ -8143,6 +8143,7 @@ namespace LaunchPlugin
             this.AddAction("RE.DismissPit", (a, b) => Engineer.DismissPit());
             this.AddAction("RE.TrafficScale", (a, b) => Engineer.TrafficScale());
             _engineerFolder = System.IO.Path.Combine(PluginStorage.GetPluginFolder(), "RaceEngineer");
+            Engineer.PlanFolder = System.IO.Path.Combine(_engineerFolder, "Plans");
             _pitCommandEngine.Authority = _driverAuthority;
             NativeClassNameCatalogue.Initialize();
             Settings = LoadSettings();

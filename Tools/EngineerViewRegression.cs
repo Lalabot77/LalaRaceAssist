@@ -98,6 +98,29 @@ internal static class EngineerViewRegression
                 Call(control,"Refresh");
                 Render(control,width,Path.Combine(args[2],"Strategy-"+width+".png"));
             }
+            Tap(control,"RotationTab");
+            var roster=(System.Collections.IList)((DataGrid)control.FindName("Roster")).ItemsSource;
+            foreach(var name in new[]{"Alex","Morgan","Sam","Jo"})
+            {
+                var person=Make("EngineerDuty");
+                Property(person,"Driver",name);
+                if(name=="Morgan") { Property(person,"Pace",97.25);Property(person,"Burn",3.08); }
+                if(name=="Sam") { Property(person,"AwayFrom",new DateTime(2027,1,31));Property(person,"Until",new DateTime(2027,1,31,2,0,0)); }
+                roster.Add(person);
+            }
+            Render(control,1050,Path.Combine(args[2],"Rotation.png"));
+            Tap(control,"PlanTab");
+            void Enter(string field,string value) { ((TextBox)control.FindName(field)).Text=value; }
+            Enter("Tank","80"); Enter("PlanBurn","3.15"); Enter("PlanPace","96.8");
+            Enter("StartDate","2027-01-30 23:40"); Enter("Lane","26"); Enter("RateLps","1.6");
+            Enter("TyreTime","22"); Enter("Frequency","2"); Enter("MarginLitres","0.4");
+            Tap(control,"BuildSchedule");
+            if(((DataGrid)control.FindName("Schedule")).Items.Count!=12)throw new Exception(((TextBlock)control.FindName("PlanResult")).Text);
+            Set(session,"PlanFolder",Path.Combine(args[2],"ExamplePlans"));
+            Tap(control,"SavePlan");
+            Render(control,1050,Path.Combine(args[2],"RacePlan.png"));
+            Tap(control,"FuelTab");
+            Set(frame,"Received",Stopwatch.GetTimestamp());
             Tap(control,"Tyres");
             if((string)Call(session,"Operation","Tyres")!="WET") throw new Exception("service to dashboard");
             Call(session,"Act","Clear");

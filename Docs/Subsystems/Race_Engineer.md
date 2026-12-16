@@ -1,5 +1,9 @@
 # Race Engineer
 
+## B · Race Plan and Driver Rotation
+
+Add an ordered roster in Driver Rotation. Runs repeats a driver. Optional unavailable periods use local dates and times. The next different driver defaults to engineer. Single-person rotation flags dual duty. Race Plan uses a specified number of full-tank runs. The reserve is in litres on each run. Formation applies once. Each service before the last run fills to capacity at the entered effective linear rate using parallel or sequential service. The last row ends the schedule with no added stop. No race finish prediction. LIVE reads active data. MANUAL reads the currently selected manual planner only. Otherwise enter local inputs. Build Forecast applies fields. Select a row and Update Row to change driver, engineer and tyres. Save Original creates a timestamped schema 1 version in RaceEngineer/Plans. Load Original opens the latest. Forecast edits are local in memory. Copy or print an explicit built schedule. No Strategy mutation.
+
 ## A · Authority and recovery
 
 Offline selection is local. An immediate command stage and authority change share a lock. Delays remain outside it. Frames expire two seconds after session time last advanced. Constant readings with advancing time are valid. Class rows require owner build age within one session second, unheld identity, matching car number and indexed position. Event reads wait on earlier writes on a background queue. Loading withdraws edits. For recovery stop the host, preserve both files and restore a validated matching prior revision. Corrupt data is never overwritten. PUSH below adopted burn or SAVE above it is withdrawn, as are infeasible targets.
@@ -12,7 +16,7 @@ This prototype has no readiness claim. Class window pins P1 and uses up to five 
 
 ## Plugin tab
 
-Open Race Engineer after Strategy. Strategy edits current fuel and next service. Reset discards typed fuel values. Race Plan shows the selected planning inputs read-only. History lists observed intervals and driver changes. Competitors separates class rivals and physical neighbours. Offline operation has no editable race state yet.
+Open Race Engineer after Strategy. Strategy edits current fuel and next service. Reset discards typed fuel values. Race Plan copies planning inputs without changing Strategy. History lists observed intervals and driver changes. Competitors separates class rivals and physical neighbours. Offline planning and rotation remain available.
 
 ## Fuel and service
 

@@ -382,6 +382,31 @@ internal static class EngineerRegression
         Check(session.Confirm(session.EditToken, 20, 4.5) && !session.Act("Push") && session.Operation("Target") == null, "withdraw inverted push band");
         Check(session.Confirm(session.EditToken, 20, 2.6) && !session.Act("Save") &&
             (string)session.Operation("BurnSource") == "MANUAL", "withdraw inverted save band");
+        var plan = new EngineerPlan
+        {
+            Start = new DateTime(2027,1,30,23,50,0), Source = "LOCAL", Count = 5,
+            Capacity = 80, Burn = 4, Pace = 100, Reserve = 4, Formation = 4, Lane = 25,
+            Rate = 2, TyreTime = 20, Cadence = 2, Parallel = true,
+            Roster = { new EngineerDuty { Driver = "A", Runs = 2 },
+                new EngineerDuty { Driver = "B", Pace = 98, Burn = 3.8,
+                AwayFrom = new DateTime(2027,1,31), Until = new DateTime(2027,1,31,2,0,0) } }
+        };
+        var rows = plan.Schedule();
+        Check(rows[0].Laps == 18 && rows[1].Laps == 19 && rows[2].Laps == 20 && rows[2].Seconds == 1960,
+            "owner reach, formation once, driver overrides");
+        Check(rows[1].Local.Contains("31 Jan") && rows[1].Engineer == "B" && rows[2].Status.Contains("away"),
+            "rotation, next duty, midnight and conflict");
+        Check(rows[1].Tyres == "DRY" && rows[1].Loss == 63 && rows[4].Loss == 0, "cadence and terminal service");
+        session.PlanFolder = System.IO.Path.Combine(folder,"plans");
+        session.SaveOriginal(plan);
+        plan.Changes[2] = new EngineerStop { Tyres = "WET", Driver = "B", Engineer = "A" };
+        session.SetPlan(plan,false,false);
+        Check(session.Runs[1].Tyres == "WET" && session.Runs[1].Driver == "B" &&
+            session.Latest().Schedule()[1].Tyres == "DRY" && session.Original.Changes.Count == 0, "original isolated");
+        bool invalidPlan = false;
+        try { var bad = plan.Copy(); bad.Rate = double.NaN; bad.Schedule(); }
+        catch (System.IO.InvalidDataException) { invalidPlan = true; }
+        Check(invalidPlan, "missing service input");
         Console.WriteLine("PASS " + checks + " Engineer checks");
     }
 }

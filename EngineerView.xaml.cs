@@ -22,6 +22,7 @@ namespace LaunchPlugin
         {
             InitializeComponent();
             _state = state;
+            PreparePlan();
             _planner = planner;
             FuelTab.Background = _selected;
             _refresh.Tick += (s, e) => Refresh();
@@ -48,9 +49,9 @@ namespace LaunchPlugin
         {
             var page = (args.Source as Button)?.Tag as string;
             if (page == null) return;
-            foreach (var panel in new FrameworkElement[] { Plan, Fuel, History, Cars })
+            foreach (var panel in new FrameworkElement[] { Plan, Fuel, History, Cars, Rotation })
                 panel.Visibility = panel.Name == page ? Visibility.Visible : Visibility.Collapsed;
-            foreach (var button in new[] { PlanTab, FuelTab, HistoryTab, CarsTab })
+            foreach (var button in new[] { PlanTab, FuelTab, HistoryTab, CarsTab, RotationTab })
                 button.Background = button.Tag as string == page ? _selected : _idle;
             Refresh();
         }
@@ -155,13 +156,6 @@ namespace LaunchPlugin
                     Traffic.Text = string.Join("\n", Enumerable.Range(1, 5).Reverse().Select(n => Read("Track.Ahead" + n + ".Line"))
                         .Concat(new[] { Read("Team") }).Concat(Enumerable.Range(1, 5).Select(n => Read("Track.Behind" + n + ".Line"))));
                 }
-            }
-            if (Plan.Visibility == Visibility.Visible && _planner != null)
-            {
-                StrategySource.Text = _planner.SelectedPlanningMode + "    /    " + _planner.SelectedPlanningSourceMode;
-                StrategyInputs.Text = "Pace   " + Show(_planner.EstimatedLapTime) + "     /     Burn   " +
-                    (_planner.FuelPerLap > 0 ? Show(_planner.FuelPerLap, "0.00") : "—") +
-                    " L/lap     /     Lane loss   " + Show(_planner.PitLaneTimeLoss) + " s";
             }
         }
     }

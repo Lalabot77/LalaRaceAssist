@@ -1,5 +1,7 @@
 # User Guide
 
+Draft #927 adds [local Race Engineer planning](Subsystems/Race_Engineer.md). Start with Driver Rotation, then build a Race Plan. Save Original explicitly before experimenting.
+
 Lala Race Assist is a SimHub plugin for iRacing that helps a driver prepare for a session, drive with better situational awareness, manage race strategy, execute pit stops, and review what happened afterward. It is not meant to replace driving judgment. It is meant to put the most useful information in the right place at the right moment, then keep enough memory between sessions that you do not have to rebuild the same decisions every race weekend.
 
 This guide is the primary user manual for Lala Race Assist. You can read it from beginning to end before using the plugin, or return to individual chapters when you want to understand how a part of the product fits into a normal race workflow. The feature pages remain useful for deeper options and edge cases, but the guide below explains the concepts, recommended practice, and everyday flow.
