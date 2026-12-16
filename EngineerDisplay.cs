@@ -10,6 +10,21 @@ namespace LaunchPlugin
         private Dictionary<string, object> _display = new Dictionary<string, object>();
         private EngineerFrame _published;
         private string _message;
+        private double _trafficStart;
+        internal bool TrafficVisible(string line, double now)
+        {
+            // The messaging owner appends a changing ETA to the position and class.
+            int end = line?.LastIndexOf(' ') ?? -1;
+            string subject = end > 0 ? line.Substring(0, end) : line;
+            if (_message != subject)
+            {
+                _dismissed.Remove("traffic");
+                _message = subject;
+                _trafficStart = now;
+            }
+            return !string.IsNullOrWhiteSpace(subject) && !_dismissed.Contains("traffic") &&
+                now - _trafficStart < 6;
+        }
         private bool _dismissPit, _wide;
 
         internal void DismissPit() { lock (Sync) _dismissPit = true; }
@@ -34,7 +49,7 @@ namespace LaunchPlugin
                     RegisterField(attach, prefix + "." + field);
             foreach (string side in new[] { "Ahead", "Behind" })
                 for (int i = 1; i <= 5; i++)
-                    foreach (string field in new[] { "CarIdx", "Number", "GapSec", "Status", "Class", "InPit", "Line", "Color" })
+                    foreach (string field in new[] { "CarIdx", "Number", "GapSec", "Status", "Class", "InPit", "Line", "Color", "Label", "Distance" })
                         RegisterField(attach, "Track." + side + i + "." + field);
         }
 
@@ -120,14 +135,15 @@ namespace LaunchPlugin
                 if (opponents?.CurrentNativePlayerCarIdx == f.Player && f.Rank > 0)
                 {
                     var output = opponents.Outputs;
+                    var leader = opponents.GetCurrentClassLeader();
                     if (opponents.TryGetEffectivePositionInClassByCarIdx(f.Player.Value, out var position) && position > 0)
                     {
                         view["Team"] = "#" + f.Number + "   P" + position;
-                        Board(view, f, position, output, read);
+                        Board(view, f, position, output, leader, read);
                     }
                     Race(view, output.Ahead1, "Ahead", read);
                     Race(view, output.Behind1, "Behind", read);
-                    Race(view, output.Leader, "Leader", read);
+                    Race(view, leader, "Leader", read);
                 }
                 ChooseMessage(view, f, message);
                 _published = f;
@@ -137,7 +153,7 @@ namespace LaunchPlugin
 
         // Slots arrive in owner order, nearest first. Never infer class order from track position.
         private static void Board(Dictionary<string, object> view, EngineerFrame f, int position,
-            OpponentsEngine.OpponentOutputs source, Func<string, object> read)
+            OpponentsEngine.OpponentOutputs source, OpponentsEngine.OpponentTargetOutput first, Func<string, object> read)
         {
             var ids = new HashSet<int> { f.Player.Value };
             var up = new List<string>();
@@ -152,7 +168,7 @@ namespace LaunchPlugin
                     "     " + SignedGap(car.GapToPlayerSec, ahead) + (car.IsOnPitRoad ? "   PIT" : "");
             }
 
-            if (position != 1 && source.Leader.PositionInClass == 1) leader = Line(source.Leader, true);
+            if (position != 1 && first?.PositionInClass == 1) leader = Line(first, true);
             for (int i = 0; i < 5; i++)
             {
                 var a = source.GetAheadSlot(i);
@@ -197,13 +213,10 @@ namespace LaunchPlugin
                 _dismissed.Clear();
                 _message = null;
             }
-            if (string.IsNullOrWhiteSpace(traffic)) _dismissed.Remove("traffic");
-            if (_message != traffic) _dismissed.Remove("traffic");
-            _message = traffic;
             string key = null, text = null;
             var seconds = Operation("StintRemainingSec") as double?;
             bool pitSoon = seconds > 0 && seconds <= 600 && _lane == false;
-            if (!string.IsNullOrWhiteSpace(traffic) && !_dismissed.Contains("traffic"))
+            if (TrafficVisible(traffic, Clock.Value))
             {
                 text = traffic;
                 key = "traffic";
@@ -233,6 +246,8 @@ namespace LaunchPlugin
             view[p + "Status"] = car.StatusShort;
             view[p + "InPit"] = car.IsOnPitRoad;
             view[p + "GapSec"] = EngineerContext.Numeric(car.GapTrackSec);
+            view[p + "Label"] = "#" + car.CarNumber + "   " + car.ClassName;
+            view[p + "Distance"] = SignedGap(car.GapTrackSec, ahead) + "   " + car.StatusShort;
             view[p + "Line"] = "#" + car.CarNumber + "  " + car.ClassName + "  " +
                 SignedGap(car.GapTrackSec, ahead) + "  " + car.StatusShort;
         }

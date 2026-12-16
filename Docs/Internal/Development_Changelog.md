@@ -5,7 +5,7 @@ Both internal and user-facing. [Draft #927](https://github.com/Lalabot77/LalaRac
 - #915 holds disputed team lane exits and discards interrupted samples. #916 withdraws unsupported observer fuel guidance and guards Strategy race routing. #917 separates historical rank and guards the Driver class display.
 - Driver checks separate learning, pre-grid controls and delayed command steps. The new local service plan has no transport. Race Engineer stores separate event history and keeps host replay in memory.
 - The plugin tab and 15-screen tablet prototype share fuel, service and status. Driver dashboards keep their existing layouts. Original plans, driver rotation, full forecasts and competitor predictions remain pending.
-- Release build, 74 Engineer checks, recording adapter, Strategy suite, compiled WPF fixture and package checks passed. The adapter uses simulated host flags. SimHub replay, in-host rendering, driver parity and connected verification are outstanding.
+- Release build, 78 Engineer checks, recording adapter, Strategy suite, compiled WPF fixture and package checks passed. The adapter uses simulated host flags. SimHub 9.13.11 Spotter replay confirmed stable team binding through camera movement and dashboard-to-plugin fuel edits. Long class names clipped and changing arrival times reopened alerts. The candidate splits traffic rows and limits the alert to six seconds per approach. Class leader now queries the race model directly. Renderer retest, driver parity and connected checks remain open.
 - Test-Engineer now parses Engineer expressions with the installed NCalc assembly and checks references against compiled registrations. No changes to Strategy selection or calculation rules.
 
 ## 2026-12-16 — Passive Strategy comparison (#884)

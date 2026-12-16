@@ -203,6 +203,10 @@ internal static class EngineerRegression
             Check(session.Storage == "Recovery required" && System.IO.File.ReadAllText(savedPath) == invalid,
                 "reject damaged or unknown local history without overwrite");
         }
+        Check(session.TrafficVisible("P2 Fast Car 3.0s", 10), "traffic starts");
+        Check(!session.TrafficVisible("P2 Fast Car 1.0s", 16), "changing ETA does not restart pop-up");
+        Check(session.TrafficVisible("P3 Fast Car 1.0s", 17), "new approach");
+        Check(!session.TrafficVisible(null, 18) && session.TrafficVisible("P3 Fast Car 1.0s", 19), "new episode");
         Check(EngineerSession.Duration(86400) == "24:00:00", "24h");
         Check(EngineerSession.Duration(null) == "--", "unknown clock");
         Check(EngineerSession.SignedGap(60, false) == "-01:00", "gap minute");
