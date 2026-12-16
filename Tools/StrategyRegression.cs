@@ -172,6 +172,35 @@ internal static class StrategyRegression
         Set(p, "_selectedTrackCondition", FuelCalcs.TrackCondition.Dry);
         Check(!p.IsLiveLapPaceAvailable, "opposite pace withdrawn");
 
+        // Exercise the actual publication and reset paths as well as the resolver.
+        p.SetLiveLapPaceEstimate(0, 0);
+        t.AvgLapTimeDry = 103800;
+        t.AvgFuelPerLapDry = 3.06;
+        t.AvgLapTimeWet = null;
+        t.AvgFuelPerLapWet = 2.8;
+        p.SetLiveSurfaceSummary(true, "Wet");
+        Check(p.IsWet && p.EstimatedLapTime == "2:04.560" && p.FuelPerLap == 2.8, "auto wet from dry");
+        p.SetLiveLapPaceEstimate(131.895, 1, true);
+        Check(!p.IsLiveLapPaceAvailable && p.EstimatedLapTime == "2:04.560", "first wet pace remains provisional");
+        t.AvgLapTimeWet = 131895;
+        p.SetLiveLapPaceEstimate(131.895, 2, true);
+        Check(!p.IsLiveLapPaceAvailable && p.LiveAverageLapTimeDisplay == "2:11.895 (wet profile)", "persisted before live");
+        p.SetLiveLapPaceEstimate(131.895, 3, true);
+        Check(p.IsLiveLapPaceAvailable && p.LiveAverageLapTimeDisplay == "2:11.895 (live)", "three matching entries");
+        p.SetLiveLapPaceEstimate(0, 0);
+        p.SetLiveSurfaceSummary(false, "Dry");
+        Check(!p.IsWet && p.EstimatedLapTime == "1:43.800" && p.FuelPerLap == 3.06, "return dry");
+        p.SetLiveSurfaceSummary(true, "Wet");
+        Check(!p.IsLiveLapPaceAvailable && p.LapTimeSourceInfo == "wet profile", "return retains profile only");
+        p.IsTrackConditionManualDry = true;
+        p.SetLiveSurfaceSummary(true, "Wet");
+        Check(p.IsDry, "forced dry");
+        p.IsTrackConditionAuto = true;
+        Check(p.IsWet && p.IsTrackConditionAuto, "return to auto");
+        p.SetLiveLapPaceEstimate(131.895, 3, true);
+        typeof(FuelCalcs).GetMethod("ResetSnapshotDisplays", Private).Invoke(p, null);
+        Check(!p.IsLiveSessionActive && !p.IsLiveLapPaceAvailable && !p.LiveAverageLapTimeDisplay.Contains("(live)"), "session clears live pace");
+
         var type = typeof(LalaLaunch).GetNestedType("ConditionPace", BindingFlags.NonPublic);
         object windows = Activator.CreateInstance(type, true);
         Action<bool, double> accept = (wet, sec) => type.GetMethod("Accept", Private).Invoke(windows, new object[] { wet, sec });

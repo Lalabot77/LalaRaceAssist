@@ -1,6 +1,6 @@
 ## 2026-12-16 — Wet pace and fuel (#885, in review)
 
-Task 010A separates track pace and fuel percentages and protects saved averages. Release Any CPU passed with zero warnings or errors. The isolated suite passed 629 existing assertions, 55 condition checks and 14,976 independent comparisons. [Issue #885](https://github.com/Lalabot77/LalaRaceAssist/issues/885) tracks Algarve replay and acceptance. No change to public exports, actions, CSV or Property Snapshot groups.
+Task 010A separates track pace and fuel percentages and protects saved averages. Release Any CPU passed with zero warnings or errors. The isolated suite passed 629 existing assertions, 64 condition checks and 14,976 independent comparisons. [Issue #885](https://github.com/Lalabot77/LalaRaceAssist/issues/885) tracks Algarve replay and acceptance. No change to public exports, actions, CSV or Property Snapshot groups.
 
 ## 2026-12-16 — Fuel saving comparison accepted (#884)
 
