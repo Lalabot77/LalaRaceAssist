@@ -31,6 +31,17 @@ try {
             if ($item.FileName -and !$pages.ContainsKey($item.FileName)) { throw "Widget missing $($item.FileName)" }
         }
     }
+    # The numeric export retains its zero sentinel. The dashboard must check the validity flag.
+    $strategy = [IO.Compression.ZipFile]::OpenRead((Join-Path $root 'Dash Files\Lala-Strategy Dash.simhubdash'))
+    try {
+        $reader = [IO.StreamReader]::new($strategy.GetEntry('Lala-Strategy Dash/Lala-Strategy Dash.djson').Open())
+        try { $content = $reader.ReadToEnd() }
+        finally { $reader.Dispose() }
+        if (!$content.Contains("isnull([LalaLaunch.Fuel.ObserverUnavailable],false) or not isnull([LalaLaunch.Fuel.Burn.TargetValid],false),'--',format([LalaLaunch.Fuel.Burn.Target]")) {
+            throw 'Strategy target must respect observer and input validity'
+        }
+    }
+    finally { $strategy.Dispose() }
     "PASS $($ids.Count) Engineer screens, $count items and $($pages.Count - 1) widgets"
 }
 finally { $zip.Dispose() }

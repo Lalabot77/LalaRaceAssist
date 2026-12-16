@@ -9,8 +9,63 @@ using Newtonsoft.Json.Linq;
 
 internal static class EngineerBindings
 {
+    private static object Evaluate(string source, bool observer = false, bool driving = false, int rank = 0,
+        bool valid = false, double fuel = 0, double target = 0)
+    {
+        var exp = new NCalc.Expression(source);
+        exp.Parameters["LalaLaunch.Fuel.ObserverUnavailable"] = observer;
+        exp.Parameters["LalaLaunch.Fuel.Burn.TargetValid"] = valid;
+        exp.Parameters["LalaLaunch.Fuel.Burn.Target"] = target;
+        exp.Parameters["LalaLaunch.StrategyDash.Phase"] = 1;
+        exp.Parameters["LalaLaunch.RE.Driving"] = driving;
+        exp.Parameters["LalaLaunch.Fuel.Setup.FuelLevel"] = 42;
+        exp.Parameters["Fuel"] = fuel;
+        exp.Parameters["DataCorePlugin.GameData.PlayerClassPosition"] = rank;
+        exp.Parameters["PlayerClassOpponentsCount"] = 14;
+        // Stub only the host helpers used by these four expressions.
+        exp.EvaluateFunction += (name, args) =>
+        {
+            if (name == "isnull") args.Result = args.Parameters[0].Evaluate() ?? args.Parameters[1].Evaluate();
+            if (name == "format") args.Result = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "{0:" + args.Parameters[1].Evaluate() + "}", args.Parameters[0].Evaluate());
+        };
+        return exp.Evaluate();
+    }
+
+    private static string Formula(string package, string member, string signature)
+    {
+        string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "Dash Files");
+        using (var archive = ZipFile.OpenRead(Path.Combine(root, package + ".simhubdash")))
+        using (var reader = new StreamReader(archive.GetEntry(package + "/" + member + ".djson").Open()))
+            return JObject.Parse(reader.ReadToEnd()).Descendants().OfType<JProperty>()
+                .Where(p => p.Name == "Expression" && p.Value.Type == JTokenType.String)
+                .Select(p => (string)p.Value).Where(s => s.Contains(signature)).Distinct().Single();
+    }
+
+    private static void CheckDriverGuards()
+    {
+        const string strategy = "Lala-Strategy Dash";
+        string rank = Formula("Lala-Driver Dash", "DashMain", "if(isnull([DataCorePlugin.GameData.PlayerClassPosition],0)>0");
+        string fuel = Formula(strategy, strategy, "and [Fuel]=0");
+        string target = Formula(strategy, strategy, "or not isnull([LalaLaunch.Fuel.Burn.TargetValid]");
+        string grid = Formula(strategy, strategy, "false and ([LalaLaunch.StrategyDash.Phase]<2)");
+        if (!Equals(Evaluate(rank, rank: 2), "P2/14") || !Equals(Evaluate(rank), "--") || !Equals(Evaluate(rank, rank: -1), "--"))
+            throw new Exception("Driver rank guard");
+        if (!Equals(Evaluate(target, observer: true, valid: true, target: 3), "--") ||
+            !Equals(Evaluate(target, driving: true), "--") || !Equals(Evaluate(target, valid: true, target: 3), "3.00"))
+            throw new Exception("Burn target guard");
+        if (!Equals(Evaluate(fuel, observer: true, fuel: 12), "--") ||
+            !Equals(Evaluate(fuel), "42*") || !Equals(Evaluate(fuel, driving: true), 0.0) ||
+            !Equals(Evaluate(fuel, driving: true, fuel: 12), 12.0))
+            throw new Exception("Fuel display guard");
+        if (!Equals(Evaluate(grid), true) || !Equals(Evaluate(grid, observer: true), false))
+            throw new Exception("Strategy pre-grid guard");
+        Console.WriteLine("PASS 12 packaged Driver and Strategy expression cases with simulated host functions");
+    }
+
     internal static void Check()
     {
+        CheckDriverGuards();
         var root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "Dash Files");
         var fields = new Dictionary<string, Func<object>> { ["RE.AutoPit"] = () => false };
         new EngineerContext().Register(fields.Add);
