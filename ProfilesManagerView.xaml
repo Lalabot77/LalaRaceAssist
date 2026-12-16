@@ -1417,6 +1417,7 @@
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
                                         <TextBlock TextWrapping="Wrap">
                                             <Run Text="{Binding WetVsDryAvgLapDeltaText, Mode=OneWay}" />
@@ -1425,6 +1426,8 @@
                                         </TextBlock>
                                         <ui:TitledSlider Grid.Row="1" Title="Wet Fuel Multiplier (%)" Minimum="70" Maximum="130" Value="{Binding WetFuelMultiplier, Mode=TwoWay}" Margin="0,12,0,0"
                                                          ToolTip="Track-scoped wet fuel burn multiplier (%) used alongside the wet versus dry condition deltas."/>
+                                        <ui:TitledSlider Grid.Row="2" Title="Wet Pace Multiplier (%)" Minimum="100" Maximum="200" Value="{Binding WetPaceMultiplier, Mode=TwoWay}" Margin="0,12,0,0"
+                                                         ToolTip="Estimates wet lap time from dry lap time when no matching wet pace is available. 115% makes the estimated lap 15% slower. Does not affect fuel consumption."/>
                                     </Grid>
                                 </GroupBox>
 

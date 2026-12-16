@@ -1,3 +1,9 @@
+## 2026-12-16 — Independent wet estimates and pace learning (#885)
+
+- Classification **internal and public**. TrackStats stores WetPaceMultiplier (115% by default). Profiles and Strategy expose separate settings. Automatic values keep full burn precision through display formatting. Only deliberate entries replace unlocked averages through Save All.
+- Strategy prioritizes matching profile burn over pending carry. LalaLaunch applies the existing timing brackets per condition, excludes transitions, persists two matching laps and publishes live pace after three fresh laps. The runtime chronological pace stream, stable burn formula and solver ownership remain separate.
+- Added 64 condition assertions covering Auto return, publication, session reset, locks and persistence alongside existing Strategy coverage. Five continuous 1× Algarve runs covered no wet history, prior history, pace only, fuel only and locked averages. Save and restart retained 120% pace and 90% fuel with empty wet averages. See RepoStatus and #885 for the observed source changes and limits.
+
 ## 2026-12-16 — Passive Strategy comparison (#884)
 
 - Classification **both (internal and public)**. FuelCalcs reuses the Standard P1 reference and solves Saving with independent fuel and crossing state. Eligible timed leadership, separate coverage and sustained losses can change the compared distance. Unequal laps or unresolved finishes suppress net and break-even results.

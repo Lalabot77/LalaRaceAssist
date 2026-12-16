@@ -5,6 +5,11 @@ Last updated: 2026-06-08
 Branch: work
 
 ## Purpose
+
+Strategy learning uses separate six-lap dry and wet windows in LalaLaunch. Each condition uses up to its last five accepted observations for comparison. After three observations the existing gross deviation and slow-lap gates apply within that condition. Mixed or unknown laps cannot enter learning. At two matching observations the unlocked profile can update. Strategy requires three fresh matching observations for live pace after a tyre change. A return retains the condition baseline but resets freshness. Session and car/track resets clear both.
+
+The shared chronological accepted laps still supply runtime stint pace, last five, confidence, projection, pit calculations and Session Summary. The planner-only wet estimate never enters this stream.
+
 The Pace & Projection subsystem owns the runtime lap-time reference used by the plugin when it needs a defensible answer to:
 - “What lap pace should the runtime trust right now?”
 - “How many laps are realistically left in this timed race?”

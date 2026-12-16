@@ -45,7 +45,7 @@ Out of scope:
 
 ### Effective source indicators and invalid plans
 
-Formation, contingency, lane and tyre inputs now show up to two decimals on the existing SimHub controls. In LIVE, a generic live AVG carried while the selected condition has no matching window is labelled `Fallback live avg (wet pending)` or `Fallback live avg (dry pending)` in neutral text. The live deadband and session reset still apply. The matching window restores the green live helper. No change to the numeric choice.
+Formation, contingency, lane and tyre inputs now show up to two decimals on the existing SimHub controls. In LIVE, a generic live AVG carried while the selected condition has no matching window is labelled `Fallback live avg (wet pending)` or `Fallback live avg (dry pending)` in neutral text. The live deadband and session reset still apply. Matching stored burn precedes pending carry. Only fresh matching observations under stable Live authority restore the green helper.
 
 The lap-time and leader-delta readouts colour only the final `(live)` suffix green. The fuel helper is green only for an effective source beginning with `Live `. Profile, SimHub, manual and waiting text stay neutral. Each indicator updates independently, including a valid live zero delta. The view does not infer authority from the mode or the availability of telemetry.
 
@@ -125,7 +125,24 @@ Standard alone publishes fuel, visits, first fill and next addition, first stop 
 
 Only `LaunchPluginSettings.FuelSimulatorExpanded` persists through the existing GlobalSettings.json shutdown cycle. Missing values default to collapsed. Tab changes, recalculation and mode changes retain the state. Expansion never triggers calculations. Targets, penalties and results remain transient and leave profile dirty flags alone.
 
-For profile pace, `GetProfileLapTimeForCondition` prefers the matching average. Without a wet time it multiplies dry milliseconds by the wet factor. Below 100% this gives a faster estimate. This planner fallback is separate from observed live wet pace and from runtime projection authority.
+### Condition sources (#885)
+
+Resolve the two fields separately. The first eligible value wins in each column. A deliberate entry owns its field until the user resets or changes the source or condition. Refresh Calcs only recomputes.
+
+| Priority | Lap time | AVG consumption |
+|---|---|---|
+| LIVE with matching observations | Three fresh accepted laps in the current condition | Stable Live source and a fresh matching accepted burn |
+| Selected car and track | Matching saved time | Matching saved average |
+| LIVE with only carried burn under Live authority | Continue to estimate or fallback | Neutral pending AVG |
+| Wet without matching history | Dry milliseconds × Wet Pace Multiplier / 100 | Dry litres per lap × Wet Fuel Multiplier / 100 |
+| LIVE without the above | Context-valid SimHub estimate | Context-valid SimHub computed burn |
+| No eligible input | Waiting or manual entry | Waiting or manual entry |
+
+MANUAL uses the selected profile and explicit entries. Skip LIVE rows and SimHub. A valid condition-specific legacy value needs no modern sample count. Profile labels describe stored values and make no claim about telemetry origin. ECO and MAX keep their selected basis. A derived wet value remains an estimate. No wet value is inverted to supply dry history.
+
+Auto follows tyre condition. A change withdraws live eligibility. Returning to a condition can reuse its saved history. A seed alone never clears pending. Session and combination resets invalidate live data. During loss of signal Auto waits. Only matching live sources are green. An authority change updates the label even at identical numerical values.
+
+At 103.800 s and 3.060 L/lap, 115% pace and 90% fuel give 119.370 s and 2.754 L/lap. The textbox may display fewer decimals. FuelCalcs uses the resolved precision. Estimates supply the existing Standard and passive Saving calculations. Runtime projection, fuel confidence, pit windows and PreRace matching keep their existing owners.
 
 ### Planner inputs and mode ownership
 MANUAL values and selections are planner-owned until the user changes them or explicitly selects another profile/track. LIVE uses current valid session telemetry for LIVE-owned inputs, with valid profile and preset values as the documented fallbacks. Live-owned values are invalidated when the session inputs become invalid; a previous session's lap, fuel, or condition is never treated as current.
@@ -153,11 +170,12 @@ MANUAL values and selections are planner-owned until the user changes them or ex
 ### Track-scoped planner persistence
 These planner inputs persist on the selected `TrackStats` record rather than on the car profile:
 - `Wet Fuel Multiplier`
+- `Wet Pace Multiplier`
 - `Race Pace Delta`
 - `Fuel Contingency Value`
 - contingency mode (`laps` vs `litres`)
 
-The current car profile still owns per-car items such as refuel rate, refuel-rate lock, base tank, tyre-change time, and pit-entry settings, but the four planner controls above are now **track-only**. With refuel-rate lock enabled and a usable stored value, planner/runtime keep using that stored value instead of applying later learned overwrite candidates (except the one-time locked first-fill fail-safe when no usable stored rate exists yet).
+The current car profile still owns per-car items such as refuel rate, refuel-rate lock, base tank, tyre-change time, and pit-entry settings, but the planner controls above are now **track-only**. With refuel-rate lock enabled and a usable stored value, planner/runtime keep using that stored value instead of applying later learned overwrite candidates (except the one-time locked first-fill fail-safe when no usable stored rate exists yet).
 
 - Strategy tyre slider basis remains profile-owned: planner tyre time now seeds from active profile tyre time on profile load/switch and refreshes on active-profile tyre learn updates (no manual slider interaction required). Live pit prediction full-4 basis remains active profile tyre time (not Strategy slider what-if).
 Tyre-change time follows the same car-level lock philosophy: `TireChangeTime` remains car-scoped and live tyre-time learning can update it only while unlocked (or one-time locked first-fill when no usable stored tyre time exists). Learning persists a corrected all-four service-time model from per-wheel clear flags (median-interval derived preferred, fixed-tail fallback), not raw start->all-four-clear timing. Derived correction uses `(firstClear-start) + 4*medianInterval + 1.0s` (jack/drop allowance), while fallback uses `raw + 6.0s + 1.0s`. Drivers should perform one clean all-four tyre stop to learn, validate, then lock in Profiles.
@@ -165,6 +183,7 @@ Tyre-change time follows the same car-level lock philosophy: `TireChangeTime` re
 MANUAL planner inputs are not reset by session identity changes. LIVE continues the detected profile/track loading path when identity changes.
 
 ### Save All to Profile ownership (Strategy planner)
+- Save All stores both factors. Only deliberately entered values can replace unlocked condition averages through this action. Automatic telemetry persistence uses its own gates. Estimates, pending carry and generic computed fallbacks cannot overwrite averages.
 - `Save All to Profile` persists planner state to the **currently selected Strategy planner target** only:
   - car target: `FuelCalcs.SelectedCarProfile`,
   - track target: `FuelCalcs.SelectedTrackStats` / selected planner track key.
@@ -223,7 +242,7 @@ The planner tracks *what source is currently active* for each input:
 ### Track-condition handling (dry vs wet)
 - **LIVE:** Auto, Dry, and Wet are available. Auto follows valid current-session tyre-condition telemetry. When that telemetry is unavailable, the UI reports that Auto is waiting and uses the dry profile basis until a condition is confirmed. Dry/Wet are explicit overrides that survive identity/session transitions until the user selects the other override or Auto.
 - **MANUAL:** Only Dry and Wet are available. MANUAL starts with a deterministic Dry selection and telemetry never changes its selection or effective profile basis. Switching into MANUAL does not carry an automatically detected wet condition across from LIVE.
-- **Wet factor support:** If wet mode is selected but only dry profile stats exist, the planner scales dry values by the selected track's wet-factor percentage and labels the source accordingly.
+- Wet settings expose independent fuel and pace percentages. Pace ranges from 100% through 200% in whole percentage points and defaults to 115%.
 
 ### Max fuel override handling (profile vs live)
 - **MANUAL:** `MaxFuelOverride` is editable and capped at the selected car profile's actual `BaseTankLitres` when available. Without a selected car with a valid base tank, the manual value is not clamped to a guessed profile capacity.

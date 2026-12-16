@@ -1,5 +1,7 @@
 # Project Index
 
+See [Strategy condition sources](Subsystems/Strategy/Fuel_Planner_Tab.md#condition-sources-885) for wet pace and fuel settings, live eligibility and profile saving.
+
 Validated against commit: HEAD
 Last updated: 2026-12-16
 
