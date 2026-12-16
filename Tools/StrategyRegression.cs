@@ -58,6 +58,7 @@ internal static class StrategyRegression
             Console.WriteLine("PASS {0} checks ({1} original, {2} stint, {3} timed)", passed, original, passed - original - timed, timed);
             CheckMinimumStops();
             CheckSimulator();
+            CheckWetSources();
             return 0;
         }
         catch (Exception ex)
@@ -65,6 +66,178 @@ internal static class StrategyRegression
             Console.Error.WriteLine(ex);
             return 1;
         }
+    }
+
+    private static void CheckWetSources()
+    {
+        int before = passed;
+        var p = Plan(10, 3);
+        var t = new TrackStats { AvgLapTimeDry = 103800, AvgFuelPerLapDry = 3.06 };
+        Set(p, "_selectedTrackStats", t);
+        Set(p, "_wetFactorPercent", 90d);
+        var pace = typeof(FuelCalcs).GetMethod("GetProfileLapTimeForCondition", Private);
+        var burn = typeof(FuelCalcs).GetMethod("TryGetProfileFuelForCondition", Private);
+        for (int i = 0; i < 4; ++i)
+        {
+            t.AvgLapTimeWet = (i & 1) == 0 ? 0 : 131895;
+            t.AvgFuelPerLapWet = i < 2 ? 0 : 2.8;
+            object[] fuel = { true, null, null };
+            var lap = (TimeSpan)pace.Invoke(p, new object[] { true, null });
+            Check(lap.TotalMilliseconds == ((i & 1) == 0 ? 119370 : 131895), "wet pace " + i);
+            Check((bool)burn.Invoke(p, fuel) && Math.Abs((double)fuel[1] - (i < 2 ? 2.754 : 2.8)) < 1e-9, "wet burn " + i);
+        }
+        t.AvgLapTimeWet = null;
+        t.AvgFuelPerLapWet = null;
+        t.WetPaceMultiplier = 120;
+        Set(p, "_wetFactorPercent", 80d);
+        Set(p, "_selectedTrackCondition", FuelCalcs.TrackCondition.Wet);
+        var apply = typeof(FuelCalcs).GetMethod("ApplyPlanningSourceToAutoFields", Private);
+        Action refresh = () => apply.Invoke(p, new object[] { true, true });
+        refresh();
+        Check(p.EstimatedLapTime == "2:04.560" && p.LapTimeSourceInfo == "wet estimate", "custom pace");
+        Check(Math.Abs(p.FuelPerLap - 2.448) < 1e-9, "custom burn");
+        Set(p, "_wetFactorPercent", 90d);
+        refresh();
+        Check(p.EstimatedLapTime == "2:04.560" && Math.Abs(p.FuelPerLap - 2.754) < 1e-9, "burn independence");
+        var save = typeof(FuelCalcs).GetMethod("SaveManualAverages", Private);
+        Action saveWet = () => save.Invoke(p, new object[] { t, true });
+        saveWet();
+        Check(!(t.AvgLapTimeWet > 0) && !(t.AvgFuelPerLapWet > 0), "never save estimates");
+        foreach (double invalid in new[] { 0d, 99d, 201d, double.NaN, double.PositiveInfinity })
+        {
+            t.WetPaceMultiplier = invalid;
+            p.WetPaceMultiplier = invalid;
+            Check(t.WetPaceMultiplier == 120 && p.WetPaceMultiplier == 120, "invalid edit " + invalid);
+        }
+
+        var json = Type.GetType("Newtonsoft.Json.JsonConvert, Newtonsoft.Json", true);
+        var read = json.GetMethod("DeserializeObject", new[] { typeof(string), typeof(Type) });
+        Func<string, TrackStats> load = s => (TrackStats)read.Invoke(null, new object[] { s, typeof(TrackStats) });
+        Check(load("{}").WetPaceMultiplier == 115, "legacy profile");
+        foreach (string bad in new[] { "99", "201", "null", "'abc'", "'NaN'", "{}" })
+            Check(load("{'WetPaceMultiplier':" + bad + "}").WetPaceMultiplier == 115, "bad storage " + bad);
+        t.WetFuelMultiplier = 90;
+        string stored = (string)json.GetMethod("SerializeObject", new[] { typeof(object) }).Invoke(null, new object[] { t });
+        var restored = load(stored);
+        Check(restored.WetPaceMultiplier == 120 && restored.WetFuelMultiplier == 90, "restart factors");
+        Check(!(restored.AvgLapTimeWet > 0) && !(restored.AvgFuelPerLapWet > 0), "restart no invented averages");
+        var car = new CarProfile();
+        car.EnsureTrack("default", "Default").WetPaceMultiplier = 120;
+        var created = car.EnsureTrack("test", "Test");
+        Check(created.WetPaceMultiplier == 120, "new track template");
+        var copy = new CarProfile();
+        typeof(ProfilesManagerViewModel).GetMethod("CopyTrackPlannerSettings", BindingFlags.NonPublic | BindingFlags.Static)
+            .Invoke(null, new object[] { car, copy });
+        Check(copy.FindTrack("test").WetPaceMultiplier == 120, "profile copy");
+
+        p.EstimatedLapTime = "2:05.000";
+        p.FuelPerLapText = "3.20";
+        refresh();
+        Check(p.IsEstimatedLapTimeManual && p.IsFuelPerLapManual && p.EstimatedLapTime == "2:05.000"
+            && p.FuelPerLap == 3.2, "independent manual overrides");
+        t.WetConditionsLocked = true;
+        saveWet();
+        Check(!(t.AvgLapTimeWet > 0) && !(t.AvgFuelPerLapWet > 0), "locked averages");
+        t.WetConditionsLocked = false;
+        saveWet();
+        Check(t.AvgLapTimeWet == 125000 && t.AvgFuelPerLapWet == 3.2, "manual save");
+        t.AvgLapTimeDry = null;
+        t.AvgFuelPerLapDry = null;
+        Check(pace.Invoke(p, new object[] { false, null }) == null, "no inverse pace");
+        Check(!(bool)burn.Invoke(p, new object[] { false, null, null }), "no inverse burn");
+        Set(p, "_isEstimatedLapTimeManual", false);
+        Set(p, "_isFuelPerLapManual", false);
+        Set(p, "_planningMode", FuelCalcs.PlanningMode.Live);
+        Set(p, "_planningSourceMode", FuelCalcs.PlanningSourceMode.LiveSnapshot);
+        Set(p, "_isLiveSessionActive", true);
+        var owner = (LalaLaunch)typeof(FuelCalcs).GetField("_plugin", Private).GetValue(p);
+        Set(owner, "<LiveFuelPerLap_StableSource>k__BackingField", "Live");
+        Set(p, "<LiveFuelPerLap>k__BackingField", 3.294d);
+        refresh();
+        Check(p.FuelPerLap == 3.2 && p.FuelPerLapSourceInfo == "Profile avg (wet)", "profile before carry");
+        t.AvgFuelPerLapWet = null;
+        refresh();
+        Check(p.FuelPerLapSourceInfo == "Fallback live avg (wet pending)", "pending AVG");
+        saveWet();
+        Check(!(t.AvgFuelPerLapWet > 0), "carry not saved");
+        Set(p, "_liveWetFuelAvg", 3.294d);
+        refresh();
+        Check(p.FuelPerLapSourceInfo == "Live avg (wet)" && p.LapTimeSourceInfo == "wet profile", "same burn, new authority");
+        Set(p, "_liveWetFuelAvg", 0d);
+        Set(p, "_paceConditionWet", true);
+        Set(p, "_isLiveLapPaceAvailable", true);
+        Set(p, "_liveAvgLapSeconds", 125d);
+        refresh();
+        Check(p.LiveAverageLapTimeDisplay == "2:05.000 (live)" && p.FuelPerLapSourceInfo.Contains("pending"), "equal pace only");
+        Set(p, "_selectedTrackCondition", FuelCalcs.TrackCondition.Dry);
+        Check(!p.IsLiveLapPaceAvailable, "opposite pace withdrawn");
+
+        // Exercise the actual publication and reset paths as well as the resolver.
+        p.SetLiveLapPaceEstimate(0, 0);
+        t.AvgLapTimeDry = 103800;
+        t.AvgFuelPerLapDry = 3.06;
+        t.AvgLapTimeWet = null;
+        t.AvgFuelPerLapWet = 2.8;
+        p.SetLiveSurfaceSummary(true, "Wet");
+        Check(p.IsWet && p.EstimatedLapTime == "2:04.560" && p.FuelPerLap == 2.8, "auto wet from dry");
+        p.SetLiveLapPaceEstimate(131.895, 1, true);
+        Check(!p.IsLiveLapPaceAvailable && p.EstimatedLapTime == "2:04.560", "first wet pace remains provisional");
+        t.AvgLapTimeWet = 131895;
+        p.SetLiveLapPaceEstimate(131.895, 2, true);
+        Check(!p.IsLiveLapPaceAvailable && p.LiveAverageLapTimeDisplay == "2:11.895 (wet profile)", "persisted before live");
+        p.SetLiveLapPaceEstimate(131.895, 3, true);
+        Check(p.IsLiveLapPaceAvailable && p.LiveAverageLapTimeDisplay == "2:11.895 (live)", "three matching entries");
+        p.SetLiveLapPaceEstimate(0, 0);
+        p.SetLiveSurfaceSummary(false, "Dry");
+        Check(!p.IsWet && p.EstimatedLapTime == "1:43.800" && p.FuelPerLap == 3.06, "return dry");
+        p.SetLiveSurfaceSummary(true, "Wet");
+        Check(!p.IsLiveLapPaceAvailable && p.LapTimeSourceInfo == "wet profile", "return retains profile only");
+        p.IsTrackConditionManualDry = true;
+        p.SetLiveSurfaceSummary(true, "Wet");
+        Check(p.IsDry, "forced dry");
+        p.IsTrackConditionAuto = true;
+        Check(p.IsWet && p.IsTrackConditionAuto, "return to auto");
+        p.SetLiveLapPaceEstimate(131.895, 3, true);
+        typeof(FuelCalcs).GetMethod("ResetSnapshotDisplays", Private).Invoke(p, null);
+        Check(!p.IsLiveSessionActive && !p.IsLiveLapPaceAvailable && !p.LiveAverageLapTimeDisplay.Contains("(live)"), "session clears live pace");
+
+        var type = typeof(LalaLaunch).GetNestedType("ConditionPace", BindingFlags.NonPublic);
+        object windows = Activator.CreateInstance(type, true);
+        Action<bool, double> accept = (wet, sec) => type.GetMethod("Accept", Private).Invoke(windows, new object[] { wet, sec });
+        Func<int> fresh = () => (int)type.GetField("Fresh", Private).GetValue(windows);
+        Func<bool, System.Collections.Generic.List<double>> laps = wet =>
+            (System.Collections.Generic.List<double>)type.GetMethod("Window", Private).Invoke(windows, new object[] { wet });
+        Func<bool, double> baseline = wet => (double)type.GetMethod("Baseline", Private).Invoke(windows, new object[] { wet });
+        Func<bool, bool, double, string> reject = (known, wet, delta) => (string)type.GetMethod("Rejection", Private)
+            .Invoke(windows, new object[] { known, wet, delta });
+        Func<bool, int> persist = locked => (int)type.GetMethod("ProfileMilliseconds", Private)
+            .Invoke(windows, new object[] { true, locked });
+        var eligible = typeof(LalaLaunch).GetMethod("HasFreshBurn", BindingFlags.Static | BindingFlags.NonPublic);
+        Check(!(bool)eligible.Invoke(null, new object[] { true, true, 0 }), "seed is not fresh");
+        Check(!(bool)eligible.Invoke(null, new object[] { true, false, 3 }), "retained opposite burn");
+        Check((bool)eligible.Invoke(null, new object[] { true, true, 1 }), "fresh matching burn");
+        for (int i = 0; i < 3; i++) accept(false, 103.8);
+        Check(reject(true, false, 6) == null && reject(true, false, 6.1) == "slow-outlier", "slow threshold");
+        Check(reject(true, false, -21) == "gross-outlier", "gross threshold");
+        Check(reject(false, false, 0) != null, "unknown tyres");
+        Check(fresh() == 3 && laps(true).Count == 0, "dry ready");
+        type.GetMethod("Transition", Private).Invoke(windows, null);
+        Check(fresh() == 0 && (bool)type.GetField("ChangedThisLap", Private).GetValue(windows), "transition flagged");
+        Check(reject(true, true, 0) != null, "transition excluded");
+        type.GetField("ChangedThisLap", Private).SetValue(windows, false);
+        Check(baseline(true) == 0 && reject(true, true, 28.095) == null, "first wet lap has no dry bracket");
+        accept(true, 131.895);
+        Check(persist(false) == 0, "one lap insufficient");
+        accept(true, 130.001);
+        Check(persist(false) == 130948 && persist(true) == 0, "matching average and lock");
+        Check(laps(true).Count == 2 && fresh() == 2 && laps(true)[0] == 131.895 && laps(false).Count == 3, "wet only persistence window");
+        accept(true, 129);
+        Check(fresh() == 3, "three wet samples");
+        type.GetMethod("Transition", Private).Invoke(windows, null);
+        Check(fresh() == 0 && laps(false).Count == 3, "retained dry is not fresh");
+        type.GetMethod("Reset", Private).Invoke(windows, null);
+        Check(fresh() == 0 && laps(true).Count == 0 && laps(false).Count == 0, "combination reset");
+        Console.WriteLine("PASS {0} condition checks", passed - before);
     }
 
     private static string RedirectStorage()

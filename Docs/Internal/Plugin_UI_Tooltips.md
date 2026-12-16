@@ -67,7 +67,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 - L268: Select automatic, dry, or wet planning mode for this track.
 - L270: Use automatic dry/wet detection.
 - L272: Plan using dry track data.
-- L274: Plan using wet track data and the wet factor.
+- L274: Plan using wet track data and the independent pace and fuel multipliers.
 - L276: Scale fuel burn for wet running (%). Higher = higher burn.
 - L280: Apply the suggested wet factor from saved or live data.
 - L293: Average lap time used for strategy (m:ss.fff).
@@ -237,7 +237,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 - L833: Pit lane loss and pit entry/exit markers for this track.
 - L1028: Best dry lap time is telemetry-owned from validated laps (read-only).
 - L1183: Best wet lap time is telemetry-owned from validated laps (read-only).
-- L1311: `Wet Fuel Multiplier` now sits in `Wet vs Dry Avg Deltas` as a track-scoped wet-condition planning control.
+- Profiles and Strategy show Wet Fuel Multiplier (%) and Wet Pace Multiplier (%). The pace tooltip reads “Estimates wet lap time from dry lap time when no matching wet pace is available. 115% makes the estimated lap 15% slower. Does not affect fuel consumption.”
 - The remainder of the `TRACKS` tab continues to expose the existing pit-loss, marker, dry-condition, wet-condition, and delta editors; contingency/mode and race pace delta now persist per track in the top planning block, while `Wet Fuel Multiplier` now sits in the `Wet vs Dry Avg Deltas` section near the wet-condition context.
 - `ProfilesManagerView.xaml` CAR tab tyre timing controls now include:
   - `Tyre Change Time (s)` slider tooltip describing manual car-level tyre service timing,

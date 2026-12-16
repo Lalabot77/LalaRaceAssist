@@ -435,11 +435,13 @@
                                     <RadioButton Content="Dry" IsChecked="{Binding IsTrackConditionManualDry, Mode=TwoWay}" GroupName="TrackCondition" Margin="10,0,0,0"
                                                  ToolTip="Plan using dry track data."/>
                                     <RadioButton Content="Wet" IsChecked="{Binding IsTrackConditionManualWet, Mode=TwoWay}" GroupName="TrackCondition" Margin="10,0,0,0"
-                                                 ToolTip="Plan using wet track data and the wet factor."/>
+                                                 ToolTip="Plan using wet track data and the independent pace and fuel multipliers."/>
                                 </StackPanel>
                                 <TextBlock Text="{Binding TrackConditionModeLabel}" Style="{StaticResource UnitHint}" Margin="2,2,0,0" />
-                                <ui:TitledSlider Title="Wet Factor (%):" Minimum="70" Maximum="130" Value="{Binding WetFactorPercent, Mode=TwoWay}" Visibility="{Binding IsEffectiveWetCondition, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" Margin="0,5,0,0"
+                                <ui:TitledSlider Title="Wet Fuel Multiplier (%)" Minimum="70" Maximum="130" Value="{Binding WetFactorPercent, Mode=TwoWay}" Visibility="{Binding IsEffectiveWetCondition, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" Margin="0,5,0,0"
                                                  ToolTip="Scale fuel burn for wet running (%). Higher = higher burn."/>
+                                <ui:TitledSlider Title="Wet Pace Multiplier (%)" Minimum="100" Maximum="200" Value="{Binding WetPaceMultiplier, Mode=TwoWay}" Visibility="{Binding IsEffectiveWetCondition, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" Margin="0,5,0,0"
+                                                 ToolTip="Estimates wet lap time from dry lap time when no matching wet pace is available. 115% makes the estimated lap 15% slower. Does not affect fuel consumption."/>
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding IsEffectiveWetCondition, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <TextBlock Text="{Binding SourceWetFactorDisplay}" Style="{StaticResource UnitHint}" VerticalAlignment="Center" Visibility="{Binding HasSourceWetFactor, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                                     <Button Content="Use source" Command="{Binding ApplySourceWetFactorCommand}" Margin="10,0,0,0" Visibility="{Binding HasSourceWetFactor, Converter={StaticResource BooleanToVisibilityConverter}}"
@@ -456,8 +458,10 @@
                                     <RadioButton Content="Dry" IsChecked="{Binding IsTrackConditionManualDry, Mode=TwoWay}" GroupName="ManualTrackCondition"
                                                  ToolTip="Plan using the dry profile condition; live telemetry does not change this selection."/>
                                     <RadioButton Content="Wet" IsChecked="{Binding IsTrackConditionManualWet, Mode=TwoWay}" GroupName="ManualTrackCondition" Margin="10,0,0,0"
-                                                 ToolTip="Plan using wet profile data and the wet factor; live telemetry does not change this selection."/>
+                                                 ToolTip="Plan using wet profile data and the independent pace and fuel multipliers; live telemetry does not change this selection."/>
                                 </StackPanel>
+                                <ui:TitledSlider Title="Wet Fuel Multiplier (%)" Minimum="70" Maximum="130" Value="{Binding WetFactorPercent, Mode=TwoWay}" Visibility="{Binding IsWet, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,5,0,0" ToolTip="Scale fuel burn for wet running (%)."/>
+                                <ui:TitledSlider Title="Wet Pace Multiplier (%)" Minimum="100" Maximum="200" Value="{Binding WetPaceMultiplier, Mode=TwoWay}" Visibility="{Binding IsWet, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,5,0,0" ToolTip="Estimates wet lap time from dry lap time when no matching wet pace is available. 115% makes the estimated lap 15% slower. Does not affect fuel consumption."/>
                             </StackPanel>
 
                             <!-- Avg Lap Time -->
@@ -490,7 +494,7 @@
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0"
                                             Visibility="{Binding ShowManualPlanningLayout, Converter={StaticResource BooleanToVisibilityConverter}}"
                                             ToolTip="Data source hint for the lap time estimate.">
-                                    <TextBlock Text="{Binding LapTimeSourceInfo}" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                    <TextBlock Text="{Binding LapTimeSourceInfo}" VerticalAlignment="Center" Style="{StaticResource UnitHint}"/>
                                     <TextBlock Text="{Binding LiveLapPaceInfo, StringFormat=Live avg: {0}}"
                                        Foreground="Gray"
                                        FontStyle="Italic"

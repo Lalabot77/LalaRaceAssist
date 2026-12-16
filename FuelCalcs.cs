@@ -216,7 +216,19 @@ namespace LaunchPlugin
     private string _validationMessage;
     private double _firstStopTimeLoss;
     private double _refuelRate;
-    private double _baseDryFuelPerLap;
+    private double? _wetPaceOverride;
+    public double WetPaceMultiplier
+    {
+        get => _wetPaceOverride ?? SelectedTrackStats?.WetPaceMultiplier ?? 115;
+        set
+        {
+            if (!(value >= 100 && value <= 200) || Math.Round(value) == WetPaceMultiplier) return;
+            _wetPaceOverride = Math.Round(value);
+            OnPropertyChanged();
+            if (IsWet) ApplyPlanningSourceToAutoFields(true, false);
+            MarkPlannerDirty();
+        }
+    }
     private bool _isTrackConditionManualOverride;
     private bool _isApplyingAutomaticTrackCondition;
     private string _trackConditionModeLabel = "Automatic (dry)";
@@ -257,6 +269,7 @@ namespace LaunchPlugin
 
 
     private string _liveLapPaceInfo = "-";
+    private bool? _paceConditionWet;
     private double _liveAvgLapSeconds = 0;   // internal cache of live estimate
     private double _liveDriverExtraSecondsAfterZero = 0.0;
     private bool? _liveWeatherIsWet;
@@ -662,7 +675,7 @@ namespace LaunchPlugin
 
     public bool IsLiveLapPaceAvailable
     {
-        get => _isLiveLapPaceAvailable;
+        get => _isLiveLapPaceAvailable && _paceConditionWet == IsWetSurface();
         private set
         {
             if (_isLiveLapPaceAvailable != value)
@@ -1255,6 +1268,9 @@ namespace LaunchPlugin
 
             MarkPlannerDirty();
 
+            // A formatted source display must never feed its rounded text back into the calculation.
+            if (_suppressFuelTextSync) return;
+
             // Accept partial inputs like "2.", ".8", "2," while typing.
             var s = _fuelPerLapText.Replace(',', '.').Trim();
 
@@ -1368,6 +1384,8 @@ namespace LaunchPlugin
             if (!ReferenceEquals(_selectedTrackStats, value))
             {
                 _selectedTrackStats = value;
+                _wetPaceOverride = null;
+                OnPropertyChanged(nameof(WetPaceMultiplier));
                 ResetTrackConditionOverrideForSessionChange();
                 OnPropertyChanged(nameof(SelectedTrackStats));
 
@@ -1503,7 +1521,7 @@ namespace LaunchPlugin
             if (!(lapSeconds > 0.0)) return "Waiting for live or profile pace";
             string source = LapTimeSourceInfo?.IndexOf("Live", StringComparison.OrdinalIgnoreCase) >= 0
                 ? "live"
-                : LapTimeSourceInfo?.IndexOf("Profile", StringComparison.OrdinalIgnoreCase) >= 0
+                : LapTimeSourceInfo?.StartsWith("Profile", StringComparison.Ordinal) == true
                     ? "profile"
                     : LapTimeSourceInfo;
             return $"{EstimatedLapTime} ({source})";
@@ -1814,8 +1832,6 @@ namespace LaunchPlugin
                 }
 
                 MarkPlannerDirty();
-
-                if (IsDry) { _baseDryFuelPerLap = _fuelPerLap; }
                 RequestStrategyRecalc();
 
                 // Keep the textbox text aligned unless the change originated from the textbox itself
@@ -1889,6 +1905,8 @@ namespace LaunchPlugin
 
                 // A compound change can leave a live burn from the previous condition.
                 // Keep live ownership for reset/deadband without claiming a matching sample.
+                var matching = wet ? SelectedTrackStats?.AvgFuelPerLapWet : SelectedTrackStats?.AvgFuelPerLapDry;
+                if (matching > 0) return (matching, FormatConditionSourceLabel("Profile avg"));
                 if (LiveFuelPerLap > 0.0)
                     return (LiveFuelPerLap, wet ? "Fallback live avg (wet pending)" : "Fallback live avg (dry pending)");
             }
@@ -1911,32 +1929,17 @@ namespace LaunchPlugin
         {
             double? profileEco = GetProfileFuelSaveForCurrentCondition();
             if (profileEco.HasValue && profileEco.Value > 0.0)
-                return (profileEco, FormatConditionSourceLabel("Profile eco"));
+                return (profileEco, IsWet && !(SelectedTrackStats?.MinFuelPerLapWet > 0)
+                    ? "Profile dry eco × wet factor" : FormatConditionSourceLabel("Profile eco"));
         }
         else
         {
             double? profileMax = GetProfileFuelMaxForCurrentCondition();
             if (profileMax.HasValue && profileMax.Value > 0.0)
-                return (profileMax, FormatConditionSourceLabel("Profile max"));
+                return (profileMax, IsWet && !(SelectedTrackStats?.MaxFuelPerLapWet > 0)
+                    ? "Profile dry max × wet factor" : FormatConditionSourceLabel("Profile max"));
             if (liveFuelAuthority && _plugin?.MaxFuelPerLapDisplay > 0.0)
                 return (_plugin.MaxFuelPerLapDisplay, "Live max (detected)");
-        }
-
-        return (null, null);
-    }
-
-    private (double? value, string source) GetActiveAverageFuel()
-    {
-        if (IsWet)
-        {
-            if (_liveWetFuelAvg > 0) return (_liveWetFuelAvg, "Live avg (wet)");
-            if (_profileWetFuelAvg > 0) return (_profileWetFuelAvg, "Profile avg (wet)");
-        }
-        else
-        {
-            if (LiveFuelPerLap > 0) return (LiveFuelPerLap, "Live avg");
-            if (_liveDryFuelAvg > 0) return (_liveDryFuelAvg, "Live avg");
-            if (_profileDryFuelAvg > 0) return (_profileDryFuelAvg, "Profile avg");
         }
 
         return (null, null);
@@ -2312,6 +2315,8 @@ namespace LaunchPlugin
                 IsFuelPerLapManual = false;
 
                 OnPropertyChanged(nameof(SelectedTrackCondition));
+                OnPropertyChanged(nameof(IsLiveLapPaceAvailable));
+                OnPropertyChanged(nameof(ShowLiveLapHelper));
                 OnPropertyChanged(nameof(IsDry));
                 OnPropertyChanged(nameof(IsWet));
                 OnPropertyChanged(nameof(IsTrackConditionAuto));
@@ -2325,34 +2330,7 @@ namespace LaunchPlugin
                 UpdateLiveFuelChoiceDisplays();
                 UpdateProfileFuelChoiceDisplays();
 
-                // Apply fuel factor
-                if (IsWet)
-                {
-                    ApplyWetFactor();
-                }
-                else
-                {
-                    ApplySourceUpdate(() =>
-                    {
-                        FuelPerLap = _baseDryFuelPerLap;
-                    });
-                }
-
-                // --- NEW LOGIC: Update Estimated Lap Time based on condition ---
                 var ts = SelectedTrackStats ?? ResolveSelectedTrackStats();
-
-                if (ts != null)
-                {
-                    int? lapTimeMs = IsWet ? ts.AvgLapTimeWet : ts.AvgLapTimeDry;
-                    if (lapTimeMs.HasValue && lapTimeMs > 0)
-                    {
-                        ApplySourceUpdate(() =>
-                        {
-                            EstimatedLapTime = TimeSpan.FromMilliseconds(lapTimeMs.Value).ToString(@"m\:ss\.fff");
-                            LapTimeSourceInfo = FormatConditionSourceLabel("Profile avg");
-                        });
-                    }
-                }
                 UpdateProfileBestLapForCondition(ts);
                 UpdateProfileAverageDisplaysForCondition();
                 RefreshProfilePlanningData();
@@ -3009,8 +2987,9 @@ namespace LaunchPlugin
 
             if (lap.HasValue)
             {
-                EstimatedLapTime = lap.Value.ToString(@"m\:ss\.fff");
-                LapTimeSourceInfo = FormatConditionSourceLabel("Profile avg");
+                ApplySourceUpdate(() => EstimatedLapTime = lap.Value.ToString(@"m\:ss\.fff"));
+                IsEstimatedLapTimeManual = false;
+                LapTimeSourceInfo = lapSource;
                 OnPropertyChanged(nameof(EstimatedLapTime));
                 OnPropertyChanged(nameof(LapTimeSourceInfo));
                 RequestStrategyRecalc();
@@ -3340,11 +3319,32 @@ namespace LaunchPlugin
         ApplySourceUpdate(() =>
         {
             FuelPerLap = resolved.value.Value;
-            FuelPerLapText = resolved.value.Value.ToString("0.00", CultureInfo.InvariantCulture);
+            _fuelPerLapText = resolved.value.Value.ToString("0.00", CultureInfo.InvariantCulture);
+            OnPropertyChanged(nameof(FuelPerLapText));
             IsFuelPerLapManual = false;
             FuelPerLapSourceInfo = resolved.source;
         });
         RequestStrategyRecalc();
+    }
+
+    private void SaveManualAverages(TrackStats track, bool wet)
+    {
+        // Telemetry writes belong to the learning gates. Only deliberate
+        // edits may replace averages through Save All, independently.
+        if (wet ? track.WetConditionsLocked : track.DryConditionsLocked) return;
+        if (IsEstimatedLapTimeManual)
+        {
+            var ms = track.LapTimeStringToMilliseconds(EstimatedLapTime);
+            if (ms > 0)
+            {
+                if (wet) { track.AvgLapTimeWet = ms; track.MarkAvgLapUpdatedWet("Planner save"); }
+                else { track.AvgLapTimeDry = ms; track.MarkAvgLapUpdatedDry("Planner save"); }
+            }
+        }
+        if (!IsFuelPerLapManual || !double.TryParse((FuelPerLapText ?? "").Replace(',', '.'),
+            NumberStyles.Float, CultureInfo.InvariantCulture, out double burn) || !(burn > 0) || double.IsInfinity(burn)) return;
+        if (wet) { track.AvgFuelPerLapWet = burn; track.MarkFuelUpdatedWet("Planner save"); }
+        else { track.AvgFuelPerLapDry = burn; track.MarkFuelUpdatedDry("Planner save"); }
     }
 
     private void ResetStrategyInputs(bool preserveMaxFuel = false, bool preserveRaceDuration = false, bool preservePreRaceMode = false)
@@ -3415,73 +3415,13 @@ namespace LaunchPlugin
         targetProfile.PreRaceMode = NormalizePitStrategyValue(this.SelectedPreRaceMode);
         targetProfile.TireChangeTime = this.TireChangeTime;
 
-        bool saveWet = IsWet || (IsPlanningSourceLiveSnapshot && _liveWeatherIsWet == true);
-        bool saveDry = !saveWet;
+        bool saveWet = IsWet;
 
         var profileCondition = targetProfile.GetConditionMultipliers(saveWet);
         profileCondition.FormationLapBurnLiters = this.FormationLapFuelLiters;
 
         // 6) Save track-specific settings
-        var lapTimeMs = trackRecord.LapTimeStringToMilliseconds(EstimatedLapTime);
-        double.TryParse(FuelPerLapText.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out double fuelVal);
-        bool fuelStamped = false;
-
-        if (saveDry)
-        {
-            if (lapTimeMs.HasValue) trackRecord.AvgLapTimeDry = lapTimeMs;
-            if (fuelVal > 0)
-            {
-                trackRecord.AvgFuelPerLapDry = fuelVal;
-                fuelStamped = true;
-            }
-        }
-        else // Wet
-        {
-            if (lapTimeMs.HasValue) trackRecord.AvgLapTimeWet = lapTimeMs;
-            if (fuelVal > 0)
-            {
-                trackRecord.AvgFuelPerLapWet = fuelVal;
-                fuelStamped = true;
-            }
-        }
-
-        if (SelectedPlanningMode == PlanningMode.Live && saveWet)
-        {
-            if (_liveWetFuelAvg > 0)
-            {
-                trackRecord.AvgFuelPerLapWet = _liveWetFuelAvg;
-                fuelStamped = true;
-            }
-
-            if (_liveWetFuelMin > 0) trackRecord.MinFuelPerLapWet = _liveWetFuelMin;
-            if (_liveWetFuelMax > 0) trackRecord.MaxFuelPerLapWet = _liveWetFuelMax;
-            if (_liveWetSamples > 0) trackRecord.WetFuelSampleCount = _liveWetSamples;
-        }
-        else if (SelectedPlanningMode == PlanningMode.Live)
-        {
-            if (_liveDryFuelAvg > 0)
-            {
-                trackRecord.AvgFuelPerLapDry = _liveDryFuelAvg;
-                fuelStamped = true;
-            }
-
-            if (_liveDryFuelMin > 0) trackRecord.MinFuelPerLapDry = _liveDryFuelMin;
-            if (_liveDryFuelMax > 0) trackRecord.MaxFuelPerLapDry = _liveDryFuelMax;
-            if (_liveDrySamples > 0) trackRecord.DryFuelSampleCount = _liveDrySamples;
-        }
-
-        if (fuelStamped)
-        {
-            var source = IsLiveSessionActive ? "Telemetry" : "Planner save";
-            if (saveWet)
-            {
-                trackRecord.MarkFuelUpdatedWet(source);
-            }
-            else
-            {
-                trackRecord.MarkFuelUpdatedDry(source);
-            }
-        }
+        SaveManualAverages(trackRecord, saveWet);
 
         double existingPitLossSec = trackRecord.PitLaneLossSeconds ?? 0.0;
         bool pitLossChanged = Math.Abs(existingPitLossSec - this.PitLaneTimeLoss) > 0.0005;
@@ -3511,6 +3451,7 @@ namespace LaunchPlugin
         trackRecord.FuelContingencyValue = this.ContingencyValue;
         trackRecord.IsContingencyInLaps = this.IsContingencyInLaps;
         trackRecord.WetFuelMultiplier = this.WetFactorPercent;
+        trackRecord.WetPaceMultiplier = WetPaceMultiplier;
         trackRecord.RacePaceDeltaSeconds = GetPersistedRacePaceDeltaSeconds();
 
         // 7) Persist + refresh dependent UI
@@ -3976,6 +3917,12 @@ namespace LaunchPlugin
                     }
                 }
 
+                if (!lap.HasValue && SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot)
+                {
+                    lap = GetSimHubEstimatedLapTime();
+                    lapSource = "SimHub est";
+                }
+
                 if (lap.HasValue)
                 {
                     double currentLapSeconds = ParseLapTime(EstimatedLapTime);
@@ -3984,6 +3931,7 @@ namespace LaunchPlugin
 
                     if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
                         && isLiveLap
+                        && LapTimeSourceInfo == FormatConditionSourceLabel("Live avg")
                         && currentLapSeconds > 0.0
                         && Math.Abs(nextLapSeconds - currentLapSeconds) < LiveLapTimeDeadbandSeconds)
                     {
@@ -4002,10 +3950,7 @@ namespace LaunchPlugin
                         });
                     }
                 }
-                else if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
-                    && !IsEstimatedLapTimeManual
-                    && (LapTimeSourceInfo?.IndexOf("Live", StringComparison.OrdinalIgnoreCase) >= 0
-                        || string.Equals(LapTimeSourceInfo, "SimHub est", StringComparison.OrdinalIgnoreCase)))
+                else
                 {
                     ApplySourceUpdate(() =>
                     {
@@ -4024,7 +3969,8 @@ namespace LaunchPlugin
 
                     bool shouldApplyFuelValue = true;
                     if (SelectedPlanningSourceMode == PlanningSourceMode.LiveSnapshot
-                        && nextFuelSourceInfo?.IndexOf("Live", StringComparison.OrdinalIgnoreCase) >= 0
+                        && FuelPerLapSourceInfo == nextFuelSourceInfo
+                        && nextFuelSourceInfo?.StartsWith("Live ", StringComparison.Ordinal) == true
                         && FuelPerLap > 0.0
                         && Math.Abs(effectiveFuel.value.Value - FuelPerLap) < LiveFuelPerLapDeadband)
                     {
@@ -4073,11 +4019,6 @@ namespace LaunchPlugin
         {
             _isApplyingPlanningSourceUpdates = false;
         }
-    }
-
-    private TimeSpan? GetProfileAverageLapTimeForCurrentCondition()
-    {
-        return GetProfileLapTimeForCondition(IsWet, out _);
     }
 
     private TimeSpan? GetLiveAverageLapTimeSnapshot()
@@ -4168,32 +4109,6 @@ namespace LaunchPlugin
         return false;
     }
 
-    private double ResolveDryEquivalentFuelBasis(double activeFuelPerLap)
-    {
-        if (!(activeFuelPerLap > 0.0))
-        {
-            return 0.0;
-        }
-
-        if (!IsWet)
-        {
-            return activeFuelPerLap;
-        }
-
-        double factor = WetFactorPercent / 100.0;
-        if (factor > 0.0)
-        {
-            return activeFuelPerLap / factor;
-        }
-
-        return activeFuelPerLap;
-    }
-
-    private double? GetProfileAverageFuelPerLapForCurrentCondition()
-    {
-        return TryGetProfileFuelForCondition(IsWet, out var fuel, out _) ? fuel : (double?)null;
-    }
-
     private bool TryGetProfileFuelForCondition(bool isWet, out double fuelPerLap, out string sourceLabel)
     {
         fuelPerLap = 0.0;
@@ -4250,7 +4165,7 @@ namespace LaunchPlugin
     // Called by the Live button AND by live auto-updates
     public void UseLiveLapPace()
     {
-        if (_liveAvgLapSeconds <= 0) return;
+        if (!IsLiveLapPaceAvailable || _liveAvgLapSeconds <= 0) return;
 
         // Treat this as a controlled source update, not a manual edit
         _isApplyingPlanningSourceUpdates = true;
@@ -4276,24 +4191,25 @@ namespace LaunchPlugin
         CalculateStrategy();
     }
 
-        public void SetLiveLapPaceEstimate(double avgSeconds, int sampleCount)
+    public void SetLiveLapPaceEstimate(double avgSeconds, int sampleCount, bool? wet = null)
     {
         // Ensure all UI updates happen on the UI thread
         var disp = System.Windows.Application.Current?.Dispatcher;
         if (disp == null || disp.CheckAccess())
         {
-            ApplyLiveLapPaceEstimate(avgSeconds, sampleCount);
+            ApplyLiveLapPaceEstimate(avgSeconds, sampleCount, wet);
         }
         else
         {
-            disp.Invoke(() => ApplyLiveLapPaceEstimate(avgSeconds, sampleCount));
+            disp.Invoke(() => ApplyLiveLapPaceEstimate(avgSeconds, sampleCount, wet));
         }
     }
 
     // NEW: Private helper to contain the original logic
-    private void ApplyLiveLapPaceEstimate(double avgSeconds, int sampleCount)
+    private void ApplyLiveLapPaceEstimate(double avgSeconds, int sampleCount, bool? wet)
     {
-        if (avgSeconds > 0 && sampleCount >= 3)
+        _paceConditionWet = wet;
+        if (avgSeconds > 0 && sampleCount >= 3 && wet.HasValue)
         {
             _liveAvgLapSeconds = avgSeconds;
             IsLiveLapPaceAvailable = true;
@@ -4625,11 +4541,11 @@ namespace LaunchPlugin
     private void UpdateLapTimeSummaries()
     {
         // Live session box should be live-only; no profile fallback.
-        DryLapTimeSummary = BuildLiveLapSummary(ShowDrySnapshotRows, liveOnly: true);
-        WetLapTimeSummary = BuildLiveLapSummary(ShowWetSnapshotRows, liveOnly: true);
+        DryLapTimeSummary = BuildLiveLapSummary(ShowDrySnapshotRows, false);
+        WetLapTimeSummary = BuildLiveLapSummary(ShowWetSnapshotRows, true);
     }
 
-        private string BuildLiveLapSummary(bool isVisible, bool liveOnly)
+        private string BuildLiveLapSummary(bool isVisible, bool wet)
         {
             if (!isVisible) return "-";
 
@@ -4641,27 +4557,8 @@ namespace LaunchPlugin
                 parts.Add($"PB {LiveBestLapDisplay}");
             }
 
-            // Live-only: only show an average if we actually have a live estimate.
-            if (liveOnly)
-            {
-                if (IsLiveLapPaceAvailable && _liveAvgLapSeconds > 0)
-                {
-                    parts.Add($"Avg {TimeSpan.FromSeconds(_liveAvgLapSeconds):m\\:ss\\.fff}");
-
-                }
-            }
-            else
-            {
-                // Original behaviour (if you still want it elsewhere)
-                var lap = GetConditionAverageLapTime(isWet: isVisible && ShowWetSnapshotRows, out var sourceLabel);
-                if (lap.HasValue)
-                {
-                    var formatted = lap.Value.ToString(@"m\:ss\.fff");
-                    parts.Add(string.IsNullOrWhiteSpace(sourceLabel)
-                        ? $"Avg {formatted}"
-                        : $"Avg {formatted} ({sourceLabel})");
-                }
-            }
+            if (_isLiveLapPaceAvailable && _paceConditionWet == wet && _liveAvgLapSeconds > 0)
+                parts.Add($@"Avg {TimeSpan.FromSeconds(_liveAvgLapSeconds):m\:ss\.fff}");
 
             return parts.Count > 0 ? string.Join(" | ", parts) : "-";
         }
@@ -4701,7 +4598,7 @@ namespace LaunchPlugin
             // LIVE SESSION WINDOW RULE:
             // If we're in a live/replay session but live lap pace isn't available yet, show dashes
             // (do NOT fall back to profile inside the live session box).
-            if (IsLiveSessionActive && (!IsLiveLapPaceAvailable || _liveAvgLapSeconds <= 0))
+            if (IsLiveSessionActive && (!IsLiveLapPaceAvailable || _paceConditionWet != isWet || _liveAvgLapSeconds <= 0))
             {
                 return "-";
             }
@@ -4745,13 +4642,13 @@ namespace LaunchPlugin
     {
         sourceLabel = null;
 
-        if (IsLiveLapPaceAvailable && _liveAvgLapSeconds > 0)
+        if (IsLiveLapPaceAvailable && _paceConditionWet == isWet && _liveAvgLapSeconds > 0)
         {
             sourceLabel = "Live avg";
             return TimeSpan.FromSeconds(_liveAvgLapSeconds);
         }
 
-        return GetProfileLapTimeForCondition(isWet, out sourceLabel);
+        return IsLiveSessionActive ? null : GetProfileLapTimeForCondition(isWet, out sourceLabel);
     }
 
     private TimeSpan? GetProfileLapTimeForCondition(bool isWet, out string sourceLabel)
@@ -4766,14 +4663,14 @@ namespace LaunchPlugin
         int? lapMs = isWet ? ts.AvgLapTimeWet : ts.AvgLapTimeDry;
         if (lapMs.HasValue && lapMs.Value > 0)
         {
-            sourceLabel = isWet ? "Profile avg (wet)" : "Profile avg (dry)";
+            sourceLabel = isWet ? "wet profile" : "dry profile";
             return TimeSpan.FromMilliseconds(lapMs.Value);
         }
 
         if (isWet && ts.AvgLapTimeDry.HasValue && ts.AvgLapTimeDry.Value > 0)
         {
-            sourceLabel = "Profile avg (dry × wet factor)";
-            double factor = WetFactorPercent / 100.0;
+            sourceLabel = "wet estimate";
+            double factor = WetPaceMultiplier / 100.0;
             double scaledMs = ts.AvgLapTimeDry.Value * factor;
             return TimeSpan.FromMilliseconds(scaledMs);
         }
@@ -5077,6 +4974,8 @@ namespace LaunchPlugin
 
         ContingencyValue = track.FuelContingencyValue;
         IsContingencyInLaps = track.IsContingencyInLaps;
+        _wetPaceOverride = null;
+        OnPropertyChanged(nameof(WetPaceMultiplier));
         WetFactorPercent = track.WetFuelMultiplier;
         ApplyStoredLeaderDelta(track.RacePaceDeltaSeconds, track.HasRacePaceDeltaSeconds);
     }
@@ -5183,79 +5082,15 @@ namespace LaunchPlugin
         _profileWetFuelMax = ts.MaxFuelPerLapWet ?? 0;
         _profileWetSamples = ts.WetFuelSampleCount ?? 0;
 
-        if (_profileDryFuelAvg > 0)
-        {
-            _baseDryFuelPerLap = _profileDryFuelAvg;
-        }
-
         HasProfileFuelPerLap = (ts.AvgFuelPerLapDry > 0) || (ts.AvgFuelPerLapWet > 0);
         UpdateProfileAverageDisplaysForCondition(ts);
         UpdateProfileFuelChoiceDisplays();
         UpdateFuelBurnSummaries();
 
-        bool isProfileSource = FuelPerLapSourceInfo?.IndexOf("Profile", StringComparison.OrdinalIgnoreCase) >= 0;
-        bool shouldRefreshActiveProfileFuelBasis = SelectedPlanningMode == PlanningMode.Live
-            && SelectedPlanningSourceMode == PlanningSourceMode.Profile
-            && updateCurrentCondition
-            && !IsFuelPerLapManual
-            && (isProfileSource || !hadValidProfileFuelForCurrentCondition);
-
-        if (shouldRefreshActiveProfileFuelBasis)
-        {
-            bool applied = false;
-            if (IsProfileEcoFuelChoiceActive)
-            {
-                var eco = GetProfileFuelSaveForCurrentCondition();
-                if (eco.HasValue)
-                {
-                    applied = ApplyProfileFuelBasis(eco.Value, "Profile eco");
-                }
-            }
-            else if (IsProfileMaxFuelChoiceActive)
-            {
-                var max = GetProfileFuelMaxForCurrentCondition();
-                if (max.HasValue)
-                {
-                    applied = ApplyProfileFuelBasis(max.Value, "Profile max");
-                }
-            }
-
-            if (!applied)
-            {
-                var avg = GetProfileAverageFuelPerLapForCurrentCondition();
-                if (avg.HasValue)
-                {
-                    applied = ApplyProfileFuelBasis(avg.Value, "Profile avg");
-                }
-            }
-
-            if (applied)
-            {
-                RequestStrategyRecalc();
-            }
-        }
+        if (updateCurrentCondition && !IsFuelPerLapManual)
+            ApplyPlanningSourceToAutoFields(false, true);
 
         CommandManager.InvalidateRequerySuggested();
-    }
-
-    private bool ApplyProfileFuelBasis(double value, string sourceBaseLabel)
-    {
-        if (!(value > 0))
-        {
-            return false;
-        }
-
-        ApplySourceUpdate(() =>
-        {
-            FuelPerLap = value;
-            _fuelPerLapText = value.ToString("0.00", CultureInfo.InvariantCulture);
-            OnPropertyChanged(nameof(FuelPerLapText));
-
-            IsFuelPerLapManual = false;
-            FuelPerLapSourceInfo = FormatConditionSourceLabel(sourceBaseLabel);
-        });
-
-        return true;
     }
 
         public void RefreshPlannerView()
@@ -5350,92 +5185,6 @@ namespace LaunchPlugin
             IsEstimatedLapTimeManual = false;
             IsFuelPerLapManual = false;
 
-            // --- Set the initial estimated lap time with truthful fallback chain ---
-            var initialLap = GetProfileAverageLapTimeForCurrentCondition();
-            if (initialLap.HasValue)
-            {
-                ApplySourceUpdate(() =>
-                {
-                    EstimatedLapTime = initialLap.Value.ToString(@"m\:ss\.fff");
-                    LapTimeSourceInfo = FormatConditionSourceLabel("Profile avg");
-                });
-            }
-            else
-            {
-                var simHubLap = SelectedPlanningMode == PlanningMode.Manual ? null : GetSimHubEstimatedLapTime();
-                if (simHubLap.HasValue)
-                {
-                    ApplySourceUpdate(() =>
-                    {
-                        EstimatedLapTime = simHubLap.Value.ToString(@"m\:ss\.fff");
-                        LapTimeSourceInfo = "SimHub est";
-                    });
-                }
-                else
-                {
-                    ApplySourceUpdate(() =>
-                    {
-                        EstimatedLapTime = string.Empty;
-                        LapTimeSourceInfo = SelectedPlanningMode == PlanningMode.Manual ? "Enter manually" : "Waiting for live pace or profile data";
-                    });
-                }
-            }
-
-            // --- Load historical/track-specific data ---
-            if (ts?.AvgFuelPerLapDry is double avg && avg > 0)
-            {
-                _baseDryFuelPerLap = avg;
-
-                var initialFuel = GetProfileAverageFuelPerLapForCurrentCondition();
-                if (initialFuel.HasValue)
-                {
-                    ApplySourceUpdate(() =>
-                    {
-                        FuelPerLap = initialFuel.Value;
-                        FuelPerLapSourceInfo = FormatConditionSourceLabel("Profile avg");
-                    });
-                    double factor = WetFactorPercent / 100.0;
-                    if (IsWet && ts.AvgFuelPerLapWet.HasValue && ts.AvgFuelPerLapWet.Value > 0)
-                    {
-                        ApplySourceUpdate(() =>
-                        {
-                            FuelPerLap = ts.AvgFuelPerLapWet.Value;
-                            FuelPerLapSourceInfo = "Profile avg (wet)";
-                        });
-                    }
-                    else if (IsWet)
-                    {
-                        ApplySourceUpdate(() =>
-                        {
-                            FuelPerLap = avg * factor;
-                            FuelPerLapSourceInfo = "Profile dry avg × wet factor";
-                        });
-                    }
-                    else
-                    {
-                        ApplySourceUpdate(() =>
-                        {
-                            FuelPerLap = avg;
-                            FuelPerLapSourceInfo = "Profile avg (dry)";
-                        });
-                    }
-                }
-            }
-            else
-            {
-                // Preserve a non-zero wet basis when dry profile avg is missing so later
-                // wet refreshes/ApplyWetFactor paths do not collapse to zero.
-                if (ts?.AvgFuelPerLapWet is double wetAvg && wetAvg > 0.0)
-                {
-                    double factor = WetFactorPercent / 100.0;
-                    _baseDryFuelPerLap = factor > 0.0 ? (wetAvg / factor) : wetAvg;
-                }
-                else
-                {
-                    _baseDryFuelPerLap = 0.0;
-                }
-            }
-
             if (ts?.PitLaneLossSeconds is double pll && pll > 0)
             {
                 PitLaneTimeLoss = pll;
@@ -5447,45 +5196,6 @@ namespace LaunchPlugin
                 PitLaneTimeLoss = 0.0;
                 HasProfilePitLaneLoss = false;
                 SetLastPitDriveThroughSeconds(0.0);
-            }
-
-            bool hasProfileFuel = TryGetProfileFuelForCondition(IsWet, out var profileFuelForCondition, out var profileFuelSourceForCondition);
-            if (hasProfileFuel)
-            {
-                ApplySourceUpdate(() =>
-                {
-                    FuelPerLap = profileFuelForCondition;
-                    FuelPerLapSourceInfo = profileFuelSourceForCondition;
-                });
-            }
-            else
-            {
-                var simHubFuel = SelectedPlanningMode == PlanningMode.Manual ? null : GetSimHubComputedFuelPerLap();
-                if (simHubFuel.HasValue)
-                {
-                    ApplySourceUpdate(() =>
-                    {
-                        FuelPerLap = simHubFuel.Value;
-                        _baseDryFuelPerLap = ResolveDryEquivalentFuelBasis(simHubFuel.Value);
-                        FuelPerLapSourceInfo = "SimHub";
-                    });
-                }
-                else
-                {
-                    // Handle case where track exists but has no fuel data.
-                    // Reset to the global default value and update the source text.
-                    var defaultProfile = _plugin.ProfilesViewModel.GetProfileForCar("Default Settings");
-                    var defaultFuel = SelectedPlanningMode == PlanningMode.Manual
-                        ? 0.0
-                        : (defaultProfile?.TrackStats?["default"]?.AvgFuelPerLapDry ?? 0.0);
-                    ApplySourceUpdate(() =>
-                    {
-                        FuelPerLap = defaultFuel;
-                        FuelPerLapText = SelectedPlanningMode == PlanningMode.Manual ? string.Empty : FuelPerLapText;
-                        _baseDryFuelPerLap = defaultFuel > 0.0 ? ResolveDryEquivalentFuelBasis(defaultFuel) : 0.0;
-                        FuelPerLapSourceInfo = SelectedPlanningMode == PlanningMode.Manual ? "Enter manually" : "Waiting for live or profile fuel data";
-                    });
-                }
             }
 
             // --- CONSOLIDATED: Populate all display properties ---
@@ -5531,8 +5241,8 @@ namespace LaunchPlugin
                 ClampMaxFuelOverrideToProfileBaseTank();
                 OnPropertyChanged(nameof(MaxFuelOverridePercentDisplay));
 
-                // Keep the user's AVG/ECO/MAX basis across identity and source transitions.
-                ApplyPlanningSourceToAutoFields(applyLapTime: false, applyFuel: true);
+                // Resolve once after loading both track settings and the selected basis.
+                ApplyPlanningSourceToAutoFields();
 
                 // Recompute with the newly loaded data
                 RequestStrategyRecalc();
@@ -5586,7 +5296,7 @@ namespace LaunchPlugin
         _profileWetFuelMax = 0;
         _profileDrySamples = 0;
         _profileWetSamples = 0;
-        _baseDryFuelPerLap = 0;
+
 
         UpdateProfileFuelChoiceDisplays();
         UpdateFuelBurnSummaries();
@@ -5605,10 +5315,8 @@ namespace LaunchPlugin
     {
         if (IsWet)
         {
-            ApplySourceUpdate(() =>
-            {
-                FuelPerLap = _baseDryFuelPerLap * (WetFactorPercent / 100.0);
-            });
+            ApplyPlanningSourceToAutoFields(false, true);
+            UpdateLiveFuelChoiceDisplays();
         }
         UpdateProfileFuelChoiceDisplays();
     }
@@ -5684,36 +5392,8 @@ namespace LaunchPlugin
 
     private void RefreshProfilePlanningData()
     {
-        if (SelectedPlanningSourceMode == PlanningSourceMode.Profile)
-        {
-            ApplyPlanningSourceToAutoFields(applyLapTime: true, applyFuel: true);
-            return;
-        }
-
-        // Maintain live/manual values unless the user left the auto fields untouched.
-        if (!IsFuelPerLapManual)
-        {
-            if (IsWet)
-            {
-                ApplyWetFactor();
-            }
-            else
-            {
-                ApplySourceUpdate(() =>
-                {
-                    FuelPerLap = _baseDryFuelPerLap;
-                    FuelPerLapText = _baseDryFuelPerLap.ToString("0.00", CultureInfo.InvariantCulture);
-                });
-            }
-        }
-
-            if (!IsEstimatedLapTimeManual)
-            {
-                // In LiveSnapshot mode, lap time should come from planning source auto-apply logic
-                // (live if available, else profile fallback).
-                ApplyPlanningSourceToAutoFields(applyLapTime: true, applyFuel: false);
-            }
-        }
+        ApplyPlanningSourceToAutoFields();
+    }
 
         private void RefreshConditionParameters()
         {

@@ -130,6 +130,9 @@ Strategy planner calculations have their own invalidation behavior: while Live D
 - Source/confidence tags so consumers can tell whether the value is live, profile-backed, or fallback-driven.
 
 ### Wet/dry routing
+
+Strategy can display a matching AVG as live only after fresh matching fuel acceptance under stable Live authority. A retained or seeded window alone cannot promote it. During a change, matching profile burn precedes neutral carried AVG, which precedes the dry-to-wet fuel estimate. Pace readiness has its own gate. A rejected fuel delta can still yield accepted pace. Existing shared lap exclusions, runtime confidence, stable selection and readiness remain in force. See [planner source order](Fuel_Planner_Tab.md#condition-sources-885).
+
 - Wet mode follows tyre-compound telemetry for learning/persistence routing.
 - Track wetness is exported for UI use, but tyre mode remains the canonical routing choice for fuel learning.
 - Cross-condition fallback is allowed, but confidence is penalized when dry data is being used in wet mode or vice versa.

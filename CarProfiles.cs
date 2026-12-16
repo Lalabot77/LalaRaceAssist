@@ -253,6 +253,7 @@ namespace LaunchPlugin
             targetTrack.FuelContingencyValue = defaultContingency;
             targetTrack.IsContingencyInLaps = defaultContingencyMode;
             targetTrack.WetFuelMultiplier = defaultWetMultiplier;
+            targetTrack.WetPaceMultiplier = templateTrack?.WetPaceMultiplier ?? 115;
             targetTrack.RacePaceDeltaSeconds = defaultRacePaceDelta;
         }
 
@@ -702,6 +703,30 @@ namespace LaunchPlugin
                     _isContingencyInLaps = value;
                     OnPropertyChanged();
                 }
+            }
+        }
+
+        private double _wetPaceMultiplier = 115;
+
+        // Tolerate malformed legacy JSON without losing the rest of the track.
+        [JsonProperty("WetPaceMultiplier", ObjectCreationHandling = ObjectCreationHandling.Replace)]
+        private object WetPaceMultiplierStorage
+        {
+            get => _wetPaceMultiplier;
+            set => _wetPaceMultiplier = double.TryParse(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double n)
+                && n >= 100 && n <= 200 ? Math.Round(n) : 115;
+        }
+
+        [JsonIgnore]
+        public double WetPaceMultiplier
+        {
+            get => _wetPaceMultiplier;
+            set
+            {
+                if (!(value >= 100 && value <= 200) || Math.Round(value) == _wetPaceMultiplier) return;
+                _wetPaceMultiplier = Math.Round(value);
+                OnPropertyChanged();
             }
         }
 

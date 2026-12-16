@@ -8,6 +8,12 @@ Both internal and user-facing. [Draft #927](https://github.com/Lalabot77/LalaRac
 - Release build, 81 Engineer checks, recording adapter, Strategy suite, compiled WPF fixture and package checks passed. The adapter uses simulated host flags. SimHub 9.13.11 Spotter replay confirmed stable team binding through camera movement and dashboard-to-plugin fuel edits. Long class names clipped and changing arrival times reopened alerts. The candidate splits traffic rows and limits the alert to six seconds per approach. Class leader now queries the race model directly. The renderer retest confirmed the class leader, split traffic rows, both scales and H2H Return below the widget. The 1× handover retest showed a single entry and departure. Both non-team starts followed the same launch sequence with tracking on and off. Complete driver parity and connected checks remain open.
 - Test-Engineer now parses Engineer expressions with the installed NCalc assembly and checks references against compiled registrations. No changes to Strategy selection or calculation rules.
 
+## 2026-12-16 — Independent wet estimates and pace learning (#885)
+
+- Classification **internal and public**. TrackStats stores WetPaceMultiplier (115% by default). Profiles and Strategy expose separate settings. Automatic values keep full burn precision through display formatting. Only deliberate entries replace unlocked averages through Save All.
+- Strategy prioritizes matching profile burn over pending carry. LalaLaunch applies the existing timing brackets per condition, excludes transitions, persists two matching laps and publishes live pace after three fresh laps. The runtime chronological pace stream, stable burn formula and solver ownership remain separate.
+- Added 64 condition assertions covering Auto return, publication, session reset, locks and persistence alongside existing Strategy coverage. Five continuous 1× Algarve runs covered no wet history, prior history, pace only, fuel only and locked averages. Save and restart retained 120% pace and 90% fuel with empty wet averages. See RepoStatus and #885 for the observed source changes and limits.
+
 ## 2026-12-16 — Passive Strategy comparison (#884)
 
 - Classification **both (internal and public)**. FuelCalcs reuses the Standard P1 reference and solves Saving with independent fuel and crossing state. Eligible timed leadership, separate coverage and sustained losses can change the compared distance. Unequal laps or unresolved finishes suppress net and break-even results.
