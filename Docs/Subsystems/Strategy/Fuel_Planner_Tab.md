@@ -57,15 +57,27 @@ When a required input or race definition fails validation, the planner clears bo
 
 ### Expected laps down
 
-Only the final timed base plan publishes `LastLapsLappedExpected`. Use the larger of zero and overall P1 racing laps minus player racing laps. Both distances already include the effect of necessary service. Never deduct the difference again. Funded headroom and conditional extensions do not count as racing laps. Trial and fuel-saving results cannot publish this value.
+Only the final base plan in either race format publishes `LastLapsLappedExpected`. Use the larger of zero and overall P1 racing laps minus player racing laps. Both distances already include the effect of necessary service. Never deduct the difference again. Funded headroom and conditional extensions do not count as racing laps. Trial and fuel-saving results cannot publish this value.
 
-Zero means a valid same-lap finish. Invalid plans and lap-limited plans publish null. Lap-limited fuel still uses the existing pace adjustment pending [#920](https://github.com/Lalabot77/LalaRaceAssist/issues/920). LIVE snapshot resets withdraw the previous prediction and allow valid fallbacks to recalculate. MANUAL retains its own scenario across unrelated live changes.
+Zero means a valid same-lap finish. Invalid plans publish null. LIVE snapshot resets withdraw the previous prediction and allow valid fallbacks to recalculate. MANUAL retains its own scenario across unrelated live changes.
 
 At each completed player racing lap, count overall P1 crossings up to that instant using the solver's equality tolerance. Each stop delays crossings after its assigned lap. A deficit of *k* laps becomes sustained at the first crossing from which the gap stays at least *k* through the finish. A recovery clears the tentative event for that threshold. The display tracks the first three thresholds in one pass and derives the remaining count from the final distances. Multiple thresholds may start on the same lap. These indicative laps exclude formation and cooldown and do not locate a physical pass or predict class traffic.
 
 [Session Summary](../Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) copies the nullable count at Race entry, including startup in Race. Later edits leave that copy unchanged. Capture eligibility and genuine green timing remain under [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919).
 
-Lap-limited races require positive whole laps. The planner allocates the projected driver distance after the existing pace adjustment. A no-stop start carries exactly formation fuel, racing burn and finishing reserve. A stopped plan starts full. Deduct formation once before lap one. Reject a start that cannot complete a racing lap, a final tank that cannot carry one lap plus reserve, or a plan that would need a stop before starting or after finishing.
+### Lap-limited finish and fuel coverage
+
+Accept a prescribed winning distance of 1 to 100,000 whole laps. Reject fractional, non-finite and out-of-range values without clamping. Allocate that distance for overall P1 at the faster of player and resolved leader pace, with the same burn, tank, formation and service model but no personal reserve. The player's independent schedule includes the selected reserve. The shared `SolveCrossing` search and `FinishAt` replay find the first crossing at or after P1 finishes. Reaching the prescribed distance first also ends the race. Service delays crossings after the stop lap. No visit is added to shorten the race.
+
+For 19 laps at 95 s P1 and 100 s player pace without service, L18 at 1800 s precedes the flag at 1805 s. The player completes L19 at 1900 s and needs 57 L at 3 L/lap. The deficit is zero.
+
+Equality uses the timed numerical tolerance below. Only a lapped tie prompts a strict player search against the same P1 finish, capped at the winning distance. Carry a larger fill if visits stay unchanged and replay preserves the nominal finish. Show an extra-visit alternative as conditional. A 10-lap race at 90/100 s and 3 L/lap with a 30 L tank gives nine racing laps, ten funded and one lap down. A necessary larger fill can also delay an earlier crossing enough to finish. Show that surplus separately from reserve. Lap races have zero after-zero allowances and no timer line.
+
+Matched PreRace selected-burn advice uses funded racing laps for both formats. Apply the selected burn and corresponding reserve, then add remaining formation once. A rejected match retains the session fallback. The saving comparison uses base funded laps and replays the nominal finish without publishing a forecast.
+
+### Whole-lap allocation
+
+A no-stop start carries exactly formation fuel, funded racing burn and finishing reserve. A stopped plan starts full. Deduct formation once before lap one. Reject a start that cannot complete a racing lap, a final tank that cannot carry one lap plus reserve, or a plan that would need a stop before starting or after finishing.
 
 Each departure normally runs as many whole laps as possible. Once the remaining laps fit without reserve, compare them with the fuel needed including reserve. If reserve alone changes zero further stops to one, split that remaining distance as evenly as possible. Give the earlier stint the odd lap and shorten the last stint only as needed to fit its burn plus reserve. Earlier stints remain unchanged. Stint Plan still controls PreRace intent.
 

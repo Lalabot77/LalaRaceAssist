@@ -66,7 +66,7 @@ One row per lap crossing:
 ---
 
 ## Session summary CSV v2 column map
-Column 12 copies the [timed base forecast](../Strategy/Fuel_Planner_Tab.md#expected-laps-down) at Race entry. A valid same-lap prediction writes `0`. Invalid, absent and lap-limited predictions leave the field empty. Repeated starts for the same active key and subsequent recalculations leave this copy intact. Capture can precede green. [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) covers timing, eligibility and the separate unpopulated `Actual_LapsLapped` field.
+Column 12 copies the [final base forecast for either race format](../Strategy/Fuel_Planner_Tab.md#expected-laps-down) at Race entry. A valid same-lap prediction writes `0`. Invalid or absent predictions leave the field empty. Repeated starts for the same active key and subsequent recalculations leave this copy intact. Capture can precede green. [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) covers timing, eligibility and the separate unpopulated `Actual_LapsLapped` field.
 
 Columns are emitted in the exact order below (see `SessionSummaryLogger.BuildSummaryHeaderLine`).
 

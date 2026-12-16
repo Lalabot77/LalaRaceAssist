@@ -47,7 +47,7 @@ Green **(live)** marks current lap pace or leader delta. Green fuel source text 
 
 ### Reading a timed plan
 
-**Expected laps down** compares your predicted racing laps with overall P1. Zero means you expect to finish on the same lap. Changing the fuel-saving comparison leaves the base forecast alone. Lap-limited plans currently show **unavailable** for this estimate.
+**Expected laps down** compares your predicted racing laps with overall P1. Zero means you expect to finish on the same lap. Changing the fuel-saving comparison leaves the base forecast alone. Both race formats show this estimate when the plan is valid.
 
 **Predicted laps lost** lists up to three completed laps of your race. For example, `L19, L41, L57 (+41 further)` means a predicted 44-lap deficit. If you fall two laps behind on lap 38, recover one during the leader's stop and stay two behind from lap 41, the second event is L41. Two losses can share a lap. Use these as rough timing estimates. They cannot tell you where a pass will happen or when a faster class will arrive.
 
@@ -123,7 +123,11 @@ That helps prevent carrying the wrong assumptions between venues. Examples inclu
 
 ### Reading a lap-limited plan
 
-Enter a whole number of race laps. A no-stop plan starts with exactly the fuel needed. A stopped plan starts full and deducts formation fuel once. Each **Add** figure is the extra fuel to put in at that stop. Fuel still aboard counts towards the next stint.
+Enter the winner's distance from 1 to 100,000 whole laps. The planner times overall P1 and your necessary fuel stops separately. You finish at your first crossing at or after P1 finishes, or on reaching the winning distance yourself. For example, at 95 s for P1 and 100 s for you, 19 prescribed laps need all 19 laps of fuel. At 3 L/lap that is 57 L before allowances.
+
+If you tie the leader's finish while a lap or more down, the planner can carry fuel for the next lap with the same stops. A possible extra visit appears as **Conditional**. The breakdown distinguishes funded laps from racing laps. Never subtract predicted laps down from the fuel total.
+
+A no-stop plan starts with exactly the fuel needed. A stopped plan starts full and deducts formation fuel once. Each **Add** figure is the extra fuel to put in at that stop. Fuel still aboard counts towards the next stint.
 
 Contingency is the fuel you want left at the finish. If it forces another stop, the planner balances the last two stints as closely as the tank allows. For example, 19 laps at 3 L per lap with a 30 L tank, no formation fuel and a 6 L reserve gives 10 + 5 + 4 laps. Add 30 L, then 3 L. You finish with 6 L.
 

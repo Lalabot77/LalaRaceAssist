@@ -1,3 +1,10 @@
+## 2026-12-16 — Lap-limited finish and matched advice (#920)
+
+- Classification **both (internal and public)**. Strategy replaces the pace deduction with the #883 crossing search over #882 schedules. P1 covers the prescribed whole laps without player reserve. Completion caps the player at that distance. Invalid inputs outside 1 to 100,000 whole laps withdraw the result.
+- Lapped equality retains the nominal crossing. Same-visit coverage must preserve it on replay. An extra visit remains conditional. The final base publishes #909 losses. LIVE can recover either format. Timed allowances remain timed only.
+- Matching PreRace burn variants use internal funded laps and substitute remaining formation once. Plan-derived stop counts can change maximum-fill decisions. Fuel classification, #884 policy, CSV layout, public exports and Property Snapshot groups are unchanged.
+- [Verification and limits](../RepoStatus.md) include 556 checks, 13,536 independent comparisons, MANUAL and LIVE replay. The host stayed in standby. Connected Push, Norm and Save transitions remain outstanding.
+
 ## 2026-12-16 — Expected laps down and sustained losses (#909)
 
 - Classification **both**. Strategy shows nominal overall leader and player distances, their nonnegative difference and up to three indicative sustained losses on completed player racing laps. Each displayed threshold restarts after a recovery. No solver, comparison policy, service or runtime pit-window changes.
