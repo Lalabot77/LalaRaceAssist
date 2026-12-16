@@ -2,6 +2,22 @@
 
 Task 010A separates track pace and fuel percentages and protects saved averages. Release Any CPU passed with zero warnings or errors. The isolated suite passed 629 existing assertions, 64 condition checks and 14,976 independent comparisons. [Issue #885](https://github.com/Lalabot77/LalaRaceAssist/issues/885) tracks Algarve replay and acceptance. No change to public exports, actions, CSV or Property Snapshot groups.
 
+The revised Release DLL (SHA-256 `1BE6C2081FAC5B3D1FB9B5E7A58BFC3D7517091D5F9012F4D36D752D96274D71`) ran in SimHub 9.13.11 with five isolated Algarve 20260122_144613 profiles. Each ran continuously at 1× with recorded timestamps from the start through lap 8. The initial dry-only probe on an earlier build is excluded from these results.
+
+| Stored wet data | Pace at the switch | AVG basis (L/lap) | Laps | Total (L) | Stops |
+|---|---|---|---:|---:|---:|
+| None | 119.370 estimate | 2.754 estimated | 13 | 40.5 | 0 |
+| Both from prior run | 130.783 profile | 2.83734 profile | 12 | 38.8 | 0 |
+| Pace only | 131.895 profile | 2.754 estimated | 12 | 37.7 | 0 |
+| Fuel only | 119.370 estimate | 2.800 profile | 13 | 41.1 | 0 |
+| Both locked | 131.895 profile | 2.800 profile | 12 | 38.3 | 0 |
+
+Totals include the selected formation and reserve. AVG displays two decimals. The factor estimate is calculated from 3.060 × 90%. The compound changed near 537 s between pit entry and exit. Pit laps 3–4 and warm-up lap 5 were excluded. Lap 6 accepted 131.895 s with no dry timing baseline. Wet counts rose from one to three on laps 6–8. Fuel confidence was 17%, 40%, 60%. On lap 7 the unlocked wet average was 131.895 s, fuel was live and pace still showed profile. On lap 8 Strategy showed 130.783 s live. The shared runtime stint average differed as expected. Locked averages stayed 131.895 s and 2.800 L/lap.
+
+Profiles and Strategy showed separate controls. One click moved 115% to 116%. MANUAL Save All on the empty profile left both wet averages empty. LIVE Save All at 120% survived a normal restart with 90% fuel, 124.560 s wet estimate and no wet history. Auto return and restart selected the appropriate neutral profile or estimate before fresh observations.
+
+The recording supplied one accepted dry lap before the switch. Three-dry-lap outlier protection, repeated flips, seed eligibility and pending carry including save protection were exercised in isolation. No neutral carry appeared in these 1× runs. Logs and traces recorded stable burn and confidence, and UI captures show effective authority. The raw stable-source property was not separately sampled at every checkpoint. No connected iRacing verification. SimHub exited, protected files and original DLL were restored and hash checked, and the runtime lock was released.
+
 ## 2026-12-16 — Fuel saving comparison accepted (#884)
 
 The owner accepted Task 009A in [PR #924](https://github.com/Lalabot77/LalaRaceAssist/pull/924) against main and rollback `007f6472be0d4e3193997dfa5170b34aadc196d1`. Implementation `f45b792` and preference `39e938c` add the [passive simulator](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-save-vs-time-loss-simulator). Only Standard publishes. Acceptance includes independent finish calculations, comparison layout, shared action row and the expansion preference. See [#884](https://github.com/Lalabot77/LalaRaceAssist/issues/884) for the merge commit and merged-main regression record.
