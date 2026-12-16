@@ -1,10 +1,10 @@
-## 2026-12-16 — Fuel saving comparison awaiting review (#884)
+## 2026-12-16 — Fuel saving comparison accepted (#884)
 
-Task 009A builds on main and rollback `007f6472be0d4e3193997dfa5170b34aadc196d1`. Implementation `f45b792` and preference `39e938c` add the [passive simulator](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-save-vs-time-loss-simulator). Only Standard publishes. No merge or acceptance yet.
+The owner accepted Task 009A in [PR #924](https://github.com/Lalabot77/LalaRaceAssist/pull/924) against main and rollback `007f6472be0d4e3193997dfa5170b34aadc196d1`. Implementation `f45b792` and preference `39e938c` add the [passive simulator](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-save-vs-time-loss-simulator). Only Standard publishes. Acceptance includes independent finish calculations, comparison layout, shared action row and the expansion preference. See [#884](https://github.com/Lalabot77/LalaRaceAssist/issues/884) for the merge commit and merged-main regression record.
 
 - Visual Studio MSBuild Release / Any CPU passed with zero warnings and errors. All 629 assertions passed. Independent comparisons had zero disagreements across 5,040 minimum-stop, 4,608 timed, 3,888 lap-limited and 1,440 simulator cases. The 100,000-lap control took 197 ms and five edits took 410 ms on the test machine.
 - SimHub 9.13.11 loaded v1.1.0.0 (SHA-256 `D6A99C224F21C45F578E5F2FA5ED6CB60200FC73A8168E7D24A9C58E8CF3D44C`). Donington replay LIVE and MANUAL covered the shared actions, equal and unequal laps, invalid inputs, conditional coverage and shorter windows. Both expansion states survived normal restarts. The only LalaPlugin settings change was the expansion flag. No profile save was attempted.
-- No connected race or end-of-race CSV claim. Retain #901 and #919. Property Snapshot groups and public exports are unchanged. #907, #914 and #921 remain separate.
+- Connected racing checks remain under [#901](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Session Summary lifecycle and end-of-race CSV checks remain under [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919). Property Snapshot groups and public exports are unchanged. #907, #914 and #921 remain separate.
 
 ## 2026-12-16 — Lap-limited Strategy accepted (#920)
 
