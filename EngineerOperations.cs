@@ -61,6 +61,8 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (!Available) return;
+                if (inputs.Pace == null && Record.Current?.LastThree > 0)
+                    inputs.Pace = Record.Current.LastThree;
                 if (_lane == true && inputs.Measured.HasValue)
                 {
                     if (!_laneFuel.HasValue) _laneFuel = inputs.Measured;
@@ -157,6 +159,8 @@ namespace LaunchPlugin
                         o.Compound = o.Max ? o.Previous : "OFF";
                         break;
                     case "Push": case "Normal": case "Save":
+                        if ((action == "Push" && !(_inputs.Push > 0)) || (action == "Save" && !(_inputs.Save > 0)))
+                            return false;
                         o.Mode = action.ToUpperInvariant();
                         break;
                     default: return false;

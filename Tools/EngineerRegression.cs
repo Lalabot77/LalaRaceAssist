@@ -217,6 +217,11 @@ internal static class EngineerRegression
             !(bool)session.Operation("Repair") && (string)session.Operation("FuelAdd") == "MAX", "restore selections");
         Check((double)session.Operation("LossSec") - (double)session.Operation("BoxSec") == 26, "lane once");
         Check(!session.Act("Repair"), "no repair");
+        model.LaneLoss = null;
+        Check(session.Operation("LossSec") == null && session.Operation("BoxSec") != null, "no lane evidence");
+        model.Push = null;
+        Check(!session.Act("Push"), "unavailable band");
+        model.Push = 3.3;
         Feed(12, true);
         Feed(12);
         Refresh();

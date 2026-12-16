@@ -14,7 +14,7 @@ Open Race Engineer after Strategy. Strategy edits current fuel and next service.
 
 Confirm litres and L/lap at the current verified lap fraction. Measured driving fuel takes priority. Manual or last observed fuel decreases by adopted burn, independent of selected guidance. The 20 minute reminder uses session seconds. Lane entry and gaps withdraw anchors. AssumeFull requires evidence of rising measured fuel and explicit local selection. No automatic refill. Never infer tyre work from lane time.
 
-Reach uses the shared StintFuelMath and current one-lap reserve setting. Remaining time and local service estimates assume selected burn, known pit geometry, pace and arrival balance. Fast repair requires a finite available allowance and suppresses unmodelled time. Local Clear removes all services. Select restores MAX, previous compound (initially dry) and tear-off. No action sends a simulator command.
+Reach uses the shared StintFuelMath and current one-lap reserve setting. Remaining time and local service estimates assume selected burn, known pit geometry, pace and arrival balance. Service time uses the local selection. Add normalised lane loss and the pit transition allowance once. No lane evidence leaves total loss unknown. Observer burn bands and pace require a matching car and track profile, with last-three pace as an observed fallback. Fast repair requires a finite available allowance and suppresses unmodelled time. Local Clear removes all services. Select restores MAX, previous compound (initially dry) and tear-off. No action sends a simulator command.
 
 ## Overview
 

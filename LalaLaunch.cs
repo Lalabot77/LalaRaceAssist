@@ -452,6 +452,7 @@ namespace LaunchPlugin
 
         public void PitFuelControlSetPlan()
         {
+            if (!_driverAuthority.Controls) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetPlan action received");
             ApplyPitFuelControlData(PitFuelControlData.Plan, "Pit.FuelControl.SetPlan");
         }
@@ -12080,7 +12081,7 @@ namespace LaunchPlugin
             bool sessionTypeChanged = !string.IsNullOrEmpty(_lastFuelSessionType)
                                       && !string.Equals(normalizedSnapshotSessionType, _lastFuelSessionType, StringComparison.OrdinalIgnoreCase);
             string sessionTypeRefreshReason = sessionTypeChanged ? "session-type" : string.Empty;
-            PushLiveSnapshotIdentity(
+            if (_driverAuthority.Controls) PushLiveSnapshotIdentity(
                 snapshotCarName,
                 snapshotTrackLabel,
                 snapshotSessionValid,
@@ -12940,7 +12941,7 @@ namespace LaunchPlugin
                 _msgV1Engine?.Tick(data);
                 try
                 {
-                    Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject, pitLossSec));
+                    Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject));
                     Engineer.Publish(pitSubject, key => pluginManager.GetPropertyValue(key), _carSaEngine?.Outputs,
                         _opponentsEngine, Settings.EngineerTraffic && _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel);
                 }
@@ -12968,7 +12969,7 @@ namespace LaunchPlugin
                 UpdateLapReferenceContext(playerCarIdx, carIdxLapDistPct, carIdxLap, sessionTypeName, playerLastLapTimeSec, playerBestLapTimeSec);
 
                 var currentBestLap = data.NewData?.BestLapTime ?? TimeSpan.Zero;
-                if (currentBestLap > TimeSpan.Zero && currentBestLap != _lastSeenBestLap)
+                if (_driverAuthority.Samples && currentBestLap > TimeSpan.Zero && currentBestLap != _lastSeenBestLap)
                 {
                     _lastSeenBestLap = currentBestLap;
 
@@ -12999,7 +13000,7 @@ namespace LaunchPlugin
                 bool hasCar = !string.IsNullOrEmpty(CurrentCarModel) && CurrentCarModel != "Unknown";
                 bool hasTrack = !string.IsNullOrWhiteSpace(trackIdentity);
 
-                if (snapshotSessionValid
+                if (_driverAuthority.Controls && snapshotSessionValid
                     && !string.IsNullOrWhiteSpace(snapshotCarName)
                     && !string.IsNullOrWhiteSpace(snapshotTrackLabel)
                     && hasCar
@@ -13019,6 +13020,7 @@ namespace LaunchPlugin
                     // Dispatch UI updates to the main thread.
                     System.Windows.Application.Current.Dispatcher.Invoke(() =>
                     {
+                        if (!_driverAuthority.Controls || _engineer.Current.Generation != pitSubject.Generation) return;
                         var profileToLoad = ProfilesViewModel.GetProfileForCar(CurrentCarModel) ?? ProfilesViewModel.EnsureCar(CurrentCarModel);
                         this.ActiveProfile = profileToLoad;
 
@@ -13068,7 +13070,7 @@ namespace LaunchPlugin
             if (_driverAuthority.Controls) HandleLaunchState(pluginManager, ref data);
             EvaluateShiftAssist(pluginManager, data);
 
-            if (IsInProgress || IsLogging)
+            if (_driverAuthority.Controls && (IsInProgress || IsLogging))
             {
                 double clutch = data.NewData?.Clutch ?? 0;
                 double throttle = data.NewData?.Throttle ?? 0;
@@ -13910,7 +13912,7 @@ namespace LaunchPlugin
 
         private void LearnShiftAssistMaxForwardGearsHint(int maxForwardGears)
         {
-            if (maxForwardGears <= 0 || ActiveProfile == null)
+            if (!_driverAuthority.Samples || maxForwardGears <= 0 || ActiveProfile == null)
             {
                 return;
             }
@@ -23287,27 +23289,39 @@ namespace LaunchPlugin
             return shared + (variable * selectedCount / 4.0);
         }
 
-        private EngineerInputs CaptureEngineerInputs(PluginManager pm, EngineerFrame frame, double laneLoss)
+        private EngineerInputs CaptureEngineerInputs(PluginManager pm, EngineerFrame frame)
         {
             double? Positive(double value) => value > 0 && !double.IsInfinity(value) ? (double?)value : null;
             var measured = frame.Driving == true ? EngineerContext.Numeric(pm.GetPropertyValue(EngineerContext.G + "Fuel")) : null;
             var repairs = EngineerContext.Integer(pm.GetPropertyValue(EngineerContext.Y + "WeekendInfo.WeekendOptions.FastRepairsLimit"));
             var used = EngineerContext.Integer(pm.GetPropertyValue(EngineerContext.T + "FastRepairUsed"));
-            var rate = FuelCalculator?.EffectiveRefuelRateLps ?? 0;
-            var nec = ActiveProfile?.NecRefuelRatePercent ?? PitServiceTimeModel.DefaultNecRefuelRatePercent;
+            var profile = ProfilesViewModel?.GetProfileForCar(CurrentCarModel);
+            var track = profile?.ResolveTrackByNameOrKey(CurrentTrackKey) ?? profile?.ResolveTrackByNameOrKey(CurrentTrackName);
+            bool matchingPlan = track != null && ReferenceEquals(profile, FuelCalculator?.SelectedCarProfile)
+                && ReferenceEquals(track, FuelCalculator?.SelectedTrackStats);
+            double laneOnly = track?.PitLaneLossSeconds > 0
+                ? NormalizeDriveThroughEquivalentSeconds(track.PitLaneLossSeconds.Value, track.PitLaneLossLearningMode)
+                : matchingPlan ? FuelCalculator.PitLaneTimeLoss : 0;
+            bool driver = frame.Driving == true && profile != null && ReferenceEquals(profile, ActiveProfile);
+            var rate = matchingPlan ? FuelCalculator.EffectiveRefuelRateLps : profile?.RefuelRate ?? 0;
+            var nec = profile?.NecRefuelRatePercent ?? PitServiceTimeModel.DefaultNecRefuelRatePercent;
+            var paceMs = _isWetMode ? track?.AvgLapTimeWet : track?.AvgLapTimeDry;
+            var avg = _isWetMode ? track?.AvgFuelPerLapWet : track?.AvgFuelPerLapDry;
+            var high = _isWetMode ? track?.MaxFuelPerLapWet : track?.MaxFuelPerLapDry;
+            var low = _isWetMode ? track?.MinFuelPerLapWet : track?.MinFuelPerLapDry;
             var rules = FuelCalculator?.SelectedPitServiceRegulation ?? PitServiceRegulation.DefaultSequential;
             return new EngineerInputs
             {
                 Measured = measured >= 0 ? measured : null,
                 Pit = EngineerContext.Numeric(pm.GetPropertyValue(EngineerContext.Y + "DriverInfo.DriverPitTrkPct")),
-                Capacity = Positive(Fuel_MaxTank),
-                Pace = Positive(PacePredictor),
+                Capacity = Positive(LiveCarMaxFuel) ?? (driver ? Positive(Fuel_MaxTank) : null),
+                Pace = driver ? Positive(PacePredictor) : Positive((paceMs ?? 0) / 1000.0),
                 Margin = GetStintFuelMarginFraction(),
-                Normal = Positive(LiveFuelPerLap_Stable),
-                Push = Positive(PushFuelPerLap),
-                Save = Positive(FuelSaveFuelPerLap),
-                TyreSeconds = Positive(FuelCalculator?.TireChangeTime ?? 0),
-                LaneLoss = Positive(laneLoss),
+                Normal = driver ? Positive(LiveFuelPerLap_Stable) : Positive(avg ?? 0),
+                Push = driver ? Positive(PushFuelPerLap) : Positive(high ?? 0),
+                Save = driver ? Positive(FuelSaveFuelPerLap) : Positive(low ?? 0),
+                TyreSeconds = Positive(matchingPlan ? FuelCalculator.TireChangeTime : profile?.TireChangeTime ?? 0),
+                LaneLoss = Positive(laneOnly) + PitExitTransitionAllowanceSec,
                 RepairAvailable = used >= 0 && repairs > used,
                 Service = (litres, tyres) => litres > 0 && !(rate > 0) ? (double?)null :
                     PitServiceTimeModel.Calculate(rules, litres, rate, tyres, PitBoxModeledServiceOverheadSeconds, nec).ServiceSecondsWithOverhead

@@ -38,6 +38,10 @@ Both internal and user-facing. New landscape package, local navigation and traff
 
 Internal-only. Optional private recording adapter checks context, pit and authority paths outside SimHub. Distinguish host mode from simulator playback at relief.
 
+## 2026-12-16 — Engineer assumption sources (#899)
+
+Both internal and user-facing. Exclude driver box time from local service estimates, protect automatic profile selection and require matching inputs.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.
