@@ -1,6 +1,6 @@
 # Pit Timing and Pit Loss
 
-Team handover (#915). A scalar lane dropout used to finalise a cycle immediately. PitObservation holds an interrupted lane until a fresh matching indexed departure with positive speed. Disputed samples clear the untrusted stall stopwatch, suppress direct timing publication, reset PitCycleLite and suppress marker, tyre, refuel and loss learning. The next clean trip can learn again. A missing indexed exit leaves disputed timing unavailable. Replay verification pending.
+Team handover (#915). A scalar lane dropout used to finalise a cycle immediately. PitObservation holds an interrupted lane until a fresh matching indexed departure with positive speed. Disputed samples clear the untrusted stall stopwatch, suppress direct timing publication, reset PitCycleLite and suppress marker, tyre, refuel and loss learning. The next clean trip can learn again. A missing indexed exit leaves disputed timing unavailable. The first 1× handover run kept one Engineer stop, but raw lane flags still split pit screen and monitor transitions. Both now follow PitObservation during disputed team service only. Raw diagnostic inputs remain available. The repeat 1× replay produced one monitor entry, one exit and one pit screen activation through driver substitution. The team remained bound. Connected handover and full learning parity are still outstanding.
 
 Validated against commit: HEAD
 Last updated: 2026-06-23

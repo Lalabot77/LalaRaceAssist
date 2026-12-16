@@ -11025,6 +11025,7 @@ namespace LaunchPlugin
         {
             bool isOnPitRoad = Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.OnPitRoad") ?? false);
 
+            isOnPitRoad = _pitObservation.DisplayLane(isOnPitRoad);
             bool newPitScreenActive = _pitScreenActive; // default
             string newPitScreenMode = _pitScreenMode;
 
@@ -12106,13 +12107,13 @@ namespace LaunchPlugin
             }
 
             // --- Pit System Monitoring (needs tick granularity for phase detection) ---
-            UpdatePitScreenState(pluginManager);
             var pitSubject = _engineer.Current;
             bool[] indexedLaneFlags = pitSubject.TeamRace == true
                 ? SafeReadBoolArray(pluginManager, "DataCorePlugin.GameRawData.Telemetry.CarIdxOnPitRoad") : null;
             bool? teamLane = pitSubject.Bound && indexedLaneFlags != null && pitSubject.Player < indexedLaneFlags.Length
                 ? (bool?)indexedLaneFlags[pitSubject.Player.Value] : null;
             _pitObservation.Update(pitSubject, data.NewData.IsInPitLane != 0, teamLane, data.NewData.SpeedKmh);
+            UpdatePitScreenState(pluginManager);
             try
             {
                 if (Settings.EngineerTracking && IsRaceSession(data.NewData.SessionTypeName))
@@ -18389,6 +18390,7 @@ namespace LaunchPlugin
             int sessionState = ReadSessionStateInt(pluginManager);
             bool onPitRoad = SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.OnPitRoad", false);
             bool inPitStall = SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall", false);
+            onPitRoad = _pitObservation.DisplayLane(onPitRoad);
             bool inPitBox = _pitBoxCountdownActive || (inPitStall && _pit != null && _pit.CurrentPitPhase == PitPhase.InBox);
             PitFuelControlMode fuelControlMode = _pitFuelControlEngine?.Mode ?? PitFuelControlMode.Off;
             PitFuelControlData fuelControlData = _pitFuelControlEngine?.Data ?? PitFuelControlData.Live;
