@@ -1,5 +1,9 @@
 ## 2026-12-16 — Race Engineer Package 3 · #927
 
+### Driver and history verification (#901, #902)
+
+Test-only changes. Matched profiles and dry sample behaviour, with projection and sampling residuals documented in the Package 3 review. Five solo pit-road cycles per build. Added 24-hour synthetic recovery coverage. Release, 156 Engineer checks and the existing suites passed. Manual coverage remains partial.
+
 ### Traffic label correction (#904)
 
 User-facing. Spotter rendering exposed clipped class labels and duplicate lap counts. The Engineer adapter now presents a single full relation and preserves other statuses. Release, 150 Engineer checks and existing suites passed.

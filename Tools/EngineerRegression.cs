@@ -28,6 +28,81 @@ internal static class EngineerRegression
         catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
     }
 
+    // One synthetic sample per event second. This exercises state transitions, not host endurance.
+    static void LongEvent(string folder)
+    {
+        var session = new EngineerSession();
+        var frame = new EngineerFrame { Event = "long", Entry = "team", TeamRace = true, Player = 0,
+            Replay = true, Active = 1, Driver = "A", Time = 0, SessionState = 3 };
+        var values = new Dictionary<string,object>();
+        const string t = EngineerContext.T;
+        var laps = new int[1];
+        var fraction = new double[1];
+        values[t+"CarIdxLapCompleted"] = laps;
+        values[t+"CarIdxLapDistPct"] = fraction;
+        values[t+"CarIdxLastLapTime"] = new[] { 96.0 };
+        values[t+"CarIdxTrackSurface"] = new[] { 3 };
+        object Read(string name) => values.TryGetValue(name, out var value) ? value : null;
+        void Sample(bool lane)
+        {
+            frame.Received = System.Diagnostics.Stopwatch.GetTimestamp();
+            session.Update(frame,folder,Read,lane);
+        }
+        Sample(false);
+        frame.SessionState = 4;
+        int points = 0;
+        for (int second = 0; second <= 86400; second++)
+        {
+            // 24 laps followed by 96 seconds in lane. Switch seats once in each visit.
+            int offset = second % 2400;
+            frame.Time = second;
+            frame.Camera = second % 64;
+            if (offset == 2352)
+            {
+                frame.Active = frame.Active == 1 ? 2 : 1;
+                frame.Driver = frame.Active == 1 ? "A" : "B";
+            }
+            if (offset == 480 || (offset == 2304 && second < 2400)) points++;
+            values[t+"PlayerCarTeamIncidentCount"] = points;
+            laps[0] = second / 96;
+            fraction[0] = (second % 96) / 96.0;
+            Sample(offset >= 2304);
+            if (offset == 2304 || offset == 0) Sample(offset >= 2304);
+        }
+        var e = session.Record;
+        Check(e.FromStart && e.Trips == 36 && e.Actual.Count == 36 && e.Drivers.Count == 37,
+            "24h fixture keeps distinct trips and substitutions");
+        Check(e.Total == 37 && !e.Actual[0].Points.HasValue && e.Actual[0].CounterGap,
+            "incident on entry unassigned");
+        Check(e.Actual.TrueForAll(s => !s.Partial && !s.Mixed && s.LaneSeconds == 96 &&
+            s.End - s.Start == 2304 && s.LastLap - s.FirstLap == 24 && s.Average == 96 &&
+            s.LastThree == 96 && s.Best == 96 && (s.Start == 0 || s.Points == 1)),
+            "24h fixture retains eligible pace, times and team points");
+        Check(session.Storage == "Replay" && !System.IO.Directory.Exists(folder),
+            "long replay never creates live history");
+
+        // Seed an independent synthetic store, then simulate a restart at the same frame.
+        var store = new EngineerStore(folder,e.Key);
+        store.Save(Newtonsoft.Json.JsonConvert.SerializeObject(e.Snapshot()));
+        session = new EngineerSession();
+        frame.Replay = false;
+        frame.Generation++;
+        Sample(false);
+        session.Flush();
+        Sample(false);
+        session.Flush();
+        var saved = store.Read(e.Key);
+        Check(session.Storage == "Local" && saved.Actual.Count == 36 && saved.Drivers.Count == 37 &&
+            saved.Current.Partial && saved.Through == 86400 && saved.Total == 37, "restart after long history");
+        frame.Replay = true;
+        frame.Generation++;
+        frame.Time = 10;
+        Sample(true);
+        session.Flush();
+        Check(session.Storage == "Replay" && session.Record.Actual.Count == 0 &&
+            store.Read(e.Key).Actual.Count == 36, "rewound replay cannot change recovered history");
+    }
+
     static void Run()
     {
         const string t = EngineerContext.T, y = EngineerContext.Y, g = EngineerContext.G;
@@ -227,6 +302,7 @@ internal static class EngineerRegression
             session.Record.Actual[2].FirstLap == session.Record.Actual[2].LastLap,
             "distinct short visits with no observed fuel service");
         Check(!System.IO.Directory.Exists(folder), "scratch only");
+        LongEvent(System.IO.Path.Combine(folder,"long-event"));
         Feed(8, false, true);
         session.Flush();
         Feed(9, false, true);
