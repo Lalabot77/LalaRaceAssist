@@ -13,7 +13,8 @@ namespace LaunchPlugin
         private readonly EngineerSession _state;
         private readonly FuelCalcs _planner;
         private readonly DispatcherTimer _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        private string _edit, _feedbackToken;
+        private string _edit, _feedbackToken, _initialQuantity;
+        private double? _editProgress, _editTime;
         private readonly Brush _selected = new SolidColorBrush(Color.FromRgb(8, 99, 123));
         private readonly Brush _idle = new SolidColorBrush(Color.FromRgb(16, 61, 75));
 
@@ -33,7 +34,14 @@ namespace LaunchPlugin
 
         private void BeginEdit()
         {
-            lock (_state.Sync) if (_edit == null) _edit = _state.EditToken;
+            lock (_state.Sync)
+            {
+                if (_edit != null) return;
+                _edit = _state.EditProgress.HasValue ? _state.EditToken : "";
+                _initialQuantity = Quantity.Text;
+                _editProgress = _state.Operation("Fuel") != null ? _state.EditProgress : null;
+                _editTime = _editProgress.HasValue ? _state.Clock : null;
+            }
         }
 
         private void Navigate(object sender, RoutedEventArgs args)
@@ -62,8 +70,9 @@ namespace LaunchPlugin
             if (action == "Reset") _edit = null;
             else if (action == "Apply")
             {
+                bool retained = Quantity.Text == _initialQuantity;
                 if (!Parse(Quantity.Text, out double litres) || !Parse(Burn.Text, out double burn) ||
-                    !_state.Confirm(_edit, litres, burn))
+                    !_state.Confirm(_edit, litres, burn, false, retained ? _editProgress : null, retained ? _editTime : null))
                     Feedback.Text = "Check quantities and current team progress. Reset to reload a changed plan.";
                 else
                 {

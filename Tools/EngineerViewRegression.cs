@@ -46,9 +46,10 @@ internal static class EngineerViewRegression
             Set(frame,"Event","demo"); Set(frame,"Entry","team"); Set(frame,"Player",0);
             Set(frame,"Generation",1); Set(frame,"SessionState",4); Set(frame,"Number","42");
             Set(frame,"Active",7); Set(frame,"Rank",3); Set(frame,"Driver","Example driver"); Set(frame,"Replay",true); Set(frame,"Time",16342d);
+            double fraction=.62;
             Func<string,object> read = key => {
                 if(key.EndsWith("CarIdxLapCompleted"))return new[]{87};
-                if(key.EndsWith("CarIdxLapDistPct"))return new[]{.62};
+                if(key.EndsWith("CarIdxLapDistPct"))return new[]{fraction};
                 if(key.EndsWith("SessionTimeRemain"))return 56434;
                 if(key.EndsWith("PlayerCarTeamIncidentCount"))return 5;
                 if(key.EndsWith("IncidentLimit"))return 100;
@@ -81,7 +82,7 @@ internal static class EngineerViewRegression
                 }
             }
             Call(session,"Publish",frame,read,traffic,null,null,null);
-            Call(session,"Confirm","1/1",41.0,3.15,false);
+            Call(session,"Confirm","1/1",41.0,3.15,false,null,null);
             Call(session,"Act","Select");
             var control=(UserControl)Activator.CreateInstance(dll.GetType("LaunchPlugin.EngineerView"),all,null,new object[]{session,null},null);
             foreach(var width in new[]{900,680})
@@ -105,6 +106,20 @@ internal static class EngineerViewRegression
             Call(session,"Act","Apply");
             Call(control,"Refresh");
             if(!((TextBlock)control.FindName("Amount")).Text.StartsWith("37."))throw new Exception("dashboard fuel");
+            Call(control,"BeginEdit");
+            ((TextBox)control.FindName("Burn")).Text="3.20";
+            fraction=.87;
+            Set(frame,"Time",16367d);
+            Call(session,"Update",frame,null,read,false);
+            Tap(control,"ConfirmFuel");
+            if(Math.Abs((double)Call(session,"Operation","Fuel")-36.45)>.001 ||
+                (double)Call(session,"Operation","AgeSec")!=25)throw new Exception("moving WPF burn correction");
+            Call(control,"BeginEdit");
+            ((TextBox)control.FindName("Quantity")).Text="0";
+            fraction=.88;
+            Call(session,"Update",frame,null,read,false);
+            Tap(control,"ConfirmFuel");
+            if((double)Call(session,"Operation","Fuel")!=0)throw new Exception("fresh keyboard zero");
             Tap(control,"HistoryTab");
             Render(control,900,Path.Combine(args[2],"History.png"));
             Tap(control,"CarsTab");

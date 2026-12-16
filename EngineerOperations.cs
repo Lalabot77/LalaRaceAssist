@@ -24,7 +24,10 @@ namespace LaunchPlugin
     internal sealed partial class EngineerSession
     {
         private EngineerInputs _inputs;
-        private double? _previewFuel, _previewBurn;
+        private double? _previewFuel, _previewBurn, _previewProgress, _previewTime, _exitProgress;
+        internal double? EditProgress => Ready && _lane == false && !_skewSince.HasValue ? Progress : null;
+        private bool CanAssume => _canAssume && _exitProgress.HasValue && EditProgress.HasValue &&
+            !_inputs.Measured.HasValue && _inputs.Capacity > 0 && Burn > 0;
         private string _previewToken;
         private bool _canAssume;
         private double? _laneFuel;
@@ -49,7 +52,7 @@ namespace LaunchPlugin
             _inputs = null;
             _previewToken = null;
             _canAssume = false;
-            _laneFuel = null;
+            _laneFuel = _exitProgress = null;
             if (Ops == null) return;
             Ops.Anchor = Ops.AtProgress = null;
             Ops.Assumed = false;
@@ -68,7 +71,9 @@ namespace LaunchPlugin
                     if (!_laneFuel.HasValue) _laneFuel = inputs.Measured;
                     if (inputs.Measured > _laneFuel + 1) _canAssume = true;
                 }
-                if (inputs.Measured.HasValue && _lane == false && Progress.HasValue)
+                if (inputs.Measured.HasValue && _lane == false)
+                    _canAssume = false;
+                if (inputs.Measured.HasValue && _lane == false && Progress.HasValue && !_skewSince.HasValue)
                 {
                     Ops.Anchor = inputs.Measured;
                     Ops.AtProgress = Progress;
@@ -79,21 +84,26 @@ namespace LaunchPlugin
         }
 
         private static bool Valid(double? n) => n >= 0 && n < double.PositiveInfinity;
-        internal bool Confirm(string token, double quantity, double burn, bool assumed = false)
+        internal bool Confirm(string token, double quantity, double burn, bool assumed = false,
+            double? observedProgress = null, double? observedTime = null)
         {
             lock (Sync)
             {
                 if (!Ready || token != EditToken || !Progress.HasValue || _skewSince.HasValue || _lane != false ||
                     !Valid(quantity) || !Valid(burn) || burn < 0.01 || quantity > _inputs.Capacity ||
-                    (assumed && !_canAssume)) return false;
+                    (assumed && !CanAssume)) return false;
+                // A prefilled quantity belongs to the observation that opened the editor.
+                double? origin = assumed ? _exitProgress : observedProgress ?? Progress;
+                double adopted = Math.Round(burn, 2, MidpointRounding.AwayFromZero);
+                if (!(Progress >= origin && quantity >= (Progress - origin) * adopted)) return false;
                 Ops.Anchor = quantity;
-                Ops.AtProgress = Progress;
-                Ops.Burn = Math.Round(burn, 2, MidpointRounding.AwayFromZero);
+                Ops.AtProgress = origin;
+                Ops.Burn = adopted;
                 Ops.Assumed = assumed;
                 if (!assumed)
                 {
                     Ops.Quantity = quantity;
-                    Ops.ReportedAt = Clock;
+                    Ops.ReportedAt = observedTime ?? Clock;
                 }
                 _canAssume = false;
                 return CommitOperation();
@@ -117,6 +127,9 @@ namespace LaunchPlugin
                 switch (action)
                 {
                     case "Preview":
+                        if (!EditProgress.HasValue) return false;
+                        _previewProgress = Balance.HasValue ? Progress : null;
+                        _previewTime = Balance.HasValue ? Clock : null;
                         _previewToken = EditToken;
                         _previewFuel = Balance;
                         _previewBurn = Burn;
@@ -132,7 +145,7 @@ namespace LaunchPlugin
                         return true;
                     case "Apply":
                         return _previewFuel.HasValue && _previewBurn.HasValue &&
-                            Confirm(_previewToken, _previewFuel.Value, _previewBurn.Value);
+                            Confirm(_previewToken, _previewFuel.Value, _previewBurn.Value, false, _previewProgress, _previewTime);
                     case "AssumeFull":
                         return _inputs.Capacity > 0 && Burn > 0 &&
                             Confirm(EditToken, _inputs.Capacity.Value, Burn.Value, true);
@@ -220,7 +233,7 @@ namespace LaunchPlugin
                     case "Repair": return o.Repair;
                     case "RepairAvailable": return input.RepairAvailable;
                     case "Revision": return o.Revision;
-                    case "CanAssume": return _canAssume && _lane == false && !input.Measured.HasValue;
+                    case "CanAssume": return CanAssume;
                 }
 
                 if (!(fuel > reserve && burn > 0 && input.Pit >= 0 && input.Pit <= 1 && Progress.HasValue)) return null;

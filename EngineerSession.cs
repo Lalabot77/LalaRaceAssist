@@ -295,6 +295,11 @@ namespace LaunchPlugin
                         dirty = true;
                     }
                 }
+                if (_lane == true && !lane)
+                {
+                    _exitProgress = _skewSince.HasValue ? null : Progress;
+                    if (!_exitProgress.HasValue) _canAssume = false;
+                }
                 _greenSeen = _gap = false;
                 _lap = lap;
                 _lane = lane;

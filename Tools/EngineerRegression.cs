@@ -279,6 +279,47 @@ internal static class EngineerRegression
         Refresh();
         Check((double)session.Operation("Fuel") == 0 && (string)session.Operation("FuelSource") == "MEASURED", "valid empty");
         Check(StintFuelMath.Calculate(12.1, 3.1, 3, 3.2, 0, 0).Band == "SAVE", "economy gains a lap");
+        session = new EngineerSession();
+        model.Measured = null;
+        values[t+"CarIdxLapDistPct"] = new[] { 0.9 };
+        Feed(15);
+        Refresh();
+        Check(session.Confirm(session.EditToken, 24, 3.2) && session.Act("Preview") &&
+            session.Act("LitreUp") && session.Act("BurnDown"), "moving preview");
+        values[t+"CarIdxLapDistPct"] = new[] { 0.1 };
+        Feed(15);
+        Refresh();
+        Check(!session.Act("Apply"), "cannot apply while lap counters disagree");
+        Feed(16);
+        Refresh();
+        Check(session.Act("Apply") && Math.Abs((double)session.Operation("Fuel") - 24.38) < .001 &&
+            (double)session.Operation("Confirmed") == 25, "preview includes distance across line");
+        model.Measured = 4;
+        Feed(16, true);
+        Refresh();
+        model.Measured = 30;
+        Feed(16, true);
+        Refresh();
+        model.Measured = null;
+        Feed(16);
+        Refresh();
+        values[t+"CarIdxLapDistPct"] = new[] { 0.35 };
+        Feed(16);
+        Refresh();
+        Check(session.Act("AssumeFull") && Math.Abs((double)session.Operation("Fuel") - 79.225) < .001 &&
+            (string)session.Operation("FuelSource") == "ASSUMED EST", "assumed tank starts at exit");
+        model.Measured = 10;
+        Feed(16, true);
+        Refresh();
+        model.Measured = 40;
+        Feed(16, true);
+        Refresh();
+        Feed(16);
+        Refresh();
+        model.Measured = null;
+        Refresh();
+        Check(!session.Act("AssumeFull") && (double)session.Operation("Fuel") == 40,
+            "measured departure invalidates full assumption");
         Console.WriteLine("PASS " + checks + " Engineer checks");
     }
 }

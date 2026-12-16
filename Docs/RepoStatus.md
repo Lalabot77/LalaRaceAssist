@@ -1,5 +1,7 @@
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
+Fuel edits retain the progress and report time of a prefilled quantity. A changed keyboard quantity is current on Apply. Full-tank estimates debit distance since a verified exit and yield to measured departure fuel. Release, 86 Engineer checks, 23 packaged cases and moving WPF tests passed.
+
 #917 Driver Timing now withdraws a positive host rank when it disagrees with the current indexed team rank while observing. A 1× replay in an isolated copy with Timing selected on entry confirmed valid, unavailable and recovered display states. The candidate passed 23 packaged expression cases. SimHub was closed and production and protected files restored after testing.
 
 After integration of accepted main `bd807b90` in `5c2b941`, a normal-speed Spotter replay showed Driver pre-race fuel guidance and residual Strategy stint count and health text. #916 now suppresses Driver pre-green and garage layers during race observation, blanks predicted stops and hides only the positive fuel health text. The retest showed the regular Driver page and unavailable Strategy fuel with the rail cleared. No calculation changes. Roll back the combined candidate to `bd807b90`.
