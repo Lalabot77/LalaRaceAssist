@@ -1,5 +1,9 @@
 # Race Engineer
 
+## Overview
+
+At the existing 250 ms update, match CarSA player for physical all-class traffic and Opponents player for race rivals. Native class position is separate from effective order. Withdraw the race view on absent current rank or target progress. Read gap and pace values from the subsystem, with signed display text (+ ahead, − behind). Use RE.Acknowledge for local traffic messages only. Stint elapsed describes coverage. Remaining time needs a fuel estimate.
+
 ## Local event history
 
 RaceEngineer under plugin storage contains one schema 1 JSON file per hashed event and entry, plus the previous revision as .bak. No automatic deletion. Replay stays in memory. A damaged, mismatched or future file blocks writes and reports Recovery required. Restore a checked backup with SimHub stopped. Recovered stints are partial. Driver changes are distinct from lane trips. Pace excludes pit laps, missing or implausible times and disrupted laps. Three eligible samples qualify the recent average. Team counter resets invalidate attribution. No individual blame is inferred.

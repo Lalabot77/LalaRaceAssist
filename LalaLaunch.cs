@@ -8176,6 +8176,8 @@ namespace LaunchPlugin
             this.PluginManager = pluginManager;
             PluginStorage.Initialize(pluginManager);
             _engineer.Register(AttachCore);
+            Engineer.Register(AttachCore);
+            this.AddAction("RE.Acknowledge", (a, b) => Engineer.Acknowledge());
             _engineerFolder = System.IO.Path.Combine(PluginStorage.GetPluginFolder(), "RaceEngineer");
             _pitCommandEngine.ReadAuthority = _driverAuthority.CommandGeneration;
             NativeClassNameCatalogue.Initialize();
@@ -12998,6 +13000,12 @@ namespace LaunchPlugin
                     _msgSystem.MaintainMsgCxTimers();
 
                 _msgV1Engine?.Tick(data);
+                try
+                {
+                    Engineer.Publish(pitSubject, key => pluginManager.GetPropertyValue(key), _carSaEngine?.Outputs,
+                        _opponentsEngine, _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel);
+                }
+                catch (Exception) { Engineer.Suspend(); }
             }
 
             // --- Launch State helpers (need tick-level responsiveness) ---

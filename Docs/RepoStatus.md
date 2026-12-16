@@ -18,6 +18,10 @@ Both internal and user-facing. Gate learning, launch, shift, driver finish and p
 
 Internal-only. Record event-scoped history, points and pace with isolated replay state. Recovery checks included. Live endurance verification pending.
 
+## 2026-12-16 — Engineer overview (#900)
+
+Both internal and user-facing. Added race, stint, weather and separated physical and race-order views. Live role and render checks pending.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

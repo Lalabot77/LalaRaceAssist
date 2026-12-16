@@ -160,6 +160,10 @@ internal static class EngineerRegression
         Feed(9, false, true);
         session.Flush();
         Check(session.Record.Current.Partial && session.Storage == "Local", "partial restore");
+        Check(EngineerSession.Duration(86400) == "24:00:00", "24h");
+        Check(EngineerSession.Duration(null) == "--", "unknown clock");
+        Check(EngineerSession.SignedGap(60, false) == "-01:00", "gap minute");
+        Check(EngineerSession.SignedGap(-0.5, true) == "+0.5s", "physical ahead");
         Console.WriteLine("PASS " + checks + " Engineer checks");
     }
 }

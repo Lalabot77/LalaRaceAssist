@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+RE overview (CarOppH2H, nullable). RaceRemainingSec, RaceRemaining, StintElapsedSec, StintLaps, StintPartial, StintAverageSec, LastThreeSec, BestSec, Incidents, IncidentLimit, StintPoints, Lane, Stops, Surface, AirC, TrackC, Message, Team, Points and Storage use RE. prefix. RE.Ahead, Behind and Leader expose CarIdx, Number, Name, Position, Class, GapSec, PaceDeltaSec, FightLaps, LastLapSec, InPit and Line. RE.Track.Ahead1–5 and Behind1–5 expose CarIdx, Number, GapSec, Status, Class, InPit, Line and Color. RE.Acknowledge dismisses the current local message.
+
 RE.ClassRank is current indexed native class rank or -1. RE.LastClassRank is historical only. RE.ClassRankState is Current, Held or Unavailable (CarOppH2H).
 
 Fuel.ObserverUnavailable (FuelStrategy) vetoes scalar fuel advice when spotting or team driving is unproven. Fuel.Burn.TargetValid excludes nonpositive STINT guidance.

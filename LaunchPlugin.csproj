@@ -167,6 +167,7 @@
     <Compile Include="PitObservation.cs" />
     <Compile Include="DriverAuthority.cs" />
     <Compile Include="EngineerSession.cs" />
+    <Compile Include="EngineerDisplay.cs" />
     <Compile Include="EngineerContext.cs" />
     <Compile Include="LalaLaunch.cs" />
     <Compile Include="LeagueClassResolver.cs" />
