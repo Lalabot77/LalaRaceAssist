@@ -1,5 +1,7 @@
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
+#917 Driver Timing now withdraws a positive host rank when it disagrees with the current indexed team rank while observing. A 1× replay in an isolated copy with Timing selected on entry confirmed valid, unavailable and recovered display states. The candidate passed 23 packaged expression cases. SimHub was closed and production and protected files restored after testing.
+
 After integration of accepted main `bd807b90` in `5c2b941`, a normal-speed Spotter replay showed Driver pre-race fuel guidance and residual Strategy stint count and health text. #916 now suppresses Driver pre-green and garage layers during race observation, blanks predicted stops and hides only the positive fuel health text. The retest showed the regular Driver page and unavailable Strategy fuel with the rail cleared. No calculation changes. Roll back the combined candidate to `bd807b90`.
 
 Both internal and user-facing. [Draft #927](https://github.com/Lalabot77/LalaRaceAssist/pull/927) starts at rollback point `2af85d21e99a28589fdf2965baa562da67fc01b9`. See [Race Engineer](Subsystems/Race_Engineer.md) for data ownership and operator instructions.

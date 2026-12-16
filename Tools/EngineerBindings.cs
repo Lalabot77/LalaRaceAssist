@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 internal static class EngineerBindings
 {
     private static object Evaluate(string source, bool observer = false, bool driving = false, int rank = 0,
-        bool valid = false, double fuel = 0, double target = 0)
+        bool valid = false, double fuel = 0, double target = 0, int indexed = -1)
     {
         var exp = new NCalc.Expression(source, NCalc.EvaluateOptions.IgnoreCase);
         exp.Parameters["LalaLaunch.Fuel.ObserverUnavailable"] = observer;
@@ -22,6 +22,7 @@ internal static class EngineerBindings
         exp.Parameters["Fuel"] = fuel;
         exp.Parameters["DataCorePlugin.GameData.PlayerClassPosition"] = rank;
         exp.Parameters["PlayerClassOpponentsCount"] = 14;
+        exp.Parameters["LalaLaunch.RE.ClassRank"] = indexed;
         exp.Parameters["LalaLaunch.SessionType"] = 420;
         exp.Parameters["LalaLaunch.ActivityPhase"] = 10;
         exp.Parameters["GameRawData.Telemetry.SessionState"] = 4;
@@ -76,7 +77,11 @@ internal static class EngineerBindings
         if (!Equals(Evaluate(stops), "2 Stints") || !Equals(Evaluate(stops, observer: true), "--") ||
             !Equals(Evaluate(monitor), "FUEL HEALTH OK") || !Equals(Evaluate(monitor, observer: true), "--"))
             throw new Exception("Strategy rail or fuel health guard");
-        Console.WriteLine("PASS 20 packaged Driver and Strategy expression cases with simulated host functions");
+        if (!Equals(Evaluate(rank, observer: true, rank: 2), "--") ||
+            !Equals(Evaluate(rank, observer: true, rank: 2, indexed: 3), "--") ||
+            !Equals(Evaluate(rank, observer: true, rank: 2, indexed: 2), "P2/14"))
+            throw new Exception("Observer Timing requires current matching rank");
+        Console.WriteLine("PASS 23 packaged Driver and Strategy expression cases with simulated host functions");
     }
 
     internal static void Check()
