@@ -54,6 +54,7 @@ namespace LaunchPlugin
 
         private const int FuelSetMaxCommandLitres = 150;
         private const string FuelSetZeroCommand = "#fuel 0.01$";
+        internal Func<int?> ReadAuthority { get; set; }
         private const int ConfirmationDelayMs = 180;
         private const int MessageHoldMs = 3000;
         private const uint WmKeyDown = 0x0100;
@@ -73,6 +74,8 @@ namespace LaunchPlugin
 
         public bool Execute(PitCommandAction action, PluginManager pluginManager, double tankSpaceLitres, PitCommandTransportMode transportMode)
         {
+            int? generation = ReadAuthority?.Invoke();
+            if (!generation.HasValue) return false;
             LastAction = action.ToString();
             if (action == PitCommandAction.FuelSetMax)
             {
@@ -100,7 +103,7 @@ namespace LaunchPlugin
             string transportUsed;
             string reason;
             string fallbackFrom;
-            bool transportAttempted = TryInjectChatCommand(command, transportMode, out transportUsed, out reason, out fallbackFrom);
+            bool transportAttempted = TryInjectChatCommand(generation.Value, command, transportMode, out transportUsed, out reason, out fallbackFrom);
             if (!transportAttempted)
             {
                 PublishFailure(MapTransportFailureReason(reason));
@@ -124,6 +127,8 @@ namespace LaunchPlugin
 
         public bool ExecuteCustomMessage(string actionName, string messageText, string feedbackLabel, PitCommandTransportMode transportMode)
         {
+            int? generation = ReadAuthority?.Invoke();
+            if (!generation.HasValue) return false;
             LastAction = string.IsNullOrWhiteSpace(actionName) ? "CustomMessage" : actionName.Trim();
             string normalized = NormalizeCustomMessage(messageText);
             LastRaw = normalized;
@@ -137,7 +142,7 @@ namespace LaunchPlugin
             string transportUsed;
             string reason;
             string fallbackFrom;
-            bool transportAttempted = TryInjectChatCommand(normalized, transportMode, out transportUsed, out reason, out fallbackFrom);
+            bool transportAttempted = TryInjectChatCommand(generation.Value, normalized, transportMode, out transportUsed, out reason, out fallbackFrom);
             if (!transportAttempted)
             {
                 PublishFailure(MapTransportFailureReason(reason));
@@ -152,6 +157,8 @@ namespace LaunchPlugin
 
         public bool ExecuteRawPitCommand(string actionName, string rawCommandText, string feedbackLabel, PitCommandTransportMode transportMode)
         {
+            int? generation = ReadAuthority?.Invoke();
+            if (!generation.HasValue) return false;
             LastAction = string.IsNullOrWhiteSpace(actionName) ? "PitRawCommand" : actionName.Trim();
             LastRaw = rawCommandText ?? string.Empty;
 
@@ -166,7 +173,7 @@ namespace LaunchPlugin
             string transportUsed;
             string reason;
             string fallbackFrom;
-            bool transportAttempted = TryInjectChatCommand(normalized, transportMode, out transportUsed, out reason, out fallbackFrom);
+            bool transportAttempted = TryInjectChatCommand(generation.Value, normalized, transportMode, out transportUsed, out reason, out fallbackFrom);
             if (!transportAttempted)
             {
                 PublishFailure(MapTransportFailureReason(reason));
@@ -452,7 +459,7 @@ namespace LaunchPlugin
             }
         }
 
-        private bool TryInjectChatCommand(string command, PitCommandTransportMode transportMode, out string transportUsed, out string reason, out string fallbackFrom)
+        private bool TryInjectChatCommand(int generation, string command, PitCommandTransportMode transportMode, out string transportUsed, out string reason, out string fallbackFrom)
         {
             transportUsed = "none";
             reason = "unknown";
@@ -461,6 +468,12 @@ namespace LaunchPlugin
             if (string.IsNullOrWhiteSpace(command))
             {
                 reason = "empty-command";
+                return false;
+            }
+
+            if (ReadAuthority?.Invoke() != generation)
+            {
+                reason = "driver-context-changed";
                 return false;
             }
 

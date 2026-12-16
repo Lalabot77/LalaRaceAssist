@@ -10,6 +10,10 @@ Both internal and user-facing. Suppress invalid STINT advice and show unavailabl
 
 Both internal and user-facing. Driver DashMain guards nonpositive class position. RE exposes current and historical native rank separately. Renderer confirmation pending.
 
+## 2026-12-16 — Driver authority (#899)
+
+Both internal and user-facing. Gate learning, launch, shift, driver finish and pit command paths on driver context. Replay dispatch prohibited. Runtime comparisons outstanding.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

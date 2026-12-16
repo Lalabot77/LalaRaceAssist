@@ -393,48 +393,56 @@ namespace LaunchPlugin
         public void PitWindshield() => ExecutePitCommand(PitCommandAction.Windshield);
         public void PitFuelControlSourceCycle()
         {
+            if (!_driverAuthority.Controls) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSourceCycle action received");
             _pitFuelControlEngine.SourceCycle();
         }
 
         public void PitFuelControlModeCycle()
         {
+            if (!_driverAuthority.Controls) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlModeCycle action received");
             _pitFuelControlEngine.ModeCycle();
         }
 
         public void PitFuelControlSetPush()
         {
+            if (!_driverAuthority.Controls) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetPush action received");
             _pitFuelControlEngine.SetPush();
         }
 
         public void PitFuelControlSetNorm()
         {
+            if (!_driverAuthority.Controls) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetNorm action received");
             _pitFuelControlEngine.SetNorm();
         }
 
         public void PitFuelControlSetSave()
         {
+            if (!_driverAuthority.Controls) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetSave action received");
             _pitFuelControlEngine.SetSave();
         }
 
         public void PitFuelControlSetDataLive()
         {
+            if (!_driverAuthority.Controls) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetDataLive action received");
             ApplyPitFuelControlData(PitFuelControlData.Live, "Pit.FuelControl.SetDataLive");
         }
 
         public void PitFuelControlSetDataPlan()
         {
+            if (!_driverAuthority.Controls) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetDataPlan action received");
             ApplyPitFuelControlData(PitFuelControlData.Plan, "Pit.FuelControl.SetDataPlan");
         }
 
         public void PitFuelControlCycleData()
         {
+            if (!_driverAuthority.Controls) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlCycleData action received");
             PitFuelControlData nextData = _pitFuelControlEngine.Data == PitFuelControlData.Live
                 ? PitFuelControlData.Plan
@@ -471,6 +479,7 @@ namespace LaunchPlugin
         private void ResetPitFuelControlSessionDefaults()
         {
             _pitFuelControlEngine?.ResetToOffStby();
+            if (!_driverAuthority.Controls) return;
             PublishFuelRefuelDataModeSelection();
             if (Settings == null)
             {
@@ -500,11 +509,11 @@ namespace LaunchPlugin
             SimHub.Logging.Current.Info($"[LalaPlugin:MonitorSystem] MonitorSystemToggle -> Enabled={Settings.MonitorSystemEnabled}");
         }
 
-        public void PitTyreControlModeCycle() => _pitTyreControlEngine.ModeCycle();
-        public void PitTyreControlSetOff() => _pitTyreControlEngine.SetOff();
-        public void PitTyreControlSetDry() => _pitTyreControlEngine.SetDry();
-        public void PitTyreControlSetWet() => _pitTyreControlEngine.SetWet();
-        public void PitTyreControlSetAuto() => _pitTyreControlEngine.SetAuto();
+        public void PitTyreControlModeCycle() { if (_driverAuthority.Controls) _pitTyreControlEngine.ModeCycle(); }
+        public void PitTyreControlSetOff() { if (_driverAuthority.Controls) _pitTyreControlEngine.SetOff(); }
+        public void PitTyreControlSetDry() { if (_driverAuthority.Controls) _pitTyreControlEngine.SetDry(); }
+        public void PitTyreControlSetWet() { if (_driverAuthority.Controls) _pitTyreControlEngine.SetWet(); }
+        public void PitTyreControlSetAuto() { if (_driverAuthority.Controls) _pitTyreControlEngine.SetAuto(); }
         public void TriggerCustomMessageSlot(int slotNumber)
         {
             string customActionName = $"CustomMessage{slotNumber:00}";
@@ -3991,7 +4000,7 @@ namespace LaunchPlugin
                 if (isDrivingFrom && isEnteringRace)
                 {
                     // Use fuel learnt in non-race driving sessions as seed for Race.
-                    CaptureFuelSeedForNextSession(fromSession);
+                    if (_driverAuthority.Controls) CaptureFuelSeedForNextSession(fromSession);
                     ResetLiveFuelModelForNewSession(toSession, true);
                 }
                 else
@@ -4521,7 +4530,9 @@ namespace LaunchPlugin
             if (lastPct > 1.5) lastPct *= 0.01;
 
             // --- 2) Detect S/F crossing via lap counter (track% used only for sanity) ---
-            bool lapCrossed = DetectLapCrossing(data, curPct, lastPct);
+            bool crossed = DetectLapCrossing(data, curPct, lastPct);
+            bool lapCrossed = _driverAuthority.AcceptCrossing(crossed);
+            if (crossed && !lapCrossed) _lapStartFuel = -1;
 
             // Unfreeze once we're primed for a new pit cycle (next entry detected)
             if (_pitFreezeUntilNextCycle && _pit?.CurrentState == PitEngine.PaceDeltaState.AwaitingPitLap)
@@ -6096,8 +6107,11 @@ namespace LaunchPlugin
 
             UpdateSmoothedFuelOutputs(requestedAddLitresForSmooth);
 
-            _pitFuelControlEngine.OnTelemetryTick();
-            _pitTyreControlEngine.OnTelemetryTick();
+            if (_driverAuthority.Controls)
+            {
+                _pitFuelControlEngine.OnTelemetryTick();
+                _pitTyreControlEngine.OnTelemetryTick();
+            }
 
             if (lapCrossed)
             {
@@ -8162,6 +8176,7 @@ namespace LaunchPlugin
             this.PluginManager = pluginManager;
             PluginStorage.Initialize(pluginManager);
             _engineer.Register(AttachCore);
+            _pitCommandEngine.ReadAuthority = _driverAuthority.CommandGeneration;
             NativeClassNameCatalogue.Initialize();
             Settings = LoadSettings();
             EnforceHardDebugSettings(Settings);
@@ -9648,7 +9663,7 @@ namespace LaunchPlugin
 
         private void Pit_OnValidPitStopTimeLossCalculated(double timeLossSeconds, string sourceFromPublisher)
         {
-            if (!_pitObservation.Learn) return;
+            if (!_driverAuthority.Samples || !_pitObservation.Learn) return;
             // Guards
             if (ActiveProfile == null || string.IsNullOrEmpty(CurrentTrackKey))
             {
@@ -11909,12 +11924,34 @@ namespace LaunchPlugin
         }
 
         private readonly PitObservation _pitObservation = new PitObservation();
+        private readonly DriverAuthority _driverAuthority = new DriverAuthority();
         private readonly EngineerContext _engineer = new EngineerContext();
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
             _engineer.Update(data.GameRunning && data.NewData != null
                 ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null);
+            _driverAuthority.Observe(_engineer.Current);
+            if (_driverAuthority.Revoked)
+            {
+                _pitFuelControlEngine?.ResetToOffStby();
+                _pitTyreControlEngine?.ResetToOff();
+                _pitCommandEngine.ResetFeedbackState();
+                _pitLite?.ResetCycle();
+                _isRefuelling = false;
+                _tyreLearnState = TyreLearnState.Idle;
+                ResetTyreLearnTimingSamples();
+                _lapStartFuel = -1;
+                _lastCompletedLapForFinish = -1;
+                if (!IsIdle)
+                {
+                    _telemetryTraceLogger?.StopLaunchTrace();
+                    ResetCoreLaunchMetrics();
+                    SetLaunchState(LaunchState.Idle);
+                }
+                _shiftAssistAudio?.HardStop();
+            }
+
             // ==== New, Simplified Car & Track Detection ====
             // This is the function that needs to exist for the car model detection below
             string FirstNonEmpty(params object[] vals) => vals.Select(v => Convert.ToString(v)).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "";
@@ -12033,7 +12070,8 @@ namespace LaunchPlugin
 
             string currentSessionTypeForConfidence = data.NewData?.SessionTypeName ?? string.Empty;
             bool isOnTrackCar = SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.IsOnTrackCar", false);
-            HandlePitFuelControlOnTrackResets(isOnTrackCar);
+            if (_driverAuthority.Controls) HandlePitFuelControlOnTrackResets(isOnTrackCar);
+            else _pitFuelControlHasIsOnTrackCarSample = false;
             HandlePitTyreControlOnTrackResets(isOnTrackCar);
             string trackIdentityForConfidence =
                 (!string.IsNullOrWhiteSpace(CurrentTrackKey) && !CurrentTrackKey.Equals("unknown", StringComparison.OrdinalIgnoreCase))
@@ -12129,7 +12167,7 @@ namespace LaunchPlugin
             bool? teamLane = pitSubject.Bound && indexedLaneFlags != null && pitSubject.Player < indexedLaneFlags.Length
                 ? (bool?)indexedLaneFlags[pitSubject.Player.Value] : null;
             _pitObservation.Update(pitSubject, data.NewData.IsInPitLane != 0, teamLane, data.NewData.SpeedKmh);
-            _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _pitObservation.Learn);
+            _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---
             bool inLane = _pit?.IsOnPitRoad ?? (data.NewData.IsInPitLane != 0);
@@ -12168,7 +12206,7 @@ namespace LaunchPlugin
             bool isInPitStall = Convert.ToBoolean(
                 pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall") ?? false);
             double speedKph = data.NewData?.SpeedKmh ?? 0.0;
-            if (!_pitObservation.Learn) _pitLite?.ResetCycle();
+            if (!_driverAuthority.Samples || !_pitObservation.Learn) _pitLite?.ResetCycle();
             else _pitLite?.Update(inLane, completedLaps, lastLapSec, avgUsed, isInPitStall, speedKph);
 
             bool pitEntryEdge = false;
@@ -12431,7 +12469,7 @@ namespace LaunchPlugin
                     _raceFinishPlayerFinishGapSec = Math.Max(0.0, sessionTimeSec - _raceFinishClassFinishSessionTimeSec);
                     _raceFinishClassWinnerGapSec = _raceFinishPlayerFinishGapSec;
                 }
-                TryCaptureRaceFinishPlayerSnapshot(
+                if (_driverAuthority.Samples) TryCaptureRaceFinishPlayerSnapshot(
                     pluginManager,
                     sessionState,
                     playerCarIdx,
@@ -12543,7 +12581,7 @@ namespace LaunchPlugin
             bool hasAllTyreFlags = tyreLf.HasValue && tyreRf.HasValue && tyreLr.HasValue && tyreRr.HasValue;
             bool allFourSelected = hasAllTyreFlags && tyreLf.Value && tyreRf.Value && tyreLr.Value && tyreRr.Value;
             bool allFourCleared = hasAllTyreFlags && !tyreLf.Value && !tyreRf.Value && !tyreLr.Value && !tyreRr.Value;
-            bool inPitRoadNow = _pitObservation.Learn && _pitObservation.Lane;
+            bool inPitRoadNow = _driverAuthority.Samples && _pitObservation.Learn && _pitObservation.Lane;
             bool inPitStallNow = Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall") ?? false);
             bool inPitBoxServiceContext = inPitRoadNow && inPitStallNow && _pit != null && _pit.CurrentPitPhase == PitPhase.InBox;
             string activeProfileName = ActiveProfile?.ProfileName ?? string.Empty;
@@ -12791,7 +12829,7 @@ namespace LaunchPlugin
             bool inPitLaneFlag = (data.NewData?.IsInPitLane ?? 0) != 0;
 
             // Cooldown: avoid re-learning immediately after a save
-            bool refuelCooldownActive = !_pitObservation.Learn || sessionTime < _refuelLearnCooldownEnd;
+            bool refuelCooldownActive = !_driverAuthority.Samples || !_pitObservation.Learn || sessionTime < _refuelLearnCooldownEnd;
             if (refuelCooldownActive)
             {
                 _lastFuel = currentFuel;   // keep last fuel fresh
@@ -13068,7 +13106,7 @@ namespace LaunchPlugin
             }
 
             UpdateLiveProperties(pluginManager, ref data);
-            HandleLaunchState(pluginManager, ref data);
+            if (_driverAuthority.Controls) HandleLaunchState(pluginManager, ref data);
             EvaluateShiftAssist(pluginManager, data);
 
             if (IsInProgress || IsLogging)
@@ -13094,7 +13132,7 @@ namespace LaunchPlugin
             if (string.IsNullOrEmpty(_lastFuelSessionType) &&
                 IsRaceSession(currentSession))
             {
-                SessionSummaryRuntime.OnRaceSessionStart(
+                if (_driverAuthority.Controls) SessionSummaryRuntime.OnRaceSessionStart(
                     _currentSessionToken,
                     currentSession,
                     CurrentCarModel,
@@ -13130,7 +13168,7 @@ namespace LaunchPlugin
                 if (IsRaceSession(currentSession))
                 {
                     // NOTE: snapshot currently latched at Race session entry; will move to true green latch later
-                    SessionSummaryRuntime.OnRaceSessionStart(
+                    if (_driverAuthority.Controls) SessionSummaryRuntime.OnRaceSessionStart(
                         _currentSessionToken,
                         currentSession,
                         CurrentCarModel,
@@ -13366,7 +13404,7 @@ namespace LaunchPlugin
                 _shiftAssistAudio?.HardStop();
             }
 
-            bool enabled = settings?.ShiftAssistEnabled == true;
+            bool enabled = _driverAuthority.Samples && settings?.ShiftAssistEnabled == true;
             if (!enabled)
             {
                 _shiftAssistAudio?.HardStop();
@@ -25749,7 +25787,7 @@ namespace LaunchPlugin
                 (_lastCompletedLapForFinish >= 0) &&
                 (completedLaps > _lastCompletedLapForFinish);
 
-            _lastCompletedLapForFinish = completedLaps;
+            _lastCompletedLapForFinish = _driverAuthority.Samples ? completedLaps : -1;
             _prevSessionTimeRemain = hasRemain ? sessionTimeRemain : double.NaN;
 
             bool checkeredFlag = ReadFlagBool(
@@ -25760,7 +25798,7 @@ namespace LaunchPlugin
 
             bool sessionEnded = hasSessionState && sessionStateNumeric >= 5;
 
-            if (lapCompleted && checkeredFlag)
+            if (_driverAuthority.Samples && lapCompleted && checkeredFlag)
             {
                 _driverCheckeredSessionTime = sessionTime;
 

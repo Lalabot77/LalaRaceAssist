@@ -1,5 +1,7 @@
 # Pit Commands and Fuel/Tyre Control
 
+Native sends require fresh matching driver identity and explicit live mode at both action and transport. Replay, spectator and uncertain identity cannot dispatch. Loss of driver authority clears automatic controllers. Local Engineer operations have no command binding.
+
 Validated against commit: HEAD
 Last updated: 2026-06-05
 Branch: work

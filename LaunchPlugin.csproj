@@ -165,6 +165,7 @@
     <Compile Include="NotBoolConverter.cs" />
     <Compile Include="ParsedSummary.cs" />
     <Compile Include="PitObservation.cs" />
+    <Compile Include="DriverAuthority.cs" />
     <Compile Include="EngineerContext.cs" />
     <Compile Include="LalaLaunch.cs" />
     <Compile Include="LeagueClassResolver.cs" />
