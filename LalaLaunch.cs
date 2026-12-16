@@ -8113,6 +8113,8 @@ namespace LaunchPlugin
             foreach (var local in EngineerSession.LocalActions)
                 this.AddAction("RE." + local, (a, b) => Engineer.Act(local));
             this.AddAction("RE.Acknowledge", (a, b) => Engineer.Acknowledge());
+            this.AddAction("RE.DismissPit", (a, b) => Engineer.DismissPit());
+            this.AddAction("RE.TrafficScale", (a, b) => Engineer.TrafficScale());
             _engineerFolder = System.IO.Path.Combine(PluginStorage.GetPluginFolder(), "RaceEngineer");
             _pitCommandEngine.ReadAuthority = _driverAuthority.CommandGeneration;
             NativeClassNameCatalogue.Initialize();

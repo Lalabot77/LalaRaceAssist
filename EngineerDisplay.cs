@@ -10,6 +10,10 @@ namespace LaunchPlugin
         private Dictionary<string, object> _display = new Dictionary<string, object>();
         private EngineerFrame _published;
         private string _acknowledged, _message;
+        private bool _dismissPit, _wide;
+
+        internal void DismissPit() { lock (Sync) _dismissPit = true; }
+        internal void TrafficScale() { lock (Sync) _wide = !_wide; }
         private static readonly string[] SummaryFields =
         {
             "RaceRemainingSec", "RaceRemaining", "StintElapsedSec", "StintLaps", "StintPartial",
@@ -20,6 +24,8 @@ namespace LaunchPlugin
         internal void Register(Action<string, Func<object>> attach)
         {
             RegisterOperations(attach);
+            attach("RE.WideTraffic", () => _wide);
+            attach("RE.PitPopup", () => !_dismissPit && Read("Lane") as bool? == true);
             foreach (var name in SummaryFields) RegisterField(attach, name);
             foreach (string prefix in new[] { "Ahead", "Behind", "Leader" })
                 foreach (string field in new[] { "CarIdx", "Number", "Name", "Position", "Class", "GapSec",
@@ -94,6 +100,7 @@ namespace LaunchPlugin
                 view["StintPoints"] = stint?.Points;
                 view["Points"] = (e.Total?.ToString() ?? "--") + " / " + (string.IsNullOrWhiteSpace(e.Limit) ? "--" : e.Limit);
                 view["Team"] = "#" + f.Number + "   " + (f.Rank > 0 ? "P" + f.Rank : "--");
+                if (_lane != true || _published?.Generation != f.Generation) _dismissPit = false;
                 view["Lane"] = _lane;
                 view["Stops"] = e.Trips;
                 if (read(EngineerContext.T + "TrackWetness") != null) view["Surface"] = surface;

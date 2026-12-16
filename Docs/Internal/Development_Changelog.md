@@ -30,6 +30,10 @@ Both internal and user-facing. Shared local confirmation and planning actions re
 
 Both internal and user-facing. Added the WPF operational view, observed history, competitors and a read-only Strategy input preview. SimHub verification pending.
 
+## 2026-12-16 — Race Engineer tablet prototype (#900)
+
+Both internal and user-facing. New landscape package, local navigation and traffic scale. No installed dashboard changed. Renderer checks pending.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

@@ -1,5 +1,11 @@
 # Race Engineer
 
+## Tablet prototype
+
+The four top areas open race, current stint and conditions details. The six main tiles open racing ahead, our car, racing behind, the local class window, fuel and the next stop. The physical strip opens bar lengths in seconds, with 5/25 second scale. Return goes home. Tap a traffic message to dismiss it locally. Auto pit is optional. Fuel preview changes become active only on Apply. Reload refreshes a stale preview. All services are local.
+
+This prototype has no readiness claim. Class window is a subset, no full leaderboard. The existing H2H is restricted to observed driving. No spectator PB, inferred repair duration, track map, unverified pit exit, complete warning arbitration or connected command workflow.
+
 ## Plugin tab
 
 Open Race Engineer after Strategy. Strategy edits current fuel and next service. Reset discards typed fuel values. Race Plan shows the selected planning inputs read-only. History lists observed intervals and driver changes. Competitors separates class rivals and physical neighbours. Offline operation has no editable race state yet.

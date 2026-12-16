@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit. RE.TrafficScale switches the Engineer-only physical traffic scale.
+
 RE.AutoPit (CarOppH2H) follows EngineerAutoPit, default off. EngineerTraffic filters the existing traffic message for the local audience.
 
 RE operations (CarOppH2H). Fuel and Confirmed in L, Burn, Push, Normal, Save and Target in L/lap, FuelSource, AgeSec, Reminder, PreviewFuel, PreviewBurn, Reserve (L), Mode, Reach (fractional laps), PitLap, StintRemaining, StintRemainingSec, FuelAdd, Tyres, TearOff, Repair, RepairAvailable, BoxSec, LossSec, CanAssume and Revision. RE actions Preview, Cancel, LitreUp/Down, BurnUp/Down, Apply, AssumeFull, ZeroMax, AddUp/Down, Tyres, TearOff, Repair, Clear, Select, Push, Normal and Save. Each property/action takes RE. prefix. Local only.
