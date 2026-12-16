@@ -302,8 +302,13 @@ internal static class EngineerRegression
             !session.Act("Apply"), "cancel preview");
         session.Act("Tyres");
         session.Act("Tyres");
-        session.Act("Clear");
-        session.Act("Select");
+        session.Act("ToggleServices");
+        Check((string)session.Operation("ServiceAction")=="SELECT ALL","cleared services");
+        session.Act("ToggleServices");
+        Check((string)session.Operation("ServiceAction")=="CLEAR ALL","restored services");
+        Check(string.Join(",",EngineerSession.Window(new[]{1,2,3,4,5,6,7,8,9},2))=="1,2,3,4,5,6,7,8","P2 fill");
+        Check(string.Join(",",EngineerSession.Window(new[]{1,2,3,4,5,6,7,8,9},9))=="1,3,4,5,6,7,8,9","last fill");
+        Check(string.Join(",",EngineerSession.Window(new[]{1,2,3,4,5,6,7,8,9},1))=="1,2,3,4,5,6,7,8","leader once");
         Check((string)session.Operation("Tyres") == "WET" && (bool)session.Operation("TearOff") &&
             !(bool)session.Operation("Repair") && (string)session.Operation("FuelAdd") == "MAX", "restore selections");
         Check((double)session.Operation("LossSec") - (double)session.Operation("BoxSec") == 26, "lane once");

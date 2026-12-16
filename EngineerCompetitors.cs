@@ -37,11 +37,24 @@ namespace LaunchPlugin
         public int Entries => Trips.Count;
         public string Estimate { get; private set; }
         internal int Offset;
+        private readonly Queue<double> _times = new Queue<double>();
+        internal string Three => _times.Count == 3 ? _times.Average().ToString("0.00") : "—";
+        internal void SampleLap(int lap, double last, bool pit)
+        {
+            if (!_last.HasValue || pit || _pit || lap < _lap || lap > _lap + 1) _times.Clear();
+            else if (lap == _lap + 1)
+            {
+                if (!(last > 20 && last < 900) || _exitLap == _lap) { _times.Clear(); return; }
+                if (_times.Count == 3) _times.Dequeue();
+                _times.Enqueue(last);
+            }
+        }
         internal string Last;
         internal string PaceDelta;
 
         internal void Break()
         {
+            _times.Clear();
             _last = _entry = null;
             _exitLap = null;
             _clean = false;
@@ -137,6 +150,7 @@ namespace LaunchPlugin
                 r.PaceDelta = row.BlendedPaceSec > 0 && us.BlendedPaceSec > 0 ?
                     (row.BlendedPaceSec - us.BlendedPaceSec).ToString("+0.00;-0.00;0.00") : "—";
                 var gap = owner.ClassGap(row);
+                r.SampleLap(row.Lap, row.LastLapSec, row.IsInPit);
                 r.Observe(f.Time.Value, row.Lap, row.IsInPit, conditions, green,
                     rank == position || !gap.HasValue ? "—" : SignedGap(gap.Value, rank < position));
                 ClassField.Add(r);

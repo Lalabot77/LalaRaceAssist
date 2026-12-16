@@ -129,12 +129,15 @@ namespace LaunchPlugin
             return true;
         }
 
+        private static bool AnyService(EngineerOperations o) => o.Max || o.Add > 0 || o.TearOff || o.Repair || o.Compound != "OFF";
+
         internal bool Act(string action)
         {
             lock (Sync)
             {
                 if (!Ready) return false;
                 var o = Ops;
+                if (action == "ToggleServices") action = AnyService(o) ? "Clear" : "Select";
                 switch (action)
                 {
                     case "Preview":
@@ -198,13 +201,13 @@ namespace LaunchPlugin
             "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
             "Reserve", "Mode", "Push", "Normal", "Save", "Target", "Reach", "PitLap", "StintRemaining",
             "StintRemainingSec", "FuelAdd", "Tyres", "TearOff", "Repair", "RepairAvailable", "BoxSec", "LossSec",
-            "CanAssume", "Revision"
+            "CanAssume", "Revision", "ServiceAction"
         };
 
         internal static readonly string[] LocalActions =
         {
             "Preview", "Cancel", "LitreUp", "LitreDown", "BurnUp", "BurnDown", "Apply", "AssumeFull",
-            "ZeroMax", "AddUp", "AddDown", "Tyres", "TearOff", "Repair", "Clear", "Select", "Push", "Normal", "Save"
+            "ZeroMax", "AddUp", "AddDown", "Tyres", "TearOff", "Repair", "Clear", "Select", "ToggleServices", "Push", "Normal", "Save"
         };
 
         private void RegisterOperations(Action<string, Func<object>> attach)
@@ -225,6 +228,7 @@ namespace LaunchPlugin
                 var reserve = burn * input.Margin;
                 switch (field)
                 {
+                    case "ServiceAction": return AnyService(o) ? "CLEAR ALL" : "SELECT ALL";
                     case "Fuel": return fuel;
                     case "Burn": case "Normal": return burn;
                     case "FuelSource": return input.Measured.HasValue ? "MEASURED" : !fuel.HasValue ? "UNKNOWN" :

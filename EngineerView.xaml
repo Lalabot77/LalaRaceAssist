@@ -135,8 +135,7 @@
                             <Button Tag="Repair" x:Name="Repair"/>
                         </WrapPanel>
                         <WrapPanel>
-                            <Button Tag="Clear" Content="CLEAR ALL" Background="#7A2930"/>
-                            <Button Tag="Select" Content="SELECT ALL"/>
+                            <Button x:Name="Services" Tag="ToggleServices" Content="SELECT ALL" ToolTip="Clear planned services or restore maximum fuel, remembered tyres and tear-off. Repair stays off."/>
                             <TextBlock VerticalAlignment="Center" x:Name="Loss"/>
                         </WrapPanel>
                     </StackPanel>

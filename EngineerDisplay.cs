@@ -41,7 +41,17 @@ namespace LaunchPlugin
             RegisterOperations(attach);
             attach("RE.WideTraffic", () => _wide);
             attach("RE.PitPopup", () => !_dismissPit && Read("Lane") as bool? == true);
-            for (int i = 1; i <= 8; i++) RegisterField(attach, "Board" + i);
+            for (int i = 1; i <= 8; i++)
+            {
+                RegisterField(attach, "Board" + i);
+                RegisterField(attach, "Board" + i + "Us");
+            }
+            RegisterField(attach, "TeamClass");
+            for (int i = 1; i <= 4; i++)
+            {
+                int index = i - 1;
+                attach("RE.Run" + i, () => RunLine(index));
+            }
             foreach (var name in SummaryFields) RegisterField(attach, name);
             foreach (string prefix in new[] { "Ahead", "Behind", "Leader" })
                 foreach (string field in new[] { "CarIdx", "Number", "Name", "Position", "Class", "GapSec",
@@ -51,6 +61,19 @@ namespace LaunchPlugin
                 for (int i = 1; i <= 5; i++)
                     foreach (string field in new[] { "CarIdx", "Number", "GapSec", "Status", "Class", "InPit", "Line", "Color", "Label", "Distance" })
                         RegisterField(attach, "Track." + side + i + "." + field);
+        }
+
+        private string RunLine(int index)
+        {
+            lock (Sync)
+            {
+                if (FollowKey != null && !Ready) return null;
+                int offset = FollowKey == null ? 0 : Record.Actual.Count;
+                var run = Runs.ElementAtOrDefault(index + offset);
+                if (run == null) return null;
+                return (FollowKey == null ? "PLAN " : "EST ") + run.No + "    " + run.Driver + "    /    " +
+                    run.Engineer + "     " + run.Laps + " LAPS    " + run.Local + "     " + run.Stop;
+            }
         }
 
         private void RegisterField(Action<string, Func<object>> attach, string key)
@@ -154,7 +177,8 @@ namespace LaunchPlugin
                     {
                         view["Team"] = "#" + f.Number + "   P" + position;
                         ObserveClass(f, read, opponents, position, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness"))?.ToString());
-                        Board(view, f, position, output, leader, read);
+                        view["TeamClass"] = _currentRows[f.Player.Value].ClassName;
+                        Board(view, f, position, opponents, read);
                         Race(view, output.Ahead1, "Ahead", read);
                         Race(view, output.Behind1, "Behind", read);
                         Race(view, leader, "Leader", read);
@@ -172,45 +196,43 @@ namespace LaunchPlugin
         internal static bool SameNumber(string a, string b) => !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) &&
             a.Trim().TrimStart('#') == b.Trim().TrimStart('#');
 
-        private void Board(Dictionary<string, object> view, EngineerFrame f, int position,
-            OpponentsEngine.OpponentOutputs source, OpponentsEngine.OpponentTargetOutput first, Func<string, object> read)
+        internal static List<int> Window(IEnumerable<int> positions, int team)
         {
-            var ids = new HashSet<int> { f.Player.Value };
-            var up = new List<string>();
-            var down = new List<string>();
-            string team = "P" + position + "   #" + f.Number + "     " + f.Driver + "     /   OUR CAR";
-            string leader = position == 1 ? team : null;
+            var valid = positions.Where(p => p > 1 && p != team).Distinct().OrderBy(p => p).ToList();
+            int count = team == 1 ? 7 : 6;
+            int above = Math.Min(valid.Count(p => p < team), Math.Max(3, count - valid.Count(p => p > team)));
+            var result = new List<int> { 1 };
+            result.AddRange(valid.Where(p => p < team).Reverse().Take(above).Reverse());
+            if (team != 1) result.Add(team);
+            result.AddRange(valid.Where(p => p > team).Take(8 - result.Count));
+            return result;
+        }
 
-            string Line(OpponentsEngine.OpponentTargetOutput car, bool ahead)
+        private void Board(Dictionary<string, object> view, EngineerFrame f, int position,
+            OpponentsEngine owner, Func<string, object> read)
+        {
+            var entries = _currentRows.Values.GroupBy(r => r.EffectivePositionInClass)
+                .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First());
+            var window = Window(entries.Keys, position);
+            for (int i = 0; i < window.Count; i++)
             {
-                if (!CurrentTarget(car, read) || !ids.Add(car.CarIdx)) return null;
-                return "P" + car.PositionInClass + "   #" + car.CarNumber + "     " + car.Name +
-                    "     " + SignedGap(car.GapToPlayerSec, ahead) + (car.IsOnPitRoad ? "   PIT" : "");
+                int p = window[i];
+                if (!entries.TryGetValue(p, out var r)) continue;
+                bool team = r.CarIdx == f.Player;
+                string key = "Board" + (i+1);
+                var observation = ClassField.FirstOrDefault(c => c.Position == p);
+                string last = r.LastLapSec > 0 ? r.LastLapSec.ToString("0.00") : "—";
+                var gap = owner.ClassGap(r);
+                string distance = team ? "OUR CAR" : gap.HasValue ? SignedGap(gap.Value, p < position) : "—";
+                string status = EngineerContext.Flag(Indexed(read, "CarIdxOnPitRoad", r.CarIdx)) == true
+                    ? "PIT" : observation?.Status == "OUT" ? "OUT" : "";
+                var name = (team ? f.Driver : r.Name) ?? "";
+                if (name.Length > 18) name = name.Substring(0,17) + "…";
+                view[key + "Us"] = team;
+                view[key] = "P" + p + "    #" + r.CarNumber + "    " + name + "      " + distance +
+                    "      LAST  " + last + "     AVG3  " + (team ? Record.Current?.LastThree?.ToString("0.00") ?? "—" :
+                    observation?.Three ?? "—") + "     Δ  " + (team ? "—" : observation?.PaceDelta ?? "—") + "    " + status;
             }
-
-            if (position != 1 && first?.PositionInClass == 1) leader = Line(first, true);
-            for (int i = 0; i < 5; i++)
-            {
-                var a = source.GetAheadSlot(i);
-                var b = source.GetBehindSlot(i);
-                if (a.PositionInClass == 1 && leader == null) leader = Line(a, true);
-                if (a.PositionInClass > 1 && a.PositionInClass < position)
-                {
-                    var line = Line(a, true);
-                    if (line != null) up.Add(line);
-                }
-                if (b.PositionInClass > position)
-                {
-                    var line = Line(b, false);
-                    if (line != null) down.Add(line);
-                }
-            }
-            int above = Math.Min(up.Count, Math.Max(3, 6 - down.Count));
-            var rows = new List<string> { leader ?? "P1   —" };
-            rows.AddRange(up.Take(above).Reverse());
-            if (position != 1) rows.Add(team);
-            rows.AddRange(down.Take(8 - rows.Count));
-            for (int i = 0; i < rows.Count; i++) view["Board" + (i + 1)] = rows[i];
         }
 
         private bool CurrentTarget(OpponentsEngine.OpponentTargetOutput car, Func<string, object> read)
@@ -268,7 +290,8 @@ namespace LaunchPlugin
             view[p + "Status"] = car.StatusShort;
             view[p + "InPit"] = car.IsOnPitRoad;
             view[p + "GapSec"] = EngineerContext.Numeric(car.GapTrackSec);
-            view[p + "Label"] = "#" + car.CarNumber + "   " + car.ClassName;
+            view[p + "Label"] = "#" + car.CarNumber + "   " + car.ClassName +
+                (car.LapDelta != 0 ? "  " + car.LapDelta.ToString("+0;-0") + "L" : "");
             view[p + "Distance"] = SignedGap(car.GapTrackSec, ahead) + "   " + car.StatusShort;
             view[p + "Line"] = "#" + car.CarNumber + "  " + car.ClassName + "  " +
                 SignedGap(car.GapTrackSec, ahead) + "  " + car.StatusShort;

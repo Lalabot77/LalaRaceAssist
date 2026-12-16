@@ -134,6 +134,8 @@ namespace LaunchPlugin
                 }
                 Target.Text = "Reserve   " + Op("Reserve", "0.000") + " L     /     Target   " + Op("Target", "0.00") +
                     " L/lap     /     Pit lap   " + Op("PitLap", "0") + "     /     Reach   " + Op("Reach") + " laps";
+                Services.Content = Op("ServiceAction");
+                Services.Background = Services.Content as string == "CLEAR ALL" ? Brushes.DarkRed : _idle;
                 Add.Content = "FUEL   " + Op("FuelAdd");
                 Tyres.Content = "TYRES   " + Op("Tyres");
                 Tear.Content = "TEAR-OFF   " + (Flag("TearOff") ? "ON" : "OFF");

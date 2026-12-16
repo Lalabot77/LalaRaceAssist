@@ -18,6 +18,10 @@ Both internal and user-facing. Read-only class gap projection, competitor trips 
 
 Both internal and user-facing. Fixed-stop drift and scoped trials passed Release, 126 Engineer checks, Strategy, packages and WPF preview/apply with five locked runs. No finish solver.
 
+### Package 2 · F · Tablet and local services (#927)
+
+Both internal and user-facing. 16 pages, four widgets, 133 properties, 166 NCalc expressions, 131 Engineer checks, Strategy, WPF and ZIP checks passed. Host verification pending.
+
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
 The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.

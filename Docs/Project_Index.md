@@ -1,6 +1,6 @@
 # Project Index
 
-[Race Engineer candidate and offline planning](Subsystems/Race_Engineer.md) · draft #927.
+[Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · draft #927.
 
 See [Strategy condition sources](Subsystems/Strategy/Fuel_Planner_Tab.md#condition-sources-885) for wet pace and fuel settings, live eligibility and profile saving.
 

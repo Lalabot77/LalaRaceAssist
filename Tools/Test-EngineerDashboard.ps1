@@ -16,6 +16,17 @@ try {
     if ($ids.Count -lt 2 -or ($ids | Sort-Object -Unique).Count -ne $ids.Count) { throw 'Missing or duplicate screens' }
     $count = 0
     foreach ($screen in $dash.Screens) {
+        if ($screen.Name -eq 'Overview') {
+            foreach ($heading in @('RACING AHEAD','OUR CAR','RACING BEHIND','CLASS LEADER','FUEL & STINT','NEXT PIT STOP   /   LOCAL')) {
+                $tile = @($screen.Items | Where-Object Text -eq $heading)
+                if ($tile.Count -ne 1 -or $tile[0].Width -ne 440) { throw "Tile $heading" }
+            }
+            $cover = $screen.Items[-2]
+            if ($cover.Width -ne 1200 -or $cover.Height -lt 89 -or $cover.BackgroundColor -notlike '#FF*') { throw 'Header mask' }
+        }
+        if ($screen.Name -in @('Pit','Adjust','Automatic pit')) {
+            if (@($screen.Items | Where-Object TriggerAction -eq 'LalaLaunch.RE.ToggleServices').Count -ne 1) { throw 'Service toggle' }
+        }
         if ($screen.Name -eq 'Automatic pit') {
             $back = $screen.Items[0]
             $dismiss = @($screen.Items | Where-Object { $_.TriggerAction -eq 'LalaLaunch.RE.DismissPit' })
