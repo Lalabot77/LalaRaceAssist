@@ -19,6 +19,7 @@ namespace LaunchPlugin
 
         internal void Register(Action<string, Func<object>> attach)
         {
+            RegisterOperations(attach);
             foreach (var name in SummaryFields) RegisterField(attach, name);
             foreach (string prefix in new[] { "Ahead", "Behind", "Leader" })
                 foreach (string field in new[] { "CarIdx", "Number", "Name", "Position", "Class", "GapSec",

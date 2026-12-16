@@ -22,6 +22,10 @@ Internal-only. Record event-scoped history, points and pace with isolated replay
 
 Both internal and user-facing. Added race, stint, weather and separated physical and race-order views. Live role and render checks pending.
 
+## 2026-12-16 — Engineer fuel and services (#900)
+
+Both internal and user-facing. Shared local confirmation and planning actions reuse Fuel Model and service maths. No driver command linkage. Renderer and driving parity pending.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

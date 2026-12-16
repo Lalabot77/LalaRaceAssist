@@ -1,5 +1,11 @@
 # Race Engineer
 
+## Fuel and service
+
+Confirm litres and L/lap at the current verified lap fraction. Measured driving fuel takes priority. Manual or last observed fuel decreases by adopted burn, independent of selected guidance. The 20 minute reminder uses session seconds. Lane entry and gaps withdraw anchors. AssumeFull requires evidence of rising measured fuel and explicit local selection. No automatic refill. Never infer tyre work from lane time.
+
+Reach uses the shared StintFuelMath and current one-lap reserve setting. Remaining time and local service estimates assume selected burn, known pit geometry, pace and arrival balance. Fast repair requires a finite available allowance and suppresses unmodelled time. Local Clear removes all services. Select restores MAX, previous compound (initially dry) and tear-off. No action sends a simulator command.
+
 ## Overview
 
 At the existing 250 ms update, match CarSA player for physical all-class traffic and Opponents player for race rivals. Native class position is separate from effective order. Withdraw the race view on absent current rank or target progress. Read gap and pace values from the subsystem, with signed display text (+ ahead, − behind). Use RE.Acknowledge for local traffic messages only. Stint elapsed describes coverage. Remaining time needs a fuel estimate.

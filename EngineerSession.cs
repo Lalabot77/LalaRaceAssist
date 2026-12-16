@@ -30,6 +30,7 @@ namespace LaunchPlugin
     internal sealed class EngineerEvent
     {
         public int Schema = 1;
+        public EngineerOperations Operations = new EngineerOperations();
         public string Key;
         public double Through;
         public List<EngineerStint> Actual = new List<EngineerStint>();
@@ -53,7 +54,7 @@ namespace LaunchPlugin
         {
             if (!File.Exists(_path)) return new EngineerEvent { Key = key };
             var doc = JsonConvert.DeserializeObject<EngineerEvent>(File.ReadAllText(_path));
-            if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Actual == null || doc.Drivers == null)
+            if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Operations == null || doc.Actual == null || doc.Drivers == null)
                 throw new InvalidDataException();
             return doc;
         }
@@ -205,6 +206,7 @@ namespace LaunchPlugin
                     return;
                 }
                 Available = true;
+                if (_gap || (_lane != true && lane)) BreakAnchor();
                 bool dirty = _gap || points != e.Total;
                 bool changed = _driver != f.Active;
                 if (changed)

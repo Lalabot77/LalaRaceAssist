@@ -5681,78 +5681,11 @@ namespace LaunchPlugin
                 double marginLitres = stableBurn * GetStintFuelMarginFraction();
                 double usableFuel = Math.Max(0.0, currentFuel - marginLitres);
 
-                if (usableFuel <= 0.0 || stableBurn <= 0.0 || ecoBurn <= 0.0 || pushBurn <= 0.0)
-                {
-                    StintBurnTarget = 0.0;
-                    StintBurnTargetBand = "HOLD";
-                }
-                else
-                {
-                    const double lapEpsilon = 1e-6;
-                    double lapsPossibleStable = usableFuel / stableBurn;
-                    double lapsPossibleEco = usableFuel / ecoBurn;
-                    double lapsPossiblePush = usableFuel / pushBurn;
-
-                    double lapPos = SafeReadDouble(PluginManager, "DataCorePlugin.GameRawData.Telemetry.LapDistPct", double.NaN);
-                    double pitPos = SafeReadDouble(PluginManager, "DataCorePlugin.GameRawData.SessionData.DriverInfo.DriverPitTrkPct", double.NaN);
-                    bool posValid = !double.IsNaN(lapPos) && lapPos >= 0.0 && lapPos <= 1.0;
-                    bool pitValid = !double.IsNaN(pitPos) && pitPos >= 0.0 && pitPos <= 1.0;
-
-                    double fracToPit = 0.0;
-                    if (posValid)
-                    {
-                        if (pitValid)
-                        {
-                            fracToPit = pitPos >= lapPos
-                                ? pitPos - lapPos
-                                : (1.0 - lapPos) + pitPos;
-                        }
-                        else
-                        {
-                            fracToPit = 1.0 - lapPos;
-                        }
-                    }
-                    else
-                    {
-                        // LapDistPct invalid: disable position correction and fall back to legacy behavior.
-                        fracToPit = 0.0;
-                    }
-
-                    fracToPit = Math.Max(0.0, Math.Min(0.999999, fracToPit));
-
-                    double stableWhole = Math.Floor((lapsPossibleStable - fracToPit) + lapEpsilon);
-                    double ecoWhole = Math.Floor((lapsPossibleEco - fracToPit) + lapEpsilon);
-                    double pushWhole = Math.Floor((lapsPossiblePush - fracToPit) + lapEpsilon);
-
-                    if (stableWhole < 1.0)
-                    {
-                        StintBurnTarget = stableBurn;
-                        StintBurnTargetBand = "HOLD";
-                    }
-                    else if (ecoWhole > stableWhole)
-                    {
-                        double desiredWhole = stableWhole + 1.0;
-                        StintBurnTarget = usableFuel / Math.Max(1.0, desiredWhole + fracToPit);
-                        StintBurnTargetBand = "SAVE";
-                    }
-                    else if (pushWhole == stableWhole)
-                    {
-                        double desiredWhole = stableWhole;
-                        StintBurnTarget = usableFuel / Math.Max(1.0, desiredWhole + fracToPit);
-                        StintBurnTargetBand = "PUSH";
-                    }
-                    else
-                    {
-                        StintBurnTarget = stableBurn;
-                        StintBurnTargetBand = "HOLD";
-                    }
-
-                    double deadband = stableBurn * 0.01; // change to adapt driver behavior and accuracy of advice. Example 3.10 burn with 3.04 target would not trigger if at 2% deadband
-                    if (Math.Abs(StintBurnTarget - stableBurn) <= deadband)
-                    {
-                        StintBurnTargetBand = "OKAY";
-                    }
-                }
+                double lapPos = SafeReadDouble(PluginManager, "DataCorePlugin.GameRawData.Telemetry.LapDistPct", double.NaN);
+                double pitPos = SafeReadDouble(PluginManager, "DataCorePlugin.GameRawData.SessionData.DriverInfo.DriverPitTrkPct", double.NaN);
+                var reach = StintFuelMath.Calculate(usableFuel, stableBurn, ecoBurn, pushBurn, lapPos, pitPos);
+                StintBurnTarget = reach.Target;
+                StintBurnTargetBand = reach.Band;
 
                 UpdateFuelBurnTargetSelector(
                     currentFuel,
@@ -8177,6 +8110,8 @@ namespace LaunchPlugin
             PluginStorage.Initialize(pluginManager);
             _engineer.Register(AttachCore);
             Engineer.Register(AttachCore);
+            foreach (var local in EngineerSession.LocalActions)
+                this.AddAction("RE." + local, (a, b) => Engineer.Act(local));
             this.AddAction("RE.Acknowledge", (a, b) => Engineer.Acknowledge());
             _engineerFolder = System.IO.Path.Combine(PluginStorage.GetPluginFolder(), "RaceEngineer");
             _pitCommandEngine.ReadAuthority = _driverAuthority.CommandGeneration;
@@ -13002,6 +12937,7 @@ namespace LaunchPlugin
                 _msgV1Engine?.Tick(data);
                 try
                 {
+                    Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject, pitLossSec));
                     Engineer.Publish(pitSubject, key => pluginManager.GetPropertyValue(key), _carSaEngine?.Outputs,
                         _opponentsEngine, _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel);
                 }
@@ -23346,6 +23282,33 @@ namespace LaunchPlugin
             const double shared = 1.0;
             double variable = Math.Max(0.0, full4 - shared);
             return shared + (variable * selectedCount / 4.0);
+        }
+
+        private EngineerInputs CaptureEngineerInputs(PluginManager pm, EngineerFrame frame, double laneLoss)
+        {
+            double? Positive(double value) => value > 0 && !double.IsInfinity(value) ? (double?)value : null;
+            var measured = frame.Driving == true ? EngineerContext.Numeric(pm.GetPropertyValue(EngineerContext.G + "Fuel")) : null;
+            var repairs = EngineerContext.Integer(pm.GetPropertyValue(EngineerContext.Y + "WeekendInfo.WeekendOptions.FastRepairsLimit"));
+            var used = EngineerContext.Integer(pm.GetPropertyValue(EngineerContext.T + "FastRepairUsed"));
+            var rate = FuelCalculator?.EffectiveRefuelRateLps ?? 0;
+            var nec = ActiveProfile?.NecRefuelRatePercent ?? PitServiceTimeModel.DefaultNecRefuelRatePercent;
+            var rules = FuelCalculator?.SelectedPitServiceRegulation ?? PitServiceRegulation.DefaultSequential;
+            return new EngineerInputs
+            {
+                Measured = measured >= 0 ? measured : null,
+                Pit = EngineerContext.Numeric(pm.GetPropertyValue(EngineerContext.Y + "DriverInfo.DriverPitTrkPct")),
+                Capacity = Positive(Fuel_MaxTank),
+                Pace = Positive(PacePredictor),
+                Margin = GetStintFuelMarginFraction(),
+                Normal = Positive(LiveFuelPerLap_Stable),
+                Push = Positive(PushFuelPerLap),
+                Save = Positive(FuelSaveFuelPerLap),
+                TyreSeconds = Positive(FuelCalculator?.TireChangeTime ?? 0),
+                LaneLoss = Positive(laneLoss),
+                RepairAvailable = used >= 0 && repairs > used,
+                Service = (litres, tyres) => litres > 0 && !(rate > 0) ? (double?)null :
+                    PitServiceTimeModel.Calculate(rules, litres, rate, tyres, PitBoxModeledServiceOverheadSeconds, nec).ServiceSecondsWithOverhead
+            };
         }
 
         private double CalculatePitBoxModeledTargetSeconds()

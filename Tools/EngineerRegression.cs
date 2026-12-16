@@ -11,7 +11,18 @@ internal static class EngineerRegression
         checks++;
     }
 
-    static void Main()
+    static int Main(string[] args)
+    {
+        AppDomain.CurrentDomain.AssemblyResolve += (sender, e) =>
+        {
+            string path = System.IO.Path.Combine(args[0], new System.Reflection.AssemblyName(e.Name).Name + ".dll");
+            return System.IO.File.Exists(path) ? System.Reflection.Assembly.LoadFrom(path) : null;
+        };
+        try { Run(); return 0; }
+        catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
+    }
+
+    static void Run()
     {
         const string t = EngineerContext.T, y = EngineerContext.Y, g = EngineerContext.G;
         const string d = y + "DriverInfo.", r = d + "Drivers05.";
@@ -164,6 +175,48 @@ internal static class EngineerRegression
         Check(EngineerSession.Duration(null) == "--", "unknown clock");
         Check(EngineerSession.SignedGap(60, false) == "-01:00", "gap minute");
         Check(EngineerSession.SignedGap(-0.5, true) == "+0.5s", "physical ahead");
+        session = new EngineerSession();
+        values[t+"CarIdxLapDistPct"] = new[] { 0.95 };
+        Feed(11);
+        var model = new EngineerInputs
+        {
+            Pit = 0.7, Normal = 3.2, Save = 3.1, Push = 3.3, Margin = 0.1, Capacity = 80, Pace = 100,
+            RepairAvailable = false, LaneLoss = 26, TyreSeconds = 10, Service = (litres, tyres) => litres + tyres
+        };
+        void Refresh()
+        {
+            session.SetInputs(model);
+            session.Publish(ctx.Current, key => values.TryGetValue(key, out object val) ? val : null, null, null, null, null);
+        }
+        Refresh();
+        string token = session.EditToken;
+        Check(session.Confirm(token, 40, 3.2), "manual");
+        Check(!session.Confirm(token, 60, 4), "stale apply");
+        values[t+"CarIdxLapDistPct"] = new[] { 0.05 };
+        Feed(11);
+        Check((double)session.Operation("Fuel") == 40, "staggered wrap");
+        Feed(12);
+        Check(Math.Abs((double)session.Operation("Fuel") - 39.68) < .001, "fractional burn");
+        Check(Math.Abs((double)session.Operation("Reserve") - .32) < .001, "one lap reserve");
+        Check(session.Act("Save") && (double)session.Operation("Burn") == 3.2, "target independent");
+        Check(session.Act("Preview") && session.Act("LitreUp") && session.Act("BurnDown") && session.Act("Cancel") &&
+            !session.Act("Apply"), "cancel preview");
+        session.Act("Tyres");
+        session.Act("Tyres");
+        session.Act("Clear");
+        session.Act("Select");
+        Check((string)session.Operation("Tyres") == "WET" && (bool)session.Operation("TearOff") &&
+            !(bool)session.Operation("Repair") && (string)session.Operation("FuelAdd") == "MAX", "restore selections");
+        Check((double)session.Operation("LossSec") - (double)session.Operation("BoxSec") == 26, "lane once");
+        Check(!session.Act("Repair"), "no repair");
+        Feed(12, true);
+        Feed(12);
+        Refresh();
+        Check(session.Operation("Fuel") == null && !session.Act("AssumeFull"), "unidentified service");
+        model.Measured = 0;
+        Refresh();
+        Check((double)session.Operation("Fuel") == 0 && (string)session.Operation("FuelSource") == "MEASURED", "valid empty");
+        Check(StintFuelMath.Calculate(12.1, 3.1, 3, 3.2, 0, 0).Band == "SAVE", "economy gains a lap");
         Console.WriteLine("PASS " + checks + " Engineer checks");
     }
 }
