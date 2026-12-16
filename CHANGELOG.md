@@ -7,6 +7,7 @@ For internal between-release development history, see `Docs/Internal/Development
 ## v1.1 (Unreleased)
 
 ### Added
+- Compare Standard and Saving plans in Strategy without changing your race plan. See fuel, stops, expected laps down and the pace loss you can afford. When distances differ, the simulator explains the lap difference and hides the time verdict. It remembers whether you left it expanded. Refresh and Save now sit just below the inputs.
 - Added plugin-owned Box Entry pit-limit/runway exports (`Pit.LimiterSpeedKph`, `Pit.Box.RunwayRangeM`, `Pit.Box.RunwayScale01`) so dashboards can use normalized kph authority and shared limiter-scaled runway positioning (`clamp(kph * 0.75, 40m, 80m)`) from native session kph authority instead of local-unit SimHub pit-speed values, raw strings, or duplicated formulas.
 - Pit Service Regulations selector for Strategy and Race Presets: Default models sequential fuel then tyres, IMSA models simultaneous service, and NEC models simultaneous service with a car-profile NEC refuel-rate factor.
 - Profile CAR tab NEC Refuel Rate Factor (%) setting, defaulting to 100% and used only when NEC pit service regulations are selected.

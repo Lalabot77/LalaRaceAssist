@@ -1,3 +1,11 @@
+## 2026-12-16 — Fuel saving comparison awaiting review (#884)
+
+Task 009A builds on main and rollback `007f6472be0d4e3193997dfa5170b34aadc196d1`. Implementation `f45b792` and preference `39e938c` add the [passive simulator](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-save-vs-time-loss-simulator). Only Standard publishes. No merge or acceptance yet.
+
+- Visual Studio MSBuild Release / Any CPU passed with zero warnings and errors. All 629 assertions passed. Independent comparisons had zero disagreements across 5,040 minimum-stop, 4,608 timed, 3,888 lap-limited and 1,440 simulator cases. The 100,000-lap control took 197 ms and five edits took 410 ms on the test machine.
+- SimHub 9.13.11 loaded v1.1.0.0 (SHA-256 `D6A99C224F21C45F578E5F2FA5ED6CB60200FC73A8168E7D24A9C58E8CF3D44C`). Donington replay LIVE and MANUAL covered the shared actions, equal and unequal laps, invalid inputs, conditional coverage and shorter windows. Both expansion states survived normal restarts. The only LalaPlugin settings change was the expansion flag. No profile save was attempted.
+- No connected race or end-of-race CSV claim. Retain #901 and #919. Property Snapshot groups and public exports are unchanged. #907, #914 and #921 remain separate.
+
 ## 2026-12-16 — Lap-limited Strategy accepted (#920)
 
 The owner accepted Task 008A in [PR #923](https://github.com/Lalabot77/LalaRaceAssist/pull/923) against main `67b9a2eb0ffa69b9825c958fcda31ce79b228d9c` (rollback). Implementation `b99d1a85c6c1862924076e142cfac53074a945d4` uses [independent crossing schedules](Subsystems/Strategy/Fuel_Planner_Tab.md#lap-limited-finish-and-fuel-coverage) with a prescribed cap of 1 to 100,000 whole laps. The final base owns expected lapping in both formats. Matching PreRace variants use funded distance. Existing plan-based stop consumers can change while fuel classification stays independent.

@@ -14,9 +14,9 @@ The Fuel Planner (surfaced as the top-level **Strategy** tab in the plugin UI) i
 The planner does **not** replace the Fuel Model. The Fuel Model and pace telemetry continue updating independently; LIVE may use valid current-session values while MANUAL remains isolated from them.
 Live snapshot `Max Tank Limit` follows Fuel Model runtime live-cap authority, including early pre-grid DriverInfo restricted-cap detection when available.
 
-The Strategy page presents LIVE and MANUAL inputs in mutually exclusive two-column card layouts. Calculated Strategy, Refresh Calcs, Save All, and Fuel Save vs. Time Loss remain shared below the input cards. This presentation layer does not change `FuelCalcs` ownership, calculations, persistence, or exports.
+LIVE and MANUAL have separate input cards and a shared action row directly above Calculated Strategy. Refresh Calcs (138 × 30) and Save All to Profile (178 × 30) retain their commands, validation and tooltips, with an 8-unit gap and the existing modified indicator. Refresh only recalculates. Profile saves retain the existing condition and mode restrictions.
 
-The current visual treatment uses a dark navy page, teal bordered input/output panels, mode-specific status banners, and cyan vector section icons. In LIVE, the green single-line banner presents live identity, session type, and direct session time remaining; unavailable session data is shown as waiting, and the timer does not use a projection. MANUAL retains its blue banner. The shared output area uses four aligned headline metrics, a readable scrollable stint breakdown, and a two-column fuel-save simulator. These are presentation-only choices; existing bindings and commands remain authoritative. The latest replay review used SimHub 9.13.11 at 1290×1028 with the navigation rail collapsed. A Daytona replay populated LIVE identity, tank, track state, race definition, and fuel burn; this replay continued to report live lap time and pace as waiting. MANUAL profile inputs and a valid time-limited calculation were visible. At shorter viewport heights the simulator and action buttons may require scrolling; the stint breakdown remains readable and scrollable. This is replay-based visual/integration evidence, not a normal live-session test.
+The dark navy page uses teal panels and cyan icons. LIVE shows identity, session type and direct time remaining in green, with a waiting state for missing data. MANUAL uses a blue banner. The four headline metrics and scrollable stint breakdown precede the collapsible Fuel Save vs. Time Loss simulator. Scroll the page to reach it on shorter screens.
 
 Preset management remains part of the same subsystem, but it is no longer a separate top-level navigation tab. The Strategy tab keeps the inline `Race Preset` selector and opens the existing preset editor via a modal **Preset Manager** dialog beside that selector. The Strategy page and Preset Manager call the existing PreRace intent selector **Stint Plan**; its `SelectedPreRaceMode` binding and persisted `PreRaceMode` values are unchanged. In the editor, Stint Plan is bound to the editable preset copy; legacy mode value `3` displays as Multi Stop without being rewritten merely by opening the editor.
 
@@ -53,7 +53,7 @@ When a required input or race definition fails validation, the planner clears bo
 
 ### Calculation boundaries
 
-`FuelCalcs.CalculateStrategy` calls `CalculateSingleStrategy` for both the base and saving plans. Each uses its own burn to convert contingency laps into litres. The base result supplies the displayed strategy. An invalid saving plan suppresses the comparison.
+`FuelCalcs.CalculateStrategy` establishes the reference and publishes the final Standard plan. Both player scenarios use `SolvePlayer` and the same whole-lap allocation and service rules. Each converts contingency laps using its own burn.
 
 ### Expected laps down
 
@@ -73,7 +73,7 @@ For 19 laps at 95 s P1 and 100 s player pace without service, L18 at 1800 s prec
 
 Equality uses the timed numerical tolerance below. Only a lapped tie prompts a strict player search against the same P1 finish, capped at the winning distance. Carry a larger fill if visits stay unchanged and replay preserves the nominal finish. Show an extra-visit alternative as conditional. A 10-lap race at 90/100 s and 3 L/lap with a 30 L tank gives nine racing laps, ten funded and one lap down. A necessary larger fill can also delay an earlier crossing enough to finish. Show that surplus separately from reserve. Lap races have zero after-zero allowances and no timer line.
 
-Matched PreRace selected-burn advice uses funded racing laps for both formats. Apply the selected burn and corresponding reserve, then add remaining formation once. A rejected match retains the session fallback. The saving comparison uses base funded laps and replays the nominal finish without publishing a forecast.
+Matched PreRace selected-burn advice uses Standard funded racing laps for both formats. Apply the selected burn and corresponding reserve, then add remaining formation once. A rejected match retains the session fallback. Simulator edits leave this path unchanged.
 
 ### Whole-lap allocation
 
@@ -111,7 +111,19 @@ Examples exclude formation, selected reserve and service unless stated. Compare 
 
 This is a prediction. The [Sporting Code §§7.2–7.3](https://ir-core-sites.iracing.com/members/pdfs/iRacing_Sporting_Code.pdf#page=28) explains the flags. The exact equality and predictive white thresholds remain unconfirmed. Recorded flag, session-state and lap-counter edges can differ. Exclude cooldown.
 
-The saving comparison retains the base distance and coverage, converting reserve with its own burn and using its own pace and service. It does not solve a new finish. The six timed fixture controls now verify whole crossings, replacing comparisons with fractional outputs from before #883. Run `./Tools/Test-Strategy.ps1 -TimedOnly` after a Release build.
+The six timed fixtures verify whole crossings. Run `./Tools/Test-Strategy.ps1 -TimedOnly` after a Release build, or omit the switch for the complete suite.
+
+### Fuel Save vs. Time Loss simulator
+
+Standard alone publishes fuel, visits, first fill and next addition, first stop loss, funded and timed laps, after-zero allowances, expected lapping and stint breakdown. Saving has no apply action or path to PreRace, live fuel, pit commands, dashboards, learning or Session Summary. Simulator edits reuse the last valid Standard reference and update only the comparison, even when collapsed.
+
+- Saving subtracts the target from burn and adds the penalty to player pace on every racing lap. Explicit zero is valid. Invalid targets, non-positive resulting burn and malformed, partial, negative or non-finite penalties withdraw Saving. An invalid Standard withdraws both. The penalty has its own validation.
+- Both plans face the same nominal and strict-expiry P1 references using Standard leader pace, Standard burn, equivalent tank, formation and service assumptions and zero personal reserve. Each player owns its ledger and crossing replay, including starting load, residuals, actual additions, service, sustained losses and coverage. Funded distance can exceed nominal laps. A conditional extra visit stays a structured alternative outside the nominal totals.
+- In timed races Saving may lead if its valid crossing reaches at least the reference distance after expiry and before P1. An earlier crossing with fewer laps or before expiry cannot establish leadership. The existing crossing tolerance and conservative coverage rules apply. Lap-limited races retain the prescribed cap.
+- For equal nominal laps, driving loss and elapsed difference use Saving minus Standard. Pit saving and stops avoided use Standard minus Saving. Use unrounded values. Fixed-plan break-even divides pit saving by nominal laps. Zero allows no pace loss and a negative result requires a pace gain. Changing visits or distance changes the estimate. A conditional extension qualifies a nominal result. Unresolved finish authority or coverage suppresses both verdicts.
+- Different distances show the lap and deficit changes, separating burn reduction on shared laps from racing fuel for the difference in laps. Neither net time nor break-even applies. Expected laps down do not predict position.
+
+Only `LaunchPluginSettings.FuelSimulatorExpanded` persists through the existing GlobalSettings.json shutdown cycle. Missing values default to collapsed. Tab changes, recalculation and mode changes retain the state. Expansion never triggers calculations. Targets, penalties and results remain transient and leave profile dirty flags alone.
 
 For profile pace, `GetProfileLapTimeForCondition` prefers the matching average. Without a wet time it multiplies dry milliseconds by the wet factor. Below 100% this gives a faster estimate. This planner fallback is separate from observed live wet pace and from runtime projection authority.
 
