@@ -50,6 +50,10 @@ Both internal and user-facing. Added effective class rows, local ten/five minute
 
 Internal-only. Recheck driver authority between transport steps and before delayed feedback. Fake sends only in the harness.
 
+## 2026-12-16 — Withdraw stale stall timing (#915)
+
+Both internal and user-facing. A latched stall flag after handover cannot continue driver box timing or publish disputed direct travel time.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.
