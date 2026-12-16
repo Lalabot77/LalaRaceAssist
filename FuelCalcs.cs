@@ -167,7 +167,8 @@ namespace LaunchPlugin
         public readonly List<Visit> Visits = new List<Visit>();
         public int PlayerLaps, FundedLaps;
         public double Pace, TotalFuel, FirstStintFuel, TotalTime;
-        public string Conditional;
+        public StrategyResult Conditional;
+        public bool EffectiveLeader, Uncertain;
         public double TotalDriveTime => PlayerLaps * Pace;
         public int Stops => Visits.Count;
     }
@@ -2840,7 +2841,7 @@ namespace LaunchPlugin
             {
                 _fuelSaveTarget = value;
                 OnPropertyChanged("FuelSaveTarget");
-                RequestStrategyRecalc();
+                UpdateComparison();
             }
         }
     }
@@ -2854,7 +2855,7 @@ namespace LaunchPlugin
             {
                 _timeLossPerLapOfFuelSave = value;
                 OnPropertyChanged("TimeLossPerLapOfFuelSave");
-                RequestStrategyRecalc();
+                UpdateComparison();
             }
         }
     }
@@ -4530,7 +4531,12 @@ namespace LaunchPlugin
     private void ClearLiveFuelSnapshot()
     {
         // Withdraw the superseded session's prediction before resolving any LIVE fallbacks.
-        if (IsPlanningModeLive) LastLapsLappedExpected = null;
+        if (IsPlanningModeLive)
+        {
+            LastLapsLappedExpected = null;
+            _comparisonRace = null;
+            UpdateComparison();
+        }
         LiveFuelPerLap = 0.0;
         OnPropertyChanged(nameof(LiveFuelPerLap));
         OnPropertyChanged(nameof(IsLiveFuelPerLapAvailable));
@@ -5813,8 +5819,8 @@ namespace LaunchPlugin
             RequiredPitStops = 0;
             FirstStopTimeLoss = 0.0;
             StintBreakdown = "";
-            StopsSaved = 0;
-            TotalTimeDifference = "N/A";
+            _comparisonRace = null;
+            UpdateComparison();
             ExtraTimeAfterLeader = "N/A";
             StrategyLeaderExtraSecondsAfterZero = 0.0;
             StrategyDriverExtraSecondsAfterZero = 0.0;
@@ -5871,12 +5877,6 @@ namespace LaunchPlugin
                     _lastLoggedStrategyEstLap = playerPace;
                     _lastLoggedLeaderDeltaSeconds = appliedDelta;
                 }
-            }
-
-            double savingPenalty = ParseLapTime(TimeLossPerLapOfFuelSave);  // fuel-save lap time loss
-            if (double.IsNaN(savingPenalty) || double.IsInfinity(savingPenalty) || savingPenalty < 0.0)
-            {
-                savingPenalty = 0.0;
             }
 
             // --- Validation guards ---------------------------------------------------
@@ -5957,59 +5957,17 @@ namespace LaunchPlugin
             double clock = effectiveRaceIsTimeLimited ? effectiveRaceLength * 60.0 : 0.0;
             double leaderPace = Math.Min(playerPace, estimatedLeaderPace);
             double reserve = ReserveLitres(fuelPerLap);
-            StrategyResult leader = null;
-            StrategyResult plan;
-            if (effectiveRaceIsTimeLimited)
+            var leader = effectiveRaceIsTimeLimited
+                ? SolveCrossing(clock, leaderPace, fuelPerLap, 0, maxFuelLimit, laneLoss)
+                : CalculateSingleStrategy((int)effectiveRaceLength, fuelPerLap, leaderPace, laneLoss, maxFuelLimit, 0);
+            var race = new RaceReference
             {
-                // Equivalent endurance and service, independent schedule. Personal reserve and
-                // the saving simulator must not delay the governing car.
-                leader = SolveCrossing(clock, leaderPace, fuelPerLap, 0, maxFuelLimit, laneLoss);
-                plan = leader.Error != null ? leader :
-                    SolveCrossing(leader.TotalTime, playerPace, fuelPerLap, reserve, maxFuelLimit, laneLoss);
-                if (plan.Error == null && SameInstant(leader.TotalTime, clock))
-                {
-                    var laterLeader = SolveCrossing(clock, leaderPace, fuelPerLap, 0, maxFuelLimit, laneLoss, true);
-                    var cover = laterLeader.Error != null ? laterLeader :
-                        SolveCrossing(laterLeader.TotalTime, playerPace, fuelPerLap, reserve, maxFuelLimit, laneLoss);
-                    if (cover.Error != null)
-                        plan = cover;
-                    else if (cover.TotalFuel > plan.TotalFuel && cover.Stops == plan.Stops)
-                    {
-                        // Keep the longer fill, but stop counting laps at the nominal finish.
-                        plan = FinishAt(cover, leader.TotalTime);
-                    }
-                    else if (cover.TotalFuel > plan.TotalFuel)
-                    {
-                        plan.Conditional = $"Conditional if extended: {cover.PlayerLaps} laps, {cover.TotalFuel:F2} L total, {cover.Stops} stops";
-                    }
-                }
-            }
-            else
-            {
-                int winningLaps = (int)effectiveRaceLength;
-                leader = CalculateSingleStrategy(winningLaps, fuelPerLap, leaderPace, laneLoss, maxFuelLimit, 0);
-                plan = leader.Error != null ? leader :
-                    SolveCrossing(leader.TotalTime, playerPace, fuelPerLap, reserve, maxFuelLimit, laneLoss, winningLaps: winningLaps);
+                Clock = clock, Leader = leader, Burn = fuelPerLap, Tank = maxFuelLimit, Lane = laneLoss
+            };
+            if (leader.Error == null && effectiveRaceIsTimeLimited && SameInstant(leader.TotalTime, clock))
+                race.LaterLeader = SolveCrossing(clock, leaderPace, fuelPerLap, 0, maxFuelLimit, laneLoss, true);
 
-                // Only the order of a lapped tie is ambiguous. P1's distance and finish stay fixed.
-                if (plan.Error == null && plan.PlayerLaps < winningLaps && SameInstant(plan.TotalTime, leader.TotalTime))
-                {
-                    var cover = SolveCrossing(leader.TotalTime, playerPace, fuelPerLap, reserve, maxFuelLimit,
-                        laneLoss, strict: true, winningLaps: winningLaps);
-                    if (cover.Error == null && cover.FundedLaps > plan.FundedLaps)
-                    {
-                        if (cover.Stops == plan.Stops)
-                        {
-                            var replay = FinishAt(cover, leader.TotalTime);
-                            if (replay.Error == null && replay.PlayerLaps == plan.PlayerLaps)
-                                plan = replay;
-                        }
-                        else if (cover.Stops > plan.Stops)
-                            plan.Conditional = $"Conditional if extended: {cover.PlayerLaps} laps, {cover.TotalFuel:F2} L total, {cover.Stops} stops";
-                    }
-                }
-            }
-
+            var plan = leader.Error == null ? SolvePlayer(race, playerPace, fuelPerLap, reserve, false) : leader;
             if (plan.Error != null)
             {
                 ValidationMessage = plan.Error;
@@ -6031,27 +5989,270 @@ namespace LaunchPlugin
             LastLapsLappedExpected = expected;
             StintBreakdown = DescribeStrategy(plan, leader, clock, fuelPerLap, reserve, expected);
 
-            // #884 retains the base distance, including funded headroom, at the saving burn.
-            double savingBurn = fuelPerLap - FuelSaveTarget;
-            double savingReserve = ReserveLitres(savingBurn);
-            var saving = savingBurn > 0 ? CalculateSingleStrategy(fundedLaps, savingBurn,
-                playerPace + savingPenalty, laneLoss, maxFuelLimit, savingReserve) : null;
-            if (saving != null && saving.Error == null && fundedLaps > plan.PlayerLaps)
-                saving = FinishAt(saving, 0, plan.PlayerLaps);
-
-            if (saving == null || saving.Error != null)
-            {
-                StopsSaved = 0;
-                TotalTimeDifference = "N/A";
-                return;
-            }
-
-            StopsSaved = plan.Stops - saving.Stops;
-            double difference = saving.TotalTime - plan.TotalTime;
-            TotalTimeDifference =
-                $"{(difference >= 0.0 ? "+" : "-")}{TimeSpan.FromSeconds(Math.Abs(difference)):m\\:ss\\.fff}";
+            race.Standard = plan;
+            StandardScenario = null;
+            _comparisonRace = race;
+            UpdateComparison();
         }
 
+    // These schedules belong to the last valid Standard calculation. Simulator
+    // edits only read them. FinishAt always receives a fresh player ledger.
+    private sealed class RaceReference
+    {
+        public double Clock, Burn, Tank, Lane;
+        public StrategyResult Leader, LaterLeader, Standard;
+    }
+
+    private RaceReference _comparisonRace;
+
+    private StrategyResult SolvePlayer(RaceReference race, double pace, double burn, double reserve, bool saving)
+    {
+        var leader = race.Leader;
+        if (race.Clock > 0)
+        {
+            StrategyResult TimedPlayer(StrategyResult reference, bool strict)
+            {
+                if (reference.Error != null) return reference;
+                if (saving && (strict || !SameInstant(reference.TotalTime, race.Clock)))
+                {
+                    var own = SolveCrossing(race.Clock, pace, burn, reserve, race.Tank, race.Lane, strict);
+                    // Earlier service can put Saving in front. An earlier crossing
+                    // a lap behind the benchmark cannot establish leadership.
+                    if (own.Error == null && own.PlayerLaps >= reference.PlayerLaps &&
+                        !Reached(own.TotalTime, reference.TotalTime, false))
+                    {
+                        own.EffectiveLeader = true;
+                        return own;
+                    }
+                }
+                return SolveCrossing(reference.TotalTime, pace, burn, reserve, race.Tank, race.Lane);
+            }
+
+            var result = TimedPlayer(leader, false);
+            if (result.Error != null) return result;
+            bool ownTie = result.EffectiveLeader && SameInstant(result.TotalTime, race.Clock);
+            if (!ownTie && race.LaterLeader == null) return result;
+
+            var cover = TimedPlayer(race.LaterLeader ?? leader, true);
+            if (cover.Error != null)
+            {
+                if (!saving) return cover;
+                result.Uncertain = true;
+            }
+            else if (cover.TotalFuel > result.TotalFuel)
+            {
+                if (cover.Stops != result.Stops)
+                {
+                    result.Conditional = cover;
+                    // A tie at expiry can change who governs the race as well
+                    // as the visit count. Do not price a disputed win.
+                    if (ownTie) result.Uncertain = true;
+                }
+                else
+                {
+                    var replay = FinishAt(cover, ownTie ? race.Clock : leader.TotalTime);
+                    if (!saving) return replay;
+                    if (replay.Error == null && replay.PlayerLaps == result.PlayerLaps)
+                    {
+                        replay.EffectiveLeader = result.EffectiveLeader;
+                        return replay;
+                    }
+                    result.Uncertain = true;
+                }
+            }
+            return result;
+        }
+
+        int cap = leader.PlayerLaps;
+        var plan = SolveCrossing(leader.TotalTime, pace, burn, reserve, race.Tank, race.Lane, winningLaps: cap);
+        if (plan.Error == null && plan.PlayerLaps < cap && SameInstant(plan.TotalTime, leader.TotalTime))
+        {
+            var cover = SolveCrossing(leader.TotalTime, pace, burn, reserve, race.Tank, race.Lane,
+                strict: true, winningLaps: cap);
+            if (cover.Error != null) plan.Uncertain = true;
+            else if (cover.FundedLaps > plan.FundedLaps)
+            {
+                if (cover.Stops == plan.Stops)
+                {
+                    var replay = FinishAt(cover, leader.TotalTime);
+                    if (replay.Error == null && replay.PlayerLaps == plan.PlayerLaps)
+                        return replay;
+                    plan.Uncertain = true;
+                }
+                else if (cover.Stops > plan.Stops)
+                    plan.Conditional = cover;
+            }
+        }
+        return plan;
+    }
+
+    // Presentation snapshots are local WPF bindings, never planner handoff values.
+    public sealed class ScenarioView
+    {
+        public double Burn { get; internal set; }
+        public double Pace { get; internal set; }
+        public int Laps { get; internal set; }
+        public int Funded { get; internal set; }
+        public int Down { get; internal set; }
+        public int Stops { get; internal set; }
+        public double Supplied { get; internal set; }
+        public double Start { get; internal set; }
+        public double Pit { get; internal set; }
+        public double Reserve { get; internal set; }
+        public string Notes { get; internal set; }
+        public double RaceFuel => Laps * Burn;
+        public double Drive => Laps * Pace;
+        public double Elapsed => Drive + Pit;
+        public string Distance => Funded == Laps ? Laps.ToString() : $"{Laps} ({Funded} funded)";
+        public string LapTime => Duration(Pace);
+        public string DrivingTime => Duration(Drive);
+        public string ElapsedTime => Duration(Elapsed);
+        private static string Duration(double seconds)
+        {
+            long ms = (long)Math.Round(seconds * 1000);
+            return $"{ms / 3600000}:{ms / 60000 % 60:00}:{ms / 1000 % 60:00}.{ms % 1000:000}";
+        }
+    }
+
+    public bool IsSimulatorExpanded
+    {
+        get => _plugin?.Settings?.FuelSimulatorExpanded ?? false;
+        set
+        {
+            var settings = _plugin?.Settings;
+            if (settings == null || settings.FuelSimulatorExpanded == value) return;
+            settings.FuelSimulatorExpanded = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public ScenarioView StandardScenario { get; private set; }
+    public ScenarioView SavingScenario { get; private set; }
+    public string SimulatorSummary { get; private set; }
+    public string SimulatorNotice { get; private set; }
+    public string BreakEvenText { get; private set; }
+    public double? BreakEvenSeconds { get; private set; }
+    public double? NetSeconds { get; private set; }
+
+    private ScenarioView DescribeScenario(StrategyResult plan, double burn)
+    {
+        var leader = _comparisonRace.Leader;
+        int down = Math.Max(0, leader.PlayerLaps - plan.PlayerLaps);
+        var notes = new List<string>();
+        double reserve = ReserveLitres(burn);
+        if (FormationLapFuelLiters > 0) notes.Add($"Formation {FormationLapFuelLiters:0.##} L");
+        if (reserve > 0) notes.Add($"Reserve {reserve:0.##} L");
+        if (plan.FundedLaps > plan.PlayerLaps) notes.Add($"Coverage {(plan.FundedLaps - plan.PlayerLaps) * burn:0.##} L");
+        if (down > 0) notes.Add("Sustained losses " + DescribeLapLosses(plan, leader, down));
+        if (plan.EffectiveLeader) notes.Add("Earlier eligible leader finish");
+        var extra = plan.Conditional;
+        if (extra != null)
+            notes.Add($"If extended to {extra.PlayerLaps} laps: {extra.TotalFuel:0.##} L, {extra.Stops} " +
+                (extra.Stops == 1 ? "stop" : "stops"));
+        return new ScenarioView
+        {
+            Burn = burn, Pace = plan.Pace, Laps = plan.PlayerLaps, Funded = plan.FundedLaps,
+            Down = down, Stops = plan.Stops, Supplied = plan.TotalFuel, Start = plan.FirstStintFuel,
+            Pit = plan.Visits.Sum(v => v.Loss), Reserve = reserve, Notes = notes.Count == 0 ? "" :
+                (plan == _comparisonRace.Standard ? "Standard · " : "Saving · ") + string.Join("  •  ", notes)
+        };
+    }
+
+    private static string TimeChange(double seconds)
+    {
+        if (Math.Round(seconds, 3) == 0) return "No time difference";
+        return $"{Math.Abs(seconds):0.00#} s " + (seconds < 0 ? "saved" : "lost");
+    }
+
+    private void UpdateComparison()
+    {
+        var race = _comparisonRace;
+        SavingScenario = null;
+        NetSeconds = BreakEvenSeconds = null;
+        StopsSaved = 0;
+        TotalTimeDifference = "N/A";
+        BreakEvenText = "Unavailable";
+        SimulatorSummary = "";
+        SimulatorNotice = "";
+        if (race == null)
+        {
+            StandardScenario = null;
+            SimulatorNotice = "Waiting for a valid Standard plan.";
+        }
+        else
+        {
+            if (StandardScenario == null) StandardScenario = DescribeScenario(race.Standard, race.Burn);
+            double burn = race.Burn - FuelSaveTarget;
+            string input = TimeLossPerLapOfFuelSave?.Trim().Replace(',', '.');
+            if (!(FuelSaveTarget >= 0 && FuelSaveTarget <= 1 && burn > 0))
+                SimulatorNotice = "Choose a saving from 0 to 1 L/lap below the Standard burn.";
+            else if (input == null || !TimeSpan.TryParseExact(input, PenaltyFormats, CultureInfo.InvariantCulture, out var duration))
+                SimulatorNotice = "Enter a valid pace loss (m:ss.fff), including 0:00.000 for zero.";
+            else
+            {
+                var saving = SolvePlayer(race, race.Standard.Pace + duration.TotalSeconds, burn, ReserveLitres(burn), true);
+                if (saving.Error != null) SimulatorNotice = "Saving unavailable. " + saving.Error;
+                else CompareScenarios(saving, burn);
+            }
+        }
+        OnPropertyChanged(nameof(StandardScenario));
+        OnPropertyChanged(nameof(SavingScenario));
+        OnPropertyChanged(nameof(SimulatorSummary));
+        OnPropertyChanged(nameof(SimulatorNotice));
+        OnPropertyChanged(nameof(BreakEvenText));
+        OnPropertyChanged(nameof(BreakEvenSeconds));
+        OnPropertyChanged(nameof(NetSeconds));
+    }
+
+    private static readonly string[] PenaltyFormats =
+    {
+        @"m\:ss", @"m\:ss\.f", @"m\:ss\.ff", @"m\:ss\.fff",
+        @"mm\:ss", @"mm\:ss\.f", @"mm\:ss\.ff", @"mm\:ss\.fff"
+    };
+
+    private void CompareScenarios(StrategyResult saving, double burn)
+    {
+        var standard = _comparisonRace.Standard;
+        var a = StandardScenario;
+        var b = SavingScenario = DescribeScenario(saving, burn);
+        StopsSaved = a.Stops - b.Stops;
+        int count = Math.Abs(StopsSaved);
+        string visits = count == 0 ? "Same number of stops" :
+            $"{count} {(StopsSaved > 0 ? "fewer" : "additional")} {(count == 1 ? "stop" : "stops")}";
+        double common = Math.Min(a.Laps, b.Laps) * FuelSaveTarget;
+        int delta = b.Laps - a.Laps;
+        double supply = a.Supplied - b.Supplied;
+        string fuel = Math.Round(supply, 3) == 0 ? "Same supply" :
+            $"{Math.Abs(supply):0.00#} L {(supply > 0 ? "less" : "more")} supplied";
+        SimulatorSummary = $"{fuel}   •   {visits}";
+        if (delta != 0)
+        {
+            int laps = Math.Abs(delta);
+            double distance = laps * (delta < 0 ? a.Burn : b.Burn);
+            SimulatorNotice = $"Saving completes {laps} {(delta < 0 ? "fewer" : "additional")} " +
+                $"{(laps == 1 ? "lap" : "laps")}. Expected laps down {a.Down} → {b.Down}. Times cover different distances.";
+            SimulatorSummary += $"\nLower burn saves {common:0.00#} L on shared laps. Distance " +
+                $"{(delta < 0 ? "reduces" : "adds")} {distance:0.00#} L of racing fuel.";
+            return;
+        }
+
+        if (standard.Uncertain || saving.Uncertain)
+        {
+            SimulatorNotice = "Finish coverage uncertain. No time verdict.";
+            return;
+        }
+        if (standard.Conditional != null || saving.Conditional != null)
+            SimulatorNotice = "Nominal comparison only. An extended finish may require another stop.";
+        double pitSaved = a.Pit - b.Pit;
+        SimulatorSummary += $"\nDriving · {TimeChange(b.Drive - a.Drive)}     Pit · {TimeChange(-pitSaved)}";
+        double net = saving.TotalTime - standard.TotalTime;
+        NetSeconds = net;
+        TotalTimeDifference = TimeChange(net);
+        double threshold = pitSaved / a.Laps;
+        BreakEvenSeconds = threshold;
+        BreakEvenText = Math.Round(threshold, 3) == 0 ? "No pace loss affordable" :
+            threshold < 0 ? $"{-threshold:0.000} s/lap gain needed" : $"{threshold:0.000} s/lap";
+    }
 
     private double ReserveLitres(double burn) => IsContingencyInLaps ? ContingencyValue * burn : ContingencyValue;
 
@@ -6095,14 +6296,14 @@ namespace LaunchPlugin
 
     // When N-1's minimum fill finishes too early but N's fill delays crossing N-1
     // past the target, retain the necessary fill and its surplus. Never visit after finish.
-    private static StrategyResult FinishAt(StrategyResult plan, double target, int fixedLaps = 0, bool strict = false)
+    private static StrategyResult FinishAt(StrategyResult plan, double target, bool strict = false)
     {
         double delay = 0;
         int visit = 0;
         for (int lap = 1; lap <= plan.PlayerLaps; lap++)
         {
             double crossing = lap * plan.Pace + delay;
-            if (fixedLaps > 0 ? lap == fixedLaps : Reached(crossing, target, strict))
+            if (Reached(crossing, target, strict))
             {
                 if (visit != plan.Stops)
                     return new StrategyResult { Error = "Error: Planned stop would follow the finish." };
@@ -6281,7 +6482,11 @@ namespace LaunchPlugin
             summary += $" | After zero {Math.Max(0, plan.TotalTime - clock):F3}s elapsed";
         else if (plan.FundedLaps > plan.PlayerLaps)
             summary += $" | Funded distance: {plan.FundedLaps} laps";
-        if (plan.Conditional != null) summary += Environment.NewLine + plan.Conditional;
+        if (plan.Conditional != null)
+        {
+            var cover = plan.Conditional;
+            summary += Environment.NewLine + $"Conditional if extended: {cover.PlayerLaps} laps, {cover.TotalFuel:F2} L total, {cover.Stops} stops";
+        }
         return summary + Environment.NewLine + Environment.NewLine + body;
     }
 

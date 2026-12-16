@@ -10,7 +10,7 @@ For a full post-install SimHub walkthrough of the plugin tabs and setup flow, se
 
 **Strategy** is the main planning tab and the single user-facing entry point for race planning.
 
-The Strategy planner uses a dark navy and teal two-column input layout with cyan car, flag, calculator, and speedometer section icons. Calculated Strategy and the Fuel Save vs. Time Loss simulator remain shared below the LIVE/MANUAL inputs. The green LIVE banner shows detected car and track, session type, and the direct time-remaining value with a clock icon; MANUAL keeps its blue status banner. A Daytona replay was used to inspect both layouts; calculated inputs were populated from existing profile/replay sources while replay lap time and pace remained unavailable in the observed LIVE view. This confirms rendered replay layouts, not a normal live-session result.
+The Strategy planner uses two columns of inputs. The green LIVE banner shows detected car and track, session type and direct time remaining. MANUAL uses a blue banner.
 
 It brings together:
 
@@ -39,7 +39,15 @@ That split is intentional. Stable planning should not drift every lap just becau
 
 The Strategy page has two upper input layouts. Planning Mode starts at **LIVE** each time SimHub starts and is not saved.
 
-The LIVE and MANUAL inputs appear in separate, compact Car & Track and Race Strategy panels. Calculated Strategy and Fuel Save vs. Time Loss remain shared sections below the panels.
+Refresh Calcs, Save All to Profile and the modified indicator sit between the input cards and Calculated Strategy in both modes. Refresh recalculates the current plan. Save All keeps the existing profile and condition rules.
+
+### Compare fuel saving with time loss
+
+Expand **Fuel Save vs. Time Loss** below the stint breakdown. Set the fuel saved per lap (0 to 1 L) and estimated time lost per lap (m:ss.fff). Start with 0.10 L and 0:00.250 or enter zero to test no penalty. An incomplete penalty clears the Saving column until corrected. The simulator starts collapsed and remembers its last open or closed state after normal shutdown. It never applies a plan or saves your trial inputs.
+
+Read **Standard** and **Saving** side by side. Saving assumes the same effort every lap against the same reference leader. Check racing laps first. Fewer laps also reduce fuel use. When distances differ, compare the expected laps down and fuel breakdown instead of elapsed times. Funded laps include extra coverage where indicated. A conditional stop applies only if the race extends.
+
+For equal distances, **Net time** includes both driving and pit losses. Saving 30 seconds in the pits over 25 laps allows 1.200 seconds per lap before the benefit disappears. This estimate assumes those laps and stops stay fixed. A warning explains when finish uncertainty prevents a verdict.
 
 ### LIVE
 

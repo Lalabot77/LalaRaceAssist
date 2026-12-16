@@ -57,6 +57,7 @@ internal static class StrategyRegression
             CheckLapGrid();
             Console.WriteLine("PASS {0} checks ({1} original, {2} stint, {3} timed)", passed, original, passed - original - timed, timed);
             CheckMinimumStops();
+            CheckSimulator();
             return 0;
         }
         catch (Exception ex)
@@ -172,7 +173,7 @@ internal static class StrategyRegression
         Set(p, "_fuelSaveTarget", 0.30d);
         Set(p, "_timeLossPerLapOfFuelSave", "0:00.250");
         p.CalculateStrategy();
-        Check(p.StopsSaved == 1 && p.TotalTimeDifference == "+0:01.250", "save simulator " + p.TotalTimeDifference);
+        Check(p.StopsSaved == 1 && p.TotalTimeDifference == "1.25 s lost", "save simulator " + p.TotalTimeDifference);
         Set(p, "_fuelSaveTarget", 0d);
         Set(p, "_timeLossPerLapOfFuelSave", "0:00.000");
         Set(p, "_raceBasisMode", FuelCalcs.RaceBasisMode.TimeLimited);
@@ -180,7 +181,7 @@ internal static class StrategyRegression
         Set(p, "_raceMinutes", 20d);
         p.CalculateStrategy();
         Check(p.TotalFuelNeeded == 39 && StintSum(p) == 12 && p.StrategyDriverExtraSecondsAfterZero == 0, "nominal tie with coverage");
-        Check(p.StopsSaved == 0 && p.TotalTimeDifference == "+0:00.000", "identical strategies");
+        Check(p.StopsSaved == 0 && p.TotalTimeDifference == "No time difference", "identical strategies");
         Set(p, "_raceBasisMode", FuelCalcs.RaceBasisMode.LapLimited);
         Set(p, "_maxFuelOverride", 30d);
         Set(p, "_fuelPerLap", 3.1d);
@@ -262,6 +263,7 @@ internal static class StrategyRegression
         Set(p, "_strategyTyresExpected", tyres > 0);
         Set(p, "_tireChangeTime", tyres);
         Set(p, "_fuelSaveTarget", saving);
+        Set(p, "_timeLossPerLapOfFuelSave", "0:00.000");
         Set(p, "_selectedPreRaceMode", intent);
         if (regulation == PitServiceRegulation.NecSimultaneous)
             Set(p, "_selectedCarProfile", new CarProfile { NecRefuelRatePercent = 50 });
@@ -312,7 +314,7 @@ internal static class StrategyRegression
         Check(cycle.StrategyLeaderExtraSecondsAfterZero == 15 && StintSum(cycle) == 13 &&
             cycle.TotalFuelNeeded == 42 && cycle.PlannerNextAddLitres == 12 && cycle.RequiredPitStops == 1 &&
             cycle.StrategyDriverExtraSecondsAfterZero == 16 && cycle.StintBreakdown.Contains("Finish 3.00 L") &&
-            cycle.TotalTimeDifference == "+0:00.000", "1314.5 too early, 1316 qualifies with surplus");
+            cycle.TotalTimeDifference == "No time difference", "1314.5 too early, 1316 qualifies with surplus");
         var close = Timed(1188.1, 8.24, pace: "1:47.240");
         Check(StintSum(close) == 13 && Math.Abs(close.StrategyDriverExtraSecondsAfterZero - 206.02) < 1e-8,
             "player crosses 0.12 s before P1");
@@ -371,11 +373,11 @@ internal static class StrategyRegression
         // 3630s: P1 needs 37 laps (38 IMSA). 36 player laps cost 114.15 L.
         // IMSA needs lap 37, including a fourth 25s loss after expiry.
         var controls = new[] {
-            (rule: PitServiceRegulation.DefaultSequential, first: 39.45, shortDelta: "+0:02.200", longDelta: "+0:30.525",
+            (rule: PitServiceRegulation.DefaultSequential, first: 39.45, shortDelta: "2.20 s lost", longDelta: "30.525 s lost",
                 shortLeader: 19.6, shortPlayer: 20.6, longLeader: 27.85, longPlayer: 87.075),
-            (rule: PitServiceRegulation.ImsaSimultaneous, first: 29.45, shortDelta: "+0:05.550", longDelta: "+0:08.150",
+            (rule: PitServiceRegulation.ImsaSimultaneous, first: 29.45, shortDelta: "5.55 s lost", longDelta: "8.15 s lost",
                 shortLeader: 4.45, shortPlayer: 4.45, longLeader: 92.35, longPlayer: 157.35),
-            (rule: PitServiceRegulation.NecSimultaneous, first: 43.90, shortDelta: "+0:03.300", longDelta: "+0:25.050",
+            (rule: PitServiceRegulation.NecSimultaneous, first: 43.90, shortDelta: "3.30 s lost", longDelta: "25.05 s lost",
                 shortLeader: 19.2, shortPlayer: 21.2, longLeader: 39.7, longPlayer: 99.15)
         };
         foreach (var control in controls)
@@ -531,12 +533,12 @@ internal static class StrategyRegression
         var scenario = Timed(1199.4, 10);
         Set(scenario, "_storedLeaderDeltaSeconds", 10d);
         reset.Invoke(scenario, null);
-        Check(scenario.LastLapsLappedExpected == 1 && HasEvents(scenario, "L9"), "MANUAL survives disconnect");
+        Check(scenario.LastLapsLappedExpected == 1 && scenario.SavingScenario.Down == 1 && HasEvents(scenario, "L9"), "MANUAL survives disconnect");
         Set(scenario, "_planningMode", FuelCalcs.PlanningMode.Live);
         Set(scenario, "_planningSourceMode", FuelCalcs.PlanningSourceMode.LiveSnapshot);
         Set(scenario, "_isLiveSessionActive", true);
         typeof(FuelCalcs).GetMethod("ClearLiveSnapshotForNewCombination", Private).Invoke(scenario, null);
-        Check(scenario.LastLapsLappedExpected == null && scenario.StintBreakdown == "", "superseded LIVE combination");
+        Check(scenario.LastLapsLappedExpected == null && scenario.StintBreakdown == "" && scenario.SavingScenario == null, "superseded LIVE combination");
 
         // A forced refresh can keep exactly the same effective inputs, so no setter triggers a calculation.
         var fallback = Timed(1200);
@@ -550,7 +552,7 @@ internal static class StrategyRegression
         Check(fallback.LastLapsLappedExpected == 0, "valid LIVE preset");
         var refresh = typeof(FuelCalcs).GetMethod("ClearLiveSnapshotForNewCombination", Private);
         refresh.Invoke(fallback, null);
-        Check(fallback.LastLapsLappedExpected == 0 && HasEvents(fallback, "None"), "unchanged LIVE fallback");
+        Check(fallback.LastLapsLappedExpected == 0 && fallback.SavingScenario.Down == 0 && HasEvents(fallback, "None"), "unchanged LIVE fallback");
         Set(fallback, "_appliedPreset", new RacePreset { Type = RacePresetType.LapLimited, RaceLaps = 19, LegacyMaxFuelLitres = 75 });
         fallback.CalculateStrategy();
         refresh.Invoke(fallback, null);
@@ -608,6 +610,8 @@ internal static class StrategyRegression
                     p.CalculateStrategy();
                     Check(p.LastLapsLappedExpected == null && p.StintBreakdown == "", "invalid lap CSV input");
                 }
+                p.FuelSaveTarget = 0.4;
+                p.TimeLossPerLapOfFuelSave = "0:04";
                 var captured = (SessionSummaryModel)field.GetValue(null);
                 captured.CheckeredSeen = true;
                 logger.AppendSummaryRow(captured, folder);
@@ -746,7 +750,7 @@ internal static class StrategyRegression
         Race(20, 95, 19, 60, 1, 30);
         var surplus = Race(16, 81, 13, 42, 1, 30);
         Check(surplus.PlannerNextAddLitres == 12 && surplus.StintBreakdown.Contains("Player 1306.000s") &&
-            surplus.StintBreakdown.Contains("coverage 3.00 L") && surplus.TotalTimeDifference == "-0:02.100",
+            surplus.StintBreakdown.Contains("coverage 3.00 L") && surplus.SavingScenario.Laps == 14 && surplus.NetSeconds == null,
             "larger fill and saving replay");
 
         Race(19, 95, 19, 57, 0, 57);
@@ -837,6 +841,8 @@ internal static class StrategyRegression
                     $"PreRace {source} {distance} {owner.PreRace_TotalFuelNeeded} {owner.StrategyDash_NextRefuelTargetLitres}");
             }
             Verify(funded);
+            p.FuelSaveTarget = 0.25;
+            p.TimeLossPerLapOfFuelSave = source == "Push" ? "invalid" : "0:00.400";
             Verify((int)p.RaceLaps, wet: true);
             Live("LiveCar", "other");
             Verify((int)p.RaceLaps);
@@ -878,6 +884,221 @@ internal static class StrategyRegression
                     target == (plan == two ? 22 : 4), source + " override " + target);
             }
         }
+    }
+
+    private static void CheckSimulator()
+    {
+        int before = passed;
+        bool Near(double? value, double expected) => value.HasValue && Math.Abs(value.Value - expected) < 1e-7;
+        var p = Plan(11, 3, saving: 0.30);
+        var first = p.StandardScenario;
+        p.TimeLossPerLapOfFuelSave = "0:00.250";
+        Check(first.Supplied == 33 && first.Stops == 1 && Near(p.SavingScenario.Start, 29.7)
+            && p.SavingScenario.Stops == 0 && Near(p.SavingScenario.Drive - first.Drive, 2.75)
+            && Near(first.Pit - p.SavingScenario.Pit, 1.5) && Near(p.NetSeconds, 1.25)
+            && Near(p.BreakEvenSeconds, 1.5 / 11) && p.SimulatorSummary.Contains("1 fewer stop"), "11 lap verdict");
+        p.TimeLossPerLapOfFuelSave = "0:00,136";
+        Check(Near(p.NetSeconds, -0.004), "just below break-even");
+        p.TimeLossPerLapOfFuelSave = "0:00.137";
+        Check(Near(p.NetSeconds, 0.007), "just above break-even");
+        p.TimeLossPerLapOfFuelSave = "0:00";
+        Check(Near(p.NetSeconds, -1.5), "explicit zero");
+        foreach (var input in new[] { "", " ", "0:", "-0:00.100", "0:60", "0:00.", "NaN", "Infinity", "999:99", null })
+        {
+            p.TimeLossPerLapOfFuelSave = input;
+            Check(p.SavingScenario == null && p.StandardScenario == first && p.NetSeconds == null &&
+                p.BreakEvenSeconds == null && p.SimulatorNotice.Length > 0, "withdraw penalty " + input);
+        }
+        p.TimeLossPerLapOfFuelSave = "0:00.000";
+        foreach (double invalid in new[] { -1, double.NaN, double.PositiveInfinity, 1.1 })
+        {
+            p.FuelSaveTarget = invalid;
+            Check(p.SavingScenario == null && p.StandardScenario == first, "invalid saving " + invalid);
+        }
+        foreach (double target in new[] { 0.5, 0.6 })
+            Check(Plan(11, 0.5, saving: target).SavingScenario == null, "nonpositive burn");
+        Set(p, "_raceLaps", 0d);
+        p.CalculateStrategy();
+        Check(p.StandardScenario == null && p.SavingScenario == null && !p.NetSeconds.HasValue, "invalid base");
+
+        foreach (double tank in new[] { 29.69, 29.70, 29.71, 29.99, 30, 30.01, 32.99, 33, 33.01 })
+        {
+            var t = Plan(11, 3, tank: tank, saving: 0.3);
+            Check(Near(t.StandardScenario.Pit, Math.Max(0, 33 - tank) / 2) &&
+                Near(t.SavingScenario.Pit, Math.Max(0, 29.7 - tank) / 2) &&
+                t.SavingScenario.Stops == (tank < 29.7 ? 1 : 0), "adjacent capacity " + tank);
+        }
+        var multi = Plan(21, 3, saving: 0.3);
+        Check(multi.StopsSaved == 1 && Near(multi.StandardScenario.Pit, 16.5) &&
+            Near(multi.SavingScenario.Pit, 13.35) && Near(multi.NetSeconds, -3.15), "carry 0.3 then add 26.7");
+        var reserve = Plan(11, 3, 1, 1, reserveLaps: true, saving: 0.3);
+        Check(Near(reserve.StandardScenario.Supplied, 37) && Near(reserve.SavingScenario.Supplied, 33.4) &&
+            Near(reserve.SavingScenario.Pit, 1.7) && Near(reserve.SavingScenario.Reserve, 2.7), "converted reserve and formation");
+        Check(Near(Plan(11, 3, 3, 1, saving: 0.3).SavingScenario.Supplied, 33.7), "fixed reserve");
+
+        foreach (var control in new[] {
+            (PitServiceRegulation.DefaultSequential, 2d, 10d, 8.2),
+            (PitServiceRegulation.ImsaSimultaneous, 2d, 8d, 7d),
+            (PitServiceRegulation.ImsaSimultaneous, 4d, 9d, 9d),
+            (PitServiceRegulation.NecSimultaneous, 2d, 11d, 7.4) })
+        {
+            var service = Plan(12, 3, regulation: control.Item1, tyres: control.Item2, saving: 0.3);
+            Set(service, "_pitLaneTimeLoss", 5d);
+            service.CalculateStrategy();
+            Check(Near(service.StandardScenario.Pit, control.Item3) && Near(service.SavingScenario.Pit, control.Item4),
+                "overlap " + control.Item1);
+            Set(service, "_pitLaneTimeLoss", 0d);
+            Set(service, "_strategyTyresExpected", false);
+            Set(service, "_conditionRefuelBaseSeconds", 1d);
+            Set(service, "_conditionRefuelSecondsPerLiter", 0.5d);
+            Set(service, "_conditionRefuelSecondsPerSquare", 0.01d);
+            service.CalculateStrategy();
+            int factor = control.Item1 == PitServiceRegulation.NecSimultaneous ? 2 : 1;
+            Check(Near(service.StandardScenario.Pit, 1 + factor * 3.36) &&
+                Near(service.SavingScenario.Pit, 1 + factor * 1.2576), "nonlinear " + control.Item1);
+        }
+
+        FuelCalcs Alternative(double expiry, double delta = 0, double tank = 30)
+        {
+            var result = Timed(expiry, delta, tank);
+            result.FuelSaveTarget = 0.3;
+            return result;
+        }
+        var early = Alternative(1099);
+        Check(early.StandardScenario.Elapsed == 1101.5 && early.SavingScenario.Elapsed == 1100 &&
+            early.SavingScenario.Laps == 11 && Near(early.NetSeconds, -1.5), "effective P1");
+        Check(Alternative(1101).SavingScenario.Laps == 12, "pre-zero does not win");
+        foreach (double offset in new[] { -0.000001, 0, 5e-10, 0.000001 })
+        {
+            var boundary = Alternative(1100 + offset);
+            Check(boundary.SavingScenario.Laps == (offset > 1e-9 ? 12 : 11) &&
+                (boundary.SavingScenario.Notes.Contains("If extended") == (Math.Abs(offset) < 1e-9)),
+                "effective expiry " + offset);
+        }
+        var uncertain = Alternative(1100);
+        Check(uncertain.SavingScenario.Laps == 11 && uncertain.NetSeconds == null &&
+            uncertain.BreakEvenSeconds == null && uncertain.SimulatorNotice.Contains("uncertain"), "disputed extension");
+        var behind = Alternative(1199, 5, 75);
+        Check(behind.SavingScenario.Laps == 13 && behind.SavingScenario.Down == 0,
+            "L12 at 1200 after expiry cannot beat P1 L13 at 1235");
+        behind.TimeLossPerLapOfFuelSave = "0:03";
+        Check(behind.SavingScenario.Laps == 12 && behind.SavingScenario.Down == 1 &&
+            behind.NetSeconds == null && behind.BreakEvenSeconds == null, "timed loss");
+        var expiryTie = Alternative(1200, tank: 36);
+        expiryTie.TimeLossPerLapOfFuelSave = "0:00.250";
+        Check(expiryTie.StandardScenario.Funded == 12 && expiryTie.StandardScenario.Notes.Contains("39 L") &&
+            expiryTie.SavingScenario.Funded == 13 && Near(expiryTie.SavingScenario.Supplied, 35.1) &&
+            Near(expiryTie.NetSeconds, 3) && expiryTie.SimulatorNotice.Contains("Nominal"), "different timed cover");
+        var tied = Plan(10, 3, tank: 27, saving: 0.3);
+        Set(tied, "_leaderDeltaSeconds", 10.15);
+        tied.CalculateStrategy();
+        Check(tied.StandardScenario.Laps == 9 && tied.StandardScenario.Funded == 9 &&
+            tied.SavingScenario.Laps == 9 && tied.SavingScenario.Funded == 10 &&
+            tied.SavingScenario.Notes.Contains("L9") && tied.StandardScenario.Notes.Contains("1 stop"), "lapped tie");
+        var lost = Plan(19, 3, tank: 75, saving: 0.3);
+        Set(lost, "_leaderDeltaSeconds", 5d);
+        lost.CalculateStrategy();
+        lost.TimeLossPerLapOfFuelSave = "0:00.300";
+        Check(lost.SavingScenario.Down == 1 && lost.StandardScenario.Down == 0 && lost.NetSeconds == null &&
+            lost.BreakEvenSeconds == null && lost.SimulatorSummary.Contains("5.40 L") &&
+            lost.SimulatorSummary.Contains("3.00 L") && lost.SimulatorNotice.Contains("1 fewer lap"), "distance attribution");
+        var gained = Plan(16, 3, saving: 0.3);
+        Set(gained, "_leaderDeltaSeconds", 19d);
+        gained.CalculateStrategy();
+        Check(gained.StandardScenario.Down == 3 && gained.SavingScenario.Down == 2 &&
+            gained.SavingScenario.Laps == 14 && gained.NetSeconds == null && gained.BreakEvenSeconds == null &&
+            gained.SimulatorNotice.Contains("1 additional lap"), "prevented deficit");
+
+        // Compare real handoff values and require no Standard publication on simulator edits.
+        var stable = Timed(1200.6, tank: 36, lane: 10);
+        string Authoritative() => string.Join("|", stable.TotalFuelNeeded, stable.RequiredPitStops, stable.FirstStintFuel,
+            stable.PlannerNextAddLitres, stable.FirstStopTimeLoss, stable.LastLapsLappedExpected, stable.StintBreakdown,
+            stable.StrategyLeaderExtraSecondsAfterZero, stable.StrategyDriverExtraSecondsAfterZero, stable.LiveDriverExtraSecondsAfterZero,
+            stable.ExtraTimeAfterLeader, stable.IsPlannerDirty,
+            typeof(FuelCalcs).GetProperty("FundedRaceLaps", Private).GetValue(stable),
+            typeof(FuelCalcs).GetProperty("TimedFuelLaps", Private).GetValue(stable));
+        var owner = (LalaLaunch)typeof(FuelCalcs).GetField("_plugin", Private).GetValue(stable);
+        var read = typeof(LalaLaunch).GetMethod("ReadSettingsFromPath", Private);
+        var write = typeof(LalaLaunch).GetMethod("SaveSettingsToPath", Private);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "{\"SchemaVersion\":2}");
+            void Reload() => Set(owner, "<Settings>k__BackingField", read.Invoke(owner, new object[] { path }));
+            Reload();
+            Check(!stable.IsSimulatorExpanded, "existing configuration starts collapsed");
+            foreach (bool expanded in new[] { true, false })
+            {
+                stable.IsSimulatorExpanded = expanded;
+                stable.FuelSaveTarget = 0.45;
+                stable.TimeLossPerLapOfFuelSave = "0:01.234";
+                stable.RefreshPlannerView();
+                write.Invoke(owner, new object[] { path, owner.Settings });
+                Reload();
+                var json = File.ReadAllText(path);
+                Check(stable.IsSimulatorExpanded == expanded && !stable.IsPlannerDirty &&
+                    json.Contains("FuelSimulatorExpanded") && !json.Contains("FuelSaveTarget") &&
+                    !json.Contains("TimeLossPerLapOfFuelSave") && !json.Contains("SavingScenario") &&
+                    !json.Contains("0:01.234"), "global preference only " + expanded);
+            }
+        }
+        finally { File.Delete(path); }
+        string baseline = Authoritative();
+        var standard = stable.StandardScenario;
+        bool published = false;
+        stable.PropertyChanged += (s, e) => published |= e.PropertyName == "TotalFuelNeeded" ||
+            e.PropertyName == "RequiredPitStops" || e.PropertyName == "StintBreakdown";
+        for (int i = 0; i < 15; i++)
+        {
+            stable.FuelSaveTarget = i * 0.05;
+            stable.TimeLossPerLapOfFuelSave = i % 2 == 0 ? "0:00.500" : "invalid";
+            stable.IsSimulatorExpanded = !stable.IsSimulatorExpanded;
+            Check(!published && standard == stable.StandardScenario && baseline == Authoritative(), "passive edit " + i);
+        }
+        var endurance = Plan(100000, 3, tank: 30);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 1; i <= 5; i++) endurance.FuelSaveTarget = i * 0.05;
+        watch.Stop();
+        Check(endurance.RequiredPitStops == 9999 && endurance.SavingScenario.ElapsedTime.StartsWith("2815:") &&
+            endurance.SavingScenario.Laps == 100000, "endurance hours and isolation");
+        Console.WriteLine("100,000 laps / five simulator edits: {0} ms", watch.ElapsedMilliseconds);
+        Console.WriteLine("PASS {0} simulator checks", passed - before);
+
+        // Independent equal-pace oracle. Small penalties cannot cost a lap
+        // over this range. Whole stints determine visits, then price each fill.
+        int cases = 0;
+        foreach (int laps in new[] { 1, 10, 11, 12, 19, 21, 25, 37 })
+        foreach (int tank in new[] { 27, 30, 33, 60 })
+        foreach (int reduction in new[] { 0, 1, 3, 5, 10 })
+        foreach (int ms in new[] { 0, 250, 500 })
+        foreach (PitServiceRegulation rule in Enum.GetValues(typeof(PitServiceRegulation)))
+        {
+            (int visits, double pit) Price(int tenths)
+            {
+                int full = tank * 10 / tenths;
+                int visits = (laps - 1) / full;
+                double pit = 0;
+                for (int i = 1; i <= visits; i++)
+                {
+                    int add = i < visits ? full * tenths : laps * tenths - tank * 10 - (i - 1) * full * tenths;
+                    double pour = add / (rule == PitServiceRegulation.NecSimultaneous ? 10d : 20d);
+                    pit += rule == PitServiceRegulation.DefaultSequential ? pour + 4 : Math.Max(pour, 4);
+                }
+                return (visits, pit);
+            }
+            var a = Price(30);
+            var b = Price(30 - reduction);
+            var result = Plan(laps, 3, tank: tank, regulation: rule, tyres: 4, saving: reduction / 10d);
+            result.TimeLossPerLapOfFuelSave = "0:00." + ms.ToString("000");
+            if (result.SavingScenario.Laps != laps || result.SavingScenario.Funded != laps ||
+                !Near(result.SavingScenario.Supplied, laps * (30 - reduction) / 10d) ||
+                result.StopsSaved != a.visits - b.visits || !Near(result.SavingScenario.Pit, b.pit) ||
+                !Near(result.NetSeconds, laps * ms / 1000d + b.pit - a.pit) ||
+                !Near(result.BreakEvenSeconds, (a.pit - b.pit) / laps))
+                throw new InvalidOperationException($"simulator grid {laps}/{tank}/{reduction}/{ms}/{rule}");
+            cases++;
+        }
+        Console.WriteLine("PASS {0} independent simulator comparisons", cases);
     }
 
     private static void CheckStints()
@@ -933,12 +1154,12 @@ internal static class StrategyRegression
         Check(!shortPlan.IsValidationMessageVisible && shortPlan.RequiredPitStops == 2, "recovery");
 
         var saving = Plan(19, 3.1, saving: 0.1);
-        Check(saving.StopsSaved == 1 && saving.TotalTimeDifference == "-0:00.950",
+        Check(saving.StopsSaved == 1 && saving.TotalTimeDifference == "0.95 s saved",
             "saving crosses capacity " + saving.TotalTimeDifference);
-        Check(excess.StopsSaved == 0 && excess.TotalTimeDifference == "+0:00.000", "identical plans");
+        Check(excess.StopsSaved == 0 && excess.TotalTimeDifference == "No time difference", "identical plans");
         var savingReserve = Plan(19, 3, 2, reserveLaps: true, saving: 0.2);
         // At 2.8 L/lap the last nine laps plus two reserve laps still need 30.8 L.
-        Check(savingReserve.StopsSaved == 0 && savingReserve.TotalTimeDifference == "-0:02.100",
+        Check(savingReserve.StopsSaved == 0 && savingReserve.TotalTimeDifference == "2.10 s saved",
             "reserve conversion per plan " + savingReserve.TotalTimeDifference);
         CheckPreRaceFormation();
         foreach (var rule in new[] { PitServiceRegulation.DefaultSequential,

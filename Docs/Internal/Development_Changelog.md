@@ -1,3 +1,9 @@
+## 2026-12-16 — Passive Strategy comparison (#884)
+
+- Classification **both (internal and public)**. FuelCalcs reuses the Standard P1 reference and solves Saving with independent fuel and crossing state. Eligible timed leadership, separate coverage and sustained losses can change the compared distance. Unequal laps or unresolved finishes suppress net and break-even results.
+- Trial inputs never publish or dirty profiles. The shared actions move above Calculated Strategy. Only the new default-false expansion setting persists. No runtime handoff, CSV, action, export or Property Snapshot changes.
+- Added 73 assertions and 1,440 independent comparisons. SimHub replay and normal restarts covered the new layout and preference. See RepoStatus for scope and results.
+
 ## 2026-12-16 — Lap-limited finish and matched advice (#920)
 
 - Classification **both (internal and public)**. Strategy replaces the pace deduction with the #883 crossing search over #882 schedules. P1 covers the prescribed whole laps without player reserve. Completion caps the player at that distance. Invalid inputs outside 1 to 100,000 whole laps withdraw the result.
