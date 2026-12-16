@@ -16,6 +16,12 @@ try {
     if ($ids.Count -lt 2 -or ($ids | Sort-Object -Unique).Count -ne $ids.Count) { throw 'Missing or duplicate screens' }
     $count = 0
     foreach ($screen in $dash.Screens) {
+        if ($screen.Name -eq 'Automatic pit') {
+            $back = $screen.Items[0]
+            $dismiss = @($screen.Items | Where-Object { $_.TriggerAction -eq 'LalaLaunch.RE.DismissPit' })
+            if ($back.Width -ne 1200 -or $back.Height -ne 800 -or $back.BackgroundColor -notlike '#FF*' -or
+                $dismiss.Count -ne 1 -or $dismiss[0].Top -lt 665) { throw 'Automatic pit masking or dismissal' }
+        }
         foreach ($item in $screen.Items) {
             if ($item.Left -lt 0 -or $item.Top -lt 0 -or ($item.Left + $item.Width) -gt $dash.BaseWidth -or
                 ($item.Top + $item.Height) -gt $dash.BaseHeight) { throw "Outside $($screen.Name)" }

@@ -1,5 +1,7 @@
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
+The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.
+
 Monitor now keeps pit edges but withholds pit fuel warnings during observation or disputed service (#916). A 1× handover previously emitted EXIT FUEL SHORT on lost driver fuel. The repeat gave one entry, one exit and no false warning. Release and 90 Engineer checks passed.
 
 Fuel edits retain the progress and report time of a prefilled quantity. A changed keyboard quantity is current on Apply. Full-tank estimates debit distance since a verified exit and yield to measured departure fuel. Release, 86 Engineer checks, 23 packaged cases and moving WPF tests passed.
