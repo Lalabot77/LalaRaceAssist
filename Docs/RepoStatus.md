@@ -1,3 +1,15 @@
+## 2026-12-16 — Timed expected lapping accepted (#909)
+
+The owner accepted Task 007A/B in [PR #922](https://github.com/Lalabot77/LalaRaceAssist/pull/922). The tested implementation is [a2a4af5](https://github.com/Lalabot77/LalaRaceAssist/commit/a2a4af546f2f79b50a2a22b291c0833eddc0c053). The pre-merge rollback reference is [d3c042b](https://github.com/Lalabot77/LalaRaceAssist/commit/d3c042b0ec3eff906a71349274b56dbe00199e92). The installed v1.1.0.0 DLL matched the Release artifact with SHA-256 `5D4E05E9972EE7284D36BC291094EEC7F9C332C5B0EED19F16D742C54AC6F013`.
+
+[Session Summary review #919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) carries the outstanding in-host end-of-race CSV check. Compare the Race-entry snapshot with the row written at checkered and assess genuine green timing separately.
+
+The [final timed base plan](Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-down) supplies the nullable deficit. The 60.5-minute controls now publish one lap down under all three service rules. Default and IMSA sustain it from L19. NEC recovers the earlier loss during service and sustains it from L28. Lap-limited allocation remains unchanged, with lapping unavailable pending [#920](https://github.com/Lalabot77/LalaRaceAssist/issues/920).
+
+Visual Studio MSBuild Release / Any CPU passed with zero warnings and errors. The [Strategy fixture](../Tools/StrategyRegression.cs) passed 373 checks (91 original, 155 stint, 127 timed), 5,040 minimum-stop cases and 4,608 independent timed crossing cases. Isolated Race-entry capture and the CSV writer retained positive, zero and empty fields at column 12 of 30.
+
+The final plugin loaded in SimHub. At 1× a replay showed 12/12 and zero losses, then cleared the invalid LIVE breakdown on disconnect. MANUAL showed 24/23 and L21, then 851/812 with L21, L41, L63 and 36 further losses at 24 hours. Switching to a lap-limited plan showed unavailable. The replay segment did not exercise a full race or connected driving. The existing Race-entry trigger remains in place. See [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) for capture review and [#921](https://github.com/Lalabot77/LalaRaceAssist/issues/921) for future planner windows.
+
 ## 2026-12-15 — Timed Strategy accepted (#883)
 
 [Timed predictions](Subsystems/Strategy/Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage) use independent elapsed crossings and the whole-lap fuel allocation from #882. The equality case retains 12 predicted laps and funds 13 when the extra fuel fits. Exact simulator thresholds remain uncertain. See [#911](https://github.com/Lalabot77/LalaRaceAssist/issues/911) and [#912](https://github.com/Lalabot77/LalaRaceAssist/issues/912) for deferred live work.
@@ -14,7 +26,7 @@ The owner accepted Tasks 004 and 004A in [PR #908](https://github.com/Lalabot77/
 
 [Task 004 and 004A](https://github.com/Lalabot77/LalaRaceAssist/issues/882) start from `d54ccbf`. The [planner](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries) now accounts for residual fuel, complete lap coverage and finishing reserve. The [fixture](../Tools/StrategyRegression.cs) passes 91 existing, 154 stint and 42 timed assertions, plus 5,040 independent feasibility and minimum-stop comparisons. Two timer-zero observations remain under [#883](https://github.com/Lalabot77/LalaRaceAssist/issues/883).
 
-Task 004A restored baseline expected-lapping writes and invalidation. [#909](https://github.com/Lalabot77/LalaRaceAssist/issues/909) tracks the CSV inconsistency. Six multi-stop timed outputs matched a separate baseline rebuild, including full breakdowns. The final DLL passed SimHub MANUAL timed lapping, invalidation at 51 L/lap, recovery, switching to a lap-limited plan and returning to idle LIVE. All 76 protected files matched the pre-test data. [#910](https://github.com/Lalabot77/LalaRaceAssist/issues/910) tracks the pre-existing zero-text input behaviour. The earlier replay evidence below applies to the unchanged learning and source-selection paths.
+Task 004A restored the earlier expected-lapping behaviour, superseded by [#909](https://github.com/Lalabot77/LalaRaceAssist/issues/909). Six multi-stop timed outputs matched a separate baseline rebuild, including full breakdowns. The final DLL passed SimHub MANUAL timed lapping, invalidation at 51 L/lap, recovery, switching to a lap-limited plan and returning to idle LIVE. All 76 protected files matched the pre-test data. [#910](https://github.com/Lalabot77/LalaRaceAssist/issues/910) tracks the pre-existing zero-text input behaviour. The earlier replay evidence below applies to the unchanged learning and source-selection paths.
 
 Visual Studio MSBuild Release / Any CPU passed with zero warnings or errors. SimHub 9.13.11 MANUAL confirmed 9 + 9 + 1 and 9 + 9 + 3 at 3.1 L/lap and 10 + 5 + 4 with a 6 L reserve at 3 L/lap. All used a 30 L tank and zero formation. No release was cut.
 

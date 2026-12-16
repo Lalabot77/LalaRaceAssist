@@ -2,7 +2,7 @@
 
 **CANONICAL CONTRACT**
 
-Timed `PreRace.TotalFuelNeeded` uses a matched planner total with remaining formation substituted once, or a whole-lap pre-grid fallback. `Fuel.After0.PlannerSeconds` excludes stop losses overlapping expiry. No new properties. Snapshot grouping remains `FuelStrategy`.
+Timed `PreRace.TotalFuelNeeded` uses a matched planner total with remaining formation substituted once, or a whole-lap pre-grid fallback. `Fuel.After0.PlannerSeconds` excludes stop losses overlapping expiry. No new properties. Snapshot grouping remains `FuelStrategy`. The expected deficit belongs to the Strategy breakdown and Session Summary CSV. It has no SimHub property or action.
 
 Validated against: HEAD
 Last reviewed: 2026-12-12

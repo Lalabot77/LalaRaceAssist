@@ -55,7 +55,15 @@ When a required input or race definition fails validation, the planner clears bo
 
 `FuelCalcs.CalculateStrategy` calls `CalculateSingleStrategy` for both the base and saving plans. Each uses its own burn to convert contingency laps into litres. The base result supplies the displayed strategy. An invalid saving plan suppresses the comparison.
 
-**Known exception for session summaries.** The final base and successful saving calculations write `LastLapsLappedExpected`. A saving calculation can overwrite the base count. Validation exits retain the previous value. The green snapshot can therefore record a different count in `Planner_LapsLappedExpected` from the base breakdown. [#909](https://github.com/Lalabot77/LalaRaceAssist/issues/909) tracks the ownership and invalidation decision separately.
+### Expected laps down
+
+Only the final timed base plan publishes `LastLapsLappedExpected`. Use the larger of zero and overall P1 racing laps minus player racing laps. Both distances already include the effect of necessary service. Never deduct the difference again. Funded headroom and conditional extensions do not count as racing laps. Trial and fuel-saving results cannot publish this value.
+
+Zero means a valid same-lap finish. Invalid plans and lap-limited plans publish null. Lap-limited fuel still uses the existing pace adjustment pending [#920](https://github.com/Lalabot77/LalaRaceAssist/issues/920). LIVE snapshot resets withdraw the previous prediction and allow valid fallbacks to recalculate. MANUAL retains its own scenario across unrelated live changes.
+
+At each completed player racing lap, count overall P1 crossings up to that instant using the solver's equality tolerance. Each stop delays crossings after its assigned lap. A deficit of *k* laps becomes sustained at the first crossing from which the gap stays at least *k* through the finish. A recovery clears the tentative event for that threshold. The display tracks the first three thresholds in one pass and derives the remaining count from the final distances. Multiple thresholds may start on the same lap. These indicative laps exclude formation and cooldown and do not locate a physical pass or predict class traffic.
+
+[Session Summary](../Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) copies the nullable count at Race entry, including startup in Race. Later edits leave that copy unchanged. Capture eligibility and genuine green timing remain under [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919).
 
 Lap-limited races require positive whole laps. The planner allocates the projected driver distance after the existing pace adjustment. A no-stop start carries exactly formation fuel, racing burn and finishing reserve. A stopped plan starts full. Deduct formation once before lap one. Reject a start that cannot complete a racing lap, a final tank that cannot carry one lap plus reserve, or a plan that would need a stop before starting or after finishing.
 

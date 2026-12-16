@@ -47,6 +47,10 @@ Green **(live)** marks current lap pace or leader delta. Green fuel source text 
 
 ### Reading a timed plan
 
+**Expected laps down** compares your predicted racing laps with overall P1. Zero means you expect to finish on the same lap. Changing the fuel-saving comparison leaves the base forecast alone. Lap-limited plans currently show **unavailable** for this estimate.
+
+**Predicted laps lost** lists up to three completed laps of your race. For example, `L19, L41, L57 (+41 further)` means a predicted 44-lap deficit. If you fall two laps behind on lap 38, recover one during the leader's stop and stay two behind from lap 41, the second event is L41. Two losses can share a lap. Use these as rough timing estimates. They cannot tell you where a pass will happen or when a faster class will arrive.
+
 Strategy estimates when overall P1 will cross at or after time runs out. You finish on your first crossing at or after that point. A faster class can therefore affect the forecast. The planner assumes similar tanks and pit service across the field, so check multiclass estimates carefully.
 
 **Race** is fuel for complete predicted laps. **Finish** is what you expect to have left, including your chosen **reserve** and any extra **coverage**. For example, at exactly 20 minutes with 100 s laps and 3 L/lap, the prediction is 12 laps and 36 L. With room in the tank and no other allowances, the plan supplies 39 L in case timing requires lap 13. A **Conditional** line shows the longer case if it would need an extra stop. Check it before committing to your last fill.

@@ -44,6 +44,8 @@ internal static class StrategyRegression
             int original = passed;
             CheckCrossings();
             CheckTimedControls(timedOnly);
+            CheckLapping();
+            CheckTimedGrid();
             int timed = passed - original;
             if (timedOnly)
             {
@@ -318,7 +320,7 @@ internal static class StrategyRegression
             Check(StintSum(p) == 13 && p.TotalFuelNeeded == 39 &&
                 Math.Abs(p.StrategyLeaderExtraSecondsAfterZero + 1199.4 - c.Item2) < 1e-8 &&
                 Math.Abs(p.StrategyDriverExtraSecondsAfterZero - 100.6) < 1e-8 &&
-                Regex.Matches(p.StintBreakdown, "LAPPED:").Count == c.Item3, "independent P1 " + c.Item1);
+                p.LastLapsLappedExpected == c.Item3 && HasEvents(p, new[] { "None", "L9", "L5, L10" }[c.Item3]), "independent P1 " + c.Item1);
         }
         Check(StintSum(Timed(1199.4, -5, pace: "1:35.000")) == 13, "faster player governs");
         Check(StintSum(Timed(1199.4)) == 12, "missing leader uses player");
@@ -406,12 +408,206 @@ internal static class StrategyRegression
                 label + " after zero");
             Check(p.StopsSaved == (extraStop ? 1 : 0) && p.TotalTimeDifference == (fractional ? control.longDelta : control.shortDelta),
                 label + " comparison");
-            // #909 tracks the legacy mismatch and stale value. Keep them visible until separately approved.
-            Check(p.LastLapsLappedExpected == (fractional ? 2 : 0) &&
-                Regex.Matches(p.StintBreakdown, "LAPPED:").Count == (fractional ? 1 : 0), label + " lapping");
+            // Under NEC the leader's third visit gives back the lap at player L27.
+            string events = !fractional ? "None" : rule == PitServiceRegulation.NecSimultaneous ? "L28" : "L19";
+            Check(p.LastLapsLappedExpected == (fractional ? 1 : 0) && HasEvents(p, events), label + " lapping");
             Set(p, "_fuelPerLap", 0d);
             p.CalculateStrategy();
-            Check(p.IsValidationMessageVisible && p.LastLapsLappedExpected == (fractional ? 2 : 0), label + " invalidation");
+            Check(p.IsValidationMessageVisible && p.LastLapsLappedExpected == null, label + " invalidation");
+        }
+    }
+
+    // Independent linear scan for 1 L/lap, no reserve and 6 s tyres. Clocks end in
+    // .25 so half-second crossing times cannot trigger conditional tie coverage.
+    private static void CheckTimedGrid()
+    {
+        int cases = 0;
+        foreach (int seconds in new[] { 499, 900, 1199, 1501, 1800, 2400, 3599, 5400 })
+        foreach (int delta in new[] { 0, 1, 5, 10, 15, 20 })
+        foreach (int tank in new[] { 6, 10, 15, 30 })
+        foreach (int lane in new[] { 0, 10, 30, 110 })
+        foreach (PitServiceRegulation rule in Enum.GetValues(typeof(PitServiceRegulation)))
+        foreach (int formation in new[] { 0, 1 })
+        {
+            double clock = seconds + 0.25;
+            double Service(int litres)
+            {
+                double fuel = litres / (rule == PitServiceRegulation.NecSimultaneous ? 1d : 2d);
+                return lane + (rule == PitServiceRegulation.DefaultSequential ? fuel + 6 : Math.Max(fuel, 6));
+            }
+
+            // For each possible distance price full fills plus the last partial fill.
+            // An increased last fill can make the previous crossing sufficient.
+            (int laps, double finish, int stops, int supply) Scan(int pace, double target)
+            {
+                for (int n = 1; n <= Math.Ceiling(target / pace); n++)
+                {
+                    int add = Math.Max(0, n + formation - tank);
+                    int full = add / tank, last = add % tank;
+                    double time = n * pace + full * Service(tank) + (last == 0 ? 0 : Service(last));
+                    if (time < target) continue;
+                    bool earlier = last != 1 && time - pace >= target;
+                    return (earlier ? n - 1 : n, earlier ? time - pace : time, full + (last > 0 ? 1 : 0), n + formation);
+                }
+                throw new InvalidOperationException("unreachable scan target");
+            }
+
+            var leader = Scan(100 - delta, clock);
+            var driver = Scan(100, leader.finish);
+            var p = Plan(10, 1, formation: formation, tank: tank, regulation: rule, tyres: 6);
+            Set(p, "_raceBasisMode", FuelCalcs.RaceBasisMode.TimeLimited);
+            Set(p, "_raceMinutes", clock / 60);
+            Set(p, "_leaderDeltaSeconds", (double)delta);
+            Set(p, "_pitLaneTimeLoss", (double)lane);
+            p.CalculateStrategy();
+            if (p.IsValidationMessageVisible || StintSum(p) != driver.laps || p.TotalFuelNeeded != driver.supply ||
+                p.RequiredPitStops != driver.stops || p.LastLapsLappedExpected != Math.Max(0, leader.laps - driver.laps) ||
+                Math.Abs(clock + p.StrategyLeaderExtraSecondsAfterZero - leader.finish) > 1e-7 ||
+                !p.StintBreakdown.Contains($"Player {driver.finish:F3}s"))
+                throw new InvalidOperationException($"timed grid {clock} {delta} {tank} {lane} {rule} {formation} {p.StintBreakdown}");
+            cases++;
+        }
+        Console.WriteLine("PASS {0} independent timed crossing cases", cases);
+    }
+
+    private static void CheckLapping()
+    {
+        var p = Timed(1800, 5, tank: 100, pace: "1:35.000");
+        Set(p, "_fuelSaveTarget", 0.3d);
+        Set(p, "_timeLossPerLapOfFuelSave", "0:05.000");
+        p.CalculateStrategy();
+        Check(p.TotalFuelNeeded == 60 && StintSum(p) == 19 && p.LastLapsLappedExpected == 1 &&
+            p.StintBreakdown.Contains("Leader distance: 20 laps | Player distance: 19 laps | Expected laps down: 1") &&
+            HasEvents(p, "L18"), "saving overcount and exact timer coverage");
+        Set(p, "_timeLossPerLapOfFuelSave", "0:00.000");
+        foreach (double saving in new[] { 0.3, 0, 4 })
+        {
+            Set(p, "_fuelSaveTarget", saving);
+            p.CalculateStrategy();
+            Check(p.LastLapsLappedExpected == 1 && (p.TotalTimeDifference == "N/A") == (saving == 4),
+                "equal, disabled and invalid comparisons " + saving);
+        }
+        CheckSummary(p);
+
+        var under = Timed(1199.4, 10);
+        Check(under.LastLapsLappedExpected == 1 && HasEvents(under, "L9"), "saving undercount");
+        Set(under, "_fuelPerLap", 0d);
+        under.CalculateStrategy();
+        Check(under.LastLapsLappedExpected == null && under.StintBreakdown == "", "clear invalid base");
+        Set(under, "_fuelPerLap", 3d);
+        Set(under, "_leaderDeltaSeconds", 0d);
+        under.CalculateStrategy();
+        Check(under.LastLapsLappedExpected == 0 && HasEvents(under, "None"), "recover valid zero");
+        Check(Timed(1200, tank: 36).LastLapsLappedExpected == 0, "conditional visit excluded");
+        Check(Timed(1050, tank: 30, reserve: 28).LastLapsLappedExpected == null, "failed ledger");
+        Check(HasEvents(Timed(2699, 10, tank: 100), "L9, L18, L27"), "three losses");
+        Check(HasEvents(Timed(1100.6, 20, 36, 10), "L4, L8"), "leader stops, player does not");
+
+        // Equal pace. Reserve forces a player visit after 10 or 9 laps with a 1 L shortfall.
+        var single = Timed(1990, tank: 60, lane: 109.5, reserve: 4);
+        var pair = Timed(1990, tank: 60, lane: 209.5, reserve: 7);
+        Check(single.LastLapsLappedExpected == 1 && HasEvents(single, "L11"), "service loss");
+        Check(pair.LastLapsLappedExpected == 2 && HasEvents(pair, "L10, L10"), "same-lap losses");
+
+        var shortRace = Timed(2400, 6, 15, 20);
+        Set(shortRace, "_fuelPerLap", 1d);
+        shortRace.CalculateStrategy();
+        Check(shortRace.RequiredPitStops == 1 && StintSum(shortRace) == 25 &&
+            shortRace.LastLapsLappedExpected == 1 && HasEvents(shortRace, "L16"), "40 minutes");
+        var endurance = Plan(10, 1, tank: 40);
+        Set(endurance, "_raceBasisMode", FuelCalcs.RaceBasisMode.TimeLimited);
+        Set(endurance, "_raceMinutes", 1440d);
+        Set(endurance, "_pitLaneTimeLoss", 20d);
+        Set(endurance, "_leaderDeltaSeconds", 5d);
+        endurance.CalculateStrategy();
+        // P1 reaches 40 at player L38 but stops. The deficit returns to one on L39.
+        Check(endurance.RequiredPitStops == 21 && StintSum(endurance) == 857 &&
+            endurance.LastLapsLappedExpected == 44 && endurance.StintBreakdown.Contains("Leader distance: 901 laps") &&
+            HasEvents(endurance, "L19, L41, L57 (+41 further)"), "24h recovered pit-cycle deficit");
+
+        var reset = typeof(FuelCalcs).GetMethod("ResetSnapshotDisplays", Private);
+        var scenario = Timed(1199.4, 10);
+        Set(scenario, "_storedLeaderDeltaSeconds", 10d);
+        reset.Invoke(scenario, null);
+        Check(scenario.LastLapsLappedExpected == 1 && HasEvents(scenario, "L9"), "MANUAL survives disconnect");
+        Set(scenario, "_planningMode", FuelCalcs.PlanningMode.Live);
+        Set(scenario, "_planningSourceMode", FuelCalcs.PlanningSourceMode.LiveSnapshot);
+        Set(scenario, "_isLiveSessionActive", true);
+        typeof(FuelCalcs).GetMethod("ClearLiveSnapshotForNewCombination", Private).Invoke(scenario, null);
+        Check(scenario.LastLapsLappedExpected == null && scenario.StintBreakdown == "", "superseded LIVE combination");
+
+        // A forced refresh can keep exactly the same effective inputs, so no setter triggers a calculation.
+        var fallback = Timed(1200);
+        Set(fallback, "_planningMode", FuelCalcs.PlanningMode.Live);
+        Set(fallback, "_planningSourceMode", FuelCalcs.PlanningSourceMode.LiveSnapshot);
+        Set(fallback, "_isLiveSessionActive", true);
+        Set(fallback, "_isEstimatedLapTimeManual", true);
+        Set(fallback, "_isFuelPerLapManual", true);
+        Set(fallback, "_appliedPreset", new RacePreset { RaceMinutes = 20, LegacyMaxFuelLitres = 75 });
+        fallback.CalculateStrategy();
+        Check(fallback.LastLapsLappedExpected == 0, "valid LIVE preset");
+        var refresh = typeof(FuelCalcs).GetMethod("ClearLiveSnapshotForNewCombination", Private);
+        refresh.Invoke(fallback, null);
+        Check(fallback.LastLapsLappedExpected == 0 && HasEvents(fallback, "None"), "unchanged LIVE fallback");
+        Set(fallback, "_appliedPreset", null);
+        refresh.Invoke(fallback, null);
+        Check(fallback.LastLapsLappedExpected == null && fallback.StintBreakdown == "", "lost LIVE fallback");
+    }
+
+    private static bool HasEvents(FuelCalcs p, string expected) =>
+        p.StintBreakdown.Contains("Predicted laps lost (indicative, completed player laps): " + expected + Environment.NewLine);
+
+    private static void CheckSummary(FuelCalcs p)
+    {
+        // Use the real Race-entry latch. Direct the writer to a new temporary folder only.
+        var runtime = typeof(FuelCalcs).Assembly.GetType("LaunchPlugin.SessionSummaryRuntime");
+        var start = runtime.GetMethod("OnRaceSessionStart");
+        var field = runtime.GetField("_summary", BindingFlags.NonPublic | BindingFlags.Static);
+        var logger = new SessionSummaryLogger(new SessionFileManager());
+        string folder = Path.Combine(Path.GetTempPath(), "LalaSummary-" + Guid.NewGuid());
+        string file = logger.BuildSummaryFilename(folder);
+        try
+        {
+            foreach (string key in new[] { "positive", "zero", "unavailable" })
+            {
+                object[] args = { key, "Race", "car", "track", "track", "preset", p, true, 30d, 0d };
+                start.Invoke(null, args);
+                if (key == "positive")
+                {
+                    Set(p, "_leaderDeltaSeconds", 0d);
+                    p.CalculateStrategy();
+                    start.Invoke(null, args);
+                    Check(p.LastLapsLappedExpected == 0, "planner changed after capture");
+                }
+                else if (key == "zero")
+                {
+                    Set(p, "_leaderDeltaSeconds", 5d);
+                    Set(p, "_estimatedLapTime", "1:40.000");
+                    Set(p, "_raceBasisMode", FuelCalcs.RaceBasisMode.LapLimited);
+                    Set(p, "_raceLaps", 19d);
+                    p.CalculateStrategy();
+                    Check(p.LastLapsLappedExpected == null && StintSum(p) == 18 && p.TotalFuelNeeded == 54 &&
+                        p.StintBreakdown.Contains("Expected laps down: unavailable") &&
+                        !p.StintBreakdown.Contains("Predicted laps lost"), "preserve lap-limited allocation");
+                }
+                var captured = (SessionSummaryModel)field.GetValue(null);
+                captured.CheckeredSeen = true;
+                logger.AppendSummaryRow(captured, folder);
+            }
+            var lines = File.ReadAllLines(file);
+            Check(lines.Length == 4 && lines[0].Split(',').Length == 30 &&
+                lines[0].Split(',')[11] == "Planner_LapsLappedExpected", "CSV v2 header");
+            int row = 1;
+            foreach (string value in new[] { "1", "0", "" })
+            {
+                var cells = lines[row++].Split(',');
+                Check(cells.Length == 30 && cells[0] == "v2" && cells[11] == value, "retained CSV [" + value + "]");
+            }
+        }
+        finally
+        {
+            if (File.Exists(file)) File.Delete(file);
+            if (Directory.Exists(folder)) Directory.Delete(folder);
         }
     }
 

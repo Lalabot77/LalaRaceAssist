@@ -1,3 +1,9 @@
+## 2026-12-16 — Expected laps down and sustained losses (#909)
+
+- Classification **both**. Strategy shows nominal overall leader and player distances, their nonnegative difference and up to three indicative sustained losses on completed player racing laps. Each displayed threshold restarts after a recovery. No solver, comparison policy, service or runtime pit-window changes.
+- Only the final timed base publishes the nullable count. Invalid and lap-limited results clear it. A forced LIVE refresh revalidates a withdrawn timed plan when identical fallback inputs skip setter recalculation. MANUAL inputs stay independent. Existing Race-entry capture and CSV v2 retain the copied value. No new controls, properties, actions or log messages. Property Snapshot grouping remains unchanged.
+- Release / Any CPU passed with no warnings or errors. All 373 checks, 5,040 minimum-stop cases and 4,608 timed comparisons passed. [Runtime evidence and limitations](../RepoStatus.md) cover MANUAL, replay and reset. Genuine green timing remains outside this change.
+
 ## 2026-12-15 — Predict whole timed racing laps and fund the finish (#883)
 
 - Classification: **both**. FuelCalcs now estimates overall P1 and player visits independently, searches for the first eligible crossing and retains actual residuals, formation and reserve. The breakdown separates elapsed and driving times, nominal burn, reserve, surplus and conditional extensions. See [calculation boundaries](../Subsystems/Strategy/Fuel_Planner_Tab.md#timed-finish-and-fuel-coverage).

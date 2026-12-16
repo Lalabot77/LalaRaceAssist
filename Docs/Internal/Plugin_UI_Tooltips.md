@@ -38,6 +38,7 @@ Branch: main
 - `Enable Monitor System` no longer appears in the Launch UI / Bindings section; the persisted setting is shown under Settings -> Plugin Monitor.
 
 ## FuelCalculatorView.xaml
+- The existing stint breakdown labels indicative losses by completed player racing lap. It shows up to three and the remaining count. No separate tooltip or control was added.
 
 Lap-limited output guidance for existing controls. **Add** accounts for residual fuel. The reserve applies at the finish and may split the last two stints. A validation message takes precedence over cleared stop metrics. No tooltip or binding changes.
 - Main planner navigation: top-level `FUEL` tab is now `STRATEGY`, and preset management is opened from the `Presets...` button beside the `Race Preset` selector instead of a separate top-level `PRESETS` tab.
