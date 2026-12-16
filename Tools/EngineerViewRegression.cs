@@ -71,7 +71,7 @@ internal static class EngineerViewRegression
             Call(session,"SetInputs",model);
             var traffic=Activator.CreateInstance(dll.GetType("LaunchPlugin.CarSAOutputs"),5,5);
             void Property(object target,string field,object value) => target.GetType().GetProperty(field).SetValue(target,value);
-            object Read(object target,string field) => target.GetType().GetProperty(field).GetValue(target);
+            object Read(object target,string field) => target.GetType().GetProperty(field,all).GetValue(target);
             Property(traffic,"Valid",true);
             Property(Read(traffic,"PlayerSlot"),"CarIdx",0);
             for(int i=0;i<5;i++)
@@ -150,8 +150,29 @@ internal static class EngineerViewRegression
             Call(session,"Update",frame,null,read,false);
             Tap(control,"ConfirmFuel");
             if((double)Call(session,"Operation","Fuel")!=0)throw new Exception("fresh keyboard zero");
+            var record=Read(session,"Record");
+            var actual=(System.Collections.IList)record.GetType().GetField("Actual").GetValue(record);
+            object Stint(int i)
+            {
+                var st=Make("EngineerStint");
+                Set(st,"Driver",i%2==0?"Alex":"Morgan");Set(st,"User",7+i%2);
+                Set(st,"Start",1200d+i*2500);Set(st,"End",3620d+i*2500);
+                Set(st,"FirstLap",25*i);Set(st,"LastLap",25*i+25);Set(st,"Points",i%2);
+                Set(st,"LaneSeconds",80d);
+                Set(st,"Pace",new System.Collections.Generic.List<double>{96.739+i,96.22+i,96.655+i});
+                return st;
+            }
+            for(int i=0;i<4;i++)actual.Add(Stint(i));
+            Set(record,"Current",Stint(4));
+            var current=record.GetType().GetField("Current").GetValue(record);
+            Set(current,"End",null);
             Tap(control,"HistoryTab");
-            Render(control,900,Path.Combine(args[2],"History.png"));
+            ((DataGrid)control.FindName("HistoryTable")).SelectedIndex=1;
+            Enter("Note","Clean changeover");
+            Call(control,"WriteNote",null,null);
+            if((string)Read(actual[1],"Note")!="Clean changeover")throw new Exception("note");
+            Call(control,"Refresh");
+            Render(control,1050,Path.Combine(args[2],"History.png"));
             Tap(control,"CarsTab");
             Render(control,900,Path.Combine(args[2],"Competitors.png"));
             Call(session,"Suspend");

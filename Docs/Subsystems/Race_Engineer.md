@@ -1,5 +1,9 @@
 # Race Engineer
 
+## C · Stint History
+
+Stint History lists intervals up to pit entry including short runs. Select a row for session boundaries, lane time and measured fuel rise. A lane duration alone cannot prove service. Filter by driver name. Save Note stores up to 500 characters on a completed interval. Replay stays in memory. Comparisons require three eligible laps and complete coverage. Negative delta is faster. Driver Rotation totals include only complete single-driver intervals and team points during those intervals. Boundary changes stay unassigned. No individual blame or fair-share inference. Older records without driver identity remain unattributed.
+
 ## B · Race Plan and Driver Rotation
 
 Add an ordered roster in Driver Rotation. Runs repeats a driver. Optional unavailable periods use local dates and times. The next different driver defaults to engineer. Single-person rotation flags dual duty. Race Plan uses a specified number of full-tank runs. The reserve is in litres on each run. Formation applies once. Each service before the last run fills to capacity at the entered effective linear rate using parallel or sequential service. The last row ends the schedule with no added stop. No race finish prediction. LIVE reads active data. MANUAL reads the currently selected manual planner only. Otherwise enter local inputs. Build Forecast applies fields. Select a row and Update Row to change driver, engineer and tyres. Save Original creates a timestamped schema 1 version in RaceEngineer/Plans. Load Original opens the latest. Forecast edits are local in memory. Copy or print an explicit built schedule. No Strategy mutation.

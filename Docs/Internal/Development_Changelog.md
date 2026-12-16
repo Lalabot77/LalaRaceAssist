@@ -6,6 +6,10 @@ Both internal and user-facing. Offline fuel and tyre selection, immediate transp
 
 Both internal and user-facing. Offline scheduling and local rotation, snapshot inputs, dated original versions and service edits passed Release and 111 Engineer checks plus package, Strategy and compiled WPF tests. Copy and print dialogs need manual checks.
 
+### Package 2 · C · Stint History (#927)
+
+Both internal and user-facing. Three eligible laps required, separate driver changes, filtered history, local notes and single-driver totals. 114 Engineer checks and compiled note fixture passed.
+
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
 The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.

@@ -16,12 +16,17 @@ namespace LaunchPlugin
             copy.Pace = new List<double>(Pace);
             return copy;
         }
+        public int? User;
+        public string Driver;
+        public string Note { get; set; }
+        public bool Mixed, RefuelObserved;
+        public double? LaneSeconds;
         public double Start;
         public double? End;
         public int? FirstLap, LastLap, InitialPoints, Points;
         public bool Partial, CounterGap;
         [JsonRequired] public List<double> Pace = new List<double>();
-        [JsonIgnore] public double? Average => Pace.Count > 0 ? Pace.Average() : (double?)null;
+        [JsonIgnore] public double? Average => Pace.Count >= 3 ? Pace.Average() : (double?)null;
         [JsonIgnore] public double? Best => Pace.Count > 0 ? Pace.Min() : (double?)null;
         [JsonIgnore] public double? LastThree => Pace.Count >= 3 ? Pace.Skip(Pace.Count - 3).Average() : (double?)null;
     }
@@ -50,7 +55,7 @@ namespace LaunchPlugin
             var copy = (EngineerEvent)MemberwiseClone();
             copy.Operations = Operations.Copy();
             copy.Drivers = new List<EngineerDriverChange>(Drivers);
-            copy.Actual = new List<EngineerStint>(Actual);
+            copy.Actual = Actual.Select(s => s.Copy()).ToList();
             copy.Current = Current?.Copy();
             return copy;
         }
@@ -86,7 +91,7 @@ namespace LaunchPlugin
         }
 
         private static bool ValidStint(EngineerStint s) =>
-            s.Start >= 0 && s.Start < double.PositiveInfinity && (!s.End.HasValue || s.End >= s.Start) &&
+            (s.Note == null || s.Note.Length <= 500) && !(s.LaneSeconds < 0) && s.Start >= 0 && s.Start < double.PositiveInfinity && (!s.End.HasValue || s.End >= s.Start) &&
             !(s.Points < 0 || s.InitialPoints < 0 || s.FirstLap < 0 || s.LastLap < 0) && s.Pace != null && s.Pace.All(x => x > 20 && x < 900);
 
         internal void Save(string snapshot)
@@ -259,7 +264,7 @@ namespace LaunchPlugin
 
                 double? next = lap.HasValue && pct >= 0 && pct < 1 ? lap + pct : null;
                 // Ignore one-sided wrap updates until both halves agree.
-                if (_gap) { Progress = null; _skewSince = null; }
+                if (_gap) { _lane = null; Progress = null; _skewSince = null; }
                 if (next.HasValue && (!Progress.HasValue || (next >= Progress && next - Progress < 0.5)))
                 {
                     Progress = next;
@@ -281,6 +286,7 @@ namespace LaunchPlugin
                 if (invalid) _excludeLap = true;
 
                 var stint = e.Current;
+                if (stint != null && (f.Active != stint.User || !(f.Active > 0))) stint.Mixed = true;
                 if (_gap && stint != null)
                 {
                     stint.Partial = stint.CounterGap = true;
@@ -293,6 +299,9 @@ namespace LaunchPlugin
                         if (!_gap && _lane == false)
                         {
                             stint.End = Clock;
+                            // Never assign an incident change sampled on the pit boundary.
+                            if (points != e.Total || !points.HasValue) { stint.CounterGap = true; stint.Points = null; }
+                            stint.LastLap = lap;
                             e.Trips++;
                         }
                         else stint.Partial = true;
@@ -308,6 +317,7 @@ namespace LaunchPlugin
                     {
                         stint = e.Current = new EngineerStint
                         {
+                            User = f.Active, Driver = f.Driver,
                             Start = Clock.Value, InitialPoints = points, FirstLap = lap,
                             Partial = !_greenSeen && (_gap || _lane != true)
                         };
@@ -328,6 +338,13 @@ namespace LaunchPlugin
                 }
                 if (_lane == true && !lane)
                 {
+                    var previous = e.Actual.LastOrDefault();
+                    if (!_gap && previous?.End != null && !previous.LaneSeconds.HasValue)
+                    {
+                        previous.LaneSeconds = Clock - previous.End;
+                        previous.RefuelObserved = _canAssume;
+                        dirty = true;
+                    }
                     _exitProgress = _skewSince.HasValue ? null : Progress;
                     if (!_exitProgress.HasValue) _canAssume = false;
                 }

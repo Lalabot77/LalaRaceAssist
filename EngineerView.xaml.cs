@@ -138,17 +138,8 @@ namespace LaunchPlugin
                 Repair.Content = "REPAIR   " + (Flag("Repair") ? "ON" : "OFF");
                 Repair.IsEnabled = Flag("RepairAvailable") || Flag("Repair");
                 Loss.Text = "Box   " + Op("BoxSec") + " s     /     Loss   " + Op("LossSec") + " s   EST";
-                if (History.Visibility == Visibility.Visible)
-                {
-                    Stints.Text = record == null ? "No observations" : string.Join("\n", record.Actual.Concat(
-                        new[] { record.Current }).Where(s => s != null).Select(s =>
-                            EngineerSession.Duration(s.Start) + "  " + (s.End.HasValue ? EngineerSession.Duration(s.End) :
-                            s == record.Current ? "CURRENT " : "UNKNOWN ") + "  " + (s.Partial ? "PARTIAL" : "       ") +
-                            "  AVG " + Show(s.Average, "0.000") + "  LAST 3 " + Show(s.LastThree, "0.000") +
-                            "  BEST " + Show(s.Best, "0.000") + "  INC " + Show(s.Points)));
-                    Drivers.Text = record == null ? "—" : string.Join("\n", record.Drivers.Select(d =>
-                        EngineerSession.Duration(d.At) + "     " + Show(d.Name)));
-                }
+                if (History.Visibility == Visibility.Visible) ShowHistory(record);
+                if (Rotation.Visibility == Visibility.Visible) DrivingTotals.Text = Totals(record);
                 if (Cars.Visibility == Visibility.Visible)
                 {
                     Rivals.Text = string.Join("\n", new[] { "Leader", "Ahead", "Behind" }.Select(side =>

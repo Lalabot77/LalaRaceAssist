@@ -222,8 +222,32 @@
             </Border>
             <Border Style="{StaticResource Panel}" x:Name="History" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Label}" Text="OBSERVED STINTS   /   SESSION TIME"/>
-                    <TextBlock x:Name="Stints" FontFamily="Consolas" FontSize="15"/>
+                    <WrapPanel>
+                        <TextBlock Text="COMPLETED STINTS" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="Filter" Width="165" ToolTip="Filter observed driver name"/>
+                        <TextBlock Text="Filter driver  /  Team points during each run" VerticalAlignment="Center"/>
+                    </WrapPanel>
+                    <DataGrid x:Name="HistoryTable" SelectedValuePath="Item" SelectionMode="Single" IsReadOnly="True" Height="188" SelectionChanged="ChooseStint">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="No" Width="68" Binding="{Binding No}"/>
+                            <DataGridTextColumn Header="Driver" Width="145" Binding="{Binding Driver}"/>
+                            <DataGridTextColumn Header="Time" Width="87" Binding="{Binding Time}"/>
+                            <DataGridTextColumn Header="Laps" Width="68" Binding="{Binding Laps}"/>
+                            <DataGridTextColumn Header="Average" Width="80" Binding="{Binding Average}"/>
+                            <DataGridTextColumn Header="Best" Width="78" Binding="{Binding Best}"/>
+                            <DataGridTextColumn Header="Last3" Width="80" Binding="{Binding Last3}"/>
+                            <DataGridTextColumn Header="Points" Width="68" Binding="{Binding Points}"/>
+                            <DataGridTextColumn Header="Plan" Width="78" Binding="{Binding Plan}"/>
+                            <DataGridTextColumn Header="Coverage" Width="95" Binding="{Binding Coverage}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="StintDetail"/>
+                    <WrapPanel>
+                        <TextBox x:Name="Note" Width="420" MaxLength="500" ToolTip="Private engineer note for selected stint. Replay is memory only."/>
+                        <Button Content="SAVE NOTE" Click="WriteNote"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="Stints" Foreground="#39D9F5"/>
+                    <TextBlock x:Name="Trend"/>
                     <TextBlock Style="{StaticResource Label}" Text="DRIVER CHANGES"/>
                     <TextBlock x:Name="Drivers"/>
                 </StackPanel>

@@ -407,6 +407,13 @@ internal static class EngineerRegression
         try { var bad = plan.Copy(); bad.Rate = double.NaN; bad.Schedule(); }
         catch (System.IO.InvalidDataException) { invalidPlan = true; }
         Check(invalidPlan, "missing service input");
+        var shortRun = new EngineerStint { Pace = new List<double> { 92, 95 } };
+        Check(!shortRun.Average.HasValue && shortRun.Best == 92, "short runs have no qualified average");
+        shortRun.Pace.Add(96);
+        Check(shortRun.Average == shortRun.LastThree, "three samples qualify");
+        var snap = session.Record.Snapshot();
+        session.Record.Current.Pace.Add(95);
+        Check(session.Record.Current.Pace.Count == snap.Current.Pace.Count + 1, "immutable pending history");
         Console.WriteLine("PASS " + checks + " Engineer checks");
     }
 }
