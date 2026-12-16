@@ -1,5 +1,9 @@
 ## 2026-12-16 — Race Engineer Package 3 · #927
 
+### Visual review (#904)
+
+Public, inspected evidence for 0a29a15, 7d1ff63 and the incoming baseline. Host images and synthetic examples are labelled separately. Review retention before merge. No product changes.
+
 ### Driver and history verification (#901, #902)
 
 Test-only changes. Matched profiles and dry sample behaviour, with projection and sampling residuals documented in the Package 3 review. Five solo pit-road cycles per build. Added 24-hour synthetic recovery coverage. Release, 156 Engineer checks and the existing suites passed. Manual coverage remains partial.
