@@ -1,5 +1,16 @@
 # Screen coverage · 16 December v0.2
 
+## Package 3 changes from the baseline
+
+The current [touch map](Navigation.md) supersedes the original routes below. Static integration passed across 16 screens. Runtime is reported separately.
+
+* Overview now uses rounded edges, signed pace comparisons, direct Race Plan entry and a scaled ladder. Every standard detail page keeps its own copy of the ladder with a shared scale action. The wide Traffic display explicitly hides beyond-range bars.
+* Class now has eight headed columns, a leader keyline, a separator and inverse team cells. Times use m:ss.fff. Ahead and Behind use consistent pace signs. The separate nearest physical row stays independent.
+* Detail alerts stop before RETURN. The automatic overlay retains its bottom dismissal. Confirm distinguishes reload from apply. H2H has an explicit unavailable state away from the local driving seat.
+* Remaining gaps include general widget gallery, native map, richer track subject selectors, stint comparison drill-down, observer rejoin and any unsupported driver references. No remaining-race or safe pit-exit projection.
+
+## Baseline
+
 Initial inspection of the packaged 2295edd definitions. Each row is a static check unless runtime is identified. The private design reference and recordings are excluded.
 
 |Screen|Goal and classification|Candidate and source|Gap and proposed action|Evidence|

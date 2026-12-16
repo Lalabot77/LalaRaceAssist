@@ -1,5 +1,7 @@
 # Race Engineer
 
+See the [Dash Studio owner guide](../Features/Race_Engineer_Dash_Studio.md) and [screen map](../Reviews/2026-12-16_Race_Engineer_Package_3/Navigation.md). The tablet uses 5 or 25 seconds either side of the centre. Cars beyond the scale retain their text and lose their marker. Race remaining goes straight to the schedule. Conditions uses Weather while the map is unverified. RETURN stays available alongside detail alerts.
+
 ## Package 3 · Class presentation
 
 The display adapter converts Opponents closing rate to rival minus team for the rear target. A negative delta means a faster rival on either side. A positive delta indicates a slower rival. Gap signs continue to describe position, not pace. Class cells use the same current rows and pinned leader as the existing lines. Lap times use minutes and seconds to milliseconds. Missing lap times remain unavailable. No driver, Strategy, Opponents, logging or action contracts changed.

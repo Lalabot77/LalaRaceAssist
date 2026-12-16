@@ -1,5 +1,9 @@
 ## 2026-12-16 — Race Engineer Package 3 · #927
 
+### Dashboard layout (#904)
+
+User-facing. Relative ladder, direct schedule link, class columns, signed comparisons and protected RETURN. Release, 148 logic checks, 23 packaged dashboard cases, 264 expressions, 16 screen checks and Strategy suites passed. Host assessment to follow.
+
 ### Class presentation (#904)
 
 User-facing Engineer correction. Normalise rear closing rate to rival minus team, expose eight display cells per class slot and format lap times. Release passed with 148 Engineer checks, 23 package cases, recorded adapter, Strategy suites and synthetic WPF. Host verification pending.

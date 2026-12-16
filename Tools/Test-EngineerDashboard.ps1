@@ -33,6 +33,24 @@ try {
             if ($back.Width -ne 1200 -or $back.Height -ne 800 -or $back.BackgroundColor -notlike '#FF*' -or
                 $dismiss.Count -ne 1 -or $dismiss[0].Top -lt 665) { throw 'Automatic pit masking or dismissal' }
         }
+        if ($screen.Name -notin @('Class','H2H')) {
+            $markers = @($screen.Items | Where-Object Name -like '*Marker')
+            if ($markers.Count -ne 10) { throw "Missing traffic markers on $($screen.Name)" }
+            foreach ($marker in $markers) {
+                if ($marker.Bindings.Top.Formula.Expression -notmatch 'GapSec' -or
+                    $marker.Bindings.Visible.Formula.Expression -notmatch 'WideTraffic' -or
+                    $marker.Bindings.Visible.Formula.Expression -notmatch '<=') { throw "Unbounded marker" }
+            }
+        }
+        if ($screen.Name -eq 'Class' -and @($screen.Items | Where-Object Name -like 'Board*.*').Count -ne 64) {
+            throw 'Eight class rows with eight cells required'
+        }
+        if ($screen.Name -notin @('Overview','Automatic pit')) {
+            $backButton = @($screen.Items | Where-Object { $_.Behavior.Settings.ScreenId -eq $dash.Screens[0].ScreenId })
+            $mask = @($screen.Items | Where-Object TriggerAction -eq 'LalaLaunch.RE.Acknowledge')
+            if ($backButton.Count -ne 1 -or $backButton[0].Left -ne 905 -or $mask.Count -ne 1 -or
+                $mask[0].Width -gt $backButton[0].Left) { throw "Return covered on $($screen.Name)" }
+        }
         foreach ($item in $screen.Items) {
             if ($item.Left -ge 922 -and $item.Top -gt 6 -and $item.Top -lt 96) { throw "Traffic under header on $($screen.Name)" }
             if ($item.Left -lt 0 -or $item.Top -lt 0 -or ($item.Left + $item.Width) -gt $dash.BaseWidth -or

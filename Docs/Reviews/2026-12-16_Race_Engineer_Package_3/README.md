@@ -1,6 +1,6 @@
 # Race Engineer · Package 3 review
 
-[Screen coverage](Verification.md) · [Navigation and touch regions](Navigation.md) · [Draft #927](https://github.com/Lalabot77/LalaRaceAssist/pull/927)
+[Dash Studio owner guide](../../Features/Race_Engineer_Dash_Studio.md) · [Screen coverage](Verification.md) · [Navigation and touch regions](Navigation.md) · [Draft #927](https://github.com/Lalabot77/LalaRaceAssist/pull/927)
 
 ## Starting point
 

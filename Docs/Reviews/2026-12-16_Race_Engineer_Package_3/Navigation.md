@@ -4,17 +4,17 @@
 
 ```mermaid
 flowchart TD
-  Overview --> Race
-  Overview --> Stint
-  Overview --> Weather
-  Overview --> Weather
-  Overview --> Ahead
-  Overview --> Behind
-  Overview --> Class
-  Overview --> Our_car
-  Overview --> Fuel
-  Overview --> Pit
-  Overview --> Traffic
+  Overview -->|Race remaining| Race_Plan
+  Overview -->|Stint remaining| Stint
+  Overview -->|Temperatures| Weather
+  Overview -->|Conditions| Weather
+  Overview -->|Racing ahead| Ahead
+  Overview -->|Racing behind| Behind
+  Overview -->|Class leader| Class
+  Overview -->|Our car| Our_car
+  Overview -->|Fuel and stint| Fuel
+  Overview -->|Next pit stop| Pit
+  Overview -->|Graphic| Traffic
   Our_car --> H2H
   Our_car --> Stint
   Fuel --> Confirm
@@ -22,10 +22,11 @@ flowchart TD
   Adjust --> Pit
   Race --> Class
   Race --> Race_Plan
+  Race_Plan --> Race
   AutoPit{AutoPit and PitPopup} -.-> Automatic_pit
 ```
 
-Header order runs Race, Stint, Weather, Weather. Both temperature and conditions go to Weather. The left column opens Ahead, Our car and Behind. The right opens Class, Fuel and Pit. The traffic scale is separate from the Traffic detail link.
+Header order runs Race Plan, Stint, Weather, Weather. Both temperature and conditions go to Weather. The left column opens Ahead, Our car and Behind. The right opens Class, Fuel and Pit. The traffic scale is separate from the Traffic detail link.
 
 ## Overview
 
@@ -33,7 +34,7 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|5, 5, 290, 84|Race|
+|Element2|5, 5, 290, 84|Race Plan|
 |Element5|305, 5, 290, 84|Stint|
 |Element8|605, 5, 290, 84|Weather|
 |Element11|905, 5, 290, 84|Weather|
@@ -43,8 +44,8 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 |Element31|5, 331, 440, 225|Our car|
 |Element36|455, 331, 440, 225|Fuel|
 |Element41|455, 565, 440, 225|Pit|
-|Element43|905, 97, 290, 44|LalaLaunch.RE.TrafficScale|
-|Element76|905, 745, 290, 45|Traffic|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 |Element78|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
 
 ## Ahead
@@ -53,9 +54,10 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
-|Element50|922, 758, 272, 36|Traffic|
-|Element52|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element2|905, 6, 290, 82|Overview|
+|Element52|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 
 ## Behind
 
@@ -63,9 +65,10 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
-|Element50|922, 758, 272, 36|Traffic|
-|Element52|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element2|905, 6, 290, 82|Overview|
+|Element52|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 
 ## Our car
 
@@ -73,11 +76,12 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
-|Element14|6, 576, 909, 90|H2H|
-|Element16|6, 672, 909, 90|Stint|
-|Element50|922, 758, 272, 36|Traffic|
-|Element52|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element2|905, 6, 290, 82|Overview|
+|Element14|6, 576, 894, 90|H2H|
+|Element16|6, 672, 894, 90|Stint|
+|Element52|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 
 ## H2H
 
@@ -85,8 +89,8 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|912, 6, 282, 82|Overview|
-|Element4|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element2|905, 6, 290, 82|Overview|
+|Element4|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
 
 ## Class
 
@@ -94,8 +98,8 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|912, 6, 282, 82|Overview|
-|Element12|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element2|905, 6, 290, 82|Overview|
+|Element12|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
 
 ## Fuel
 
@@ -103,13 +107,14 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
+|Element2|905, 6, 290, 82|Overview|
 |Element10|6, 384, 299, 89|LalaLaunch.RE.Push|
 |Element12|311, 384, 299, 89|LalaLaunch.RE.Normal|
-|Element14|616, 384, 299, 89|LalaLaunch.RE.Save|
-|Element20|6, 672, 909, 90|Confirm|
-|Element54|922, 758, 272, 36|Traffic|
-|Element56|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element14|616, 384, 284, 89|LalaLaunch.RE.Save|
+|Element20|6, 672, 894, 90|Confirm + LalaLaunch.RE.Preview|
+|Element56|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 
 ## Confirm
 
@@ -117,15 +122,16 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
+|Element2|905, 6, 290, 82|Overview + LalaLaunch.RE.Cancel|
 |Element8|6, 288, 451, 89|LalaLaunch.RE.LitreDown|
-|Element10|463, 288, 451, 89|LalaLaunch.RE.LitreUp|
+|Element10|463, 288, 437, 89|LalaLaunch.RE.LitreUp|
 |Element14|6, 480, 451, 89|LalaLaunch.RE.BurnDown|
-|Element16|463, 480, 451, 89|LalaLaunch.RE.BurnUp|
+|Element16|463, 480, 437, 89|LalaLaunch.RE.BurnUp|
 |Element18|6, 576, 448, 90|LalaLaunch.RE.Preview|
-|Element20|460, 576, 455, 90|LalaLaunch.RE.Apply|
-|Element56|922, 758, 272, 36|Traffic|
-|Element58|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element20|460, 576, 440, 90|LalaLaunch.RE.Apply|
+|Element58|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 
 ## Pit
 
@@ -133,13 +139,14 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
+|Element2|905, 6, 290, 82|Overview|
 |Element4|6, 96, 448, 89|LalaLaunch.RE.ZeroMax|
-|Element6|460, 96, 455, 89|LalaLaunch.RE.Tyres|
-|Element16|6, 672, 909, 90|Adjust|
-|Element50|922, 758, 272, 36|Traffic|
-|Element52|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
-|Element54|6, 576, 909, 89|LalaLaunch.RE.ToggleServices|
+|Element6|460, 96, 440, 89|LalaLaunch.RE.Tyres|
+|Element16|6, 672, 894, 90|Adjust|
+|Element52|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|Element54|6, 576, 894, 89|LalaLaunch.RE.ToggleServices|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 
 ## Adjust
 
@@ -147,17 +154,18 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
+|Element2|905, 6, 290, 82|Overview|
 |Element4|6, 96, 448, 89|LalaLaunch.RE.ZeroMax|
-|Element6|460, 96, 455, 89|LalaLaunch.RE.Tyres|
+|Element6|460, 96, 440, 89|LalaLaunch.RE.Tyres|
 |Element8|6, 192, 451, 89|LalaLaunch.RE.AddDown|
-|Element10|463, 192, 451, 89|LalaLaunch.RE.AddUp|
+|Element10|463, 192, 437, 89|LalaLaunch.RE.AddUp|
 |Element12|6, 288, 448, 89|LalaLaunch.RE.TearOff|
-|Element14|460, 288, 455, 89|LalaLaunch.RE.Repair|
-|Element20|6, 672, 909, 90|Pit|
-|Element54|922, 758, 272, 36|Traffic|
-|Element56|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
-|Element58|6, 576, 909, 89|LalaLaunch.RE.ToggleServices|
+|Element14|460, 288, 440, 89|LalaLaunch.RE.Repair|
+|Element20|6, 672, 894, 90|Pit|
+|Element56|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|Element58|6, 576, 894, 89|LalaLaunch.RE.ToggleServices|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 
 ## Automatic pit
 
@@ -165,12 +173,12 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element3|6, 672, 909, 90|LalaLaunch.RE.DismissPit|
+|Element3|6, 672, 894, 90|LalaLaunch.RE.DismissPit|
 |Element5|6, 96, 448, 89|LalaLaunch.RE.ZeroMax|
-|Element7|460, 96, 455, 89|LalaLaunch.RE.Tyres|
-|Element49|922, 758, 272, 36|Traffic|
+|Element7|460, 96, 440, 89|LalaLaunch.RE.Tyres|
 |Element51|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
-|Element53|6, 576, 909, 89|LalaLaunch.RE.ToggleServices|
+|Element53|6, 576, 894, 89|LalaLaunch.RE.ToggleServices|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
 
 ## Stint
 
@@ -178,9 +186,10 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
-|Element50|922, 758, 272, 36|Traffic|
-|Element52|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element2|905, 6, 290, 82|Overview|
+|Element52|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 
 ## Weather
 
@@ -188,9 +197,10 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
-|Element42|922, 758, 272, 36|Traffic|
-|Element44|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element2|905, 6, 290, 82|Overview|
+|Element44|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 
 ## Race
 
@@ -198,11 +208,12 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
-|Element14|6, 576, 909, 90|Class|
-|Element48|922, 758, 272, 36|Traffic|
-|Element50|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
-|Element52|6, 672, 909, 90|Race Plan|
+|Element2|905, 6, 290, 82|Overview|
+|Element14|6, 576, 894, 90|Class|
+|Element50|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|Element52|6, 672, 894, 90|Race Plan|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
 
 ## Traffic
 
@@ -210,10 +221,10 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
-|Element45|540, 403, 370, 58|LalaLaunch.RE.TrafficScale|
-|Element79|922, 758, 272, 36|Traffic|
-|Element81|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element2|905, 6, 290, 82|Overview|
+|Element45|540, 403, 360, 58|LalaLaunch.RE.TrafficScale|
+|Element81|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
 
 ## Race Plan
 
@@ -221,6 +232,8 @@ Header order runs Race, Stint, Weather, Weather. Both temperature and conditions
 
 |Layer|Rectangle|Destination or action|
 |---|---|---|
-|Element2|697, 6, 218, 82|Overview|
-|Element41|922, 758, 272, 36|Traffic|
-|Element43|0, 0, 1200, 94|LalaLaunch.RE.Acknowledge|
+|Element2|905, 6, 290, 82|Overview|
+|Element43|0, 0, 903, 94|LalaLaunch.RE.Acknowledge|
+|RaceLink|6, 696, 894, 93|Race|
+|SetScale|905, 97, 290, 49|LalaLaunch.RE.TrafficScale|
+|TrafficOpen76|905, 738, 290, 52|Traffic|
