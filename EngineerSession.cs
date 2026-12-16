@@ -14,7 +14,7 @@ namespace LaunchPlugin
         public double? End;
         public int? FirstLap, LastLap, InitialPoints, Points;
         public bool Partial, CounterGap;
-        public List<double> Pace = new List<double>();
+        [JsonRequired] public List<double> Pace = new List<double>();
         [JsonIgnore] public double? Average => Pace.Count > 0 ? Pace.Average() : (double?)null;
         [JsonIgnore] public double? Best => Pace.Count > 0 ? Pace.Min() : (double?)null;
         [JsonIgnore] public double? LastThree => Pace.Count >= 3 ? Pace.Skip(Pace.Count - 3).Average() : (double?)null;
@@ -29,12 +29,12 @@ namespace LaunchPlugin
 
     internal sealed class EngineerEvent
     {
-        public int Schema = 1;
-        public EngineerOperations Operations = new EngineerOperations();
+        [JsonRequired] public int Schema = 1;
+        [JsonRequired] public EngineerOperations Operations = new EngineerOperations();
         public string Key;
-        public double Through;
-        public List<EngineerStint> Actual = new List<EngineerStint>();
-        public List<EngineerDriverChange> Drivers = new List<EngineerDriverChange>();
+        [JsonRequired] public double Through;
+        [JsonRequired] public List<EngineerStint> Actual = new List<EngineerStint>();
+        [JsonRequired] public List<EngineerDriverChange> Drivers = new List<EngineerDriverChange>();
         public EngineerStint Current;
         public int? Total;
         public string Limit;
@@ -54,10 +54,15 @@ namespace LaunchPlugin
         {
             if (!File.Exists(_path)) return new EngineerEvent { Key = key };
             var doc = JsonConvert.DeserializeObject<EngineerEvent>(File.ReadAllText(_path));
-            if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Operations == null || doc.Actual == null || doc.Drivers == null)
+            if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Operations == null || doc.Actual == null || doc.Drivers == null ||
+                !(doc.Through >= 0 && doc.Through < double.PositiveInfinity) || doc.Drivers.Any(d => d == null) ||
+                doc.Actual.Any(s => s == null || !ValidStint(s)) || (doc.Current != null && !ValidStint(doc.Current)))
                 throw new InvalidDataException();
             return doc;
         }
+
+        private static bool ValidStint(EngineerStint s) =>
+            s.Start >= 0 && s.Start < double.PositiveInfinity && s.Pace != null && s.Pace.All(x => x > 20 && x < 900);
 
         internal void Save(string snapshot)
         {
@@ -212,7 +217,8 @@ namespace LaunchPlugin
                 Available = true;
                 if (_gap || (_lane != true && lane)) BreakAnchor();
                 bool dirty = _gap || points != e.Total;
-                bool changed = _driver != f.Active;
+                bool changed = f.Active > 0 && _driver != f.Active;
+                if (!(f.Active > 0)) _excludeLap = true;
                 if (changed)
                 {
                     e.Drivers.Add(new EngineerDriverChange { At = Clock.Value, User = f.Active, Name = f.Driver });

@@ -62,6 +62,10 @@ Both internal and user-facing. Clear stale confirmations when local state change
 
 Both internal and user-facing. Exclude incident and track-surface interruptions from stint pace. Reject confirmations during a partial lap wrap.
 
+## 2026-12-16 — Engineer recovery (#899)
+
+Internal-only. Protect missing schema and malformed stint data against overwrite. Missing driver IDs no longer produce substitutions.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

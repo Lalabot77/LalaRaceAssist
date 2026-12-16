@@ -189,6 +189,19 @@ internal static class EngineerRegression
         Feed(9, false, true);
         session.Flush();
         Check(session.Record.Current.Partial && session.Storage == "Local", "partial restore");
+        var savedPath = System.IO.Directory.GetFiles(folder, "*.json")[0];
+        var saved = System.IO.File.ReadAllText(savedPath);
+        foreach (var invalid in new[] { saved.Replace("\"Schema\":1", "\"Schema\":2"),
+            saved.Replace("\"Schema\":1,", ""), saved.Replace("\"Actual\":[]", "\"Actual\":[null]"),
+            System.Text.RegularExpressions.Regex.Replace(saved, "\"Pace\":\\[[^\\]]*\\]", "\"Pace\":null"), "{" })
+        {
+            System.IO.File.WriteAllText(savedPath, invalid);
+            session = new EngineerSession();
+            Feed(9, false, true);
+            session.Flush();
+            Check(session.Storage == "Recovery required" && System.IO.File.ReadAllText(savedPath) == invalid,
+                "reject damaged or unknown local history without overwrite");
+        }
         Check(EngineerSession.Duration(86400) == "24:00:00", "24h");
         Check(EngineerSession.Duration(null) == "--", "unknown clock");
         Check(EngineerSession.SignedGap(60, false) == "-01:00", "gap minute");
