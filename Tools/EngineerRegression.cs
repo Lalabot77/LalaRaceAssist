@@ -97,6 +97,15 @@ internal static class EngineerRegression
         authority.Observe(driver);
         Check(!authority.AcceptCrossing(true) && authority.AcceptCrossing(true), "discard mixed lap");
         Check(authority.CommandGeneration() != pending, "no replay of pending action on return");
+        int calls = 0;
+        bool FakeSend() { calls++; return true; }
+        int ticket = authority.CommandGeneration().Value;
+        Check(DriverAuthority.RunWhileCurrent(ticket, authority.CommandGeneration, FakeSend), "authorised fake send");
+        driver.SimulatorPlayback = true;
+        authority.Observe(driver);
+        Check(!DriverAuthority.RunWhileCurrent(ticket, authority.CommandGeneration, FakeSend) && calls == 1,
+            "revocation during transport");
+        driver.SimulatorPlayback = false;
         driver.Driving = false;
         driver.SessionState = 2;
         authority.Observe(driver);

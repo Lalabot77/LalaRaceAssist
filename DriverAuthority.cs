@@ -5,12 +5,18 @@ namespace LaunchPlugin
         private bool _interrupted;
         private int _generation;
         private int _authorityEpoch;
-        private volatile EngineerFrame _frame = new EngineerFrame();
+        private readonly object _sync = new object();
+        private EngineerFrame _frame = new EngineerFrame();
         internal bool Samples { get; private set; }
         internal bool Controls { get; private set; }
         internal bool Revoked { get; private set; }
 
         internal void Observe(EngineerFrame frame)
+        {
+            lock (_sync) ObserveLocked(frame);
+        }
+
+        private void ObserveLocked(EngineerFrame frame)
         {
             bool solo = frame.TeamRace == false && frame.Spectating != true;
             bool owner = frame.Fresh && frame.Local > 0 && frame.Local == frame.Active && frame.Spectating == false;
@@ -19,7 +25,8 @@ namespace LaunchPlugin
             bool changed = _generation != frame.Generation;
             Revoked = (Controls && (!controls || changed)) || (Samples && !samples);
             if (changed || Revoked || _frame.Active != frame.Active || _frame.Local != frame.Local ||
-                _frame.Replay != frame.Replay || _frame.Bound != frame.Bound)
+                _frame.Replay != frame.Replay || _frame.Bound != frame.Bound ||
+                _frame.SimulatorPlayback != frame.SimulatorPlayback || _frame.Player != frame.Player)
                 _authorityEpoch++;
             if (changed) _interrupted = false;
             if (!samples && frame.SessionState >= 4) _interrupted = true;
@@ -37,12 +44,20 @@ namespace LaunchPlugin
             return false;
         }
 
+        internal static bool RunWhileCurrent(int epoch, System.Func<int?> read, System.Func<bool> stage)
+        {
+            return read?.Invoke() == epoch && stage();
+        }
+
         internal int? CommandGeneration()
         {
-            var f = _frame;
-            if (f.Replay != false || f.SimulatorPlayback == true || !f.Fresh || f.Spectating != false ||
-                !(f.Local > 0 && f.Active == f.Local)) return null;
-            return _authorityEpoch;
+            lock (_sync)
+            {
+                var f = _frame;
+                if (f.Replay != false || f.SimulatorPlayback == true || !f.Fresh || f.Spectating != false ||
+                    !(f.Local > 0 && f.Active == f.Local)) return null;
+                return _authorityEpoch;
+            }
         }
     }
 }
