@@ -1,5 +1,7 @@
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
+After integration of accepted main `bd807b90` in `5c2b941`, a normal-speed Spotter replay showed Driver pre-race fuel guidance and residual Strategy stint count and health text. #916 now suppresses Driver pre-green and garage layers during race observation, blanks predicted stops and hides only the positive fuel health text. The retest showed the regular Driver page and unavailable Strategy fuel with the rail cleared. No calculation changes. Roll back the combined candidate to `bd807b90`.
+
 Both internal and user-facing. [Draft #927](https://github.com/Lalabot77/LalaRaceAssist/pull/927) starts at rollback point `2af85d21e99a28589fdf2965baa562da67fc01b9`. See [Race Engineer](Subsystems/Race_Engineer.md) for data ownership and operator instructions.
 
 - #915 holds disputed team lane exits and discards interrupted samples. The pit screen and monitor also follow the held lane after a replay exposed separate raw flag transitions. #916 withdraws unsupported observer fuel guidance, checks target validity before formatting and guards Strategy race routing. #917 separates historical rank and guards the Driver class display.

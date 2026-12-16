@@ -12,7 +12,7 @@ internal static class EngineerBindings
     private static object Evaluate(string source, bool observer = false, bool driving = false, int rank = 0,
         bool valid = false, double fuel = 0, double target = 0)
     {
-        var exp = new NCalc.Expression(source);
+        var exp = new NCalc.Expression(source, NCalc.EvaluateOptions.IgnoreCase);
         exp.Parameters["LalaLaunch.Fuel.ObserverUnavailable"] = observer;
         exp.Parameters["LalaLaunch.Fuel.Burn.TargetValid"] = valid;
         exp.Parameters["LalaLaunch.Fuel.Burn.Target"] = target;
@@ -22,7 +22,12 @@ internal static class EngineerBindings
         exp.Parameters["Fuel"] = fuel;
         exp.Parameters["DataCorePlugin.GameData.PlayerClassPosition"] = rank;
         exp.Parameters["PlayerClassOpponentsCount"] = 14;
-        // Stub only the host helpers used by these four expressions.
+        exp.Parameters["LalaLaunch.SessionType"] = 420;
+        exp.Parameters["LalaLaunch.ActivityPhase"] = 10;
+        exp.Parameters["GameRawData.Telemetry.SessionState"] = 4;
+        exp.Parameters["LalaLaunch.Fuel.PitStopsRequiredByFuel"] = 1;
+        exp.Parameters["LalaLaunch.MonitorSystem.Text"] = "FUEL HEALTH OK";
+        // Stub only the host helpers used by these expressions.
         exp.EvaluateFunction += (name, args) =>
         {
             if (name == "isnull") args.Result = args.Parameters[0].Evaluate() ?? args.Parameters[1].Evaluate();
@@ -60,7 +65,18 @@ internal static class EngineerBindings
             throw new Exception("Fuel display guard");
         if (!Equals(Evaluate(grid), true) || !Equals(Evaluate(grid, observer: true), false))
             throw new Exception("Strategy pre-grid guard");
-        Console.WriteLine("PASS 12 packaged Driver and Strategy expression cases with simulated host functions");
+        const string driver = "Lala-Driver Dash";
+        string pre = Formula(driver, driver, "false and ([LalaLaunch.SessionType]>399)");
+        string garage = Formula(driver, driver, "false and ([LalaLaunch.ActivityPhase] == 10)");
+        string stops = Formula(strategy, strategy, "1* Stint");
+        string monitor = Formula(strategy, strategy, "='FUEL HEALTH OK'");
+        foreach (string route in new[] { pre, garage })
+            if (!Equals(Evaluate(route), true) || !Equals(Evaluate(route, observer: true), false))
+                throw new Exception("Driver pre-race routing");
+        if (!Equals(Evaluate(stops), "2 Stints") || !Equals(Evaluate(stops, observer: true), "--") ||
+            !Equals(Evaluate(monitor), "FUEL HEALTH OK") || !Equals(Evaluate(monitor, observer: true), "--"))
+            throw new Exception("Strategy rail or fuel health guard");
+        Console.WriteLine("PASS 20 packaged Driver and Strategy expression cases with simulated host functions");
     }
 
     internal static void Check()
