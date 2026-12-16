@@ -31,6 +31,15 @@ internal static class EngineerRegression
         }
         var start = Tick();
         Check(start.Fresh && start.Driving == true && start.Player == 0, "zero slot driving");
+        values[t+"CarIdxClassPosition"] = new[] { 0 };
+        Check(Tick().RankState == "Unavailable", "zero rank");
+        values[t+"CarIdxClassPosition"] = new[] { 8 };
+        Check(Tick().Rank == 8, "valid rank");
+        values[t+"CarIdxClassPosition"] = new[] { -1 };
+        Check(Tick().RankState == "Held" && !Tick().Rank.HasValue && Tick().LastRank == 8, "historical only");
+        values[t+"CarIdxClassPosition"] = new[] { 7 };
+        Check(Tick().Rank == 7, "rank recovery");
+        values.Remove(t+"CarIdxClassPosition");
         values[t+"CamCarIdx"] = 23;
         Check(Tick().Entry == start.Entry && Tick().Camera == 23, "camera independent");
         values[r+"UserID"] = 8;

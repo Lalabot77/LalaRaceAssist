@@ -13,6 +13,9 @@ namespace LaunchPlugin
         internal int Generation;
         internal double? Time;
         internal long Received;
+        internal int? Rank, LastRank;
+        internal string RankState => !Fresh ? "Unavailable" :
+            Rank > 0 ? "Current" : LastRank > 0 ? "Held" : "Unavailable";
         internal int? SessionState;
         internal bool ObserverFuelUnavailable => !(SessionState < 4) && (Spectating == true ||
             (TeamRace == true && (Driving != true || !Fresh)));
@@ -38,6 +41,7 @@ namespace LaunchPlugin
 
         private string _event, _entry;
         private double? _last;
+        private int? _lastRank;
         private int _generation;
         internal volatile EngineerFrame Current = new EngineerFrame();
 
@@ -108,6 +112,7 @@ namespace LaunchPlugin
             {
                 _generation++;
                 _entry = null;
+                _lastRank = null;
                 _event = f.Event;
             }
             _last = f.Time;
@@ -132,6 +137,13 @@ namespace LaunchPlugin
             var key = id + "-" + f.Number;
             if (_entry != null && _entry != key) return "Entry conflict";
             _entry = f.Entry = key;
+            var ranks = read(T + "CarIdxClassPosition") as Array;
+            if (ranks != null && ranks.Rank == 1 && f.Player.Value < ranks.Length)
+            {
+                var rank = Integer(ranks.GetValue(f.Player.Value));
+                if (rank > 0) f.Rank = _lastRank = rank;
+            }
+            f.LastRank = _lastRank;
             if (f.Spectating == true || (f.Local > 0 && f.Active > 0 && f.Active != f.Local))
                 f.Driving = false;
             else if (f.Spectating == false && f.Local > 0 && f.Active == f.Local)
@@ -157,6 +169,9 @@ namespace LaunchPlugin
             attach("RE.DriverCarIdx", () => Current.DriverIndex ?? -1);
             attach("RE.CameraCarIdx", () => Current.Camera ?? -1);
             attach("RE.Status", () => Current.Status);
+            attach("RE.ClassRank", () => Current.Fresh ? Current.Rank ?? -1 : -1);
+            attach("RE.LastClassRank", () => Current.LastRank ?? -1);
+            attach("RE.ClassRankState", () => Current.RankState);
             attach("RE.Valid", () => Current.Fresh);
             attach("RE.Driving", () => Current.Fresh && Current.Driving == true);
             attach("RE.RoleKnown", () => Current.Fresh && Current.Driving.HasValue);

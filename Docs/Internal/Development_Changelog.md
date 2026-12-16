@@ -6,6 +6,10 @@ Both internal and user-facing. Hold disputed exits and discard interrupted learn
 
 Both internal and user-facing. Suppress invalid STINT advice and show unavailable fuel on the Strategy race screens. Rendering checks pending.
 
+## 2026-12-16 — Class rank loss (#917)
+
+Both internal and user-facing. Driver DashMain guards nonpositive class position. RE exposes current and historical native rank separately. Renderer confirmation pending.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

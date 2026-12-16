@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+RE.ClassRank is current indexed native class rank or -1. RE.LastClassRank is historical only. RE.ClassRankState is Current, Held or Unavailable (CarOppH2H).
+
 Fuel.ObserverUnavailable (FuelStrategy) vetoes scalar fuel advice when spotting or team driving is unproven. Fuel.Burn.TargetValid excludes nonpositive STINT guidance.
 
 ## Race Engineer (CarOppH2H snapshot group)
