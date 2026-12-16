@@ -1,0 +1,146 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace LaunchPlugin
+{
+    public partial class EngineerView : UserControl
+    {
+        private readonly EngineerSession _state;
+        private readonly FuelCalcs _planner;
+        private readonly DispatcherTimer _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        private string _edit;
+        private readonly Brush _selected = new SolidColorBrush(Color.FromRgb(8, 99, 123));
+        private readonly Brush _idle = new SolidColorBrush(Color.FromRgb(16, 61, 75));
+
+        internal EngineerView(EngineerSession state, FuelCalcs planner)
+        {
+            InitializeComponent();
+            _state = state;
+            _planner = planner;
+            FuelTab.Background = _selected;
+            _refresh.Tick += (s, e) => Refresh();
+            Loaded += (s, e) => { Refresh(); _refresh.Start(); };
+            Unloaded += (s, e) => _refresh.Stop();
+            Quantity.GotKeyboardFocus += (s, e) => BeginEdit();
+            Burn.GotKeyboardFocus += (s, e) => BeginEdit();
+            Refresh();
+        }
+
+        private void BeginEdit()
+        {
+            lock (_state.Sync) if (_edit == null) _edit = _state.EditToken;
+        }
+
+        private void Navigate(object sender, RoutedEventArgs args)
+        {
+            var page = (args.Source as Button)?.Tag as string;
+            if (page == null) return;
+            foreach (var panel in new FrameworkElement[] { Plan, Fuel, History, Cars })
+                panel.Visibility = panel.Name == page ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var button in new[] { PlanTab, FuelTab, HistoryTab, CarsTab })
+                button.Background = button.Tag as string == page ? _selected : _idle;
+            Refresh();
+        }
+
+        private static bool Parse(string text, out double result)
+        {
+            return double.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out result) ||
+                double.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out result);
+        }
+
+        private void Operate(object sender, RoutedEventArgs args)
+        {
+            var action = (args.Source as Button)?.Tag as string;
+            if (action == null) return;
+            Feedback.Text = "";
+            if (action == "Reset") _edit = null;
+            else if (action == "Apply")
+            {
+                if (!Parse(Quantity.Text, out double litres) || !Parse(Burn.Text, out double burn) ||
+                    !_state.Confirm(_edit, litres, burn))
+                    Feedback.Text = "Check quantities and current team progress. Reset to reload a changed plan.";
+                else { _edit = null; Feedback.Text = "Local fuel confirmation recorded."; }
+            }
+            else if (!_state.Act(action)) Feedback.Text = "Unavailable for the current observation.";
+            Refresh();
+        }
+
+        private static string Show(object value, string format = "0.0")
+        {
+            if (value is double n) return n.ToString(format, CultureInfo.CurrentCulture);
+            return string.IsNullOrWhiteSpace(value?.ToString()) ? "—" : value.ToString();
+        }
+
+        internal void Refresh()
+        {
+            lock (_state.Sync)
+            {
+                string Read(string key) => Show(_state.Read(key));
+                string Op(string key, string format = "0.0") => Show(_state.Operation(key), format);
+                bool Flag(string key) => _state.Operation(key) as bool? == true;
+                var ready = _state.EditToken.Length > 0;
+                var record = _state.Record;
+                Identity.Text = ready ? Read("Team") + "    " + record.Drivers.LastOrDefault()?.Name : "RACE ENGINEER";
+                Clock.Text = ready ? Read("RaceRemaining") : "—";
+                Status.Text = ready ? _state.Storage.ToUpperInvariant() + "     /     " + Op("FuelSource") +
+                    "     /     TEAM POINTS   " + Read("Points") : "WAITING FOR A VERIFIED RACE ENTRY";
+                Fuel.IsEnabled = ready;
+                Amount.Text = Op("Fuel") + " L";
+                Rate.Text = Op("Burn", "0.00") + " L/lap";
+                Remaining.Text = Op("StintRemaining");
+                Anchor.Text = "Last report   " + Op("Confirmed") + " L     /     Age   " +
+                    EngineerSession.Duration(_state.Operation("AgeSec") as double?) + (Flag("Reminder") ? "     CHECK FUEL" : "");
+                Anchor.Foreground = Flag("Reminder") ? Brushes.Orange : Brushes.LightGray;
+                if (_edit == null)
+                {
+                    Quantity.Text = Op("Fuel", "0.##");
+                    Burn.Text = Op("Burn", "0.00");
+                }
+                Full.Visibility = Flag("CanAssume") ? Visibility.Visible : Visibility.Collapsed;
+                foreach (var button in new[] { Push, Normal, Save })
+                {
+                    button.Content = button.Name.ToUpperInvariant() + "   " + Op(button.Name, "0.00");
+                    button.Background = Op("Mode") == button.Name.ToUpperInvariant() ? _selected : _idle;
+                }
+                Target.Text = "Reserve   " + Op("Reserve", "0.000") + " L     /     Target   " + Op("Target", "0.00") +
+                    " L/lap     /     Pit lap   " + Op("PitLap", "0") + "     /     Reach   " + Op("Reach") + " laps";
+                Add.Content = "FUEL   " + Op("FuelAdd");
+                Tyres.Content = "TYRES   " + Op("Tyres");
+                Tear.Content = "TEAR-OFF   " + (Flag("TearOff") ? "ON" : "OFF");
+                Repair.Content = "REPAIR   " + (Flag("Repair") ? "ON" : "OFF");
+                Repair.IsEnabled = Flag("RepairAvailable") || Flag("Repair");
+                Loss.Text = "Box   " + Op("BoxSec") + " s     /     Loss   " + Op("LossSec") + " s   EST";
+                if (History.Visibility == Visibility.Visible)
+                {
+                    Stints.Text = record == null ? "No observations" : string.Join("\n", record.Actual.Concat(
+                        new[] { record.Current }).Where(s => s != null).Select(s =>
+                            EngineerSession.Duration(s.Start) + "  " + (s.End.HasValue ? EngineerSession.Duration(s.End) :
+                            s == record.Current ? "CURRENT " : "UNKNOWN ") + "  " + (s.Partial ? "PARTIAL" : "       ") +
+                            "  AVG " + Show(s.Average, "0.000") + "  LAST 3 " + Show(s.LastThree, "0.000") +
+                            "  BEST " + Show(s.Best, "0.000") + "  INC " + Show(s.Points)));
+                    Drivers.Text = record == null ? "—" : string.Join("\n", record.Drivers.Select(d =>
+                        EngineerSession.Duration(d.At) + "     " + Show(d.Name)));
+                }
+                if (Cars.Visibility == Visibility.Visible)
+                {
+                    Rivals.Text = string.Join("\n", new[] { "Leader", "Ahead", "Behind" }.Select(side =>
+                        side + "    " + Read(side + ".Line") + "    " + Read(side + ".Name")));
+                    Traffic.Text = string.Join("\n", Enumerable.Range(1, 5).Reverse().Select(n => Read("Track.Ahead" + n + ".Line"))
+                        .Concat(new[] { Read("Team") }).Concat(Enumerable.Range(1, 5).Select(n => Read("Track.Behind" + n + ".Line"))));
+                }
+            }
+            if (Plan.Visibility == Visibility.Visible && _planner != null)
+            {
+                StrategySource.Text = _planner.SelectedPlanningMode + "    /    " + _planner.SelectedPlanningSourceMode;
+                StrategyInputs.Text = "Pace   " + Show(_planner.EstimatedLapTime) + "     /     Burn   " +
+                    (_planner.FuelPerLap > 0 ? Show(_planner.FuelPerLap, "0.00") : "—") +
+                    " L/lap     /     Lane loss   " + Show(_planner.PitLaneTimeLoss) + " s";
+            }
+        }
+    }
+}

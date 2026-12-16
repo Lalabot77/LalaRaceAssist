@@ -1,0 +1,151 @@
+<UserControl x:Class="LaunchPlugin.EngineerView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="Arial Narrow" FontSize="17" Foreground="#F2F6F8" Background="#07151C">
+    <UserControl.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#F2F6F8"/>
+            <Setter Property="Margin" Value="6,4"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="#A8BCC4"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <Style x:Key="Number" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontSize" Value="27"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="#103D4B"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="MinWidth" Value="85"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="3">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#12657D"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#007D9F"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#021017"/>
+            <Setter Property="Foreground" Value="#39D9F5"/>
+            <Setter Property="BorderBrush" Value="#329CB3"/>
+            <Setter Property="FontSize" Value="21"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Width" Value="125"/>
+            <Setter Property="Margin" Value="4"/>
+        </Style>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="#0C232E"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Margin" Value="0,5"/>
+            <Setter Property="CornerRadius" Value="4"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16">
+            <DockPanel Background="#063541" LastChildFill="True">
+                <TextBlock DockPanel.Dock="Right" x:Name="Clock" Style="{StaticResource Number}" Margin="12,8"/>
+                <TextBlock x:Name="Identity" Style="{StaticResource Number}" Margin="12,8"/>
+            </DockPanel>
+            <TextBlock x:Name="Status" Style="{StaticResource Label}"/>
+            <WrapPanel Margin="-4,4" Button.Click="Navigate">
+                <Button x:Name="PlanTab" Content="RACE PLAN" Tag="Plan"/>
+                <Button x:Name="FuelTab" Content="STRATEGY" Tag="Fuel"/>
+                <Button x:Name="HistoryTab" Content="STINT HISTORY" Tag="History"/>
+                <Button x:Name="CarsTab" Content="COMPETITORS" Tag="Cars"/>
+            </WrapPanel>
+            <StackPanel x:Name="Fuel" Button.Click="Operate">
+                <Border Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <UniformGrid Columns="3">
+                            <TextBlock Style="{StaticResource Label}" Text="FUEL ABOARD"/>
+                            <TextBlock Style="{StaticResource Label}" Text="ADOPTED BURN"/>
+                            <TextBlock Style="{StaticResource Label}" Text="STINT LEFT   EST"/>
+                            <TextBlock Style="{StaticResource Number}" x:Name="Amount"/>
+                            <TextBlock Style="{StaticResource Number}" x:Name="Rate"/>
+                            <TextBlock Style="{StaticResource Number}" x:Name="Remaining" Foreground="#A99AFF"/>
+                        </UniformGrid>
+                        <TextBlock x:Name="Anchor"/>
+                        <WrapPanel VerticalAlignment="Center">
+                            <TextBlock VerticalAlignment="Center" Text="Litres"/>
+                            <TextBox x:Name="Quantity" ToolTip="Report fuel aboard at the moment you apply."/>
+                            <TextBlock VerticalAlignment="Center" Text="L/lap"/>
+                            <TextBox x:Name="Burn" ToolTip="Adopted burn in litres per lap to two decimal places."/>
+                            <Button Content="APPLY" Tag="Apply" Background="#08637B"/>
+                            <Button Content="RESET" Tag="Reset"/>
+                            <Button x:Name="Full" Content="ASSUME FULL" Tag="AssumeFull"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="Feedback" Foreground="#FFC247"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="STINT GUIDANCE   /   CALCULATED"/>
+                        <WrapPanel>
+                            <Button x:Name="Push" Tag="Push"/>
+                            <Button x:Name="Normal" Tag="Normal"/>
+                            <Button x:Name="Save" Tag="Save"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="Target"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="NEXT PIT STOP   /   LOCAL PLAN ONLY"/>
+                        <WrapPanel>
+                            <Button Tag="ZeroMax" x:Name="Add"/>
+                            <Button Tag="AddDown" Content="−1 L"/>
+                            <Button Tag="AddUp" Content="+1 L"/>
+                            <Button Tag="Tyres" x:Name="Tyres"/>
+                            <Button Tag="TearOff" x:Name="Tear"/>
+                            <Button Tag="Repair" x:Name="Repair"/>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button Tag="Clear" Content="CLEAR ALL" Background="#7A2930"/>
+                            <Button Tag="Select" Content="SELECT ALL"/>
+                            <TextBlock VerticalAlignment="Center" x:Name="Loss"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <Border Style="{StaticResource Panel}" x:Name="Plan" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="STRATEGY INPUTS   /   READ ONLY"/>
+                    <TextBlock x:Name="StrategySource" Style="{StaticResource Number}"/>
+                    <TextBlock x:Name="StrategyInputs"/>
+                    <TextBlock Text="Check the selected car and track in Strategy before using these planning inputs."/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Panel}" x:Name="History" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="OBSERVED STINTS   /   SESSION TIME"/>
+                    <TextBlock x:Name="Stints" FontFamily="Consolas" FontSize="15"/>
+                    <TextBlock Style="{StaticResource Label}" Text="DRIVER CHANGES"/>
+                    <TextBlock x:Name="Drivers"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Panel}" x:Name="Cars" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="CLASS RACE   /   LEADER, AHEAD, BEHIND"/>
+                    <TextBlock x:Name="Rivals" FontSize="21"/>
+                    <TextBlock Style="{StaticResource Label}" Text="PHYSICAL TRAFFIC   /   ALL CLASSES"/>
+                    <TextBlock x:Name="Traffic" FontSize="20"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

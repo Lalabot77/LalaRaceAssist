@@ -8829,6 +8829,7 @@ namespace LaunchPlugin
             AttachCore("DashVisibility.Driver.PitEntryAssist", () => Settings.LalaDashShowPitEntryAssist);
             AttachCore("DashVisibility.Driver.PitBoxAssist", () => Settings.LalaDashShowPitBoxAssist);
             AttachCore("DashVisibility.Driver.PitLimiter", () => Settings.LalaDashShowPitLimiter);
+            AttachCore("RE.AutoPit", () => Settings.EngineerAutoPit);
             AttachCore("DashVisibility.Driver.AutoPitScreen", () => Settings.LalaDashShowPitScreen);
             AttachCore("DashVisibility.Strategy.PitEntryAssist", () => Settings.MsgDashShowPitEntryAssist);
             AttachCore("DashVisibility.Strategy.PitBoxAssist", () => Settings.MsgDashShowPitBoxAssist);
@@ -12939,7 +12940,7 @@ namespace LaunchPlugin
                 {
                     Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject, pitLossSec));
                     Engineer.Publish(pitSubject, key => pluginManager.GetPropertyValue(key), _carSaEngine?.Outputs,
-                        _opponentsEngine, _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel);
+                        _opponentsEngine, Settings.EngineerTraffic && _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel);
                 }
                 catch (Exception) { Engineer.Suspend(); }
             }
@@ -27829,6 +27830,8 @@ namespace LaunchPlugin
         public bool LalaDashShowPitEntryAssist { get; set; } = true;
         public bool LalaDashShowPitBoxAssist { get; set; } = true;
         public bool LalaDashShowPitLimiter { get; set; } = true;
+        public bool EngineerAutoPit { get; set; }
+        public bool EngineerTraffic { get; set; } = true;
         public bool LalaDashShowPitScreen { get; set; } = true;
         public bool LalaDashShowRejoinAssist { get; set; } = true;
         public bool LalaDashShowVerboseMessaging { get; set; } = false;

@@ -105,6 +105,9 @@
     <Compile Include="EnumEqualsConverter.cs" />
     <Compile Include="FuelCalcs.cs" />
     <Compile Include="FuelProjectionMath.cs" />
+    <Compile Include="EngineerView.xaml.cs">
+      <DependentUpon>EngineerView.xaml</DependentUpon>
+    </Compile>
     <Compile Include="FuelCalculatorView.xaml.cs">
       <DependentUpon>FuelCalculatorView.xaml</DependentUpon>
     </Compile>
@@ -199,6 +202,10 @@
   </ItemGroup>
   <ItemGroup>
     <Page Include="CopyProfileDialog.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="EngineerView.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>

@@ -1,5 +1,9 @@
 # Race Engineer
 
+## Plugin tab
+
+Open Race Engineer after Strategy. Strategy edits current fuel and next service. Reset discards typed fuel values. Race Plan shows the selected planning inputs read-only. History lists observed intervals and driver changes. Competitors separates class rivals and physical neighbours. Offline operation has no editable race state yet.
+
 ## Fuel and service
 
 Confirm litres and L/lap at the current verified lap fraction. Measured driving fuel takes priority. Manual or last observed fuel decreases by adopted burn, independent of selected guidance. The 20 minute reminder uses session seconds. Lane entry and gaps withdraw anchors. AssumeFull requires evidence of rising measured fuel and explicit local selection. No automatic refill. Never infer tyre work from lane time.

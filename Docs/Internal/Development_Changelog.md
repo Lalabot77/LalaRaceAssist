@@ -26,6 +26,10 @@ Both internal and user-facing. Added race, stint, weather and separated physical
 
 Both internal and user-facing. Shared local confirmation and planning actions reuse Fuel Model and service maths. No driver command linkage. Renderer and driving parity pending.
 
+## 2026-12-16 — Race Engineer plugin tab (#900)
+
+Both internal and user-facing. Added the WPF operational view, observed history, competitors and a read-only Strategy input preview. SimHub verification pending.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

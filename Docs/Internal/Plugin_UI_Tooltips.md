@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+Race Engineer. Litres are reported at Apply. Burn accepts two decimal places. Reset reloads local values. Service choices are immediate and local. Automatic Engineer pit screen defaults off and traffic messages default on.
+
 Validated against commit: HEAD
 Last updated: 2026-12-14
 Branch: main
