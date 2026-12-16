@@ -1,3 +1,7 @@
+## 2026-12-16 — Race Engineer proposal under review (#899)
+
+The [Phase 2 proposal](Internal/Race_Engineer_Phase_2.md) maps the accepted design to main at 2af85d2. No runtime behaviour changed. Release compilation and existing Strategy fixtures passed. Static review is partial. Phase 1 replay remains the evidence for supported cases. No new SimHub or connected run. Owner review and #915–917 remain open.
+
 ## 2026-12-16 — Fuel saving comparison accepted (#884)
 
 The owner accepted Task 009A in [PR #924](https://github.com/Lalabot77/LalaRaceAssist/pull/924) against main and rollback `007f6472be0d4e3193997dfa5170b34aadc196d1`. Implementation `f45b792` and preference `39e938c` add the [passive simulator](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-save-vs-time-loss-simulator). Only Standard publishes. Acceptance includes independent finish calculations, comparison layout, shared action row and the expansion preference. See [#884](https://github.com/Lalabot77/LalaRaceAssist/issues/884) for the merge commit and merged-main regression record.

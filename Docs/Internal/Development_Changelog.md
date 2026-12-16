@@ -1,3 +1,7 @@
+## 2026-12-16 — Race Engineer architecture proposal (#899)
+
+- **Internal-only**. Added [Phase 2](Race_Engineer_Phase_2.md) with team identity rules, calculation ownership, driver isolation, local fuel and planning state, Daytona scope and verification gates. No implementation, contract changes or deployment.
+
 ## 2026-12-16 — Passive Strategy comparison (#884)
 
 - Classification **both (internal and public)**. FuelCalcs reuses the Standard P1 reference and solves Saving with independent fuel and crossing state. Eligible timed leadership, separate coverage and sustained losses can change the compared distance. Unequal laps or unresolved finishes suppress net and break-even results.

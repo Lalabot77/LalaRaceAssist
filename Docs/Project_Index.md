@@ -117,6 +117,7 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 These pages support maintainers, support work, and Codex tasks. They are not part of the normal driver-facing documentation layer.
 
 - [Internal/CODEX_CONTRACT.txt](Internal/CODEX_CONTRACT.txt)
+- [Race Engineer Phase 2 architecture proposal for review](Internal/Race_Engineer_Phase_2.md)
 - [Internal/Architecture_Guardrails.md](Internal/Architecture_Guardrails.md)
 - [Internal/CODEX_TASK_TEMPLATE.txt](Internal/CODEX_TASK_TEMPLATE.txt)
 - [Internal/Plugin_UI_Tooltips.md](Internal/Plugin_UI_Tooltips.md)
