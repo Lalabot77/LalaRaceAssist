@@ -287,6 +287,8 @@ internal static class EngineerRegression
         Check(EngineerSession.Duration(86400) == "24:00:00", "24h");
         Check(EngineerSession.Duration(null) == "--", "unknown clock");
         Check(EngineerSession.SignedGap(60, false) == "-01:00", "gap minute");
+        Check(EngineerSession.TrackStatus(-24,240,"- 9L")=="-24L" && EngineerSession.TrackStatus(12,230,"+ 9L")=="+12L", "uncapped lap relationship");
+        Check(EngineerSession.TrackStatus(-3,100,"OUT")=="-3L OUT" && EngineerSession.TrackStatus(0,100,"OUT")=="OUT", "preserve out lap");
         Check(EngineerSession.RivalDelta(0.5,true)==-0.5 && EngineerSession.RivalDelta(-0.5,true)==0.5, "rear gains adverse");
         Check(EngineerSession.RivalDelta(0.5,false)==0.5 && EngineerSession.RivalDelta(-0.5,false)==-0.5, "front gains adverse");
         Check(EngineerSession.RivalDelta(0,true)==0 && !EngineerSession.RivalDelta(double.NaN,true).HasValue, "equal and absent");

@@ -4,6 +4,8 @@ See the [Dash Studio owner guide](../Features/Race_Engineer_Dash_Studio.md) and 
 
 ## Package 3 · Class presentation
 
+On the traffic ladder, the number and class occupy their own line. Distance and the wide view use the full signed lap difference once. The CarSA short status caps lapping text at nine and is suppressed only for those two lapping states. Other statuses such as OUT remain visible.
+
 The display adapter converts Opponents closing rate to rival minus team for the rear target. A negative delta means a faster rival on either side. A positive delta indicates a slower rival. Gap signs continue to describe position, not pace. Class cells use the same current rows and pinned leader as the existing lines. Lap times use minutes and seconds to milliseconds. Missing lap times remain unavailable. No driver, Strategy, Opponents, logging or action contracts changed.
 
 ## E follow-up · Final tank and service rate

@@ -1,5 +1,9 @@
 ## 2026-12-16 — Race Engineer Package 3 · #927
 
+### Traffic label correction (#904)
+
+User-facing. Spotter rendering exposed clipped class labels and duplicate lap counts. The Engineer adapter now presents a single full relation and preserves other statuses. Release, 150 Engineer checks and existing suites passed.
+
 ### Workspace refinement (#900)
 
 User-facing. The schedule comes first. What If now lives in Strategy outside the disabled live controls. History uses racing lap times, rotation clarifies absences and the competitor timeline wraps. Release, Strategy and Engineer tests including compiled WPF offline isolation passed. No new data stream or setting.

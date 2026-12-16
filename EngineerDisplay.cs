@@ -304,6 +304,15 @@ namespace LaunchPlugin
             view["Message"] = text ?? "";
         }
 
+        internal static string TrackStatus(int laps, int status, string text)
+        {
+            // CarSA's short lapping status is capped at nine. Show the actual relation once.
+            string relation = laps == 0 ? "" : laps.ToString("+0;-0", CultureInfo.InvariantCulture) + "L";
+            if (status == (int)CarSAStatusE.LappingYou || status == (int)CarSAStatusE.BeingLapped)
+                return relation;
+            return (relation + " " + text).Trim();
+        }
+
         private static void Track(Dictionary<string, object> view, CarSASlot car, int i, bool ahead)
         {
             if (car == null || !car.IsValid || !car.IsOnTrack || car.CarIdx < 0) return;
@@ -315,11 +324,11 @@ namespace LaunchPlugin
             view[p + "Status"] = car.StatusShort;
             view[p + "InPit"] = car.IsOnPitRoad;
             view[p + "GapSec"] = EngineerContext.Numeric(car.GapTrackSec);
-            view[p + "Label"] = "#" + car.CarNumber + "   " + car.ClassName +
-                (car.LapDelta != 0 ? "  " + car.LapDelta.ToString("+0;-0") + "L" : "");
-            view[p + "Distance"] = SignedGap(car.GapTrackSec, ahead) + "   " + car.StatusShort;
-            view[p + "Line"] = "#" + car.CarNumber + "  " + car.ClassName + "  " +
-                SignedGap(car.GapTrackSec, ahead) + "  " + car.StatusShort;
+            string status = TrackStatus(car.LapDelta, car.StatusE, car.StatusShort);
+            string gap = SignedGap(car.GapTrackSec, ahead);
+            view[p + "Label"] = "#" + car.CarNumber + " " + car.ClassName;
+            view[p + "Distance"] = (gap + " " + status).TrimEnd();
+            view[p + "Line"] = "#" + car.CarNumber + "  " + car.ClassName + "  " + gap + "  " + status;
         }
 
         private void Race(Dictionary<string, object> view, OpponentsEngine.OpponentTargetOutput car,
