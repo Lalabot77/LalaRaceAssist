@@ -34,6 +34,7 @@ try {
                 $dismiss.Count -ne 1 -or $dismiss[0].Top -lt 665) { throw 'Automatic pit masking or dismissal' }
         }
         foreach ($item in $screen.Items) {
+            if ($item.Left -ge 922 -and $item.Top -gt 6 -and $item.Top -lt 96) { throw "Traffic under header on $($screen.Name)" }
             if ($item.Left -lt 0 -or $item.Top -lt 0 -or ($item.Left + $item.Width) -gt $dash.BaseWidth -or
                 ($item.Top + $item.Height) -gt $dash.BaseHeight) { throw "Outside $($screen.Name)" }
             if ($item.Behavior -and $ids -notcontains $item.Behavior.Settings.ScreenId) { throw 'Unknown screen' }

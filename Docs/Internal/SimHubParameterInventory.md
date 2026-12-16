@@ -18,7 +18,7 @@ Fuel.ObserverUnavailable (FuelStrategy) vetoes scalar fuel advice when spotting 
 
 ## Race Engineer (CarOppH2H snapshot group)
 
-[Context rules](../Subsystems/Race_Engineer.md). RE.Event, Generation, Entry, TeamID, CarNumber, Driver, LocalUserID, ActiveUserID, PlayerCarIdx, DriverCarIdx, CameraCarIdx, Status, Valid, Driving, RoleKnown and FrameAgeSec each use the RE. prefix. Unknown ID/index is -1 and absent text is empty. Gate context display on Valid and authority diagnostics on RoleKnown. Keep snapshots private.
+[Context rules](../Subsystems/Race_Engineer.md). RE.Event, Generation, Entry, TeamID, CarNumber, Driver, LocalUserID, ActiveUserID, PlayerCarIdx, DriverCarIdx, CameraCarIdx, Status, Valid, Driving, RoleKnown and FrameAgeSec each use the RE. prefix. Unknown ID/index is -1 and absent text is empty. Driver clears when the frame expires. Gate context display on Valid and authority diagnostics on RoleKnown. Keep snapshots private.
 
 **CANONICAL CONTRACT**
 

@@ -40,6 +40,7 @@ namespace LaunchPlugin
     {
         private EngineerEvent _historyOwner;
         private EngineerStint _chosenStint;
+        private double? _shownLane;
         private int _historyCount = -1;
         private string _historyFilter;
         private int _historyRevision = -1;
@@ -61,6 +62,9 @@ namespace LaunchPlugin
                 EngineerSession.Duration(d.At) + "  " + Show(d.Name)));
             Trend.Text = "Eligible laps, newest at right     " +
                 (current == null ? "—" : string.Join("    ", current.Pace.Skip(Math.Max(0,current.Pace.Count - 7)).Select(p => p.ToString("0.000"))));
+            // Pit exit completes the selected row without necessarily adding a new row.
+            if (_chosenStint != null && _shownLane != _chosenStint.LaneSeconds)
+                ShowDetail(_chosenStint);
             var filter = Filter.Text.Trim();
             if (!reset && _historyCount == (record?.Actual.Count ?? 0) && filter == _historyFilter &&
                 _historyRevision == _state.ForecastRevision) return;
@@ -88,6 +92,12 @@ namespace LaunchPlugin
             if (item == null || _chosenStint == item) return;
             _chosenStint = item;
             Note.Text = item.Note ?? "";
+            ShowDetail(item);
+        }
+
+        private void ShowDetail(EngineerStint item)
+        {
+            _shownLane = item.LaneSeconds;
             StintDetail.Text = "Session   " + EngineerSession.Duration(item.Start) + " → " + EngineerSession.Duration(item.End) +
                 "     /     Lane   " + EngineerSession.Duration(item.LaneSeconds) + "     /     " +
                 (item.RefuelObserved ? "Measured fuel rise" : "Service unknown") + "     /     Eligible laps   " + item.Pace.Count;

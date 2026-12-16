@@ -26,6 +26,10 @@ Both internal and user-facing. 16 pages, four widgets, 133 properties, 166 NCalc
 
 Both internal and user-facing. A private replay comparison exposed false class withdrawals. The new same-frame regression failed before the correction and passed afterwards. Release, 133 Engineer checks, Strategy, WPF and packaged expressions passed. Repeat host comparison pending.
 
+### Package 2 · G · Handover and recovery (#927)
+
+Both internal and user-facing. On the integrated candidate, 1× driving and spotter replay supported one handover cycle, local service changes and unchanged driver Strategy selections with tracking on and off. Follow-up fixes passed Release, 139 Engineer checks, Strategy, compiled WPF and package checks. Host coverage remains partial.
+
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
 The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.

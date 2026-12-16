@@ -176,9 +176,14 @@ internal static class EngineerViewRegression
             Set(record,"Current",Stint(4));
             var current=record.GetType().GetField("Current").GetValue(record);
             Set(current,"End",null);
+            Set(actual[1],"LaneSeconds",null);
             Tap(control,"HistoryTab");
             ((DataGrid)control.FindName("HistoryTable")).SelectedIndex=1;
             Enter("Note","Clean changeover");
+            Set(actual[1],"LaneSeconds",74.5d);
+            Call(control,"Refresh");
+            if(!((TextBlock)control.FindName("StintDetail")).Text.Contains("00:01:14") ||
+                ((TextBox)control.FindName("Note")).Text!="Clean changeover")throw new Exception("pit exit refresh");
             Call(control,"WriteNote",null,null);
             if((string)Read(actual[1],"Note")!="Clean changeover")throw new Exception("note");
             Call(control,"Refresh");

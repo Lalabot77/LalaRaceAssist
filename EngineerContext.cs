@@ -177,7 +177,11 @@ namespace LaunchPlugin
             attach("RE.Entry", () => Current.Entry ?? "");
             attach("RE.TeamID", () => Current.Team ?? -1);
             attach("RE.CarNumber", () => Current.Number ?? "");
-            attach("RE.Driver", () => Current.Driver ?? "");
+            attach("RE.Driver", () =>
+            {
+                var frame = Current;
+                return frame.Fresh ? frame.Driver ?? "" : "";
+            });
             attach("RE.LocalUserID", () => Current.Local ?? -1);
             attach("RE.ActiveUserID", () => Current.Active ?? -1);
             attach("RE.PlayerCarIdx", () => Current.Player ?? -1);

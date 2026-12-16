@@ -123,12 +123,17 @@ internal static class EngineerRegression
         long now = System.Diagnostics.Stopwatch.GetTimestamp();
         frozen.Timestamp = () => now - 3 * System.Diagnostics.Stopwatch.Frequency;
         object ReadFrame(string key) => values.TryGetValue(key, out var val) ? val : null;
+        values[r+"UserName"] = "Test driver";
+        var exported = new Dictionary<string,Func<object>>();
+        frozen.Register((name,get) => exported[name] = get);
         frozen.Update(ReadFrame);
         frozen.Timestamp = System.Diagnostics.Stopwatch.GetTimestamp;
         frozen.Update(ReadFrame);
         Check(!frozen.Current.Fresh, "paused frames expire");
+        Check((string)exported["RE.Driver"]() == "", "paused dashboard driver withdrawn");
         values[t+"SessionTime"] = 1;
         frozen.Update(ReadFrame);
+        Check((string)exported["RE.Driver"]() == "Test driver", "dashboard driver returns");
         Check(frozen.Current.Fresh && frozen.Current.Team == start.Team, "unchanged measurement advancing clock");
         Check(EngineerSession.SameNumber("#01", "01") && !EngineerSession.SameNumber("01", "1") &&
             !EngineerSession.SameNumber(null, "12"), "reused slot number and missing identity");
@@ -213,6 +218,14 @@ internal static class EngineerRegression
         values[t+"PlayerCarTeamIncidentCount"] = 1;
         Feed(8);
         Check(!session.Record.Current.Points.HasValue, "counter reset");
+        Feed(8, true);
+        Feed(8);
+        Feed(8, true);
+        Feed(8);
+        Check(session.Record.Trips == 3 && session.Record.Actual.Count == 3 &&
+            session.Record.Actual[2].LaneSeconds.HasValue && !session.Record.Actual[2].RefuelObserved &&
+            session.Record.Actual[2].FirstLap == session.Record.Actual[2].LastLap,
+            "distinct short visits with no observed fuel service");
         Check(!System.IO.Directory.Exists(folder), "scratch only");
         Feed(8, false, true);
         session.Flush();
@@ -227,6 +240,8 @@ internal static class EngineerRegression
         var saved = System.IO.File.ReadAllText(savedPath);
         foreach (var invalid in new[] { saved.Replace("\"Mode\":\"NORMAL\"", "\"Mode\":\"INVALID\""),
             saved.Replace("\"Add\":0.0", "\"Add\":-1"), saved.Replace("\"Key\":\"test/", "\"Key\":\"alien/"),
+            saved.Replace("\"Trips\":0", "\"Trips\":2"), saved.Replace("\"Total\":1", "\"Total\":-1"),
+            saved.Replace("\"LaneSeconds\":null", "\"LaneSeconds\":\"NaN\""),
             saved.Replace("\"Trips\":0", "\"Trips\":-1"), saved.Replace("\"Schema\":1", "\"Schema\":2"),
             saved.Replace("\"Schema\":1,", ""), saved.Replace("\"Actual\":[]", "\"Actual\":[null]"),
             System.Text.RegularExpressions.Regex.Replace(saved, "\"Pace\":\\[[^\\]]*\\]", "\"Pace\":null"), "{" })

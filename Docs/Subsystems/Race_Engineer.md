@@ -1,5 +1,9 @@
 # Race Engineer
 
+## G · Handover and recovery
+
+Pit exit refreshes the selected lane and fuel-rise evidence without replacing an unsaved note. RE.Driver withdraws on expired frames. Detail traffic starts below the alert mask and tear-off shows unknown when local controls are unavailable. Invalid totals, excessive trips, overlapping observations and non-finite lane durations require recovery. Synthetic consecutive visits preserve separate short intervals. Genuine closely spaced stops and sustained driver parity remain open.
+
 ## G · Same-frame precision
 
 EngineerContext keeps finite float and double values in binary. The previous default Framework text conversion could round the very same tick behind the owner. The one-second maximum owner age stays unchanged. Opponents fight estimates at its 999-lap ceiling are withheld. No change to driver classification, League Class or Strategy.

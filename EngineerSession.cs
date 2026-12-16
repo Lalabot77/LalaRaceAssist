@@ -81,18 +81,22 @@ namespace LaunchPlugin
             var doc = JsonConvert.DeserializeObject<EngineerEvent>(File.ReadAllText(_path));
             if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Operations == null || doc.Actual == null || doc.Drivers == null ||
                 !(doc.Through >= 0 && doc.Through < double.PositiveInfinity) || !doc.Operations.Valid() || doc.Trips < 0 ||
+                doc.Total < 0 || doc.Trips > doc.Actual.Count ||
                 doc.Drivers.Any(d => d == null || !(d.At >= 0 && d.At <= doc.Through && d.User > 0)) ||
                 doc.Drivers.Zip(doc.Drivers.Skip(1), (a,b) => a.At > b.At).Any(x => x) ||
                 doc.Actual.Any(s => s == null || (!s.Partial && !s.End.HasValue) || s.End > doc.Through || s.Start > doc.Through) ||
-                doc.Actual.Zip(doc.Actual.Skip(1), (a,b) => a.End > b.Start).Any(x => x) ||
-                (doc.Current != null && (doc.Current.End.HasValue || doc.Current.Start > doc.Through)) ||
+                doc.Actual.Zip(doc.Actual.Skip(1), (a,b) => a.Start > b.Start || a.End > b.Start).Any(x => x) ||
+                (doc.Current != null && (doc.Current.End.HasValue || doc.Current.Start > doc.Through ||
+                    doc.Actual.Any(a => a.Start > doc.Current.Start || a.End > doc.Current.Start))) ||
                 doc.Actual.Any(s => s == null || !ValidStint(s)) || (doc.Current != null && !ValidStint(doc.Current)))
                 throw new InvalidDataException();
             return doc;
         }
 
         private static bool ValidStint(EngineerStint s) =>
-            (s.Note == null || s.Note.Length <= 500) && !(s.LaneSeconds < 0) && s.Start >= 0 && s.Start < double.PositiveInfinity && (!s.End.HasValue || s.End >= s.Start) &&
+            (s.Note == null || s.Note.Length <= 500) && (!s.LaneSeconds.HasValue ||
+                (s.End.HasValue && s.LaneSeconds >= 0 && s.LaneSeconds < double.PositiveInfinity)) &&
+            s.Start >= 0 && s.Start < double.PositiveInfinity && (!s.End.HasValue || s.End >= s.Start) &&
             !(s.Points < 0 || s.InitialPoints < 0 || s.FirstLap < 0 || s.LastLap < 0) && s.Pace != null && s.Pace.All(x => x > 20 && x < 900);
 
         internal void Save(string snapshot)
