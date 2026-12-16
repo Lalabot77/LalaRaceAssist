@@ -440,6 +440,23 @@ internal static class EngineerRegression
             rival.Break();
             Check(rival.Entries==4 && rival.Length=="—","withdraw current keep trips");
         }
+        {
+            var preview=session.Preview(false,null,null,99,15,null,"WET");
+            Check(session.Runs[0].Laps==18 && session.Original.Changes.Count==0,"preview detached");
+            session.Apply(preview);
+            Check(session.Runs[0].Laps==15 && session.Runs[0].Tyres=="WET" && session.Runs[1].Driver=="B" &&
+                session.Original.Changes.Count==0, "apply future only");
+            bool stale=false;
+            try { session.Apply(preview); } catch(System.IO.InvalidDataException){ stale=true; }
+            Check(stale,"stale trial rejected");
+            var history=new EngineerEvent { Actual={new EngineerStint { Start=100,End=1650 }} };
+            Check(EngineerSession.Anchor(history,rows)==1550+rows[0].Loss,"provisional lane");
+            history.Current=new EngineerStint { Start=1720 };
+            double anchor=EngineerSession.Anchor(history,rows);
+            Check(anchor==1620+rows[1].Seconds+rows[1].Loss,"elapsed loss replaced once");
+            var anchored=plan.Schedule(rows.GetRange(0,2),anchor);
+            Check(anchored[2].Start==anchor && anchored[2].Laps==20,"no formation replay");
+        }
         Console.WriteLine("PASS " + checks + " Engineer checks");
     }
 }

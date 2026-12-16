@@ -119,6 +119,16 @@ internal static class EngineerViewRegression
             Set(session,"PlanFolder",Path.Combine(args[2],"ExamplePlans"));
             Tap(control,"SavePlan");
             Render(control,1050,Path.Combine(args[2],"RacePlan.png"));
+            var trials = (Expander)control.FindName("Trials");
+            trials.IsExpanded=true;
+            Enter("TrialLaps","22"); Enter("TrialPace","97.15");
+            ((ComboBox)control.FindName("TrialTyres")).SelectedIndex=2;
+            Tap(control,"TrialPreview");
+            Render(control,1050,Path.Combine(args[2],"Preview.png"));
+            Tap(control,"TrialApply");
+            if(!((TextBlock)control.FindName("TrialResult")).Text.StartsWith("Applied"))throw new Exception("apply failed");
+            Render(control,1050,Path.Combine(args[2],"Applied.png"));
+            trials.IsExpanded=false;
             Tap(control,"FuelTab");
             Set(frame,"Received",Stopwatch.GetTimestamp());
             Tap(control,"Tyres");
@@ -195,6 +205,21 @@ internal static class EngineerViewRegression
             Tap(control,"CarsTab");
             if(((DataGrid)control.FindName("ClassGrid")).Items.Count!=1)throw new Exception("class field");
             Render(control,900,Path.Combine(args[2],"Competitors.png"));
+            Set(record,"FromStart",true);
+            Set(frame,"Received",Stopwatch.GetTimestamp());
+            Call(session,"SetPlan",Read(session,"Forecast"),false,true);
+            if((int)Read(session,"LockedRuns")!=5)throw new Exception("actual lock");
+            var future=Call(session,"Preview",true,"Normal",null,101d,null,3,null);
+            Call(session,"Apply",future);
+            var list=(System.Collections.IList)Read(session,"Runs");
+            if((double)list[4].GetType().GetField("Pace").GetValue(list[4])==101d ||
+                (double)list[5].GetType().GetField("Pace").GetValue(list[5])!=101d)throw new Exception("live trial scope");
+            Tap(control,"PlanTab");
+            trials.IsExpanded=false;
+            control.UpdateLayout();
+            ((ScrollViewer)control.Content).ScrollToBottom();
+            Render(control,1050,Path.Combine(args[2],"Forecast.png"));
+            ((ScrollViewer)control.Content).ScrollToTop();
             Call(session,"Suspend");
             Tap(control,"FuelTab");
             Render(control,900,Path.Combine(args[2],"Offline.png"));

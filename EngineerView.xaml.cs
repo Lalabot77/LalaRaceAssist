@@ -111,6 +111,8 @@ namespace LaunchPlugin
                 Clock.Text = ready ? Read("RaceRemaining") : "—";
                 Status.Text = ready ? _state.Storage.ToUpperInvariant() + "     /     " + Op("FuelSource") +
                     "     /     TEAM POINTS   " + Read("Points") : "WAITING FOR A VERIFIED RACE ENTRY";
+                DriftLabel.Text = _state.Drift ?? "Offline schedule";
+                if (Schedule.ItemsSource != _state.Runs && _state.Forecast != null) ShowSchedule();
                 Fuel.IsEnabled = ready;
                 Amount.Text = Op("Fuel") + " L";
                 Rate.Text = Op("Burn", "0.00") + " L/lap";

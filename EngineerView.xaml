@@ -145,6 +145,30 @@
             <Border Style="{StaticResource Panel}" x:Name="Plan" Visibility="Collapsed">
                 <StackPanel>
                     <WrapPanel>
+                        <Button Content="FOLLOW FROM START" Tag="Follow" Click="SetFollow" ToolTip="Anchor future starts to observed pit boundaries. Requires complete coverage."/>
+                        <Button Content="DETACH" Click="SetFollow" ToolTip="Return to the offline schedule."/>
+                        <TextBlock x:Name="DriftLabel" VerticalAlignment="Center"/>
+                    </WrapPanel>
+                    <Expander x:Name="Trials" Foreground="#76E5E1" Header="WHAT IF    /    Full tanks · fixed stop count">
+                        <StackPanel>
+                            <WrapPanel>
+                                <StackPanel><TextBlock Text="Scope"/><ComboBox x:Name="TrialScope" Width="143"/></StackPanel>
+                                <StackPanel><TextBlock Text="Burn band"/><ComboBox x:Name="TrialBand" Width="110"/></StackPanel>
+                                <StackPanel><TextBlock Text="L/lap"/><TextBox x:Name="TrialBurn" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
+                                <StackPanel><TextBlock Text="Pace s"/><TextBox x:Name="TrialPace" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
+                                <StackPanel><TextBlock Text="Laps"/><TextBox x:Name="TrialLaps" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
+                                <StackPanel><TextBlock Text="Tyres every"/><TextBox x:Name="TrialCadence" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
+                                <StackPanel><TextBlock Text="Tyres"/><ComboBox x:Name="TrialTyres" Width="110"/></StackPanel>
+                            </WrapPanel>
+                            <WrapPanel>
+                                <Button x:Name="TrialPreview" Click="TryScenario" Tag="Preview" Content="PREVIEW"/>
+                                <Button x:Name="TrialApply" Click="TryScenario" Tag="Apply" Content="APPLY TO RACE FORECAST"/>
+                                <Button Click="TryScenario" Content="DISCARD"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="TrialResult" Foreground="#FFC247" Text="Blank keeps forecast. Preview changes before applying."/>
+                        </StackPanel>
+                    </Expander>
+                    <WrapPanel>
                         <TextBlock Style="{StaticResource Label}" Text="STRATEGY SNAPSHOT"/>
                         <Button Content="LIVE" Click="ImportBasis" Tag="LIVE"/>
                         <Button Content="MANUAL" Click="ImportBasis" Tag="MANUAL"/>

@@ -50,6 +50,7 @@ namespace LaunchPlugin
         public int? Total;
         public string Limit;
         public int Trips;
+        public bool FromStart;
         internal EngineerEvent Snapshot()
         {
             var copy = (EngineerEvent)MemberwiseClone();
@@ -146,6 +147,7 @@ namespace LaunchPlugin
             _failed = false;
             _generation = f.Generation;
             string key = f.Event + "/" + f.Entry;
+            Detach();
             _series.Clear();
             ClassField.Clear();
             Record = new EngineerEvent { Key = key };
@@ -317,6 +319,7 @@ namespace LaunchPlugin
                 {
                     if (stint == null)
                     {
+                        if (_greenSeen && e.Actual.Count == 0 && lap == 0) e.FromStart = true;
                         stint = e.Current = new EngineerStint
                         {
                             User = f.Active, Driver = f.Driver,
@@ -350,6 +353,7 @@ namespace LaunchPlugin
                     _exitProgress = _skewSince.HasValue ? null : Progress;
                     if (!_exitProgress.HasValue) _canAssume = false;
                 }
+                Boundary();
                 _greenSeen = _gap = false;
                 _lap = lap;
                 _lane = lane;

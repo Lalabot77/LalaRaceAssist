@@ -1,5 +1,9 @@
 # Race Engineer
 
+## E · Schedule drift and trials
+
+Race Plan → What If previews changes to the first future run or all future runs. Explicit laps, burn, pace, tyre cadence or compound override the working copy. Live bands require available operational values. Apply checks the originating revision, generation, locked rows and band again. Discard leaves the forecast alone. Follow requires coverage from pre-green with no partial stints. It locks planned rows through the current run, leaves observed results in Stint History and replaces elapsed time at pit boundaries. The next exit replaces provisional lane loss. Displayed drift compares against an original with matching start when available. Interruptions can detach follow. Stop count is fixed. Service uses the existing timing owner. No race finish, partial final refuel, remaining-race optimisation or arbitrary continuation is inferred. Those require a detached Strategy solution for that state.
+
 ## D · Competitors
 
 Competitors keeps in-memory history within one event generation by class, team (or solo user) and car number. Opponents owns class order, reference pace and progress gaps. Missing rows interrupt coverage. The class view offers ±3 filtering, selected lane or stint history and up to 24 recent gap samples at 15-second intervals. The lap range uses the last two contiguous observed runs (at least four laps, lengths within 15%, one-lap padding, same known wetness and no observed caution). Lane durations outside 15–120 seconds disqualify comparisons as a conservative screen. Normal-duration repairs cannot be distinguished. No tyre or fuel inference. Verify thresholds on replay before relying on estimates.

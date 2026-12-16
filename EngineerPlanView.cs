@@ -16,11 +16,55 @@ namespace LaunchPlugin
         private string _basis = "LOCAL";
         private void PreparePlan()
         {
+            TrialScope.ItemsSource = new[] { "Next future", "All future" };
+            TrialBand.ItemsSource = new[] { "Local", "Push", "Normal", "Save" };
+            TrialTyres.ItemsSource = new[] { "Keep", "OFF", "DRY", "WET" };
+            TrialScope.SelectedIndex = TrialBand.SelectedIndex = TrialTyres.SelectedIndex = 0;
             Roster.ItemsSource = _people;
             StartDate.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
             RunTyres.ItemsSource = new[] { "Default", "OFF", "DRY", "WET" };
             if (_state.Forecast != null) Populate(_state.Forecast.Copy());
         }
+
+        private EngineerTrial _trial;
+        private string TrialKey() => string.Join("/", TrialScope.SelectedIndex, TrialBand.SelectedIndex, TrialTyres.SelectedIndex,
+            TrialBurn.Text, TrialPace.Text, TrialLaps.Text, TrialCadence.Text);
+        private string _trialKey;
+
+        private void TryScenario(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                double? Value(TextBox b) => string.IsNullOrWhiteSpace(b.Text) ? (double?)null : double.Parse(b.Text);
+                int? Whole(TextBox b) => string.IsNullOrWhiteSpace(b.Text) ? (int?)null : int.Parse(b.Text);
+                string Choice(ComboBox b) => b.SelectedIndex > 0 ? (string)b.SelectedItem : null;
+                switch ((string)((Button)sender).Tag)
+                {
+                    case "Preview":
+                        _trial = _state.Preview(TrialScope.SelectedIndex == 1, Choice(TrialBand), Value(TrialBurn),
+                            Value(TrialPace), Whole(TrialLaps), Whole(TrialCadence), Choice(TrialTyres));
+                        _trialKey = TrialKey();
+                        TrialResult.Text = "Preview · " + _trial.Description;
+                        return;
+                    case "Apply":
+                        EngineerPlan.Require(_trialKey == TrialKey(), "Preview these changes first.");
+                        _state.Apply(_trial);
+                        ShowSchedule();
+                        TrialResult.Text = "Applied to revision " + _state.ForecastRevision + " · " + _trial.Description;
+                        break;
+                    default: TrialResult.Text = "Discarded. Forecast unchanged."; break;
+                }
+                _trial = null;
+            }
+            catch (Exception ex) { _trial = null; TrialResult.Text = ex.Message; }
+        }
+
+        private void SetFollow(object sender, RoutedEventArgs e) => Attempt(() =>
+        {
+            EngineerPlan.Require(_state.Forecast != null, "Build a schedule first.");
+            _state.SetPlan(_state.Forecast, false, (string)((Button)sender).Tag == "Follow");
+            ShowSchedule();
+        });
 
         private void Attempt(Action action)
         {
@@ -88,7 +132,7 @@ namespace LaunchPlugin
         {
             Schedule.ItemsSource = _state.Runs;
             PlanResult.Text = "Revision " + _state.ForecastRevision + "   /   " + _state.Runs.Count +
-                " planned runs   /   " + _state.Runs.Count(x => x.Status != "Planned") +
+                " planned runs   /   " + _state.Runs.Count(x => x.Status.Contains("away") || x.Status.Contains("Dual duty")) +
                 " duty flags   /   Full tanks, linear service, no finish prediction.";
         }
 

@@ -14,6 +14,10 @@ Both internal and user-facing. Three eligible laps required, separate driver cha
 
 Both internal and user-facing. Read-only class gap projection, competitor trips and qualified estimates passed 120 Engineer checks, Release, WPF, packages and Strategy. Replay prediction remains outstanding.
 
+### Package 2 · E · Schedule drift and trials (#927)
+
+Both internal and user-facing. Fixed-stop drift and scoped trials passed Release, 126 Engineer checks, Strategy, packages and WPF preview/apply with five locked runs. No finish solver.
+
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
 The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.

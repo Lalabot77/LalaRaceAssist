@@ -35,6 +35,7 @@ namespace LaunchPlugin
         public string Engineer { get; set; }
         public int Laps { get; set; }
         public double Seconds, Start, Loss, Burn, Pace, Reserve;
+        internal EngineerRun Copy() => (EngineerRun)MemberwiseClone();
         public string Duration => EngineerSession.Duration(Seconds);
         public string Elapsed => EngineerSession.Duration(Start);
         public string Local { get; set; }
@@ -61,7 +62,7 @@ namespace LaunchPlugin
             if (!valid) throw new InvalidDataException(message);
         }
 
-        internal List<EngineerRun> Schedule()
+        internal List<EngineerRun> Schedule(List<EngineerRun> locked = null, double start = 0)
         {
             Require(Schema == 1 && Start.Year >= 2000 && Start.Year < 9998 && Count >= 1 && Count <= 240 &&
                 Cadence >= 0 && Cadence <= 240, "Check local date, stint count (1–240) and tyre cadence.");
@@ -84,9 +85,8 @@ namespace LaunchPlugin
             }
             EngineerStop Edit(int i) => Changes.TryGetValue(i, out var x) ? x : new EngineerStop();
             string Driver(int i) => Edit(i).Driver ?? cycle[(i - 1) % cycle.Count];
-            var rows = new List<EngineerRun>();
-            double start = 0;
-            for (int i = 1; i <= Count; i++)
+            var rows = locked ?? new List<EngineerRun>();
+            for (int i = rows.Count + 1; i <= Count; i++)
             {
                 var x = Edit(i);
                 string driver = Driver(i);
@@ -138,21 +138,16 @@ namespace LaunchPlugin
         internal void SetPlan(EngineerPlan input, bool original, bool follow)
         {
             var plan = input.Copy();
-            var rows = plan.Schedule();
+            plan.Schedule();
             lock (Sync)
             {
-                if (follow) EngineerPlan.Require(Ready && !Record.Actual.Any(a => a.Partial) &&
-                    Record.Current?.Partial != true, "Following requires coverage from the start.");
-                if (FollowKey != null && Record?.Key == FollowKey && follow)
-                {
-                    EngineerPlan.Require(rows.Count >= LockedRuns && Runs.Count >= LockedRuns, "Schedule shorter than race progress.");
-                    for (int i = 0; i < LockedRuns; i++) rows[i] = Runs[i];
-                }
+                var rows = Project(plan, follow);
                 if (original) Original = plan.Copy();
                 Forecast = plan;
                 Runs = rows;
                 FollowKey = follow ? Record.Key : null;
                 ForecastRevision++;
+                UpdateDrift();
             }
         }
 
