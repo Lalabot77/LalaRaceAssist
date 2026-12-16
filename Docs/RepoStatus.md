@@ -10,6 +10,10 @@ Both internal and user-facing. Offline scheduling and local rotation, snapshot i
 
 Both internal and user-facing. Three eligible laps required, separate driver changes, filtered history, local notes and single-driver totals. 114 Engineer checks and compiled note fixture passed.
 
+### Package 2 · D · Competitors (#927)
+
+Both internal and user-facing. Read-only class gap projection, competitor trips and qualified estimates passed 120 Engineer checks, Release, WPF, packages and Strategy. Replay prediction remains outstanding.
+
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
 The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.

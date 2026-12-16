@@ -254,6 +254,26 @@
             </Border>
             <Border Style="{StaticResource Panel}" x:Name="Cars" Visibility="Collapsed">
                 <StackPanel>
+                    <WrapPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="CLASS ORDER   /   STOP ESTIMATES BY LAP"/>
+                        <CheckBox x:Name="Nearby" Content="Nearest ±3" Foreground="White" Margin="14,4"/>
+                        <CheckBox x:Name="LaneTime" Content="Show lane time" Foreground="White" Margin="14,4"/>
+                    </WrapPanel>
+                    <DataGrid x:Name="ClassGrid" Height="220" IsReadOnly="True" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="P" Binding="{Binding Position}" Width="68"/>
+                            <DataGridTextColumn Header="Car" Binding="{Binding Car}" Width="68"/>
+                            <DataGridTextColumn Header="Driver" Binding="{Binding Driver}" Width="150"/>
+                            <DataGridTextColumn Header="Gap" Binding="{Binding Gap}" Width="88"/>
+                            <DataGridTextColumn Header="Pace" Binding="{Binding Pace}" Width="80"/>
+                            <DataGridTextColumn Header="iR" Binding="{Binding Rating}" Width="72"/>
+                            <DataGridTextColumn Header="State" Binding="{Binding Status}" Width="75"/>
+                            <DataGridTextColumn Header="Laps" Binding="{Binding Length}" Width="68"/>
+                            <DataGridTextColumn Header="Trips" Binding="{Binding Entries}" Width="68"/>
+                            <DataGridTextColumn Header="Est." Binding="{Binding Estimate}" Width="109"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="Timeline" FontSize="18" Foreground="#70E1DB"/>
                     <TextBlock Style="{StaticResource Label}" Text="CLASS RACE   /   LEADER, AHEAD, BEHIND"/>
                     <TextBlock x:Name="Rivals" FontSize="21"/>
                     <TextBlock Style="{StaticResource Label}" Text="PHYSICAL TRAFFIC   /   ALL CLASSES"/>

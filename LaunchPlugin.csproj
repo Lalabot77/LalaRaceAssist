@@ -172,6 +172,7 @@
     <Compile Include="EngineerPlan.cs" />
     <Compile Include="EngineerPlanView.cs" />
     <Compile Include="EngineerHistory.cs" />
+    <Compile Include="EngineerCompetitors.cs" />
     <Compile Include="EngineerSession.cs" />
     <Compile Include="EngineerDisplay.cs" />
     <Compile Include="StintFuelMath.cs" />

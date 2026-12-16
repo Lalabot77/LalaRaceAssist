@@ -146,6 +146,8 @@ namespace LaunchPlugin
             _failed = false;
             _generation = f.Generation;
             string key = f.Event + "/" + f.Entry;
+            _series.Clear();
+            ClassField.Clear();
             Record = new EngineerEvent { Key = key };
             _store = null;
             _loading = null;

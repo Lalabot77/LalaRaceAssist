@@ -436,6 +436,13 @@ namespace LaunchPlugin
             _pitExitPredictor.NotifyPitExitLine(completedLaps, sessionTimeSec, trackPct);
         }
 
+        public double? ClassGap(NativeCarRow row)
+        {
+            if (!_raceModel.TryGetPlayerRow(out var player) || player == null || row == null ||
+                !player.HasValidLapDist || !row.HasValidLapDist || player.Lap < 0 || row.Lap < 0) return null;
+            return _raceModel.ProgressGap(player, row);
+        }
+
         // Borrowed rows for a synchronous projection only. Never feed the entity cache here.
         public IEnumerable<NativeCarRow> CurrentClassRows(double sessionSeconds)
         {
@@ -1984,6 +1991,9 @@ namespace LaunchPlugin
                 _rows.Where(r => IsRaceContextClassMatch(player, r))
                     .OrderBy(r => r.EffectivePositionInClass <= 0 ? int.MaxValue : r.EffectivePositionInClass)
                     .FirstOrDefault();
+
+            public double ProgressGap(NativeCarRow player, NativeCarRow row) =>
+                Math.Abs(ComputeProgressDeltaLaps(player, row) * _paceReferenceSec);
 
             public double ComputeGapToClassLeaderSec(NativeCarRow player)
             {

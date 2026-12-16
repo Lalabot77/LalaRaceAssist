@@ -414,6 +414,32 @@ internal static class EngineerRegression
         var snap = session.Record.Snapshot();
         session.Record.Current.Pace.Add(95);
         Check(session.Record.Current.Pace.Count == snap.Current.Pace.Count + 1, "immutable pending history");
+        {
+            var rival = new EngineerRival();
+            double simTime=0;
+            int lapIndex=1;
+            void Step(bool inPit, int ticks)
+            {
+                for(int j=0;j<ticks;j++) rival.Observe(simTime++,lapIndex,inPit,"Dry",true,"+3.7s");
+            }
+            Step(false,1);
+            for(int i=0;i<3;i++)
+            {
+                Step(true,43);
+                if(i==1)Check(rival.Estimate=="—","one observed run insufficient");
+                if(i<2)for(int k=0;k<20;k++){Step(false,92);lapIndex++;}
+                else Step(false,1);
+            }
+            Check(rival.Estimate=="L60–62" && rival.Gaps.Count==24,"observed range and gap history");
+            for(int k=0;k<22;k++){lapIndex++;Step(false,92);}
+            Check(rival.Estimate=="—","overdue range withdrawn");
+            Step(true,44);Step(false,1);
+            Check(rival.Estimate!="—","two comparable stints retained");
+            rival.Observe(simTime++,lapIndex,false,"Wet",true,"—");
+            Check(rival.Estimate=="—","changed conditions");
+            rival.Break();
+            Check(rival.Entries==4 && rival.Length=="—","withdraw current keep trips");
+        }
         Console.WriteLine("PASS " + checks + " Engineer checks");
     }
 }

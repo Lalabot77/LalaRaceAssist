@@ -173,7 +173,27 @@ internal static class EngineerViewRegression
             if((string)Read(actual[1],"Note")!="Clean changeover")throw new Exception("note");
             Call(control,"Refresh");
             Render(control,1050,Path.Combine(args[2],"History.png"));
+            var rival=Make("EngineerRival");
+            void RivalValue(string n,object v) => rival.GetType().GetProperty(n,all).SetValue(rival,v);
+            RivalValue("Driver","Jamie");RivalValue("Car","#72");RivalValue("Position",2);
+            RivalValue("Rating","2450");RivalValue("Pace","92.14");Set(rival,"Offset",-1);
+            double simTime=0;
+            int lapIndex=1;
+            void Step(bool inPit, int ticks)
+            {
+                for(int j=0;j<ticks;j++) Call(rival,"Observe",simTime++,lapIndex,inPit,"Dry",true,"+3.7s");
+            }
+            Step(false,1);
+            for(int i=0;i<3;i++)
+            {
+                Step(true,43);
+                if(i<2)for(int k=0;k<20;k++){Step(false,92);lapIndex++;}
+                else Step(false,1);
+            }
+            ((System.Collections.IList)session.GetType().GetField("ClassField",all).GetValue(session)).Add(rival);
+            Set(frame,"Received",Stopwatch.GetTimestamp());
             Tap(control,"CarsTab");
+            if(((DataGrid)control.FindName("ClassGrid")).Items.Count!=1)throw new Exception("class field");
             Render(control,900,Path.Combine(args[2],"Competitors.png"));
             Call(session,"Suspend");
             Tap(control,"FuelTab");

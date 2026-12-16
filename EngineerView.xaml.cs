@@ -142,6 +142,15 @@ namespace LaunchPlugin
                 if (Rotation.Visibility == Visibility.Visible) DrivingTotals.Text = Totals(record);
                 if (Cars.Visibility == Visibility.Visible)
                 {
+                    var selected = ClassGrid.SelectedItem as EngineerRival;
+                    var rows = _state.ClassField.Where(r => ready && r.Offset != 0 &&
+                        (Nearby.IsChecked != true || Math.Abs(r.Offset) <= 3)).ToArray();
+                    if (ClassGrid.Items.Cast<EngineerRival>().SequenceEqual(rows))
+                        ClassGrid.Items.Refresh();
+                    else ClassGrid.ItemsSource = rows;
+                    ClassGrid.SelectedItem = rows.Contains(selected) ? selected : rows.FirstOrDefault();
+                    Timeline.Text = (ClassGrid.SelectedItem as EngineerRival)?.Detail(LaneTime.IsChecked == true)
+                        ?? "Waiting for a verified class field";
                     Rivals.Text = string.Join("\n", new[] { "Leader", "Ahead", "Behind" }.Select(side =>
                         side + "    " + Read(side + ".Line") + "    " + Read(side + ".Name")));
                     Traffic.Text = string.Join("\n", Enumerable.Range(1, 5).Reverse().Select(n => Read("Track.Ahead" + n + ".Line"))

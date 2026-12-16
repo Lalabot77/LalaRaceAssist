@@ -141,6 +141,7 @@ namespace LaunchPlugin
                     }
                 }
                 else message = null;
+                ClassField.Clear();
                 if (opponents?.CurrentNativePlayerCarIdx == f.Player && f.Rank > 0)
                 {
                     _currentRows = opponents.CurrentClassRows(f.Time.Value).Where(row =>
@@ -152,12 +153,14 @@ namespace LaunchPlugin
                     if (_currentRows.ContainsKey(f.Player.Value) && opponents.TryGetEffectivePositionInClassByCarIdx(f.Player.Value, out var position) && position > 0)
                     {
                         view["Team"] = "#" + f.Number + "   P" + position;
+                        ObserveClass(f, read, opponents, position, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness"))?.ToString());
                         Board(view, f, position, output, leader, read);
                         Race(view, output.Ahead1, "Ahead", read);
                         Race(view, output.Behind1, "Behind", read);
                         Race(view, leader, "Leader", read);
                     }
                 }
+                foreach (var item in _series.Values) if (!ClassField.Contains(item)) item.Break();
                 ChooseMessage(view, f, message);
                 _published = f;
                 _display = view;

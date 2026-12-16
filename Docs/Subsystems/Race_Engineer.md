@@ -1,5 +1,9 @@
 # Race Engineer
 
+## D · Competitors
+
+Competitors keeps in-memory history within one event generation by class, team (or solo user) and car number. Opponents owns class order, reference pace and progress gaps. Missing rows interrupt coverage. The class view offers ±3 filtering, selected lane or stint history and up to 24 recent gap samples at 15-second intervals. The lap range uses the last two contiguous observed runs (at least four laps, lengths within 15%, one-lap padding, same known wetness and no observed caution). Lane durations outside 15–120 seconds disqualify comparisons as a conservative screen. Normal-duration repairs cannot be distinguished. No tyre or fuel inference. Verify thresholds on replay before relying on estimates.
+
 ## C · Stint History
 
 Stint History lists intervals up to pit entry including short runs. Select a row for session boundaries, lane time and measured fuel rise. A lane duration alone cannot prove service. Filter by driver name. Save Note stores up to 500 characters on a completed interval. Replay stays in memory. Comparisons require three eligible laps and complete coverage. Negative delta is faster. Driver Rotation totals include only complete single-driver intervals and team points during those intervals. Boundary changes stay unassigned. No individual blame or fair-share inference. Older records without driver identity remain unattributed.
