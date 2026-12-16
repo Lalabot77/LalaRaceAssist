@@ -1,3 +1,9 @@
+## 2026-12-16 — Withdraw stale Strategy results during fuel edits (#910)
+
+- Classification **internal and public bug fix**. The text setter formerly retained the last positive burn. FuelCalcs now preserves the edit and passes zero to the existing invalid-plan path until the number is complete and in range. The upper limit remains inclusive. No XAML, solver or runtime fuel changes.
+- Save All applies the same check before replacing an unlocked average. It confirms a skipped entry and leaves the invalid text visible. Automatic source precision and condition ownership remain unchanged.
+- Added 151 editor assertions and 12 PreRace assertions across Norm, Push and Save. See [RepoStatus](../RepoStatus.md) for SimHub reproduction, recovery and profile verification. Property Snapshot list reviewed. Existing FuelStrategy coverage still applies.
+
 ## 2026-12-16 — Independent wet estimates and pace learning (#885)
 
 - Classification **internal and public**. TrackStats stores WetPaceMultiplier (115% by default). Profiles and Strategy expose separate settings. Automatic values keep full burn precision through display formatting. Only deliberate entries replace unlocked averages through Save All.
