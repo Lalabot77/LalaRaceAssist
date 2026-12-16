@@ -1,4 +1,6 @@
-## 2026-12-16 — Fuel per Lap validation (#910, owner review pending)
+## 2026-12-16 — Fuel per Lap validation (#910, accepted)
+
+The owner approved [PR #928](https://github.com/Lalabot77/LalaRaceAssist/pull/928) for merge and deployment. [Issue #910](https://github.com/Lalabot77/LalaRaceAssist/issues/910) records merged-main verification and the installed DLL identity. The results below cover implementation `705a69f` before merge.
 
 Task 011 starts from `bd807b9`, the accepted #926 merge and rollback reference. In SimHub 9.13.11 MANUAL, 40 minutes, 30 L, 100 s pace, a 5 s leader delta and 3.1 L/lap gave 79.5 L and two stops on the isolated profile. The original build kept both after zero, Tab, another field and Refresh Calcs.
 
