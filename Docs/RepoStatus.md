@@ -1,4 +1,8 @@
-## 2026-12-16 — Timed expected lapping (#909, review pending)
+## 2026-12-16 — Timed expected lapping accepted (#909)
+
+The owner accepted Task 007A/B in [PR #922](https://github.com/Lalabot77/LalaRaceAssist/pull/922). The tested implementation is [a2a4af5](https://github.com/Lalabot77/LalaRaceAssist/commit/a2a4af546f2f79b50a2a22b291c0833eddc0c053). The pre-merge rollback reference is [d3c042b](https://github.com/Lalabot77/LalaRaceAssist/commit/d3c042b0ec3eff906a71349274b56dbe00199e92). The installed v1.1.0.0 DLL matched the Release artifact with SHA-256 `5D4E05E9972EE7284D36BC291094EEC7F9C332C5B0EED19F16D742C54AC6F013`.
+
+[Session Summary review #919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) carries the outstanding in-host end-of-race CSV check. Compare the Race-entry snapshot with the row written at checkered and assess genuine green timing separately.
 
 The [final timed base plan](Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-down) supplies the nullable deficit. The 60.5-minute controls now publish one lap down under all three service rules. Default and IMSA sustain it from L19. NEC recovers the earlier loss during service and sustains it from L28. Lap-limited allocation remains unchanged, with lapping unavailable pending [#920](https://github.com/Lalabot77/LalaRaceAssist/issues/920).
 
