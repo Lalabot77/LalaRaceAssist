@@ -1,74 +1,12 @@
-## 2026-12-16 — Team pit continuity (#915)
+## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
-Both internal and user-facing. Hold disputed exits and discard interrupted learning. Replay and real handover checks pending.
+Both internal and user-facing. [Draft #927](https://github.com/Lalabot77/LalaRaceAssist/pull/927) starts at rollback point `2af85d21e99a28589fdf2965baa562da67fc01b9`. See [Race Engineer](../Subsystems/Race_Engineer.md) for data ownership and operator instructions.
 
-## 2026-12-16 — Spectator fuel guidance (#916)
-
-Both internal and user-facing. Suppress invalid STINT advice and show unavailable fuel on the Strategy race screens. Rendering checks pending.
-
-## 2026-12-16 — Class rank loss (#917)
-
-Both internal and user-facing. Driver DashMain guards nonpositive class position. RE exposes current and historical native rank separately. Renderer confirmation pending.
-
-## 2026-12-16 — Driver authority (#899)
-
-Both internal and user-facing. Gate learning, launch, shift, driver finish and pit command paths on driver context. Replay dispatch prohibited. Runtime comparisons outstanding.
-
-## 2026-12-16 — Local Engineer history (#899)
-
-Internal-only. Record event-scoped history, points and pace with isolated replay state. Recovery checks included. Live endurance verification pending.
-
-## 2026-12-16 — Engineer overview (#900)
-
-Both internal and user-facing. Added race, stint, weather and separated physical and race-order views. Live role and render checks pending.
-
-## 2026-12-16 — Engineer fuel and services (#900)
-
-Both internal and user-facing. Shared local confirmation and planning actions reuse Fuel Model and service maths. No driver command linkage. Renderer and driving parity pending.
-
-## 2026-12-16 — Race Engineer plugin tab (#900)
-
-Both internal and user-facing. Added the WPF operational view, observed history, competitors and a read-only Strategy input preview. SimHub verification pending.
-
-## 2026-12-16 — Race Engineer tablet prototype (#900)
-
-Both internal and user-facing. New landscape package, local navigation and traffic scale. No installed dashboard changed. Renderer checks pending.
-
-## 2026-12-16 — Recorded Engineer transition checks (#902)
-
-Internal-only. Optional private recording adapter checks context, pit and authority paths outside SimHub. Distinguish host mode from simulator playback at relief.
-
-## 2026-12-16 — Engineer assumption sources (#899)
-
-Both internal and user-facing. Exclude driver box time from local service estimates, protect automatic profile selection and require matching inputs.
-
-## 2026-12-16 — Engineer class window and reminder controls (#900)
-
-Both internal and user-facing. Added effective class rows, local ten/five minute reminders and a tracking toggle for paired checks. No changes to Opponents ordering.
-
-## 2026-12-16 — Driver authority across delayed steps (#899)
-
-Internal-only. Recheck driver authority between transport steps and before delayed feedback. Fake sends only in the harness.
-
-## 2026-12-16 — Withdraw stale stall timing (#915)
-
-Both internal and user-facing. A latched stall flag after handover cannot continue driver box timing or publish disputed direct travel time.
-
-## 2026-12-16 — Engineer WPF regression (#904)
-
-Both internal and user-facing. Clear stale confirmations when local state changes, gate physical traffic on CarSA validity and exercise the compiled WPF view in isolation.
-
-## 2026-12-16 — Conservative stint observations (#899)
-
-Both internal and user-facing. Exclude incident and track-surface interruptions from stint pace. Reject confirmations during a partial lap wrap.
-
-## 2026-12-16 — Engineer recovery (#899)
-
-Internal-only. Protect missing schema and malformed stint data against overwrite. Missing driver IDs no longer produce substitutions.
-
-## 2026-12-16 — Passive Race Engineer context (#899)
-
-Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.
+- #915 holds disputed team lane exits and discards interrupted samples. #916 withdraws unsupported observer fuel guidance and guards Strategy race routing. #917 separates historical rank and guards the Driver class display.
+- Driver checks separate learning, pre-grid controls and delayed command steps. The new local service plan has no transport. Race Engineer stores separate event history and keeps host replay in memory.
+- The plugin tab and 15-screen tablet prototype share fuel, service and status. Driver dashboards keep their existing layouts. Original plans, driver rotation, full forecasts and competitor predictions remain pending.
+- Release build, 74 Engineer checks, recording adapter, Strategy suite, compiled WPF fixture and package checks passed. The adapter uses simulated host flags. SimHub replay, in-host rendering, driver parity and connected verification are outstanding.
+- Test-Engineer now parses Engineer expressions with the installed NCalc assembly and checks references against compiled registrations. No changes to Strategy selection or calculation rules.
 
 ## 2026-12-16 — Passive Strategy comparison (#884)
 

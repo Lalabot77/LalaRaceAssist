@@ -21,6 +21,7 @@ internal static class EngineerRegression
         try
         {
             Run();
+            EngineerBindings.Check();
             if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1])) EngineerRecording.Check(args[1]);
             return 0;
         }
