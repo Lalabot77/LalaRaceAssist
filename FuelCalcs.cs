@@ -173,6 +173,8 @@ namespace LaunchPlugin
     }
 
     // Matched pre-grid burn variants use the same funded distance, including any tie coverage.
+    private const int MaxRaceLaps = 100000;
+    internal int FundedRaceLaps { get; private set; }
     internal int TimedFuelLaps { get; private set; }
 
     // --- Private Fields ---
@@ -4579,9 +4581,9 @@ namespace LaunchPlugin
         UpdateSurfaceModeLabel();
         InvalidateUnavailableLivePlanningInputs();
 
-        // Equal fallback inputs may skip every setter. Revalidate a withdrawn timed plan
+        // Equal fallback inputs may skip every setter. Revalidate a withdrawn plan
         // once so the breakdown and nullable prediction agree even on a forced refresh.
-        if (IsPlanningModeLive && TimedFuelLaps > 0 && !LastLapsLappedExpected.HasValue)
+        if (IsPlanningModeLive && FundedRaceLaps > 0 && !LastLapsLappedExpected.HasValue)
             RequestStrategyRecalc();
 
         ApplyLiveConfidenceLevels(0, 0, 0);
@@ -5819,6 +5821,7 @@ namespace LaunchPlugin
             FirstStintFuel = 0.0;
             PlannerNextAddLitres = 0.0;
             PlannerTankBasisLitres = 0.0;
+            FundedRaceLaps = 0;
             TimedFuelLaps = 0;
             LiveDriverExtraSecondsAfterZero = 0;
         }
@@ -5940,9 +5943,9 @@ namespace LaunchPlugin
             }
 
             else if (!effectiveRaceIsTimeLimited && (effectiveRaceLength != Math.Truncate(effectiveRaceLength)
-                || effectiveRaceLength > int.MaxValue))
+                || effectiveRaceLength > MaxRaceLaps))
             {
-                ValidationMessage = "Error: Race laps must be a positive whole number.";
+                ValidationMessage = "Error: Race laps must be a whole number from 1 to 100,000.";
             }
 
             if (IsValidationMessageVisible)
@@ -5983,8 +5986,28 @@ namespace LaunchPlugin
             }
             else
             {
-                int down = playerPace > estimatedLeaderPace ? (int)Math.Floor(effectiveRaceLength / (estimatedLeaderPace / (playerPace - estimatedLeaderPace))) : 0;
-                plan = CalculateSingleStrategy((int)effectiveRaceLength - down, fuelPerLap, playerPace, laneLoss, maxFuelLimit, reserve);
+                int winningLaps = (int)effectiveRaceLength;
+                leader = CalculateSingleStrategy(winningLaps, fuelPerLap, leaderPace, laneLoss, maxFuelLimit, 0);
+                plan = leader.Error != null ? leader :
+                    SolveCrossing(leader.TotalTime, playerPace, fuelPerLap, reserve, maxFuelLimit, laneLoss, winningLaps: winningLaps);
+
+                // Only the order of a lapped tie is ambiguous. P1's distance and finish stay fixed.
+                if (plan.Error == null && plan.PlayerLaps < winningLaps && SameInstant(plan.TotalTime, leader.TotalTime))
+                {
+                    var cover = SolveCrossing(leader.TotalTime, playerPace, fuelPerLap, reserve, maxFuelLimit,
+                        laneLoss, strict: true, winningLaps: winningLaps);
+                    if (cover.Error == null && cover.FundedLaps > plan.FundedLaps)
+                    {
+                        if (cover.Stops == plan.Stops)
+                        {
+                            var replay = FinishAt(cover, leader.TotalTime);
+                            if (replay.Error == null && replay.PlayerLaps == plan.PlayerLaps)
+                                plan = replay;
+                        }
+                        else if (cover.Stops > plan.Stops)
+                            plan.Conditional = $"Conditional if extended: {cover.PlayerLaps} laps, {cover.TotalFuel:F2} L total, {cover.Stops} stops";
+                    }
+                }
             }
 
             if (plan.Error != null)
@@ -5995,15 +6018,16 @@ namespace LaunchPlugin
             }
 
             int fundedLaps = plan.FundedLaps;
+            FundedRaceLaps = fundedLaps;
             TimedFuelLaps = effectiveRaceIsTimeLimited ? fundedLaps : 0;
             TotalFuelNeeded = plan.TotalFuel;
             RequiredPitStops = plan.Stops;
             FirstStintFuel = plan.FirstStintFuel;
             PlannerNextAddLitres = plan.Stops > 0 ? plan.Visits[0].Add : 0;
             FirstStopTimeLoss = plan.Stops > 0 ? plan.Visits[0].Loss : 0;
-            ApplyStrategyDriveTimeAfterZero(clock, leader, plan);
-            // Only the final timed base has two nominal racing distances. Funded laps can include tie coverage.
-            int? expected = leader == null ? (int?)null : Math.Max(0, leader.PlayerLaps - plan.PlayerLaps);
+            ApplyStrategyDriveTimeAfterZero(clock, effectiveRaceIsTimeLimited ? leader : null, plan);
+            // Publish nominal base crossings only. Coverage and saving cannot change the deficit.
+            int expected = Math.Max(0, leader.PlayerLaps - plan.PlayerLaps);
             LastLapsLappedExpected = expected;
             StintBreakdown = DescribeStrategy(plan, leader, clock, fuelPerLap, reserve, expected);
 
@@ -6038,18 +6062,19 @@ namespace LaunchPlugin
         SameInstant(crossing, target) ? !strict : crossing > target;
 
     private StrategyResult SolveCrossing(double target, double pace, double burn, double reserve,
-        double tank, double lane, bool strict = false)
+        double tank, double lane, bool strict = false, int winningLaps = 0)
     {
         // With non-negative service, even uninterrupted running bounds the distance.
         // Full prefix fills followed by a growing final shortfall give non-decreasing
         // service cost. Search the first sufficient ledger, never iterate a stop guess.
         double upper = Math.Ceiling(target / pace) + (strict ? 1 : 0);
-        if (!(upper >= 1 && upper <= 100000 && lane >= 0 && !double.IsInfinity(lane)))
-            return new StrategyResult { Error = "Error: Invalid timed race duration or lane loss." };
+        if (winningLaps > 0) upper = Math.Min(upper, winningLaps);
+        if (!(upper >= 1 && upper <= MaxRaceLaps && lane >= 0 && !double.IsInfinity(lane)))
+            return new StrategyResult { Error = "Error: Invalid race duration or lane loss." };
 
         // A one-lap plan may be infeasible when formation and reserve cannot
         // coexist on the starting tank. Never probe it when it cannot reach the target.
-        int low = Reached(pace, target, strict) ? 1 : 2;
+        int low = winningLaps == 1 || Reached(pace, target, strict) ? 1 : 2;
         int high = (int)upper;
         while (low < high)
         {
@@ -6063,6 +6088,8 @@ namespace LaunchPlugin
 
         var result = CalculateSingleStrategy(low, burn, pace, lane, tank, reserve);
         if (result.Error != null) return result;
+        // Reaching the prescribed distance first wins, even if the estimated P1 is still running.
+        if (low == winningLaps && !Reached(result.TotalTime, target, strict)) return result;
         return FinishAt(result, target, strict: strict);
     }
 
@@ -6217,7 +6244,7 @@ namespace LaunchPlugin
         return string.Join(", ", laps.Select(lap => $"L{lap}")) + remaining;
     }
 
-    private string DescribeStrategy(StrategyResult plan, StrategyResult leader, double clock, double burn, double reserve, int? expected)
+    private string DescribeStrategy(StrategyResult plan, StrategyResult leader, double clock, double burn, double reserve, int expected)
     {
         var body = new StringBuilder();
         int completed = 0;
@@ -6243,19 +6270,18 @@ namespace LaunchPlugin
 
         string summary = $"Summary:  {plan.PlayerLaps} Laps";
         if (plan.Stops > 0) summary += $" | {plan.Stops} Stops";
-        summary += Environment.NewLine + (expected.HasValue
-            ? $"Leader distance: {leader.PlayerLaps} laps | Player distance: {plan.PlayerLaps} laps | Expected laps down: {expected}"
-                + Environment.NewLine + "Predicted laps lost (indicative, completed player laps): "
-                + DescribeLapLosses(plan, leader, expected.Value)
-            : "Expected laps down: unavailable");
-        if (leader != null)
-        {
-            double race = plan.PlayerLaps * burn;
-            double finish = Math.Max(0, plan.TotalFuel - FormationLapFuelLiters - race);
-            summary += Environment.NewLine + $"Race {race:F2} L | Finish {finish:F2} L (reserve {reserve:F2} L, coverage {Math.Max(0, finish - reserve):F2} L)";
-            summary += Environment.NewLine + $"P1 {leader.TotalTime:F3}s ({leader.Stops} stops) | Player {plan.TotalTime:F3}s | Drive {plan.TotalDriveTime:F3}s | After zero {Math.Max(0, plan.TotalTime - clock):F3}s elapsed";
-            if (plan.Conditional != null) summary += Environment.NewLine + plan.Conditional;
-        }
+        summary += Environment.NewLine + $"Leader distance: {leader.PlayerLaps} laps | Player distance: {plan.PlayerLaps} laps | Expected laps down: {expected}"
+            + Environment.NewLine + "Predicted laps lost (indicative, completed player laps): "
+            + DescribeLapLosses(plan, leader, expected);
+        double race = plan.PlayerLaps * burn;
+        double finish = Math.Max(0, plan.TotalFuel - FormationLapFuelLiters - race);
+        summary += Environment.NewLine + $"Race {race:F2} L | Finish {finish:F2} L (reserve {reserve:F2} L, coverage {Math.Max(0, finish - reserve):F2} L)";
+        summary += Environment.NewLine + $"P1 {leader.TotalTime:F3}s ({leader.Stops} stops) | Player {plan.TotalTime:F3}s | Drive {plan.TotalDriveTime:F3}s";
+        if (clock > 0)
+            summary += $" | After zero {Math.Max(0, plan.TotalTime - clock):F3}s elapsed";
+        else if (plan.FundedLaps > plan.PlayerLaps)
+            summary += $" | Funded distance: {plan.FundedLaps} laps";
+        if (plan.Conditional != null) summary += Environment.NewLine + plan.Conditional;
         return summary + Environment.NewLine + Environment.NewLine + body;
     }
 
