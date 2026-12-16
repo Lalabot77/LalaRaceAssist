@@ -1,3 +1,7 @@
+## 2026-12-16 — Passive Race Engineer context (#899)
+
+Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.
+
 ## 2026-12-16 — Passive Strategy comparison (#884)
 
 - Classification **both (internal and public)**. FuelCalcs reuses the Standard P1 reference and solves Saving with independent fuel and crossing state. Eligible timed leadership, separate coverage and sustained losses can change the compared distance. Unequal laps or unresolved finishes suppress net and break-even results.

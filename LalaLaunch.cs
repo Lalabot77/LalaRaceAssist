@@ -8156,6 +8156,7 @@ namespace LaunchPlugin
             // --- INITIALIZATION ---
             this.PluginManager = pluginManager;
             PluginStorage.Initialize(pluginManager);
+            _engineer.Register(AttachCore);
             NativeClassNameCatalogue.Initialize();
             Settings = LoadSettings();
             EnforceHardDebugSettings(Settings);
@@ -11900,8 +11901,12 @@ namespace LaunchPlugin
             _pitTyreControlHasIsOnTrackCarSample = true;
         }
 
+        private readonly EngineerContext _engineer = new EngineerContext();
+
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
+            _engineer.Update(data.GameRunning && data.NewData != null
+                ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null);
             // ==== New, Simplified Car & Track Detection ====
             // This is the function that needs to exist for the car model detection below
             string FirstNonEmpty(params object[] vals) => vals.Select(v => Convert.ToString(v)).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "";
@@ -16560,6 +16565,7 @@ namespace LaunchPlugin
 
         private static string ResolvePropertySnapshotGroup(string propertyName)
         {
+            if (propertyName.StartsWith("RE.", StringComparison.Ordinal)) return "CarOppH2H";
             if (propertyName.StartsWith("Car.Debug.", StringComparison.Ordinal)) return "RawDebug";
             if (propertyName == "SessionType" || propertyName == "SessionTypeName"
                 || propertyName == "ActivityPhase" || propertyName == "ActivityPhaseName"

@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using LaunchPlugin;
+
+internal static class EngineerRegression
+{
+    static int checks;
+    static void Check(bool ok, string scenario)
+    {
+        if (!ok) throw new Exception(scenario);
+        checks++;
+    }
+
+    static void Main()
+    {
+        const string t = EngineerContext.T, y = EngineerContext.Y, g = EngineerContext.G;
+        const string d = y + "DriverInfo.", r = d + "Drivers05.";
+        var values = new Dictionary<string, object>
+        {
+            [t+"PlayerCarIdx"] = 0, [t+"CamCarIdx"] = 0, [d+"DriverCarIdx"] = 0,
+            [d+"DriverUserID"] = 1, [y+"WeekendInfo.TeamRacing"] = 1, [g+"Spectating"] = false,
+            [g+"IsReplay"] = true, [t+"SessionTime"] = 0, [t+"SessionNum"] = 0,
+            [y+"WeekendInfo.SubSessionID"] = 55, [r+"CarIdx"] = 0, [r+"TeamID"] = 2,
+            [r+"CarNumber"] = "01", [r+"UserID"] = 1, [t+"IsOnTrack"] = true, [t+"IsOnTrackCar"] = true
+        };
+        var ctx = new EngineerContext();
+        EngineerFrame Tick()
+        {
+            ctx.Update(key => values.TryGetValue(key, out object value) ? value : null);
+            return ctx.Current;
+        }
+        var start = Tick();
+        Check(start.Fresh && start.Driving == true && start.Player == 0, "zero slot driving");
+        values[t+"CamCarIdx"] = 23;
+        Check(Tick().Entry == start.Entry && Tick().Camera == 23, "camera independent");
+        values[r+"UserID"] = 8;
+        Check(Tick().Driving == false && Tick().Entry == start.Entry, "substitution");
+        values[d+"Drivers07.CarIdx"] = 0;
+        Check(!Tick().Bound, "duplicate");
+        values.Remove(d+"Drivers07.CarIdx");
+        values.Remove(r+"CarIdx");
+        Check(!Tick().Bound, "lost roster");
+        values[r+"CarIdx"] = 0;
+        values[r+"TeamID"] = 3;
+        Check(!Tick().Bound, "reused slot");
+        values[t+"SessionNum"] = 1;
+        Check(Tick().Generation != start.Generation && Tick().Bound, "new session");
+        values[t+"SessionTime"] = 40;
+        int gen = Tick().Generation;
+        values[t+"SessionTime"] = 2;
+        Check(Tick().Generation > gen, "seek");
+        values[y+"WeekendInfo.TeamRacing"] = false;
+        values.Remove(r+"TeamID");
+        values[r+"UserID"] = 1;
+        Check(Tick().Bound && Tick().Driving == true, "solo");
+        values.Remove(t+"PlayerCarIdx");
+        Check(!Tick().Bound, "missing slot");
+        ctx.Update(null);
+        Check(!ctx.Current.Fresh, "offline");
+        Console.WriteLine("PASS " + checks + " Engineer checks");
+    }
+}

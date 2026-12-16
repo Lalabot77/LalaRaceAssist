@@ -1,5 +1,9 @@
 # SimHub Parameter Inventory
 
+## Race Engineer (CarOppH2H snapshot group)
+
+[Context rules](../Subsystems/Race_Engineer.md). RE.Event, Generation, Entry, TeamID, CarNumber, Driver, LocalUserID, ActiveUserID, PlayerCarIdx, DriverCarIdx, CameraCarIdx, Status, Valid, Driving, RoleKnown and FrameAgeSec each use the RE. prefix. Unknown ID/index is -1 and absent text is empty. Gate context display on Valid and authority diagnostics on RoleKnown. Keep snapshots private.
+
 **CANONICAL CONTRACT**
 
 In both race formats, matched selected-burn advice behind `StrategyDash.NextRefuelTargetLitres` uses funded racing distance and remaining formation. The selected burn source, multi-stop cap and unmatched fallback still apply. Lap-limited plans supply zero `Fuel.After0.PlannerSeconds`. The plan stop count can change `Pit.FuelControl.OverrideActive` via `Fuel.Pit.StopsRequiredToEnd`. Fuel-only stops remain independent. Snapshot groups remain `FuelStrategy` and `PitPitExit`.
