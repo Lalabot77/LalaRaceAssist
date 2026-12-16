@@ -89,15 +89,17 @@ Both internal and user-facing. [Draft #927](https://github.com/Lalabot77/LalaRac
 - The plugin tab and 15-screen tablet prototype share fuel, service and status. Driver dashboards keep their existing layouts. Original plans, driver rotation, full forecasts and competitor predictions remain pending.
 - Release build, 81 Engineer checks, recording adapter, Strategy suite, compiled WPF fixture and package checks passed. The adapter uses simulated host flags. SimHub 9.13.11 Spotter replay confirmed stable team binding through camera movement and dashboard-to-plugin fuel edits. Long class names clipped and changing arrival times reopened alerts. The candidate splits traffic rows and limits the alert to six seconds per approach. Class leader now queries the race model directly. The renderer retest confirmed the class leader, split traffic rows, both scales and H2H Return below the widget. The 1× handover retest showed a single entry and departure. Both non-team starts followed the same launch sequence with tracking on and off. Complete driver parity and connected checks remain open.
 
-## 2026-12-16 — Fuel per Lap validation (#910, accepted)
+## 2026-12-16 — Fuel per Lap validation (#910, completed)
 
-The owner approved [PR #928](https://github.com/Lalabot77/LalaRaceAssist/pull/928) for merge and deployment. [Issue #910](https://github.com/Lalabot77/LalaRaceAssist/issues/910) records merged-main verification and the installed DLL identity. The results below cover implementation `705a69f` before merge.
+The owner accepted the merge, deployment and verification of Task 011 in [PR #928](https://github.com/Lalabot77/LalaRaceAssist/pull/928). [Issue #910](https://github.com/Lalabot77/LalaRaceAssist/issues/910) is closed as completed. The accepted baseline is [`2950829`](https://github.com/Lalabot77/LalaRaceAssist/commit/29508293678b74e040a4ea35ed05368d6ad38194). The rollback reference is [`bd807b9`](https://github.com/Lalabot77/LalaRaceAssist/commit/bd807b90f3de60053a57508f9c389e9a71239590).
 
-Task 011 starts from `bd807b9`, the accepted #926 merge and rollback reference. In SimHub 9.13.11 MANUAL, 40 minutes, 30 L, 100 s pace, a 5 s leader delta and 3.1 L/lap gave 79.5 L and two stops on the isolated profile. The original build kept both after zero, Tab, another field and Refresh Calcs.
+**Pre-merge reproduction and fix.** In SimHub 9.13.11 MANUAL, 40 minutes, 30 L, 100 s pace, a 5 s leader delta and 3.1 L/lap gave 79.5 L and two stops on the isolated profile. The original build kept both after zero, Tab, another field and Refresh Calcs.
 
 On the candidate, zero cleared the plan immediately and through focus changes. Retyping 3.1 restored the same plan. Backspace, deletion, comma entry and Refresh Calcs with 51 were exercised. Save All left 51 visible and preserved the unlocked 3.06 L/lap average, source and timestamp. The expanded simulator withdrew both columns and recovered at 3,1. Wet, idle LIVE and MANUAL Dry reselected the expected sources.
 
-Visual Studio MSBuild Release / Any CPU passed with zero warnings and errors. All 856 assertions and 14,976 independent comparisons passed, including isolated PreRace fallback and recovery checks. Property Snapshot grouping is unchanged. Protected files and the accepted DLL were restored and verified after shutdown. No replay or connected race was needed for the editor. Wider runtime coverage stays under #901.
+**Merged build and deployment.** Visual Studio MSBuild Release / Any CPU passed with zero warnings and errors. All 856 assertions and 14,976 independent comparisons passed, including isolated PreRace fallback and recovery checks. Property Snapshot grouping is unchanged. SimHub loaded all 15 profiles. On an existing plan, zero cleared the 78.5 L result through Tab and re-entering 3.06 L/lap restored it immediately. After shutdown, all 78 protected data files matched their original hashes and the [verified merged DLL](https://github.com/Lalabot77/LalaRaceAssist/issues/910#issuecomment-7783937005) remained installed.
+
+No replay or connected race was run for this fix. [#897](https://github.com/Lalabot77/LalaRaceAssist/issues/897) remains open for idle LIVE messaging and [#901](https://github.com/Lalabot77/LalaRaceAssist/issues/901) for wider Strategy verification.
 
 ## 2026-12-16 — Wet pace and fuel (#885, accepted)
 
