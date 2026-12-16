@@ -88,7 +88,29 @@
                 <Button x:Name="RotationTab" Content="DRIVER ROTATION" Tag="Rotation"/>
                 <Button x:Name="CarsTab" Content="COMPETITORS" Tag="Cars"/>
             </WrapPanel>
-            <StackPanel x:Name="Fuel" Button.Click="Operate">
+            <StackPanel x:Name="Fuel">
+                    <Expander x:Name="Trials" Foreground="#76E5E1" Header="WHAT IF    /    Local schedule · fixed stop count">
+                        <StackPanel>
+                            <WrapPanel>
+                                <StackPanel><TextBlock Text="Scope"/><ComboBox x:Name="TrialScope" Width="143"/></StackPanel>
+                                <StackPanel><TextBlock Text="Burn band"/><ComboBox x:Name="TrialBand" Width="110"/></StackPanel>
+                                <StackPanel><TextBlock Text="L/lap"/><TextBox x:Name="TrialBurn" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
+                                <StackPanel><TextBlock Text="Pace s"/><TextBox x:Name="TrialPace" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
+                                <StackPanel><TextBlock Text="Laps"/><TextBox x:Name="TrialLaps" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
+                                <StackPanel><TextBlock Text="Tyres every"/><TextBox x:Name="TrialCadence" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
+                                <StackPanel><TextBlock Text="Tyres"/><ComboBox x:Name="TrialTyres" Width="110"/></StackPanel>
+                                <StackPanel><TextBlock Text="Rate L/s"/><TextBox x:Name="TrialRate" Width="80" ToolTip="Effective refuelling rate at future stops in scope."/></StackPanel>
+                                <StackPanel><TextBlock Text="Final tank L"/><TextBox x:Name="TrialTank" Width="92" ToolTip="All future only. Litres on board leaving the last stop. Enter capacity to restore full."/></StackPanel>
+                            </WrapPanel>
+                            <WrapPanel>
+                                <Button x:Name="TrialPreview" Click="TryScenario" Tag="Preview" Content="PREVIEW"/>
+                                <Button x:Name="TrialApply" Click="TryScenario" Tag="Apply" Content="APPLY TO RACE FORECAST"/>
+                                <Button Click="TryScenario" Content="DISCARD"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="TrialResult" TextWrapping="Wrap" Foreground="#FFC247" Text="Blank keeps forecast. Preview changes before applying."/>
+                        </StackPanel>
+                    </Expander>
+                <StackPanel x:Name="LiveControls" Button.Click="Operate">
                 <Border Style="{StaticResource Panel}">
                     <StackPanel>
                         <UniformGrid Columns="3">
@@ -140,6 +162,7 @@
                         </WrapPanel>
                     </StackPanel>
                 </Border>
+                </StackPanel>
             </StackPanel>
             <Border Style="{StaticResource Panel}" x:Name="Plan" Visibility="Collapsed">
                 <StackPanel>
@@ -148,27 +171,8 @@
                         <Button Content="DETACH" Click="SetFollow" ToolTip="Return to the offline schedule."/>
                         <TextBlock x:Name="DriftLabel" VerticalAlignment="Center"/>
                     </WrapPanel>
-                    <Expander x:Name="Trials" Foreground="#76E5E1" Header="WHAT IF    /    Local schedule · fixed stop count">
+                    <Expander x:Name="PlanInputs" IsExpanded="False" ToolTip="Expand to choose LIVE or MANUAL inputs, or edit local pace, tank, service and tyre assumptions." Foreground="#39D9F5" Header="PLANNING INPUTS    /    Strategy snapshot and local assumptions">
                         <StackPanel>
-                            <WrapPanel>
-                                <StackPanel><TextBlock Text="Scope"/><ComboBox x:Name="TrialScope" Width="143"/></StackPanel>
-                                <StackPanel><TextBlock Text="Burn band"/><ComboBox x:Name="TrialBand" Width="110"/></StackPanel>
-                                <StackPanel><TextBlock Text="L/lap"/><TextBox x:Name="TrialBurn" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
-                                <StackPanel><TextBlock Text="Pace s"/><TextBox x:Name="TrialPace" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
-                                <StackPanel><TextBlock Text="Laps"/><TextBox x:Name="TrialLaps" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
-                                <StackPanel><TextBlock Text="Tyres every"/><TextBox x:Name="TrialCadence" Width="90" ToolTip="Optional trial override. Blank keeps forecast."/></StackPanel>
-                                <StackPanel><TextBlock Text="Tyres"/><ComboBox x:Name="TrialTyres" Width="110"/></StackPanel>
-                                <StackPanel><TextBlock Text="Rate L/s"/><TextBox x:Name="TrialRate" Width="80" ToolTip="Effective refuelling rate at future stops in scope."/></StackPanel>
-                                <StackPanel><TextBlock Text="Final tank L"/><TextBox x:Name="TrialTank" Width="92" ToolTip="All future only. Litres on board leaving the last stop. Enter capacity to restore full."/></StackPanel>
-                            </WrapPanel>
-                            <WrapPanel>
-                                <Button x:Name="TrialPreview" Click="TryScenario" Tag="Preview" Content="PREVIEW"/>
-                                <Button x:Name="TrialApply" Click="TryScenario" Tag="Apply" Content="APPLY TO RACE FORECAST"/>
-                                <Button Click="TryScenario" Content="DISCARD"/>
-                            </WrapPanel>
-                            <TextBlock x:Name="TrialResult" TextWrapping="Wrap" Foreground="#FFC247" Text="Blank keeps forecast. Preview changes before applying."/>
-                        </StackPanel>
-                    </Expander>
                     <WrapPanel>
                         <TextBlock Style="{StaticResource Label}" Text="STRATEGY SNAPSHOT"/>
                         <Button Content="LIVE" Click="ImportBasis" Tag="LIVE"/>
@@ -190,6 +194,7 @@
                         <StackPanel><TextBlock Text="Every N"/><TextBox Width="93" x:Name="Frequency" Text="0" ToolTip="Change tyres after each N stints. Zero disables scheduled changes."/></StackPanel>
                         <CheckBox x:Name="ParallelService" Foreground="White" Margin="6,28,4,0" Content="Parallel service"/>
                     </WrapPanel>
+                    </StackPanel></Expander>
                     <WrapPanel>
                         <Button x:Name="BuildSchedule" Content="BUILD FORECAST" Click="BuildPlan"/>
                         <Button x:Name="SavePlan" Content="SAVE ORIGINAL" Click="SavePlanClick" ToolTip="Archive the built schedule as a new original version."/>
@@ -198,7 +203,8 @@
                         <Button Content="PRINT…" Click="PrintSchedule"/>
                     </WrapPanel>
                     <TextBlock x:Name="PlanResult" Foreground="#FFC247" Text="Add drivers in Driver Rotation. Fixed stop count. No finish prediction."/>
-                    <DataGrid x:Name="Schedule" Height="265" IsReadOnly="True" SelectionMode="Single" SelectionChanged="SelectRun">
+                    <TextBlock Style="{StaticResource Label}" Text="WORKING FORECAST    /    Completed runs are locked. Save Original archives a separate version." TextWrapping="Wrap"/>
+                    <DataGrid x:Name="Schedule" Height="292" IsReadOnly="True" SelectionMode="Single" SelectionChanged="SelectRun">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="No" Binding="{Binding No}"/>
                             <DataGridTextColumn Header="Driver" Width="104" Binding="{Binding Driver}"/>
@@ -225,14 +231,14 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource Label}" Text="DRIVING ORDER   /   LOCAL ROSTER"/>
                     <TextBlock Text="Enter drivers in order. Runs sets consecutive stints. Leave pace and burn blank for team defaults. Enter both local absence times or neither."/>
-                    <DataGrid x:Name="Roster" Height="210" CanUserAddRows="False" SelectionMode="Single">
+                    <DataGrid x:Name="Roster" Height="252" CanUserAddRows="False" SelectionMode="Single">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Driver" Width="180" Binding="{Binding Driver, ValidatesOnExceptions=True}"/>
-                            <DataGridTextColumn Header="Runs" Width="70" Binding="{Binding Runs, ValidatesOnExceptions=True}"/>
+                            <DataGridTextColumn Header="Stints" Width="70" Binding="{Binding Runs, ValidatesOnExceptions=True}"/>
                             <DataGridTextColumn Header="Lap s" Width="70" Binding="{Binding Pace, ValidatesOnExceptions=True}"/>
                             <DataGridTextColumn Header="L/lap" Width="70" Binding="{Binding Burn, ValidatesOnExceptions=True}"/>
                             <DataGridTextColumn Header="Away from" Width="190" Binding="{Binding AwayFrom, ValidatesOnExceptions=True}"/>
-                            <DataGridTextColumn Header="Until" Width="190" Binding="{Binding Until, ValidatesOnExceptions=True}"/>
+                            <DataGridTextColumn Header="Away until" Width="190" Binding="{Binding Until, ValidatesOnExceptions=True}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     <WrapPanel>
@@ -261,8 +267,8 @@
                             <DataGridTextColumn Header="Average" Width="80" Binding="{Binding Average}"/>
                             <DataGridTextColumn Header="Best" Width="78" Binding="{Binding Best}"/>
                             <DataGridTextColumn Header="Last3" Width="80" Binding="{Binding Last3}"/>
-                            <DataGridTextColumn Header="Points" Width="68" Binding="{Binding Points}"/>
-                            <DataGridTextColumn Header="Plan" Width="78" Binding="{Binding Plan}"/>
+                            <DataGridTextColumn Header="Team pts" Width="68" Binding="{Binding Points}"/>
+                            <DataGridTextColumn Header="Δ plan" Width="78" Binding="{Binding Plan}"/>
                             <DataGridTextColumn Header="Coverage" Width="95" Binding="{Binding Coverage}"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -284,7 +290,7 @@
                         <CheckBox x:Name="Nearby" Content="Nearest ±3" Foreground="White" Margin="14,4"/>
                         <CheckBox x:Name="LaneTime" Content="Show lane time" Foreground="White" Margin="14,4"/>
                     </WrapPanel>
-                    <DataGrid x:Name="ClassGrid" Height="220" IsReadOnly="True" SelectionMode="Single">
+                    <DataGrid x:Name="ClassGrid" Height="195" IsReadOnly="True" SelectionMode="Single">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="P" Binding="{Binding Position}" Width="68"/>
                             <DataGridTextColumn Header="Car" Binding="{Binding Car}" Width="68"/>
@@ -295,10 +301,10 @@
                             <DataGridTextColumn Header="State" Binding="{Binding Status}" Width="75"/>
                             <DataGridTextColumn Header="Laps" Binding="{Binding Length}" Width="68"/>
                             <DataGridTextColumn Header="Trips" Binding="{Binding Entries}" Width="68"/>
-                            <DataGridTextColumn Header="Est." Binding="{Binding Estimate}" Width="109"/>
+                            <DataGridTextColumn Header="Est. stop lap" Binding="{Binding Estimate}" Width="98"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock x:Name="Timeline" FontSize="18" Foreground="#70E1DB"/>
+                    <TextBlock x:Name="Timeline" TextWrapping="Wrap" FontSize="17" Foreground="#70E1DB"/>
                     <TextBlock Style="{StaticResource Label}" Text="CLASS RACE   /   LEADER, AHEAD, BEHIND"/>
                     <TextBlock x:Name="Rivals" FontSize="21"/>
                     <TextBlock Style="{StaticResource Label}" Text="PHYSICAL TRAFFIC   /   ALL CLASSES"/>

@@ -119,6 +119,7 @@ internal static class EngineerViewRegression
             Set(session,"PlanFolder",Path.Combine(args[2],"ExamplePlans"));
             Tap(control,"SavePlan");
             Render(control,1050,Path.Combine(args[2],"RacePlan.png"));
+            Tap(control,"FuelTab");
             var trials = (Expander)control.FindName("Trials");
             trials.IsExpanded=true;
             Enter("TrialLaps","22"); Enter("TrialPace","97.15");
@@ -225,7 +226,8 @@ internal static class EngineerViewRegression
             var list=(System.Collections.IList)Read(session,"Runs");
             if((double)list[4].GetType().GetField("Pace").GetValue(list[4])==101d ||
                 (double)list[5].GetType().GetField("Pace").GetValue(list[5])!=101d)throw new Exception("live trial scope");
-            Tap(control,"PlanTab");
+            Tap(control,"FuelTab");
+            trials.IsExpanded=true;
             ((ComboBox)control.FindName("TrialScope")).SelectedIndex=1;
             ((ComboBox)control.FindName("TrialTyres")).SelectedIndex=0;
             Enter("TrialLaps",""); Enter("TrialPace",""); Enter("TrialTank","39"); Enter("TrialRate","1.8");
@@ -235,12 +237,16 @@ internal static class EngineerViewRegression
             Tap(control,"TrialApply");
             if(!((TextBlock)control.FindName("TrialResult")).Text.StartsWith("Applied"))throw new Exception("future final tank");
             trials.IsExpanded=false;
+            Tap(control,"PlanTab");
             control.UpdateLayout();
             ((ScrollViewer)control.Content).ScrollToBottom();
             Render(control,1050,Path.Combine(args[2],"Forecast.png"));
             ((ScrollViewer)control.Content).ScrollToTop();
             Call(session,"Suspend");
             Tap(control,"FuelTab");
+            if (!trials.IsEnabled || ((StackPanel)control.FindName("LiveControls")).IsEnabled)
+                throw new Exception("offline trial and live controls isolation");
+            trials.IsExpanded=true;
             Render(control,900,Path.Combine(args[2],"Offline.png"));
             if (((TextBlock)control.FindName("Feedback")).Text.Length != 0) throw new Exception("stale confirmation");
             Console.WriteLine("PASS compiled WPF local bidirectional edits and navigation");

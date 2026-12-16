@@ -113,11 +113,11 @@ namespace LaunchPlugin
                     "     /     TEAM POINTS   " + Read("Points") : "WAITING FOR A VERIFIED RACE ENTRY";
                 DriftLabel.Text = _state.Drift ?? "Offline schedule";
                 if (Schedule.ItemsSource != _state.Runs && _state.Forecast != null) ShowSchedule();
-                Fuel.IsEnabled = ready;
+                LiveControls.IsEnabled = ready;
                 Amount.Text = Op("Fuel") + " L";
                 Rate.Text = Op("Burn", "0.00") + " L/lap";
                 Remaining.Text = Op("StintRemaining");
-                Anchor.Text = "Last report   " + Op("Confirmed") + " L     /     Age   " +
+                Anchor.Text = "Source   " + Op("FuelSource") + "     /     Last report   " + Op("Confirmed") + " L     /     Age   " +
                     EngineerSession.Duration(_state.Operation("AgeSec") as double?) + (Flag("Reminder") ? "     CHECK FUEL" : "");
                 Anchor.Foreground = Flag("Reminder") ? Brushes.Orange : Brushes.LightGray;
                 if (_edit == null)

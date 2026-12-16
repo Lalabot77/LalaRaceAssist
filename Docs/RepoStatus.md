@@ -1,5 +1,9 @@
 ## 2026-12-16 — Race Engineer Package 3 · #927
 
+### Workspace refinement (#900)
+
+User-facing. The schedule comes first. What If now lives in Strategy outside the disabled live controls. History uses racing lap times, rotation clarifies absences and the competitor timeline wraps. Release, Strategy and Engineer tests including compiled WPF offline isolation passed. No new data stream or setting.
+
 ### Dashboard layout (#904)
 
 User-facing. Relative ladder, direct schedule link, class columns, signed comparisons and protected RETURN. Release, 148 logic checks, 23 packaged dashboard cases, 264 expressions, 16 screen checks and Strategy suites passed. Host assessment to follow.

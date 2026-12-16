@@ -75,8 +75,8 @@ namespace LaunchPlugin
             {
                 No = i + 1, Driver = s.Mixed ? "Mixed" : s.Driver ?? "—",
                 Time = EngineerSession.Duration(s.End - s.Start),
-                Laps = s.LastLap - s.FirstLap, Average = Show(s.Average,"0.000"), Best = Show(s.Best,"0.000"),
-                Last3 = Show(s.LastThree,"0.000"), Points = s.Points?.ToString() ?? "—",
+                Laps = s.LastLap - s.FirstLap, Average = EngineerSession.RacingTime(s.Average), Best = EngineerSession.RacingTime(s.Best),
+                Last3 = EngineerSession.RacingTime(s.LastThree), Points = s.Points?.ToString() ?? "—",
                 Plan = !s.Partial && record.Key == _state.FollowKey && i < _state.Runs.Count && s.End.HasValue ?
                     (s.End.Value - s.Start - _state.Runs[i].Seconds).ToString("+0;-0;0") + " s" : "—",
                 Coverage = s.Partial ? "Partial" : "Complete", Item = s
