@@ -85,7 +85,7 @@
                             <TextBox x:Name="Quantity" ToolTip="Report fuel aboard at the moment you apply."/>
                             <TextBlock VerticalAlignment="Center" Text="L/lap"/>
                             <TextBox x:Name="Burn" ToolTip="Adopted burn in litres per lap to two decimal places."/>
-                            <Button Content="APPLY" Tag="Apply" Background="#08637B"/>
+                            <Button x:Name="ConfirmFuel" Content="APPLY" Tag="Apply" Background="#08637B"/>
                             <Button Content="RESET" Tag="Reset"/>
                             <Button x:Name="Full" Content="ASSUME FULL" Tag="AssumeFull"/>
                         </WrapPanel>

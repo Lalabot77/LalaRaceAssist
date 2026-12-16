@@ -1,0 +1,121 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Diagnostics;
+
+// Render the compiled WPF view with synthetic state. No SimHub window or native input.
+internal static class EngineerViewRegression
+{
+    static BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    static Assembly dll;
+    static object Make(string name) => Activator.CreateInstance(dll.GetType("LaunchPlugin."+name),true);
+    static void Set(object o,string n,object v) => o.GetType().GetField(n,all).SetValue(o,v);
+    static object Call(object o,string n,params object[] args) => o.GetType().GetMethod(n,all).Invoke(o,args);
+    static void Render(UserControl control, int width, string file)
+    {
+        control.Measure(new Size(width,690));control.Arrange(new Rect(0,0,width,690));control.UpdateLayout();
+        var bmp=new RenderTargetBitmap(width,690,96,96,PixelFormats.Pbgra32);
+        bmp.Render(control);
+        var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(bmp));
+        using(var f=File.Create(file)) enc.Save(f);
+    }
+    static void Tap(UserControl control,string button)
+    {
+        var b=(Button)control.FindName(button);
+        b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,b));
+    }
+    [STAThread]
+    static int Main(string[] args)
+    {
+        AppDomain.CurrentDomain.AssemblyResolve += (s,e) => {
+            var p = Path.Combine(args[0],new AssemblyName(e.Name).Name+".dll");
+            return File.Exists(p) ? Assembly.LoadFrom(p) : null;
+        };
+        try
+        {
+            dll = Assembly.LoadFrom(args[1]);
+            new Application();
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            var session = Make("EngineerSession");
+            var frame = Make("EngineerFrame");
+            Set(frame,"Received",Stopwatch.GetTimestamp());
+            Set(frame,"Event","demo"); Set(frame,"Entry","team"); Set(frame,"Player",0);
+            Set(frame,"Generation",1); Set(frame,"SessionState",4); Set(frame,"Number","42");
+            Set(frame,"Active",7); Set(frame,"Rank",3); Set(frame,"Driver","Example driver"); Set(frame,"Replay",true); Set(frame,"Time",16342d);
+            Func<string,object> read = key => {
+                if(key.EndsWith("CarIdxLapCompleted"))return new[]{87};
+                if(key.EndsWith("CarIdxLapDistPct"))return new[]{.62};
+                if(key.EndsWith("SessionTimeRemain"))return 56434;
+                if(key.EndsWith("PlayerCarTeamIncidentCount"))return 5;
+                if(key.EndsWith("IncidentLimit"))return 100;
+                return null;
+            };
+            Call(session,"Update",frame,null,read,false);
+            var model = Make("EngineerInputs");
+            Set(model,"Normal",3.15);Set(model,"Push",3.25);Set(model,"Save",3.09);Set(model,"Pit",.93);
+            Set(model,"Capacity",80d);Set(model,"Margin",.1);Set(model,"Pace",96d);
+            Set(model,"TyreSeconds",24d);Set(model,"LaneLoss",29d);
+            Set(model,"Service",new Func<double,double,double?>((x,y)=>Math.Max(x/2,y)+1));
+            Call(session,"SetInputs",model);
+            var traffic=Activator.CreateInstance(dll.GetType("LaunchPlugin.CarSAOutputs"),5,5);
+            void Property(object target,string field,object value) => target.GetType().GetProperty(field).SetValue(target,value);
+            object Read(object target,string field) => target.GetType().GetProperty(field).GetValue(target);
+            Property(traffic,"Valid",true);
+            Property(Read(traffic,"PlayerSlot"),"CarIdx",0);
+            for(int i=0;i<5;i++)
+            {
+                foreach(string side in new[]{"AheadSlots","BehindSlots"})
+                {
+                    object slot=((Array)Read(traffic,side)).GetValue(i);
+                    Property(slot,"IsValid",true);
+                    Property(slot,"IsOnTrack",true);
+                    Property(slot,"CarIdx",i+(side=="AheadSlots"?1:6));
+                    Property(slot,"CarNumber",(i+(side=="AheadSlots"?12:73)).ToString());
+                    Property(slot,"ClassName",i%2==0?"GTP":"GT3");
+                    Property(slot,"GapTrackSec",0.7+1.65*i);
+                    Property(slot,"StatusShort",i==2?"OUTLP":"");
+                }
+            }
+            Call(session,"Publish",frame,read,traffic,null,null,null);
+            Call(session,"Confirm","1/1",41.0,3.15,false);
+            Call(session,"Act","Select");
+            var control=(UserControl)Activator.CreateInstance(dll.GetType("LaunchPlugin.EngineerView"),all,null,new object[]{session,null},null);
+            foreach(var width in new[]{900,680})
+            {
+                Set(frame,"Received",Stopwatch.GetTimestamp());
+                Call(control,"Refresh");
+                Render(control,width,Path.Combine(args[2],"Strategy-"+width+".png"));
+            }
+            Tap(control,"Tyres");
+            if((string)Call(session,"Operation","Tyres")!="WET") throw new Exception("service to dashboard");
+            Call(session,"Act","Clear");
+            Call(control,"Refresh");
+            if(!((string)((Button)control.FindName("Tyres")).Content).Contains("OFF"))throw new Exception("service to WPF");
+            Call(control,"BeginEdit");
+            ((TextBox)control.FindName("Quantity")).Text="38.25";
+            ((TextBox)control.FindName("Burn")).Text="3.19";
+            Tap(control,"ConfirmFuel");
+            if((double)Call(session,"Operation","Fuel")!=38.25)throw new Exception("WPF fuel");
+            Call(session,"Act","Preview");
+            Call(session,"Act","LitreDown");
+            Call(session,"Act","Apply");
+            Call(control,"Refresh");
+            if(!((TextBlock)control.FindName("Amount")).Text.StartsWith("37."))throw new Exception("dashboard fuel");
+            Tap(control,"HistoryTab");
+            Render(control,900,Path.Combine(args[2],"History.png"));
+            Tap(control,"CarsTab");
+            Render(control,900,Path.Combine(args[2],"Competitors.png"));
+            Call(session,"Suspend");
+            Tap(control,"FuelTab");
+            Render(control,900,Path.Combine(args[2],"Offline.png"));
+            if (((TextBlock)control.FindName("Feedback")).Text.Length != 0) throw new Exception("stale confirmation");
+            Console.WriteLine("PASS compiled WPF local bidirectional edits and navigation");
+            return 0;
+        }
+        catch(Exception ex){Console.WriteLine(ex.ToString());return 1;}
+    }
+}

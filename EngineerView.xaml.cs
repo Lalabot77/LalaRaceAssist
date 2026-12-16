@@ -13,7 +13,7 @@ namespace LaunchPlugin
         private readonly EngineerSession _state;
         private readonly FuelCalcs _planner;
         private readonly DispatcherTimer _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        private string _edit;
+        private string _edit, _feedbackToken;
         private readonly Brush _selected = new SolidColorBrush(Color.FromRgb(8, 99, 123));
         private readonly Brush _idle = new SolidColorBrush(Color.FromRgb(16, 61, 75));
 
@@ -58,13 +58,19 @@ namespace LaunchPlugin
             var action = (args.Source as Button)?.Tag as string;
             if (action == null) return;
             Feedback.Text = "";
+            _feedbackToken = null;
             if (action == "Reset") _edit = null;
             else if (action == "Apply")
             {
                 if (!Parse(Quantity.Text, out double litres) || !Parse(Burn.Text, out double burn) ||
                     !_state.Confirm(_edit, litres, burn))
                     Feedback.Text = "Check quantities and current team progress. Reset to reload a changed plan.";
-                else { _edit = null; Feedback.Text = "Local fuel confirmation recorded."; }
+                else
+                {
+                    _edit = null;
+                    _feedbackToken = _state.EditToken;
+                    Feedback.Text = "Local fuel confirmation recorded.";
+                }
             }
             else if (!_state.Act(action)) Feedback.Text = "Unavailable for the current observation.";
             Refresh();
@@ -84,6 +90,12 @@ namespace LaunchPlugin
                 string Op(string key, string format = "0.0") => Show(_state.Operation(key), format);
                 bool Flag(string key) => _state.Operation(key) as bool? == true;
                 var ready = _state.EditToken.Length > 0;
+                if (!ready || (_feedbackToken != null && _feedbackToken != _state.EditToken))
+                {
+                    Feedback.Text = "";
+                    _feedbackToken = null;
+                    if (!ready) _edit = null;
+                }
                 var record = _state.Record;
                 Identity.Text = ready ? Read("Team") + "    " + record.Drivers.LastOrDefault()?.Name : "RACE ENGINEER";
                 Clock.Text = ready ? Read("RaceRemaining") : "—";
@@ -105,6 +117,7 @@ namespace LaunchPlugin
                 foreach (var button in new[] { Push, Normal, Save })
                 {
                     button.Content = button.Name.ToUpperInvariant() + "   " + Op(button.Name, "0.00");
+                    button.IsEnabled = _state.Operation(button.Name) != null;
                     button.Background = Op("Mode") == button.Name.ToUpperInvariant() ? _selected : _idle;
                 }
                 Target.Text = "Reserve   " + Op("Reserve", "0.000") + " L     /     Target   " + Op("Target", "0.00") +

@@ -108,7 +108,7 @@ namespace LaunchPlugin
                 view["AirC"] = EngineerContext.Numeric(read(EngineerContext.G + "AirTemperature"));
                 view["TrackC"] = EngineerContext.Numeric(read(EngineerContext.G + "RoadTemperature"));
 
-                if (traffic?.PlayerSlot.CarIdx == f.Player)
+                if (traffic?.Valid == true && traffic.PlayerSlot.CarIdx == f.Player)
                 {
                     for (int i = 0; i < 5; i++)
                     {
