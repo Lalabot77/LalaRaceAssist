@@ -146,6 +146,8 @@ Strategy is the system that turns race format, fuel use, pit service assumptions
 
 ### Planning
 
+If Fuel per Lap is blank or invalid, the previous plan and simulator comparison clear immediately. [Correct the entry](Features/Strategy_System.md#correcting-fuel-per-lap) to restore both. Save All skips invalid fuel consumption and keeps the stored average.
+
 Select Wet to check the wet pace and fuel percentages for this car and track. A 115% pace setting makes a dry 1:43.800 lap a 1:59.370 wet estimate. The 90% fuel setting changes consumption only. Stored wet times and fuel averages replace their estimates independently. In LIVE, green means matching live data. A neutral pending AVG can carry the other condition’s burn until matching data arrives. Save All keeps estimates out of profile averages.
 
 Planning starts before the race. Confirm the race length, fuel capacity, reserve philosophy, pit service assumptions, contingency, and whether saved or live data should drive the recommendation. If the session has unusual rules, make sure the plugin's assumptions match the race you are actually entering.

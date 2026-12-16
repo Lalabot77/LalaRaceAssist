@@ -51,6 +51,12 @@ The lap-time and leader-delta readouts colour only the final `(live)` suffix gre
 
 When a required input or race definition fails validation, the planner clears both the stop count and first-stop seconds. The time card returns to `No stops` while the validation message explains why there is no valid plan. Consumers of the first-stop value, including session summaries, no longer receive an estimate from the previous valid plan.
 
+### Fuel per Lap validation
+
+The editor sends each text change to `FuelPerLapText`. A complete finite value above 0 and at most 50 L/lap supplies the numeric burn. A dot or comma works as the decimal separator. A trailing separator is incomplete. The editor keeps the text as typed, including an empty field. An invalid edit sets the planner burn to zero so the existing validation clears Standard, the stint breakdown, the two simulator columns, funded laps and after-zero allowances. A matched PreRace total is then unavailable. Independent session and runtime fallbacks remain eligible.
+
+Tab and Refresh Calcs leave the edit in place. Completing the number recalculates immediately. Save All skips an invalid manual burn, keeps the text visible and confirms the skipped average while saving other eligible settings. Explicit source, condition and profile selections can still replace the edit. Automatic display rounding never supplies the numeric burn.
+
 ### Calculation boundaries
 
 `FuelCalcs.CalculateStrategy` establishes the reference and publishes the final Standard plan. Both player scenarios use `SolvePlayer` and the same whole-lap allocation and service rules. Each converts contingency laps using its own burn.

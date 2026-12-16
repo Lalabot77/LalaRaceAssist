@@ -59,6 +59,7 @@ internal static class StrategyRegression
             CheckMinimumStops();
             CheckSimulator();
             CheckWetSources();
+            CheckFuelEditor();
             return 0;
         }
         catch (Exception ex)
@@ -66,6 +67,97 @@ internal static class StrategyRegression
             Console.Error.WriteLine(ex);
             return 1;
         }
+    }
+
+    private static void CheckFuelEditor()
+    {
+        int before = passed;
+        var p = Timed(2400, 5, 30, lane: 26, formation: 1.5);
+        p.FuelSaveTarget = 0.1;
+        p.FuelPerLapText = "3.1";
+        int Laps(string name) => (int)typeof(FuelCalcs).GetProperty(name, Private).GetValue(p);
+        string Results() => string.Join("|", p.TotalFuelNeeded, p.RequiredPitStops, p.FirstStintFuel,
+            p.PlannerNextAddLitres, p.FirstStopTimeLoss, p.LastLapsLappedExpected, p.StintBreakdown,
+            Laps("FundedRaceLaps"), Laps("TimedFuelLaps"), p.StrategyLeaderExtraSecondsAfterZero,
+            p.StrategyDriverExtraSecondsAfterZero, p.LiveDriverExtraSecondsAfterZero, p.ExtraTimeAfterLeader,
+            p.StandardScenario?.Supplied, p.SavingScenario?.Supplied, p.NetSeconds, p.BreakEvenSeconds);
+        string baseline = Results();
+        Check(!p.IsValidationMessageVisible && p.FuelPerLap == 3.1 && p.TotalFuelNeeded > 60 &&
+            p.RequiredPitStops == 2 && p.FirstStopTimeLoss > 0 && p.PlannerNextAddLitres > 0 &&
+            p.StandardScenario != null && p.SavingScenario != null, "valid typed baseline");
+
+        var t = new TrackStats { AvgFuelPerLapDry = 3.06 };
+        var save = typeof(FuelCalcs).GetMethod("SaveManualAverages", Private);
+        void Withdrawn(string text)
+        {
+            Check(p.FuelPerLapText == text && p.IsFuelPerLapManual && p.IsPlannerDirty &&
+                p.FuelPerLap == 0 && p.ValidationMessage.Contains("Fuel per Lap"), "invalid text " + text);
+            Check(p.TotalFuelNeeded == 0 && p.RequiredPitStops == 0 && p.FirstStintFuel == 0 &&
+                p.PlannerNextAddLitres == 0 && p.FirstStopTimeLoss == 0 && p.PlannerTankBasisLitres == 0 &&
+                p.LastLapsLappedExpected == null && p.StintBreakdown == "" && Laps("FundedRaceLaps") == 0 &&
+                Laps("TimedFuelLaps") == 0 && p.StrategyLeaderExtraSecondsAfterZero == 0 &&
+                p.StrategyDriverExtraSecondsAfterZero == 0 && p.LiveDriverExtraSecondsAfterZero == 0 &&
+                p.ExtraTimeAfterLeader == "N/A", "withdraw Standard " + text);
+            Check(p.StandardScenario == null && p.SavingScenario == null && p.NetSeconds == null &&
+                p.BreakEvenSeconds == null, "withdraw simulator " + text);
+            save.Invoke(p, new object[] { t, false });
+            Check(t.AvgFuelPerLapDry == 3.06, "protect saved burn " + text);
+        }
+        foreach (string text in new[] { "0", "", "  ", "bad", "-3", "NaN", "Infinity", "-Infinity",
+            "1e999", "50.00001", ".", ",", "3.", "3,", "3.1.2" })
+        {
+            p.FuelPerLapText = text;
+            Withdrawn(text);
+            // PropertyChanged has already committed the text. Exercise a subsequent calculation
+            // from a different field, then Refresh. Actual keyboard focus is checked in SimHub.
+            p.RaceMinutes = 41;
+            p.RaceMinutes = 40;
+            p.RefreshPlannerView();
+            Withdrawn(text);
+            p.FuelPerLapText = "3.1";
+            Check(!p.IsValidationMessageVisible && Results() == baseline, "recover without refresh " + text);
+        }
+        p.FuelPerLapText = "";
+        p.FuelPerLapText = "3";
+        Check(p.FuelPerLap == 3 && p.TotalFuelNeeded > 0, "intermediate integer");
+        p.FuelPerLapText = "3,";
+        Withdrawn("3,");
+        p.FuelPerLapText = "3,1";
+        Check(p.FuelPerLapText == "3,1" && Results() == baseline, "comma decimal");
+        p.FuelPerLapText = ".8";
+        Check(p.FuelPerLap == 0.8 && p.FuelPerLapText == ".8", "leading decimal");
+        var limit = Plan(1, 3, tank: 60);
+        limit.FuelPerLapText = "50";
+        Check(limit.TotalFuelNeeded == 50 && !limit.IsValidationMessageVisible, "inclusive fuel limit");
+        limit.FuelPerLapText = "50.0000000001";
+        Check(limit.TotalFuelNeeded == 0 && limit.IsValidationMessageVisible, "above fuel limit");
+
+        var car = new CarProfile { ProfileName = "Editor", BaseTankLitres = 30 };
+        var track = car.EnsureTrack("test", "Test");
+        track.AvgLapTimeDry = 100000;
+        track.AvgFuelPerLapDry = 3.064;
+        track.AvgFuelPerLapWet = 2.854;
+        var owner = (LalaLaunch)typeof(FuelCalcs).GetField("_plugin", Private).GetValue(p);
+        owner.ProfilesViewModel.CarProfiles.Add(car);
+        p.AvailableTracks = new ObservableCollection<string>();
+        p.AvailableTrackStats = new ObservableCollection<TrackStats>();
+        p.FuelPerLapText = "0";
+        p.SelectedCarProfile = car;
+        Check(!p.IsFuelPerLapManual && p.FuelPerLap == 3.064 && !p.IsPlannerDirty, "profile selection");
+        p.FuelPerLapText = "";
+        p.SetLiveFuelPerLap(3.45);
+        Check(p.IsFuelPerLapManual && p.FuelPerLapText == "" && p.TotalFuelNeeded == 0, "ignore telemetry");
+        p.IsTrackConditionManualWet = true;
+        Check(!p.IsFuelPerLapManual && p.FuelPerLap == 2.854 && p.FuelPerLapText == "2.85", "wet precision");
+        p.FuelPerLapText = "3.";
+        p.LoadProfileData();
+        Check(!p.IsFuelPerLapManual && p.FuelPerLap == 2.854 && !p.IsPlannerDirty, "explicit reload");
+        p.FuelPerLapText = "0";
+        p.IsPlanningModeLive = true;
+        Check(!p.IsFuelPerLapManual && p.FuelPerLap > 0, "LIVE reselects profile");
+        p.IsPlanningModeManual = true;
+        Check(p.IsDry && !p.IsFuelPerLapManual && p.FuelPerLap == 3.064, "MANUAL returns dry");
+        Console.WriteLine("PASS {0} fuel editor checks", passed - before);
     }
 
     private static void CheckWetSources()
@@ -1029,6 +1121,10 @@ internal static class StrategyRegression
             Live("LiveRaceLengthValue", p.RaceLaps + 0.5);
             Verify((int)p.RaceLaps);
             Live("LiveRaceLengthValue", p.RaceLaps);
+            Verify(funded);
+            p.FuelPerLapText = "0";
+            Verify((int)p.RaceLaps);
+            p.FuelPerLapText = "3";
             Verify(funded);
         }
     }

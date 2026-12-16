@@ -1,3 +1,13 @@
+## 2026-12-16 — Fuel per Lap validation (#910, accepted)
+
+The owner approved [PR #928](https://github.com/Lalabot77/LalaRaceAssist/pull/928) for merge and deployment. [Issue #910](https://github.com/Lalabot77/LalaRaceAssist/issues/910) records merged-main verification and the installed DLL identity. The results below cover implementation `705a69f` before merge.
+
+Task 011 starts from `bd807b9`, the accepted #926 merge and rollback reference. In SimHub 9.13.11 MANUAL, 40 minutes, 30 L, 100 s pace, a 5 s leader delta and 3.1 L/lap gave 79.5 L and two stops on the isolated profile. The original build kept both after zero, Tab, another field and Refresh Calcs.
+
+On the candidate, zero cleared the plan immediately and through focus changes. Retyping 3.1 restored the same plan. Backspace, deletion, comma entry and Refresh Calcs with 51 were exercised. Save All left 51 visible and preserved the unlocked 3.06 L/lap average, source and timestamp. The expanded simulator withdrew both columns and recovered at 3,1. Wet, idle LIVE and MANUAL Dry reselected the expected sources.
+
+Visual Studio MSBuild Release / Any CPU passed with zero warnings and errors. All 856 assertions and 14,976 independent comparisons passed, including isolated PreRace fallback and recovery checks. Property Snapshot grouping is unchanged. Protected files and the accepted DLL were restored and verified after shutdown. No replay or connected race was needed for the editor. Wider runtime coverage stays under #901.
+
 ## 2026-12-16 — Wet pace and fuel (#885, accepted)
 
 The owner accepted [PR #926](https://github.com/Lalabot77/LalaRaceAssist/pull/926) against rollback baseline `2af85d21`. Task 010A separates track pace and fuel percentages and protects saved averages. Release Any CPU passed with zero warnings or errors. The isolated suite passed 629 existing assertions, 64 condition checks and 14,976 independent comparisons. [Issue #885](https://github.com/Lalabot77/LalaRaceAssist/issues/885) tracks Algarve replay, the merge commit, merged-main verification and installed DLL identity. [Issue #901](https://github.com/Lalabot77/LalaRaceAssist/issues/901) tracks outstanding runtime coverage. No change to public exports, actions, CSV or Property Snapshot groups.
