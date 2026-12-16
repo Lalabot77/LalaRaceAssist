@@ -40,7 +40,7 @@ namespace LaunchPlugin
         internal int? CommandGeneration()
         {
             var f = _frame;
-            if (f.Replay != false || !f.Fresh || f.Spectating != false ||
+            if (f.Replay != false || f.SimulatorPlayback == true || !f.Fresh || f.Spectating != false ||
                 !(f.Local > 0 && f.Active == f.Local)) return null;
             return _authorityEpoch;
         }

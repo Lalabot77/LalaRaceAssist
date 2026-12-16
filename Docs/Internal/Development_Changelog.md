@@ -34,6 +34,10 @@ Both internal and user-facing. Added the WPF operational view, observed history,
 
 Both internal and user-facing. New landscape package, local navigation and traffic scale. No installed dashboard changed. Renderer checks pending.
 
+## 2026-12-16 — Recorded Engineer transition checks (#902)
+
+Internal-only. Optional private recording adapter checks context, pit and authority paths outside SimHub. Distinguish host mode from simulator playback at relief.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

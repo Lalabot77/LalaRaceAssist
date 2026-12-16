@@ -9,7 +9,7 @@ namespace LaunchPlugin
     {
         internal string Event, Entry, Number, Driver, Status = "Offline";
         internal int? Team, Local, Active, Player, Camera, DriverIndex;
-        internal bool? TeamRace, Replay, Driving, Spectating;
+        internal bool? TeamRace, Replay, SimulatorPlayback, Driving, Spectating;
         internal int Generation;
         internal double? Time;
         internal long Received;
@@ -101,7 +101,9 @@ namespace LaunchPlugin
             f.Spectating = Flag(read(G + "Spectating"));
             var mode = read(G + "ReplayMode");
             f.Replay = Flag(read(G + "IsReplay")) ?? Flag(mode);
-            if (Flag(read(T + "IsReplayPlaying")) == true || Flag(mode) == true ||
+            // iRacing playback can switch on at a live relief change. Keep it independent of the host session.
+            f.SimulatorPlayback = Flag(read(T + "IsReplayPlaying"));
+            if (Flag(mode) == true ||
                 (Integer(mode) ?? 0) != 0 || string.Equals(Convert.ToString(mode).Trim(), "Replay", StringComparison.OrdinalIgnoreCase))
                 f.Replay = true;
             f.SessionState = Integer(read(T + "SessionState"));

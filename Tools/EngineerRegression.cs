@@ -18,7 +18,12 @@ internal static class EngineerRegression
             string path = System.IO.Path.Combine(args[0], new System.Reflection.AssemblyName(e.Name).Name + ".dll");
             return System.IO.File.Exists(path) ? System.Reflection.Assembly.LoadFrom(path) : null;
         };
-        try { Run(); return 0; }
+        try
+        {
+            Run();
+            if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1])) EngineerRecording.Check(args[1]);
+            return 0;
+        }
         catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
     }
 
@@ -45,7 +50,10 @@ internal static class EngineerRegression
         Check(Tick().Replay == true, "host replay overrides false game flag");
         values.Remove(g+"ReplayMode");
         values[t+"IsReplayPlaying"] = true;
-        Check(Tick().Replay == true, "simulator replay");
+        Check(Tick().Replay == false && Tick().SimulatorPlayback == true, "simulator playback retains session");
+        var blocked = new DriverAuthority();
+        blocked.Observe(Tick());
+        Check(!blocked.CommandGeneration().HasValue, "simulator playback veto");
         values.Remove(t+"IsReplayPlaying");
         values[g+"IsReplay"] = true;
         var start = Tick();
