@@ -1508,6 +1508,7 @@ namespace LaunchPlugin
 
                 destinationTrack.FuelContingencyValue = sourceTrack.HasFuelContingencyValue ? sourceTrack.FuelContingencyValue : 1.5;
                 destinationTrack.IsContingencyInLaps = sourceTrack.HasContingencyMode ? sourceTrack.IsContingencyInLaps : true;
+                destinationTrack.WetPaceMultiplier = sourceTrack.WetPaceMultiplier;
                 destinationTrack.WetFuelMultiplier = sourceTrack.HasWetFuelMultiplier ? sourceTrack.WetFuelMultiplier : 90.0;
                 destinationTrack.RacePaceDeltaSeconds = sourceTrack.HasRacePaceDeltaSeconds ? sourceTrack.RacePaceDeltaSeconds : 1.2;
             }

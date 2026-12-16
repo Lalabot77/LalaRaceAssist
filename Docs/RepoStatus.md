@@ -1,3 +1,7 @@
+## 2026-12-16 — Wet pace and fuel (#885, in review)
+
+Task 010A separates track pace and fuel percentages and protects saved averages. Release Any CPU passed with zero warnings or errors. The isolated suite passed 629 existing assertions, 55 condition checks and 14,976 independent comparisons. [Issue #885](https://github.com/Lalabot77/LalaRaceAssist/issues/885) tracks Algarve replay and acceptance. No change to public exports, actions, CSV or Property Snapshot groups.
+
 ## 2026-12-16 — Fuel saving comparison accepted (#884)
 
 The owner accepted Task 009A in [PR #924](https://github.com/Lalabot77/LalaRaceAssist/pull/924) against main and rollback `007f6472be0d4e3193997dfa5170b34aadc196d1`. Implementation `f45b792` and preference `39e938c` add the [passive simulator](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-save-vs-time-loss-simulator). Only Standard publishes. Acceptance includes independent finish calculations, comparison layout, shared action row and the expansion preference. See [#884](https://github.com/Lalabot77/LalaRaceAssist/issues/884) for the merge commit and merged-main regression record.

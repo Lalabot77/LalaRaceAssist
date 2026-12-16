@@ -1426,6 +1426,64 @@ namespace LaunchPlugin
         public double MaxFuelPerLapDisplay => _maxFuelPerLapSession;
 
         // --- Live Lap Pace (for Fuel tab, once-per-lap update) ---
+        // Keep the shared runtime stream for projection, confidence and pit calculations.
+        // Learning baselines survive a return to the same condition, live authority does not.
+        private sealed class ConditionPace
+        {
+            private readonly List<double> Dry = new List<double>();
+            private readonly List<double> Wet = new List<double>();
+            internal bool ChangedThisLap;
+            internal int Fresh;
+
+            internal void Transition()
+            {
+                ChangedThisLap = true;
+                Fresh = 0;
+            }
+
+            internal void Reset()
+            {
+                Dry.Clear();
+                Wet.Clear();
+                ChangedThisLap = false;
+                Fresh = 0;
+            }
+
+            internal List<double> Window(bool wet) => wet ? Wet : Dry;
+
+            internal double Baseline(bool wet)
+            {
+                var window = Window(wet);
+                int count = Math.Min(5, window.Count);
+                double sum = 0;
+                for (int i = window.Count - count; i < window.Count; ++i) sum += window[i];
+                return count == 0 ? 0 : sum / count;
+            }
+
+            internal string Rejection(bool known, bool wet, double delta)
+            {
+                if (ChangedThisLap || !known) return "condition-transition-or-unknown";
+                if (Window(wet).Count < 3) return null;
+                if (Math.Abs(delta) > 20.0) return "gross-outlier";
+                return delta > 6.0 ? "slow-outlier" : null;
+            }
+
+            internal int ProfileMilliseconds(bool wet, bool locked)
+            {
+                var window = Window(wet);
+                return locked || window.Count < FuelPersistMinLaps ? 0 : (int)Math.Round(window.Average() * 1000);
+            }
+
+            internal void Accept(bool wet, double seconds)
+            {
+                var window = Window(wet);
+                window.Add(seconds);
+                if (window.Count > LapTimeSampleCount) window.RemoveAt(0);
+                Fresh = Math.Min(Fresh + 1, window.Count);
+            }
+        }
+
+        private readonly ConditionPace _conditionPace = new ConditionPace();
         private readonly List<double> _recentLapTimes = new List<double>(); // seconds
         private const int LapTimeSampleCount = 6;   // keep last N clean laps
         private TimeSpan _lastSeenBestLap = TimeSpan.Zero;
@@ -3864,6 +3922,7 @@ namespace LaunchPlugin
 
             // Clear pace tracking alongside fuel model resets so session transitions don't carry stale data
             _recentLapTimes.Clear();
+            _conditionPace.Reset();
             _recentLeaderLapTimes.Clear();
             _lastLeaderLapTimeSec = 0.0;
             _lastLeaderAuthorityCompletedPlayerLap = -1;
@@ -3936,8 +3995,7 @@ namespace LaunchPlugin
                     }
                     catch { /* logging must not throw */ }
                 }
-                FuelCalculator?.SetLiveFuelWindowStats(_avgDryFuelPerLap, _minDryFuelPerLap, _maxDryFuelPerLap, _validDryLaps,
-                    _avgWetFuelPerLap, _minWetFuelPerLap, _maxWetFuelPerLap, _validWetLaps);
+                // Inherited fuel seeds remain runtime inputs only until a fresh lap arrives.
             }
 
             _confidenceCarModel = CurrentCarModel ?? string.Empty;
@@ -4478,6 +4536,13 @@ namespace LaunchPlugin
             bool isWetTyres = TryReadIsWetTyres(pluginManager, out playerTireCompoundRaw, out extraPropRaw, out tyreSource);
             bool hasTyreSignal = !string.Equals(tyreSource, "unknown", StringComparison.Ordinal);
 
+            if (_lastIsWetTyres.HasValue && (!hasTyreSignal || _lastIsWetTyres.Value != isWetTyres))
+            {
+                _conditionPace.Transition();
+                FuelCalculator?.SetLiveLapPaceEstimate(0, 0);
+                FuelCalculator?.SetLiveFuelWindowStats(0, 0, 0, 0, 0, 0, 0, 0);
+            }
+
             if (hasTyreSignal)
             {
                 if (_lastIsWetTyres.HasValue && _lastIsWetTyres.Value != isWetTyres)
@@ -4490,6 +4555,10 @@ namespace LaunchPlugin
                 }
                 _lastIsWetTyres = isWetTyres;
                 _isWetMode = isWetTyres;
+            }
+            else
+            {
+                _lastIsWetTyres = null;
             }
 
             // Pit detection: use both signals (some installs expose only one reliably)
@@ -4727,22 +4796,10 @@ namespace LaunchPlugin
 
                     bool paceRejected = false;
                     string paceRejectReason = "";
-                    double paceBaselineForLog = 0.0;
-                    double paceDeltaForLog = 0.0;
-
-                    if (_recentLapTimes.Count > 0)
-                    {
-                        int baselineSamples = Math.Min(5, _recentLapTimes.Count);
-                        double sum = 0.0;
-                        for (int i = _recentLapTimes.Count - baselineSamples; i < _recentLapTimes.Count; i++)
-                        {
-                            sum += _recentLapTimes[i];
-                        }
-                        paceBaselineForLog = sum / baselineSamples;
-                        paceDeltaForLog = lastLapSec - paceBaselineForLog;
-                    }
-
                     bool lapConditionWet = _isWetMode;
+                    var matchingPace = _conditionPace.Window(lapConditionWet);
+                    double paceBaselineForLog = _conditionPace.Baseline(lapConditionWet);
+                    double paceDeltaForLog = paceBaselineForLog > 0 ? lastLapSec - paceBaselineForLog : 0;
 
                     double fuelUsed = (_lapStartFuel > 0 && currentFuel >= 0)
                         ? (_lapStartFuel - currentFuel)
@@ -4788,33 +4845,13 @@ namespace LaunchPlugin
                         }
                     }
 
-                    // 6) Timing bracket: moderate + gross outliers
-                    if (!paceRejected && _recentLapTimes.Count >= 3 && paceBaselineForLog > 0)
+                    // 6) Only matching observations can establish the timing bracket.
+                    if (!paceRejected)
                     {
-                        double delta = paceDeltaForLog; // +ve = slower than recent average
-
-                        // 6a) Gross outliers: >20s away from our current clean pace, either direction.
-                        //     This catches things like huge course cuts or tow / timing glitches.
-                        if (Math.Abs(delta) > 20.0)
-                        {
-                            if (IsVerboseDebugLoggingOn)
-                            {
-                                SimHub.Logging.Current.Info($"[LalaPlugin:Pace] Gross outlier lap {lastLapSec:F2}s (avg={paceBaselineForLog:F2}s, Δ={delta:F1}s)");
-                            }
-                            paceRejected = true;
-                            paceRejectReason = "gross-outlier";
-                        }
-                        // 6b) Normal too-slow laps: more than ~6s slower than our recent clean pace.
-                        //     Keeps spins / heavy traffic / yellows out of the model, but allows faster laps.
-                        else if (delta > 6.0)
-                        {
-                            if (IsVerboseDebugLoggingOn)
-                            {
-                                SimHub.Logging.Current.Info($"[LalaPlugin:Pace] Rejected too-slow lap {lastLapSec:F2}s (avg={paceBaselineForLog:F2}s, Δ={delta:F1}s)");
-                            }
-                            paceRejected = true;
-                            paceRejectReason = "slow-outlier";
-                        }
+                        paceRejectReason = _conditionPace.Rejection(hasTyreSignal, lapConditionWet, paceDeltaForLog);
+                        paceRejected = paceRejectReason != null;
+                        if (paceRejected && IsVerboseDebugLoggingOn)
+                            SimHub.Logging.Current.Info($"[LalaPlugin:Pace] Rejected {paceRejectReason} lap {lastLapSec:F2}s (avg={paceBaselineForLog:F2}s, Δ={paceDeltaForLog:F1}s)");
                     }
 
                     bool paceAccepted = !paceRejected;
@@ -4907,6 +4944,7 @@ namespace LaunchPlugin
 
                     if (recordPaceForStats)
                     {
+                        _conditionPace.Accept(lapConditionWet, lastLapSec);
                         _recentLapTimes.Add(lastLapSec);
                         // Trim to window
                         while (_recentLapTimes.Count > LapTimeSampleCount)
@@ -4941,10 +4979,6 @@ namespace LaunchPlugin
                         // Update pace confidence
                         PaceConfidence = ComputePaceConfidence();
 
-                        if (Pace_StintAvgLapTimeSec > 0)
-                        {
-                            FuelCalculator?.SetLiveLapPaceEstimate(Pace_StintAvgLapTimeSec, _recentLapTimes.Count);
-                        }
                     }
 
                     string paceBaselineLog = (paceBaselineForLog > 0)
@@ -5044,9 +5078,14 @@ namespace LaunchPlugin
                             FuelCalculator?.SetMaxFuelPerLap(_maxFuelPerLapSession);
                         }
 
+                        // A retained opposite window or an inherited seed is not a new observation.
+                        bool dryReady = HasFreshBurn(false, recordWetFuel, _freshDrySamplesInWindow);
+                        bool wetReady = HasFreshBurn(true, recordWetFuel, _freshWetSamplesInWindow);
                         FuelCalculator?.SetLiveFuelWindowStats(
-                            _avgDryFuelPerLap, _minDryFuelPerLap, _maxDryFuelPerLap, _validDryLaps,
-                            _avgWetFuelPerLap, _minWetFuelPerLap, _maxWetFuelPerLap, _validWetLaps);
+                            dryReady ? _avgDryFuelPerLap : 0, dryReady ? _minDryFuelPerLap : 0,
+                            dryReady ? _maxDryFuelPerLap : 0, dryReady ? _validDryLaps : 0,
+                            wetReady ? _avgWetFuelPerLap : 0, wetReady ? _minWetFuelPerLap : 0,
+                            wetReady ? _maxWetFuelPerLap : 0, wetReady ? _validWetLaps : 0);
 
                         if (ActiveProfile != null)
                         {
@@ -5113,7 +5152,7 @@ namespace LaunchPlugin
                             ?? ActiveProfile.ResolveTrackByNameOrKey(CurrentTrackName);
                         if (trackRecord != null)
                         {
-                            int paceSamples = _recentLapTimes.Count;
+                            int paceSamples = matchingPace.Count;
                             if (lapConditionWet)
                             {
                                 trackRecord.WetLapTimeSampleCount = paceSamples;
@@ -5123,45 +5162,26 @@ namespace LaunchPlugin
                                 trackRecord.DryLapTimeSampleCount = paceSamples;
                             }
 
-                            bool persistedAvgLap = false;
-                            int persistedMs = 0;
-                            if (paceSamples >= FuelPersistMinLaps && Pace_StintAvgLapTimeSec > 0)
+                            bool locked = lapConditionWet ? trackRecord.WetConditionsLocked : trackRecord.DryConditionsLocked;
+                            int persistedMs = _conditionPace.ProfileMilliseconds(lapConditionWet, locked);
+                            if (persistedMs > 0)
                             {
-                                int ms = (int)Math.Round(Pace_StintAvgLapTimeSec * 1000.0);
-                                if (ms > 0)
+                                if (lapConditionWet)
                                 {
-                                    if (lapConditionWet)
-                                    {
-                                        if (!trackRecord.WetConditionsLocked)
-                                        {
-                                            trackRecord.AvgLapTimeWet = ms;
-                                            trackRecord.MarkAvgLapUpdatedWet("Telemetry");
-                                            persistedAvgLap = true;
-                                            persistedMs = ms;
-                                        }
-                                    }
-                                    else
-                                    {
-                                        if (!trackRecord.DryConditionsLocked)
-                                        {
-                                            trackRecord.AvgLapTimeDry = ms;
-                                            trackRecord.MarkAvgLapUpdatedDry("Telemetry");
-                                            persistedAvgLap = true;
-                                            persistedMs = ms;
-                                        }
-                                    }
+                                    trackRecord.AvgLapTimeWet = persistedMs;
+                                    trackRecord.MarkAvgLapUpdatedWet("Telemetry");
                                 }
-                            }
-
-                            if (persistedAvgLap)
-                            {
+                                else
+                                {
+                                    trackRecord.AvgLapTimeDry = persistedMs;
+                                    trackRecord.MarkAvgLapUpdatedDry("Telemetry");
+                                }
                                 ProfilesViewModel?.SaveProfiles();
                                 string trackLabel = !string.IsNullOrWhiteSpace(trackRecord.DisplayName)
                                     ? trackRecord.DisplayName
                                     : (!string.IsNullOrWhiteSpace(CurrentTrackName) ? CurrentTrackName : trackRecord.Key ?? "(unknown track)");
                                 string carLabel = ActiveProfile?.ProfileName ?? "(unknown car)";
                                 string modeLabel = lapConditionWet ? "Wet" : "Dry";
-                                bool locked = lapConditionWet ? trackRecord.WetConditionsLocked : trackRecord.DryConditionsLocked;
                                 string lapText = trackRecord.MillisecondsToLapTimeString(persistedMs);
                                 SimHub.Logging.Current.Info(
                                     $"[LalaPlugin:Profile/Pace] Persisted AvgLapTime{modeLabel} for {carLabel} @ {trackLabel}: " +
@@ -5231,6 +5251,12 @@ namespace LaunchPlugin
                         data.NewData?.TrackName ?? string.Empty,
                         FuelCalculator?.AppliedPreset?.Name ?? string.Empty
                     );
+
+                    // Publish after profile persistence so the second accepted lap
+                    // can be used as profile history before live pace is ready.
+                    if (recordPaceForStats)
+                        FuelCalculator?.SetLiveLapPaceEstimate(matchingPace.Average(), _conditionPace.Fresh, lapConditionWet);
+                    _conditionPace.ChangedThisLap = false;
 
                     // Per-lap resets for next lap (must be inside completedLapsNow scope)
                     if (pitTripActive)
@@ -10968,6 +10994,7 @@ namespace LaunchPlugin
             _dryFuelPersistLogged = false;
             _msgV1InfoLogged = false;
             _lastIsWetTyres = null;
+            _conditionPace.Reset();
             _isWetMode = false;
             _carSaBestLapFallbackInfoLogged = false;
             _summaryPitStopIndex = 0;
@@ -24620,6 +24647,9 @@ namespace LaunchPlugin
             return (alpha * raw) + ((1.0 - alpha) * previous);
         }
 
+        private static bool HasFreshBurn(bool windowWet, bool acceptedWet, int freshCount)
+            => windowWet == acceptedWet && freshCount > 0;
+
         private void UpdateStableFuelPerLap(bool isWetMode, double fallbackFuelPerLap)
         {
             var (profileDry, profileWet) = GetProfileFuelBaselines();
@@ -24713,8 +24743,10 @@ namespace LaunchPlugin
             _stableFuelPerLapConfidence = ClampToRange(selectedConfidence, 0.0, 100.0, 0.0);
 
             LiveFuelPerLap_Stable = _stableFuelPerLap;
+            bool authorityChanged = LiveFuelPerLap_StableSource != _stableFuelPerLapSource;
             LiveFuelPerLap_StableSource = _stableFuelPerLapSource;
             LiveFuelPerLap_StableConfidence = _stableFuelPerLapConfidence;
+            if (authorityChanged) FuelCalculator?.SetLiveFuelPerLap(LiveFuelPerLap);
         }
 
         private double GetBurnAnalysisLastLap()

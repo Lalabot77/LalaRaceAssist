@@ -62,7 +62,8 @@ On session start:
 ### 2) Live persistence (fuel + pace)
 When enough valid samples exist:
 - **Fuel burn**: min/avg/max fuel-per-lap and sample counts persist per condition (dry/wet) unless the condition is locked.
-- **Avg lap time**: `AvgLapTimeDry/Wet` persists when enough pace samples are present and the condition is not locked.
+- **Avg lap time** uses at least two accepted laps from the same condition. Condition locks protect stored averages. Strategy Save All can save intentional entries independently, never an automatic estimate or carried fuel.
+- **Wet vs Dry Avg Deltas** includes Wet Fuel Multiplier (%) and Wet Pace Multiplier (%). TrackStats stores WetPaceMultiplier in whole percentage points from 100 to 200. Missing or malformed data defaults to 115. Invalid edits retain the last setting. New tracks can inherit the template and profile copies include both factors. No automatic learning changes either setting. Existing condition averages remain valid without sample metadata.
 - Each update stamps condition-specific “last updated” metadata for the UI (separate dry vs wet timestamps/sources).
 
 ---
