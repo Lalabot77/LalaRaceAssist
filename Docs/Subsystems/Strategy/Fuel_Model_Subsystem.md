@@ -187,6 +187,11 @@ Fuel confidence rises as accepted live samples accumulate and becomes weaker whe
 - the accepted sample set is still noisy or incomplete.
 
 ### 5) Race-distance projection input
+
+For matched PreRace advice in either format, Strategy supplies the funded lap count, including coverage and excluding formation. Selected burn and reserve conversion use that distance, with remaining formation added once. Rejected matches retain the existing independent fallback. The [lap-limited forecast](Fuel_Planner_Tab.md#lap-limited-finish-and-fuel-coverage) contributes zero after-zero seconds.
+
+`Fuel.PitStopsRequiredByPlan` feeds `Fuel.Pit.StopsRequiredToEnd`. Crossing between one and two planned visits can change the existing Push, Norm and Save maximum-fill override. `Fuel.PitStopsRequiredByFuel` and race classification keep their runtime inputs.
+
 The Fuel Model consumes the selected runtime projection lap time and combines it with:
 - session time remaining,
 - planner after-zero allowance,

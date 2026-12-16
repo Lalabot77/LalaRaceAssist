@@ -2,6 +2,8 @@
 
 **CANONICAL OBSERVABILITY MAP**
 
+For lap-limited checks, compare the existing Live Detect race definition with the Strategy breakdown. The pit-window `reqStops` field reflects planned visits. The correction adds no log messages.
+
 For timed Strategy checks, compare the predicted player crossing with the first racing finish. `After0Result`, state changes and lap-counter updates can occur at different times. The planner adds no log messages.
 
 Validated against: HEAD

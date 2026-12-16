@@ -3,9 +3,9 @@
 Validated against commit: HEAD
 Last updated: 2026-12-16
 
-See [expected laps down](Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-down) for the timed base forecast, sustained losses and the [Race-entry CSV snapshot](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map).
+See [expected laps down](Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-down) for both base forecasts, sustained losses and the [Race-entry CSV snapshot](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map).
 
-See [Fuel Planner calculation boundaries](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries) for whole-lap stints, timed crossings, tie coverage and reserve. The [Strategy fixture](../Tools/StrategyRegression.cs) checks both formats and three service rules.
+See [Fuel Planner calculation boundaries](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries) for whole-lap stints, prescribed and timed finishes, tie coverage and reserve. The [Strategy fixture](../Tools/StrategyRegression.cs) checks both formats and three service rules.
 
 Strategy shows green effective live source indicators. Validation clears the previous stop estimate when a plan becomes invalid. See [Fuel Planner](Subsystems/Strategy/Fuel_Planner_Tab.md).
 

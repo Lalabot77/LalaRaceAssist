@@ -1664,7 +1664,8 @@ namespace LaunchPlugin
             double formationFuelRemaining,
             bool hasKnownLiveCondition,
             bool liveConditionIsWet,
-            out double totalFuelNeeded)
+            out double totalFuelNeeded,
+            ref double forecastRaceLaps)
         {
             totalFuelNeeded = 0.0;
 
@@ -1701,6 +1702,9 @@ namespace LaunchPlugin
                 return false;
             }
 
+            // Change the selected-burn distance only after every planner authority gate passes.
+            int funded = plannerMatchSnapshot.LiveBasisIsTimeLimited ? FuelCalculator.TimedFuelLaps : FuelCalculator.FundedRaceLaps;
+            if (funded > 0) forecastRaceLaps = funded;
             totalFuelNeeded = Math.Max(0.0, plannerTotalFuelNeeded - formationFuelPlanned + formationFuelRemaining);
             return true;
         }
@@ -2283,9 +2287,8 @@ namespace LaunchPlugin
                 PreRace_FormationFuelRemaining,
                 hasKnownLiveCondition,
                 liveConditionIsWet,
-                out double plannerAuthoritativeTotalFuelNeeded);
-            if (usePlannerTotal && plannerMatchSnapshot.LiveBasisIsTimeLimited && FuelCalculator.TimedFuelLaps > 0)
-                forecastRaceLaps = FuelCalculator.TimedFuelLaps;
+                out double plannerAuthoritativeTotalFuelNeeded,
+                ref forecastRaceLaps);
             PreRace_TotalFuelNeeded = usePlannerTotal
                     ? plannerAuthoritativeTotalFuelNeeded
                     : Math.Max(0.0, fallbackTotalFuelNeeded);

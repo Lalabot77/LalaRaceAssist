@@ -4,6 +4,8 @@ Validated against commit: HEAD
 Last updated: 2026-12-14
 Branch: main
 
+Strategy review for #920 found no tooltip or control changes. Race Laps is the prescribed winning distance. See [lap-limited coverage](../Subsystems/Strategy/Fuel_Planner_Tab.md#lap-limited-finish-and-fuel-coverage) for the breakdown.
+
 ## CopyProfileDialog.xaml
 - L17: Profile you are copying from.
 - L21: Choose whether to create a new profile or overwrite an existing one.
