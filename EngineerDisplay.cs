@@ -309,7 +309,9 @@ namespace LaunchPlugin
             view[p + "Position"] = car.PositionInClass;
             view[p + "GapSec"] = EngineerContext.Numeric(car.GapToPlayerSec);
             view[p + "PaceDeltaSec"] = EngineerContext.Numeric(car.PaceDeltaSecPerLap);
-            view[p + "FightLaps"] = EngineerContext.Numeric(car.LapsToFight);
+            // Opponents caps longer projections at 999. Never show that ceiling as a prediction.
+            view[p + "FightLaps"] = car.LapsToFight >= 0 && car.LapsToFight < 999 ?
+                EngineerContext.Numeric(car.LapsToFight) : null;
             view[p + "LastLapSec"] = EngineerContext.Numeric(car.LastLapTimeSec);
             view[p + "InPit"] = car.IsOnPitRoad;
             view[p + "Line"] = "P" + car.PositionInClass + "  #" + car.CarNumber + "   " +

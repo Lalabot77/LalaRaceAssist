@@ -22,6 +22,10 @@ Both internal and user-facing. Fixed-stop drift and scoped trials passed Release
 
 Both internal and user-facing. 16 pages, four widgets, 133 properties, 166 NCalc expressions, 131 Engineer checks, Strategy, WPF and ZIP checks passed. Host verification pending.
 
+### Package 2 · G · Same-frame precision (#927)
+
+Both internal and user-facing. A private replay comparison exposed false class withdrawals. The new same-frame regression failed before the correction and passed afterwards. Release, 133 Engineer checks, Strategy, WPF and packaged expressions passed. Repeat host comparison pending.
+
 ## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
 
 The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.

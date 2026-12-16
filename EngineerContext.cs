@@ -55,6 +55,10 @@ namespace LaunchPlugin
         }
         internal static double? Numeric(object value)
         {
+            // A .NET Framework G15 string round trip can put the same frame
+            // just behind the exact timestamp used by Opponents.
+            if (value is double d) return double.IsNaN(d) || double.IsInfinity(d) ? (double?)null : d;
+            if (value is float f) return float.IsNaN(f) || float.IsInfinity(f) ? (double?)null : f;
             double n;
             return double.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), NumberStyles.Float,
                 CultureInfo.InvariantCulture, out n) && !double.IsInfinity(n) && !double.IsNaN(n) ? n : (double?)null;

@@ -1,5 +1,9 @@
 # Race Engineer
 
+## G · Same-frame precision
+
+EngineerContext keeps finite float and double values in binary. The previous default Framework text conversion could round the very same tick behind the owner. The one-second maximum owner age stays unchanged. Opponents fight estimates at its 999-lap ceiling are withheld. No change to driver classification, League Class or Strategy.
+
 ## F · Tablet and local services
 
 The four equal headers show time, estimated stint remaining, track before air and surface. A full-width mask covers them during messages. Race → Race Plan shows four rows from the local forecast. The overview has two columns of three tiles and a centred CarSA ladder. Tap its scale header for 5/25 seconds. Class uses eight slots, highlights the team and includes available last, observed three-lap mean and rival minus team pace. One local button clears or restores services on both surfaces. Existing traffic takes priority over estimated pit reminders. Driver-only assistance, radio, unverified penalties, car controls and precise rejoin advice remain unavailable. No additional Engineer switches for unsupported messages.

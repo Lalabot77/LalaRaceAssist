@@ -462,6 +462,15 @@ internal static class EngineerRegression
             var anchored=plan.Schedule(rows.GetRange(0,2),anchor);
             Check(anchored[2].Start==anchor && anchored[2].Laps==20,"no formation replay");
         }
+        Check(EngineerContext.Numeric(float.PositiveInfinity) == null && EngineerContext.Numeric(double.NaN) == null &&
+            EngineerContext.Numeric(1234.5678f) == (double)1234.5678f,"preserve finite binary values");
+        int skewed = 0;
+        for (int frameNumber = 0; frameNumber < 600; frameNumber++)
+        {
+            double stamp = 9853.256197 + frameNumber / 60.0;
+            if (EngineerContext.Numeric(stamp) != stamp) skewed++;
+        }
+        Check(skewed == 0, "same-frame time must not precede owner, rejected " + skewed + "/600");
         Console.WriteLine("PASS " + checks + " Engineer checks");
     }
 }
