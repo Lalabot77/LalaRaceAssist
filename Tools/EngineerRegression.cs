@@ -35,6 +35,14 @@ internal static class EngineerRegression
         Check(Tick().Entry == start.Entry && Tick().Camera == 23, "camera independent");
         values[r+"UserID"] = 8;
         Check(Tick().Driving == false && Tick().Entry == start.Entry, "substitution");
+        Check(!start.ObserverFuelUnavailable, "measured zero is not a role");
+        Check(Tick().ObserverFuelUnavailable, "relief cannot use stale positive fuel");
+        values[g+"Spectating"] = true;
+        Check(Tick().ObserverFuelUnavailable, "spectator");
+        values[g+"Spectating"] = false;
+        values[t+"SessionState"] = 2;
+        Check(!Tick().ObserverFuelUnavailable, "pre-grid setup");
+        values[t+"SessionState"] = 4;
         var pit = new PitObservation();
         pit.Update(start, true, true, 0);
         Check(pit.Learn && pit.Lane, "ordinary stop");

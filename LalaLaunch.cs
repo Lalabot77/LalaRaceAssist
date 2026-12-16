@@ -2829,7 +2829,7 @@ namespace LaunchPlugin
             bool hasRawMfdSelectedFuelRequest,
             double rawMfdSelectedFuelRequest)
         {
-            if (!Fuel_Live_RemainingStintsValid ||
+            if (_engineer.Current.ObserverFuelUnavailable || !Fuel_Live_RemainingStintsValid ||
                 !IsFiniteNonNegative(Fuel_Live_RemainingStints) ||
                 !IsFiniteNonNegative(currentFuel) ||
                 !IsFiniteNonNegative(maxTankCapacity) ||
@@ -2843,7 +2843,12 @@ namespace LaunchPlugin
             double remainingStints = Fuel_Live_RemainingStints + 1.0;
             if (remainingStints > 2.0)
             {
-                Fuel_Burn_Target = Math.Max(0.0, StintBurnTarget);
+                if (!(StintBurnTarget > 0) || double.IsInfinity(StintBurnTarget))
+                {
+                    ResetFuelBurnTargetSelector();
+                    return;
+                }
+                Fuel_Burn_Target = StintBurnTarget;
                 Fuel_Burn_TargetText = "STINT";
                 Fuel_Burn_TargetValid = true;
                 return;
@@ -8535,7 +8540,8 @@ namespace LaunchPlugin
             AttachCore("Fuel.Burn.Analysis.SampleCount", () => Fuel_Burn_Analysis_SampleCount);
             AttachCore("Fuel.Burn.Target", () => Math.Round(Math.Max(0.0, Fuel_Burn_Target), 3));
             AttachCore("Fuel.Burn.TargetText", () => Fuel_Burn_TargetText ?? "INVALID");
-            AttachCore("Fuel.Burn.TargetValid", () => Fuel_Burn_TargetValid);
+            AttachCore("Fuel.ObserverUnavailable", () => _engineer.Current.ObserverFuelUnavailable);
+            AttachCore("Fuel.Burn.TargetValid", () => !_engineer.Current.ObserverFuelUnavailable && Fuel_Burn_TargetValid);
             AttachCore("Surface.TrackWetness", () => TrackWetness);
             AttachCore("Surface.TrackWetnessLabel", () => TrackWetnessLabel);
             AttachCore("Fuel.FuelReadyConfidenceThreshold", () => GetFuelReadyConfidenceThreshold());

@@ -1,5 +1,7 @@
 # Fuel Model
 
+For observer use see Fuel.ObserverUnavailable. The Strategy dashboard withholds driving guidance for observers. Empty measured fuel remains a measurement, with no positive STINT advice inferred from zero. Planner inputs and calculations are unchanged.
+
 > Product name: **Strategy / Fuel Guidance**. Technical implementation name: **Fuel Model**. Contract warning: do not rename SimHub exports/actions, persisted settings, dashboard JSON contracts, profile/preset schema fields, or code contracts from documentation wording alone.
 
 

@@ -13,6 +13,9 @@ namespace LaunchPlugin
         internal int Generation;
         internal double? Time;
         internal long Received;
+        internal int? SessionState;
+        internal bool ObserverFuelUnavailable => !(SessionState < 4) && (Spectating == true ||
+            (TeamRace == true && (Driving != true || !Fresh)));
         internal bool Bound => Entry != null;
         internal double Age => (Stopwatch.GetTimestamp() - Received) / (double)Stopwatch.Frequency;
         internal bool Fresh => Bound && Age < 2;
@@ -93,6 +96,7 @@ namespace LaunchPlugin
             f.TeamRace = Flag(read(Y + "WeekendInfo.TeamRacing"));
             f.Spectating = Flag(read(G + "Spectating"));
             f.Replay = Flag(read(G + "IsReplay"));
+            f.SessionState = Integer(read(T + "SessionState"));
             f.Time = Numeric(read(T + "SessionTime"));
             var sub = Integer(read(Y + "WeekendInfo.SubSessionID"));
             var session = Integer(read(T + "SessionNum"));
