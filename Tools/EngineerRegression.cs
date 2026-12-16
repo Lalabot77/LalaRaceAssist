@@ -217,6 +217,17 @@ internal static class EngineerRegression
             !(bool)session.Operation("Repair") && (string)session.Operation("FuelAdd") == "MAX", "restore selections");
         Check((double)session.Operation("LossSec") - (double)session.Operation("BoxSec") == 26, "lane once");
         Check(!session.Act("Repair"), "no repair");
+        model.Pace = 30;
+        Refresh();
+        Check(ShowMessage().Contains("10 MIN"), "pit advisory");
+        session.Acknowledge();
+        Refresh();
+        Check(ShowMessage().Length == 0, "local acknowledgement");
+        model.Pace = 15;
+        Refresh();
+        Check(ShowMessage().Contains("5 MIN"), "five minute escalation");
+        model.Pace = 100;
+        string ShowMessage() => session.Read("Message") as string ?? "";
         model.LaneLoss = null;
         Check(session.Operation("LossSec") == null && session.Operation("BoxSec") != null, "no lane evidence");
         model.Push = null;

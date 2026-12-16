@@ -42,6 +42,10 @@ Internal-only. Optional private recording adapter checks context, pit and author
 
 Both internal and user-facing. Exclude driver box time from local service estimates, protect automatic profile selection and require matching inputs.
 
+## 2026-12-16 — Engineer class window and reminder controls (#900)
+
+Both internal and user-facing. Added effective class rows, local ten/five minute reminders and a tracking toggle for paired checks. No changes to Opponents ordering.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

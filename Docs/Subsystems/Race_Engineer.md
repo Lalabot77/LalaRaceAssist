@@ -4,7 +4,7 @@
 
 The four top areas open race, current stint and conditions details. The six main tiles open racing ahead, our car, racing behind, the local class window, fuel and the next stop. The physical strip opens bar lengths in seconds, with 5/25 second scale. Return goes home. Tap a traffic message to dismiss it locally. Auto pit is optional. Fuel preview changes become active only on Apply. Reload refreshes a stale preview. All services are local.
 
-This prototype has no readiness claim. Class window is a subset, no full leaderboard. The existing H2H is restricted to observed driving. No spectator PB, inferred repair duration, track map, unverified pit exit, complete warning arbitration or connected command workflow.
+This prototype has no readiness claim. Class window pins P1 and uses up to five owner slots either side. It cannot fill a sixth row behind P2. Team rank in the window follows effective class order. Pit reminders at ten and five minutes require a credible estimate and are locally dismissible. Turning off Engineer tracking leaves the driver protections and identity diagnostics in place. The existing H2H is restricted to observed driving. No spectator PB, inferred repair duration, track map, unverified pit exit, complete warning arbitration or connected command workflow.
 
 ## Plugin tab
 

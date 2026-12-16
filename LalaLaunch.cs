@@ -12115,7 +12115,7 @@ namespace LaunchPlugin
             _pitObservation.Update(pitSubject, data.NewData.IsInPitLane != 0, teamLane, data.NewData.SpeedKmh);
             try
             {
-                if (IsRaceSession(data.NewData.SessionTypeName))
+                if (Settings.EngineerTracking && IsRaceSession(data.NewData.SessionTypeName))
                     Engineer.Update(pitSubject, _engineerFolder, key => pluginManager.GetPropertyValue(key), _pitObservation.Lane);
                 else Engineer.Suspend();
             }
@@ -12941,7 +12941,8 @@ namespace LaunchPlugin
                 _msgV1Engine?.Tick(data);
                 try
                 {
-                    Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject));
+                    if (Settings.EngineerTracking && pitSubject.Fresh && isRaceSessionNow)
+                        Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject));
                     Engineer.Publish(pitSubject, key => pluginManager.GetPropertyValue(key), _carSaEngine?.Outputs,
                         _opponentsEngine, Settings.EngineerTraffic && _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel);
                 }
@@ -27846,6 +27847,7 @@ namespace LaunchPlugin
         public bool LalaDashShowPitEntryAssist { get; set; } = true;
         public bool LalaDashShowPitBoxAssist { get; set; } = true;
         public bool LalaDashShowPitLimiter { get; set; } = true;
+        public bool EngineerTracking { get; set; } = true;
         public bool EngineerAutoPit { get; set; }
         public bool EngineerTraffic { get; set; } = true;
         public bool LalaDashShowPitScreen { get; set; } = true;
