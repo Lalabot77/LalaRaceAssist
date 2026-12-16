@@ -44,6 +44,8 @@ See [Profiles](Systems/Profiles.md) and [Profiles System](Features/Profiles_Syst
 
 ## 7. Create Strategy
 
+In MANUAL, enter a complete Fuel per Lap value above 0 and up to 50 L/lap. If the plan clears while you type, finish the number to see the new result.
+
 Check the condition and both source labels. Under Wet, set pace and fuel separately. Pace starts at 115% of dry lap time when no wet time is saved. Use Save All to Profile to keep the settings for this track.
 
 Set up the race plan, fuel/reserve expectations, pit service assumptions, and relevant race preset information in Strategy.

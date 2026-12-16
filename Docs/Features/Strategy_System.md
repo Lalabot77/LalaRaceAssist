@@ -77,6 +77,12 @@ Manual Race Basis has three choices: **Preset**, **Lap-Limited**, and **Time-Lim
 
 Presets remain available in either mode. Stint Plan is a PreRace display intent setting; it does not control planner or runtime fuel authority.
 
+### Correcting Fuel per Lap
+
+Enter more than 0 and up to 50 L/lap. Both `3.1` and `3,1` work. If you clear the field, enter zero or leave a decimal unfinished, Strategy shows a warning and clears the previous plan and simulator comparison. The zero cards and **No stops** carry no recommendation while the warning is visible.
+
+Finish typing to recalculate. **Refresh Calcs** keeps the current text. **Save All to Profile** leaves the saved fuel average unchanged if the entry is invalid and confirms that it skipped that value.
+
 ## 4. What LIVE information means in practice
 
 LIVE shows detected car, track, tank capacity, track state, average lap time, and pace-versus-leader as read-only information. Track Condition offers Auto, Dry, and Wet: Auto follows valid current-session tyre telemetry and reports waiting when unavailable; Dry/Wet remain explicit overrides until changed or Auto is selected. Fuel per Lap retains AVG/ECO/MAX controls and existing live learning. The current valid live pace value uses the existing three-sample planner gate; otherwise the displayed/calculated lap time falls back to the selected condition's profile value or a valid SimHub estimate. Live leader delta, including a measured zero, takes priority; a stored track delta is used if live leader pace is unavailable. Invalidated live lap/fuel values fall back to valid profile data or become unavailable; they are not reused from a previous session.

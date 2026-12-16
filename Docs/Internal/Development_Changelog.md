@@ -1,3 +1,5 @@
+## 2026-12-16 — Race Engineer Package 2 · #927
+
 ### Package 2 · A · Authority and recovery (#927)
 
 Both internal and user-facing. Offline fuel and tyre selection, immediate transport checks, telemetry expiry, owner rank checks, ordered asynchronous history and burn validity. 106 Engineer and 23 package assertions passed with Release, WPF and Strategy tests. Longer replay parity pending.
@@ -53,6 +55,12 @@ Both internal and user-facing. [Draft #927](https://github.com/Lalabot77/LalaRac
 - The plugin tab and 15-screen tablet prototype share fuel, service and status. Driver dashboards keep their existing layouts. Original plans, driver rotation, full forecasts and competitor predictions remain pending.
 - Release build, 81 Engineer checks, recording adapter, Strategy suite, compiled WPF fixture and package checks passed. The adapter uses simulated host flags. SimHub 9.13.11 Spotter replay confirmed stable team binding through camera movement and dashboard-to-plugin fuel edits. Long class names clipped and changing arrival times reopened alerts. The candidate splits traffic rows and limits the alert to six seconds per approach. Class leader now queries the race model directly. The renderer retest confirmed the class leader, split traffic rows, both scales and H2H Return below the widget. The 1× handover retest showed a single entry and departure. Both non-team starts followed the same launch sequence with tracking on and off. Complete driver parity and connected checks remain open.
 - Test-Engineer now parses Engineer expressions with the installed NCalc assembly and checks references against compiled registrations. No changes to Strategy selection or calculation rules.
+
+## 2026-12-16 — Withdraw stale Strategy results during fuel edits (#910)
+
+- Classification **internal and public bug fix**. The text setter formerly retained the last positive burn. FuelCalcs now preserves the edit and passes zero to the existing invalid-plan path until the number is complete and in range. The upper limit remains inclusive. No XAML, solver or runtime fuel changes.
+- Save All applies the same check before replacing an unlocked average. It confirms a skipped entry and leaves the invalid text visible. Automatic source precision and condition ownership remain unchanged.
+- Added 151 editor assertions and 12 PreRace assertions across Norm, Push and Save. See [RepoStatus](../RepoStatus.md) for SimHub reproduction, recovery and profile verification. Property Snapshot list reviewed. Existing FuelStrategy coverage still applies.
 
 ## 2026-12-16 — Independent wet estimates and pace learning (#885)
 

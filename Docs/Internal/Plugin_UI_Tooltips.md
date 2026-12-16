@@ -7,10 +7,12 @@ Track Engineer race history and operations defaults on. Turning it off suspends 
 Race Engineer. Litres are reported at Apply. Burn accepts two decimal places. Reset reloads local values. Service choices are immediate and local. Automatic Engineer pit screen defaults off and traffic messages default on.
 
 Validated against commit: HEAD
-Last updated: 2026-12-14
+Last updated: 2026-12-16
 Branch: main
 
 Strategy review for #920 found no tooltip or control changes. Race Laps is the prescribed winning distance. See [lap-limited coverage](../Subsystems/Strategy/Fuel_Planner_Tab.md#lap-limited-finish-and-fuel-coverage) for the breakdown.
+
+Fuel per Lap keeps its override tooltip. The [validation message](../Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-per-lap-validation) gives the inclusive 50 L upper limit. The Save All confirmation identifies a skipped invalid fuel average.
 
 ## CopyProfileDialog.xaml
 - L17: Profile you are copying from.

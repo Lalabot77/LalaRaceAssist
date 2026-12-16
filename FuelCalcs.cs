@@ -1271,22 +1271,26 @@ namespace LaunchPlugin
             // A formatted source display must never feed its rounded text back into the calculation.
             if (_suppressFuelTextSync) return;
 
-            // Accept partial inputs like "2.", ".8", "2," while typing.
-            var s = _fuelPerLapText.Replace(',', '.').Trim();
-
-            // Empty or just a dot/comma -> don't update the numeric value yet.
-            if (string.IsNullOrEmpty(s) || s == ".")
-                return;
-
-            // Only update the real numeric when parsable and > 0
-            if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v > 0)
+            // Keep the edit verbatim. Zero withdraws the plan until the input is complete.
+            _suppressFuelTextSync = true;
+            try
             {
-                _suppressFuelTextSync = true;   // prevent feedback loop
-                FuelPerLap = v;                 // your existing double property
+                FuelPerLap = TryGetEnteredFuel(out double burn) ? burn : 0.0;
+            }
+            finally
+            {
                 _suppressFuelTextSync = false;
             }
-            // If not parsable, do nothing; user can keep typing until it becomes valid.
         }
+    }
+
+    private static bool IsValidFuelPerLap(double burn) => burn > 0.0 && burn <= 50.0;
+
+    private bool TryGetEnteredFuel(out double burn)
+    {
+        string text = (FuelPerLapText ?? "").Trim().Replace(',', '.');
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out burn)
+            && !text.EndsWith(".", StringComparison.Ordinal) && IsValidFuelPerLap(burn);
     }
 
     public CarProfile SelectedCarProfile // CHANGED to CarProfile object
@@ -1820,7 +1824,7 @@ namespace LaunchPlugin
         get => _fuelPerLap;
         set
         {
-            if (Math.Abs(_fuelPerLap - value) > 1e-9)
+            if (_suppressFuelTextSync ? _fuelPerLap != value : Math.Abs(_fuelPerLap - value) > 1e-9)
             {
                 _fuelPerLap = value;
                 OnPropertyChanged(nameof(FuelPerLap));
@@ -3341,8 +3345,7 @@ namespace LaunchPlugin
                 else { track.AvgLapTimeDry = ms; track.MarkAvgLapUpdatedDry("Planner save"); }
             }
         }
-        if (!IsFuelPerLapManual || !double.TryParse((FuelPerLapText ?? "").Replace(',', '.'),
-            NumberStyles.Float, CultureInfo.InvariantCulture, out double burn) || !(burn > 0) || double.IsInfinity(burn)) return;
+        if (!IsFuelPerLapManual || !TryGetEnteredFuel(out double burn)) return;
         if (wet) { track.AvgFuelPerLapWet = burn; track.MarkFuelUpdatedWet("Planner save"); }
         else { track.AvgFuelPerLapDry = burn; track.MarkFuelUpdatedDry("Planner save"); }
     }
@@ -3457,10 +3460,18 @@ namespace LaunchPlugin
         // 7) Persist + refresh dependent UI
         _plugin.ProfilesViewModel.SaveProfiles();
         _plugin.ProfilesViewModel.RefreshTracksForSelectedProfile();
-        LoadProfileData(); // refresh ProfileAvg labels/sources
+        // Saving other settings must not replace unfinished text with the stored average.
+        bool invalidFuelEdit = IsFuelPerLapManual && !TryGetEnteredFuel(out _);
+        if (invalidFuelEdit)
+            UpdateProfileAverageDisplaysForCondition(trackRecord);
+        else
+            LoadProfileData();
 
+        string saved = invalidFuelEdit
+            ? "Fuel per Lap was invalid and its average was left unchanged. Other planner settings have been saved"
+            : "All planner settings have been saved";
         MessageBox.Show(
-            $"All planner settings have been saved to the '{targetProfile.ProfileName}' profile for the track '{trackRecord.DisplayName}'.",
+            $"{saved} to the '{targetProfile.ProfileName}' profile for the track '{trackRecord.DisplayName}'.",
             "Planner Data Saved", MessageBoxButton.OK, MessageBoxImage.Information);
 
         ResetPlannerDirty();
@@ -5567,8 +5578,7 @@ namespace LaunchPlugin
             bool leaderInvalid = leaderPaceAvailable && (double.IsNaN(estimatedLeaderPace) || double.IsInfinity(estimatedLeaderPace) ||
                                  estimatedLeaderPace <= 0.0 || estimatedLeaderPace < 20.0 || estimatedLeaderPace > 900.0);
 
-            bool fuelInvalid = double.IsNaN(fuelPerLap) || double.IsInfinity(fuelPerLap) ||
-                               fuelPerLap <= 0.0 || fuelPerLap > 50.0;
+            bool fuelInvalid = !IsValidFuelPerLap(fuelPerLap);
 
             bool liveCapMissing = liveTankOwned && !hasTankCapacity;
             double maxAllowed = !liveTankOwned && SelectedCarProfile != null
@@ -5590,7 +5600,7 @@ namespace LaunchPlugin
             }
             else if (fuelInvalid)
             {
-                ValidationMessage = "Error: Fuel per Lap must be greater than zero and under 50L.";
+                ValidationMessage = "Error: Enter a complete Fuel per Lap value greater than 0 and no more than 50 L.";
             }
             else if (tankInvalid)
             {

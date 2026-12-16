@@ -22,6 +22,8 @@ Fuel.ObserverUnavailable (FuelStrategy) vetoes scalar fuel advice when spotting 
 
 **CANONICAL CONTRACT**
 
+An [invalid Fuel per Lap edit](../Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-per-lap-validation) withdraws the planner total and funded distance. `PreRace.TotalFuelNeeded` can still show an independent session estimate. Fuel, Strategy and PreRace remain in the `FuelStrategy` snapshot group.
+
 In both race formats, matched selected-burn advice behind `StrategyDash.NextRefuelTargetLitres` uses funded racing distance and remaining formation. The selected burn source, multi-stop cap and unmatched fallback still apply. Lap-limited plans supply zero `Fuel.After0.PlannerSeconds`. The plan stop count can change `Pit.FuelControl.OverrideActive` via `Fuel.Pit.StopsRequiredToEnd`. Fuel-only stops remain independent. Snapshot groups remain `FuelStrategy` and `PitPitExit`.
 
 Timed `PreRace.TotalFuelNeeded` uses a matched planner total with remaining formation substituted once, or a whole-lap pre-grid fallback. `Fuel.After0.PlannerSeconds` excludes stop losses overlapping expiry. No new properties. Snapshot grouping remains `FuelStrategy`. The expected deficit belongs to the Strategy breakdown and Session Summary CSV. It has no SimHub property or action.
