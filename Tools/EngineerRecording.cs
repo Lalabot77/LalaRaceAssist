@@ -39,7 +39,7 @@ internal static class EngineerRecording
                 [t+"IsOnTrackCar"] = a[16], [t+"IsReplayPlaying"] = a[17],
                 [t+"PlayerCarTeamIncidentCount"] = a[21], [t+"CarIdxLapCompleted"] = Indexed(23),
                 [t+"CarIdxLapDistPct"] = Indexed(24), [t+"CarIdxLastLapTime"] = Indexed(25),
-                [t+"CarIdxClassPosition"] = Indexed(26), [g+"ReplayMode"] = "Replay",
+                [t+"CarIdxTrackSurface"] = Indexed(27), [t+"CarIdxClassPosition"] = Indexed(26), [g+"ReplayMode"] = "Replay",
                 [g+"Spectating"] = a[0] == "S"
             };
             object Read(string key) => v.TryGetValue(key, out object value) ? value : null;

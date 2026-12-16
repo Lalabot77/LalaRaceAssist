@@ -151,6 +151,7 @@ internal static class EngineerRegression
         values[t+"SessionState"] = 4;
         values[t+"CarIdxLapDistPct"] = new[] { 0.2 };
         values[t+"CarIdxLastLapTime"] = new[] { 90 };
+        values[t+"CarIdxTrackSurface"] = new[] { 3 };
         values[t+"PlayerCarTeamIncidentCount"] = 0;
         var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Engineer-" + Guid.NewGuid());
         void Feed(int lap, bool lane = false, bool live = false)
@@ -212,6 +213,7 @@ internal static class EngineerRegression
         values[t+"CarIdxLapDistPct"] = new[] { 0.05 };
         Feed(11);
         Check((double)session.Operation("Fuel") == 40, "staggered wrap");
+        Check(!session.Confirm(session.EditToken, 30, 3.5), "do not anchor between wrap frames");
         Feed(12);
         Check(Math.Abs((double)session.Operation("Fuel") - 39.68) < .001, "fractional burn");
         Check(Math.Abs((double)session.Operation("Reserve") - .32) < .001, "one lap reserve");
@@ -242,6 +244,12 @@ internal static class EngineerRegression
         model.Push = null;
         Check(!session.Act("Push"), "unavailable band");
         model.Push = 3.3;
+        values[t+"CarIdxTrackSurface"] = new[] { 0 };
+        Feed(12);
+        values[t+"CarIdxTrackSurface"] = new[] { 3 };
+        int eligible = session.Record.Current.Pace.Count;
+        Feed(13);
+        Check(session.Record.Current.Pace.Count == eligible, "off-track exclusion");
         Feed(12, true);
         Feed(12);
         Refresh();

@@ -83,6 +83,7 @@ namespace LaunchPlugin
         private EngineerStore _store;
         private int _generation;
         private int? _lap, _driver;
+        private double? _skewSince;
         private bool? _lane;
         private bool _excludeLap, _gap, _greenSeen;
         internal double? Progress { get; private set; }
@@ -122,7 +123,9 @@ namespace LaunchPlugin
                 catch (Exception) { Storage = "Recovery required"; }
             }
             _lane = null;
-            _lap = _driver = null;
+            _lap = null;
+            _driver = Record.Drivers.LastOrDefault()?.User;
+            _skewSince = null;
             _excludeLap = _gap = true;
             _greenSeen = false;
             Progress = null;
@@ -191,6 +194,7 @@ namespace LaunchPlugin
                 int? lap = EngineerContext.Integer(Indexed(read, "CarIdxLapCompleted", idx));
                 double? pct = EngineerContext.Numeric(Indexed(read, "CarIdxLapDistPct", idx));
                 double? last = EngineerContext.Numeric(Indexed(read, "CarIdxLastLapTime", idx));
+                int? surface = EngineerContext.Integer(Indexed(read, "CarIdxTrackSurface", idx));
                 int? points = EngineerContext.Integer(read(EngineerContext.T + "PlayerCarTeamIncidentCount"));
                 if (points < 0) points = null;
                 if (lap < 0) lap = null;
@@ -218,10 +222,26 @@ namespace LaunchPlugin
 
                 double? next = lap.HasValue && pct >= 0 && pct < 1 ? lap + pct : null;
                 // Ignore one-sided wrap updates until both halves agree.
-                if (_gap) Progress = null;
+                if (_gap) { Progress = null; _skewSince = null; }
                 if (next.HasValue && (!Progress.HasValue || (next >= Progress && next - Progress < 0.5)))
+                {
                     Progress = next;
-                else if (!next.HasValue) { Progress = null; _excludeLap = true; }
+                    _skewSince = null;
+                }
+                else
+                {
+                    if (!_skewSince.HasValue) _skewSince = Clock;
+                    if (!next.HasValue || Clock - _skewSince > 1)
+                    {
+                        if (Progress.HasValue && !lane) { BreakAnchor(); dirty = true; }
+                        Progress = null;
+                        _excludeLap = true;
+                    }
+                }
+
+                // Team incidents are per entry. The local driver's counter can stay flat during relief.
+                bool invalid = surface != 3 || !points.HasValue || (e.Total.HasValue && points != e.Total);
+                if (invalid) _excludeLap = true;
 
                 var stint = e.Current;
                 if (_gap && stint != null)
@@ -265,7 +285,7 @@ namespace LaunchPlugin
                         if (!_excludeLap && !_gap && lap == _lap + 1 && last > 20 && last < 900)
                             stint.Pace.Add(last.Value);
                         if (_lap.HasValue && lap != _lap + 1) stint.Partial = true;
-                        _excludeLap = !lap.HasValue;
+                        _excludeLap = invalid || !lap.HasValue;
                         dirty = true;
                     }
                 }

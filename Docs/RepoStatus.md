@@ -58,6 +58,10 @@ Both internal and user-facing. A latched stall flag after handover cannot contin
 
 Both internal and user-facing. Clear stale confirmations when local state changes, gate physical traffic on CarSA validity and exercise the compiled WPF view in isolation.
 
+## 2026-12-16 — Conservative stint observations (#899)
+
+Both internal and user-facing. Exclude incident and track-surface interruptions from stint pace. Reject confirmations during a partial lap wrap.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

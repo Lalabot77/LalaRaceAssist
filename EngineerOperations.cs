@@ -83,7 +83,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
-                if (!Ready || token != EditToken || !Progress.HasValue || _lane != false ||
+                if (!Ready || token != EditToken || !Progress.HasValue || _skewSince.HasValue || _lane != false ||
                     !Valid(quantity) || !Valid(burn) || burn < 0.01 || quantity > _inputs.Capacity ||
                     (assumed && !_canAssume)) return false;
                 Ops.Anchor = quantity;
