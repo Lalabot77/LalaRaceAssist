@@ -1,5 +1,7 @@
 # Opponents subsystem
 
+Driver position suppresses nonpositive class rank. Engineer separates historical indexed rank from current rank. Neither changes Opponents order or League Class resolution. GetCurrentClassLeader reads the existing race model P1 row and gap for Engineer. A missing or stale leader is unavailable. This projection avoids neighbour pace ingestion.
+
 > Product name: **Race Awareness**. Technical implementation name: **Opponents**. Contract warning: do not rename SimHub exports/actions, persisted settings, dashboard JSON contracts, profile/preset schema fields, or code contracts from documentation wording alone.
 
 

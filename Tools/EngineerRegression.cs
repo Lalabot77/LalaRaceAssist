@@ -1,0 +1,588 @@
+using System;
+using System.Collections.Generic;
+using LaunchPlugin;
+
+internal static class EngineerRegression
+{
+    static int checks;
+    static void Check(bool ok, string scenario)
+    {
+        if (!ok) throw new Exception(scenario);
+        checks++;
+    }
+
+    static int Main(string[] args)
+    {
+        AppDomain.CurrentDomain.AssemblyResolve += (sender, e) =>
+        {
+            string path = System.IO.Path.Combine(args[0], new System.Reflection.AssemblyName(e.Name).Name + ".dll");
+            return System.IO.File.Exists(path) ? System.Reflection.Assembly.LoadFrom(path) : null;
+        };
+        try
+        {
+            Run();
+            EngineerBindings.Check();
+            if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1])) EngineerRecording.Check(args[1]);
+            return 0;
+        }
+        catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
+    }
+
+    // One synthetic sample per event second. This exercises state transitions, not host endurance.
+    static void LongEvent(string folder)
+    {
+        var session = new EngineerSession();
+        var frame = new EngineerFrame { Event = "long", Entry = "team", TeamRace = true, Player = 0,
+            Replay = true, Active = 1, Driver = "A", Time = 0, SessionState = 3 };
+        var values = new Dictionary<string,object>();
+        const string t = EngineerContext.T;
+        var laps = new int[1];
+        var fraction = new double[1];
+        values[t+"CarIdxLapCompleted"] = laps;
+        values[t+"CarIdxLapDistPct"] = fraction;
+        values[t+"CarIdxLastLapTime"] = new[] { 96.0 };
+        values[t+"CarIdxTrackSurface"] = new[] { 3 };
+        object Read(string name) => values.TryGetValue(name, out var value) ? value : null;
+        void Sample(bool lane)
+        {
+            frame.Received = System.Diagnostics.Stopwatch.GetTimestamp();
+            session.Update(frame,folder,Read,lane);
+        }
+        Sample(false);
+        frame.SessionState = 4;
+        int points = 0;
+        for (int second = 0; second <= 86400; second++)
+        {
+            // 24 laps followed by 96 seconds in lane. Switch seats once in each visit.
+            int offset = second % 2400;
+            frame.Time = second;
+            frame.Camera = second % 64;
+            if (offset == 2352)
+            {
+                frame.Active = frame.Active == 1 ? 2 : 1;
+                frame.Driver = frame.Active == 1 ? "A" : "B";
+            }
+            if (offset == 480 || (offset == 2304 && second < 2400)) points++;
+            values[t+"PlayerCarTeamIncidentCount"] = points;
+            laps[0] = second / 96;
+            fraction[0] = (second % 96) / 96.0;
+            Sample(offset >= 2304);
+            if (offset == 2304 || offset == 0) Sample(offset >= 2304);
+        }
+        var e = session.Record;
+        Check(e.FromStart && e.Trips == 36 && e.Actual.Count == 36 && e.Drivers.Count == 37,
+            "24h fixture keeps distinct trips and substitutions");
+        Check(e.Total == 37 && !e.Actual[0].Points.HasValue && e.Actual[0].CounterGap,
+            "incident on entry unassigned");
+        Check(e.Actual.TrueForAll(s => !s.Partial && !s.Mixed && s.LaneSeconds == 96 &&
+            s.End - s.Start == 2304 && s.LastLap - s.FirstLap == 24 && s.Average == 96 &&
+            s.LastThree == 96 && s.Best == 96 && (s.Start == 0 || s.Points == 1)),
+            "24h fixture retains eligible pace, times and team points");
+        Check(session.Storage == "Replay" && !System.IO.Directory.Exists(folder),
+            "long replay never creates live history");
+
+        // Seed an independent synthetic store, then simulate a restart at the same frame.
+        var store = new EngineerStore(folder,e.Key);
+        store.Save(Newtonsoft.Json.JsonConvert.SerializeObject(e.Snapshot()));
+        session = new EngineerSession();
+        frame.Replay = false;
+        frame.Generation++;
+        Sample(false);
+        session.Flush();
+        Sample(false);
+        session.Flush();
+        var saved = store.Read(e.Key);
+        Check(session.Storage == "Local" && saved.Actual.Count == 36 && saved.Drivers.Count == 37 &&
+            saved.Current.Partial && saved.Through == 86400 && saved.Total == 37, "restart after long history");
+        frame.Replay = true;
+        frame.Generation++;
+        frame.Time = 10;
+        Sample(true);
+        session.Flush();
+        Check(session.Storage == "Replay" && session.Record.Actual.Count == 0 &&
+            store.Read(e.Key).Actual.Count == 36, "rewound replay cannot change recovered history");
+    }
+
+    static void Run()
+    {
+        const string t = EngineerContext.T, y = EngineerContext.Y, g = EngineerContext.G;
+        const string d = y + "DriverInfo.", r = d + "Drivers05.";
+        var values = new Dictionary<string, object>
+        {
+            [t+"PlayerCarIdx"] = 0, [t+"CamCarIdx"] = 0, [d+"DriverCarIdx"] = 0,
+            [d+"DriverUserID"] = 1, [y+"WeekendInfo.TeamRacing"] = 1, [g+"Spectating"] = false,
+            [g+"IsReplay"] = true, [t+"SessionTime"] = 0, [t+"SessionNum"] = 0,
+            [y+"WeekendInfo.SubSessionID"] = 55, [r+"CarIdx"] = 0, [r+"TeamID"] = 2,
+            [r+"CarNumber"] = "01", [r+"UserID"] = 1, [t+"IsOnTrack"] = true, [t+"IsOnTrackCar"] = true
+        };
+        var ctx = new EngineerContext();
+        EngineerFrame Tick()
+        {
+            ctx.Update(key => values.TryGetValue(key, out object value) ? value : null);
+            return ctx.Current;
+        }
+        values[g+"IsReplay"] = false;
+        values[g+"ReplayMode"] = "Replay";
+        Check(Tick().Replay == true, "host replay overrides false game flag");
+        values.Remove(g+"ReplayMode");
+        values[t+"IsReplayPlaying"] = true;
+        Check(Tick().Replay == false && Tick().SimulatorPlayback == true, "simulator playback retains session");
+        var blocked = new DriverAuthority();
+        blocked.Observe(Tick());
+        Check(!blocked.CommandGeneration().HasValue, "simulator playback veto");
+        values.Remove(t+"IsReplayPlaying");
+        values[g+"IsReplay"] = true;
+        var start = Tick();
+        Check(start.Fresh && start.Driving == true && start.Player == 0, "zero slot driving");
+        values[t+"CarIdxClassPosition"] = new[] { 0 };
+        Check(Tick().RankState == "Unavailable", "zero rank");
+        values[t+"CarIdxClassPosition"] = new[] { 8 };
+        Check(Tick().Rank == 8, "valid rank");
+        values[t+"CarIdxClassPosition"] = new[] { -1 };
+        Check(Tick().RankState == "Held" && !Tick().Rank.HasValue && Tick().LastRank == 8, "historical only");
+        values[t+"CarIdxClassPosition"] = new[] { 7 };
+        Check(Tick().Rank == 7, "rank recovery");
+        values.Remove(t+"CarIdxClassPosition");
+        values[t+"CamCarIdx"] = 23;
+        Check(Tick().Entry == start.Entry && Tick().Camera == 23, "camera independent");
+        values[r+"UserID"] = 8;
+        Check(Tick().Driving == false && Tick().Entry == start.Entry, "substitution");
+        Check(!start.ObserverFuelUnavailable, "measured zero is not a role");
+        Check(Tick().ObserverFuelUnavailable, "relief cannot use stale positive fuel");
+        values[g+"Spectating"] = true;
+        Check(Tick().ObserverFuelUnavailable, "spectator");
+        values[g+"Spectating"] = false;
+        values[t+"SessionState"] = 2;
+        Check(!Tick().ObserverFuelUnavailable, "pre-grid setup");
+        values[t+"SessionState"] = 4;
+        var authority = new DriverAuthority();
+        var driver = Tick();
+        driver.Active = driver.Local;
+        driver.Driving = true;
+        authority.Observe(driver);
+        Check(authority.Samples && !authority.CommandGeneration().HasValue, "replay transport veto");
+        driver.Replay = false;
+        authority.Observe(driver);
+        int? pending = authority.CommandGeneration();
+        Check(pending.HasValue, "driver");
+        authority.Observe(Tick());
+        int writes = 0, sends = 0;
+        if (authority.AcceptCrossing(true)) writes++;
+        if (authority.CommandGeneration() == pending) sends++;
+        Check(authority.Revoked && writes == 0 && sends == 0, "cancel on substitution");
+        authority.Observe(driver);
+        Check(!authority.AcceptCrossing(true) && authority.AcceptCrossing(true), "discard mixed lap");
+        Check(authority.CommandGeneration() != pending, "no replay of pending action on return");
+        int calls = 0;
+        bool FakeSend() { calls++; return true; }
+        int ticket = authority.CommandGeneration().Value;
+        Check(authority.RunWhileCurrent(ticket, FakeSend), "authorised fake send");
+        driver.SimulatorPlayback = true;
+        authority.Observe(driver);
+        Check(!authority.RunWhileCurrent(ticket, FakeSend) && calls == 1,
+            "revocation during transport");
+        driver.SimulatorPlayback = false;
+        driver.Driving = false;
+        driver.SessionState = 2;
+        authority.Observe(driver);
+        Check(authority.Controls && !authority.Samples, "team pregrid");
+        var offline = new DriverAuthority();
+        Check(offline.CanConfigure && !offline.Controls && !offline.CommandGeneration().HasValue, "offline configuration only");
+        var oldTicket = authority.CommandGeneration().Value;
+        Action queued = () => authority.RunWhileCurrent(oldTicket, FakeSend);
+        authority.Observe(Tick());
+        authority.Observe(driver);
+        queued();
+        Check(calls == 1, "queued operation invalid after returning");
+        var frozen = new EngineerContext();
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        frozen.Timestamp = () => now - 3 * System.Diagnostics.Stopwatch.Frequency;
+        object ReadFrame(string key) => values.TryGetValue(key, out var val) ? val : null;
+        values[r+"UserName"] = "Test driver";
+        var exported = new Dictionary<string,Func<object>>();
+        frozen.Register((name,get) => exported[name] = get);
+        frozen.Update(ReadFrame);
+        frozen.Timestamp = System.Diagnostics.Stopwatch.GetTimestamp;
+        frozen.Update(ReadFrame);
+        Check(!frozen.Current.Fresh, "paused frames expire");
+        Check((string)exported["RE.Driver"]() == "", "paused dashboard driver withdrawn");
+        values[t+"SessionTime"] = 1;
+        frozen.Update(ReadFrame);
+        Check((string)exported["RE.Driver"]() == "Test driver", "dashboard driver returns");
+        Check(frozen.Current.Fresh && frozen.Current.Team == start.Team, "unchanged measurement advancing clock");
+        Check(EngineerSession.SameNumber("#01", "01") && !EngineerSession.SameNumber("01", "1") &&
+            !EngineerSession.SameNumber(null, "12"), "reused slot number and missing identity");
+        var pit = new PitObservation();
+        pit.Update(start, true, true, 0);
+        Check(pit.Learn && pit.Lane, "ordinary stop");
+        Check(!pit.DisplayLane(false), "presentation ordinary stop");
+        pit.Update(Tick(), false, null, 0);
+        Check(pit.Lane && !pit.Learn, "gap at rest");
+        pit.Update(Tick(), false, false, 0);
+        Check(pit.Lane, "false exit");
+        Check(pit.DisplayLane(false), "presentation false exit");
+        pit.Update(Tick(), true, true, 0);
+        Check(pit.Lane && !pit.Learn, "same stop");
+        pit.Update(Tick(), false, false, 55);
+        Check(!pit.Lane && !pit.Learn, "relief departure");
+        Check(!pit.DisplayLane(false), "presentation relief departure");
+        Check(!pit.AllowsFuelAdvice(Tick()), "no fuel warnings without seat");
+        Check(!pit.AllowsFuelAdvice(start), "no exit comparison across disputed service");
+        Check(pit.AllowsFuelAdvice(driver), "pregrid not blocked by service gate");
+        pit.Update(start, true, true, 20);
+        pit.Update(start, false, false, 35);
+        Check(!pit.Lane && pit.Learn, "independent second stop");
+        Check(pit.AllowsFuelAdvice(start), "valid driver fuel warnings resume");
+        values[d+"Drivers07.CarIdx"] = 0;
+        Check(!Tick().Bound, "duplicate");
+        values.Remove(d+"Drivers07.CarIdx");
+        values.Remove(r+"CarIdx");
+        Check(!Tick().Bound, "lost roster");
+        values[r+"CarIdx"] = 0;
+        values[r+"TeamID"] = 3;
+        Check(!Tick().Bound, "reused slot");
+        values[t+"SessionNum"] = 1;
+        Check(Tick().Generation != start.Generation && Tick().Bound, "new session");
+        values[t+"SessionTime"] = 40;
+        int gen = Tick().Generation;
+        values[t+"SessionTime"] = 2;
+        Check(Tick().Generation > gen, "seek");
+        values[y+"WeekendInfo.TeamRacing"] = false;
+        values.Remove(r+"TeamID");
+        values[r+"UserID"] = 1;
+        Check(Tick().Bound && Tick().Driving == true, "solo");
+        values.Remove(t+"PlayerCarIdx");
+        Check(!Tick().Bound, "missing slot");
+        ctx.Update(null);
+        Check(!ctx.Current.Fresh, "offline");
+        var session = new EngineerSession();
+        values[t+"PlayerCarIdx"] = 0;
+        values[t+"SessionState"] = 4;
+        values[t+"CarIdxLapDistPct"] = new[] { 0.2 };
+        values[t+"CarIdxLastLapTime"] = new[] { 90 };
+        values[t+"CarIdxTrackSurface"] = new[] { 3 };
+        values[t+"PlayerCarTeamIncidentCount"] = 0;
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Engineer-" + Guid.NewGuid());
+        void Feed(int lap, bool lane = false, bool live = false)
+        {
+            values[t+"CarIdxLapCompleted"] = new[] { lap };
+            var f = Tick();
+            if (live) { f.Replay = false; f.Event = "test"; }
+            session.Update(f, folder, ReadFrame, lane);
+            if (live && session.Storage == "Loading")
+            {
+                session.Flush();
+                session.Update(f, folder, ReadFrame, lane);
+            }
+        }
+        Feed(3);
+        Check(session.Record.Current.Partial && session.Record.Current.Points == 0, "late join zero points");
+        Feed(4);
+        Feed(5);
+        Check(!session.Record.Current.LastThree.HasValue, "unqualified");
+        Feed(6);
+        values[t+"PlayerCarTeamIncidentCount"] = 4;
+        Feed(6);
+        Check(session.Record.Current.LastThree == 90 && session.Record.Current.Points == 4, "eligible pace and points");
+        Feed(7, true);
+        Feed(7, true);
+        Check(session.Record.Trips == 1 && session.Record.Actual.Count == 1, "single trip");
+        Feed(7);
+        Feed(8);
+        Check(session.Record.Current.Pace.Count == 0, "exclude outlap");
+        values[t+"PlayerCarTeamIncidentCount"] = 1;
+        Feed(8);
+        Check(!session.Record.Current.Points.HasValue, "counter reset");
+        Feed(8, true);
+        Feed(8);
+        Feed(8, true);
+        Feed(8);
+        Check(session.Record.Trips == 3 && session.Record.Actual.Count == 3 &&
+            session.Record.Actual[2].LaneSeconds.HasValue && !session.Record.Actual[2].RefuelObserved &&
+            session.Record.Actual[2].FirstLap == session.Record.Actual[2].LastLap,
+            "distinct short visits with no observed fuel service");
+        Check(!System.IO.Directory.Exists(folder), "scratch only");
+        LongEvent(System.IO.Path.Combine(folder,"long-event"));
+        Feed(8, false, true);
+        session.Flush();
+        Feed(9, false, true);
+        session.Flush();
+        Check(System.IO.Directory.GetFiles(folder, "*.bak").Length == 1, "atomic backup");
+        session = new EngineerSession();
+        Feed(9, false, true);
+        session.Flush();
+        Check(session.Record.Current.Partial && session.Storage == "Local", "partial restore");
+        var savedPath = System.IO.Directory.GetFiles(folder, "*.json")[0];
+        var saved = System.IO.File.ReadAllText(savedPath);
+        foreach (var invalid in new[] { saved.Replace("\"Mode\":\"NORMAL\"", "\"Mode\":\"INVALID\""),
+            saved.Replace("\"Add\":0.0", "\"Add\":-1"), saved.Replace("\"Key\":\"test/", "\"Key\":\"alien/"),
+            saved.Replace("\"Trips\":0", "\"Trips\":2"), saved.Replace("\"Total\":1", "\"Total\":-1"),
+            saved.Replace("\"LaneSeconds\":null", "\"LaneSeconds\":\"NaN\""),
+            saved.Replace("\"Trips\":0", "\"Trips\":-1"), saved.Replace("\"Schema\":1", "\"Schema\":2"),
+            saved.Replace("\"Schema\":1,", ""), saved.Replace("\"Actual\":[]", "\"Actual\":[null]"),
+            System.Text.RegularExpressions.Regex.Replace(saved, "\"Pace\":\\[[^\\]]*\\]", "\"Pace\":null"), "{" })
+        {
+            System.IO.File.WriteAllText(savedPath, invalid);
+            session = new EngineerSession();
+            Feed(9, false, true);
+            session.Flush();
+            Check(session.Storage == "Recovery required" && System.IO.File.ReadAllText(savedPath) == invalid,
+                "reject damaged or unknown local history without overwrite");
+        }
+        System.IO.File.Copy(savedPath + ".bak", savedPath, true);
+        session = new EngineerSession();
+        Feed(9, false, true);
+        session.Flush();
+        Check(session.Storage == "Local" && session.Record.Drivers.Count == 1, "restore known good backup without duplicate");
+        using (var blockedDisk = new System.Threading.ManualResetEventSlim())
+        using (var waiting = new System.Threading.ManualResetEventSlim())
+        {
+            session.BeforeWrite = () => { waiting.Set(); blockedDisk.Wait(5000); };
+            Feed(10, false, true);
+            Check(waiting.Wait(2000), "delayed write scheduled");
+            var other = Tick();
+            other.Event = "next";
+            other.Replay = false;
+            session.Update(other, folder, ReadFrame, false);
+            Check(!session.Available && session.Storage == "Loading" && !blockedDisk.IsSet,
+                "no event wait or cross-entry publication");
+            blockedDisk.Set();
+            session.Flush();
+            session.BeforeWrite = () => { throw new System.IO.IOException(); };
+            session.Update(other, folder, ReadFrame, false);
+            session.Flush();
+            Check(session.Storage == "Unsaved", "failed write observable");
+            Feed(10);
+            Check(session.Storage == "Replay" && System.IO.Directory.GetFiles(folder, "*.json").Length == 1,
+                "replay isolated after failure");
+        }
+        Check(session.TrafficVisible("P2 Fast Car 3.0s", 10), "traffic starts");
+        Check(!session.TrafficVisible("P2 Fast Car 1.0s", 16), "changing ETA does not restart pop-up");
+        Check(session.TrafficVisible("P3 Fast Car 1.0s", 17), "new approach");
+        Check(!session.TrafficVisible(null, 18) && session.TrafficVisible("P3 Fast Car 1.0s", 19), "new episode");
+        Check(EngineerSession.Duration(86400) == "24:00:00", "24h");
+        Check(EngineerSession.Duration(null) == "--", "unknown clock");
+        Check(EngineerSession.SignedGap(60, false) == "-01:00", "gap minute");
+        Check(EngineerSession.TrackStatus(-24,240,"- 9L")=="-24L" && EngineerSession.TrackStatus(12,230,"+ 9L")=="+12L", "uncapped lap relationship");
+        Check(EngineerSession.TrackStatus(-3,100,"OUT")=="-3L OUT" && EngineerSession.TrackStatus(0,100,"OUT")=="OUT", "preserve out lap");
+        Check(EngineerSession.RivalDelta(0.5,true)==-0.5 && EngineerSession.RivalDelta(-0.5,true)==0.5, "rear gains adverse");
+        Check(EngineerSession.RivalDelta(0.5,false)==0.5 && EngineerSession.RivalDelta(-0.5,false)==-0.5, "front gains adverse");
+        Check(EngineerSession.RivalDelta(0,true)==0 && !EngineerSession.RivalDelta(double.NaN,true).HasValue, "equal and absent");
+        Check(EngineerSession.RacingTime(99.2)=="1:39.200" && EngineerSession.RacingTime(59.9998)=="1:00.000", "lap display");
+        Check(EngineerSession.RacingTime(null)=="—" && EngineerSession.RacingTime(0)=="—" && EngineerSession.RacingTime(double.NaN)=="—", "invalid lap");
+        Check(EngineerSession.SignedGap(-0.5, true) == "+0.5s", "physical ahead");
+        session = new EngineerSession();
+        values[t+"CarIdxLapDistPct"] = new[] { 0.95 };
+        Feed(11);
+        var model = new EngineerInputs
+        {
+            Pit = 0.7, Normal = 3.2, Save = 3.1, Push = 3.3, Margin = 0.1, Capacity = 80, Pace = 100,
+            RepairAvailable = false, LaneLoss = 26, TyreSeconds = 10, Service = (litres, tyres) => litres + tyres
+        };
+        void Refresh()
+        {
+            session.SetInputs(model);
+            session.Publish(ctx.Current, key => values.TryGetValue(key, out object val) ? val : null, null, null, null, null);
+        }
+        Refresh();
+        string token = session.EditToken;
+        Check(session.Confirm(token, 40, 3.2), "manual");
+        Check(!session.Confirm(token, 60, 4), "stale apply");
+        values[t+"CarIdxLapDistPct"] = new[] { 0.05 };
+        Feed(11);
+        Check((double)session.Operation("Fuel") == 40, "staggered wrap");
+        Check(!session.Confirm(session.EditToken, 30, 3.5), "do not anchor between wrap frames");
+        Feed(12);
+        Check(Math.Abs((double)session.Operation("Fuel") - 39.68) < .001, "fractional burn");
+        Check(Math.Abs((double)session.Operation("Reserve") - .32) < .001, "one lap reserve");
+        Check(session.Act("Save") && (double)session.Operation("Burn") == 3.2, "target independent");
+        Check(session.Act("Preview") && session.Act("LitreUp") && session.Act("BurnDown") && session.Act("Cancel") &&
+            !session.Act("Apply"), "cancel preview");
+        session.Act("Tyres");
+        session.Act("Tyres");
+        session.Act("ToggleServices");
+        Check((string)session.Operation("ServiceAction")=="SELECT ALL","cleared services");
+        session.Act("ToggleServices");
+        Check((string)session.Operation("ServiceAction")=="CLEAR ALL","restored services");
+        Check(string.Join(",",EngineerSession.Window(new[]{1,2,3,4,5,6,7,8,9},2))=="1,2,3,4,5,6,7,8","P2 fill");
+        Check(string.Join(",",EngineerSession.Window(new[]{1,2,3,4,5,6,7,8,9},9))=="1,3,4,5,6,7,8,9","last fill");
+        Check(string.Join(",",EngineerSession.Window(new[]{1,2,3,4,5,6,7,8,9},1))=="1,2,3,4,5,6,7,8","leader once");
+        Check((string)session.Operation("Tyres") == "WET" && (bool)session.Operation("TearOff") &&
+            !(bool)session.Operation("Repair") && (string)session.Operation("FuelAdd") == "MAX", "restore selections");
+        Check((double)session.Operation("LossSec") - (double)session.Operation("BoxSec") == 26, "lane once");
+        Check(!session.Act("Repair"), "no repair");
+        model.Pace = 30;
+        Refresh();
+        Check(ShowMessage().Contains("10 MIN"), "pit advisory");
+        session.Acknowledge();
+        Refresh();
+        Check(ShowMessage().Length == 0, "local acknowledgement");
+        model.Pace = 15;
+        Refresh();
+        Check(ShowMessage().Contains("5 MIN"), "five minute escalation");
+        model.Pace = 100;
+        string ShowMessage() => session.Read("Message") as string ?? "";
+        model.LaneLoss = null;
+        Check(session.Operation("LossSec") == null && session.Operation("BoxSec") != null, "no lane evidence");
+        model.Push = null;
+        Check(!session.Act("Push"), "unavailable band");
+        model.Push = 3.3;
+        values[t+"CarIdxTrackSurface"] = new[] { 0 };
+        Feed(12);
+        values[t+"CarIdxTrackSurface"] = new[] { 3 };
+        int eligible = session.Record.Current.Pace.Count;
+        Feed(13);
+        Check(session.Record.Current.Pace.Count == eligible, "off-track exclusion");
+        Feed(12, true);
+        Feed(12);
+        Refresh();
+        Check(session.Operation("Fuel") == null && !session.Act("AssumeFull"), "unidentified service");
+        model.Measured = 0;
+        Refresh();
+        Check((double)session.Operation("Fuel") == 0 && (string)session.Operation("FuelSource") == "MEASURED", "valid empty");
+        Check(StintFuelMath.Calculate(12.1, 3.1, 3, 3.2, 0, 0).Band == "SAVE", "economy gains a lap");
+        session = new EngineerSession();
+        model.Measured = null;
+        values[t+"CarIdxLapDistPct"] = new[] { 0.9 };
+        Feed(15);
+        Refresh();
+        Check(session.Confirm(session.EditToken, 24, 3.2) && session.Act("Preview") &&
+            session.Act("LitreUp") && session.Act("BurnDown"), "moving preview");
+        values[t+"CarIdxLapDistPct"] = new[] { 0.1 };
+        Feed(15);
+        Refresh();
+        Check(!session.Act("Apply"), "cannot apply while lap counters disagree");
+        Feed(16);
+        Refresh();
+        Check(session.Act("Apply") && Math.Abs((double)session.Operation("Fuel") - 24.38) < .001 &&
+            (double)session.Operation("Confirmed") == 25, "preview includes distance across line");
+        model.Measured = 4;
+        Feed(16, true);
+        Refresh();
+        model.Measured = 30;
+        Feed(16, true);
+        Refresh();
+        model.Measured = null;
+        Feed(16);
+        Refresh();
+        values[t+"CarIdxLapDistPct"] = new[] { 0.35 };
+        Feed(16);
+        Refresh();
+        Check(session.Act("AssumeFull") && Math.Abs((double)session.Operation("Fuel") - 79.225) < .001 &&
+            (string)session.Operation("FuelSource") == "ASSUMED EST", "assumed tank starts at exit");
+        model.Measured = 10;
+        Feed(16, true);
+        Refresh();
+        model.Measured = 40;
+        Feed(16, true);
+        Refresh();
+        Feed(16);
+        Refresh();
+        model.Measured = null;
+        Refresh();
+        Check(!session.Act("AssumeFull") && (double)session.Operation("Fuel") == 40,
+            "measured departure invalidates full assumption");
+        Check(session.Confirm(session.EditToken, 20, 4.5) && !session.Act("Push") && session.Operation("Target") == null, "withdraw inverted push band");
+        Check(session.Confirm(session.EditToken, 20, 2.6) && !session.Act("Save") &&
+            (string)session.Operation("BurnSource") == "MANUAL", "withdraw inverted save band");
+        var plan = new EngineerPlan
+        {
+            Start = new DateTime(2027,1,30,23,50,0), Source = "LOCAL", Count = 5,
+            Capacity = 80, Burn = 4, Pace = 100, Reserve = 4, Formation = 4, Lane = 25,
+            Rate = 2, TyreTime = 20, Cadence = 2, Parallel = true,
+            Roster = { new EngineerDuty { Driver = "A", Runs = 2 },
+                new EngineerDuty { Driver = "B", Pace = 98, Burn = 3.8,
+                AwayFrom = new DateTime(2027,1,31), Until = new DateTime(2027,1,31,2,0,0) } }
+        };
+        var rows = plan.Schedule();
+        Check(rows[0].Laps == 18 && rows[1].Laps == 19 && rows[2].Laps == 20 && rows[2].Seconds == 1960,
+            "owner reach, formation once, driver overrides");
+        Check(rows[1].Local.Contains("31 Jan") && rows[1].Engineer == "B" && rows[2].Status.Contains("away"),
+            "rotation, next duty, midnight and conflict");
+        Check(rows[1].Tyres == "DRY" && rows[1].Loss == 63 && rows[4].Loss == 0, "cadence and terminal service");
+        session.PlanFolder = System.IO.Path.Combine(folder,"plans");
+        session.SaveOriginal(plan);
+        plan.Changes[2] = new EngineerStop { Tyres = "WET", Driver = "B", Engineer = "A" };
+        session.SetPlan(plan,false,false);
+        Check(session.Runs[1].Tyres == "WET" && session.Runs[1].Driver == "B" &&
+            session.Latest().Schedule()[1].Tyres == "DRY" && session.Original.Changes.Count == 0, "original isolated");
+        bool invalidPlan = false;
+        try { var bad = plan.Copy(); bad.Rate = double.NaN; bad.Schedule(); }
+        catch (System.IO.InvalidDataException) { invalidPlan = true; }
+        Check(invalidPlan, "missing service input");
+        var shortRun = new EngineerStint { Pace = new List<double> { 92, 95 } };
+        Check(!shortRun.Average.HasValue && shortRun.Best == 92, "short runs have no qualified average");
+        shortRun.Pace.Add(96);
+        Check(shortRun.Average == shortRun.LastThree, "three samples qualify");
+        var snap = session.Record.Snapshot();
+        session.Record.Current.Pace.Add(95);
+        Check(session.Record.Current.Pace.Count == snap.Current.Pace.Count + 1, "immutable pending history");
+        {
+            var rival = new EngineerRival();
+            double simTime=0;
+            int lapIndex=1;
+            void Step(bool inPit, int ticks)
+            {
+                for(int j=0;j<ticks;j++) rival.Observe(simTime++,lapIndex,inPit,"Dry",true,"+3.7s");
+            }
+            Step(false,1);
+            for(int i=0;i<3;i++)
+            {
+                Step(true,43);
+                if(i==1)Check(rival.Estimate=="—","one observed run insufficient");
+                if(i<2)for(int k=0;k<20;k++){Step(false,92);lapIndex++;}
+                else Step(false,1);
+            }
+            Check(rival.Estimate=="L60–62" && rival.Gaps.Count==24,"observed range and gap history");
+            for(int k=0;k<22;k++){lapIndex++;Step(false,92);}
+            Check(rival.Estimate=="—","overdue range withdrawn");
+            Step(true,44);Step(false,1);
+            Check(rival.Estimate!="—","two comparable stints retained");
+            rival.Observe(simTime++,lapIndex,false,"Wet",true,"—");
+            Check(rival.Estimate=="—","changed conditions");
+            rival.Break();
+            Check(rival.Entries==4 && rival.Length=="—","withdraw current keep trips");
+        }
+        {
+            var preview=session.Preview(false,null,null,99,15,null,"WET");
+            Check(session.Runs[0].Laps==18 && session.Original.Changes.Count==0,"preview detached");
+            session.Apply(preview);
+            Check(session.Runs[0].Laps==15 && session.Runs[0].Tyres=="WET" && session.Runs[1].Driver=="B" &&
+                session.Original.Changes.Count==0, "apply future only");
+            bool stale=false;
+            try { session.Apply(preview); } catch(System.IO.InvalidDataException){ stale=true; }
+            Check(stale,"stale trial rejected");
+            var partial = session.Preview(true,null,null,null,null,null,null,44,1);
+            var projected = partial.Candidate.Schedule();
+            Check(projected[3].FillTo == 44 && projected[3].Loss == 65 && projected[4].Laps == 10 &&
+                projected[4].Reserve == 4 && projected[4].Loss == 0, "service only adds the difference and final reserve retained");
+            Check(session.Runs[4].Laps == 19 && !session.Forecast.FinalTank.HasValue, "trial leaves active schedule alone");
+            int rejected = 0;
+            foreach (double target in new[] { 0, 4, 81, double.NaN })
+                try { session.Preview(true,null,null,null,null,null,null,target); } catch(System.IO.InvalidDataException){ rejected++; }
+            try { session.Preview(false,null,null,null,null,null,null,44); } catch(System.IO.InvalidDataException){ rejected++; }
+            try { session.Preview(true,null,null,null,5,null,null,40); } catch(System.IO.InvalidDataException){ rejected++; }
+            Check(rejected == 6, "no drain, invalid tank or scope");
+            session.Apply(partial);
+            Check(session.Forecast.FinalTank == 44 && !session.Original.FinalTank.HasValue &&
+                session.Runs[3].Stop == "44 / DRY", "final target applied locally");
+            var history=new EngineerEvent { Actual={new EngineerStint { Start=100,End=1650 }} };
+            Check(EngineerSession.Anchor(history,rows)==1550+rows[0].Loss,"provisional lane");
+            history.Current=new EngineerStint { Start=1720 };
+            double anchor=EngineerSession.Anchor(history,rows);
+            Check(anchor==1620+rows[1].Seconds+rows[1].Loss,"elapsed loss replaced once");
+            var anchored=plan.Schedule(rows.GetRange(0,2),anchor);
+            Check(anchored[2].Start==anchor && anchored[2].Laps==20,"no formation replay");
+        }
+        Check(EngineerContext.Numeric(float.PositiveInfinity) == null && EngineerContext.Numeric(double.NaN) == null &&
+            EngineerContext.Numeric(1234.5678f) == (double)1234.5678f,"preserve finite binary values");
+        int skewed = 0;
+        for (int frameNumber = 0; frameNumber < 600; frameNumber++)
+        {
+            double stamp = 9853.256197 + frameNumber / 60.0;
+            if (EngineerContext.Numeric(stamp) != stamp) skewed++;
+        }
+        Check(skewed == 0, "same-frame time must not precede owner, rejected " + skewed + "/600");
+        Console.WriteLine("PASS " + checks + " Engineer checks");
+    }
+}

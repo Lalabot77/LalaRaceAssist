@@ -1,5 +1,7 @@
 # Dashboards
 
+[Race Engineer candidate · Dash Studio maintenance](Race_Engineer_Dash_Studio.md)
+
 > **Ownership reminder:** dashboards own presentation. Plugin/subsystems own logic, exports, and race calculations.
 
 

@@ -1,9 +1,13 @@
 # Project Index
 
+[Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md) · [approved v0.2 briefing](Product/Race_Engineer_Technical_Briefing_v0.2.pdf) · development milestone #927.
+
 See [Fuel per Lap validation](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-per-lap-validation) for incomplete edits, recovery and Save All. See [Strategy condition sources](Subsystems/Strategy/Fuel_Planner_Tab.md#condition-sources-885) for wet pace and fuel settings, live eligibility and profile saving.
 
 Validated against commit: HEAD
 Last updated: 2026-12-16
+
+See [Race Engineer](Subsystems/Race_Engineer.md) for the candidate team context, tablet, local pit plan and verification limits.
 
 See [expected laps down](Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-down) for both base forecasts, sustained losses and the [Race-entry CSV snapshot](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map).
 

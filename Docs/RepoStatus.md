@@ -1,3 +1,98 @@
+## 2026-12-16 — Race Engineer Package 3 · #927
+
+### Owner milestone and v0.2 reference (#927)
+
+The owner accepts the development milestone with HMI and verification gaps open. Added the 33-page approved design and coverage table alongside the separate HMI standard. The inspected review images are retained as documentation outside the product packages. No production changes since 0a29a15. No Daytona readiness or release approval.
+
+### Visual review (#904)
+
+Public, inspected evidence for 0a29a15, 7d1ff63 and the incoming baseline. Host images and synthetic examples are labelled separately. Review retention before merge. No product changes.
+
+### Driver and history verification (#901, #902)
+
+Test-only changes. Matched profiles and dry sample behaviour, with projection and sampling residuals documented in the Package 3 review. Five solo pit-road cycles per build. Added 24-hour synthetic recovery coverage. Release, 156 Engineer checks and the existing suites passed. Manual coverage remains partial.
+
+### Traffic label correction (#904)
+
+User-facing. Spotter rendering exposed clipped class labels and duplicate lap counts. The Engineer adapter now presents a single full relation and preserves other statuses. Release, 150 Engineer checks and existing suites passed.
+
+### Workspace refinement (#900)
+
+User-facing. The schedule comes first. What If now lives in Strategy outside the disabled live controls. History uses racing lap times, rotation clarifies absences and the competitor timeline wraps. Release, Strategy and Engineer tests including compiled WPF offline isolation passed. No new data stream or setting.
+
+### Dashboard layout (#904)
+
+User-facing. Relative ladder, direct schedule link, class columns, signed comparisons and protected RETURN. Release, 148 logic checks, 23 packaged dashboard cases, 264 expressions, 16 screen checks and Strategy suites passed. Host assessment to follow.
+
+### Class presentation (#904)
+
+User-facing Engineer correction. Normalise rear closing rate to rival minus team, expose eight display cells per class slot and format lap times. Release passed with 148 Engineer checks, 23 package cases, recorded adapter, Strategy suites and synthetic WPF. Host verification pending.
+
+### Screen inventory and baseline (#904)
+
+Review documentation only. Added the packaged screen map, assessed all sixteen definitions and linked inspected paused and synthetic captures.
+
+### Public review workflow
+
+Internal guidance only. Development branches can host inspected evidence with provenance, privacy, retention and release checks. No application or dashboard changes.
+
+## 2026-12-16 — Race Engineer Package 2 · #927
+
+### Package 2 · A · Authority and recovery (#927)
+
+Both internal and user-facing. Offline fuel and tyre selection, immediate transport checks, telemetry expiry, owner rank checks, ordered asynchronous history and burn validity. 106 Engineer and 23 package assertions passed with Release, WPF and Strategy tests. Longer replay parity pending.
+
+### Package 2 · B · Race Plan and Driver Rotation (#927)
+
+Both internal and user-facing. Offline scheduling and local rotation, snapshot inputs, dated original versions and service edits passed Release and 111 Engineer checks plus package, Strategy and compiled WPF tests. Copy and print dialogs need manual checks.
+
+### Package 2 · C · Stint History (#927)
+
+Both internal and user-facing. Three eligible laps required, separate driver changes, filtered history, local notes and single-driver totals. 114 Engineer checks and compiled note fixture passed.
+
+### Package 2 · D · Competitors (#927)
+
+Both internal and user-facing. Read-only class gap projection, competitor trips and qualified estimates passed 120 Engineer checks, Release, WPF, packages and Strategy. Replay prediction remains outstanding.
+
+### Package 2 · E · Schedule drift and trials (#927)
+
+Both internal and user-facing. Fixed-stop drift and scoped trials passed Release, 126 Engineer checks, Strategy, packages and WPF preview/apply with five locked runs. No finish solver.
+
+### Package 2 · F · Tablet and local services (#927)
+
+Both internal and user-facing. 16 pages, four widgets, 133 properties, 166 NCalc expressions, 131 Engineer checks, Strategy, WPF and ZIP checks passed. Host verification pending.
+
+### Package 2 · G · Same-frame precision (#927)
+
+Both internal and user-facing. A private replay comparison exposed false class withdrawals. The new same-frame regression failed before the correction and passed afterwards. Release, 133 Engineer checks, Strategy, WPF and packaged expressions passed. Repeat host comparison pending.
+
+### Package 2 · G · Handover and recovery (#927)
+
+Both internal and user-facing. On the integrated candidate, 1× driving and spotter replay supported one handover cycle, local service changes and unchanged driver Strategy selections with tracking on and off. Follow-up fixes passed Release, 139 Engineer checks, Strategy, compiled WPF and package checks. Host coverage remains partial.
+
+### Package 2 · E follow-up · Final tank and service rate (#927)
+
+Both internal and user-facing. Local trials can vary the effective refuel rate and the planned last exit quantity with fixed stops. Release, 143 Engineer checks, Strategy, package and WPF preview and apply passed. Fresh host testing awaits exclusive access.
+
+## 2026-12-16 — Race Engineer candidate (#881, #899, #900)
+
+The opt-in automatic pit panel now masks underlying pages and puts Dismiss below the controls. SimHub 9.13.11 replay verified entry, Select All and dismissal during traffic alerts, plus a moving dashboard fuel edit reflected in WPF. Measured fuel withdrew on substitution. Production and protected data were restored after testing.
+
+Monitor now keeps pit edges but withholds pit fuel warnings during observation or disputed service (#916). A 1× handover previously emitted EXIT FUEL SHORT on lost driver fuel. The repeat gave one entry, one exit and no false warning. Release and 90 Engineer checks passed.
+
+Fuel edits retain the progress and report time of a prefilled quantity. A changed keyboard quantity is current on Apply. Full-tank estimates debit distance since a verified exit and yield to measured departure fuel. Release, 86 Engineer checks, 23 packaged cases and moving WPF tests passed.
+
+#917 Driver Timing now withdraws a positive host rank when it disagrees with the current indexed team rank while observing. A 1× replay in an isolated copy with Timing selected on entry confirmed valid, unavailable and recovered display states. The candidate passed 23 packaged expression cases. SimHub was closed and production and protected files restored after testing.
+
+After integration of accepted main `bd807b90` in `5c2b941`, a normal-speed Spotter replay showed Driver pre-race fuel guidance and residual Strategy stint count and health text. #916 now suppresses Driver pre-green and garage layers during race observation, blanks predicted stops and hides only the positive fuel health text. The retest showed the regular Driver page and unavailable Strategy fuel with the rail cleared. No calculation changes. Roll back the combined candidate to `bd807b90`.
+
+Both internal and user-facing. [Draft #927](https://github.com/Lalabot77/LalaRaceAssist/pull/927) starts at rollback point `2af85d21e99a28589fdf2965baa562da67fc01b9`. See [Race Engineer](Subsystems/Race_Engineer.md) for data ownership and operator instructions.
+
+- #915 holds disputed team lane exits and discards interrupted samples. The pit screen and monitor also follow the held lane after a replay exposed separate raw flag transitions. #916 withdraws unsupported observer fuel guidance, checks target validity before formatting and guards Strategy race routing. #917 separates historical rank and guards the Driver class display.
+- Driver checks separate learning, pre-grid controls and delayed command steps. The new local service plan has no transport. Race Engineer stores separate event history and keeps host replay in memory.
+- The plugin tab and 15-screen tablet prototype share fuel, service and status. Driver dashboards keep their existing layouts. Original plans, driver rotation, full forecasts and competitor predictions remain pending.
+- Release build, 81 Engineer checks, recording adapter, Strategy suite, compiled WPF fixture and package checks passed. The adapter uses simulated host flags. SimHub 9.13.11 Spotter replay confirmed stable team binding through camera movement and dashboard-to-plugin fuel edits. Long class names clipped and changing arrival times reopened alerts. The candidate splits traffic rows and limits the alert to six seconds per approach. Class leader now queries the race model directly. The renderer retest confirmed the class leader, split traffic rows, both scales and H2H Return below the widget. The 1× handover retest showed a single entry and departure. Both non-team starts followed the same launch sequence with tracking on and off. Complete driver parity and connected checks remain open.
+
 ## 2026-12-16 — Fuel per Lap validation (#910, completed)
 
 The owner accepted the merge, deployment and verification of Task 011 in [PR #928](https://github.com/Lalabot77/LalaRaceAssist/pull/928). [Issue #910](https://github.com/Lalabot77/LalaRaceAssist/issues/910) is closed as completed. The accepted baseline is [`2950829`](https://github.com/Lalabot77/LalaRaceAssist/commit/29508293678b74e040a4ea35ed05368d6ad38194). The rollback reference is [`bd807b9`](https://github.com/Lalabot77/LalaRaceAssist/commit/bd807b90f3de60053a57508f9c389e9a71239590).

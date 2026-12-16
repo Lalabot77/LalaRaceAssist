@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
+
 **CANONICAL OBSERVABILITY MAP**
 
 For lap-limited checks, compare the existing Live Detect race definition with the Strategy breakdown. The pit-window `reqStops` field reflects planned visits. The correction adds no log messages.

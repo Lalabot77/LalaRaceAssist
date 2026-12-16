@@ -1,5 +1,7 @@
 # Dash Integration
 
+[Lala-Race Engineer](../../../Dash%20Files/Lala-Race%20Engineer.simhubdash) is a separate 1200 × 800 review candidate. Its bindings use [local Engineer controls](../Race_Engineer.md) and the existing driver-only H2H widget. SimHub import and rendering are pending.
+
 > Product name: **Dashboard Management**. Technical implementation name: **Dash Integration**. Contract warning: do not rename SimHub exports/actions, persisted settings, dashboard JSON contracts, profile/preset schema fields, or code contracts from documentation wording alone.
 
 

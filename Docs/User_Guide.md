@@ -1,5 +1,9 @@
 # User Guide
 
+Draft #927 adds [local Race Engineer planning](Subsystems/Race_Engineer.md). Start with Driver Rotation, then build a Race Plan. Save Original explicitly before experimenting. Open What If in Race Plan to preview a trial. For a shorter final stint select All future and enter the desired tank level at the last pit exit in Final tank L. This is the total on board. Enter capacity to restore a full fill. Applying it changes future Engineer rows only. Reload the latest original to return to the saved schedule. The schedule shows projected times for the selected number of runs. It cannot establish race finish feasibility.
+
+Select a completed row in Stint History to inspect pit lane time and add a private note. A dash means that observation is unavailable. Partial runs and mixed driver intervals are excluded from driver totals. Treat competitor stop ranges as estimates based on observed runs. Replay history is temporary.
+
 Lala Race Assist is a SimHub plugin for iRacing that helps a driver prepare for a session, drive with better situational awareness, manage race strategy, execute pit stops, and review what happened afterward. It is not meant to replace driving judgment. It is meant to put the most useful information in the right place at the right moment, then keep enough memory between sessions that you do not have to rebuild the same decisions every race weekend.
 
 This guide is the primary user manual for Lala Race Assist. You can read it from beginning to end before using the plugin, or return to individual chapters when you want to understand how a part of the product fits into a normal race workflow. The feature pages remain useful for deeper options and edge cases, but the guide below explains the concepts, recommended practice, and everyday flow.

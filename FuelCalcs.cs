@@ -6180,6 +6180,20 @@ namespace LaunchPlugin
         return summary + Environment.NewLine + Environment.NewLine + body;
     }
 
+    // Detached inputs only. No mode change, setters or recalculation.
+    internal double[] EngineerBasis(bool live)
+    {
+        if (live && !IsLiveSessionActive || !live && !IsPlanningModeManual) return null;
+        double Positive(double v) => v > 0 && !double.IsInfinity(v) ? v : -1;
+        return new[] {
+            Positive(live ? _liveMaxFuel : PlannerTankBasisLitres),
+            Positive(live ? LiveFuelPerLap : FuelPerLap),
+            Positive(live ? (IsLiveLapPaceAvailable ? _liveAvgLapSeconds : 0) : ParseLapTime(EstimatedLapTime)),
+            Positive(PitLaneTimeLoss), Positive(EffectiveRefuelRateLps), Positive(TireChangeTime),
+            FormationLapFuelLiters, SelectedPitServiceRegulation == PitServiceRegulation.DefaultSequential ? 0d : 1d
+        };
+    }
+
     public double ParseLapTime(string timeString)
     {
         if (string.IsNullOrWhiteSpace(timeString)) return 0.0;

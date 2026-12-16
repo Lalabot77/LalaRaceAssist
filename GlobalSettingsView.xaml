@@ -105,6 +105,10 @@
                         <styles:SHToggleCheckbox Grid.Row="10" Grid.Column="2" Content="" Margin="0,5,0,0" HorizontalAlignment="Center" IsChecked="{Binding Settings.MsgDashShowTraffic, Mode=TwoWay}" />
                         <styles:SHToggleCheckbox Grid.Row="10" Grid.Column="3" Content="" Margin="0,5,0,0" HorizontalAlignment="Center" IsChecked="{Binding Settings.OverlayDashShowTraffic, Mode=TwoWay}" />
                     </Grid>
+                    <TextBlock Text="Race Engineer" FontWeight="Bold" Margin="0,14,0,4"/>
+                    <styles:SHToggleCheckbox Content="Track Engineer race history and operations" IsChecked="{Binding Settings.EngineerTracking, Mode=TwoWay}" />
+                    <styles:SHToggleCheckbox Content="Automatic Engineer pit screen" IsChecked="{Binding Settings.EngineerAutoPit, Mode=TwoWay}" />
+                    <styles:SHToggleCheckbox Content="Engineer traffic messages" IsChecked="{Binding Settings.EngineerTraffic, Mode=TwoWay}" />
                 </StackPanel>
             </Expander>
 

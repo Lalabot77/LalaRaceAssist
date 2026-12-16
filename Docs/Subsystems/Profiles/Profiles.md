@@ -1,5 +1,7 @@
 # Profiles and Personal Bests
 
+A team observer does not create or automatically select a driver car/track profile. Engineer can read matching stored assumptions without changing the selection.
+
 > Product name: **Profiles**. Technical implementation name: **Profiles and stored PB/profile data**. Contract warning: do not rename SimHub exports/actions, persisted settings, dashboard JSON contracts, profile/preset schema fields, or code contracts from documentation wording alone.
 
 

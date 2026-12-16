@@ -436,6 +436,43 @@ namespace LaunchPlugin
             _pitExitPredictor.NotifyPitExitLine(completedLaps, sessionTimeSec, trackPct);
         }
 
+        public double? ClassGap(NativeCarRow row)
+        {
+            if (!_raceModel.TryGetPlayerRow(out var player) || player == null || row == null ||
+                !player.HasValidLapDist || !row.HasValidLapDist || player.Lap < 0 || row.Lap < 0) return null;
+            return _raceModel.ProgressGap(player, row);
+        }
+
+        // Borrowed rows for a synchronous projection only. Never feed the entity cache here.
+        public IEnumerable<NativeCarRow> CurrentClassRows(double sessionSeconds)
+        {
+            if (!_raceModel.TryGetPlayerRow(out var player) || player == null || player.TelemetryStale ||
+                !(sessionSeconds >= _raceModel.LastBuild && sessionSeconds - _raceModel.LastBuild <= 1)) yield break;
+            foreach (var row in _raceModel.Rows)
+                if (!row.TelemetryStale && row.IsConnected && row.HasValidLapDist &&
+                    _raceModel.IsRaceContextClassMatch(player, row)) yield return row;
+        }
+
+        // Read-only effective P1. Avoid PopulateTarget, which also feeds the entity cache.
+        public OpponentTargetOutput GetCurrentClassLeader()
+        {
+            if (!_raceModel.TryGetPlayerRow(out var player) || player == null) return null;
+            var row = _raceModel.GetClassLeaderRow(player);
+            if (row == null || row.TelemetryStale || row.EffectivePositionInClass != 1) return null;
+            var target = new OpponentTargetOutput();
+            target.Reset();
+            target.IsValid = true;
+            target.PositionInClass = 1;
+            target.CarIdx = row.CarIdx;
+            target.Name = row.Name;
+            target.CarNumber = row.CarNumber;
+            target.ClassName = row.ClassName;
+            target.IsOnPitRoad = row.IsInPit;
+            target.LastLapTimeSec = row.LastLapSec;
+            target.GapToPlayerSec = _raceModel.ComputeGapToClassLeaderSec(player);
+            return target;
+        }
+
         public bool TryGetPlayerRaceState(out int posClass, out int posOverall, out double gapToLeaderSec)
         {
             posClass = 0;
@@ -1399,6 +1436,7 @@ namespace LaunchPlugin
             public NativeCarRow Behind2 => GetBehindSlot(1);
 
             public IReadOnlyList<NativeCarRow> Rows => _rows;
+            public double LastBuild => _lastBuildSessionTimeSec;
 
             public void Reset()
             {
@@ -1949,6 +1987,14 @@ namespace LaunchPlugin
                 return true;
             }
 
+            public NativeCarRow GetClassLeaderRow(NativeCarRow player) =>
+                _rows.Where(r => IsRaceContextClassMatch(player, r))
+                    .OrderBy(r => r.EffectivePositionInClass <= 0 ? int.MaxValue : r.EffectivePositionInClass)
+                    .FirstOrDefault();
+
+            public double ProgressGap(NativeCarRow player, NativeCarRow row) =>
+                Math.Abs(ComputeProgressDeltaLaps(player, row) * _paceReferenceSec);
+
             public double ComputeGapToClassLeaderSec(NativeCarRow player)
             {
                 if (player == null)
@@ -1956,9 +2002,7 @@ namespace LaunchPlugin
                     return double.NaN;
                 }
 
-                var leader = _rows.Where(r => IsRaceContextClassMatch(player, r))
-                    .OrderBy(r => r.EffectivePositionInClass <= 0 ? int.MaxValue : r.EffectivePositionInClass)
-                    .FirstOrDefault();
+                var leader = GetClassLeaderRow(player);
 
                 if (leader == null)
                 {

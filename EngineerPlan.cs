@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+
+namespace LaunchPlugin
+{
+    // A schedule of explicit full-tank runs, not a race finish solver.
+    internal sealed class EngineerDuty
+    {
+        public string Driver { get; set; }
+        public int Runs { get; set; } = 1;
+        public double? Pace { get; set; }
+        public double? Burn { get; set; }
+        public DateTime? AwayFrom { get; set; }
+        public DateTime? Until { get; set; }
+
+        internal bool Away(DateTime start, DateTime end) => AwayFrom < end && Until > start;
+    }
+
+    internal sealed class EngineerStop
+    {
+        public string Driver, Engineer, Tyres;
+        public double? Pace { get; set; }
+        public double? Burn { get; set; }
+        public int? Laps { get; set; }
+        public double? ServiceRate { get; set; }
+    }
+
+    internal sealed class EngineerRun
+    {
+        public int No { get; set; }
+        public string Driver { get; set; }
+        public string Engineer { get; set; }
+        public int Laps { get; set; }
+        public double Seconds, Start, Loss, Burn, Pace, Reserve;
+        internal EngineerRun Copy() => (EngineerRun)MemberwiseClone();
+        public string Duration => EngineerSession.Duration(Seconds);
+        public string Elapsed => EngineerSession.Duration(Start);
+        public string Local { get; set; }
+        public string Tyres { get; set; }
+        public double? FillTo { get; set; }
+        public string Stop => Tyres == "END" ? "—" : (FillTo?.ToString("0.##") ?? "MAX") + " / " + Tyres;
+        public string Pit => Tyres == "END" ? "—" : Loss.ToString("0.0") + " s";
+        public string Status { get; set; }
+    }
+
+    internal sealed class EngineerPlan
+    {
+        [JsonRequired] public int Schema = 1;
+        public string Source;
+        public DateTime Start;
+        public double Capacity, Burn, Pace, Lane, Rate, TyreTime, Reserve, Formation;
+        public int Count, Cadence;
+        public double? FinalTank { get; set; }
+        public bool Parallel;
+        [JsonRequired] public List<EngineerDuty> Roster = new List<EngineerDuty>();
+        [JsonRequired] public Dictionary<int, EngineerStop> Changes = new Dictionary<int, EngineerStop>();
+
+        internal EngineerPlan Copy() => JsonConvert.DeserializeObject<EngineerPlan>(JsonConvert.SerializeObject(this));
+        internal static void Require(bool valid, string message)
+        {
+            if (!valid) throw new InvalidDataException(message);
+        }
+
+        internal List<EngineerRun> Schedule(List<EngineerRun> locked = null, double start = 0)
+        {
+            Require(Schema == 1 && Start.Year >= 2000 && Start.Year < 9998 && Count >= 1 && Count <= 240 &&
+                Cadence >= 0 && Cadence <= 240, "Check local date, stint count (1–240) and tyre cadence.");
+            Require(Capacity > 0 && Capacity < 5000 && Burn >= .01 && Burn <= Capacity && Pace >= 20 && Pace <= 900 &&
+                Reserve >= 0 && Formation >= 0 && Reserve + Formation < Capacity, "Check capacity, burn, pace, reserve and formation.");
+            Require(!FinalTank.HasValue || (Count >= 2 && FinalTank > Reserve && FinalTank <= Capacity),
+                "Final tank must exceed reserve and fit in the car after a planned stop.");
+            Require(Lane >= 0 && Lane < 3600 && Rate > 0 && Rate < 1000 && TyreTime >= 0 && TyreTime < 3600,
+                "Enter lane loss, effective refuel rate and tyre time.");
+            Require(Roster != null && Roster.Count > 0 && Roster.Count <= 128 && Changes != null &&
+                Changes.All(p => p.Key >= 1 && p.Key <= Count && p.Value != null), "Check roster and stint overrides.");
+            var people = new Dictionary<string, EngineerDuty>(StringComparer.OrdinalIgnoreCase);
+            var cycle = new List<string>();
+            foreach (var p in Roster)
+            {
+                Require(p != null && !string.IsNullOrWhiteSpace(p.Driver) && !people.ContainsKey(p.Driver.Trim()) &&
+                    p.Runs > 0 && p.Runs <= 240 && p.AwayFrom.HasValue == p.Until.HasValue &&
+                    (!p.AwayFrom.HasValue || p.AwayFrom < p.Until), "Check unique names, run counts and away periods.");
+                string name = p.Driver.Trim();
+                people.Add(name, p);
+                cycle.AddRange(Enumerable.Repeat(name, p.Runs));
+            }
+            EngineerStop Edit(int i) => Changes.TryGetValue(i, out var x) ? x : new EngineerStop();
+            string Driver(int i) => Edit(i).Driver ?? cycle[(i - 1) % cycle.Count];
+            var rows = locked ?? new List<EngineerRun>();
+            for (int i = rows.Count + 1; i <= Count; i++)
+            {
+                var x = Edit(i);
+                string driver = Driver(i);
+                string engineer = x.Engineer ?? Enumerable.Range(i + 1, Math.Min(cycle.Count + Count, 240))
+                    .Select(Driver).FirstOrDefault(name => !string.Equals(name,driver,StringComparison.OrdinalIgnoreCase)) ?? driver;
+                Require(people.ContainsKey(driver) && people.ContainsKey(engineer), "Unknown duty on stint " + i);
+                var person = people[driver];
+                double pace = x.Pace ?? person.Pace ?? Pace, burn = x.Burn ?? person.Burn ?? Burn;
+                Require(pace >= 20 && pace <= 900 && burn >= .01 && burn <= Capacity, "Check pace and burn on stint " + i);
+                double formation = i == 1 ? Formation : 0;
+                double tank = i == Count ? FinalTank ?? Capacity : Capacity;
+                double usable = tank - formation - Reserve;
+                int max = (int)StintFuelMath.Calculate(usable, burn, burn, burn, 0, 0).Stable;
+                int laps = x.Laps ?? max;
+                Require(laps >= 1 && laps <= max && laps * burn <= usable + .00001, "Insufficient fuel on stint " + i);
+                string tyres = i == Count ? "END" : x.Tyres ?? (Cadence > 0 && i % Cadence == 0 ? "DRY" : "OFF");
+                Require(tyres == "OFF" || tyres == "DRY" || tyres == "WET" || (i == Count && tyres == "END"), "Check compound.");
+                Require(tyres == "END" || tyres == "OFF" || TyreTime > 0, "Enter a tyre service time.");
+                double? fillTo = i == Count - 1 ? FinalTank : null;
+                double remaining = tank - formation - laps * burn;
+                double add = (fillTo ?? Capacity) - remaining;
+                double rate = x.ServiceRate ?? Rate;
+                Require(add >= -0.00001, "Final tank below planned arrival fuel. Increase litres or extend the prior run.");
+                Require(rate > 0 && rate < 1000 && add / rate < 604800, "Check effective service rate.");
+                var service = PitServiceTimeModel.Calculate(Parallel ? PitServiceRegulation.ImsaSimultaneous :
+                    PitServiceRegulation.DefaultSequential, Math.Max(0, add), rate, tyres == "OFF" ? 0 : TyreTime, 0, 100);
+                double loss = i == Count ? 0 : Lane + service.CoreServiceSeconds;
+                var from = Start.AddSeconds(start);
+                var end = from.AddSeconds(laps * pace + loss);
+                var status = new List<string>();
+                if (person.Away(from,end)) status.Add("Driver away");
+                if (people[engineer].Away(from,end)) status.Add("Engineer away");
+                if (people[engineer] == person) status.Add("Dual duty");
+                rows.Add(new EngineerRun { No = i, Driver = driver, Engineer = engineer, Laps = laps, Burn = burn,
+                    Pace = pace, Seconds = laps * pace, Start = start, Loss = loss, Tyres = tyres,
+                    Reserve = remaining, FillTo = fillTo, Local = from.ToString("dd MMM HH:mm:ss", CultureInfo.InvariantCulture),
+                    Status = status.Count > 0 ? string.Join(" / ",status) : "Planned" });
+                start += laps * pace + loss;
+                Require(start < 604800, "Schedule exceeds the supported time display.");
+            }
+            return rows;
+        }
+    }
+
+    internal sealed partial class EngineerSession
+    {
+        internal string PlanFolder;
+        internal EngineerPlan Original { get; private set; }
+        internal EngineerPlan Forecast { get; private set; }
+        internal int ForecastRevision { get; private set; }
+        internal List<EngineerRun> Runs { get; private set; } = new List<EngineerRun>();
+        internal string FollowKey { get; private set; }
+        internal int LockedRuns => FollowKey != null && Record?.Key == FollowKey ?
+            Record.Actual.Count + (Record.Current == null ? 0 : 1) : 0;
+
+        internal void SetPlan(EngineerPlan input, bool original, bool follow)
+        {
+            var plan = input.Copy();
+            plan.Schedule();
+            lock (Sync)
+            {
+                var rows = Project(plan, follow);
+                if (original) Original = plan.Copy();
+                Forecast = plan;
+                Runs = rows;
+                FollowKey = follow ? Record.Key : null;
+                ForecastRevision++;
+                UpdateDrift();
+            }
+        }
+
+        internal void SaveOriginal(EngineerPlan plan)
+        {
+            plan.Schedule();
+            EngineerPlan.Require(!string.IsNullOrEmpty(PlanFolder), "Local plan folder unavailable.");
+            Directory.CreateDirectory(PlanFolder);
+            string file = Path.Combine(PlanFolder, DateTime.UtcNow.ToString("yyyyMMddHHmmssfffffff",CultureInfo.InvariantCulture) + ".json");
+            File.WriteAllText(file + ".tmp", JsonConvert.SerializeObject(plan, Formatting.Indented));
+            File.Move(file + ".tmp", file);
+            lock (Sync) Original = plan.Copy();
+        }
+
+        internal EngineerPlan Latest()
+        {
+            if (string.IsNullOrEmpty(PlanFolder) || !Directory.Exists(PlanFolder)) return null;
+            string file = Directory.GetFiles(PlanFolder, "*.json").OrderByDescending(p => p, StringComparer.Ordinal).FirstOrDefault();
+            if (file == null) return null;
+            var plan = JsonConvert.DeserializeObject<EngineerPlan>(File.ReadAllText(file));
+            EngineerPlan.Require(plan != null, "Missing plan.");
+            plan.Schedule();
+            return plan;
+        }
+    }
+}

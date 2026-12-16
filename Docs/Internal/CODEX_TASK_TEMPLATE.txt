@@ -163,6 +163,14 @@ Optional runtime integration testing (risk-based; after build/static verificatio
 
 ---
 
+Public review evidence (when applicable, contract §1b)
+
+* Development branch publication of review-safe material is pre-authorised. Record the Docs/Reviews date/topic index and PR link.
+* Link individual screenshots with build, renderer or fixture, context, expectation and limitations. Inspect pixels, metadata and staged paths. Keep originals and sensitive material private.
+* Verify release exclusion and flag retention review before merge.
+
+---
+
 Output
 
 Mandatory final-response format:

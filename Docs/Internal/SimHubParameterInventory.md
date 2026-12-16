@@ -1,5 +1,29 @@
 # SimHub Parameter Inventory
 
+RE.Track.Ahead1–5 and Behind1–5 keep number and class in Label. Distance and Line use the full signed lap relation once, plus any distinct status. Raw Status remains the CarSA short form.
+
+RE.Board1 through RE.Board8 also publish .Rank, .Number, .Driver, .Gap, .Last, .Three, .Delta and .Status under CarOppH2H. These are nullable display cells. Gap is positive ahead. RE.Ahead.PaceDeltaSec and RE.Behind.PaceDeltaSec use rival minus team in seconds per lap, positive for a slower rival. FightLaps retains the Opponents projection.
+
+RE.Board1 through RE.Board8 (CarOppH2H) are the effective class window. P1 is pinned, the team appears once, up to eight slots use current class rows. RE.Board1Us through RE.Board8Us identify the team. RE.TeamClass, RE.Run1 through RE.Run4 (offline plan or following estimates), RE.ServiceAction and local action RE.ToggleServices share this group.
+
+RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit. RE.TrafficScale switches the Engineer-only physical traffic scale.
+
+RE.AutoPit (CarOppH2H) follows EngineerAutoPit, default off. EngineerTraffic filters the existing traffic message for the local audience.
+
+RE.BurnSource (CarOppH2H) distinguishes MANUAL and INHERITED burn. RE.FrameAgeSec tracks the last advancing session timestamp.
+
+RE operations (CarOppH2H). Fuel and Confirmed in L, Burn, Push, Normal, Save and Target in L/lap, FuelSource, AgeSec, Reminder, PreviewFuel, PreviewBurn, Reserve (L), Mode, Reach (fractional laps), PitLap, StintRemaining, StintRemainingSec, FuelAdd, Tyres, TearOff, Repair, RepairAvailable, BoxSec, LossSec, CanAssume and Revision. RE actions Preview, Cancel, LitreUp/Down, BurnUp/Down, Apply, AssumeFull, ZeroMax, AddUp/Down, Tyres, TearOff, Repair, Clear, Select, Push, Normal and Save. Each property/action takes RE. prefix. Local only.
+
+RE overview (CarOppH2H, nullable). RaceRemainingSec, RaceRemaining, StintElapsedSec, StintLaps, StintPartial, StintAverageSec, LastThreeSec, BestSec, Incidents, IncidentLimit, StintPoints, Lane, Stops, Surface, AirC, TrackC, Message, Team, Points and Storage use RE. prefix. RE.Ahead, Behind and Leader expose CarIdx, Number, Name, Position, Class, GapSec, PaceDeltaSec, FightLaps, LastLapSec, InPit and Line. RE.Track.Ahead1–5 and Behind1–5 expose CarIdx, Number, GapSec, Status, Class, InPit, Line, Label, Distance and Color. Label and Distance split identification from gap and status. RE.Acknowledge dismisses the current local message.
+
+RE.ClassRank is current indexed native class rank or -1. RE.LastClassRank is historical only. RE.ClassRankState is Current, Held or Unavailable (CarOppH2H).
+
+Fuel.ObserverUnavailable (FuelStrategy) vetoes scalar fuel advice when spotting or team driving is unproven. Fuel.Burn.TargetValid excludes nonpositive STINT guidance.
+
+## Race Engineer (CarOppH2H snapshot group)
+
+[Context rules](../Subsystems/Race_Engineer.md). RE.Event, Generation, Entry, TeamID, CarNumber, Driver, LocalUserID, ActiveUserID, PlayerCarIdx, DriverCarIdx, CameraCarIdx, Status, Valid, Driving, RoleKnown and FrameAgeSec each use the RE. prefix. Unknown ID/index is -1 and absent text is empty. Driver clears when the frame expires. Gate context display on Valid and authority diagnostics on RoleKnown. Keep snapshots private.
+
 **CANONICAL CONTRACT**
 
 An [invalid Fuel per Lap edit](../Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-per-lap-validation) withdraws the planner total and funded distance. `PreRace.TotalFuelNeeded` can still show an independent session estimate. Fuel, Strategy and PreRace remain in the `FuelStrategy` snapshot group.

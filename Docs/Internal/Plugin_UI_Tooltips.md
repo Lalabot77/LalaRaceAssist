@@ -1,5 +1,11 @@
 # Plugin UI Tooltips
 
+Expand Planning Inputs to edit assumptions. Strategy → What If remains available offline. Race Plan snapshots the available Strategy basis. Build updates the working schedule. Save Original adds a version. Follow locks observed rows. What If accepts optional future overrides and requires Preview before Apply. Toggle Services clears the local plan or restores maximum fuel, the remembered compound and tear-off. Fast repair stays off on restore.
+
+Track Engineer race history and operations defaults on. Turning it off suspends local history and projections. Identity diagnostics and driver protections remain active.
+
+Race Engineer. Litres are reported at Apply. Burn accepts two decimal places. Reset reloads local values. Service choices are immediate and local. Automatic Engineer pit screen defaults off and traffic messages default on.
+
 Validated against commit: HEAD
 Last updated: 2026-12-16
 Branch: main

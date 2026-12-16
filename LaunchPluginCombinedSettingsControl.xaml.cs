@@ -23,6 +23,11 @@ namespace LaunchPlugin
                 Content = new FuelCalculatorView(mainPluginInstance.FuelCalculator)
             };
             MainTabControl.Items.Add(strategyTab);
+            MainTabControl.Items.Add(new SHTabItem
+            {
+                Header = "RACE ENGINEER",
+                Content = new EngineerView(mainPluginInstance.Engineer, mainPluginInstance.FuelCalculator)
+            });
 
             var profilesTab = new SHTabItem
             {

@@ -8,4 +8,6 @@ Monitor System does not fix the data for you. If it warns about fuel, traffic, o
 
 Trust Monitor System as a reliability indicator. Question the affected feature when Monitor System warns, after reconnects/session transitions, or when a dashboard value looks plausible but the health state says the supporting data is not ready.
 
+During race observation or a disputed driver handover, Monitor keeps recording pit transitions but withdraws driver pit fuel warnings. An unavailable quantity cannot establish an exit shortfall. Other health reports remain independent.
+
 For message inventories and dashboard contracts, see [MonitorSystem Messages](../Internal/MonitorSystem_Messages.csv), [SimHub Log Messages](../Internal/SimHubLogMessages.md), and [Dash Integration](../Subsystems/Dashboard_Management/Dash_Integration.md).
