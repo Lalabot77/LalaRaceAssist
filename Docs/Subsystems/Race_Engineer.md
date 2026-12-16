@@ -1,5 +1,9 @@
 # Race Engineer
 
+## Local event history
+
+RaceEngineer under plugin storage contains one schema 1 JSON file per hashed event and entry, plus the previous revision as .bak. No automatic deletion. Replay stays in memory. A damaged, mismatched or future file blocks writes and reports Recovery required. Restore a checked backup with SimHub stopped. Recovered stints are partial. Driver changes are distinct from lane trips. Pace excludes pit laps, missing or implausible times and disrupted laps. Three eligible samples qualify the recent average. Team counter resets invalidate attribution. No individual blame is inferred.
+
 ## Passive context
 
 EngineerContext.Update reads the current iRacing session and joins the player slot against Drivers01–64 on CarIdx. A team uses its team ID and car number across substitutions. Solo uses user ID and number. The camera is diagnostic only. Conflicting indexes, duplicate matches, unknown team mode and changed entry identity withdraw the binding. Session change, replay rewind, a gap over five session seconds or disconnect starts a new observation generation. A fresh frame can contain unchanged values. The two-second host arrival limit is provisional pending replay.

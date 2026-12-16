@@ -8176,6 +8176,7 @@ namespace LaunchPlugin
             this.PluginManager = pluginManager;
             PluginStorage.Initialize(pluginManager);
             _engineer.Register(AttachCore);
+            _engineerFolder = System.IO.Path.Combine(PluginStorage.GetPluginFolder(), "RaceEngineer");
             _pitCommandEngine.ReadAuthority = _driverAuthority.CommandGeneration;
             NativeClassNameCatalogue.Initialize();
             Settings = LoadSettings();
@@ -9871,6 +9872,7 @@ namespace LaunchPlugin
 
         public void End(PluginManager pluginManager)
         {
+            Engineer.Flush();
             // Shutdown behavior for launch traces is close/flush only.
             // Explicit runtime abort/invalid paths own discard decisions.
             _telemetryTraceLogger?.EndService();
@@ -11925,12 +11927,15 @@ namespace LaunchPlugin
 
         private readonly PitObservation _pitObservation = new PitObservation();
         private readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        internal readonly EngineerSession Engineer = new EngineerSession();
+        private string _engineerFolder;
         private readonly EngineerContext _engineer = new EngineerContext();
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
             _engineer.Update(data.GameRunning && data.NewData != null
                 ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null);
+            if (!_engineer.Current.Fresh) Engineer.Suspend();
             _driverAuthority.Observe(_engineer.Current);
             if (_driverAuthority.Revoked)
             {
@@ -12167,6 +12172,13 @@ namespace LaunchPlugin
             bool? teamLane = pitSubject.Bound && indexedLaneFlags != null && pitSubject.Player < indexedLaneFlags.Length
                 ? (bool?)indexedLaneFlags[pitSubject.Player.Value] : null;
             _pitObservation.Update(pitSubject, data.NewData.IsInPitLane != 0, teamLane, data.NewData.SpeedKmh);
+            try
+            {
+                if (IsRaceSession(data.NewData.SessionTypeName))
+                    Engineer.Update(pitSubject, _engineerFolder, key => pluginManager.GetPropertyValue(key), _pitObservation.Lane);
+                else Engineer.Suspend();
+            }
+            catch (Exception) { Engineer.Suspend(); }
             _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---

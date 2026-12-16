@@ -29,6 +29,14 @@ internal static class EngineerRegression
             ctx.Update(key => values.TryGetValue(key, out object value) ? value : null);
             return ctx.Current;
         }
+        values[g+"IsReplay"] = false;
+        values[g+"ReplayMode"] = "Replay";
+        Check(Tick().Replay == true, "host replay overrides false game flag");
+        values.Remove(g+"ReplayMode");
+        values[t+"IsReplayPlaying"] = true;
+        Check(Tick().Replay == true, "simulator replay");
+        values.Remove(t+"IsReplayPlaying");
+        values[g+"IsReplay"] = true;
         var start = Tick();
         Check(start.Fresh && start.Driving == true && start.Player == 0, "zero slot driving");
         values[t+"CarIdxClassPosition"] = new[] { 0 };
@@ -110,6 +118,48 @@ internal static class EngineerRegression
         Check(!Tick().Bound, "missing slot");
         ctx.Update(null);
         Check(!ctx.Current.Fresh, "offline");
+        var session = new EngineerSession();
+        values[t+"PlayerCarIdx"] = 0;
+        values[t+"SessionState"] = 4;
+        values[t+"CarIdxLapDistPct"] = new[] { 0.2 };
+        values[t+"CarIdxLastLapTime"] = new[] { 90 };
+        values[t+"PlayerCarTeamIncidentCount"] = 0;
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Engineer-" + Guid.NewGuid());
+        void Feed(int lap, bool lane = false, bool live = false)
+        {
+            values[t+"CarIdxLapCompleted"] = new[] { lap };
+            var f = Tick();
+            if (live) { f.Replay = false; f.Event = "test"; }
+            session.Update(f, folder, key => values.TryGetValue(key, out object v) ? v : null, lane);
+        }
+        Feed(3);
+        Check(session.Record.Current.Partial && session.Record.Current.Points == 0, "late join zero points");
+        Feed(4);
+        Feed(5);
+        Check(!session.Record.Current.LastThree.HasValue, "unqualified");
+        Feed(6);
+        values[t+"PlayerCarTeamIncidentCount"] = 4;
+        Feed(6);
+        Check(session.Record.Current.LastThree == 90 && session.Record.Current.Points == 4, "eligible pace and points");
+        Feed(7, true);
+        Feed(7, true);
+        Check(session.Record.Trips == 1 && session.Record.Actual.Count == 1, "single trip");
+        Feed(7);
+        Feed(8);
+        Check(session.Record.Current.Pace.Count == 0, "exclude outlap");
+        values[t+"PlayerCarTeamIncidentCount"] = 1;
+        Feed(8);
+        Check(!session.Record.Current.Points.HasValue, "counter reset");
+        Check(!System.IO.Directory.Exists(folder), "scratch only");
+        Feed(8, false, true);
+        session.Flush();
+        Feed(9, false, true);
+        session.Flush();
+        Check(System.IO.Directory.GetFiles(folder, "*.bak").Length == 1, "atomic backup");
+        session = new EngineerSession();
+        Feed(9, false, true);
+        session.Flush();
+        Check(session.Record.Current.Partial && session.Storage == "Local", "partial restore");
         Console.WriteLine("PASS " + checks + " Engineer checks");
     }
 }

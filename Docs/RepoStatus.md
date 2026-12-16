@@ -14,6 +14,10 @@ Both internal and user-facing. Driver DashMain guards nonpositive class position
 
 Both internal and user-facing. Gate learning, launch, shift, driver finish and pit command paths on driver context. Replay dispatch prohibited. Runtime comparisons outstanding.
 
+## 2026-12-16 — Local Engineer history (#899)
+
+Internal-only. Record event-scoped history, points and pace with isolated replay state. Recovery checks included. Live endurance verification pending.
+
 ## 2026-12-16 — Passive Race Engineer context (#899)
 
 Internal-only. Added passive team identity diagnostics and [synthetic checks](https://github.com/Lalabot77/LalaRaceAssist/issues/901). Runtime verification pending. No changes to driver eligibility.

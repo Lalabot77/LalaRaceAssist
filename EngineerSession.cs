@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Newtonsoft.Json;
+
+namespace LaunchPlugin
+{
+    internal sealed class EngineerStint
+    {
+        public double Start;
+        public double? End;
+        public int? FirstLap, LastLap, InitialPoints, Points;
+        public bool Partial, CounterGap;
+        public List<double> Pace = new List<double>();
+        [JsonIgnore] public double? Average => Pace.Count > 0 ? Pace.Average() : (double?)null;
+        [JsonIgnore] public double? Best => Pace.Count > 0 ? Pace.Min() : (double?)null;
+        [JsonIgnore] public double? LastThree => Pace.Count >= 3 ? Pace.Skip(Pace.Count - 3).Average() : (double?)null;
+    }
+
+    internal sealed class EngineerDriverChange
+    {
+        public int? User;
+        public string Name;
+        public double At;
+    }
+
+    internal sealed class EngineerEvent
+    {
+        public int Schema = 1;
+        public string Key;
+        public double Through;
+        public List<EngineerStint> Actual = new List<EngineerStint>();
+        public List<EngineerDriverChange> Drivers = new List<EngineerDriverChange>();
+        public EngineerStint Current;
+        public int? Total;
+        public string Limit;
+        public int Trips;
+    }
+
+    internal sealed class EngineerStore
+    {
+        private readonly string _path;
+        internal EngineerStore(string folder, string key)
+        {
+            using (var sha = SHA256.Create())
+                _path = Path.Combine(folder, BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-", "") + ".json");
+        }
+
+        internal EngineerEvent Read(string key)
+        {
+            if (!File.Exists(_path)) return new EngineerEvent { Key = key };
+            var doc = JsonConvert.DeserializeObject<EngineerEvent>(File.ReadAllText(_path));
+            if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Actual == null || doc.Drivers == null)
+                throw new InvalidDataException();
+            return doc;
+        }
+
+        internal void Save(string snapshot)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_path));
+            string tmp = _path + ".tmp";
+            byte[] json = Encoding.UTF8.GetBytes(snapshot);
+            using (var file = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                file.Write(json, 0, json.Length);
+                file.Flush(true);
+            }
+            if (File.Exists(_path)) File.Replace(tmp, _path, _path + ".bak");
+            else File.Move(tmp, _path);
+        }
+    }
+
+    internal sealed partial class EngineerSession
+    {
+        internal readonly object Sync = new object();
+        internal EngineerEvent Record { get; private set; }
+        private string _storage = "Offline";
+        internal string Storage { get => _failed ? "Unsaved" : _storage; private set => _storage = value; }
+        private EngineerStore _store;
+        private int _generation;
+        private int? _lap, _driver;
+        private bool? _lane;
+        private bool _excludeLap, _gap, _greenSeen;
+        internal double? Progress { get; private set; }
+        internal double? Clock { get; private set; }
+        internal bool Available { get; private set; }
+
+        internal void Suspend()
+        {
+            lock (Sync)
+            {
+                Available = false;
+                _gap = true;
+                Progress = Clock = null;
+            }
+        }
+
+        private void Open(EngineerFrame f, string folder)
+        {
+            Flush();
+            _failed = false;
+            _generation = f.Generation;
+            string key = f.Event + "/" + f.Entry;
+            Record = new EngineerEvent { Key = key };
+            _store = null;
+            Storage = "Replay";
+            if (f.Replay == false && !string.IsNullOrWhiteSpace(folder))
+            {
+                try
+                {
+                    var store = new EngineerStore(folder, key);
+                    var saved = store.Read(key);
+                    if (saved.Through > f.Time) throw new InvalidDataException();
+                    Record = saved;
+                    _store = store;
+                    Storage = "Local";
+                }
+                catch (Exception) { Storage = "Recovery required"; }
+            }
+            _lane = null;
+            _lap = _driver = null;
+            _excludeLap = _gap = true;
+            _greenSeen = false;
+            Progress = null;
+        }
+
+        private readonly object _io = new object();
+        private string _pending;
+        private bool _writing;
+        private volatile bool _failed;
+
+        internal void Flush()
+        {
+            lock (_io)
+                while (_writing) System.Threading.Monitor.Wait(_io);
+        }
+
+        private void Save()
+        {
+            if (_store == null) return;
+            lock (_io)
+            {
+                _pending = JsonConvert.SerializeObject(Record);
+                if (_writing) return;
+                _writing = true;
+                System.Threading.ThreadPool.QueueUserWorkItem(WritePending, _store);
+            }
+        }
+
+        private void WritePending(object store)
+        {
+            while (true)
+            {
+                string next;
+                lock (_io)
+                {
+                    next = _pending;
+                    if (next == null)
+                    {
+                        _writing = false;
+                        System.Threading.Monitor.PulseAll(_io);
+                        return;
+                    }
+                    _pending = null;
+                }
+                try { ((EngineerStore)store).Save(next); _failed = false; }
+                catch (Exception) { _failed = true; }
+            }
+        }
+
+        private static object Indexed(Func<string, object> read, string field, int index)
+        {
+            var a = read(EngineerContext.T + field) as Array;
+            return a != null && a.Rank == 1 && index < a.Length ? a.GetValue(index) : null;
+        }
+
+        internal void Update(EngineerFrame f, string folder, Func<string, object> read, bool lane)
+        {
+            lock (Sync)
+            {
+                if (!f.Fresh || !f.Time.HasValue || !f.SessionState.HasValue || f.SessionState > 4)
+                {
+                    Suspend();
+                    return;
+                }
+                int idx = f.Player.Value;
+                int? lap = EngineerContext.Integer(Indexed(read, "CarIdxLapCompleted", idx));
+                double? pct = EngineerContext.Numeric(Indexed(read, "CarIdxLapDistPct", idx));
+                double? last = EngineerContext.Numeric(Indexed(read, "CarIdxLastLapTime", idx));
+                int? points = EngineerContext.Integer(read(EngineerContext.T + "PlayerCarTeamIncidentCount"));
+                if (points < 0) points = null;
+                if (lap < 0) lap = null;
+                if (_generation != f.Generation || Record == null || Record.Key != f.Event + "/" + f.Entry)
+                    Open(f, folder);
+                var e = Record;
+                Clock = f.Time;
+                e.Limit = Convert.ToString(read(EngineerContext.Y + "WeekendInfo.WeekendOptions.IncidentLimit"));
+                if (f.SessionState < 4)
+                {
+                    _greenSeen = true;
+                    Available = false;
+                    return;
+                }
+                Available = true;
+                bool dirty = _gap || points != e.Total;
+                bool changed = _driver != f.Active;
+                if (changed)
+                {
+                    e.Drivers.Add(new EngineerDriverChange { At = Clock.Value, User = f.Active, Name = f.Driver });
+                    _driver = f.Active;
+                    dirty = _excludeLap = true;
+                }
+
+                double? next = lap.HasValue && pct >= 0 && pct < 1 ? lap + pct : null;
+                // Ignore one-sided wrap updates until both halves agree.
+                if (_gap) Progress = null;
+                if (next.HasValue && (!Progress.HasValue || (next >= Progress && next - Progress < 0.5)))
+                    Progress = next;
+                else if (!next.HasValue) { Progress = null; _excludeLap = true; }
+
+                var stint = e.Current;
+                if (_gap && stint != null)
+                {
+                    stint.Partial = stint.CounterGap = true;
+                    _excludeLap = true;
+                }
+                if (lane)
+                {
+                    if (stint != null)
+                    {
+                        if (!_gap && _lane == false)
+                        {
+                            stint.End = Clock;
+                            e.Trips++;
+                        }
+                        else stint.Partial = true;
+                        e.Actual.Add(stint);
+                        e.Current = null;
+                        dirty = true;
+                    }
+                    _excludeLap = true;
+                }
+                else
+                {
+                    if (stint == null)
+                    {
+                        stint = e.Current = new EngineerStint
+                        {
+                            Start = Clock.Value, InitialPoints = points, FirstLap = lap,
+                            Partial = !_greenSeen && (_gap || _lane != true)
+                        };
+                        _excludeLap = dirty = true;
+                    }
+                    if (!points.HasValue || points < e.Total || !stint.InitialPoints.HasValue)
+                        stint.CounterGap = true;
+                    stint.Points = stint.CounterGap ? null : points - stint.InitialPoints;
+                    stint.LastLap = lap;
+                    if (lap != _lap)
+                    {
+                        if (!_excludeLap && !_gap && lap == _lap + 1 && last > 20 && last < 900)
+                            stint.Pace.Add(last.Value);
+                        if (_lap.HasValue && lap != _lap + 1) stint.Partial = true;
+                        _excludeLap = !lap.HasValue;
+                        dirty = true;
+                    }
+                }
+                _greenSeen = _gap = false;
+                _lap = lap;
+                _lane = lane;
+                e.Total = points;
+                e.Through = Clock.Value;
+                if (dirty) Save();
+            }
+        }
+    }
+}

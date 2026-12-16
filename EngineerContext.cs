@@ -99,7 +99,11 @@ namespace LaunchPlugin
             f.Local = Integer(read(D + "DriverUserID"));
             f.TeamRace = Flag(read(Y + "WeekendInfo.TeamRacing"));
             f.Spectating = Flag(read(G + "Spectating"));
-            f.Replay = Flag(read(G + "IsReplay"));
+            var mode = read(G + "ReplayMode");
+            f.Replay = Flag(read(G + "IsReplay")) ?? Flag(mode);
+            if (Flag(read(T + "IsReplayPlaying")) == true || Flag(mode) == true ||
+                (Integer(mode) ?? 0) != 0 || string.Equals(Convert.ToString(mode).Trim(), "Replay", StringComparison.OrdinalIgnoreCase))
+                f.Replay = true;
             f.SessionState = Integer(read(T + "SessionState"));
             f.Time = Numeric(read(T + "SessionTime"));
             var sub = Integer(read(Y + "WeekendInfo.SubSessionID"));
