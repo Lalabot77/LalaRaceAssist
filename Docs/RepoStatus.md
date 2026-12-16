@@ -1,8 +1,8 @@
-## 2026-12-16 — Wet pace and fuel (#885, in review)
+## 2026-12-16 — Wet pace and fuel (#885, accepted)
 
-Task 010A separates track pace and fuel percentages and protects saved averages. Release Any CPU passed with zero warnings or errors. The isolated suite passed 629 existing assertions, 64 condition checks and 14,976 independent comparisons. [Issue #885](https://github.com/Lalabot77/LalaRaceAssist/issues/885) tracks Algarve replay and acceptance. No change to public exports, actions, CSV or Property Snapshot groups.
+The owner accepted [PR #926](https://github.com/Lalabot77/LalaRaceAssist/pull/926) against rollback baseline `2af85d21`. Task 010A separates track pace and fuel percentages and protects saved averages. Release Any CPU passed with zero warnings or errors. The isolated suite passed 629 existing assertions, 64 condition checks and 14,976 independent comparisons. [Issue #885](https://github.com/Lalabot77/LalaRaceAssist/issues/885) tracks Algarve replay, the merge commit, merged-main verification and installed DLL identity. [Issue #901](https://github.com/Lalabot77/LalaRaceAssist/issues/901) tracks outstanding runtime coverage. No change to public exports, actions, CSV or Property Snapshot groups.
 
-The revised Release DLL (SHA-256 `1BE6C2081FAC5B3D1FB9B5E7A58BFC3D7517091D5F9012F4D36D752D96274D71`) ran in SimHub 9.13.11 with five isolated Algarve 20260122_144613 profiles. Each ran continuously at 1× with recorded timestamps from the start through lap 8. The initial dry-only probe on an earlier build is excluded from these results.
+The pre-merge replay DLL (SHA-256 `1BE6C2081FAC5B3D1FB9B5E7A58BFC3D7517091D5F9012F4D36D752D96274D71`) ran in SimHub 9.13.11 with five isolated Algarve 20260122_144613 profiles. Each ran continuously at 1× with recorded timestamps from the start through lap 8. The initial dry-only probe on an earlier build is excluded from these results.
 
 | Stored wet data | Pace at the switch | AVG basis (L/lap) | Laps | Total (L) | Stops |
 |---|---|---|---:|---:|---:|
