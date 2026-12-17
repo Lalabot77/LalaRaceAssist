@@ -63,7 +63,23 @@ def run(revision, args):
                 (path/(stem+".cs")).write_text(source(stem+".cs", revision), encoding="utf-8")
 
         copy("DriverAuthority", "EngineerContext")
-        if "--engineer" in args:
+        if "--debug-probe" in args:
+            # Keep every original predicate and replace only the assertion sink
+            # so a failed Debug.Assert cannot abort the worker or open a dialog.
+            helper = source("FuelProjectionMath.cs",revision)
+            (path/"FuelProjectionMath.cs").write_text("#define DEBUG\nusing Debug = ProbeSink;\n"+helper)
+            (path/"Probe.cs").write_text("""using System;
+static class ProbeSink
+{
+    static int failed;
+    public static void Assert(bool ok, string message)
+    {
+        Console.WriteLine((ok ? "PASS " : "FAIL ") + message);
+        if (!ok) failed++;
+    }
+    static int Main() { LaunchPlugin.FuelProjectionMath.RunSelfTests(); return failed==0 ? 0 : 1; }
+}""")
+        elif "--engineer" in args:
             copy("PitObservation")
             tests = source("Tools/EngineerRegression.cs", revision)
             # Keep context, role, lane, session-change and binary-clock assertions.
@@ -135,7 +151,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", help="trusted Git revision, default working tree")
     modes = parser.add_mutually_exclusive_group()
-    for name in ("clock-only", "summary", "shadow", "engineer", "pure", "parity", "live"):
+    for name in ("clock-only", "summary", "shadow", "engineer", "pure", "parity", "live", "release", "debug-probe"):
         modes.add_argument("--"+name, dest="mode", action="store_const", const="--"+name)
     parser.add_argument("--strict", action="store_true", help="require proposed #919 outcomes")
     opts = parser.parse_args()

@@ -25400,6 +25400,7 @@ namespace LaunchPlugin
                 OverallLeaderHasFinished || !double.IsNaN(_driverCheckeredSessionTime))
             {
                 _shadow = default(ShadowHistory);
+                _shadowReason = null;
                 return;
             }
 
@@ -25467,6 +25468,7 @@ namespace LaunchPlugin
             int player = GetInt(manager, t + "PlayerCarIdx", -1);
             int max = Math.Max(leader, player);
             if (leader < 0 || player < 0 || surfaces == null || max >= surfaces.Length ||
+                player >= positions.Length || positions[player] <= 0 || player >= classes.Length || classes[player] <= 0 ||
                 !IsCarInWorld(surfaces, player) || Array.IndexOf(positions, 1) != leader ||
                 Array.LastIndexOf(positions, 1) != leader) return "identity";
 
@@ -25475,6 +25477,7 @@ namespace LaunchPlugin
             bool[] pits = SafeReadBoolArray(manager, t + "CarIdxOnPitRoad");
             if (counts == null || max >= counts.Length || phases == null || max >= phases.Length ||
                 counts[player] != completed) return "progress";
+            if (timed && remaining == 0 && (phases[leader] == 0 || phases[player] == 0)) return "line_ambiguous";
             if (pits == null || max >= pits.Length || pits[player] != inLane ||
                 (leader != player && pits[leader])) return "service_unknown";
             if (_pitBoxCountdownActive != inLane || (inLane && !IsFinitePositive(_pitBoxRemainingSec)))

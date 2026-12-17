@@ -73,6 +73,8 @@ namespace LaunchPlugin
             p.phase=null;
             Check(p.Frame(16,94)=="progress","missing phase");
             p.phase=new[]{.2f,.6f,.4f};
+            p.order=new[]{0,1,3};
+            Check(p.Frame(16.5,93.5)=="identity","missing player position");
             p.order=new[]{2,1,1};
             Check(p.Frame(17,93)=="identity","ambiguous");
             p.order=new[]{2,3,1}; p.ranks=new[]{1,2,1};
@@ -124,6 +126,9 @@ namespace LaunchPlugin
             p.phase[0]=.21f; p.phase[1]=.611f;
             Check(p.Frame(100,0)=="ok","proven zero");
             Check(p.Frame(101,-1)=="clock","gap after expiry is not live evidence");
+            p.phase[0]=0;
+            Check(p.Frame(101.5,0)=="line_ambiguous","unresolved exact line");
+            p.phase[0]=.21f;
             p.Frame(102,0);
             p.phase[0]=.01f;
             Check(p.Frame(103,0)=="motion","split wrap");
