@@ -1,3 +1,7 @@
+## 2026-12-17 — Development acceptance of #934 and #935
+
+Both user-facing and internal. Owner accepted the Dash Studio standard and Overview v0.3 with documented limits. Missing fuel inputs now leave the Overview available without fuel guidance. Release build, 182 Engineer checks, packaged bindings, WPF and Strategy suites passed on integration. SimHub 9.13.11 exported and reimported the native dashboard with both Roboto faces. A targeted 1× replay showed traffic expiry, header navigation and withdrawal on replay stop. Exact expiry checks used synthetic frames. See #904 for installation and rollback. Retain both review packs for development. Keep #929, #931, #932 and broader verification open. No release or Daytona readiness approval.
+
 ## 2026-12-17 — Race Engineer Overview v0.3 (#904, #899, #900)
 
 Both user-facing and internal. Dependent development candidate after #933. Added the Overview briefing, grouped cards, shared traffic, linked detail navigation, local banner priority and bounded RE publication. Existing operating controls retained. [Review and limitations](Reviews/2026-12-17_Race_Engineer_Overview/README.md). Release build and automated suites passed. SimHub 9.13.11 WPF exercised both Daytona roles and the solo control in targeted replay windows. Restored the accepted installation. No tablet, web, connected, endurance or release sign-off. #929, #931 and #932 remain open.

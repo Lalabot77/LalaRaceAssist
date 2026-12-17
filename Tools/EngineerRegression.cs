@@ -361,6 +361,40 @@ internal static class EngineerRegression
         Check(!session.TrafficVisible("P2 Fast Car 1.0s", 16), "changing ETA does not restart pop-up");
         Check(session.TrafficVisible("P3 Fast Car 1.0s", 17), "new approach");
         Check(!session.TrafficVisible(null, 18) && session.TrafficVisible("P3 Fast Car 1.0s", 19), "new episode");
+        // Exercise real publication and dismissal on either side of the six-second cutoff.
+        var previousTime = values[t+"SessionTime"];
+        foreach (bool tapBefore in new[] { true, false })
+        {
+            var alerts = new EngineerSession();
+            string AlertAt(double second, string line)
+            {
+                values[t+"SessionTime"] = second;
+                var frame = Tick();
+                alerts.Update(frame, folder, ReadFrame, false);
+                var cars = new CarSAOutputs(5, 5);
+                cars.Valid = true;
+                cars.PlayerSlot.CarIdx = frame.Player.Value;
+                cars.PlayerSlot.CarNumber = frame.Number;
+                alerts.Publish(frame, ReadFrame, cars, null, line, null);
+                return alerts.Read("Message") as string;
+            }
+            Check(AlertAt(10, "P2 GT 6.1s") == "P2 GT 6.1s", "published traffic episode");
+            Check((string)alerts.Read("Overview.FuelLine") == "--" &&
+                (string)alerts.Read("Overview.FuelDetail") == "TARGET  --" &&
+                Equals(alerts.Read("Overview.FuelDue"), false) && alerts.Operation("Fuel") == null,
+                "no fuel inputs must not suspend the display or trigger fuel advice");
+            // Advance at normal cadence to keep the generation continuous.
+            for (int tick = 1; tick < 24; tick++) AlertAt(10 + tick * 0.25, "P2 GT 1.0s");
+            Check(AlertAt(15.999, "P2 GT 0.1s") == "P2 GT 0.1s", "visible immediately before cutoff");
+            if (tapBefore) alerts.Acknowledge();
+            Check(AlertAt(16, "P2 GT 0.1s") == "", "hidden at exact cutoff");
+            alerts.Acknowledge();
+            Check(AlertAt(16.001, "P2 GT 0.0s") == "", "expiry tap cannot revive the old episode");
+            Check(AlertAt(16.25, "P3 GT 1.0s") == "P3 GT 1.0s", "next episode independent");
+            alerts.Acknowledge();
+            Check(AlertAt(16.5, "P3 GT 0.8s") == "", "next episode dismisses normally");
+        }
+        values[t+"SessionTime"] = previousTime;
         var notices = new HashSet<string>();
         Check(EngineerSession.UrgentMessage(true,true,notices)=="box", "box outranks reminder");
         notices.Add("box");

@@ -2,7 +2,7 @@
 
 ### Race Engineer Overview v0.3 (#904)
 
-All names below use the LalaLaunch.RE. prefix, covered by the existing RE.* rule in CarOppH2H. Read-only display outputs from EngineerSession.Publish. Unavailable frames withdraw values. A missing flag is inactive in bindings. Never feed formatted values back into calculations. No new action or logging contract.
+All names below use the LalaLaunch.RE. prefix, covered by the existing RE.* rule in CarOppH2H. Read-only display outputs from EngineerSession.Publish. Unavailable frames withdraw values. A missing flag is inactive in bindings. With no operational inputs Overview.FuelLine and Overview.FuelDetail show unavailable values and Overview.FuelDue stays false. An empty or absent Message restores the header. Never feed formatted values back into calculations. No new action or logging contract.
 
 |Suffix|Value and use|
 |---|---|

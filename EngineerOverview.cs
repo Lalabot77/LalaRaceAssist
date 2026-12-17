@@ -172,7 +172,7 @@ namespace LaunchPlugin
             v[prefix + "FuelLine"] = reach >= 0 && pit > 0 ?
                 reach.Value.ToString("0.0", CultureInfo.InvariantCulture) + " LAPS TO PIT · LAP " + pit : "--";
             bool measured = _inputs?.Measured.HasValue == true;
-            v[prefix + "FuelDetail"] = !measured && Balance.HasValue && age >= 0 && (Clock.Value % 20 < 4 || !target.HasValue) ?
+            v[prefix + "FuelDetail"] = Ready && !measured && Balance.HasValue && age >= 0 && (Clock.Value % 20 < 4 || !target.HasValue) ?
                 (Ops.Assumed ? "ASSUMED " : "CONFIRMED ") + ShortClock(age) + " AGO" :
                 (target.HasValue ? Ops.Mode + " TARGET · " + target.Value.ToString("0.00", CultureInfo.InvariantCulture) + " L/lap" : "TARGET  --");
             bool box = race && _lane == false && reach >= 0 && reach < 1 && !_skewSince.HasValue;

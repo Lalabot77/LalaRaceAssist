@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 internal static class EngineerBindings
 {
     private static object Evaluate(string source, bool observer = false, bool driving = false, int rank = 0,
-        bool valid = false, double fuel = 0, double target = 0, int indexed = -1)
+        bool valid = false, double fuel = 0, double target = 0, int indexed = -1, string message = null)
     {
         var exp = new NCalc.Expression(source, NCalc.EvaluateOptions.IgnoreCase);
         exp.Parameters["LalaLaunch.Fuel.ObserverUnavailable"] = observer;
@@ -20,6 +20,7 @@ internal static class EngineerBindings
         exp.Parameters["LalaLaunch.RE.Driving"] = driving;
         exp.Parameters["LalaLaunch.Fuel.Setup.FuelLevel"] = 42;
         exp.Parameters["Fuel"] = fuel;
+        exp.Parameters["LalaLaunch.RE.Message"] = message;
         exp.Parameters["DataCorePlugin.GameData.PlayerClassPosition"] = rank;
         exp.Parameters["PlayerClassOpponentsCount"] = 14;
         exp.Parameters["LalaLaunch.RE.ClassRank"] = indexed;
@@ -87,6 +88,16 @@ internal static class EngineerBindings
     internal static void Check()
     {
         CheckDriverGuards();
+        const string dash = "Lala-Race Engineer";
+        string header = Formula(dash, dash, "RE.Message],'')=''");
+        string mask = Formula(dash, dash, "RE.Message],'')<>''");
+        foreach (var msg in new[] { "P3 GT 0.1s", "", null, "BOX THIS LAP" })
+        {
+            bool visible = !string.IsNullOrEmpty(msg);
+            if (!Equals(Evaluate(mask, message: msg), visible) || !Equals(Evaluate(header, message: msg), !visible))
+                throw new Exception("Alert and navigation overlap at message boundary");
+        }
+        Console.WriteLine("PASS packaged mask and header arbitration for active, expired, missing and replaced messages");
         var root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "Dash Files");
         var fields = new Dictionary<string, Func<object>> { ["RE.AutoPit"] = () => false };
         new EngineerContext().Register(fields.Add);
