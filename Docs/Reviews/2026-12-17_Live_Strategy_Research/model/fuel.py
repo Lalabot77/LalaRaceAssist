@@ -34,3 +34,34 @@ def final_fill(distance, burn, aboard, capacity, reserve, *, to_box=0, upper=Non
                 desired=desired, add=add, short_essential=max(0, required-space),
                 short_coverage=max(0, protected-space), short_target=max(0, desired-space),
                 outstanding=outstanding, exit=balance+add)
+
+
+def advise(*, remaining, total, distance, burn, fuel, reserve, mandatory=False,
+           save=None, credible=True, running=True, box=False, confirmed=True):
+    """remaining and total are matched predictions to player finish.
+    confirmed means fresh, corroborated release evidence this epoch."""
+    base = dict(release=False, mandatory=mandatory)
+    if not running:
+        return dict(base, action="inactive")
+    if not (credible and finite(remaining, total, distance, burn, fuel, reserve)
+            and 0 <= remaining <= total and total > 0 and 0 < distance <= 1e6
+            and 0 < burn <= 1e4 and 0 <= fuel <= 1e9 and 0 <= reserve <= 1e9):
+        return dict(base, action="unknown")
+    release = confirmed and remaining <= min(600, total / 5)
+    essential = distance * burn
+    protected = essential + (0 if release else reserve)
+    need = max(0, protected - fuel)
+    feasible = (finite(save) and 0 < save < burn
+                and distance * save + (0 if release else reserve) <= fuel + 1e-9)
+    if box:
+        action = "service"
+    elif need <= 1e-9:
+        action = "reserve" if essential + reserve > fuel + 1e-9 else "normal"
+    elif feasible:
+        action = "save"
+    elif not finite(save) or not 0 < save <= burn:
+        action = "unproven"
+    else:
+        action = "refuel"
+    return dict(action=action, mandatory=mandatory, release=release, essential=essential,
+                required_save=need / distance, full_target=max(0, essential+reserve-fuel))
