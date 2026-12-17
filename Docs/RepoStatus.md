@@ -1,3 +1,7 @@
+## TASK 009 — Performance Investigation and Measurement Tooling
+
+Internal only. [Performance measurement](Internal/Audits/Performance_Measurement_009/00_Executive_Summary.md) adds source counts, synthetic CSV and store benchmarks, equivalence controls and a Windows probe for #891, #948, #949 and #962. Cloud controls passed. C# compilation and SimHub measurements remain pending. Production behaviour unchanged.
+
 ## 2026-12-17 — Advisory dashboard audit (#950)
 
 [Cloud controls and limitations](Internal/Dashboard_Contracts.md). Fourteen isolated tests passed. Six official packages still produce six confirmed groups across eight sites on e752b84. The owner accepted the advisory tooling in [#966](https://github.com/Lalabot77/LalaRaceAssist/pull/966). Windows verification and package corrections remain open. No production or SimHub runtime changes.

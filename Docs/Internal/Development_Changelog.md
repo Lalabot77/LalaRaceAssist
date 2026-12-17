@@ -1,3 +1,7 @@
+## TASK 009 — Performance Investigation and Measurement Tooling
+
+Internal only. [Performance measurement](Audits/Performance_Measurement_009/00_Executive_Summary.md) adds source counts, synthetic CSV and store benchmarks, equivalence controls and a Windows probe for #891, #948, #949 and #962. Cloud controls passed. C# compilation and SimHub measurements remain pending. Production behaviour unchanged.
+
 ## 2026-12-17 — Dashboard contract validation (#950)
 
 Internal only. Task 007 tooling accepted as advisory in #966. Extended the read-only structural command with [manifest-wide contract checks](Dashboard_Contracts.md), JSON evidence and isolated fixtures. Reused VersionManifestAudit and adapted #963 analysis. Confirmed #943, #944 and #950 findings remain visible. Runtime verification stays with #904 because no plugin, dashboard, settings, telemetry or timing behavior changed.

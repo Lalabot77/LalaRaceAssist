@@ -138,6 +138,7 @@ These pages support maintainers, support work, and Codex tasks. They are not par
 - [Internal/Release_Checklist.md](Internal/Release_Checklist.md)
 - [Internal/SimHub_Replay_Testing.md](Internal/SimHub_Replay_Testing.md) — canonical reference for SimHub replay-based runtime integration testing.
 - [Internal/Development_Changelog.md](Internal/Development_Changelog.md)
+- [TASK 009 — Performance Investigation and Measurement Tooling](Internal/Audits/Performance_Measurement_009/00_Executive_Summary.md) · [Reproduction](Internal/Audits/Performance_Measurement_009/04_Benchmark_Results.md)
 - [Technical health audit (#937)](Internal/Audits/Technical_Health_2026-12/00_Executive_Summary.md) · [Prioritised backlog](Internal/Audits/Technical_Health_2026-12/09_Prioritised_Development_Backlog.md) · [Offline verification](Internal/Audits/Technical_Health_2026-12/11_Verification_and_Evidence.md) — December 2026 research. Implementation needs separate approval.
 - [Persistence and startup research (#964)](Internal/Audits/Persistence_Startup_006/README.md) · [Four proposed implementation tasks](Internal/Audits/Persistence_Startup_006/05_Tasks.md) · [Independent model limits](Internal/Audits/Persistence_Startup_006/06_Evidence.md)
 - [Internal/Property_Snapshot_Debug_Workflow.md](Internal/Property_Snapshot_Debug_Workflow.md)
