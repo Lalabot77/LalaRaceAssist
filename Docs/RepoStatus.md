@@ -1,3 +1,7 @@
+## 2026-12-17 — Advisory dashboard audit (#950)
+
+[Cloud controls and limitations](Internal/Dashboard_Contracts.md). Fourteen isolated tests passed. Six official packages still produce six confirmed groups across eight sites on e752b84. The owner accepted the advisory tooling in [#966](https://github.com/Lalabot77/LalaRaceAssist/pull/966). Windows verification and package corrections remain open. No production or SimHub runtime changes.
+
 ## Task 006 · Persistence and startup research (#937, #881)
 
 Internal only. [Failure traces, synthetic fixtures and proposed tasks](Internal/Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Research accepted in [#964](https://github.com/Lalabot77/LalaRaceAssist/pull/964) following #963. Recovery recommendations and four separate implementation PRs await approval. Six independent Python model checks and one static control passed. Production C# remains unchanged and untested by these checks.
