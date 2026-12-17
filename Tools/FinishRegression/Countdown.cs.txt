@@ -106,6 +106,7 @@ namespace LaunchPlugin
         static int Main(string[] args)
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            if (Array.IndexOf(args,"--summary") >= 0) { Summary(); return 0; }
             Suite("countdown",Countdown);
             if (Array.IndexOf(args,"--clock-only") < 0)
             {

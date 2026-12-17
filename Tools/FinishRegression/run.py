@@ -78,7 +78,11 @@ def run(revision, args):
         subprocess.run(["dotnet","build","-c","Release","--disable-build-servers"],
                        cwd=work,env=env,check=True)
         binary = path/"bin/Release/net8.0"
-        return subprocess.run(["dotnet",binary/"Finish.dll",*args],cwd=work,env=env).returncode
+        status = subprocess.run(["dotnet",binary/"Finish.dll",*args],cwd=work,env=env).returncode
+        if not status and "--summary" in args:
+            from summary_check import inspect
+            return inspect(binary, "--strict" in args)
+        return status
 
 
 if __name__ == "__main__":
