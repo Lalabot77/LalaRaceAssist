@@ -10,7 +10,8 @@ def read(path):
 def inspect(binary, strict):
     directory = binary/"Logs/LalaPluginData/LalaSessionSummaries"
     header, *rows = read(directory/"SessionSummary.csv")
-    traces = [read(p)[1:] for p in sorted((directory/"Traces").glob("*.csv"))]
+    paths = sorted((directory/"Traces").glob("*.csv"))
+    traces = [read(p)[1:] for p in paths if not p.name.startswith("SessionTrace_Same_Same_")]
     groups = [[row[0] for row in group] for group in traces]
     print("actual laps:", [r[15] for r in rows], "trace groups:", groups)
     assert len(header) == 30 and all(len(r) == 30 and r[0] == "v2" for r in rows)
@@ -35,13 +36,15 @@ def inspect(binary, strict):
             return 1
         assert [float(x) for x in first[18:23]] == [1234.2, 28, 4, 2, 30]
         assert first[27] == "1"
-        assert [r[4] for r in rows] == ["car1:1", "car2:1", "carRestart", "carRestart", "carManual", "carWrongPlan"]
-        assert [r[11] for r in rows] == ["0", "0", "", "", "1", ""]
+        assert [r[4] for r in rows] == ["car1:1", "car2:1", "carRestart", "carRestart", "carManual", "carWrongPlan", "carLap"]
+        assert [r[11] for r in rows] == ["0", "0", "", "", "1", "", ""]
         assert rows[1][17] == "0" and rows[1][27] == "0"
         assert rows[2][17] == "" and rows[2][27] == "" and rows[2][21] == "0"
         assert rows[3][19] == "0" and rows[3][21] == "0"
-        assert all(v == "" for v in rows[-1][6:12])
-        assert sorted(groups) == sorted([["11","12"],["1"],["3"],["1"],["1"],["1"],["1"]])
+        assert all(v == "" for v in rows[-2][6:12])
+        assert rows[-1][27] == "1" and rows[-1][17] == rows[-1][19] == rows[-1][22] == ""
+        assert len(paths) == 10
+        assert sorted(groups) == sorted([["11","12"],["11"],["1"],["3"],["1"],["1"],["1"],["1"]])
         assert all(len(row)==9 for group in traces for row in group)
         print("PASS exact v2 rows, elapsed, mass balance, nullable fields, plan and trace isolation")
         return 0
