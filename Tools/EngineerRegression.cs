@@ -104,6 +104,55 @@ internal static class EngineerRegression
             store.Read(e.Key).Actual.Count == 36, "rewound replay cannot change recovered history");
     }
 
+    static void ConfirmationAge(string folder)
+    {
+        const string t = EngineerContext.T;
+        const string roster = EngineerContext.Y + "DriverInfo.Drivers03.";
+        var values = new Dictionary<string, object>
+        {
+            [roster + "CarIdx"] = 0, [roster + "CarNumber"] = "07",
+            [t + "CarIdxLapCompleted"] = new[] { 2 }, [t + "CarIdxLapDistPct"] = new[] { 0.1 },
+            [t + "PlayerCarTeamIncidentCount"] = 0, [t + "CarIdxTrackSurface"] = new[] { 3 }
+        };
+        object Read(string key) => values.TryGetValue(key, out var value) ? value : null;
+        var session = new EngineerSession();
+        var cars = new CarSAOutputs(5, 5) { Valid = true };
+        cars.PlayerSlot.CarIdx = 0;
+        cars.PlayerSlot.CarNumber = "07";
+        var inputs = new EngineerInputs { Capacity = 80, Normal = 3, Pace = 90, Pit = 0.6 };
+        string Message(double now, string line = null)
+        {
+            var frame = new EngineerFrame { Event = "age", Entry = "team", Number = "07",
+                Player = 0, TeamRace = true, Active = 1, Replay = true, Time = now, SessionState = 4,
+                Received = System.Diagnostics.Stopwatch.GetTimestamp() };
+            session.Update(frame, folder, Read, false);
+            session.SetInputs(inputs);
+            session.Publish(frame, Read, cars, null, line, null, true);
+            return session.Read("Message") as string;
+        }
+        // Constant progress isolates elapsed session seconds from consumption.
+        Message(0);
+        Check(session.Confirm(session.EditToken, 3, 3), "start confirmation age at zero");
+        for (int second = 1; second < 1200; second++) Message(second);
+        Check(Message(1199.75) == "BOX THIS LAP" && Equals(session.Operation("Reminder"), false),
+            "manual report still in date immediately before 20 minutes");
+        const string traffic = "P4 GT 3.0s";
+        Check(Message(1200, traffic) == "BOX THIS LAP" && Equals(session.Read("Overview.FuelDue"), true),
+            "box outranks exactly due fuel and traffic");
+        session.Acknowledge();
+        Check(Message(1200.25, traffic) == "FUEL UPDATE REQUIRED", "acknowledge box reveals fuel");
+        session.Acknowledge();
+        Check(Message(1200.5, traffic) == traffic && Equals(session.Read("Overview.Box"), true),
+            "traffic after both acknowledgements preserves the box cue");
+        inputs.Measured = 50;
+        Check(Message(1201) == "" && Equals(session.Operation("Reminder"), false),
+            "current measurement resolves both warnings");
+        inputs.Measured = null;
+        Check(Message(1202) == "FUEL UPDATE REQUIRED", "a cleared fuel reminder can recur");
+        Check(session.Confirm(session.EditToken, 3, 3) && Message(1203) == "BOX THIS LAP",
+            "new confirmation clears age and restores box warning");
+    }
+
     static void Interruptions(string folder)
     {
         var session = new EngineerSession();
@@ -441,6 +490,7 @@ internal static class EngineerRegression
             session.Record.Actual[2].FirstLap == session.Record.Actual[2].LastLap,
             "distinct short visits with no observed fuel service");
         Check(!System.IO.Directory.Exists(folder), "scratch only");
+        ConfirmationAge(System.IO.Path.Combine(folder, "age"));
         Interruptions(System.IO.Path.Combine(folder, "interruptions"));
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
         Feed(8, false, true);
