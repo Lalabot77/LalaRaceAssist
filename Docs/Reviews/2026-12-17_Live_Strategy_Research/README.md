@@ -1,0 +1,27 @@
+# Task 013 · Live strategy research
+
+**Review only.** Internal research on `codex/013-live-strategy-research`, based on clean fetched [82e5581e8e8d0bc0b721d8676001c3b5abed3e03](https://github.com/Lalabot77/LalaRaceAssist/commit/82e5581e8e8d0bc0b721d8676001c3b5abed3e03). Stop for owner review. No changes to product behaviour, project, dependencies, deployment, public contracts, shared truth documents or parallel work. All source line references use this baseline and paths from the repository root. Synthetic data only.
+
+## Programme at preflight
+
+GitHub [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) and issue discussions checked. Accepted merges in order, short hashes from first-parent history.
+
+|PR|Commit|Constraint|
+|---|---|---|
+|#908|b6c1df9|#882 whole stints, carry, formation once|
+|#913|212b99e|#883 timed crossings and conditional coverage|
+|#922|67b9a2e|#909 sustained losses and Race-entry capture|
+|#923|007f647|#920 winning cap and matched PreRace|
+|#924|2af85d2|#884 separate passive comparisons|
+|#926|bd807b9|#885 condition-specific learning|
+|#928, #930|2950829, 182c92e|#910 invalid edits withdraw results|
+|#927, #934, #935|fbb1ea8, 0610170, 9fdec85|Engineer milestones, dashboard standard and Overview v0.3|
+|#936|82e5581|#914 presentation and regression baseline|
+
+Open #918 and #925 are Engineer discovery and architecture branches. Use accepted main for integration. Outstanding #901 covers verification including connected controls. #907 affects manual constraints on #921. #886/#887 affect evidence for #919 and #911. #912 needs trusted distance. No decisions here resolve #888–890 attribution or #898–900 Engineer design.
+
+## Working agreement and continuity
+
+Read AGENTS, Project Index, contract, guardrails, task template, Strategy system and subsystem references, Engineer architecture, RepoStatus and relevant changelog. Internal-only classification. User limits override shared documentation updates. No SimHub operation authorised. Linux has Python 3.12, Git and Node, no Visual Studio WPF toolchain. Empty workspace populated via Git HTTPS and main fetched again. No private inputs needed.
+
+The checkpoint ledger is the branch history. Run `git log --reverse --format='%H %s%n%b' 82e5581..HEAD` and `git status --short --branch`. Each checkpoint SHA identifies its own tree, completed phases, findings, checks and next work. At resume verify issue status, remote and local HEAD, inspect any edits before proceeding, retain original authority and rerun only invalidated work. Never merge or continue into implementation from this assignment.
