@@ -1,3 +1,7 @@
+## 2026-12-17 — Session Summary candidate (#919)
+
+Internal and user-facing CSV correction. Freeze eligible green evidence, isolate traces and include the first driver finish once. Same v2 layout. [Cloud evidence and outstanding host checks](../Reviews/2026-12-17_Summary_Shadow/README.md).
+
 ## 2026-12-17 — Driver finish timing (#886)
 
 Internal fix. Withhold the driver diagnostic until the first supported racing crossing. Preserve its timestamp and notify Summary once through repeat flags, cooldown and transient identity changes. Report overall and class evidence separately and distinguish unavailable elapsed time from measured zero. Keep the numeric Summary handoff. Windows and replay confirmation pending.
