@@ -158,7 +158,7 @@ namespace LaunchPlugin
                 view["StintPoints"] = stint?.Points;
                 view["Points"] = (e.Total?.ToString() ?? "--") + " / " + (string.IsNullOrWhiteSpace(e.Limit) ? "--" : e.Limit);
                 view["Team"] = "#" + f.Number + "   --";
-                if (_lane != true || _published?.Generation != f.Generation) _dismissPit = false;
+                if (_lane != true) _dismissPit = false;
                 view["Lane"] = _lane;
                 view["Stops"] = e.Trips;
                 if (read(EngineerContext.T + "TrackWetness") != null) view["Surface"] = surface;

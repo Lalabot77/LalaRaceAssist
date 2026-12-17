@@ -2,6 +2,8 @@
 
 For every dashboard, overlay and widget task read the [Dash Studio development standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md).
 
+[Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Interrupted observations and recovery](Subsystems/Race_Engineer.md#interrupted-observation-and-recovery--899) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
+
 [Advisory dashboard contract checks](Internal/Dashboard_Contracts.md) cover manifest packages, plugin registrations and embedded bindings.
 
 [Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)

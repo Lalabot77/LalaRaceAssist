@@ -1,3 +1,9 @@
+## 2026-12-17 — Race Engineer cloud checks (#899)
+
+[Cloud findings, evidence and laptop checks](Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
+
+Development branch from 82e5581. Isolated C# 7.3 on SDK 8 passed 209 synthetic checks including a 24-hour sequence. Checked same-visit dismissal and rapid pit re-entry. Matched 270 Engineer property references and 20 actions. Package audits passed. Visual Studio solution build, installed bindings, WPF and manual SimHub NOT RUN in Linux. #931 and #932 remain investigations.
+
 ## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
 
 Internal only. [Telemetry evidence and architecture decisions](Internal/Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.

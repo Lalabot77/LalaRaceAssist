@@ -1,5 +1,13 @@
 # Race Engineer
 
+## Interrupted observation and recovery · #899
+
+Suspend withdraws the last publication even if the session clock resumes within two seconds in the same generation. Wait for Publish before reading live cells or accepting operational edits. An interrupted stint has no attributable point delta, including when the first observation back is in lane. The current team total can still be known. A dismissed pit overlay stays dismissed through a gap without evidence of a new visit. A new observed trip clears dismissal even when exit and re-entry both precede the next display update.
+
+An event file needs both quantity and report time or neither. The report cannot postdate the saved observation. A missing primary with a lone temporary save also requires recovery. Stop the host, preserve the primary, .tmp and .bak privately and validate event key, schema, history and time before restoring a known good copy. A temporary file alone may be incomplete. No automatic promotion. Existing files are not migrated.
+
+Run `python3 Tools/Test-EngineerCloud.py` with .NET SDK 8 for isolated synthetic checks. The runner compiles temporary C# 7.3 copies without the Opponents adapter, WPF, host expressions or recording reader. It uses the SDK copy of Newtonsoft.Json. Follow the Windows procedure below for product verification.
+
 ## Overview v0.3 · #904
 
 The [ten-page Overview brief](../Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) replaces only the Overview portion of the v0.2 baseline. Use the matching candidate plugin and dashboard together. See the [source matrix](../Reviews/2026-12-17_Race_Engineer_Overview/Matrix.md) and [editing guide](../Features/Race_Engineer_Dash_Studio.md).
