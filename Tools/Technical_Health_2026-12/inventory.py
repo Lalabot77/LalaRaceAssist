@@ -151,7 +151,32 @@ def documents():
                     emit("linkCandidate", file=file, line=n, target=target)
 
 
+def diagnostics():
+    """Literal Info/Warn tag comparison and first-column documentation candidates."""
+    logs = Path("Docs/Internal/SimHubLogMessages.md").read_text(encoding="utf-8-sig")
+    inventory = Path("Docs/Internal/SimHubParameterInventory.md").read_text(encoding="utf-8-sig")
+    source = Path("LalaLaunch.cs").read_text(encoding="utf-8-sig")
+    for element in ET.parse("LaunchPlugin.csproj").iter():
+        if not element.tag.endswith("}Compile"):
+            continue
+        file = Path(element.get("Include").replace("\\", "/"))
+        try:
+            lines = file.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            lines = file.read_text(encoding="cp1252")
+            emit("encodingFallback", file=file.as_posix())
+        for n, line in enumerate(lines.splitlines(), 1):
+            for level, tag in re.findall(r'Logging\.Current\.(Info|Warn)\(\$?"(\[LalaPlugin[^]]*\])', line):
+                emit("log", file=file.as_posix(), line=n, level=level, tag=tag, mentioned=tag in logs)
+    for n, line in enumerate(inventory.splitlines(), 1):
+        if line.startswith("|"):
+            name = line.split("|")[1].strip().strip(chr(96))
+            if re.fullmatch(r"[A-Za-z]\w*(?:\.\w+)+", name) and name not in source:
+                emit("docCandidate", line=n, name=name)
+
+
 if __name__ == "__main__":
     packages()
     contracts()
     documents()
+    diagnostics()

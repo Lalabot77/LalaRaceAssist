@@ -1,0 +1,1553 @@
+{
+  "baseline": "82e5581e8e8d0bc0b721d8676001c3b5abed3e03",
+  "tracker": 937,
+  "findings": [
+    {
+      "id": "TH01",
+      "subsystem": "Profiles",
+      "title": "Failed load can overwrite learned profiles",
+      "classification": "Confirmed defect",
+      "location": "ProfilesManagerViewModel.cs:1951-2019,2081-2119 LalaLaunch.cs:9858",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/ProfilesManagerViewModel.cs#L1951-L2019",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/ProfilesManagerViewModel.cs#L2081-L2119",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L9858"
+      ],
+      "evidence_and_current_behaviour": "Empty initial collection at L1317. After parse failure the missing default causes SaveProfiles and direct replacement.",
+      "proposed_behaviour": "Distinguish unreadable from absent. Preserve original bytes through shutdown and stage successful saves.",
+      "impact": "Locks and recoverable per-track learning can disappear.",
+      "confidence": "High",
+      "priority": "P1",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        891
+      ],
+      "boundary": "Profiles store and save callers",
+      "verification": "Truncate, read-lock then release, null row, legacy array, schema 2, locked round trip and interrupted replacement.",
+      "issue": 940,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/940"
+    },
+    {
+      "id": "TH02",
+      "subsystem": "Global settings",
+      "title": "Fallback writes into failed settings path",
+      "classification": "Confirmed defect",
+      "location": "LalaLaunch.cs:9841-9949",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L9841-L9949"
+      ],
+      "evidence_and_current_behaviour": "Catch calls SafeTry with defaults. JSON null becomes defaults and End persists.",
+      "proposed_behaviour": "Use in-memory fallback with explicit recovery and atomic valid saves.",
+      "impact": "A malformed edit can reset user preferences.",
+      "confidence": "High",
+      "priority": "P1",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        895
+      ],
+      "boundary": "LoadSettings, debounce and End",
+      "verification": "Fail normalization, simulate null, exercise pending edit and End then compare bytes on reload.",
+      "issue": 941,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/941"
+    },
+    {
+      "id": "TH03",
+      "subsystem": "Rejoin",
+      "title": "Threat demotion holds are unreachable",
+      "classification": "Confirmed defect",
+      "location": "RejoinAssistEngine.cs:50-56,158-166,278-312,414-468",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RejoinAssistEngine.cs#L50-L56",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RejoinAssistEngine.cs#L158-L166",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RejoinAssistEngine.cs#L278-L312",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RejoinAssistEngine.cs#L414-L468"
+      ],
+      "evidence_and_current_behaviour": "CLEAR precedes comparison on each scan. All six possible downward pairs bypass the hold. EMA is computed but thresholds read raw values.",
+      "proposed_behaviour": "Retain previous level for valid frames. Specify EMA and skipped-level policy before changing either.",
+      "impact": "Severity can fall immediately during a spin.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        949
+      ],
+      "boundary": "Rejoin threat state only",
+      "verification": "Check 0.60, 0.80 and 1.00 s boundaries either side, escalation, zero candidates, resets and HOLD BRAKES.",
+      "issue": 942,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/942"
+    },
+    {
+      "id": "TH04",
+      "subsystem": "Driver, Strategy, Alerts",
+      "title": "LaunchToggle points to an unregistered action",
+      "classification": "Confirmed defect",
+      "location": "LalaLaunch.cs:319-345,8382",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L319-L345",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L8382",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Alerts%20Overlay.simhubdash",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Driver%20Dash.simhubdash",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Strategy%20Dash.simhubdash"
+      ],
+      "evidence_and_current_behaviour": "DashLaunchPopup Screen LaunchToggle names LalaLaunch.ToggleLaunchMode. The registered toggle is LaunchMode.",
+      "proposed_behaviour": "Confirm intent and bind existing guarded toggle consistently.",
+      "impact": "A tap has no corresponding plugin action.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Small",
+      "regression_risk": "Medium",
+      "dependencies": [
+        904,
+        933
+      ],
+      "boundary": "Three official popup copies only",
+      "verification": "Tap once in each route, blocked pit, abort, hardware control, trace retention and export.",
+      "issue": 943,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/943",
+      "dashboard_sites": [
+        {
+          "package": "Lala-Alerts Overlay",
+          "file": "Lala-Alerts Overlay\\dashlaunchpopup.djson",
+          "path": "/Screens/0/Items/0/Childrens/6/Childrens/1",
+          "screen": "Screen",
+          "item": "LaunchToggle",
+          "TriggerAction": "LalaLaunch.ToggleLaunchMode"
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashLaunchPopup.djson",
+          "path": "/Screens/0/Items/0/Childrens/6/Childrens/1",
+          "screen": "Screen",
+          "item": "LaunchToggle",
+          "TriggerAction": "LalaLaunch.ToggleLaunchMode"
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/dashlaunchpopup.djson",
+          "path": "/Screens/0/Items/0/Childrens/6/Childrens/1",
+          "screen": "Screen",
+          "item": "LaunchToggle",
+          "TriggerAction": "LalaLaunch.ToggleLaunchMode"
+        }
+      ]
+    },
+    {
+      "id": "TH05",
+      "subsystem": "Strategy Dash",
+      "title": "Sizing and source bindings drift from plugin keys",
+      "classification": "Confirmed contract discrepancy",
+      "location": "LalaLaunch.cs:8638-8652,9320-9343",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L8638-L8652",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L9320-L9343",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Strategy%20Dash.simhubdash"
+      ],
+      "evidence_and_current_behaviour": "Two PitExitPos font formulas use absent PredictedGap keys. PitData fallback omits plugin prefix.",
+      "proposed_behaviour": "Bind the displayed fact, qualify source and check target validity.",
+      "impact": "Conditional sizing and source display may fail.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Small",
+      "regression_risk": "Medium",
+      "dependencies": [
+        889,
+        904
+      ],
+      "boundary": "Strategy root bindings only",
+      "verification": "Missing target, signed 99/100 s, position boundary, DTL, direct and unknown.",
+      "issue": 944,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/944",
+      "dashboard_sites": [
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/Lala-Strategy Dash.djson",
+          "path": "/Screens/0/Items/3/Childrens/4/Childrens/3/Childrens/1/Childrens/0/Bindings/FontSize/Formula",
+          "screen": "MainScreen-Basic",
+          "item": "PitExitPos",
+          "expression_sha256": "f84d430e1d12427106ece78879dc0387f5adaa0bc413d6b3f17ca1a33df2b3b8",
+          "properties": [
+            "LalaLaunch.PitExit.PredictedGapAheadSeconds",
+            "LalaLaunch.PitExit.PredictedGapBehindSeconds",
+            "LalaLaunch.PitExit.PredictedPositionInClass"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/Lala-Strategy Dash.djson",
+          "path": "/Screens/1/Items/3/Childrens/4/Childrens/3/Childrens/3/Childrens/1/Bindings/FontSize/Formula",
+          "screen": "MainScreen",
+          "item": "PitExitPos",
+          "expression_sha256": "f84d430e1d12427106ece78879dc0387f5adaa0bc413d6b3f17ca1a33df2b3b8",
+          "properties": [
+            "LalaLaunch.PitExit.PredictedGapAheadSeconds",
+            "LalaLaunch.PitExit.PredictedGapBehindSeconds",
+            "LalaLaunch.PitExit.PredictedPositionInClass"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/Lala-Strategy Dash.djson",
+          "path": "/Screens/9/Items/0/Childrens/5/Childrens/0/Bindings/Text/Formula",
+          "screen": "TrackLearning",
+          "item": "PitData",
+          "expression_sha256": "32d12f8c03d7461dcda91ab0392afbeef1049fbc43e04223a44016dd537df9e1",
+          "properties": [
+            "Lalalaunch.TrackLearning.PitLoss.SourceText",
+            "TrackLearning.PitLoss.SourceText"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TH06",
+      "subsystem": "Track markers",
+      "title": "Initial load failure leaves partial store writable",
+      "classification": "Confirmed defect",
+      "location": "PitEngine.cs:916-941,1391-1452,1453-1486",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/PitEngine.cs#L916-L941",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/PitEngine.cs#L1391-L1452",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/PitEngine.cs#L1453-L1486"
+      ],
+      "evidence_and_current_behaviour": "Ensure sets loaded even on false. Reset creates one record then writes the dictionary.",
+      "proposed_behaviour": "Preserve recoverable bytes and gate writes until successful reload or deliberate recovery.",
+      "impact": "One-track edit can destroy other tracks and locks.",
+      "confidence": "High",
+      "priority": "P1",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        888
+      ],
+      "boundary": "PitEngine marker persistence",
+      "verification": "Failed first read with two tracks followed by reset, capture, lock and reload. Compare untouched bytes.",
+      "issue": 945,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/945"
+    },
+    {
+      "id": "TH07",
+      "subsystem": "Overview",
+      "title": "Dispatcher timer outlives discarded view",
+      "classification": "Confirmed defect",
+      "location": "OverviewTabView.xaml.cs:72-89,125-168 LalaLaunch.cs:27353-27355",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/OverviewTabView.xaml.cs#L72-L89",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/OverviewTabView.xaml.cs#L125-L168",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L27353-L27355"
+      ],
+      "evidence_and_current_behaviour": "Each factory call constructs a control with an enabled two-second timer retaining its callback target. No stop path.",
+      "proposed_behaviour": "Pair start and stop with view lifetime and refresh once on return.",
+      "impact": "Retained views can keep polling plugin state.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Small",
+      "regression_risk": "Low",
+      "dependencies": [
+        892
+      ],
+      "boundary": "Overview WPF lifecycle",
+      "verification": "Repeated load/unload, count callbacks, weak references after requests drain, manual refresh parity.",
+      "issue": 946,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/946"
+    },
+    {
+      "id": "TH08",
+      "subsystem": "Auto dash",
+      "title": "Old worker can clear a new arm",
+      "classification": "Architectural weakness",
+      "location": "LalaLaunch.cs:13183-13201,13218-13237",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L13183-L13201",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L13218-L13237"
+      ],
+      "evidence_and_current_behaviour": "A queued task writes page and pending before its only token check after 750 ms.",
+      "proposed_behaviour": "Validate ownership at each state mutation including unload.",
+      "impact": "Rapid rearm can publish an obsolete page or lose the new request.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "Medium",
+      "dependencies": [
+        904
+      ],
+      "boundary": "Auto switch state only",
+      "verification": "Schedule old work after a new session, ignition off/on and disabled setting. Assert last valid page and hold.",
+      "issue": 947,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/947"
+    },
+    {
+      "id": "TH09",
+      "subsystem": "Opponents",
+      "title": "Repeat roster reads within eligible updates",
+      "classification": "Confirmed performance inefficiency",
+      "location": "LalaLaunch.cs:12309-12331,13097,13239-13245,21201-21284 Opponents.cs:1114-1173,1231-1308",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L12309-L12331",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L13097",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L13239-L13245",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L21201-L21284",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Opponents.cs#L1114-L1173",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Opponents.cs#L1231-L1308"
+      ],
+      "evidence_and_current_behaviour": "Retained rows reread number and colour. Up to three update calls can coincide with different inputs.",
+      "proposed_behaviour": "First reuse measured stable row fields. Prove trigger equivalence separately.",
+      "impact": "Extra provider requests and model builds with large fields.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Large",
+      "regression_risk": "High",
+      "dependencies": [
+        889,
+        890,
+        899
+      ],
+      "boundary": "NativeSnapshot and existing update call sites",
+      "verification": "Compare reads, allocations, p99, target identities, class membership and pit edges at 1/20/60 cars.",
+      "issue": 948,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/948"
+    },
+    {
+      "id": "TH10",
+      "subsystem": "Rejoin",
+      "title": "Location time used as approach time",
+      "classification": "Unverified hypothesis",
+      "location": "RejoinAssistEngine.cs:321-397",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RejoinAssistEngine.cs#L321-L397"
+      ],
+      "evidence_and_current_behaviour": "Positive CarIdxEstTime becomes TTC. A shorter time array also truncates spatial candidates.",
+      "proposed_behaviour": "Verify host transformation and missing-array policy before changing semantics.",
+      "impact": "Equal gaps might produce different alerts by lap phase.",
+      "confidence": "Medium",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        939,
+        942
+      ],
+      "boundary": "Rejoin assessment inputs",
+      "verification": "Matched distance at multiple lap phases, wrap, stopped player, partial arrays, zero and pit filters.",
+      "issue": 949,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/949"
+    },
+    {
+      "id": "TH11",
+      "subsystem": "Vertical Traffic Bar",
+      "title": "Helper and root disagree on version",
+      "classification": "Confirmed contract discrepancy",
+      "location": "Docs/Internal/Release_Checklist.md:45-58 LalaLaunch.cs:7895-7910",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Docs/Internal/Release_Checklist.md#L45-L58",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L7895-L7910",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-VerticalTrafficBar%20Overlay.simhubdash"
+      ],
+      "evidence_and_current_behaviour": "LalaDashboardVersion.js L8 declares v1.0.9. Against expected 1.1.0 the helper returns UPDATE REQUIRED.",
+      "proposed_behaviour": "Align helper on controlled export and validate all six helpers.",
+      "impact": "Packaging checks miss inconsistent compatibility information. No direct warning site found here.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Small",
+      "regression_risk": "Low",
+      "dependencies": [
+        933,
+        904
+      ],
+      "boundary": "Release validator and Vertical helper",
+      "verification": "Stale constant mutation and mock expected lookup then native import.",
+      "issue": 950,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/950",
+      "dashboard_sites": [
+        {
+          "package": "Lala-VerticalTrafficBar Overlay",
+          "file": "JavascriptExtensions/LalaDashboardVersion.js",
+          "path": "L8",
+          "constant": "LALA_DASH_VERSION",
+          "value": "v1.0.9"
+        }
+      ]
+    },
+    {
+      "id": "TH12",
+      "subsystem": "Race presets",
+      "title": "Recovery may replace known-good backup",
+      "classification": "Architectural weakness",
+      "location": "RacePresetStore.cs:37-80,127-149,244-257",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RacePresetStore.cs#L37-L80",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RacePresetStore.cs#L127-L149",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RacePresetStore.cs#L244-L257"
+      ],
+      "evidence_and_current_behaviour": "Load failure attempts backup then saves defaults via Replace with .bak. Backup copy failure is swallowed.",
+      "proposed_behaviour": "Separate seeding from failed reads and agree explicit empty policy.",
+      "impact": "A valid recovery generation may be displaced by unreadable data.",
+      "confidence": "Medium",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "Medium",
+      "dependencies": [
+        901
+      ],
+      "boundary": "RacePresetStore only",
+      "verification": "Pre-existing good backup, truncated primary, overlapping temp saves, successful legacy alias round trip.",
+      "issue": 951,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/951"
+    },
+    {
+      "id": "TH13",
+      "subsystem": "Standing Start Assist",
+      "title": "Trace writer failure and collision handling",
+      "classification": "Architectural weakness",
+      "location": "LalaLaunch.cs:27982-28026,28052-28081,28136-28168",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L27982-L28026",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L28052-L28081",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L28136-L28168"
+      ],
+      "evidence_and_current_behaviour": "Directory creation precedes try. Seconds-only name opens for overwrite. Failed flush skips Dispose.",
+      "proposed_behaviour": "Use exclusive creation and deterministic disposal with bounded failure reporting.",
+      "impact": "Lost evidence or repeated errors on write failure.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "Medium",
+      "dependencies": [
+        894,
+        510
+      ],
+      "boundary": "TelemetryTraceLogger only",
+      "verification": "Inject directory, header, flush and row faults. Preserve existing same-second file and saved-run parser.",
+      "issue": 952,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/952"
+    },
+    {
+      "id": "TH14",
+      "subsystem": "Monitor System",
+      "title": "Warning predicates depend on display text",
+      "classification": "Regression coverage gap",
+      "location": "MonitorSystem.cs:34-121 LalaLaunch.cs:17283-17315,17775-17778",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/MonitorSystem.cs#L34-L121",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L17283-L17315",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L17775-L17778"
+      ],
+      "evidence_and_current_behaviour": "Status checks compare literal text. The catalogue repeats some texts at different severities.",
+      "proposed_behaviour": "Characterise every condition and severity before considering identity separation.",
+      "impact": "Wording edits could alter arbitration or auto-clear behaviour.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "Medium",
+      "dependencies": [
+        904
+      ],
+      "boundary": "Monitor tests and current publishing seam",
+      "verification": "Disabled, competing warnings, duplicate publish, recovered auto-clear, CSV and colour parity.",
+      "issue": 953,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/953"
+    },
+    {
+      "id": "TH15",
+      "subsystem": "Internal contracts",
+      "title": "PitLite, log coverage and cadence need reconciliation",
+      "classification": "Documentation discrepancy",
+      "location": "Docs/Internal/SimHubParameterInventory.md:56,308-309 LalaLaunch.cs:8768-8772,12957-12976,16611-16655",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Docs/Internal/SimHubParameterInventory.md#L56",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Docs/Internal/SimHubParameterInventory.md#L308-L309",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L8768-L8772",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L12957-L12976",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L16611-L16655"
+      ],
+      "evidence_and_current_behaviour": "LastSaved.Sec has no row. PitLite falls to RawDebug. Traffic is gated at 250 ms despite overview wording.",
+      "proposed_behaviour": "Document actual source, sentinel, group and recovery log paths.",
+      "impact": "Support may miss evidence or expect incorrect refresh.",
+      "confidence": "High",
+      "priority": "P3",
+      "complexity": "Small",
+      "regression_risk": "Low",
+      "dependencies": [
+        891
+      ],
+      "boundary": "Inventory, snapshot workflow and log documentation",
+      "verification": "Compare group headers, triggers and actual log levels with synthetic failures.",
+      "issue": 954,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/954"
+    },
+    {
+      "id": "TH16",
+      "subsystem": "Build",
+      "title": "Reference provenance depends on host installation",
+      "classification": "Maintainability improvement",
+      "location": "LaunchPlugin.csproj:13-94 Tools/Test-Strategy.ps1:1-16 Tools/Test-Engineer.ps1:1-8",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LaunchPlugin.csproj#L13-L94",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Tools/Test-Strategy.ps1#L1-L16",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Tools/Test-Engineer.ps1#L1-L8"
+      ],
+      "evidence_and_current_behaviour": "Build path override and runner defaults differ. Some host references lack direct namespace use.",
+      "proposed_behaviour": "Capture resolved references, versions, platform and runner identities before pruning experiments.",
+      "impact": "Different host assemblies may enter verification.",
+      "confidence": "Medium",
+      "priority": "P3",
+      "complexity": "Small",
+      "regression_risk": "Medium",
+      "dependencies": [
+        901
+      ],
+      "boundary": "Build preflight and developer notes",
+      "verification": "Clean Debug and Release with both paths, binary references, WPF generation, runners and host navigation.",
+      "issue": 955,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/955"
+    },
+    {
+      "id": "TH17",
+      "subsystem": "Profiles and logging",
+      "title": "Measure synchronous writes and UI waits",
+      "classification": "Potential performance opportunity",
+      "location": "ProfilesManagerViewModel.cs:2099-2119 LalaLaunch.cs:13038-13097,13651",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/ProfilesManagerViewModel.cs#L2099-L2119",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L13038-L13097",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L13651"
+      ],
+      "evidence_and_current_behaviour": "A combo transition invokes WPF synchronously. SaveProfiles serializes the full collection even for one change.",
+      "proposed_behaviour": "Measure completed writes and wait time by cause before coalescing.",
+      "impact": "Storage delays could extend callbacks.",
+      "confidence": "Medium",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        940
+      ],
+      "boundary": "Existing persistence and diagnostic sites",
+      "verification": "Matched idle and combo transitions, file hashes, total bytes and dispatcher latency.",
+      "issue": 891,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/891"
+    },
+    {
+      "id": "TH18",
+      "subsystem": "Session Summary",
+      "title": "Replay suppression is not enforced by writer",
+      "classification": "Confirmed contract discrepancy",
+      "location": "Docs/Subsystems/Developer_Tools/Trace_Logging.md:117-136 SessionSummaryRuntime.cs:226-296 SessionSummaryLogger.cs:49-78",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Docs/Subsystems/Developer_Tools/Trace_Logging.md#L117-L136",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/SessionSummaryRuntime.cs#L226-L296",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/SessionSummaryLogger.cs#L49-L78"
+      ],
+      "evidence_and_current_behaviour": "Documentation promises suppression. Runtime stores IsReplay and writer guards on green and checkered only.",
+      "proposed_behaviour": "Decide replay policy in current lifecycle study and align documentation.",
+      "impact": "Replay and live evidence could mix if upstream permits entry.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        886,
+        887,
+        901
+      ],
+      "boundary": "Summary writer and lifecycle study",
+      "verification": "True, false, absent replay indicators, first checkered, locked or empty file, actual row count.",
+      "issue": 919,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/919"
+    },
+    {
+      "id": "TH19",
+      "subsystem": "Dashboard integration",
+      "title": "Optional indicators depend on external providers",
+      "classification": "Unverified hypothesis",
+      "location": "LalaLaunch.cs:28054-28072 Docs/Internal/Release_Checklist.md:58",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L28054-L28072",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Docs/Internal/Release_Checklist.md#L58",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Alerts%20Overlay.simhubdash",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Driver%20Dash.simhubdash",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Strategy%20Dash.simhubdash"
+      ],
+      "evidence_and_current_behaviour": "StreamDeck Car uses ATSR_Hub directly. Launch and Practice test ShakeIT with differing thresholds.",
+      "proposed_behaviour": "Record provider requirements and verify omission and neutral fallback.",
+      "impact": "Indicators may be unavailable or inconsistent on a clean host.",
+      "confidence": "Medium",
+      "priority": "P3",
+      "complexity": "Small",
+      "regression_risk": "Low",
+      "dependencies": [
+        903
+      ],
+      "boundary": "Presentation and optional dependency guide",
+      "verification": "Toggle providers in isolated installations and compare colours, blink and wheelspin with controls.",
+      "issue": 904,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/904",
+      "dashboard_sites": [
+        {
+          "package": "Lala-Alerts Overlay",
+          "file": "Lala-Alerts Overlay\\dashlaunchpopup.djson",
+          "path": "/Screens/0/Items/0/Childrens/3/Childrens/0/Bindings/BlinkEnabled/Formula",
+          "screen": "Screen",
+          "item": "ThrottleGauge",
+          "expression_sha256": "5ee7266ebd3d1c2393a8cfe6ad707c8367132d3a6d1a70901f58e956c72ada78",
+          "properties": [
+            "ShakeITMotorsV3Plugin.Export.TractionLoss.All"
+          ]
+        },
+        {
+          "package": "Lala-Alerts Overlay",
+          "file": "Lala-Alerts Overlay\\dashlaunchpopup.djson",
+          "path": "/Screens/0/Items/0/Childrens/7/Childrens/6/Bindings/Visible/Formula",
+          "screen": "Screen",
+          "item": "WheelSpin",
+          "expression_sha256": "6d73496e6938f37f967bfbf654f483c9a15bcdf90d23c3a394acd670bb933b3e",
+          "properties": [
+            "EngineStarted",
+            "ShakeITMotorsV3Plugin.Export.TractionLoss.All",
+            "SpeedKmh"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashLaunchPopup.djson",
+          "path": "/Screens/0/Items/0/Childrens/3/Childrens/0/Bindings/BlinkEnabled/Formula",
+          "screen": "Screen",
+          "item": "ThrottleGauge",
+          "expression_sha256": "5ee7266ebd3d1c2393a8cfe6ad707c8367132d3a6d1a70901f58e956c72ada78",
+          "properties": [
+            "ShakeITMotorsV3Plugin.Export.TractionLoss.All"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashLaunchPopup.djson",
+          "path": "/Screens/0/Items/0/Childrens/7/Childrens/6/Bindings/Visible/Formula",
+          "screen": "Screen",
+          "item": "WheelSpin",
+          "expression_sha256": "6d73496e6938f37f967bfbf654f483c9a15bcdf90d23c3a394acd670bb933b3e",
+          "properties": [
+            "EngineStarted",
+            "ShakeITMotorsV3Plugin.Export.TractionLoss.All",
+            "SpeedKmh"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashMain.djson",
+          "path": "/Screens/2/Items/0/Childrens/11/Bindings/Text/Formula",
+          "screen": "Timing",
+          "item": "ATB",
+          "expression_sha256": "4d4996bc9495d3e11e742964c727c61a827de2efca0d714d574b30cacdba336b",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBest"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashMain.djson",
+          "path": "/Screens/2/Items/0/Childrens/11/Bindings/Visible/Formula",
+          "screen": "Timing",
+          "item": "ATB",
+          "expression_sha256": "01aebe58f5728584b6a7aac64888cfdde57e309653e6c90ba4ca52cee0930521",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBest"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashMain.djson",
+          "path": "/Screens/2/Items/0/Childrens/12/Bindings/Visible/Formula",
+          "screen": "Timing",
+          "item": "ATB Label",
+          "expression_sha256": "01aebe58f5728584b6a7aac64888cfdde57e309653e6c90ba4ca52cee0930521",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBest"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashMain.djson",
+          "path": "/Screens/3/Items/0/Childrens/0/Childrens/2/Bindings/Text/Formula",
+          "screen": "Practice",
+          "item": "ATB",
+          "expression_sha256": "4d4996bc9495d3e11e742964c727c61a827de2efca0d714d574b30cacdba336b",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBest"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashMain.djson",
+          "path": "/Screens/3/Items/0/Childrens/0/Childrens/2/Bindings/Visible/Formula",
+          "screen": "Practice",
+          "item": "ATB",
+          "expression_sha256": "01aebe58f5728584b6a7aac64888cfdde57e309653e6c90ba4ca52cee0930521",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBest"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashMain.djson",
+          "path": "/Screens/3/Items/0/Childrens/0/Childrens/3/Bindings/Visible/Formula",
+          "screen": "Practice",
+          "item": "AL",
+          "expression_sha256": "01aebe58f5728584b6a7aac64888cfdde57e309653e6c90ba4ca52cee0930521",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBest"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashMain.djson",
+          "path": "/Screens/3/Items/0/Childrens/1/Childrens/3/Bindings/Visible/Formula",
+          "screen": "Practice",
+          "item": "LAP TIMES",
+          "expression_sha256": "be9ea2f97bb87dd0d0c0a3edc6c3e37eeb4b1f0c476278286f371d359f7b9a3b",
+          "properties": [
+            "LastLapTime",
+            "PersistantTrackerPlugin.AllTimeBest"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashMain.djson",
+          "path": "/Screens/3/Items/0/Childrens/3/Childrens/1/Bindings/BlinkEnabled/Formula",
+          "screen": "Practice",
+          "item": "ThrottleValue",
+          "expression_sha256": "6e9b1b7a6d276ae7e8ba3013bc2dc2daeffe87b4305d8da79ccd3566f20f4be4",
+          "properties": [
+            "ShakeITMotorsV3Plugin.Export.TractionLoss.All"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DashMain.djson",
+          "path": "/Screens/3/Items/2/Childrens/4/Bindings/Visible/Formula",
+          "screen": "Practice",
+          "item": "WheelSpin",
+          "expression_sha256": "2e617d2a058f2ad992d4bcde95e2acef4ba5dd0a3507919a353299b79ece9414",
+          "properties": [
+            "EngineStarted",
+            "ShakeITMotorsV3Plugin.Export.TractionLoss.All",
+            "SpeedKmh"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DeltaSelect.djson",
+          "path": "/Screens/1/Items/0/Childrens/2/Bindings/Text/Formula",
+          "screen": "Est SPB",
+          "item": "Delta",
+          "expression_sha256": "ed502bc06a4780a60b10f69ecb66c1efd0b28c045de8feebea95cbe0baba32f9",
+          "properties": [
+            "PersistantTrackerPlugin.EstimatedLapTime_SessionBestBased"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DeltaSelect.djson",
+          "path": "/Screens/1/Items/0/Childrens/2/Bindings/TextColor/Formula",
+          "screen": "Est SPB",
+          "item": "Delta",
+          "expression_sha256": "e6769830f2564172a6b1e4f16d98c50a157357d8ba39e6d7db9379b5799a27d5",
+          "properties": [
+            "PersistantTrackerPlugin.SessionBestLiveDeltaSeconds"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DeltaSelect.djson",
+          "path": "/Screens/2/Items/0/Childrens/2/Bindings/Text/Formula",
+          "screen": "Delta ATPB",
+          "item": "Delta",
+          "expression_sha256": "2a34bf5b12b4beeee8db8d71eb7e183366e46953b1969c031b064b4fbd563f98",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBestLiveDeltaSeconds"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DeltaSelect.djson",
+          "path": "/Screens/2/Items/0/Childrens/2/Bindings/TextColor/Formula",
+          "screen": "Delta ATPB",
+          "item": "Delta",
+          "expression_sha256": "2a34bf5b12b4beeee8db8d71eb7e183366e46953b1969c031b064b4fbd563f98",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBestLiveDeltaSeconds"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DeltaSelect.djson",
+          "path": "/Screens/3/Items/0/Childrens/2/Bindings/Text/Formula",
+          "screen": "Est ATB",
+          "item": "Delta",
+          "expression_sha256": "c77a0263694bb16d233650a9d4b7b7bc7f466f6f2fd6a97fab7179d04aeb71b8",
+          "properties": [
+            "PersistantTrackerPlugin.EstimatedLapTime_AllTimeBestBased"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/DeltaSelect.djson",
+          "path": "/Screens/3/Items/0/Childrens/2/Bindings/TextColor/Formula",
+          "screen": "Est ATB",
+          "item": "Delta",
+          "expression_sha256": "2a34bf5b12b4beeee8db8d71eb7e183366e46953b1969c031b064b4fbd563f98",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBestLiveDeltaSeconds"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/OnTrackOpp.djson",
+          "path": "/Screens/2/Items/0/Childrens/1/Childrens/1/Childrens/4/BorderStyle/Bindings/BorderColor/Formula",
+          "screen": "Behind",
+          "item": "Blue",
+          "expression_sha256": "9b056d4459dd1776586360038540eb847b098506a0cd9ca9482bc2a7def8e679",
+          "properties": [
+            "PersistantTrackerPlugin.DriverBehind_00_Gap",
+            "SessionTypeName"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/OnTrackOpp.djson",
+          "path": "/Screens/2/Items/0/Childrens/1/Childrens/3/Bindings/TextColor/Formula",
+          "screen": "Behind",
+          "item": "Behind Gap",
+          "expression_sha256": "163a8578499a0c4e4c9125671975c6b22b64b0407d5dcc2b0134faf764bf488e",
+          "properties": [
+            "PersistantTrackerPlugin.DriverBehind_00_Gap",
+            "SessionTypeName"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/dashlaunchpopup.djson",
+          "path": "/Screens/0/Items/0/Childrens/3/Childrens/0/Bindings/BlinkEnabled/Formula",
+          "screen": "Screen",
+          "item": "ThrottleGauge",
+          "expression_sha256": "5ee7266ebd3d1c2393a8cfe6ad707c8367132d3a6d1a70901f58e956c72ada78",
+          "properties": [
+            "ShakeITMotorsV3Plugin.Export.TractionLoss.All"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/dashlaunchpopup.djson",
+          "path": "/Screens/0/Items/0/Childrens/7/Childrens/6/Bindings/Visible/Formula",
+          "screen": "Screen",
+          "item": "WheelSpin",
+          "expression_sha256": "6d73496e6938f37f967bfbf654f483c9a15bcdf90d23c3a394acd670bb933b3e",
+          "properties": [
+            "EngineStarted",
+            "ShakeITMotorsV3Plugin.Export.TractionLoss.All",
+            "SpeedKmh"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/Lala-Strategy Dash.djson",
+          "path": "/Screens/0/Items/3/Childrens/0/Childrens/3/Bindings/Text/Formula",
+          "screen": "MainScreen-Basic",
+          "item": "BestLap",
+          "expression_sha256": "4d4996bc9495d3e11e742964c727c61a827de2efca0d714d574b30cacdba336b",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBest"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/Lala-Strategy Dash.djson",
+          "path": "/Screens/1/Items/3/Childrens/0/Childrens/3/Bindings/Text/Formula",
+          "screen": "MainScreen",
+          "item": "BestLap",
+          "expression_sha256": "4d4996bc9495d3e11e742964c727c61a827de2efca0d714d574b30cacdba336b",
+          "properties": [
+            "PersistantTrackerPlugin.AllTimeBest"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/StreamDeck.djson",
+          "path": "/Screens/0/Items/0/Childrens/2/Childrens/0/Childrens/0/Bindings/BackgroundColor/Formula",
+          "screen": "Car",
+          "item": "Label",
+          "expression_sha256": "c03896899ea715723bb6dbe7d670ba91b68b19ce3ea2ff62108b8cfa142a0ec0",
+          "properties": [
+            "ATSR_Hub.Telemetry_Headlight"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/StreamDeck.djson",
+          "path": "/Screens/0/Items/0/Childrens/2/Childrens/0/Childrens/1/Bindings/BackgroundColor/Formula",
+          "screen": "Car",
+          "item": "Button",
+          "expression_sha256": "9a0936f34144e9fda50cefec351f48bea85169f0e3409f8740d4cf7376fe32c5",
+          "properties": [
+            "ATSR_Hub.Telemetry_HeadlightFlash"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/StreamDeck.djson",
+          "path": "/Screens/0/Items/0/Childrens/2/Childrens/0/Childrens/1/Bindings/BlinkEnabled/Formula",
+          "screen": "Car",
+          "item": "Button",
+          "expression_sha256": "9a0936f34144e9fda50cefec351f48bea85169f0e3409f8740d4cf7376fe32c5",
+          "properties": [
+            "ATSR_Hub.Telemetry_HeadlightFlash"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/StreamDeck.djson",
+          "path": "/Screens/0/Items/0/Childrens/2/Childrens/1/Childrens/0/Bindings/BackgroundColor/Formula",
+          "screen": "Car",
+          "item": "Label",
+          "expression_sha256": "d5212737e2f1e28e2ecd7e5515830f593323c9c1f0ced2ace2284173d1f948ec",
+          "properties": [
+            "ATSR_Hub.Telemetry_Wiper"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TH20",
+      "subsystem": "Dashboard expression cost",
+      "title": "Repeated service and traffic formulas",
+      "classification": "Potential performance opportunity",
+      "location": "Docs/Subsystems/Dashboard_Management/Dash_Integration.md:56-66",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Docs/Subsystems/Dashboard_Management/Dash_Integration.md#L56-L66",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Alerts%20Overlay.simhubdash",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Driver%20Dash.simhubdash",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Strategy%20Dash.simhubdash"
+      ],
+      "evidence_and_current_behaviour": "PitEntry SelectedServices in three packages has 31 literal references to eight keys.",
+      "proposed_behaviour": "Measure renderer evaluation before deduplication. Keep service policy in plugin.",
+      "impact": "Copies can diverge and may incur repeated work.",
+      "confidence": "Medium",
+      "priority": "P3",
+      "complexity": "Medium",
+      "regression_risk": "Medium",
+      "dependencies": [
+        904
+      ],
+      "boundary": "Shared presentation copies",
+      "verification": "Count actual evaluations visible and hidden, service permutations, zero and missing tyres.",
+      "issue": 933,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/933",
+      "dashboard_sites": [
+        {
+          "package": "Lala-Alerts Overlay",
+          "file": "Lala-Alerts Overlay\\PitEntry.djson",
+          "path": "/Screens/0/Items/0/Childrens/1/Childrens/5/Childrens/0/Bindings/Text/Formula",
+          "screen": "Screen",
+          "item": "SelectedServices",
+          "expression_sha256": "e7fbd8f796ccc659284b564cb2d8fce3ecc2036f50eff21cd256154be98ecb37",
+          "properties": [
+            "DataCorePlugin.GameRawData.Telemetry.dpFastRepair",
+            "DataCorePlugin.GameRawData.Telemetry.dpLFTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpLRTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpRFTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpRRTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpWindshieldTearoff",
+            "LalaLaunch.Fuel.Pit.WillAdd",
+            "LalaLaunch.Pit.TyreControl.ModeText"
+          ]
+        },
+        {
+          "package": "Lala-Alerts Overlay",
+          "file": "Lala-Alerts Overlay\\VertTrafficDisplay.djson",
+          "path": "/Screens/0/Items/0/Childrens/5/Bindings/BackgroundColor/Formula",
+          "screen": "Screen",
+          "item": "Traffic",
+          "expression_sha256": "b94e8717430510799e9d8365ce9263a783d272a5e3e4488ca699b60476933607",
+          "properties": [
+            "GameRawData.Telemetry.PlayerCarInPitStall",
+            "LalaLaunch.Car.Behind01.Gap.RelativeSec",
+            "LalaLaunch.Car.Behind01.IsValid",
+            "LalaLaunch.Car.Behind02.Gap.RelativeSec",
+            "LalaLaunch.Car.Behind02.IsValid",
+            "LalaLaunch.Car.Behind03.Gap.RelativeSec",
+            "LalaLaunch.Car.Behind03.IsValid"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/PitEntry.djson",
+          "path": "/Screens/0/Items/0/Childrens/1/Childrens/5/Childrens/0/Bindings/Text/Formula",
+          "screen": "Screen",
+          "item": "SelectedServices",
+          "expression_sha256": "e7fbd8f796ccc659284b564cb2d8fce3ecc2036f50eff21cd256154be98ecb37",
+          "properties": [
+            "DataCorePlugin.GameRawData.Telemetry.dpFastRepair",
+            "DataCorePlugin.GameRawData.Telemetry.dpLFTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpLRTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpRFTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpRRTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpWindshieldTearoff",
+            "LalaLaunch.Fuel.Pit.WillAdd",
+            "LalaLaunch.Pit.TyreControl.ModeText"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/VertTrafficDisplay.djson",
+          "path": "/Screens/0/Items/0/Childrens/5/Bindings/BackgroundColor/Formula",
+          "screen": "Screen",
+          "item": "Traffic",
+          "expression_sha256": "b94e8717430510799e9d8365ce9263a783d272a5e3e4488ca699b60476933607",
+          "properties": [
+            "GameRawData.Telemetry.PlayerCarInPitStall",
+            "LalaLaunch.Car.Behind01.Gap.RelativeSec",
+            "LalaLaunch.Car.Behind01.IsValid",
+            "LalaLaunch.Car.Behind02.Gap.RelativeSec",
+            "LalaLaunch.Car.Behind02.IsValid",
+            "LalaLaunch.Car.Behind03.Gap.RelativeSec",
+            "LalaLaunch.Car.Behind03.IsValid"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/PitEntry.djson",
+          "path": "/Screens/0/Items/0/Childrens/1/Childrens/5/Childrens/0/Bindings/Text/Formula",
+          "screen": "Screen",
+          "item": "SelectedServices",
+          "expression_sha256": "e7fbd8f796ccc659284b564cb2d8fce3ecc2036f50eff21cd256154be98ecb37",
+          "properties": [
+            "DataCorePlugin.GameRawData.Telemetry.dpFastRepair",
+            "DataCorePlugin.GameRawData.Telemetry.dpLFTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpLRTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpRFTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpRRTireChange",
+            "DataCorePlugin.GameRawData.Telemetry.dpWindshieldTearoff",
+            "LalaLaunch.Fuel.Pit.WillAdd",
+            "LalaLaunch.Pit.TyreControl.ModeText"
+          ]
+        },
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/VertTrafficDisplay.djson",
+          "path": "/Screens/0/Items/0/Childrens/5/Bindings/BackgroundColor/Formula",
+          "screen": "Screen",
+          "item": "Traffic",
+          "expression_sha256": "b94e8717430510799e9d8365ce9263a783d272a5e3e4488ca699b60476933607",
+          "properties": [
+            "GameRawData.Telemetry.PlayerCarInPitStall",
+            "LalaLaunch.Car.Behind01.Gap.RelativeSec",
+            "LalaLaunch.Car.Behind01.IsValid",
+            "LalaLaunch.Car.Behind02.Gap.RelativeSec",
+            "LalaLaunch.Car.Behind02.IsValid",
+            "LalaLaunch.Car.Behind03.Gap.RelativeSec",
+            "LalaLaunch.Car.Behind03.IsValid"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TH21",
+      "subsystem": "Strategy fixture infrastructure",
+      "title": "Add preset recovery coverage without changing calculations",
+      "classification": "Regression coverage gap",
+      "location": "Tools/Test-Strategy.ps1:5-16 RacePresetStore.cs:83-102",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Tools/Test-Strategy.ps1#L5-L16",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RacePresetStore.cs#L83-L102"
+      ],
+      "evidence_and_current_behaviour": "Accepted calculation coverage does not establish failed-load recovery.",
+      "proposed_behaviour": "Add temp-only recovery and alias round trips to an isolated runner.",
+      "impact": "A green planner suite can coexist with storage failure.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Small",
+      "regression_risk": "Medium",
+      "dependencies": [
+        951
+      ],
+      "boundary": "Storage fixtures only",
+      "verification": "Hash source and backup before and after, check canonical field order and untouched real data.",
+      "issue": 901,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/901"
+    },
+    {
+      "id": "TH22",
+      "subsystem": "Messaging",
+      "title": "Approach fallback lacks relative time proof",
+      "classification": "Unverified hypothesis",
+      "location": "MessagingSystem.cs:131-179",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/MessagingSystem.cs#L131-L179"
+      ],
+      "evidence_and_current_behaviour": "Fallback compares raw location time with gate. No relative ordering test on that branch.",
+      "proposed_behaviour": "Use matched ground truth before choosing a replacement.",
+      "impact": "A non-approaching rival could be highlighted.",
+      "confidence": "Medium",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        949,
+        899
+      ],
+      "boundary": "Messaging fallback study",
+      "verification": "Ahead, behind, pit and missing index, equal gaps either side of line, no primary hit.",
+      "issue": 939,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/939"
+    },
+    {
+      "id": "TH23",
+      "subsystem": "Lifecycle",
+      "title": "Characterise disconnected target validity",
+      "classification": "Unverified hypothesis",
+      "location": "LalaLaunch.cs:11904-11928,12012-12026,12329-12370,12474",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L11904-L11928",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L12012-L12026",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L12329-L12370",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L12474"
+      ],
+      "evidence_and_current_behaviour": "Early return clears global identity before ordinary target updates. Prior getters can retain slots.",
+      "proposed_behaviour": "Determine host withdrawal behaviour before proposing reset changes.",
+      "impact": "External consumers may observe stale targets if callbacks continue.",
+      "confidence": "Medium",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "Medium",
+      "dependencies": [
+        932,
+        899
+      ],
+      "boundary": "Replay matrix for CarSA, Opponents and H2H",
+      "verification": "Same-token reconnect, paused replay, seek and changed roster. Sample getters and dashboard separately.",
+      "issue": 902,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/902"
+    },
+    {
+      "id": "TH24",
+      "subsystem": "Pit loss orchestration",
+      "title": "Unreachable self-export fallback in two paths",
+      "classification": "Maintainability improvement",
+      "location": "LalaLaunch.cs:8685,12268-12290,21209-21231,23637-23656",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L8685",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L12268-L12290",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L21209-L21231",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L23637-L23656"
+      ],
+      "evidence_and_current_behaviour": "The calculator maps all invalid returns to zero. Subsequent invalid branches cannot reach the same getter.",
+      "proposed_behaviour": "After parity tests remove only unreachable fallbacks. Preserve valid zero.",
+      "impact": "Maintenance implies a recovery source that cannot run.",
+      "confidence": "High",
+      "priority": "P3",
+      "complexity": "Small",
+      "regression_risk": "Low",
+      "dependencies": [
+        889
+      ],
+      "boundary": "Both Opponents call sites",
+      "verification": "Trace negative and nonfinite inputs, stored loss, repair and zero without changing calculations.",
+      "issue": 948,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/948"
+    },
+    {
+      "id": "TH25",
+      "subsystem": "League Class",
+      "title": "Repeated per-slot resolution on getter demand",
+      "classification": "Potential performance opportunity",
+      "location": "LalaLaunch.cs:9490-9495,9585-9590,16303-16319 LeagueClassResolver.cs:370-408",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L9490-L9495",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L9585-L9590",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L16303-L16319",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LeagueClassResolver.cs#L370-L408"
+      ],
+      "evidence_and_current_behaviour": "Six getters per physical slot each resolve class and may allocate or scan rules.",
+      "proposed_behaviour": "Measure then consider one result per slot and settings revision.",
+      "impact": "Snapshots or many surfaces may amplify resolver cost.",
+      "confidence": "Medium",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "Medium",
+      "dependencies": [
+        948
+      ],
+      "boundary": "League resolver consumers",
+      "verification": "Count calls and allocated bytes under off, CSV and suffix rules. Change slot, override and definitions mid-session.",
+      "issue": 890,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/890"
+    },
+    {
+      "id": "TH26",
+      "subsystem": "Plugin UI docs",
+      "title": "Tooltip map lists obsolete top-level tabs",
+      "classification": "Documentation discrepancy",
+      "location": "Docs/Internal/Plugin_UI_Tooltips.md:28,161 LaunchPluginCombinedSettingsControl.xaml.cs:12-56",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Docs/Internal/Plugin_UI_Tooltips.md#L28",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Docs/Internal/Plugin_UI_Tooltips.md#L161",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LaunchPluginCombinedSettingsControl.xaml.cs#L12-L56"
+      ],
+      "evidence_and_current_behaviour": "Six listed tabs omit Race Engineer and retain LAUNCH SYSTEM instead of STANDING START ASSIST.",
+      "proposed_behaviour": "Correct sequence and retain exact action names.",
+      "impact": "Support directions can lead to the wrong view.",
+      "confidence": "High",
+      "priority": "P3",
+      "complexity": "Small",
+      "regression_risk": "Low",
+      "dependencies": [
+        892
+      ],
+      "boundary": "Tooltip inventory only",
+      "verification": "Compare composed tab order and native WPF keyboard traversal.",
+      "issue": 954,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/954"
+    },
+    {
+      "id": "TH27",
+      "subsystem": "Rejoin",
+      "title": "Slot loop rereads two filter arrays",
+      "classification": "Confirmed performance inefficiency",
+      "location": "RejoinAssistEngine.cs:341-358",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RejoinAssistEngine.cs#L341-L358"
+      ],
+      "evidence_and_current_behaviour": "Up to 126 provider calls for 63 in-world non-player slots before distance filtering.",
+      "proposed_behaviour": "Capture the two references once per scan after checking sample stability.",
+      "impact": "Provider overhead scales with field size.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Small",
+      "regression_risk": "Medium",
+      "dependencies": [
+        942
+      ],
+      "boundary": "Rejoin slot filter only",
+      "verification": "Count reads and compare identical samples, null and uneven arrays, mutable host buffers and pit flags.",
+      "issue": 949,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/949"
+    },
+    {
+      "id": "TH28",
+      "subsystem": "Regression infrastructure",
+      "title": "No dedicated continuity suite across driver engines",
+      "classification": "Regression coverage gap",
+      "location": "CarSAEngine.cs:632-650 H2HEngine.cs:250-301 ShiftAssistLearningEngine.cs:619-650",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/CarSAEngine.cs#L632-L650",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/H2HEngine.cs#L250-L301",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/ShiftAssistLearningEngine.cs#L619-L650"
+      ],
+      "evidence_and_current_behaviour": "Existing dedicated runners focus on Strategy and Engineer. Temporal driver boundaries still require replay.",
+      "proposed_behaviour": "Build separate deterministic engine fixtures in stages.",
+      "impact": "Performance changes could hide continuity regressions.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Large",
+      "regression_risk": "Medium",
+      "dependencies": [
+        902,
+        903,
+        938
+      ],
+      "boundary": "Test-only sources and disposable storage",
+      "verification": "Mutate each tested invariant and verify failure, then replay and exercise hardware independently.",
+      "issue": 958,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/958"
+    },
+    {
+      "id": "TH29",
+      "subsystem": "Radio",
+      "title": "Late frequency objects may miss token cache refresh",
+      "classification": "Unverified hypothesis",
+      "location": "RadioFrequencyNameCache.cs:66-86,200-239 LalaLaunch.cs:19842-19880",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RadioFrequencyNameCache.cs#L66-L86",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/RadioFrequencyNameCache.cs#L200-L239",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L19842-L19880"
+      ],
+      "evidence_and_current_behaviour": "A non-null empty map marks built. Later same-token radios update last object but leave indexed entries.",
+      "proposed_behaviour": "Verify object lifetime before changing structural invalidation.",
+      "impact": "A local channel name or mute state may remain stale.",
+      "confidence": "Medium",
+      "priority": "P3",
+      "complexity": "Medium",
+      "regression_risk": "Medium",
+      "dependencies": [
+        903
+      ],
+      "boundary": "Radio map and local entry only",
+      "verification": "Empty to populated, replacement and in-place change with unchanged index, then retune and reset.",
+      "issue": 959,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/959"
+    },
+    {
+      "id": "TH30",
+      "subsystem": "CarSA",
+      "title": "Test penalty decoding across access routes",
+      "classification": "Regression coverage gap",
+      "location": "CarSAEngine.cs:103-106,4767-4795 LalaLaunch.cs:12334,21588-21690",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/CarSAEngine.cs#L103-L106",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/CarSAEngine.cs#L4767-L4795",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L12334",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L21588-L21690"
+      ],
+      "evidence_and_current_behaviour": "Individual masks need independent assertions. Negative raw values are suppressed before bit extraction.",
+      "proposed_behaviour": "Run indexed vectors through direct and reflected paths before drawing display conclusions.",
+      "impact": "Combined flag checks alone cannot detect a swapped meaning.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Small",
+      "regression_risk": "Medium",
+      "dependencies": [
+        958
+      ],
+      "boundary": "CarSA test harness only",
+      "verification": "One-bit inputs, signed combinations, missing sentinel, invalid and out-of-world slots.",
+      "issue": 938,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/938"
+    },
+    {
+      "id": "TH31",
+      "subsystem": "PitExit",
+      "title": "Missing clock aliases finite zero at refresh gate",
+      "classification": "Unverified hypothesis",
+      "location": "LalaLaunch.cs:13981-13985,21254-21256,21285-21296 Opponents.cs:2099-2148",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L13981-L13985",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L21254-L21256",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L21285-L21296",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Opponents.cs#L2099-L2148"
+      ],
+      "evidence_and_current_behaviour": "Null or failed reads become zero. Repeated zero never reaches the nonfinite UTC fallback.",
+      "proposed_behaviour": "Agree pause versus missing-time policy using matched captures.",
+      "impact": "Off-road refresh might freeze during a partial feed.",
+      "confidence": "Medium",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        948
+      ],
+      "boundary": "PitExit timing input investigation",
+      "verification": "Valid roster outside final 120 s, 0/0/0 and 30/0/0/31, pause, NaN, rewind and pit entry.",
+      "issue": 889,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/889"
+    },
+    {
+      "id": "TH32",
+      "subsystem": "Property Snapshot",
+      "title": "Rolling captures rebuild the full history",
+      "classification": "Confirmed performance inefficiency",
+      "location": "LalaLaunch.cs:16210-16262,16349-16399,16507-16566",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L16210-L16262",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L16349-L16399",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L16507-L16566"
+      ],
+      "evidence_and_current_behaviour": "ReadAllLines, field parsing and WriteAllText run each time. Rolling alone also builds unused one-shot CSV text.",
+      "proposed_behaviour": "Measure by age. Skip unused formatting first and decide history policy before bounding or buffering.",
+      "impact": "Cumulative value serialization grows quadratically in captures on the update path.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        954
+      ],
+      "boundary": "Developer Tools writer only",
+      "verification": "Compare byte-equivalent wide output, changed flags, quoting, schema reset, fallback, stop and restart.",
+      "issue": 891,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/891"
+    },
+    {
+      "id": "TH33",
+      "subsystem": "Driver Dash",
+      "title": "Remote radio label reads intentionally empty export",
+      "classification": "Maintainability improvement",
+      "location": "LalaLaunch.cs:9350 Docs/Internal/SimHubParameterInventory.md:278",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L9350",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Docs/Internal/SimHubParameterInventory.md#L278",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Driver%20Dash.simhubdash"
+      ],
+      "evidence_and_current_behaviour": "OnTrackOpp Main, Ahead and Behind OnRadio append the empty TransmitFrequencyName to Tx.",
+      "proposed_behaviour": "Confirm simple Tx label intent and keep MUTED distinct. Never show local frequency as remote.",
+      "impact": "Misleading maintenance dependency on a deprecated field.",
+      "confidence": "High",
+      "priority": "P3",
+      "complexity": "Small",
+      "regression_risk": "Low",
+      "dependencies": [
+        959
+      ],
+      "boundary": "Three Driver text bindings",
+      "verification": "Inspect local and remote talk, muted state, absent frequency and long labels.",
+      "issue": 904,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/904",
+      "dashboard_sites": [
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/OnTrackOpp.djson",
+          "path": "/Screens/0/Items/0/Childrens/4/Childrens/5/Childrens/3/Bindings/Text/Formula",
+          "screen": "Main",
+          "item": "OnRadio",
+          "expression_sha256": "45d9b548e5142a5f1a905fb69899de45213561bf2c5d7d7be696ef4606273867",
+          "properties": [
+            "LalaLaunch.Radio.TransmitFrequencyMuted",
+            "LalaLaunch.Radio.TransmitFrequencyName"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/OnTrackOpp.djson",
+          "path": "/Screens/1/Items/0/Childrens/2/Childrens/7/Childrens/3/Bindings/Text/Formula",
+          "screen": "Ahead",
+          "item": "OnRadio",
+          "expression_sha256": "45d9b548e5142a5f1a905fb69899de45213561bf2c5d7d7be696ef4606273867",
+          "properties": [
+            "LalaLaunch.Radio.TransmitFrequencyMuted",
+            "LalaLaunch.Radio.TransmitFrequencyName"
+          ]
+        },
+        {
+          "package": "Lala-Driver Dash",
+          "file": "Lala-Driver Dash/OnTrackOpp.djson",
+          "path": "/Screens/2/Items/0/Childrens/2/Childrens/7/Childrens/3/Bindings/Text/Formula",
+          "screen": "Behind",
+          "item": "OnRadio",
+          "expression_sha256": "45d9b548e5142a5f1a905fb69899de45213561bf2c5d7d7be696ef4606273867",
+          "properties": [
+            "LalaLaunch.Radio.TransmitFrequencyMuted",
+            "LalaLaunch.Radio.TransmitFrequencyName"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TH34",
+      "subsystem": "Strategy ShiftLearning",
+      "title": "G7 lock button can only unlock",
+      "classification": "Confirmed defect",
+      "location": "LalaLaunch.cs:3369-3386,8470-8479",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L3369-L3386",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L8470-L8479",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Dash%20Files/Lala-Strategy%20Dash.simhubdash"
+      ],
+      "evidence_and_current_behaviour": "G1–6 toggle. The equivalent G7 button invokes ShiftAssist_Unlock_G7, forcing false even when unlocked.",
+      "proposed_behaviour": "Use the existing G7 toggle after parity check. Decide G8 presentation separately.",
+      "impact": "The driver cannot engage G7 locking from that button.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Small",
+      "regression_risk": "Medium",
+      "dependencies": [
+        904,
+        950
+      ],
+      "boundary": "ShiftLearning G7 button only",
+      "verification": "Both directions, one tap per gear, stack switch and reload with isolated profiles. Preserve hardware actions.",
+      "issue": 960,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/960",
+      "dashboard_sites": [
+        {
+          "package": "Lala-Strategy Dash",
+          "file": "Lala-Strategy Dash/ShiftLearning.djson",
+          "path": "/Screens/0/Items/2/Childrens/7/Childrens/6/Childrens/1",
+          "screen": "Screen",
+          "item": "ButtonItem",
+          "TriggerAction": "LalaLaunch.ShiftAssist_Unlock_G7"
+        }
+      ]
+    },
+    {
+      "id": "TH35",
+      "subsystem": "Message System V1",
+      "title": "Duplicate or missing IDs can interrupt startup",
+      "classification": "Confirmed defect",
+      "location": "Messaging/MessageDefinitionStore.cs:53-91,118-125,678-682 Messaging/MessageEngine.cs:28-36 LalaLaunch.cs:9055",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Messaging/MessageDefinitionStore.cs#L53-L91",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Messaging/MessageDefinitionStore.cs#L118-L125",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Messaging/MessageDefinitionStore.cs#L678-L682",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Messaging/MessageEngine.cs#L28-L36",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L9055"
+      ],
+      "evidence_and_current_behaviour": "Nonexcluded duplicate keys reach case-insensitive ToDictionary outside the loader catch. Null elements or missing IDs also fail.",
+      "proposed_behaviour": "Validate before constructing dictionary and preserve failed inputs. Specify fallback policy.",
+      "impact": "Messages.json edits can interrupt registration of unrelated features.",
+      "confidence": "High",
+      "priority": "P1",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        941
+      ],
+      "boundary": "Message definition loader and constructor",
+      "verification": "Array and wrapper, null row, missing key, case collision, malformed input and restart. Compare file hashes and priorities.",
+      "issue": 961,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/961"
+    },
+    {
+      "id": "TH36",
+      "subsystem": "Message System V1",
+      "title": "Accessor dictionary rebuilt each poll",
+      "classification": "Confirmed performance inefficiency",
+      "location": "Messaging/MessageEngine.cs:57-81 Messaging/SignalProvider.cs:18-99 LalaLaunch.cs:12957-12971",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Messaging/MessageEngine.cs#L57-L81",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/Messaging/SignalProvider.cs#L18-L99",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L12957-L12971"
+      ],
+      "evidence_and_current_behaviour": "Tick constructs a provider and populates 26 entries even with legacy traffic disabled.",
+      "proposed_behaviour": "Measure, then retain accessors within one engine lifetime if useful. Never cache pulse results.",
+      "impact": "Recurring allocations without a change in owner dependencies.",
+      "confidence": "High",
+      "priority": "P2",
+      "complexity": "Small",
+      "regression_risk": "Low",
+      "dependencies": [
+        961
+      ],
+      "boundary": "MessageEngine provider lifecycle",
+      "verification": "Compare allocations, reset, current values, exactly-once marker pulses, expiry and MsgCx.",
+      "issue": 962,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/962"
+    },
+    {
+      "id": "TH37",
+      "subsystem": "Pit commands",
+      "title": "Measure caller stalls during acknowledgement",
+      "classification": "Potential performance opportunity",
+      "location": "PitCommandEngine.cs:59,211-234,508-542 DriverAuthority.cs:47-63",
+      "source_links": [
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/PitCommandEngine.cs#L59",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/PitCommandEngine.cs#L211-L234",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/PitCommandEngine.cs#L508-L542",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/DriverAuthority.cs#L47-L63"
+      ],
+      "evidence_and_current_behaviour": "Complete chat path requests 64 ms of sleeps. Known stateful confirmation requests 180 ms.",
+      "proposed_behaviour": "Measure thread and acknowledgement timing before considering changes. Preserve each authority check.",
+      "impact": "Host effect depends on calling thread and transport.",
+      "confidence": "Medium",
+      "priority": "P2",
+      "complexity": "Medium",
+      "regression_risk": "High",
+      "dependencies": [
+        899
+      ],
+      "boundary": "Command diagnostics and test doubles",
+      "verification": "Simulate delay and revocation, then separately authorised connected and hardware checks.",
+      "issue": 903,
+      "issue_url": "https://github.com/Lalabot77/LalaRaceAssist/issues/903"
+    }
+  ]
+}

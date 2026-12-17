@@ -110,3 +110,21 @@ print("service controls", 8)
 for n in (1, 20, 60, 64):
     print("slots", n, "Rejoin filter calls, full in-world with player", 2*(n-1),
           "Opponents repeated number/colour reads for retained rows", 2*n)
+
+# Wide CSV cost model. Count serialized value cells, excluding keys and times.
+for captures in (60, 600, 1200, 7200):
+    cells = 500 * captures * (captures + 1) // 2
+    assert cells == sum(500 * step for step in range(1, captures + 1))
+    print("wide CSV", captures, "captures", cells, "cumulative cells", 500 * captures, "final")
+
+# ASCII controls for the startup key precondition. Not a JSON.NET replacement.
+def valid_keys(rows):
+    ids = [row.get("MsgId") if isinstance(row, dict) else None for row in rows]
+    return all(isinstance(k, str) and k.strip() for k in ids) and len(ids) == len({k.lower() for k in ids})
+
+
+sample = json.loads(Path("Sample Simhub Folder jsons/LalaPlugin/Messages.json").read_bytes())
+assert valid_keys(sample)
+for invalid in [[None], [{}], [{"MsgId": "test"}, {"MsgId": "TEST"}]]:
+    assert not valid_keys(invalid)
+print("message key controls", len(sample), "valid sample rows and 3 invalid inputs")
