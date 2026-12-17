@@ -1,0 +1,18 @@
+# TASK 009 — Performance Investigation and Measurement Tooling
+## Windows commissioning
+
+> TASK 009 — Performance Investigation and Measurement Tooling · Windows commissioning. On Lalabot77/LalaRaceAssist read AGENTS and follow Project_Index, CODEX_CONTRACT including §1c and §8b, guardrails and task template. Review #881 #891 #901 #948 #949 #962 and the Performance_Measurement_009 folder. Preserve pre-existing changes. Compare accepted bc49138 to current accepted source explicitly. Run 04 controls and 06 Release procedure. Record DLL identity, compiler output, host version, hardware, exact scenario, native property availability, warm-up, three paired 1× runs and private traces. Use only disposable data and authorized local installation. Report callback summary scope, CPU, waits, allocations, GC, renderer and write volume with missing channels marked unavailable. Establish provider stability and 05 parity. Keep connected runs separate. Report four levels, update issues with sanitized evidence and stop before production edits or merge.
+
+## Separate future tasks
+
+Each block requires its own implementation authority. No production work is authorized by this research.
+
+> TASK 009 follow-up #962. Follow AGENTS and CODEX_CONTRACT, clean current main feature branch, 04–06 controls and four-level report. If measured allocation is material and arbitration matches, limit the diff to MessageEngine provider lifetime. Compare one provider per engine with fresh construction. Preserve all live reads, null/exception paths, marker consumption, changing settings, priority, suppression, session resets and plugin recreation. Do not edit catalog validation #961. Document and draft only if parity and benefit hold. No merge.
+
+> TASK 009 follow-up #949. Follow AGENTS and CODEX_CONTRACT, clean current main feature branch. Establish same-scan stability including missing and replacement paths first. Stop on uncertainty. If supported and worthwhile, use lazy first-use surface and pit references with distinct attempted flags in UpdateThreatAssessment only. Prove 126 to two under the stated 64-slot fixture, identical bounds, ordered threats, state and timing across 05 and continuous 06 runs. Keep TH10 and #942 unchanged. Report four levels, draft only, no merge.
+
+> TASK 009 follow-up #948. Follow AGENTS and CODEX_CONTRACT, clean current main feature branch. Confirm stable per-row number and colour and measure actual lookup cost. If justified, pass the existing resolved values including raw fallback to row construction only. Keep every build, pace filter, held row, class observation, checkpoint and pit notification. Match 05 event traces including #889/#890 and 06 timing. Require 120 fewer requests on the clean 60-row build. Report four levels and draft only, no merge.
+
+> TASK 009 follow-up #891. Follow AGENTS and CODEX_CONTRACT, clean current main feature branch. Measure rolling-only unused formatting. If material, guard only creation and population of unused one-shot text when no summary needs it. Compare every output byte under fixed stamps, next ChangedVsPrevious, fallback, gated warnings, combined triggers and mapping per 03–06. Preserve retention and write timing. Report four levels and draft only, no merge.
+
+> TASK 009 analysis only #891/#948. Follow AGENTS and CODEX_CONTRACT. No production edits. Trace each coincident publication before considering call consolidation. Independently measure long histories and store request versus completion by reason under 03 and 06. Resolve Task 006 recovery constraints. Present separate retention, visibility and durability options for owner decision, with rollback tests. If host data is insufficient, scope the bounded test-build proposal in 06 and stop for separate authority.

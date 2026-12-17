@@ -2,6 +2,10 @@
 
 Internal only. [TASK 011 — MSG V2 Development Recovery](Audits/Messaging_Recovery_011/README.md) records catalogue drift, cancellation and package coverage at 57be68e. Isolated source checks returned 10 passes and 10 known outcomes. Windows and connected acceptance remain open. No production changes.
 
+## TASK 009 — Performance Investigation and Measurement Tooling
+
+Internal only. [Performance measurement](Audits/Performance_Measurement_009/00_Executive_Summary.md) adds source counts, synthetic CSV and store benchmarks, equivalence controls and a Windows probe for #891, #948, #949 and #962. Cloud controls passed. C# compilation and SimHub measurements remain pending. Production behaviour unchanged.
+
 ## TASK 008 — Automated Regression Infrastructure · 2026-12-17
 
 Internal only. The owner accepted the advisory infrastructure in TASK 008A. Added isolated Monitor, Rejoin, Shift and pit service cases, deterministic clocks, TSV results and a pending Windows Release runner. Preserved #942 reproductions and all existing Strategy and dashboard checks. [Guide](Automated_Regression_Testing.md) · [Evidence and gaps](Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.
