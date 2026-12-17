@@ -70,6 +70,7 @@ namespace LaunchPlugin
         bool multi = false;
         int classIdx = 0;
         int classFlags = 0;
+        long _lastSubSessionId;
         int state;
         bool flag;
         int ReadSessionStateInt(PluginManager pm) => state;
@@ -97,6 +98,7 @@ namespace LaunchPlugin
             state=phase;
             flag=checkered;
             _currentSessionToken = token ?? (id + ":1");
+            _lastSubSessionId = long.Parse(_currentSessionToken.Split(':')[1]);
             UpdateFinishTiming(new PluginManager(),data,now,remaining,lap,id,type);
         }
 

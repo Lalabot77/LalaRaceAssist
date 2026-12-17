@@ -32,7 +32,7 @@ def excerpt(text):
         block("int _lastCompletedLapForFinish", "double _afterZeroPlannerSeconds;"),
         block("void ResetFinishTimingState(", "void ResetRaceFinishSnapshot("),
         block("static bool IsCarInWorld(", "int ReadSessionStateInt("),
-        block("static string FormatSecondsOrNA(", "static string FormatSecondsWithSuffix("),
+        block("static string FormatSecondsOrNA(", "string ResolvePitExitPitLossSource("),
         block("static bool IsFinitePositive(", "bool ResolvePitFuelControlSuppression("),
         block("static bool IsFiniteNonNegative(", "static ResolvedContingency BuildContingencyFromValue("),
         block("bool ShouldSuppressMonitorRaceEndingFuelGuidance(", "void LogMonitorRaceEndingFuelGuidanceSuppressed("),
