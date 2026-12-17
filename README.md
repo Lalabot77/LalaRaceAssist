@@ -2,7 +2,7 @@
 
 Lala Race Assist is a SimHub plugin for iRacing that provides driver dashboards, strategy planning, race-awareness context, pit assistance, rejoin support, Standing Start Assist review, Shift Assist cueing, and profile-backed persistence. The plugin owns the learning, calculations, settings, actions, exports, and saved data; dashboards are presentation and control surfaces for those plugin-owned contracts.
 
-[Plan a lap-limited race](Docs/Features/Strategy_System.md#reading-a-lap-limited-plan) using the winner's distance. Strategy accounts for necessary stops and shows the expected laps down.
+[Plan a lap-limited race](Docs/Features/Strategy_System.md#reading-a-lap-limited-plan) using the winner's distance. Your required stops and expected laps down stay visible while you scroll through the stints.
 
 If Strategy clears the plan while you edit fuel consumption, [complete the Fuel per Lap entry](Docs/Features/Strategy_System.md#correcting-fuel-per-lap) to recalculate immediately.
 

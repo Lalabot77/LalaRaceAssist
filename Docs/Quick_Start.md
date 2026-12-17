@@ -48,7 +48,7 @@ In MANUAL, enter a complete Fuel per Lap value above 0 and up to 50 L/lap. If th
 
 Check the condition and both source labels. Under Wet, set pace and fuel separately. Pace starts at 115% of dry lap time when no wet time is saved. Use Save All to Profile to keep the settings for this track.
 
-Set up the race plan, fuel/reserve expectations, pit service assumptions, and relevant race preset information in Strategy.
+Set the race format, fuel, reserve and pit service assumptions in Strategy. Check your lap and stop counts at the top of **Stint Breakdown**, then scroll through the service rows below.
 
 For a timed race, check the [predicted laps, finish fuel and any conditional stop](Features/Strategy_System.md#reading-a-timed-plan) before setting the starting load. For a [lap-limited race](Features/Strategy_System.md#reading-a-lap-limited-plan), enter the winning distance. Both formats already account for expected laps down. Do not subtract those laps from your fuel plan.
 

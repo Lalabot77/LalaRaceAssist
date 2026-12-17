@@ -146,6 +146,8 @@ Before practice, confirm the active car and track. During practice, drive clean 
 
 ## 6. Strategy
 
+In **Calculated Strategy**, your summary stays above the scrolling stint and service rows. Read your stop count on the first line. If it says **0 stops** and the conditional line says **1 stop**, the visit is only needed for the extended finish. On short screens scroll the page outside the rows to reach the simulator.
+
 In a [timed plan](Features/Strategy_System.md#reading-a-timed-plan), read the first stint for the starting load. The total includes later additions. Check the finish fuel split before increasing your reserve, especially if overall P1 is predicted to cross just as time expires. Predicted losses use your completed racing laps and exclude gaps you later recover. [Lap-limited plans](Features/Strategy_System.md#reading-a-lap-limited-plan) also show the expected deficit. Use the funded total as shown, including any finish coverage.
 
 Strategy is the system that turns race format, fuel use, pit service assumptions, profile data, and live context into a plan. It is not just a fuel calculator. It is the bridge between what the car is doing now and what the stint or race requires.

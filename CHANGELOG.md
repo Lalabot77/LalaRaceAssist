@@ -45,6 +45,7 @@ For internal between-release development history, see `Docs/Internal/Development
 - **Monitor System late-race fuel guidance** now suppresses end-of-race `REFUEL OFF`, `MFD FUEL LOW`, and predictive `BASELINE SHORT` noise once finish authority says the race is effectively ending, while preserving `EXIT FUEL SHORT` and system-health/reliability warnings.
 
 ### Fixed
+- In Calculated Strategy, scrolling to later stints no longer hides the next plan’s summary. A single visit now reads “1 stop”, including in the leader forecast and conditional alternatives.
 - Fixed Strategy showing the previous fuel total and stops after an invalid Fuel per Lap edit. Completing the number restores the plan and simulator comparison. Save All protects the stored fuel average.
 - Corrected lap-limited fuel and stop estimates by timing the leader and player finishes separately. Strategy shows expected laps down and any extra fuel carried for a close finish. Matched pre-race fuel advice uses the same funded distance.
 - Fixed Pit Stop Debrief Box Delta so repair time is excluded from both sides of the box-performance comparison; fuel/tyre/boxed-service timing is still judged, repair context remains in service/summary text, and repair-aware countdown/PitExit/Strategy timing behavior is unchanged.

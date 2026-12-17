@@ -27,7 +27,7 @@ Current note: Codex setup guidance uses the actual internal contract/changelog p
 
 Strategy LIVE/MANUAL ownership also invalidates stale session lap/fuel/condition data, preserves MANUAL pace and Dry/Wet condition ownership across session transitions, and reports unavailable automatic condition telemetry as waiting.
 
-The Strategy planner shares an action row and Calculated Strategy below the LIVE and MANUAL input cards. Its [passive simulator](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-save-vs-time-loss-simulator) compares independent finishes and remembers expansion state.
+The Strategy planner shares an action row and [Calculated Strategy](Subsystems/Strategy/Fuel_Planner_Tab.md#reading-calculated-strategy) below the LIVE and MANUAL input cards. Its [passive simulator](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-save-vs-time-loss-simulator) compares independent finishes and remembers expansion state.
 
 Lala Race Assist Plugin is a SimHub plugin for iRacing that provides driver dashboards, strategy planning, race-awareness context, pit assistance, rejoin support, Shift Assist cueing, Standing Start Assist review, profile-backed persistence, and diagnostics.
 

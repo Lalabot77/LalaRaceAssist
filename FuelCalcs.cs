@@ -205,7 +205,6 @@ namespace LaunchPlugin
     private double _formationLapFuelLiters = 1.5;
     private double _totalFuelNeeded;
     private int _requiredPitStops;
-    private string _stintBreakdown;
     private int _stopsSaved;
     private string _totalTimeDifference;
     private string _extraTimeAfterLeader;
@@ -3164,7 +3163,20 @@ namespace LaunchPlugin
     }
     public double PlannerTankBasisLitres { get; private set; }
     public int? LastLapsLappedExpected { get; private set; }
-    public string StintBreakdown { get => _stintBreakdown; private set { _stintBreakdown = value; OnPropertyChanged("StintBreakdown"); } }
+    public string StintSummary { get; private set; }
+    public string StintDetails { get; private set; }
+    public string StintBreakdown => string.IsNullOrEmpty(StintSummary) ? string.Empty :
+        StintSummary + Environment.NewLine + Environment.NewLine + StintDetails;
+
+    private void SetStintBreakdown(string summary, string details)
+    {
+        StintSummary = summary;
+        StintDetails = details;
+        OnPropertyChanged(nameof(StintSummary));
+        OnPropertyChanged(nameof(StintDetails));
+        OnPropertyChanged(nameof(StintBreakdown));
+    }
+
     public int StopsSaved { get => _stopsSaved; private set { _stopsSaved = value; OnPropertyChanged("StopsSaved"); } }
     public string TotalTimeDifference { get => _totalTimeDifference; private set { _totalTimeDifference = value; OnPropertyChanged("TotalTimeDifference"); } }
     public string ExtraTimeAfterLeader { get => _extraTimeAfterLeader; private set { _extraTimeAfterLeader = value; OnPropertyChanged("ExtraTimeAfterLeader"); } }
@@ -5509,7 +5521,7 @@ namespace LaunchPlugin
             TotalFuelNeeded = 0.0;
             RequiredPitStops = 0;
             FirstStopTimeLoss = 0.0;
-            StintBreakdown = "";
+            SetStintBreakdown("", "");
             _comparisonRace = null;
             UpdateComparison();
             ExtraTimeAfterLeader = "N/A";
@@ -5677,7 +5689,7 @@ namespace LaunchPlugin
             // Publish nominal base crossings only. Coverage and saving cannot change the deficit.
             int expected = Math.Max(0, leader.PlayerLaps - plan.PlayerLaps);
             LastLapsLappedExpected = expected;
-            StintBreakdown = DescribeStrategy(plan, leader, clock, fuelPerLap, reserve, expected);
+            DescribeStrategy(plan, leader, clock, fuelPerLap, reserve, expected);
 
             race.Standard = plan;
             StandardScenario = null;
@@ -5837,8 +5849,7 @@ namespace LaunchPlugin
         if (plan.EffectiveLeader) notes.Add("Earlier eligible leader finish");
         var extra = plan.Conditional;
         if (extra != null)
-            notes.Add($"If extended to {extra.PlayerLaps} laps: {extra.TotalFuel:0.##} L, {extra.Stops} " +
-                (extra.Stops == 1 ? "stop" : "stops"));
+            notes.Add($"If extended to {extra.PlayerLaps} laps: {extra.TotalFuel:0.##} L, {DescribeStops(extra.Stops)}");
         return new ScenarioView
         {
             Burn = burn, Pace = plan.Pace, Laps = plan.PlayerLaps, Funded = plan.FundedLaps,
@@ -6135,7 +6146,9 @@ namespace LaunchPlugin
         return string.Join(", ", laps.Select(lap => $"L{lap}")) + remaining;
     }
 
-    private string DescribeStrategy(StrategyResult plan, StrategyResult leader, double clock, double burn, double reserve, int expected)
+    private static string DescribeStops(int count) => count == 1 ? "1 stop" : $"{count} stops";
+
+    private void DescribeStrategy(StrategyResult plan, StrategyResult leader, double clock, double burn, double reserve, int expected)
     {
         var body = new StringBuilder();
         int completed = 0;
@@ -6159,15 +6172,14 @@ namespace LaunchPlugin
             completed = end;
         }
 
-        string summary = $"Summary:  {plan.PlayerLaps} Laps";
-        if (plan.Stops > 0) summary += $" | {plan.Stops} Stops";
+        string summary = $"Summary:  {plan.PlayerLaps} Laps | {DescribeStops(plan.Stops)}";
         summary += Environment.NewLine + $"Leader distance: {leader.PlayerLaps} laps | Player distance: {plan.PlayerLaps} laps | Expected laps down: {expected}"
             + Environment.NewLine + "Predicted laps lost (indicative, completed player laps): "
             + DescribeLapLosses(plan, leader, expected);
         double race = plan.PlayerLaps * burn;
         double finish = Math.Max(0, plan.TotalFuel - FormationLapFuelLiters - race);
         summary += Environment.NewLine + $"Race {race:F2} L | Finish {finish:F2} L (reserve {reserve:F2} L, coverage {Math.Max(0, finish - reserve):F2} L)";
-        summary += Environment.NewLine + $"P1 {leader.TotalTime:F3}s ({leader.Stops} stops) | Player {plan.TotalTime:F3}s | Drive {plan.TotalDriveTime:F3}s";
+        summary += Environment.NewLine + $"P1 {leader.TotalTime:F3}s ({DescribeStops(leader.Stops)}) | Player {plan.TotalTime:F3}s | Drive {plan.TotalDriveTime:F3}s";
         if (clock > 0)
             summary += $" | After zero {Math.Max(0, plan.TotalTime - clock):F3}s elapsed";
         else if (plan.FundedLaps > plan.PlayerLaps)
@@ -6175,9 +6187,9 @@ namespace LaunchPlugin
         if (plan.Conditional != null)
         {
             var cover = plan.Conditional;
-            summary += Environment.NewLine + $"Conditional if extended: {cover.PlayerLaps} laps, {cover.TotalFuel:F2} L total, {cover.Stops} stops";
+            summary += Environment.NewLine + $"Conditional if extended: {cover.PlayerLaps} laps, {cover.TotalFuel:F2} L total, {DescribeStops(cover.Stops)}";
         }
-        return summary + Environment.NewLine + Environment.NewLine + body;
+        SetStintBreakdown(summary, body.ToString());
     }
 
     // Detached inputs only. No mode change, setters or recalculation.

@@ -1,7 +1,7 @@
 # Fuel Planner / Strategy Tab
 
 Validated against commit: HEAD
-Last updated: 2026-12-14
+Last updated: 2026-12-17
 Branch: main
 
 ## Purpose
@@ -40,6 +40,12 @@ Out of scope:
 - Dash rendering or UI layout details (see `Subsystems/Dash_Integration.md`).
 
 ---
+
+## Reading Calculated Strategy
+
+In LIVE and MANUAL, the first line gives the player's racing laps and required stops, including **0 stops**. The P1 line uses the leader's own count. A conditional line gives the alternative total if the race extends. Never add its stops to the main count.
+
+`FuelCalcs` formats the Standard result once. `StintSummary` includes the finish and any conditional line. Only `StintDetails` (STINT and STOP rows) scrolls inside the 96-unit detail viewer. Both clear on invalidation. `StintBreakdown` still returns both sections together. The view never forces a scroll reset on recalculation. Shorter schedules can naturally limit the available offset. The outer page still scrolls on smaller screens.
 
 ## Inputs (planner-side)
 
