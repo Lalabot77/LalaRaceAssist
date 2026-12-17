@@ -198,6 +198,15 @@ namespace LaunchPlugin
                       Math.Abs(f.Leader-e.Leader)<1e-7 && Math.Abs(f.Drive-e.Drive)<1e-7 &&
                       f.Distance>0 && f.Finish<=f.Cover && f.Cover<=f.Win+1,
                       $"oracle {lp} {pp} {gap} {phase} {loss} {delay} {t}");
+#if SHADOW
+                var a=new FuelProjectionMath.ShadowCar(l.Laps,l.Phase,l.Pace,l.Delay);
+                var b=new FuelProjectionMath.ShadowCar(car.Laps,car.Phase,car.Pace,0,car.Stop,car.Loss);
+                Check(FuelProjectionMath.TryShadow(a,b,t,cap,out var live) &&
+                      live.WinnerLaps==e.Win && live.PlayerLaps==e.Finish && live.CoverLaps==f.Cover &&
+                      Math.Abs(live.Distance-f.Distance)<1e-8 && Math.Abs(live.PlayerSeconds-e.Player)<1e-7 &&
+                      Math.Abs(live.LeaderSeconds-e.Leader)<1e-7 && Math.Abs(live.DrivingAfterZero-e.Drive)<1e-7,
+                      $"production vs events {lp} {pp} {gap} {phase} {loss} {delay} {t}");
+#endif
                 cases++;
                 if(cap==0)
                 {

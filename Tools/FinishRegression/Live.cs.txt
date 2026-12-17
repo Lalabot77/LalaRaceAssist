@@ -1,0 +1,175 @@
+#if SHADOW
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using Car = LaunchPlugin.FuelProjectionMath.ShadowCar;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        bool IsVerboseDebugLoggingOn=true, _pitBoxCountdownActive=false;
+        int PaceConfidence=90,_lastValidLapNumber=8,_lastLeaderSampleCarIdx=1,
+            _lastLeaderAuthorityCompletedPlayerLap=8,_lastLeaderSampleLap=10;
+        const int LapTimeConfidenceSwitchOn=50;
+        double _stableProjectionLapTime=100,LiveLeaderAvgPaceSeconds=90,_pitBoxRemainingSec=0;
+        string _stableProjectionLapTimeSource="pace.stint";
+        readonly List<double> _recentLeaderLapTimes=new List<double>{90,90};
+
+        int[] order={2,1,3}, ranks={1,1,2}, counts={8,9,9}, surfaces={3,3,3};
+        float[] phase={.2f,.6f,.4f};
+        bool[] lane={false,false,false};
+        bool caution=false;
+        int reads;
+        object Telemetry(string name)
+        {
+            reads++;
+            switch (name.Substring(name.LastIndexOf('.')+1))
+            {
+                case "CarIdxPosition": return order;
+                case "CarIdxClassPosition": return ranks;
+                case "CarIdxLapCompleted": return counts;
+                case "CarIdxTrackSurface": return surfaces;
+                case "CarIdxLapDistPct": return phase;
+                case "CarIdxOnPitRoad": return lane;
+                case "IsCaution": return caution;
+                case "IsYellow": return false;
+                default: return Property(name,4,false,100);
+            }
+        }
+
+        string Frame(double time,double clock,int state=4,bool throttle=false)
+        {
+            if (!throttle) _shadowLogUtc=DateTime.MinValue;
+            _prevSessionTimeRemain=clock;
+            UpdateCrossingShadow(new PluginManager {Read=Telemetry},time,clock,8,state,true,lane[0]);
+            return _shadowReason;
+        }
+
+        static void Live()
+        {
+            var p=NewRace();
+            p.Tick(1,110,8);
+            p.IsVerboseDebugLoggingOn=false;
+            p.Frame(9,101);
+            Check(p.reads==0,"no reads with diagnostics disabled");
+            p.IsVerboseDebugLoggingOn=true;
+            Check(p.Frame(10,100)=="acquiring","first sample");
+            p.phase=new[]{.21f,.611f,.41f};
+            Check(p.Frame(11,99)=="ok" && Messages.Last().Contains("p1=1 ") &&
+                Messages.Last().Contains("deficit="),"overall P1 ahead of class P1");
+            Check(p._lastProjectedLapsRemaining==1 && p._afterZeroUsedSeconds==44 &&
+                p.RaceEndPhase==1 && !p.RaceLastLapLikely && Calls.Count==0,"no publication");
+            int before=Messages.Count;
+            p.Frame(12,98,4,true);
+            Check(Messages.Count==before,"diagnostic throttle");
+            Check(p.Frame(13,97)=="motion","stationary outside box");
+            p.phase[0]=.22f; p.phase[1]=.622f;
+            Check(p.Frame(14,96)=="ok","recovered");
+            p.lane[1]=true;
+            Check(p.Frame(15,95)=="service_unknown","opponent on pit road");
+            p.lane[1]=false;
+            p.phase=null;
+            Check(p.Frame(16,94)=="progress","missing phase");
+            p.phase=new[]{.2f,.6f,.4f};
+            p.order=new[]{2,1,1};
+            Check(p.Frame(17,93)=="identity","ambiguous");
+            p.order=new[]{2,3,1}; p.ranks=new[]{1,2,1};
+            Check(p.Frame(18,92)=="leader_pace","no held pace on change");
+            p._lastLeaderSampleCarIdx=2;
+            Check(p.Frame(19,91)=="acquiring","changed P1");
+            p.phase[0]=.21f; p.phase[2]=.41f;
+            Check(p.Frame(20,90)=="ok","new P1 recovery");
+            p.surfaces[2]=-1;
+            Check(p.Frame(21,89)=="identity","out of world");
+            p.surfaces[2]=3;
+            p._lastValidLapNumber=6;
+            Check(p.Frame(22,88)=="player_pace","stale player");
+            p._lastValidLapNumber=8;
+            p._lastLeaderAuthorityCompletedPlayerLap=7;
+            Check(p.Frame(23,87)=="leader_pace","stale P1");
+            p.order=new[]{1,3,2};
+            Check(p.Frame(24,86)=="acquiring","player now P1");
+            p.phase[0]=.22f;
+            Check(p.Frame(25,85)=="ok","player governs");
+            p.phase[0]=.23f;
+            Check(p.Frame(26,85)=="clock_gap","frozen countdown");
+            Check(p.Frame(27,-1)=="clock","negative sentinel");
+            p.caution=true;
+            Check(p.Frame(28,82)=="flag","caution");
+            p.caution=false;
+            p.lane[0]=true;
+            Check(p.Frame(29,81)=="service_unknown","unknown pit transit");
+            p._pitBoxCountdownActive=true; p._pitBoxRemainingSec=30;
+            Check(p.Frame(30,80)=="acquiring","active box");
+            p._pitBoxRemainingSec=29;
+            Check(p.Frame(31,79)=="ok" && Messages.Last().Contains("box=29.00"),"countdown in box");
+            p._currentSessionToken=p._finishTimingToken="2:1";
+            Check(p.Frame(32,78)=="acquiring","new token");
+            p.Frame(33,77,5);
+            Check(p._shadow.Token==null,"end withdraw");
+            p.timed=false; p.lapLimited=true;
+            Check(p.Frame(34,-1)=="acquiring" && p.Frame(35,-1)=="ok" &&
+                  Messages.Last().Contains("cap=12 "),"lap mode");
+            p.Frame(3,100);
+            Check(p._shadowReason=="acquiring","seek");
+            p.counts[0]=9;
+            Check(p.Frame(4,99)=="progress","slot mismatch");
+
+            p=NewRace();
+            p.Tick(99,1,8);
+            p.Frame(99,1);
+            p.Tick(100,0,8);
+            p.phase[0]=.21f; p.phase[1]=.611f;
+            Check(p.Frame(100,0)=="ok","proven zero");
+            Check(p.Frame(101,-1)=="clock","gap after expiry is not live evidence");
+            p.Frame(102,0);
+            p.phase[0]=.01f;
+            Check(p.Frame(103,0)=="motion","split wrap");
+            p._stableProjectionLapTimeSource="profile.avg";
+            Check(p.Frame(104,0)=="player_pace","held profile refused");
+            p._stableProjectionLapTimeSource="pace.stint";
+            p._driverAuthority.Observe(new EngineerFrame { Spectating=true });
+            p.Frame(105,0);
+            Check(p._shadow.Token==null,"role loss");
+
+            foreach(double bad in new[]{double.NaN,double.PositiveInfinity,-1,1})
+                Check(!FuelProjectionMath.TryShadow(new Car(2,bad,100),new Car(1,0,100),2,0,out _),"phase range");
+            Check(FuelProjectionMath.TryShadow(new Car(0,0,90),new Car(0,0,100),0,10,out var tie)
+                && tie.PlayerLaps==9 && tie.CoverLaps==10,"lapped tie");
+            foreach(double t in new[]{1199.4,1200,1200.0000000001,1200.6})
+                Check(FuelProjectionMath.TryShadow(new Car(0,0,100),new Car(0,0,100),t,0,out var f)
+                    && f.PlayerLaps==(t>1200.01?13:12) && f.CoverLaps==(t>=1200?13:12),"timed tie "+t);
+
+            var watch=Stopwatch.StartNew();
+            long initial=GC.GetAllocatedBytesForCurrentThread();
+            double sum=0;
+            for(int i=0;i<500000;i++)
+            {
+                FuelProjectionMath.TryShadow(new Car(35,.6,90),new Car(34,.5,100,0,35,20),300+i%1200,0,out var x);
+                sum+=x.Distance;
+            }
+            long allocated=GC.GetAllocatedBytesForCurrentThread()-initial;
+            Console.WriteLine($"live math 500k {watch.Elapsed.TotalMilliseconds:F1}ms allocated={allocated} bytes checksum={sum}");
+            Check(sum==4900830,"performance workload parity");
+            p=NewRace();
+            p.Tick(1,500,8);
+            var host=new PluginManager{Read=p.Telemetry};
+            p._timerZeroSeen=true;
+            p.UpdateCrossingShadow(host,10,0,8,4,true,false);
+            watch.Restart();
+            initial=GC.GetAllocatedBytesForCurrentThread();
+            for(int i=0;i<10000;i++)
+            {
+                p.phase[0]+=.00001f;
+                p.phase[1]+=.00001f;
+                p.UpdateCrossingShadow(host,11+i,0,8,4,true,false);
+            }
+            allocated=GC.GetAllocatedBytesForCurrentThread()-initial;
+            Console.WriteLine($"10k host samples {watch.Elapsed.TotalMilliseconds:F1}ms allocated={allocated} bytes reads={p.reads}");
+            Check(p.reads>100000 && p._lastProjectedLapsRemaining==1 && Calls.Count==0,"host isolation");
+        }
+    }
+}
+#endif

@@ -84,6 +84,12 @@ def run(revision, args):
             (path/"ParentProjection.cs").write_text(parent.replace("class FuelProjectionMath", "class ParentProjection"))
             launch = source("LalaLaunch.cs",revision)
             code = excerpt(launch)
+            shadow = "private struct ShadowHistory" in launch
+            if shadow:
+                code += launch[launch.index("        private struct ShadowHistory"):
+                               launch.index("        private void UpdateSummaryFrame(")]
+                code += launch[launch.index("        private static float[] SafeReadFloatArray("):
+                               launch.index("        private static bool TryReadTelemetryIntArray(")]
             epoch = "private void UpdateSummaryFrame(" in launch
             if epoch:
                 code += launch[launch.index("        private void UpdateSummaryFrame("):
@@ -96,6 +102,8 @@ def run(revision, args):
             for fixture in HERE.glob("*.cs.txt"):
                 script = fixture.read_text(encoding="utf-8").replace("// SOURCE",code)
                 script = script.replace("// PLANNER_COMPARISONS",comparisons)
+                if shadow:
+                    script = "#define SHADOW\n"+script
                 if epoch:
                     script = "#define EPOCH\n"+script
                 (path/fixture.stem).write_text(script,encoding="utf-8")
