@@ -121,6 +121,8 @@ def finish(p, stops, delay):
 
 def schedules(p, prefix=(), budget=250000):
     """Pruned search. Returns only complete schedules matching the supplied target."""
+    if any(type(k) is not int for k in prefix):
+        return {}
     if len(prefix) > p.stops or p.stops >= p.laps or len(p.required) > p.stops:
         return {}
     if p.stops > 100:
@@ -162,9 +164,35 @@ def schedules(p, prefix=(), budget=250000):
     return result
 
 
+def interval(p, prefix=()):
+    """Exact O(len(prefix)+1) for unconstrained fuel-only schedules with positive additions."""
+    if p.required or p.closed or p.leader:
+        raise ValueError("timing or constraints require complete witnesses")
+    if (len(prefix)>=p.stops or p.green>=p.need(0) or p.stops>=p.laps
+            or p.tank<p.reserve+(1+p.extra)*p.burn):
+        return None
+    # From line boundary onward a fill can cover everything. Any further
+    # voluntary visit would add zero. Thus all nonfinal stops precede it.
+    boundary=p.horizon-(p.tank-p.reserve)//p.burn
+    reach=p.tank//p.burn
+    last=0
+    for j in range(len(prefix)+1):
+        remaining=p.stops-j-1
+        lower=max(last+1,boundary-remaining*reach)
+        upper=min(last+(reach if j else p.green//p.burn),
+                  boundary-remaining if remaining else p.laps-1)
+        if lower>upper:
+            return None
+        if j==len(prefix):
+            return lower,upper
+        last=prefix[j]
+        if type(last) is not int or not lower<=last<=upper:
+            return None
+
+
 def windows(p,prefix=(),budget=250000):
-    if p.stops==1 and not (prefix or p.leader or p.required or p.closed):
-        bounds = single_bounds(p)
+    if not (p.leader or p.required or p.closed):
+        bounds = interval(p,prefix)
         return [] if bounds is None else [bounds]
     return spans(s[len(prefix)] for s in schedules(p,prefix,budget) if len(s)>len(prefix))
 
@@ -182,3 +210,25 @@ def losses(p, rows):
             onset[i] = (onset[i] or line) if gap>i else None
         delay += visits.get(line,0)
     return tuple(onset)
+
+
+def alternatives(p, path, limit=10000):
+    """Small timed exploration. Report minimum funding per consistent distance for fixed visits."""
+    from dataclasses import replace
+    if not p.clock or len(path)!=p.stops:
+        raise ValueError("requires timed reference and fixed stop count")
+    # For gross distance, all service is nonnegative. Strict coverage may need one more.
+    bound=max(p.later//p.pace+1 if p.later else 0,
+              (p.leader[-1]+p.pace-1)//p.pace)
+    if bound*(bound+1)//2>limit:
+        raise OverflowError("too many horizons")
+    result={}
+    for n in range(1+max((*path,*p.required),default=0),min(len(p.leader),bound)+1):
+        for funded in range(n,bound+1):
+            trial=replace(p,laps=n,extra=funded-n,closed=tuple(k for k in p.closed if k<n))
+            found=schedules(trial,path)
+            if path in found:
+                result[(n,funded)]=found[path]
+                # First sufficient funding for this actual distance. No arbitrary extra fill.
+                break
+    return result
