@@ -1,3 +1,7 @@
+## TASK 011 — MSG V2 Development Recovery (#973)
+
+Internal only. [TASK 011 — MSG V2 Development Recovery](Internal/Audits/Messaging_Recovery_011/README.md) records catalogue drift, cancellation and package coverage at 57be68e. Isolated source checks returned 10 passes and 10 known outcomes. Windows and connected acceptance remain open. No production changes.
+
 ## TASK 008 — Automated Regression Infrastructure · 2026-12-17
 
 Internal only. The owner accepted the advisory infrastructure in TASK 008A. Cloud passed 20 source cases and one static catalogue check. All six #942 demotions remain visible. Windows DLL, SimHub and connected checks remain open. [Guide](Internal/Automated_Regression_Testing.md) · [Evidence and gaps](Internal/Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.

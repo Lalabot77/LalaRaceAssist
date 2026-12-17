@@ -1,0 +1,21 @@
+category	id	status
+SOURCE-BASED EXECUTION	stock	PASS
+SOURCE-BASED EXECUTION	stock pit boundary and stale warning	KNOWN
+SOURCE-BASED EXECUTION	stock yellow placeholder	KNOWN
+SOURCE-BASED EXECUTION	stock session push	PASS
+SOURCE-BASED EXECUTION	single/change/missing	PASS
+SOURCE-BASED EXECUTION	interrupt/recover	PASS
+SOURCE-BASED EXECUTION	hidden expiry	PASS
+SOURCE-BASED EXECUTION	tie/slow presses	PASS
+SOURCE-BASED EXECUTION	lanes	PASS
+SOURCE-BASED EXECUTION	double/pulse	PASS
+SOURCE-BASED EXECUTION	expiry/minimum/repeat	PASS
+SOURCE-BASED EXECUTION	constant token across clearance	KNOWN
+SOURCE-BASED EXECUTION	null token immediate repeat	KNOWN
+SOURCE-BASED EXECUTION	settings/reload	PASS
+SOURCE-BASED EXECUTION	replay jump/reset position	KNOWN
+SOURCE-BASED EXECUTION	reset diagnostics/press	KNOWN
+SOURCE-BASED EXECUTION	duplicate	KNOWN
+SOURCE-BASED EXECUTION	null id	KNOWN
+SOURCE-BASED EXECUTION	null row	KNOWN
+SOURCE-BASED EXECUTION	malformed fallback	KNOWN
