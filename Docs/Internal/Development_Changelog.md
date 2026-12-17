@@ -1,3 +1,7 @@
+## 2026-12-17 — Race countdown validity (#887)
+
+Internal and user-facing fix. Finish timing now requires coherent positive-to-zero timed evidence before entering phase 2 or marking a running race as likely on its last lap. Retain proven expiry through unavailable countdowns. Flag gates and Monitor policy remain unchanged. Cloud subset only, see RepoStatus.
+
 ## 2026-12-17 — Keep Calculated Strategy readable (#914)
 
 - Internal and public presentation fix. A retained detail offset hid a replacement summary. The WPF view now places the wrapping summary above the existing 96-unit detail viewer. Both sections come from one Standard description and clear together. No scroll reset or calculation change.
