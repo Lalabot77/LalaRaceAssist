@@ -77,10 +77,15 @@ def run(revision, args):
             isolated = header + "    static void Main() { Run(); }\n" + role + pit + clock
             (path/"EngineerRegression.cs").write_text(isolated,encoding="utf-8")
         else:
-            copy("FuelProjectionMath", "StintFuelMath", "PitServiceTimeModel",
+            copy("PlannerLiveSessionMatchHelper", "FuelProjectionMath", "StintFuelMath", "PitServiceTimeModel",
                  "SessionSummaryRuntime", "SessionSummaryLogger", "SessionSummaryModel",
                  "SessionFileManager", "SessionTraceLapRow", "SessionPlannerSnapshot")
-            code = excerpt(source("LalaLaunch.cs",revision))
+            launch = source("LalaLaunch.cs",revision)
+            code = excerpt(launch)
+            epoch = "private void UpdateSummaryFrame(" in launch
+            if epoch:
+                code += launch[launch.index("        private void UpdateSummaryFrame("):
+                               launch.index("        private double ComputeObservedExtraSeconds(")]
             planner = source("FuelCalcs.cs",revision)
             comparisons = planner[planner.index("    private static bool SameInstant("):
                                   planner.index("    private StrategyResult SolveCrossing(")]
@@ -89,6 +94,8 @@ def run(revision, args):
             for fixture in HERE.glob("*.cs.txt"):
                 script = fixture.read_text(encoding="utf-8").replace("// SOURCE",code)
                 script = script.replace("// PLANNER_COMPARISONS",comparisons)
+                if epoch:
+                    script = "#define EPOCH\n"+script
                 (path/fixture.stem).write_text(script,encoding="utf-8")
         (path/"NuGet.Config").write_text(
             "<configuration><packageSources><clear /></packageSources></configuration>")
@@ -110,7 +117,7 @@ def run(revision, args):
         status = subprocess.run(["dotnet",binary/"Finish.dll",*args],cwd=work,env=env).returncode
         if not status and "--summary" in args:
             from summary_check import inspect
-            return inspect(binary, "--strict" in args)
+            return inspect(binary, epoch or "--strict" in args)
         return status
 
 

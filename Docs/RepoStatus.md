@@ -1,3 +1,7 @@
+## 2026-12-17 — Session Summary candidate (#919)
+
+Internal and user-facing CSV correction. Freeze eligible green evidence, isolate traces and include the first driver finish once. Same v2 layout. [Cloud evidence and outstanding host checks](Reviews/2026-12-17_Summary_Shadow/README.md).
+
 ## 2026-12-17 — First driver finish candidate (#886)
 
 [Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) depends on [#965](https://github.com/Lalabot77/LalaRaceAssist/pull/965), rollback 3b7a216. First verified driver result and callback retained through cooldown in isolation. [Verification and local gates](Reviews/2026-12-17_Runtime_Finish/Verification.md). #919 writer issues and #911 shadow work remain separate. No Windows or SimHub verification.

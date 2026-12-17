@@ -23,6 +23,109 @@ namespace LaunchPlugin
         private static double _validFuelUsedSumLiters;
         private static int? _maxPitStopIndexSeen;
 
+        private static string _frameKey, _car, _track;
+        private static int _state, _laps, _leaderSlot = -1, _leaderLaps;
+        private static double _time;
+        private static bool _replay, _runningSeen, _greenEdge;
+        private static int? _winningLaps, _plannedLaps;
+        private static bool _timed;
+        private static double _length;
+
+        private static bool Measured(double value) => value >= 0 && !double.IsInfinity(value);
+
+        internal static void Interrupt()
+        {
+            lock (Sync)
+            {
+                _runningSeen = _greenEdge = false;
+                _frameKey = null;
+                _activeSessionKey = string.Empty;
+                _greenSeen = false;
+                _state = 0;
+                _leaderSlot = -1;
+                _winningLaps = null;
+                _plannedLaps = null;
+            }
+        }
+
+        // Only a witnessed pre-start followed by the first running frame can open
+        // an epoch. Losing identity or rewinding abandons an incomplete comparison.
+        internal static bool ObserveFrame(string key, string car, string track, bool replay,
+            int state, double time, int laps, bool go, int leaderSlot, int leaderLaps)
+        {
+            lock (Sync)
+            {
+                if (IsBlankOrUnknown(key) || IsBlankOrUnknown(car) || IsBlankOrUnknown(track) ||
+                    state < 1 || state > 5 || !Measured(time) || laps < 0)
+                {
+                    Interrupt();
+                    return false;
+                }
+                bool grid = state <= 3 && laps == 0;
+                if (key != _frameKey || car != _car || track != _track || replay != _replay ||
+                    time < _time || laps < _laps || (grid && (_summaryEmitted || state <= 2) && _state >= 4))
+                {
+                    Interrupt();
+                }
+
+                _greenEdge = !_runningSeen && !_greenSeen && _state >= 1 && _state <= 3 && _laps == 0 &&
+                    state == 4 && laps == 0 && go && time > _time;
+                if (!_winningLaps.HasValue && _greenSeen && !_summaryEmitted && _state == 4 && state == 5 &&
+                    leaderSlot >= 0 && leaderSlot == _leaderSlot && _leaderLaps >= 0 &&
+                    leaderLaps > 0 && leaderLaps - _leaderLaps == 1 && time > _time &&
+                    (_timed || leaderLaps == _length))
+                {
+                    _winningLaps = leaderLaps;
+                }
+                _frameKey = key;
+                _car = car;
+                _track = track;
+                _replay = replay;
+                _time = time;
+                _laps = laps;
+                _state = state;
+                _leaderSlot = leaderSlot;
+                _leaderLaps = leaderLaps;
+                _runningSeen |= state >= 4;
+                return _greenEdge;
+            }
+        }
+
+        internal static bool CaptureGreen(string key, string trackName, FuelCalcs planner,
+            double fuel, bool timed, double length, bool? wet)
+        {
+            lock (Sync)
+            {
+                if (!_greenEdge || key != _frameKey || _greenSeen || _state != 4 || _laps != 0 ||
+                    !Measured(length) || length <= 0 || (!timed && length != Math.Truncate(length))) return false;
+
+                var match = planner?.GetPlannerSessionMatchSnapshot();
+                bool eligible = false;
+                if (match != null)
+                {
+                    match.LiveCar = _car;
+                    match.LiveTrack = _track;
+                    match.HasLiveBasis = match.HasLiveRaceLength = true;
+                    match.LiveBasisIsTimeLimited = timed;
+                    match.LiveRaceLengthValue = length;
+                    eligible = PlannerLiveSessionMatchHelper.Evaluate(match).IsMatch &&
+                        Math.Abs(match.PlannerRaceLengthValue - length) <= (timed ? 0.01 : 0.001) &&
+                        (planner.IsPlanningModeLive || (planner.IsPlanningModeManual && !planner.IsLiveDetectRace)) &&
+                        wet.HasValue && planner.IsWet == wet.Value &&
+                        planner.StandardScenario?.Laps > 0 && planner.LastLapsLappedExpected.HasValue;
+                }
+
+                _timed = timed;
+                _length = length;
+                FuelCalcs plan = eligible ? planner : null;
+                OnRaceSessionStart(key, "Race", _car, _track, trackName, plan?.SelectedPreset?.Name,
+                    plan, _replay, fuel, _time);
+                _plannedLaps = plan?.StandardScenario?.Laps;
+                return true;
+            }
+        }
+
+        // Low-level snapshot seam retained for the isolated Strategy fixture.
         public static void OnRaceSessionStart(
             string sessionKey,
             string sessionType,
@@ -39,31 +142,17 @@ namespace LaunchPlugin
             {
                 string key = sessionKey ?? string.Empty;
 
-                // If we already started this session and haven't emitted the summary,
-                // ignore repeated calls (prevents resetting and re-creating trace files).
-                if (_greenSeen &&
-                    !_summaryEmitted &&
-                    string.Equals(key, _activeSessionKey, StringComparison.Ordinal))
-                {
-                    // Optional: refresh identity fields if they were blank at initial start
-                    if (_summary != null)
-                    {
-                        if (string.IsNullOrWhiteSpace(_summary.CarIdentifier) && !string.IsNullOrWhiteSpace(carIdentifier)) _summary.CarIdentifier = carIdentifier;
-                        if (string.IsNullOrWhiteSpace(_summary.TrackKey) && !string.IsNullOrWhiteSpace(trackKey)) _summary.TrackKey = trackKey;
-                        if (string.IsNullOrWhiteSpace(_summary.PresetName) && !string.IsNullOrWhiteSpace(presetName)) _summary.PresetName = presetName;
-                        if (string.IsNullOrWhiteSpace(_summary.SessionType) && !string.IsNullOrWhiteSpace(sessionType)) _summary.SessionType = sessionType;
-                    }
+                if (IsBlankOrUnknown(key) || (_greenSeen && key == _activeSessionKey)) return;
 
-                    return;
-                }
-
+                _activeTraceFile = string.Empty;
+                _winningLaps = null;
                 _activeSessionKey = sessionKey ?? string.Empty;
                 _greenSeen = true;
                 _summaryEmitted = false;
                 _lastLapWritten = 0;
                 _raceStartSessionTimeSec = double.IsNaN(sessionTimeSec) ? (double?)null : sessionTimeSec;
                 _raceCheckeredSessionTimeSec = null;
-                _fuelAtGreenLiters = fuelAtGreen;
+                _fuelAtGreenLiters = Measured(fuelAtGreen) ? (double?)fuelAtGreen : null;
                 _fuelAddedTotalLiters = 0.0;
                 _validPaceLapCountTotal = 0;
                 _validPaceLapTimeSumSec = 0.0;
@@ -103,22 +192,6 @@ namespace LaunchPlugin
                     IsReplay = isReplay
                 };
 
-                if (string.IsNullOrWhiteSpace(_activeTraceFile))
-                {
-                    bool hasCar = !string.IsNullOrWhiteSpace(carIdentifier);
-                    bool hasTrack = !string.IsNullOrWhiteSpace(trackKey);
-
-                    // If we don't have identity yet, leave it blank and let OnLapCrossed set it later.
-                    if (hasCar && hasTrack)
-                    {
-                        _activeTraceFile = Logger.BuildTraceFilename(
-                            Logger.ResolveTraceDirectory(string.Empty),
-                            carIdentifier ?? string.Empty,
-                            trackKey ?? string.Empty,
-                            DateTime.UtcNow);
-                    }
-                }
-
             }
         }
 
@@ -128,7 +201,7 @@ namespace LaunchPlugin
     TimeSpan lapTime,
     double fuelRemaining,
     double stableFuelPerLap,
-    int fuelConfidence,
+    int? fuelConfidence,
     double lapsRemainingEstimate,
     int? pitStopIndex,
     string pitStopPhase,
@@ -156,41 +229,9 @@ namespace LaunchPlugin
                     _maxPitStopIndexSeen = pitStopIndex.Value;
                 }
 
-                // ---- Identity refresh belongs HERE (not by re-calling OnRaceSessionStart) ----
-                bool hasCar = !string.IsNullOrWhiteSpace(carIdentifier);
-                bool hasTrack = !string.IsNullOrWhiteSpace(trackKey);
-                bool hasPreset = !string.IsNullOrWhiteSpace(presetName);
-
-                if (_summary == null)
+                if (string.IsNullOrEmpty(_activeTraceFile))
                 {
-                    _summary = new SessionSummaryModel();
-                }
-
-                if (IsBlankOrUnknown(_summary.CarIdentifier) && hasCar)
-                {
-                    _summary.CarIdentifier = carIdentifier;
-                }
-
-                if (IsBlankOrUnknown(_summary.TrackKey) && hasTrack)
-                {
-                    _summary.TrackKey = trackKey;
-                }
-
-                if (IsBlankOrUnknown(_summary.PresetName) && hasPreset)
-                {
-                    _summary.PresetName = presetName;
-                }
-
-                // Build or repair the trace filename ONCE when identity becomes available.
-                // - If blank: we haven't created it yet (startup-in-race early identity).
-                // - If "Unknown_Unknown": we created too early and want to correct it deterministically.
-                if ((string.IsNullOrWhiteSpace(_activeTraceFile) || IsUnknownTraceFile(_activeTraceFile)) && hasCar && hasTrack)
-                {
-                    _activeTraceFile = Logger.BuildTraceFilename(
-                        Logger.ResolveTraceDirectory(string.Empty),
-                        carIdentifier ?? string.Empty,
-                        trackKey ?? string.Empty,
-                        DateTime.UtcNow);
+                    _activeTraceFile = Logger.ReserveTraceFile(_summary.CarIdentifier, _summary.TrackKey);
                 }
 
                 _lastLapWritten = lapNumber;
@@ -201,7 +242,7 @@ namespace LaunchPlugin
                     LapTime = lapTime,
                     FuelRemaining = fuelRemaining,
                     StableFuelPerLap = stableFuelPerLap,
-                    FuelConfidence = fuelConfidence,
+                    FuelConfidence = fuelConfidence.HasValue ? fuelConfidence.Value : double.NaN,
                     LapsRemainingEstimate = lapsRemainingEstimate,
                     PitStopIndex = pitStopIndex,
                     PitStopPhase = pitStopPhase ?? string.Empty,
@@ -221,28 +262,33 @@ namespace LaunchPlugin
             double observedAfterZeroSeconds,
             int? pitStopsDone,
             bool isReplay,
-            double sessionTimeSec)
+            double sessionTimeSec,
+            TimeSpan? finalLapTime = null,
+            bool extraKnown = true)
         {
             lock (Sync)
             {
-                if (_summaryEmitted || !string.Equals(sessionKey ?? string.Empty, _activeSessionKey, StringComparison.Ordinal))
+                if (!_greenSeen || completedLaps <= 0 || completedLaps < _lastLapWritten ||
+                    !Measured(sessionTimeSec) || !(sessionTimeSec > _raceStartSessionTimeSec) ||
+                    isReplay != _summary.IsReplay || _summaryEmitted || !string.Equals(sessionKey ?? string.Empty, _activeSessionKey, StringComparison.Ordinal))
                 {
                     return;
                 }
 
-                if (_summary == null)
-                {
-                    _summary = new SessionSummaryModel();
-                }
+                // Timing precedes the ordinary per-lap callback. Use this line once,
+                // even when learning rejects the lap. Do not invent missing samples.
+                OnLapCrossed(sessionKey, completedLaps, finalLapTime ?? TimeSpan.Zero,
+                    Measured(fuelRemaining) ? fuelRemaining : double.NaN, double.NaN, null, 0, pitStopsDone, null,
+                    double.NaN, _summary.CarIdentifier, _summary.TrackKey, _summary.PresetName);
 
                 _summary.GreenSeen = _greenSeen;
                 _summary.CheckeredSeen = true;
                 _summary.IsReplay = isReplay;
                 _summary.ActualLapsCompleted = completedLaps;
                 _summary.ActualPitStops = _maxPitStopIndexSeen.HasValue ? _maxPitStopIndexSeen.Value : pitStopsDone;
-                _summary.ActualAfterZeroSeconds = observedAfterZeroSeconds;
+                _summary.ActualAfterZeroSeconds = extraKnown && Measured(observedAfterZeroSeconds) ? (double?)observedAfterZeroSeconds : null;
                 _summary.ActualFuelStartLiters = _fuelAtGreenLiters;
-                _summary.ActualFuelFinishLiters = double.IsNaN(fuelRemaining) ? (double?)null : fuelRemaining;
+                _summary.ActualFuelFinishLiters = Measured(fuelRemaining) ? (double?)fuelRemaining : null;
                 _summary.ActualFuelAddedLiters = _fuelAddedTotalLiters;
 
                 _raceCheckeredSessionTimeSec = double.IsNaN(sessionTimeSec) ? (double?)null : sessionTimeSec;
@@ -262,6 +308,8 @@ namespace LaunchPlugin
                 {
                     _summary.ActualFuelUsed = null;
                 }
+
+                if (_summary.ActualFuelUsed < 0) _summary.ActualFuelUsed = null;
 
                 if (_summary.ActualLapsCompleted.HasValue && _summary.ActualLapsCompleted.Value > 0)
                 {
@@ -290,7 +338,8 @@ namespace LaunchPlugin
 
                 _summary.ActualValidPaceLapCount = _validPaceLapCountTotal;
                 _summary.ActualValidFuelLapCount = _validFuelLapCountTotal;
-                _summary.ActualLapsLapped = null;
+                _summary.ActualLapsLapped = _winningLaps >= completedLaps ? _winningLaps - completedLaps : null;
+                SimHub.Logging.Current.Info($"[LalaPlugin:SessionSummary] finish timed={_timed} length={_length} planned={_plannedLaps} actual={completedLaps} winner={_winningLaps}");
 
                 Logger.AppendSummaryRow(_summary, string.Empty);
                 _summaryEmitted = true;
@@ -301,7 +350,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
-                if (!_greenSeen || _summaryEmitted || fuelAdded <= 0.0 ||
+                if (!_greenSeen || _summaryEmitted || !Measured(fuelAdded) || fuelAdded == 0 ||
                     !string.Equals(sessionKey ?? string.Empty, _activeSessionKey, StringComparison.Ordinal))
                 {
                     return;
@@ -315,7 +364,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
-                if (!_greenSeen || _summaryEmitted || lapTimeSeconds <= 0.0 ||
+                if (!_greenSeen || _summaryEmitted || !Measured(lapTimeSeconds) || lapTimeSeconds == 0 ||
                     !string.Equals(sessionKey ?? string.Empty, _activeSessionKey, StringComparison.Ordinal))
                 {
                     return;
@@ -330,7 +379,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
-                if (!_greenSeen || _summaryEmitted || fuelUsedLiters <= 0.0 ||
+                if (!_greenSeen || _summaryEmitted || !Measured(fuelUsedLiters) || fuelUsedLiters == 0 ||
                     !string.Equals(sessionKey ?? string.Empty, _activeSessionKey, StringComparison.Ordinal))
                 {
                     return;
@@ -383,17 +432,6 @@ namespace LaunchPlugin
             return string.IsNullOrWhiteSpace(value) ||
                    string.Equals(value, "Unknown", StringComparison.OrdinalIgnoreCase) ||
                    string.Equals(value, "n/a", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool IsUnknownTraceFile(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                return true;
-            }
-
-            // Matches the sanitize fallback in SessionFileManager ("Unknown")
-            return path.IndexOf("SessionTrace_Unknown_Unknown_", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
     }
