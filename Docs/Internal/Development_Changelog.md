@@ -1,3 +1,7 @@
+## 2026-12-17 — Dashboard contract validation (#950)
+
+Internal only. Extended the read-only structural command with [manifest-wide contract checks](Dashboard_Contracts.md), JSON evidence and isolated fixtures. Reused VersionManifestAudit and adapted #963 analysis. Confirmed #943, #944 and #950 findings remain visible. Runtime verification stays with #904 because no plugin, dashboard, settings, telemetry or timing behavior changed.
+
 ## 2026-12-17 — Keep Calculated Strategy readable (#914)
 
 - Internal and public presentation fix. A retained detail offset hid a replacement summary. The WPF view now places the wrapping summary above the existing 96-unit detail viewer. Both sections come from one Standard description and clear together. No scroll reset or calculation change.
