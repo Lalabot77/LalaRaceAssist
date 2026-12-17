@@ -40,7 +40,7 @@ namespace LaunchPlugin
     class GameData
     {
         public GameData NewData => this;
-        public double Fuel => 2;
+        public double Fuel = 2;
     }
     partial class Probe
     {
@@ -66,17 +66,24 @@ namespace LaunchPlugin
                 default: throw new Exception(property);
             }
         }
+        readonly GameData data = new GameData();
+        bool multi = false;
+        int classIdx = 0;
+        int classFlags = 0;
         int state;
         bool flag;
         int ReadSessionStateInt(PluginManager pm) => state;
         bool ReadFlagBool(PluginManager pm, string a, string b) => flag;
         int GetInt(PluginManager pm,string name,int fallback) => 0;
-        int[] GetIntArray(PluginManager pm,string name) =>
-            new[]{ name.EndsWith("Position") ? 1 : 0 };
-        double[] GetDoubleArray(PluginManager pm,string name) => new[]{.5};
+        int[] GetIntArray(PluginManager pm,string name)
+        {
+            if (name.EndsWith("SessionFlags")) return new[]{0, classFlags};
+            return name.EndsWith("Position") ? new[]{1,2} : new[]{0,0};
+        }
+        double[] GetDoubleArray(PluginManager pm,string name) => new[]{.5,.25};
         bool IsRaceSession(string type) => type=="Race";
-        bool IsMultiClassSession(PluginManager pm) => false;
-        int FindResolvedClassLeaderCarIdx(PluginManager pm,int i,bool multi,int[] surfaces) => 0;
+        bool IsMultiClassSession(PluginManager pm) => multi;
+        int FindResolvedClassLeaderCarIdx(PluginManager pm,int i,bool isMulti,int[] surfaces) => classIdx;
         int FindOverallLeaderCarIdx(int[] positions,int[] surfaces) => -1;
         void UpdateLiveFuelCalcs(GameData data,PluginManager pm) => throw new Exception("unexpected");
         void ResetRaceFinishSnapshot(string reason) =>
@@ -84,11 +91,13 @@ namespace LaunchPlugin
 
         // SOURCE
 
-        void Tick(double now,double remaining,int lap,int phase=4,bool checkered=false,long id=1)
+        void Tick(double now,double remaining,int lap,int phase=4,bool checkered=false,long id=1,
+                  string type="Race", string token=null)
         {
             state=phase;
             flag=checkered;
-            UpdateFinishTiming(new PluginManager(),new GameData(),now,remaining,lap,id,"Race");
+            _currentSessionToken = token ?? (id + ":1");
+            UpdateFinishTiming(new PluginManager(),data,now,remaining,lap,id,type);
         }
 
     }

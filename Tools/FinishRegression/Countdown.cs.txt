@@ -107,6 +107,7 @@ namespace LaunchPlugin
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             Countdown();
+            if (Array.IndexOf(args,"--clock-only") < 0) Driver();
             Console.WriteLine($"{tests} assertions, {failures} failed");
             return failures == 0 ? 0 : 1;
         }

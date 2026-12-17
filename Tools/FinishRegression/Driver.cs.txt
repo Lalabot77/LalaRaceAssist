@@ -1,0 +1,103 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        // Count calls even if the real writer rejects the key or already emitted.
+        static class SessionSummaryRuntime
+        {
+            public static readonly List<string> Calls = new List<string>();
+            public static void OnDriverCheckered(string key, int laps, double fuel, double extra,
+                                                 int? stops, bool replay, double now)
+            {
+                Calls.Add($"{key}/{laps}/{fuel}/{extra:F1}/{now:F1}");
+                global::LaunchPlugin.SessionSummaryRuntime.OnDriverCheckered(key,laps,fuel,extra,stops,replay,now);
+            }
+        }
+
+        static List<string> Messages => SimHub.Logging.Current.Messages;
+        static List<string> Calls => SessionSummaryRuntime.Calls;
+        static Probe NewRace()
+        {
+            Messages.Clear();
+            Calls.Clear();
+            return new Probe();
+        }
+
+        static void Driver()
+        {
+            var p = NewRace();
+            p.Tick(1199,1,11);
+            p.Tick(1200,0,11);
+            p.Tick(1238,0,11,5);
+            Check(p._leaderCheckeredSessionTime==1238 && double.IsNaN(p._driverCheckeredSessionTime)
+                  && Calls.Count==0,"leader only");
+            Check(!Messages.Any(s=>s.Contains("After0Result")), "withhold early diagnostic");
+            p.Tick(1244.2,0,12,5,true);
+            Check(p._driverCheckeredSessionTime==1244.2 && Calls.Count==1,"first crossing");
+            p.data.Fuel=0;
+            p.Tick(1244.3,0,12,5,true);
+            p.Tick(1356,0,13,6,true);
+            Console.WriteLine("driver log: "+Messages.FirstOrDefault(s=>s.Contains("After0Result")));
+            Console.WriteLine("notifications: "+string.Join(", ", Calls));
+            Check(p._driverCheckeredSessionTime==1244.2 && Calls.SequenceEqual(new[]{"1:1/12/2/44.2/1244.2"}),
+                  "cooldown cannot replace first result");
+            Check(Messages.Count(s=>s.Contains("After0Result"))==1 &&
+                  Messages.Any(s=>s.Contains("driver=44.2s")), "final diagnostic only");
+            p.Tick(1357,0,13,5,true,-1);
+            p.Tick(1456,0,14,5,true);
+            Check(p._driverCheckeredSessionTime==1244.2 && Calls.Count==1,"identity loss without snapshot");
+            p.Tick(1457,0,14,5,true,1,"");
+            p.Tick(1458,0,14,5,true);
+            Check(p._driverCheckeredSessionTime==1244.2,"brief type loss");
+            p.Tick(1,100,0,2);
+            p.Tick(99,1,0);
+            p.Tick(100,0,1,5,true);
+            Check(Calls.Count==2 && p._driverCheckeredSessionTime==100,"restart same key");
+            Check(Messages.Any(s=>s.Contains("After0Result] driver=0.0s")), "measured zero");
+            p = NewRace();
+            p.Tick(200,-1,3);
+            p.Tick(201,-1,4,5,true);
+            Check(Messages.Any(s=>s.Contains("After0Result] driver=n/a")) &&
+                  Calls.SequenceEqual(new[]{"1:1/4/2/0.0/201.0"}),"unknown extra, numeric compatibility");
+            p = NewRace();
+            p.Tick(1,1,2,5,true);
+            p.Tick(100,0,3,5,true);
+            Check(Calls.Count==0,"post-finish join");
+            p = NewRace();
+            p.Tick(10,1,0);
+            p.Tick(11,0,1,5);
+            p.Tick(11.1,0,1,5,true);
+            p.Tick(121,0,2,5,true);
+            Check(Calls.Count==0,"late flag cannot promote another lap");
+            p = NewRace();
+            p.Tick(40,1,2);
+            p.Tick(41,0,6,5,true);
+            Check(Calls.Count==0,"lap jump");
+            p = NewRace();
+            p.Tick(40,1,2);
+            p._driverAuthority.Samples=false;
+            p.Tick(41,0,3,5,true);
+            p._driverAuthority.Samples=true;
+            p.Tick(120,0,4,5,true);
+            Check(Calls.Count==0,"sample ownership");
+            p = NewRace();
+            p.multi=true;
+            p.classIdx=1;
+            p.Tick(10,1,2);
+            p.Tick(11,0,2,5);
+            Check(p.OverallLeaderHasFinished && !p.ClassLeaderHasFinished && !p.LeaderHasFinished,
+                  "overall is separate");
+            p.classFlags=1;
+            p.Tick(14,0,2,5);
+            Check(p.LeaderHasFinished && p.ClassLeaderHasFinished && p._leaderCheckeredSessionTime==14,
+                  "class finish");
+            p.Tick(19,0,3,5,true);
+            Check(Calls.Count==1 && Messages.Any(s=>s.Contains("driver=8.0s") && s.Contains("overall=0.0s")
+                  && s.Contains("class=3.0s")),"multiclass timing");
+        }
+    }
+}
