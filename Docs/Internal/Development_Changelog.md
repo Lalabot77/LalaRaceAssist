@@ -1,3 +1,11 @@
+## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
+
+Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
+
+## CORE TASK 012B — Optimised Local Verification Campaign · #881
+
+Internal only. [Desktop acceptance plan](Programme_Consolidation_012/11_Desktop_Campaign_012B.md) retains 135 criteria, identifies three comparison reserves and supplies a private worksheet tool. Verify the individual Daytona recording on the desktop before awarding any coverage. No production, dashboard or runtime changes. Physical verification and owner decisions remain pending.
+
 ## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
 
 Internal only. [Telemetry evidence and architecture decisions](Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.

@@ -4,6 +4,10 @@
 
 Run in a clean trusted checkout. Python 3.12 without optimisation, Git history, PowerShell 7 and .NET SDK 8 with the net8 targeting pack and SDK Newtonsoft.Json were used in Cloud. For Windows assembly rows use Windows PowerShell, VS desktop MSBuild, C# 7.3, Framework 4.8 and matching SimHub dependencies. No hosted gate. Source execution includes extracted production methods with synthetic inputs. It cannot verify the compiled plugin. Model results do not count as source execution.
 
+### Desktop planning
+
+CORE 012B uses [Desktop012B.py](../../../Tools/Desktop012B.py) for the private queue and status report. Python standard library only. Run [the worksheet controls](13_Evidence_Collection.md) once from the planning checkout. No assembly or host execution. For the proposed split use [Parallel012B.py](../../../Tools/Parallel012B.py) and `python -B Tools/test_parallel012b.py` under [the same register SHA](14_Parallel_Testing.md). Keep host-local DLL identities separate.
+
 ### Common entry point
 
 Run `python3 -B Tools/Test-Programme.py` on current accepted main. For frozen candidates run the script from the register checkout with the **current directory** set to the tested worktree. Pass `--profile main` for A/F/G, `--profile countdown` for B, `--profile driver` for C, `--profile summary` for D and `--profile shadow --parent 540997efb9f898eb19977b0a9699cb57962b8f0c` for E/H. Keep stdout and stderr outside Git. Record status, SHA and dependency versions first.
