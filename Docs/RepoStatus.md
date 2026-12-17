@@ -1,3 +1,7 @@
+## TASK 009 — Performance Investigation and Measurement Tooling
+
+Internal only. [Performance measurement](Internal/Audits/Performance_Measurement_009/00_Executive_Summary.md) adds source counts, synthetic CSV and store benchmarks, equivalence controls and a Windows probe for #891, #948, #949 and #962. Cloud controls passed. C# compilation and SimHub measurements remain pending. Production behaviour unchanged.
+
 ## TASK 008 — Automated Regression Infrastructure · 2026-12-17
 
 Internal only. The owner accepted the advisory infrastructure in TASK 008A. Cloud passed 20 source cases and one static catalogue check. All six #942 demotions remain visible. Windows DLL, SimHub and connected checks remain open. [Guide](Internal/Automated_Regression_Testing.md) · [Evidence and gaps](Internal/Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.
