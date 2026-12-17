@@ -50,3 +50,5 @@ The campaign uses #969 status semantics. KNOWN requires the raw exit, expected c
 ## Fidelity
 
 The disposable Release C# 7.3 project compiles selected LalaLaunch methods, actual role, Summary writer, projection and service files, and two planner comparison helpers. Review extraction anchors when source changes. Host.cs.txt provides synthetic raw properties, clocks, positions, class lookup, planner, tyres and logging. A parser verifies actual CSV rows. Each mode starts a fresh process. The DEBUG probe substitutes only a recording assertion sink. The independent crossing oracle uses decimal events. The Engineer mode excludes UI, storage, SameNumber, long-event and recording paths. This subset cannot establish full DataUpdate ordering, hardware or transport fidelity, WPF binding, rendered output or real deployment safety.
+
+See [zero allowance](Zero_Allowance.md) for the separate --allowance probe and proposed decision.

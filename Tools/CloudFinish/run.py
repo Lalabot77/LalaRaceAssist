@@ -68,7 +68,19 @@ def run(revision, args, parent=None):
                 (path/(stem+".cs")).write_text(source(stem+".cs", revision), encoding="utf-8")
 
         copy("DriverAuthority", "EngineerContext")
-        if "--debug-probe" in args:
+        if "--allowance" in args:
+            copy("FuelProjectionMath")
+            launch = source("LalaLaunch.cs", revision)
+            def segment(start, end):
+                if launch.count(start) != 1 or launch.count(end) != 1:
+                    raise ValueError("Review projection source anchors: " + start)
+                return launch[launch.index(start):launch.index(end)]
+            gate = segment("_afterZeroPlannerSeconds = FuelCalculator?", "LiveProjectedDriveTimeAfterZero = _afterZeroUsedSeconds;")
+            stops = segment("double litresShort = Math.Max(0, litresRequiredToFinish", "_pitStopsRequiredByFuelValid =\n")
+            fixture = (HERE/"Allowance.txt").read_text(encoding="utf-8")
+            (path/"Allowance.cs").write_text(fixture.replace("// SELECT",gate).replace("// STOPS",stops),
+                                            encoding="utf-8")
+        elif "--debug-probe" in args:
             # Keep every original predicate and replace only the assertion sink
             # so a failed Debug.Assert cannot abort the worker or open a dialog.
             helper = source("FuelProjectionMath.cs",revision)
@@ -162,7 +174,7 @@ if __name__ == "__main__":
     parser.add_argument("--revision", help="trusted Git revision, default working tree")
     parser.add_argument("--parent", help="independent comparison revision for --parity")
     modes = parser.add_mutually_exclusive_group()
-    for name in ("clock-only", "summary", "shadow", "engineer", "pure", "parity", "live", "release", "debug-probe"):
+    for name in ("allowance", "clock-only", "summary", "shadow", "engineer", "pure", "parity", "live", "release", "debug-probe"):
         modes.add_argument("--"+name, dest="mode", action="store_const", const="--"+name)
     parser.add_argument("--strict", action="store_true", help="require proposed #919 outcomes")
     opts = parser.parse_args()
