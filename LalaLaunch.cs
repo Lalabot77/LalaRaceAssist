@@ -12023,6 +12023,7 @@ namespace LaunchPlugin
             }
             if (!data.GameRunning || data.NewData == null)
             {
+                _shadow = default(ShadowHistory);
                 SessionSummaryRuntime.Interrupt();
                 PushLiveSnapshotIdentity(string.Empty, string.Empty, false, string.Empty, false, string.Empty, false, 0);
                 SessionType = 0;
@@ -12177,6 +12178,8 @@ namespace LaunchPlugin
                 completedLaps,
                 currentSessionId,
                 currentSessionTypeForConfidence);
+            UpdateCrossingShadow(pluginManager, sessionTime, sessionTimeRemain, completedLaps, snapshotSessionState,
+                hasUsableSessionToken && IsRaceSession(currentSessionTypeForConfidence), inLane);
             UpdateDashboardStateResolver(pluginManager, data);
             double lastLapSec = (data.NewData?.LastLapTime ?? TimeSpan.Zero).TotalSeconds;
             // IMPORTANT: give PitLite a *real* baseline pace.
@@ -25372,6 +25375,147 @@ namespace LaunchPlugin
                 $"tRemain={FormatSecondsOrNA(sessionTimeRemain)} " +
                 $"driveRemain={projectedSeconds:F1}s"
             );
+        }
+
+        // This cache belongs exclusively to verbose diagnostics. Neither a trial
+        // result nor the diagnostic throttle is shared with the live projection.
+        private struct ShadowHistory
+        {
+            internal string Token;
+            internal int Leader, Player, Cap;
+            internal double Time, Clock;
+            internal FuelProjectionMath.ShadowCar Front, Own;
+        }
+
+        private ShadowHistory _shadow;
+        private string _shadowReason;
+        private int _shadowLogLap = -1;
+        private DateTime _shadowLogUtc;
+
+        private void UpdateCrossingShadow(PluginManager manager, double now, double remaining, int completed,
+            int state, bool race, bool inLane)
+        {
+            if (!IsVerboseDebugLoggingOn || !race || !_driverAuthority.Samples || state != 4 ||
+                _currentSessionToken != _finishTimingToken || !IsFinitePositive(now) ||
+                OverallLeaderHasFinished || !double.IsNaN(_driverCheckeredSessionTime))
+            {
+                _shadow = default(ShadowHistory);
+                _shadowReason = null;
+                return;
+            }
+
+            if (_shadow.Token == _currentSessionToken && now > _shadow.Time && now - _shadow.Time < 0.5) return;
+            try
+            {
+                var previous = _shadow;
+                _shadow = new ShadowHistory { Token = _currentSessionToken, Time = now, Leader = -1 };
+                string reason = SampleCrossingShadow(manager, now, remaining, completed, inLane, previous, out var forecast);
+                if (reason == _shadowReason && completed == _shadowLogLap) return;
+                DateTime utc = DateTime.UtcNow;
+                if ((utc - _shadowLogUtc).TotalSeconds < 5) return;
+                _shadowLogUtc = utc;
+                _shadowLogLap = completed;
+                _shadowReason = reason;
+                string detail = reason == "ok"
+                    ? $"p1={_shadow.Leader} progress={_shadow.Front.Completed}+{_shadow.Front.Phase:F4} " +
+                      $"player={_shadow.Player} progressPlayer={completed}+{_shadow.Own.Phase:F4} " +
+                      $"pace={_shadow.Front.Pace:F3}/{_shadow.Own.Pace:F3} source={_stableProjectionLapTimeSource} " +
+                      $"clock={FormatSecondsOrNA(remaining)} cap={_shadow.Cap} box={_shadow.Own.Delay:F2} " +
+                      $"distance={forecast.Distance:F4} leaderSec={forecast.LeaderSeconds:F3} driverSec={forecast.PlayerSeconds:F3} " +
+                      $"driveAfterZero={forecast.DrivingAfterZero:F3} deficit={forecast.Deficit} " +
+                      $"nominal={forecast.PlayerLaps} cover={forecast.CoverLaps} legacy={_lastProjectedLapsRemaining:F4} " +
+                      $"delta={forecast.Distance - _lastProjectedLapsRemaining:F4} uncertainty=two_cars_uncommitted_service_excluded"
+                    : "estimate=unavailable";
+                SimHub.Logging.Current.Info($"[LalaPlugin:CrossingShadow] status={reason} t={now:F3} {detail}");
+            }
+            catch (Exception)
+            {
+                // A diagnostic read or sink failure must not interrupt DataUpdate.
+                _shadow = default(ShadowHistory);
+            }
+        }
+
+        private string SampleCrossingShadow(PluginManager manager, double now, double remaining, int completed,
+            bool inLane, ShadowHistory previous, out FuelProjectionMath.ShadowResult result)
+        {
+            result = default(FuelProjectionMath.ShadowResult);
+            const string t = "DataCorePlugin.GameRawData.Telemetry.";
+            const string info = "DataCorePlugin.GameRawData.CurrentSessionInfo.";
+            if (ReadFlagBool(manager, t + "SessionFlagsDetails.IsCheckeredFlag", t + "SessionFlagsDetails.IsCheckered") ||
+                ReadFlagBool(manager, t + "SessionFlagsDetails.IsCaution") ||
+                ReadFlagBool(manager, t + "SessionFlagsDetails.IsYellow")) return "flag";
+
+            bool timed = SafeReadBool(manager, info + "IsLimitedTime", false);
+            bool limited = SafeReadBool(manager, info + "IsLimitedSessionLaps", false);
+            if (timed == limited) return "format";
+            if (timed)
+            {
+                if (!IsFiniteNonNegative(remaining) || (_timerZeroSeen ? remaining != 0 :
+                    !(remaining > 0 && _prevSessionTimeRemain == remaining))) return "clock";
+            }
+            else
+            {
+                double cap = SafeReadDouble(manager, info + "_SessionLaps", 0);
+                if (!(cap > 0)) cap = SafeReadDouble(manager, info + "SessionLaps", 0);
+                if (!(cap >= 1 && cap <= 100000 && cap == Math.Truncate(cap))) return "format";
+                _shadow.Cap = (int)cap;
+            }
+
+            int[] positions = SafeReadIntArray(manager, t + "CarIdxPosition");
+            int[] classes = SafeReadIntArray(manager, t + "CarIdxClassPosition");
+            int[] surfaces = SafeReadIntArray(manager, t + "CarIdxTrackSurface");
+            int leader = FindTrueOverallLeaderCarIdx(positions, classes, surfaces);
+            int player = GetInt(manager, t + "PlayerCarIdx", -1);
+            int max = Math.Max(leader, player);
+            if (leader < 0 || player < 0 || surfaces == null || max >= surfaces.Length ||
+                player >= positions.Length || positions[player] <= 0 || player >= classes.Length || classes[player] <= 0 ||
+                !IsCarInWorld(surfaces, player) || Array.IndexOf(positions, 1) != leader ||
+                Array.LastIndexOf(positions, 1) != leader) return "identity";
+
+            int[] counts = SafeReadIntArray(manager, t + "CarIdxLapCompleted");
+            float[] phases = SafeReadFloatArray(manager, t + "CarIdxLapDistPct");
+            bool[] pits = SafeReadBoolArray(manager, t + "CarIdxOnPitRoad");
+            if (counts == null || max >= counts.Length || phases == null || max >= phases.Length ||
+                counts[player] != completed) return "progress";
+            if (timed && remaining == 0 && (phases[leader] == 0 || phases[player] == 0)) return "line_ambiguous";
+            if (pits == null || max >= pits.Length || pits[player] != inLane ||
+                (leader != player && pits[leader])) return "service_unknown";
+            if (_pitBoxCountdownActive != inLane || (inLane && !IsFinitePositive(_pitBoxRemainingSec)))
+                return "service_unknown";
+
+            if (PaceConfidence < LapTimeConfidenceSwitchOn || _lastValidLapNumber != completed ||
+                (_stableProjectionLapTimeSource != "pace.stint" && _stableProjectionLapTimeSource != "pace.last5"))
+                return "player_pace";
+            if (leader != player && (_lastLeaderSampleCarIdx != leader || _recentLeaderLapTimes.Count < 2 ||
+                _lastLeaderAuthorityCompletedPlayerLap != completed || _lastLeaderSampleLap < counts[leader] ||
+                _lastLeaderSampleLap > counts[leader] + 1)) return "leader_pace";
+
+            var own = new FuelProjectionMath.ShadowCar(completed, phases[player], _stableProjectionLapTime,
+                inLane ? _pitBoxRemainingSec : 0);
+            var front = leader == player ? own :
+                new FuelProjectionMath.ShadowCar(counts[leader], phases[leader], LiveLeaderAvgPaceSeconds);
+            if (!front.Valid || !own.Valid || front.Completed + front.Phase < own.Completed + own.Phase)
+                return "progress";
+
+            _shadow.Leader = leader;
+            _shadow.Player = player;
+            _shadow.Clock = remaining;
+            _shadow.Front = front;
+            _shadow.Own = own;
+            double dt = now - previous.Time;
+            if (previous.Token != _currentSessionToken || previous.Leader != leader || previous.Player != player ||
+                previous.Cap != _shadow.Cap || !(dt > 0 && dt <= 2)) return "acquiring";
+            if (timed && Math.Abs(Math.Max(0, previous.Clock - dt) - remaining) > 0.25) return "clock_gap";
+            if (!ShadowMovement(previous.Front, front, dt) || !ShadowMovement(previous.Own, own, dt))
+                return "motion";
+            return FuelProjectionMath.TryShadow(front, own, remaining, _shadow.Cap, out result) ? "ok" : "unsupported";
+        }
+
+        private static bool ShadowMovement(FuelProjectionMath.ShadowCar before,
+            FuelProjectionMath.ShadowCar after, double dt)
+        {
+            double movement = after.Completed - before.Completed + after.Phase - before.Phase;
+            return movement >= 0 && (movement > 0 || after.Delay > 0) && movement <= 3 * dt / before.Pace + 0.01;
         }
 
         private void UpdateSummaryFrame(PluginManager manager, GameData data, bool eligible, int state,

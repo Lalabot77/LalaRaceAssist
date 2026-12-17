@@ -63,7 +63,23 @@ def run(revision, args):
                 (path/(stem+".cs")).write_text(source(stem+".cs", revision), encoding="utf-8")
 
         copy("DriverAuthority", "EngineerContext")
-        if "--engineer" in args:
+        if "--debug-probe" in args:
+            # Keep every original predicate and replace only the assertion sink
+            # so a failed Debug.Assert cannot abort the worker or open a dialog.
+            helper = source("FuelProjectionMath.cs",revision)
+            (path/"FuelProjectionMath.cs").write_text("#define DEBUG\nusing Debug = ProbeSink;\n"+helper)
+            (path/"Probe.cs").write_text("""using System;
+static class ProbeSink
+{
+    static int failed;
+    public static void Assert(bool ok, string message)
+    {
+        Console.WriteLine((ok ? "PASS " : "FAIL ") + message);
+        if (!ok) failed++;
+    }
+    static int Main() { LaunchPlugin.FuelProjectionMath.RunSelfTests(); return failed==0 ? 0 : 1; }
+}""")
+        elif "--engineer" in args:
             copy("PitObservation")
             tests = source("Tools/EngineerRegression.cs", revision)
             # Keep context, role, lane, session-change and binary-clock assertions.
@@ -80,8 +96,16 @@ def run(revision, args):
             copy("PlannerLiveSessionMatchHelper", "FuelProjectionMath", "StintFuelMath", "PitServiceTimeModel",
                  "SessionSummaryRuntime", "SessionSummaryLogger", "SessionSummaryModel",
                  "SessionFileManager", "SessionTraceLapRow", "SessionPlannerSnapshot")
+            parent = source("FuelProjectionMath.cs", "e03221f645eca8de0283c80b2d1b7d7178769400")
+            (path/"ParentProjection.cs").write_text(parent.replace("class FuelProjectionMath", "class ParentProjection"))
             launch = source("LalaLaunch.cs",revision)
             code = excerpt(launch)
+            shadow = "private struct ShadowHistory" in launch
+            if shadow:
+                code += launch[launch.index("        private struct ShadowHistory"):
+                               launch.index("        private void UpdateSummaryFrame(")]
+                code += launch[launch.index("        private static float[] SafeReadFloatArray("):
+                               launch.index("        private static bool TryReadTelemetryIntArray(")]
             epoch = "private void UpdateSummaryFrame(" in launch
             if epoch:
                 code += launch[launch.index("        private void UpdateSummaryFrame("):
@@ -94,6 +118,8 @@ def run(revision, args):
             for fixture in HERE.glob("*.cs.txt"):
                 script = fixture.read_text(encoding="utf-8").replace("// SOURCE",code)
                 script = script.replace("// PLANNER_COMPARISONS",comparisons)
+                if shadow:
+                    script = "#define SHADOW\n"+script
                 if epoch:
                     script = "#define EPOCH\n"+script
                 (path/fixture.stem).write_text(script,encoding="utf-8")
@@ -125,7 +151,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", help="trusted Git revision, default working tree")
     modes = parser.add_mutually_exclusive_group()
-    for name in ("clock-only", "summary", "shadow", "engineer", "pure"):
+    for name in ("clock-only", "summary", "shadow", "engineer", "pure", "parity", "live", "release", "debug-probe"):
         modes.add_argument("--"+name, dest="mode", action="store_const", const="--"+name)
     parser.add_argument("--strict", action="store_true", help="require proposed #919 outcomes")
     opts = parser.parse_args()

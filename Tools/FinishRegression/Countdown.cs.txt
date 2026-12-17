@@ -106,6 +106,26 @@ namespace LaunchPlugin
         static int Main(string[] args)
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            if (Array.IndexOf(args,"--release") >= 0)
+            {
+#if SHADOW
+                Suite("release",ReleaseStudy);
+                return failures==0 ? 0 : 1;
+#else
+                throw new InvalidOperationException("requires #911 source");
+#endif
+            }
+            if (Array.IndexOf(args,"--parity") >= 0) { Suite("parent parity",Parity); return failures==0 ? 0 : 1; }
+            if (Array.IndexOf(args,"--live") >= 0)
+            {
+                Check(typeof(FuelProjectionMath).GetMethod("TryShadow",
+                    System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!=null,
+                    "missing private shadow calculation");
+#if SHADOW
+                Suite("live",Live);
+#endif
+                return failures==0 ? 0 : 1;
+            }
             if (Array.IndexOf(args,"--pure") >= 0) { Suite("pure",Pure); return failures==0 ? 0 : 1; }
             if (Array.IndexOf(args,"--shadow") >= 0) { Suite("shadow",Shadow); return failures==0 ? 0 : 1; }
             if (Array.IndexOf(args,"--summary") >= 0) { Summary(); return 0; }

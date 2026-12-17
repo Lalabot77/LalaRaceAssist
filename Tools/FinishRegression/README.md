@@ -28,3 +28,21 @@ Append `--revision <trusted commit>` to apply today's fixtures to earlier produc
 **Fidelity.** run.py extracts unchanged method ranges between declaration anchors from LalaLaunch, the timing-reset portion of ManualRecoveryReset and the two planner comparison helpers. Review anchors for source changes. Count calls before forwarding to the real Summary runtime. The regular suite compiles eleven intact source files including DriverAuthority, EngineerContext, writer and projection/service math. Host.cs.txt supplies synthetic properties, arrays, raw flag and state values, logger, class lookup, FuelCalcs data and position snapshot reset. Actual SafeReadDouble, SafeReadBool, ReadFlagBool, ReadSessionStateInt, array readers and session type checks consume the synthetic properties. Synthetic role frames go through real DriverAuthority. Tick models token-before and type-after recovery order. It does not execute DataUpdate, full ManualRecoveryReset, real binding, live calculations, WPF, actual position capture or telemetry transport. The host models the revocation reset. Missing and malformed values exercise the real fallback to NaN. A paused/caution sample exercises unchanged state 4 with no finish evidence. No independent yellow-flag parser is exercised.
 
 **Future Cloud check.** Pin a verified SDK patch and Python in a disposable worker with no credentials during execution. Select only reviewed trusted commits and enforce source anchors. Record hashes, counts, expected negative controls and build warnings independently. Split each suite into fresh processes to avoid static Summary carry-over. Run default, pure and engineer as fast controls. Keep historical red reproductions and shadow experiments separate from required checks. Include strict Summary on #919 and later. Avoid stubbing enough WPF to claim planner parity. Keep the independent Windows gates in [verification](../../Docs/Reviews/2026-12-17_Runtime_Finish/Verification.md).
+
+## Task 015 · current stack
+
+Run from the root of the #972 checkout with the parent commits available locally. The parity fixture requires the actual #971 parent e03221f and the boundary check also needs #967 at 79646ba. Use a trusted, complete history. See the [revision matrix](../../Docs/Reviews/2026-12-17_Summary_Shadow/README.md).
+
+```sh
+python3 -B Tools/FinishRegression/run.py --live
+python3 -B Tools/FinishRegression/run.py --parity
+python3 -B Tools/FinishRegression/run.py --release
+python3 -B Tools/FinishRegression/check_boundaries.py
+python3 -B Tools/Test-Driver.py
+python3 -B Tools/FinishRegression/run.py --debug-probe
+```
+
+* Repeat default, --pure, --engineer, --shadow and --summary --strict with --revision 57be68e, 849ba80, 79646ba, e03221f and 4931484. Red controls are recorded by stage. The latest runner includes the production planner match helper, synthetic planner data and actual Summary handoff where present. The adapter supplies observed frames, role, synthetic pit events and finish callbacks. The earlier standalone writer fixture lacks the green input and exposes the five original failures. Validate the parsed output, including nullable cells.
+* --shadow adds actual TryShadow for each independent event sequence if present. --live uses extracted production sampling, reads simulated telemetry and intercepts logs. It bypasses actual transport, timing of the learning loop and UI. --parity compiles a type-renamed copy of the actual parent math alongside current math. --release is the #912 research fixture. None is a driver recommendation.
+* check_boundaries compares specific parent source regions, columns and edit paths. Run without Python optimisation. Test-Driver.py is the independent #969 runner. Keep KNOWN separate from passes.
+* --debug-probe defines DEBUG for the original math source and redirects Debug.Assert to a non-aborting recorder. It intentionally exits 1 on the outstanding zero-allowance discrepancy. Run separately from required green controls. No expected value was changed.
