@@ -16,6 +16,25 @@ namespace LaunchPlugin
     // Inputs only. No race planner, profile storage, telemetry or finish model.
     internal class FuelCalcs
     {
+#if SUMMARY_971
+        // Synthetic planner inputs. Production code decides whether they match.
+        public bool IsPlanningModeLive = true, IsPlanningModeManual, IsLiveDetectRace;
+        public string Track = "Track";
+        public sealed class Scenario { public int Laps = 4; }
+        public sealed class Preset { public string Name = "Green plan"; }
+        public Scenario StandardScenario = new Scenario();
+        public Preset SelectedPreset = new Preset();
+
+        public PlannerLiveSessionMatchSnapshot GetPlannerSessionMatchSnapshot()
+        {
+            return new PlannerLiveSessionMatchSnapshot
+            {
+                PlannerCar = "Car", PlannerTrack = Track, HasPlannerBasis = true,
+                PlannerBasisIsTimeLimited = true, HasPlannerRaceLength = true,
+                PlannerRaceLengthValue = 20
+            };
+        }
+#endif
         public bool IsWet = true;
         public double TotalFuelNeeded = 22.5, StrategyDriverExtraSecondsAfterZero = 9.5,
                       FirstStopTimeLoss = 24.5, FuelPerLap = 3;
@@ -33,6 +52,21 @@ namespace LaunchPlugin
             S.OnLapCrossed(key, lap, TimeSpan.FromMilliseconds(90250), 8.5, 3.25, 85,
                 2.5, stops, "Out,lap", 7.25, "Car", "Track", "Fallback");
         }
+
+#if SUMMARY_971
+        static void Green(string key, FuelCalcs planner)
+        {
+            S.Interrupt();
+            if (S.ObserveFrame(key, "Car", "Track", false, 3, 4, 0, false, 0, 0) ||
+                !S.ObserveFrame(key, "Car", "Track", false, 4, 5, 0, true, 0, 0) ||
+                !S.CaptureGreen(key, "Name", planner, 10, true, 20, true))
+                throw new InvalidOperationException("Missing initial green: " + key);
+
+            planner.SelectedPreset.Name = "Late edit";
+            planner.TotalFuelNeeded = 99;
+            S.OnDriverCheckered(key, 4, 1, 0, null, false, 405, TimeSpan.FromSeconds(100));
+        }
+#endif
 
         static void Main()
         {
@@ -77,6 +111,13 @@ namespace LaunchPlugin
             S.OnRaceSessionStart("late", "Race", "C", "T", "", "", null, false, 6, 500);
             S.OnDriverCheckered("quit", 2, 5, 0, null, false, 600);
             S.OnDriverCheckered("late", 8, 2, 0, null, false, 700);
+#if SUMMARY_971
+            Green("live", new FuelCalcs());
+            Green("manual", new FuelCalcs { IsPlanningModeLive = false, IsPlanningModeManual = true });
+            Green("wrong-track", new FuelCalcs { Track = "Elsewhere" });
+            Green("auto", new FuelCalcs { IsPlanningModeLive = false, IsPlanningModeManual = true, IsLiveDetectRace = true });
+            Green("no-result", new FuelCalcs { StandardScenario = null });
+#endif
         }
     }
 }
