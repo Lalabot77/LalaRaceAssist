@@ -1,7 +1,30 @@
-# Isolated finish regression
+# Isolated C# regression runner
 
-Use Python 3.12 and .NET 8 SDK (tested on 8.0.428 Linux x64, SDK Newtonsoft.Json assembly required). From repository root, run `python3 -B Tools/FinishRegression/run.py`. Supply `--revision 82e5581` to see the old behaviour with today's tests. Run trusted source only. A negative control returns nonzero.
+Python 3.12 and .NET SDK 8 on PATH (tested on Linux x64 8.0.428). Run trusted checkouts and revisions only. From repository root run the commands separately.
 
-The runner generates a temporary offline net8.0 console project and removes it on exit. C# 7.3, Release, no package feeds. It takes method bodies from LalaLaunch.cs between unique declaration anchors, including clock handling, flag gates, timer/leader latches and Monitor suppression. Review extraction whenever an anchor changes. Do not silently substitute copies. Plain-text fixtures are outside LaunchPlugin.csproj. No project files or packages are written into the checkout.
+```sh
+python3 -B Tools/FinishRegression/run.py
+python3 -B Tools/FinishRegression/run.py --clock-only --revision 3b7a216
+python3 -B Tools/FinishRegression/run.py --revision 82e5581
+python3 -B Tools/FinishRegression/run.py --revision 3b7a216
+python3 -B Tools/FinishRegression/run.py --engineer
+python3 -B Tools/FinishRegression/run.py --pure
+python3 -B Tools/FinishRegression/run.py --summary
+python3 -B Tools/FinishRegression/run.py --summary --strict
+python3 -B Tools/FinishRegression/run.py --shadow
+```
 
-Host.cs.txt supplies synthetic properties, raw arrays, logger, sample authority and planner values. It substitutes session type and class lookup and snapshot reset. It does not run DataUpdate, WPF, SimHub, actual profile learning, role arbitration, transport or real flag ordering. A NaN input represents the production missing-value fallback. Nine source files, including Summary code and pure projection/service helpers, are compiled intact. Passing isolated checks cannot replace a Windows build or replay.
+|Mode|Coverage and expected exit|
+|---|---|
+|default|Clock, Monitor predicate, driver evidence and 480 lifecycle variations. Zero on combined. Both earlier revisions intentionally exit 1 on missing changes.|
+|clock-only|247 checks. Zero on both candidates, exit 1 on baseline.|
+|engineer|51 existing assertions from Tools/EngineerRegression.cs, context, role, pit, seek and numeric checks. Uses whole EngineerContext, DriverAuthority and PitObservation sources. Excludes SameNumber, long event, storage, UI, NCalc and recording blocks and the Windows entry point.|
+|pure|Nine direct Release controls over projection, stint and service. The zero allowance DEBUG assertion expects 0 while Release returns a 100 s lap for this example. Pin the existing result and track separately under #901.|
+|summary|Real v2 writer plus independent CSV inspection. Zero means defects reproduced. With --strict the five proposed #919 controls intentionally return 1.|
+|shadow|Experimental #911 C# model, decimal event oracle, production helper comparisons and timing. No live execution.|
+
+Append `--revision <trusted commit>` to apply today's fixtures to earlier production and regression source via git show. No checkout switch. Each invocation creates a fresh offline temporary SDK console project, Release net8.0, LangVersion 7.3, SDK-supplied Newtonsoft.Json, cleared package sources and disposable CLI home, temp and log directories. All fixtures are text outside LaunchPlugin.csproj. No plugin build changes or external test packages.
+
+**Fidelity.** run.py extracts unchanged method ranges between declaration anchors from LalaLaunch, the timing-reset portion of ManualRecoveryReset and the two planner comparison helpers. Review anchors for source changes. Count calls before forwarding to the real Summary runtime. The regular suite compiles eleven intact source files including DriverAuthority, EngineerContext, writer and projection/service math. Host.cs.txt supplies synthetic properties, arrays, raw flag and state reads, logger, class lookup, FuelCalcs data and position snapshot reset. Synthetic role frames go through real DriverAuthority. Tick models token-before and type-after recovery order. It does not execute DataUpdate, full ManualRecoveryReset, real binding, live calculations, WPF, actual position capture or telemetry transport. Recovery revocation and property defaults are simulated. A NaN represents missing countdown. A paused/caution sample exercises unchanged state 4 with no finish evidence. No independent yellow-flag parser is exercised.
+
+**Future Cloud check.** Pin a verified SDK patch and Python in a disposable worker with no credentials during execution. Select only reviewed trusted commits and enforce source anchors. Record hashes, counts, expected negative controls and build warnings independently. Split each suite into fresh processes to avoid static Summary carry-over. Run default, pure and engineer as fast controls. Keep historical red reproductions and shadow experiments separate from required checks. Move strict Summary into the passing set only after #919. Avoid stubbing enough WPF to claim planner parity. Keep the independent Windows gates in [verification](../../Docs/Reviews/2026-12-17_Runtime_Finish/Verification.md).

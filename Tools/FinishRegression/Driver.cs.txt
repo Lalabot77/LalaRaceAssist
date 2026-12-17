@@ -79,9 +79,9 @@ namespace LaunchPlugin
             Check(Calls.Count==0,"lap jump");
             p = NewRace();
             p.Tick(40,1,2);
-            p._driverAuthority.Samples=false;
+            p.permitted=false;
             p.Tick(41,0,3,5,true);
-            p._driverAuthority.Samples=true;
+            p.permitted=true;
             p.Tick(120,0,4,5,true);
             Check(Calls.Count==0,"sample ownership");
             p = NewRace();

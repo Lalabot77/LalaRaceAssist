@@ -53,8 +53,8 @@ namespace LaunchPlugin
         string RaceEndPhaseText, _currentSessionToken = "A";
         double _afterZeroUsedSeconds = 44, _lastProjectedLapsRemaining = 1;
         FuelCalcs FuelCalculator = new FuelCalcs();
-        class Authority { public bool Samples = true; }
-        Authority _driverAuthority = new Authority();
+        readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        bool permitted=true;
         enum MonitorSeverity { Caution }
         bool timed = true, lapLimited = false;
         bool SafeReadBool(PluginManager manager,string property,bool fallback)
@@ -96,6 +96,8 @@ namespace LaunchPlugin
         void Tick(double now,double remaining,int lap,int phase=4,bool checkered=false,long id=1,
                   string type="Race", string token=null)
         {
+            _driverAuthority.Observe(new EngineerFrame { TeamRace=false, Spectating=!permitted, SessionState=phase });
+            if (_driverAuthority.Revoked) _lastCompletedLapForFinish=-1;
             state=phase;
             flag=checkered;
             string next = token ?? (id + ":1");

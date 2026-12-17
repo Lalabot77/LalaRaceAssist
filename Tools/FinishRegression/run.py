@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-BASE = "82e5581e8e8d0bc0b721d8676001c3b5abed3e03"
+
 
 
 def source(filename, revision):
@@ -51,16 +51,40 @@ def excerpt(text):
 def run(revision, args):
     with TemporaryDirectory(prefix="finish-") as work:
         path = Path(work)
-        env = dict(os.environ, DOTNET_CLI_HOME=work, DOTNET_NOLOGO="1",
+        env = dict(os.environ, TMPDIR=work, TEMP=work, TMP=work, DOTNET_CLI_HOME=work, DOTNET_NOLOGO="1",
                    DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1")
-        for stem in ("FuelProjectionMath", "StintFuelMath", "PitServiceTimeModel",
-                     "SessionSummaryRuntime", "SessionSummaryLogger", "SessionSummaryModel",
-                     "SessionFileManager", "SessionTraceLapRow", "SessionPlannerSnapshot"):
-            (path/(stem+".cs")).write_text(source(stem+".cs",revision),encoding="utf-8")
-        code = excerpt(source("LalaLaunch.cs",revision))
-        for fixture in HERE.glob("*.cs.txt"):
-            script = fixture.read_text(encoding="utf-8").replace("// SOURCE",code)
-            (path/fixture.stem).write_text(script,encoding="utf-8")
+        def copy(*names):
+            for stem in names:
+                (path/(stem+".cs")).write_text(source(stem+".cs", revision), encoding="utf-8")
+
+        copy("DriverAuthority", "EngineerContext")
+        if "--engineer" in args:
+            copy("PitObservation")
+            tests = source("Tools/EngineerRegression.cs", revision)
+            # Keep context, role, lane, session-change and binary-clock assertions.
+            # Omit the single SameNumber dependency and session/display suites.
+            header = tests[:tests.index("    static int Main(")]
+            start = tests.index("    static void Run()")
+            role = tests[start:tests.index("        Check(EngineerSession.SameNumber", start)]
+            pit = tests[tests.index("        var pit = new PitObservation();", start):
+                        tests.index("        var session = new EngineerSession();", start)]
+            clock = tests[tests.index("        Check(EngineerContext.Numeric(float.PositiveInfinity)", start):]
+            isolated = header + "    static void Main() { Run(); }\n" + role + pit + clock
+            (path/"EngineerRegression.cs").write_text(isolated,encoding="utf-8")
+        else:
+            copy("FuelProjectionMath", "StintFuelMath", "PitServiceTimeModel",
+                 "SessionSummaryRuntime", "SessionSummaryLogger", "SessionSummaryModel",
+                 "SessionFileManager", "SessionTraceLapRow", "SessionPlannerSnapshot")
+            code = excerpt(source("LalaLaunch.cs",revision))
+            planner = source("FuelCalcs.cs",revision)
+            comparisons = planner[planner.index("    private static bool SameInstant("):
+                                  planner.index("    private StrategyResult SolveCrossing(")]
+            if comparisons.count("private static bool") != 2:
+                raise ValueError("Review planner comparison helpers")
+            for fixture in HERE.glob("*.cs.txt"):
+                script = fixture.read_text(encoding="utf-8").replace("// SOURCE",code)
+                script = script.replace("// PLANNER_COMPARISONS",comparisons)
+                (path/fixture.stem).write_text(script,encoding="utf-8")
         (path/"NuGet.Config").write_text(
             "<configuration><packageSources><clear /></packageSources></configuration>")
         (path/"Finish.csproj").write_text("""
@@ -88,5 +112,16 @@ def run(revision, args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", help="trusted Git revision, default working tree")
-    opts, args = parser.parse_known_args()
+    modes = parser.add_mutually_exclusive_group()
+    for name in ("clock-only", "summary", "shadow", "engineer", "pure"):
+        modes.add_argument("--"+name, dest="mode", action="store_const", const="--"+name)
+    parser.add_argument("--strict", action="store_true", help="require proposed #919 outcomes")
+    opts = parser.parse_args()
+    if opts.strict and opts.mode != "--summary":
+        parser.error("--strict requires --summary")
+    if not __debug__:
+        parser.error("use Python without -O to retain assertions")
+    args = [opts.mode] if opts.mode else []
+    if opts.strict:
+        args.append("--strict")
     raise SystemExit(run(opts.revision, args))
