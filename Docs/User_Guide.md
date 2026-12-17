@@ -1,6 +1,8 @@
 # User Guide
 
-Draft #927 adds [local Race Engineer planning](Subsystems/Race_Engineer.md). Start with Driver Rotation, then build a Race Plan. Save Original explicitly before experimenting. Open What If in Race Plan to preview a trial. For a shorter final stint select All future and enter the desired tank level at the last pit exit in Final tank L. This is the total on board. Enter capacity to restore a full fill. Applying it changes future Engineer rows only. Reload the latest original to return to the saved schedule. The schedule shows projected times for the selected number of runs. It cannot establish race finish feasibility.
+On the [Engineer Overview candidate](Features/Dashboards.md), read race rivals on the left and physical traffic on the right. Tap the traffic title to change range. Tap the banner to acknowledge it before using the headers again. Estimate and plan values are local. A missing quantity needs confirmation in Fuel. The dash does not issue pit commands.
+
+The #927 milestone adds [local Race Engineer planning](Subsystems/Race_Engineer.md). Start with Driver Rotation, then build a Race Plan. Save Original explicitly before experimenting. Open What If in Race Plan to preview a trial. For a shorter final stint select All future and enter the desired tank level at the last pit exit in Final tank L. This is the total on board. Enter capacity to restore a full fill. Applying it changes future Engineer rows only. Reload the latest original to return to the saved schedule. The schedule shows projected times for the selected number of runs. It cannot establish race finish feasibility.
 
 Select a completed row in Stint History to inspect pit lane time and add a private note. A dash means that observation is unavailable. Partial runs and mixed driver intervals are excluded from driver totals. Treat competitor stop ranges as estimates based on observed runs. Replay history is temporary.
 

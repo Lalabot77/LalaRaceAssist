@@ -125,6 +125,7 @@ namespace LaunchPlugin
         private int? _lap, _driver;
         private double? _skewSince;
         private bool? _lane;
+        private int? _eligibleCrossing;
         private bool _excludeLap, _gap, _greenSeen;
         internal double? Progress { get; private set; }
         internal double? Clock { get; private set; }
@@ -171,6 +172,7 @@ namespace LaunchPlugin
             _lap = null;
             _driver = null;
             _skewSince = null;
+            _eligibleCrossing = null;
             _excludeLap = _gap = true;
             _greenSeen = false;
             Progress = null;
@@ -339,7 +341,11 @@ namespace LaunchPlugin
                     if (lap != _lap)
                     {
                         if (!_excludeLap && !_gap && lap == _lap + 1 && last > 20 && last < 900)
+                        {
                             stint.Pace.Add(last.Value);
+                            _eligibleCrossing = lap;
+                        }
+                        else _eligibleCrossing = null;
                         if (_lap.HasValue && lap != _lap + 1) stint.Partial = true;
                         _excludeLap = invalid || !lap.HasValue;
                         dirty = true;
@@ -357,6 +363,7 @@ namespace LaunchPlugin
                     _exitProgress = _skewSince.HasValue ? null : Progress;
                     if (!_exitProgress.HasValue) _canAssume = false;
                 }
+                if (lane || _gap || changed) _eligibleCrossing = null;
                 Boundary();
                 _greenSeen = _gap = false;
                 _lap = lap;

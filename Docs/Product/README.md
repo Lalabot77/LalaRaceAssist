@@ -9,8 +9,9 @@ Product surfaces are the places a driver or support crew sees and operates Lala 
 
 ## Race Engineer
 
-- [Daytona 2027 technical briefing v0.2](Race_Engineer_Technical_Briefing_v0.2.pdf) — 33 pages, 16 December 2026. This is the approved design reference.
-- [Milestone coverage and outstanding work](../Subsystems/Race_Engineer.md#v02-milestone-coverage) · [Dash Studio guide](Race_Engineer_Dash_Studio.md).
+- [Overview v0.3](Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) supersedes only the Overview requirements of the [Daytona 2027 technical briefing v0.2](Race_Engineer_Technical_Briefing_v0.2.pdf). Use v0.2 for all remaining pages.
+- [Milestone coverage and outstanding work](../Subsystems/Race_Engineer.md#v02-milestone-coverage) · [Dash Studio guide](../Features/Race_Engineer_Dash_Studio.md) · [Overview review](../Reviews/2026-12-17_Race_Engineer_Overview/README.md).
+- Follow the [Dash Studio development standard](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md) for construction, testing and export.
 
 ## Shared design standard
 

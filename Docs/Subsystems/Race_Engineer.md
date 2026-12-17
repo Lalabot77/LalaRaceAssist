@@ -1,5 +1,15 @@
 # Race Engineer
 
+## Overview v0.3 · #904
+
+The [ten-page Overview brief](../Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) replaces only the Overview portion of the v0.2 baseline. Use the matching candidate plugin and dashboard together. See the [source matrix](../Reviews/2026-12-17_Race_Engineer_Overview/Matrix.md) and [editing guide](../Features/Race_Engineer_Dash_Studio.md).
+
+The existing Engineer publication owns the new read-only presentation. It checks the team, generation and source freshness before constructing a new frame. SessionType 400–430 qualifies race time and race alerts. For a current target, match the indexed roster and user before displaying driver-specific context. Disagreement can leave a valid class position without a name. A physical neighbour alone never supplies the race rival. A matched nonzero lap relationship can replace the signed time gap. Otherwise retain time. Compare rival pace minus ours on both sides. The leader uses existing blended paces and shows only observed stops. Suppress self comparisons. Show the last lap delta against the best including that lap only on a matching eligible crossing. Clear the crossing on a gap, lane, substitution or reset. The three-lap average gate is unchanged.
+
+The traffic widget draws up to five current CarSA slots per side. Match index, number, user and indexed progress. A confirmed current class neighbour on the same lap receives inverse rank. Conflict, compromised/out/pit, existing driver tags and lap or racing context share one status cell. Proximity and directional conflict change paint order only. A textual approach notification lacks stable car identity, so never use its ETA to pick a bar. Safety rating cut-offs, active penalties, PB transitions, class lapping/exit predictions and weather intensity codes require further evidence. Show team points over -- until #931. #932 retains stale withdrawal. #929 remains independent.
+
+With a valid local plan and known off-lane state, BOX THIS LAP requires a supported reach in [0,1) and coherent progress. Unknown balance or overdue manual confirmation prompts FUEL UPDATE REQUIRED. Order is box, fuel, ordinary traffic, then five/ten-minute stops. Acknowledge locally. The ordinary traffic banner expires after six seconds. A tap at expiry leaves the next approach eligible. If operational inputs are absent, withdraw fuel guidance and keep the other supported fields available. An unresolved condition keeps a card cue. A cleared condition can recur, and generation or trip changes reset suppression. A caution may replace loss/exit with no services near the stop or dry tyres in known wet conditions. No changes to driver warnings, authority, learning, profiles, Strategy, storage or command paths.
+
 ## v0.2 milestone coverage
 
 The owner accepted #927 as a development milestone with incomplete HMI coverage. [Technical briefing v0.2](../Product/Race_Engineer_Technical_Briefing_v0.2.pdf) governs the design alongside the separate [HMI standard](../Product/HMI_Design_Standard.md). The design examples are illustrative. See [evidence and verification limits](../Reviews/2026-12-16_Race_Engineer_Package_3/Verification.md) before relying on a field.
@@ -21,7 +31,7 @@ See the [Dash Studio owner guide](../Features/Race_Engineer_Dash_Studio.md) and 
 
 ## Package 3 · Class presentation
 
-On the traffic ladder, the number and class occupy their own line. Distance and the wide view use the full signed lap difference once. The CarSA short status caps lapping text at nine and is suppressed only for those two lapping states. Other statuses such as OUT remain visible.
+In the retained RE.Track detail fields, number and class share a label. The compact widget omits car numbers. Distance and the wide view use the full signed lap difference once. The CarSA short status caps lapping text at nine and is suppressed only for those two lapping states. Other statuses such as OUT remain visible.
 
 The display adapter converts Opponents closing rate to rival minus team for the rear target. A negative delta means a faster rival on either side. A positive delta indicates a slower rival. Gap signs continue to describe position, not pace. Class cells use the same current rows and pinned leader as the existing lines. Lap times use minutes and seconds to milliseconds. Missing lap times remain unavailable. No driver, Strategy, Opponents, logging or action contracts changed.
 
@@ -39,7 +49,7 @@ EngineerContext keeps finite float and double values in binary. The previous def
 
 ## F · Tablet and local services
 
-The four equal headers show time, estimated stint remaining, track before air and surface. A full-width mask covers them during messages. Race → Race Plan shows four rows from the local forecast. The overview has two columns of three tiles and a centred CarSA ladder. Tap its scale header for 5/25 seconds. Class uses eight slots, highlights the team and includes available last, observed three-lap mean and rival minus team pace. One local button clears or restores services on both surfaces. Existing traffic takes priority over estimated pit reminders. Driver-only assistance, radio, unverified penalties, car controls and precise rejoin advice remain unavailable. No additional Engineer switches for unsupported messages.
+The four equal headers show time, estimated stint remaining, track before air and surface. A full-width mask covers them during messages. Race → Race Plan shows four rows from the local forecast. The overview has two columns of three tiles and a centred CarSA ladder. Tap its scale header for 5/25 seconds. Class uses eight slots, highlights the team and includes available last, observed three-lap mean and rival minus team pace. One local button clears or restores services on both surfaces. Ordinary traffic precedes time reminders but follows box and fuel warnings. Driver-only assistance, radio, unverified penalties, car controls and precise rejoin advice remain unavailable. No additional Engineer switches for unsupported messages.
 
 ## E · Schedule drift and trials
 
@@ -63,7 +73,7 @@ Offline selection is local. An immediate command stage and authority change shar
 
 ## Tablet prototype
 
-The four top areas open race, current stint and conditions details. The six main tiles open racing ahead, our car, racing behind, the local class window, fuel and the next stop. The physical strip opens bar lengths in seconds, with 5/25 second scale. Return goes home. Tap a traffic message to dismiss it locally. A changing ETA does not restart the six-second overlay for that position and class. The traffic column separates identification from gap and status. Class P1 reads the existing Opponents effective leader and gap without feeding its pace cache. Auto pit is optional. Enable Automatic Engineer pit screen in Settings under Dashboards. The opaque panel opens on lane entry. Dismiss below the service controls keeps the plan and hides the panel for that visit. Fuel preview changes become active only on Apply. Reload refreshes a stale preview. All services are local.
+The four top areas open race, current stint and conditions details. The six main tiles open racing ahead, our car, racing behind, the local class window, fuel and the next stop. The physical strip positions bars by seconds on the selected ±5/25 scale. WIDGETS opens Traffic. Return goes home. Tap a traffic message to dismiss it locally. A changing ETA does not restart the six-second overlay for that position and class. The traffic column separates identification from gap and status. Class P1 reads the existing Opponents effective leader and gap without feeding its pace cache. Auto pit is optional. Enable Automatic Engineer pit screen in Settings under Dashboards. The opaque panel opens on lane entry. Dismiss below the service controls keeps the plan and hides the panel for that visit. Fuel preview changes become active only on Apply. Reload refreshes a stale preview. All services are local.
 
 This prototype has no readiness claim. Class window pins P1 and fills spare rows from the other side using owner class rows. Team rank in the window follows effective class order. Pit reminders at ten and five minutes require a credible estimate and are locally dismissible. Turning off Engineer tracking leaves the driver protections and identity diagnostics in place. The existing H2H is restricted to observed driving. Return is at top right. Acknowledge any active alert before returning. No spectator PB, inferred repair duration, track map, unverified pit exit, complete warning arbitration or connected command workflow.
 
@@ -79,7 +89,7 @@ Reach uses the shared StintFuelMath and current one-lap reserve setting. Remaini
 
 ## Overview
 
-At the existing 250 ms update, match CarSA player for physical all-class traffic and Opponents player for race rivals. Native class position is separate from effective order. Withdraw the race view on absent current rank or target progress. Read gap and pace values from the subsystem, with signed display text (+ ahead, − behind). Use RE.Acknowledge for local traffic messages only. Stint elapsed describes coverage. Remaining time needs a fuel estimate.
+At the existing 250 ms update, match CarSA player for physical all-class traffic and Opponents player for race rivals. Native class position is separate from effective order. Withdraw the race view on absent current rank or target progress. Read gap and pace values from the subsystem, with signed display text (+ ahead, − behind). Use RE.Acknowledge for the current local Engineer banner only. Stint elapsed describes coverage. Remaining time needs a fuel estimate.
 
 ## Local event history
 
