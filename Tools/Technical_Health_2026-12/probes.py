@@ -9,6 +9,9 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
+if not __debug__:
+    raise SystemExit("Run without -O or PYTHONOPTIMIZE so all diagnostic checks execute.")
+
 # Run only the reviewed version helpers, never arbitrary package content.
 HASHES = {
     "f5560f8ae3dd212e600ff3c48442752b5e6310b95a59c2058852e525cb6ca112",
@@ -54,7 +57,8 @@ for spec in manifest["assets"].values():
             counts["actions"] += 1
     with ZipFile(file) as archive:
         helper, = [archive.read(n) for n in archive.namelist() if n.endswith("LalaDashboardVersion.js")]
-    assert sha256(helper).hexdigest() in HASHES
+    if sha256(helper).hexdigest() not in HASHES:
+        raise ValueError(f"Refusing to execute an unreviewed helper in {file}")
     source = helper.decode("utf-8-sig")
     identity = re.search(r'const LALA_DASH_ID = "(\w+)"', source)[1]
     assert '"' + identity + '"' in Path("DashboardVersionManifest.cs").read_text()

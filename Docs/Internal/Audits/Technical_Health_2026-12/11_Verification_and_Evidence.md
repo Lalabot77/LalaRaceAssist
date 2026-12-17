@@ -15,6 +15,7 @@ python3 Tools/Audit-Dashboard.py "Dash Files/"*.simhubdash
 python3 "$audit/inventory.py" > "$out/inventory.jsonl"
 node "$audit/check.js" < "$out/inventory.jsonl"
 python3 "$audit/probes.py" < "$out/inventory.jsonl"
+python3 "$audit/wide_cost.py"
 git diff --check 82e5581
 git diff --name-only 82e5581
 git status --porcelain=v1 -uall
@@ -22,13 +23,13 @@ git status --porcelain=v1 -uall
 
 inventory.py decompresses members in memory, never writes archive paths. JSONL includes document, screen settings, item, action, expression and asset rows. Locate bindings with package, file, path (zero-based), screen and item. Other rows cover project includes, registration sites, selected expansions, tick string literals and missing relative Markdown targets. Ignore generated JSONL in reviews. It can include proprietary expressions.
 
-check.js compiles bodies without calling them. probes.py runs only six SHA-256 pinned extension helpers with a mock property lookup. Run normally, without Python optimisation. The JS version controls cover null, sentinel, blank, equal, same-family mismatch and different-family mismatch. The first diagnostic assumed every helper was 1.1.x. Vertical's 1.0.9 made that fixture invalid. The same-family control now derives its input from the helper. The separate manifest comparison still exposes the discrepancy.
+check.js compiles bodies without calling them. probes.py runs only six SHA-256 pinned extension helpers with a mock property lookup. Both probes.py and wide_cost.py reject optimised Python so assertions cannot silently disappear. The helper allowlist is also enforced independently of assertions. The JS version controls cover null, sentinel, blank, equal, same-family mismatch and different-family mismatch. The first diagnostic assumed every helper was 1.1.x. Vertical's 1.0.9 made that fixture invalid. The same-family control now derives its input from the helper. The separate manifest comparison still exposes the discrepancy.
 
 Static matches use literal selectors, plus baseline-specific Opp, Car, H2H, LapRef, EngineerContext and Engineer action expansions. Review hard-coded ranges when source moves. Computed names, aliases, indirect calls, JS variables, disabled bindings, translated expressions, host short names and case sensitivity require review. Single-token bare names can be native. Inventory mentions are substrings, never proof of completeness. Link scan covers simple relative inline paths, excluding Code_Snapshot, remote URLs and anchors. No syntax or schema claim beyond the parsers used.
 
 ## Research checkpoint
 
-The tooling checkpoint covers archive extraction, structural validation, binding comparison, JS controls, monitor catalogue, Rejoin control flow and service arithmetic. Findings TH01–TH16 filed as #940–#955. No changes to production, canonical docs, fixtures or release data. Internal-only research. Keep generated extracts and host artifacts out of Git.
+The tooling checkpoint covers archive extraction, structural validation, binding comparison, JS controls, monitor catalogue, Rejoin control flow and service arithmetic. Findings TH01–TH16 filed as #940–#955. At that checkpoint, production, canonical docs, fixtures and release data were unchanged. Internal-only research. Keep generated extracts and host artifacts out of Git.
 
 ## Coverage checkpoint after consolidation
 
@@ -59,3 +60,15 @@ Read #881 and #901 and their discussion, searched open issues and closed subject
 New audit work in #940–955 and #958–962, with 11 existing owners #889, #890, #891, #901, #902, #903, #904, #919, #933, #938 and #939 receiving evidence. #956 and #957 are concurrent PRs, not audit issues. The JSON register links each finding to its issue and source. Branch history and #937 contain the final commit and draft link. No issue closed or acceptance criterion removed.
 
 Dashboard findings include exact archive document paths and item coordinates in findings.json. Match expression_sha256 to the SHA-256 of the inventory expr string encoded in UTF-8 without whitespace or newline normalization. These are targeted source pointers, not extracted templates. The synthetic timing rerun varied with host load (0.91, 8.22 and 81.4 ms in the same order). The exact cell counts did not change. The probes are designed to report baseline discrepancies and exit successfully when their control assertions hold. They are not a green release gate.
+
+## Task 005A · acceptance review, 17 December 2026
+
+The owner accepted the research as backlog only. [Draft #963](https://github.com/Lalabot77/LalaRaceAssist/pull/963) needs separate merge approval. No production requirement, fix, deployment or release was approved.
+
+* **Scope and compatibility.** Fetched main again at 82e5581. It is the merge base of the audit branch. The PR contains 12 reports, the register, four standalone tools and links or status entries in Project Index, RepoStatus and the internal changelog. Check with `git diff --name-status origin/main...HEAD` and `git diff --check origin/main...HEAD`. The three shared pages also occur in #918, #925 and #956. Their additions are at different points in the index and precede recent log entries. Keep both histories if integration order changes. #957 has no shared path. Recheck the base before merging. The findings stay pinned to the audited source.
+* **Traceability.** Matched TH01–37 to [the table](09_Prioritised_Development_Backlog.md) by ID, title, priority, classification, effort, risk and owner URL. Checked evidence, proposal, confidence, impact, scope and verification fields, and resolved 122 source links against the baseline tree and line bounds. Matched 41 expression hashes and property sets, four action targets and one helper constant to package coordinates. Verified each ID in its issue title, body or discussion across 32 open owners. All 30 distinct dependencies resolved, including historical #510. Priorities apply to the finding. For example TH21 is a P2 coverage item within P1 #901.
+* **P1 review.** All four issues include triggers and acceptance checklists. [Failure matrix](05_Reliability_and_Persistence.md) distinguishes immediate replacement (#940, #941), deferred replacement (#945) and dictionary construction (#961). Scenarios were traced in source. Executing these paths with the production serializer, real timers and shutdown remains Windows work. Preserve real user files.
+* **Reproduction.** Two runs of the commands above produced byte-identical manifest, archive, inventory, JS syntax and probe output. Inventory SHA-256 was `2a21c3e041de6b04e92c3a5ab6bbb8a2a36577431de716ee66252eb7bb46f2ce`. Both benchmark runs preserved prior cells and reproduced byte counts at 10, 100 and 1,000 columns. Elapsed time varies. Both assertion-based tools rejected `python3 -O`. A temporary archive containing only a dummy helper failed the hash check before Node execution. No unreviewed helper ran.
+* **Side effects.** Compared `git ls-files -z | xargs -0 sha256sum` and full porcelain status before and after the runs. All 414 tracked hashes and status were unchanged. Tools read repository inputs, process archives and synthetic CSV in memory and send results to stdout. Only the shell redirects output to scratch. No live data, telemetry, settings or installation paths required. Session, timing and telemetry edge cases remain implementation tests because this change executes outside the plugin.
+
+The four verification levels above still apply. No new SimHub test is required to publish internal research. Retain the host and hardware gates for the affected work items. The final remote commit and review state are recorded on [#937](https://github.com/Lalabot77/LalaRaceAssist/issues/937) and [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881).

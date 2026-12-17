@@ -5,6 +5,10 @@ import statistics
 import time
 
 
+if not __debug__:
+    raise SystemExit("Run without -O or PYTHONOPTIMIZE so all diagnostic checks execute.")
+
+
 def render(rows):
     output = io.StringIO()
     csv.writer(output).writerows(rows)

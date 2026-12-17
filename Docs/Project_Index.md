@@ -136,6 +136,7 @@ These pages support maintainers, support work, and Codex tasks. They are not par
 - [Internal/Release_Checklist.md](Internal/Release_Checklist.md)
 - [Internal/SimHub_Replay_Testing.md](Internal/SimHub_Replay_Testing.md) — canonical reference for SimHub replay-based runtime integration testing.
 - [Internal/Development_Changelog.md](Internal/Development_Changelog.md)
+- [Technical health audit (#937)](Internal/Audits/Technical_Health_2026-12/00_Executive_Summary.md) · [Prioritised backlog](Internal/Audits/Technical_Health_2026-12/09_Prioritised_Development_Backlog.md) · [Offline verification](Internal/Audits/Technical_Health_2026-12/11_Verification_and_Evidence.md) — December 2026 research. Implementation needs separate approval.
 - [Internal/Property_Snapshot_Debug_Workflow.md](Internal/Property_Snapshot_Debug_Workflow.md)
 - [Internal/iRacingExtraProperties_Dependency_Audit.md](Internal/iRacingExtraProperties_Dependency_Audit.md)
 

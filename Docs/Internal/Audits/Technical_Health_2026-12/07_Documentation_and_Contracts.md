@@ -1,6 +1,6 @@
 # Contract comparison
 
-No canonical documentation edits. Coordinates refer to 82e5581. Retain Docs/Project_Index.md and subsystem pages as authority. RepoStatus and Development_Changelog record #934 construction standard, #935 Overview and #936 Strategy readability on 17 December. Those checks do not certify every package binding or error path.
+Task 005 left canonical documents unchanged. Task 005A adds pointers in Project Index, RepoStatus and the internal changelog. Subsystem contracts are unchanged. Coordinates refer to 82e5581. Retain Docs/Project_Index.md and subsystem pages as authority. RepoStatus and Development_Changelog record #934 construction standard, #935 Overview and #936 Strategy readability on 17 December. Those checks do not certify every package binding or error path.
 
 ## TH15 and TH26 · #954
 

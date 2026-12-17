@@ -7,9 +7,10 @@
       "subsystem": "Profiles",
       "title": "Failed load can overwrite learned profiles",
       "classification": "Confirmed defect",
-      "location": "ProfilesManagerViewModel.cs:1951-2019,2081-2119 LalaLaunch.cs:9858",
+      "location": "ProfilesManagerViewModel.cs:1317-1321,1951-2019,2081-2119 LalaLaunch.cs:9858",
       "source_links": [
         "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/ProfilesManagerViewModel.cs#L1951-L2019",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/ProfilesManagerViewModel.cs#L1317-L1321",
         "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/ProfilesManagerViewModel.cs#L2081-L2119",
         "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/LalaLaunch.cs#L9858"
       ],
@@ -206,9 +207,10 @@
       "subsystem": "Track markers",
       "title": "Initial load failure leaves partial store writable",
       "classification": "Confirmed defect",
-      "location": "PitEngine.cs:916-941,1391-1452,1453-1486",
+      "location": "PitEngine.cs:916-941,1162-1172,1391-1452,1453-1486",
       "source_links": [
         "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/PitEngine.cs#L916-L941",
+        "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/PitEngine.cs#L1162-L1172",
         "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/PitEngine.cs#L1391-L1452",
         "https://github.com/Lalabot77/LalaRaceAssist/blob/82e5581e8e8d0bc0b721d8676001c3b5abed3e03/PitEngine.cs#L1453-L1486"
       ],

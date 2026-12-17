@@ -6,6 +6,8 @@ Task 005 · [#937](https://github.com/Lalabot77/LalaRaceAssist/issues/937) under
 
 The product has useful separation between spatial awareness, race order, planning and presentation. The accepted Strategy and Engineer suites provide a foundation. The largest gaps are failed-load recovery, multi-frame state tests and checking what dashboard controls actually invoke. The first performance targets are repeated reads, growing diagnostic history and avoidable allocations. A shared cache or slower telemetry rate is not justified.
 
+**Task 005A · [PR #963](https://github.com/Lalabot77/LalaRaceAssist/pull/963).** The owner accepted these findings as a development backlog. Each proposed fix, test gate and design decision still needs its own review and implementation authority. Current subsystem contracts remain authoritative.
+
 ## Scope and counts
 
 [37 findings](09_Prioritised_Development_Backlog.md) across 32 implementation or investigation issues. Four P1, 25 P2 and eight P3. Eight confirmed source or package defects, four confirmed performance inefficiencies, four potential performance opportunities and 21 other items. The latter include six unverified hypotheses, four test gaps, three contract discrepancies, three architectural weaknesses, three maintenance improvements and two documentation discrepancies. Runtime frequency and visible impact remain unmeasured.
