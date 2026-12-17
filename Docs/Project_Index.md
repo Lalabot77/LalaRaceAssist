@@ -2,6 +2,8 @@
 
 For every dashboard, overlay and widget task read the [Dash Studio development standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md).
 
+[Advisory dashboard contract checks](Internal/Dashboard_Contracts.md) cover manifest packages, plugin registrations and embedded bindings.
+
 [Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
 
 Use the [HMI Design Standard](Product/Lala_HMI_Design_Standard.pdf) for shared presentation. [Overview v0.3](Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) supersedes only the Race Engineer Overview. The [v0.2 briefing](Product/Race_Engineer_Technical_Briefing_v0.2.pdf) remains authoritative for all other pages. See [#904 visual review](Reviews/2026-12-17_Race_Engineer_Overview/README.md).
@@ -136,6 +138,8 @@ These pages support maintainers, support work, and Codex tasks. They are not par
 - [Internal/Release_Checklist.md](Internal/Release_Checklist.md)
 - [Internal/SimHub_Replay_Testing.md](Internal/SimHub_Replay_Testing.md) — canonical reference for SimHub replay-based runtime integration testing.
 - [Internal/Development_Changelog.md](Internal/Development_Changelog.md)
+- [Technical health audit (#937)](Internal/Audits/Technical_Health_2026-12/00_Executive_Summary.md) · [Prioritised backlog](Internal/Audits/Technical_Health_2026-12/09_Prioritised_Development_Backlog.md) · [Offline verification](Internal/Audits/Technical_Health_2026-12/11_Verification_and_Evidence.md) — December 2026 research. Implementation needs separate approval.
+- [Persistence and startup research (#964)](Internal/Audits/Persistence_Startup_006/README.md) · [Four proposed implementation tasks](Internal/Audits/Persistence_Startup_006/05_Tasks.md) · [Independent model limits](Internal/Audits/Persistence_Startup_006/06_Evidence.md)
 - [Internal/Property_Snapshot_Debug_Workflow.md](Internal/Property_Snapshot_Debug_Workflow.md)
 - [Internal/iRacingExtraProperties_Dependency_Audit.md](Internal/iRacingExtraProperties_Dependency_Audit.md)
 

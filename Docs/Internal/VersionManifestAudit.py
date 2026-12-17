@@ -101,8 +101,9 @@ def read_dashboard_json_from_package(package_path, root_file):
         return member_name, json.loads(text)
 
 
-def main():
-    issues = {"critical": [], "noncritical": []}
+def main(issues=None):
+    if issues is None:
+        issues = {"critical": [], "noncritical": []}
 
     manifest = read_json(MANIFEST)
     assembly = read_assembly_versions()
