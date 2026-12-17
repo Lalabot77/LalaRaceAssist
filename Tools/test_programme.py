@@ -26,6 +26,14 @@ class ProgrammeTests(unittest.TestCase):
         self.assertEqual(classify("driver", 0, output.replace("KNOWN", "PASS", 1)), "XPASS")
         self.assertEqual(classify("driver", 0, "\n".join(rows[:-1])), "FAIL")
 
+    def test_summary_needs_both_legacy_and_candidate_results(self):
+        legacy = "KNOWN replay\nKNOWN trace\n"
+        candidate = "PASS #971 planner"
+        self.assertEqual(classify("summary-971", 0, legacy), "FAIL")
+        self.assertEqual(classify("summary-971", 0, candidate), "FAIL")
+        self.assertEqual(classify("summary-971", 1, legacy + candidate), "FAIL")
+        self.assertEqual(classify("summary-971", 0, legacy + candidate), "KNOWN")
+
     def test_raw_failure_cannot_be_hidden_by_known_text(self):
         self.assertEqual(classify("finish", 1, "KNOWN\nFAIL"), "FAIL")
         self.assertEqual(classify("finish", 1, "XPASS"), "XPASS")

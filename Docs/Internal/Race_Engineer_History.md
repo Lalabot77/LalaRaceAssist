@@ -2,7 +2,7 @@
 
 ## RACE ENGINEER decision record · #898 / #899 / #900
 
-[Phase 1 observations](Race_Engineer_Phase_1.md) and [Phase 2 rationale](Race_Engineer_Phase_2.md) preserve the complete original reports with a new warning above each. The old index, status and changelog additions described pending reviews. Their updated replacements route here. No old shared page was imported. Retain the source PRs for attribution. Once this recovery is accepted, #918 and #925 can close as superseded without merging their branches. The work on the issues continues.
+[Phase 1 observations](Race_Engineer_Phase_1.md) and [Phase 2 rationale](Race_Engineer_Phase_2.md) preserve the complete original reports with a new warning above each. The old index, status and changelog additions described pending reviews. Their updated replacements route here. No old shared page was imported. Retain the source PRs for attribution. CORE 012A [verified both reports](Programme_Consolidation_012/10_Cloud_Closeout_012A.md) after #984 and closed #918 and #925 as superseded without merging either branch. The work on the issues continues.
 
 |Evidence or decision|How to use it today|
 |---|---|

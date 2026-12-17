@@ -2,6 +2,8 @@
 
 ## Frozen acceptance stages
 
+[Production equivalence](10_Cloud_Closeout_012A.md) keeps A as the precise comparison checkout through #986 and #981. Use the accepted register separately for test tooling. No candidate head changed in CORE 012A.
+
 All revisions are reachable from `origin/codex/core-012-combined-acceptance`. [Full hashes, package SHA-256 and effective file sets](builds.csv). Each B–G product tree matches its original owner head byte for byte outside Docs and Tools. Originals remain open, including root conflicts with shared documentation. Local staging commits preserve both parents and are reachable via the single remote draft. Do not merge #985. A later acceptance needs a fresh review of each original PR and parent.
 
 |Stage|Parent|Candidate|Effective production delta|

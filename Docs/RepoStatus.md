@@ -2,9 +2,13 @@
 
 Internal only. [Telemetry evidence and architecture decisions](Internal/Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.
 
+## CORE TASK 012A — Final Cloud Consolidation Closeout · #881
+
+Internal only. [Closeout and evidence](Internal/Programme_Consolidation_012/10_Cloud_Closeout_012A.md) record the #981 merge, verified historical recovery, #983 review and test-only CORE 010 planner adapter. All eight production inputs remain frozen for [staged Windows acceptance](Internal/Programme_Consolidation_012/05_Consolidated_Verification_Matrix.md). No production, package or contract change. No Daytona sign-off.
+
 ## CORE TASK 012 — Programme Consolidation · #881
 
-Internal only. [Integration register](Internal/Programme_Consolidation_012/00_Executive_Summary.md) records approved research, historical recovery and the advisory Cloud runner. Eight [acceptance stages](Internal/Programme_Consolidation_012/03_Production_Candidate_Chains.md) preserve separate owner gates. #985 is for testing only. CORE #981 and illustrated guide #983 remain outside main. Windows, connected and Daytona acceptance pending. No production change.
+Internal only. [Integration register](Internal/Programme_Consolidation_012/00_Executive_Summary.md) records approved research, historical recovery and the advisory Cloud runner. Eight [acceptance stages](Internal/Programme_Consolidation_012/03_Production_Candidate_Chains.md) preserve separate owner gates. #985 is for testing only. At that checkpoint CORE #981 and illustrated guide #983 were outside main. Windows, connected and Daytona acceptance pending. No production change.
 
 ## TASK 011 — MSG V2 Development Recovery (#973)
 
