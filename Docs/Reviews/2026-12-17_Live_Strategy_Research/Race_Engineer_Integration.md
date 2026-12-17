@@ -1,6 +1,6 @@
 # Integration handover · phase 8
 
-Read against main with #927 and #935. Open discovery drafts #918/#925 are parallel work. No edits to Engineer or its docs. Source positions refer to LalaLaunch.cs unless named.
+Read against main with #927 and #935. Open discovery drafts #918/#925 and concurrent #956 are parallel work. Recheck freshness withdrawal on suspension, lost intervals and pit reminder dismissal across visits if #956 lands. No edits to Engineer or its docs. Source positions refer to LalaLaunch.cs unless named.
 
 |Current path|Conflict to prevent|
 |---|---|
