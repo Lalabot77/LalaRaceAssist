@@ -6,6 +6,10 @@ Internal only. The owner accepted the advisory infrastructure in TASK 008A. Adde
 
 Internal only. Task 007 tooling accepted as advisory in #966. Extended the read-only structural command with [manifest-wide contract checks](Dashboard_Contracts.md), JSON evidence and isolated fixtures. Reused VersionManifestAudit and adapted #963 analysis. Confirmed #943, #944 and #950 findings remain visible. Runtime verification stays with #904 because no plugin, dashboard, settings, telemetry or timing behavior changed.
 
+## Task 016 · Strategic pit windows (#921)
+
+Internal only. [Planner research and tests](../Reviews/2026-12-17_Strategic_Pit_Windows/README.md) demonstrate conditional and disjoint windows. The timed tie rejection is tracked separately in #979. No UI or decision change.
+
 ## Task 006 · Persistence and startup research (#937, #881)
 
 Internal only. [Failure traces, synthetic fixtures and proposed tasks](Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Research accepted in [#964](https://github.com/Lalabot77/LalaRaceAssist/pull/964) following #963. Recovery recommendations and four separate implementation PRs await approval. Six independent Python model checks and one static control passed. Production C# remains unchanged and untested by these checks.
