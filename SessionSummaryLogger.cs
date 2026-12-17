@@ -46,6 +46,24 @@ namespace LaunchPlugin
             return Path.Combine(directory, $"SessionTrace_{safeCar}_{safeTrack}_{stamp}.csv");
         }
 
+        internal string ReserveTraceFile(string car, string track, DateTime? timestamp = null)
+        {
+            string directory = ResolveTraceDirectory(string.Empty);
+            Directory.CreateDirectory(directory);
+            string first = BuildTraceFilename(directory, car, track, timestamp);
+            for (int suffix = 0; ; suffix++)
+            {
+                string path = suffix == 0 ? first : Path.ChangeExtension(first, null) + "_" + suffix + ".csv";
+                FileStream stream;
+                try { stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write); }
+                catch (IOException) when (File.Exists(path)) { continue; }
+                using (stream)
+                using (var writer = new StreamWriter(stream))
+                    writer.WriteLine(BuildTraceHeaderLine());
+                return path;
+            }
+        }
+
         public void AppendSummaryRow(SessionSummaryModel summary, string configuredPath)
         {
             SimHub.Logging.Current.Info($"[LalaPlugin:SessionSummary] AppendSummaryRow called green={summary?.GreenSeen} checkered={summary?.CheckeredSeen}");
@@ -242,7 +260,7 @@ namespace LaunchPlugin
         {
             return string.Join(",",
                 ToCsvValue(lap.LapNumber),
-                ToCsvValue(lap.LapTime.TotalSeconds),
+                lap.LapTime > TimeSpan.Zero ? ToCsvValue(lap.LapTime.TotalSeconds) : string.Empty,
                 ToCsvValue(lap.FuelRemaining),
                 ToCsvValue(lap.StableFuelPerLap),
                 ToCsvValue(lap.FuelConfidence),
@@ -276,7 +294,7 @@ namespace LaunchPlugin
 
         private string ToCsvValue(double value)
         {
-            return value.ToString("G", CultureInfo.InvariantCulture);
+            return double.IsNaN(value) || double.IsInfinity(value) ? string.Empty : value.ToString("G", CultureInfo.InvariantCulture);
         }
 
         private string ToCsvValue(int? value)
@@ -286,7 +304,7 @@ namespace LaunchPlugin
 
         private string ToCsvValue(double? value)
         {
-            return value.HasValue ? value.Value.ToString("G", CultureInfo.InvariantCulture) : string.Empty;
+            return value.HasValue ? ToCsvValue(value.Value) : string.Empty;
         }
     }
 }

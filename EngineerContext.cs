@@ -180,7 +180,7 @@ namespace LaunchPlugin
             attach("RE.Driver", () =>
             {
                 var frame = Current;
-                return frame.Fresh ? frame.Driver ?? "" : "";
+                return frame.Fresh && frame.Active > 0 ? frame.Driver ?? "" : "";
             });
             attach("RE.LocalUserID", () => Current.Local ?? -1);
             attach("RE.ActiveUserID", () => Current.Active ?? -1);

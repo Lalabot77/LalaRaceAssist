@@ -1132,6 +1132,7 @@ namespace LaunchPlugin
         private bool _timerZeroSeen;
         private double _timerZeroSessionTime = double.NaN;
         private double _prevSessionTimeRemain = double.NaN;
+        private double _previousCountdownTime = double.NaN;
         private double _leaderCheckeredSessionTime = double.NaN;
         private double _driverCheckeredSessionTime = double.NaN;
         private bool _leaderHasFinished;
@@ -10356,8 +10357,14 @@ namespace LaunchPlugin
             _timerZeroSeen = false;
             _timerZeroSessionTime = double.NaN;
             _prevSessionTimeRemain = double.NaN;
+            _previousCountdownTime = double.NaN;
             _leaderCheckeredSessionTime = double.NaN;
             _driverCheckeredSessionTime = double.NaN;
+            _overallCheckeredSessionTime = double.NaN;
+            _classCheckeredSessionTime = double.NaN;
+            _afterZeroResultLogged = false;
+            _deferredFinishToken = null;
+            _finishTimingToken = string.Empty;
             _overallLeaderHasFinished = false;
             _classLeaderHasFinished = false;
             _overallLeaderHasFinishedValid = false;
@@ -10992,7 +10999,12 @@ namespace LaunchPlugin
             }
 
             ClearFuelInstructionOutputs();
-            ResetFinishTimingState();
+            // Token recovery runs before timing and type recovery after it. Neither
+            // independently establishes a new race. Let UpdateFinishTiming decide.
+            if (!IsRaceSession(_finishTimingSessionType))
+            {
+                ResetFinishTimingState();
+            }
             ResetSmoothedOutputs();
             _pendingSmoothingReset = true;
             ResetBrakeCaptureState();
@@ -12011,6 +12023,8 @@ namespace LaunchPlugin
             }
             if (!data.GameRunning || data.NewData == null)
             {
+                _shadow = default(ShadowHistory);
+                SessionSummaryRuntime.Interrupt();
                 PushLiveSnapshotIdentity(string.Empty, string.Empty, false, string.Empty, false, string.Empty, false, 0);
                 SessionType = 0;
                 SessionTypeName = "UNKNOWN";
@@ -12154,6 +12168,8 @@ namespace LaunchPlugin
             // --- PitLite tick: after PitEngine update and baseline selection ---
             bool inLane = _pit?.IsOnPitRoad ?? (data.NewData.IsInPitLane != 0);
             int completedLaps = Convert.ToInt32(data.NewData?.CompletedLaps ?? 0);
+            UpdateSummaryFrame(pluginManager, data, hasUsableSessionToken && _driverAuthority.Controls &&
+                IsRaceSession(currentSessionTypeForConfidence), snapshotSessionState, sessionTime, completedLaps);
             UpdateFinishTiming(
                 pluginManager,
                 data,
@@ -12162,6 +12178,8 @@ namespace LaunchPlugin
                 completedLaps,
                 currentSessionId,
                 currentSessionTypeForConfidence);
+            UpdateCrossingShadow(pluginManager, sessionTime, sessionTimeRemain, completedLaps, snapshotSessionState,
+                hasUsableSessionToken && IsRaceSession(currentSessionTypeForConfidence), inLane);
             UpdateDashboardStateResolver(pluginManager, data);
             double lastLapSec = (data.NewData?.LastLapTime ?? TimeSpan.Zero).TotalSeconds;
             // IMPORTANT: give PitLite a *real* baseline pace.
@@ -12974,7 +12992,10 @@ namespace LaunchPlugin
                         Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject));
                     Engineer.Publish(pitSubject, key => pluginManager.GetPropertyValue(key), _carSaEngine?.Outputs,
                         _opponentsEngine, Settings.EngineerTraffic && _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel,
-                        SessionType >= 400 && SessionType <= 430);
+                        SessionType >= 400 && SessionType <= 430,
+                        Settings.EngineerTracking && pitSubject.Fresh && Settings.LeagueClassEnabled &&
+                        IsLeagueRaceContextClassPresentationActive() ? ResolvePlayerClassPresentationName(pitSubject.Player.Value) : null,
+                        _h2hEngine?.Outputs);
                 }
                 catch (Exception) { Engineer.Suspend(); }
             }
@@ -13119,25 +13140,6 @@ namespace LaunchPlugin
             string currentSession = NormalizeSessionTypeName(Convert.ToString(
                 pluginManager.GetPropertyValue("DataCorePlugin.GameData.SessionTypeName") ?? ""));
 
-            // Session summary: handle startup already-in-race case.
-            // The session-change block below won't fire on first tick because _lastFuelSessionType is empty.
-            if (string.IsNullOrEmpty(_lastFuelSessionType) &&
-                IsRaceSession(currentSession))
-            {
-                if (_driverAuthority.Controls) SessionSummaryRuntime.OnRaceSessionStart(
-                    _currentSessionToken,
-                    currentSession,
-                    CurrentCarModel,
-                    CurrentTrackKey,
-                    CurrentTrackName,
-                    FuelCalculator?.SelectedPreset?.Name ?? string.Empty,
-                    FuelCalculator,
-                    Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.IsReplay") ?? false),
-                    data.NewData?.Fuel ?? 0.0,
-                    sessionTime);
-            }
-
-
             // Fuel model session-change handling (independent of auto-dash setting)
             if (!string.IsNullOrEmpty(_lastFuelSessionType) && !string.Equals(currentSession, _lastFuelSessionType, StringComparison.OrdinalIgnoreCase))
             {
@@ -13156,22 +13158,6 @@ namespace LaunchPlugin
                 }
 
                 QueueFuelRuntimeHealthCheck("session type change");
-
-                if (IsRaceSession(currentSession))
-                {
-                    // NOTE: snapshot currently latched at Race session entry; will move to true green latch later
-                    if (_driverAuthority.Controls) SessionSummaryRuntime.OnRaceSessionStart(
-                        _currentSessionToken,
-                        currentSession,
-                        CurrentCarModel,
-                        CurrentTrackKey,
-                        CurrentTrackName,
-                        FuelCalculator?.SelectedPreset?.Name ?? string.Empty,
-                        FuelCalculator,
-                        Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.IsReplay") ?? false),
-                        data.NewData?.Fuel ?? 0.0,
-                        sessionTime);
-                }
             }
 
             _lastFuelSessionType = NormalizeSessionTypeName(currentSession);
@@ -25394,56 +25380,274 @@ namespace LaunchPlugin
             );
         }
 
-        private double ComputeObservedExtraSeconds(double finishSessionTime)
+        // This cache belongs exclusively to verbose diagnostics. Neither a trial
+        // result nor the diagnostic throttle is shared with the live projection.
+        private struct ShadowHistory
         {
-            if (double.IsNaN(finishSessionTime) || finishSessionTime <= 0.0)
-            {
-                return 0.0;
-            }
-
-            if (_timerZeroSeen && !double.IsNaN(_timerZeroSessionTime))
-            {
-                return Math.Max(0.0, finishSessionTime - _timerZeroSessionTime);
-            }
-
-            return 0.0;
+            internal string Token;
+            internal int Leader, Player, Cap;
+            internal double Time, Clock;
+            internal FuelProjectionMath.ShadowCar Front, Own;
         }
 
-        private void MaybeLogAfterZeroResult(double sessionTime, bool sessionEnded)
+        private ShadowHistory _shadow;
+        private string _shadowReason;
+        private int _shadowLogLap = -1;
+        private DateTime _shadowLogUtc;
+
+        private void UpdateCrossingShadow(PluginManager manager, double now, double remaining, int completed,
+            int state, bool race, bool inLane)
         {
-            if (_afterZeroResultLogged || !sessionEnded)
+            if (!IsVerboseDebugLoggingOn || !race || !_driverAuthority.Samples || state != 4 ||
+                _currentSessionToken != _finishTimingToken || !IsFinitePositive(now) ||
+                OverallLeaderHasFinished || !double.IsNaN(_driverCheckeredSessionTime))
             {
+                _shadow = default(ShadowHistory);
+                _shadowReason = null;
                 return;
             }
 
-            double leaderExtra = double.IsNaN(_leaderCheckeredSessionTime)
-                ? double.NaN
-                : ComputeObservedExtraSeconds(_leaderCheckeredSessionTime);
-            double driverExtra = ComputeObservedExtraSeconds(_driverCheckeredSessionTime);
-
-            if (driverExtra <= 0.0 && sessionTime > 0.0)
+            if (_shadow.Token == _currentSessionToken && now > _shadow.Time && now - _shadow.Time < 0.5) return;
+            try
             {
-                driverExtra = ComputeObservedExtraSeconds(sessionTime);
+                var previous = _shadow;
+                _shadow = new ShadowHistory { Token = _currentSessionToken, Time = now, Leader = -1 };
+                string reason = SampleCrossingShadow(manager, now, remaining, completed, inLane, previous, out var forecast);
+                if (reason == _shadowReason && completed == _shadowLogLap) return;
+                DateTime utc = DateTime.UtcNow;
+                if ((utc - _shadowLogUtc).TotalSeconds < 5) return;
+                _shadowLogUtc = utc;
+                _shadowLogLap = completed;
+                _shadowReason = reason;
+                string detail = reason == "ok"
+                    ? $"p1={_shadow.Leader} progress={_shadow.Front.Completed}+{_shadow.Front.Phase:F4} " +
+                      $"player={_shadow.Player} progressPlayer={completed}+{_shadow.Own.Phase:F4} " +
+                      $"pace={_shadow.Front.Pace:F3}/{_shadow.Own.Pace:F3} source={_stableProjectionLapTimeSource} " +
+                      $"clock={FormatSecondsOrNA(remaining)} cap={_shadow.Cap} box={_shadow.Own.Delay:F2} " +
+                      $"distance={forecast.Distance:F4} leaderSec={forecast.LeaderSeconds:F3} driverSec={forecast.PlayerSeconds:F3} " +
+                      $"driveAfterZero={forecast.DrivingAfterZero:F3} deficit={forecast.Deficit} " +
+                      $"nominal={forecast.PlayerLaps} cover={forecast.CoverLaps} legacy={_lastProjectedLapsRemaining:F4} " +
+                      $"delta={forecast.Distance - _lastProjectedLapsRemaining:F4} uncertainty=two_cars_uncommitted_service_excluded"
+                    : "estimate=unavailable";
+                SimHub.Logging.Current.Info($"[LalaPlugin:CrossingShadow] status={reason} t={now:F3} {detail}");
             }
-
-            string leaderText = double.IsNaN(leaderExtra)
-                ? "n/a"
-                : $"{leaderExtra:F1}s";
-            string driverText = $"{driverExtra:F1}s";
-
-            SimHub.Logging.Current.Info(
-                $"[LalaPlugin:After0Result] driver={driverText} leader={leaderText} " +
-                $"pred={_afterZeroUsedSeconds:F1}s lapsPred={_lastProjectedLapsRemaining:F2}");
-
-            _afterZeroResultLogged = true;
+            catch (Exception)
+            {
+                // A diagnostic read or sink failure must not interrupt DataUpdate.
+                _shadow = default(ShadowHistory);
+            }
         }
 
-        private long _finishTimingSessionId = -1;
+        private string SampleCrossingShadow(PluginManager manager, double now, double remaining, int completed,
+            bool inLane, ShadowHistory previous, out FuelProjectionMath.ShadowResult result)
+        {
+            result = default(FuelProjectionMath.ShadowResult);
+            const string t = "DataCorePlugin.GameRawData.Telemetry.";
+            const string info = "DataCorePlugin.GameRawData.CurrentSessionInfo.";
+            if (ReadFlagBool(manager, t + "SessionFlagsDetails.IsCheckeredFlag", t + "SessionFlagsDetails.IsCheckered") ||
+                ReadFlagBool(manager, t + "SessionFlagsDetails.IsCaution") ||
+                ReadFlagBool(manager, t + "SessionFlagsDetails.IsYellow")) return "flag";
+
+            bool timed = SafeReadBool(manager, info + "IsLimitedTime", false);
+            bool limited = SafeReadBool(manager, info + "IsLimitedSessionLaps", false);
+            if (timed == limited) return "format";
+            if (timed)
+            {
+                if (!IsFiniteNonNegative(remaining) || (_timerZeroSeen ? remaining != 0 :
+                    !(remaining > 0 && _prevSessionTimeRemain == remaining))) return "clock";
+            }
+            else
+            {
+                double cap = SafeReadDouble(manager, info + "_SessionLaps", 0);
+                if (!(cap > 0)) cap = SafeReadDouble(manager, info + "SessionLaps", 0);
+                if (!(cap >= 1 && cap <= 100000 && cap == Math.Truncate(cap))) return "format";
+                _shadow.Cap = (int)cap;
+            }
+
+            int[] positions = SafeReadIntArray(manager, t + "CarIdxPosition");
+            int[] classes = SafeReadIntArray(manager, t + "CarIdxClassPosition");
+            int[] surfaces = SafeReadIntArray(manager, t + "CarIdxTrackSurface");
+            int leader = FindTrueOverallLeaderCarIdx(positions, classes, surfaces);
+            int player = GetInt(manager, t + "PlayerCarIdx", -1);
+            int max = Math.Max(leader, player);
+            if (leader < 0 || player < 0 || surfaces == null || max >= surfaces.Length ||
+                player >= positions.Length || positions[player] <= 0 || player >= classes.Length || classes[player] <= 0 ||
+                !IsCarInWorld(surfaces, player) || Array.IndexOf(positions, 1) != leader ||
+                Array.LastIndexOf(positions, 1) != leader) return "identity";
+
+            int[] counts = SafeReadIntArray(manager, t + "CarIdxLapCompleted");
+            float[] phases = SafeReadFloatArray(manager, t + "CarIdxLapDistPct");
+            bool[] pits = SafeReadBoolArray(manager, t + "CarIdxOnPitRoad");
+            if (counts == null || max >= counts.Length || phases == null || max >= phases.Length ||
+                counts[player] != completed) return "progress";
+            if (timed && remaining == 0 && (phases[leader] == 0 || phases[player] == 0)) return "line_ambiguous";
+            if (pits == null || max >= pits.Length || pits[player] != inLane ||
+                (leader != player && pits[leader])) return "service_unknown";
+            if (_pitBoxCountdownActive != inLane || (inLane && !IsFinitePositive(_pitBoxRemainingSec)))
+                return "service_unknown";
+
+            if (PaceConfidence < LapTimeConfidenceSwitchOn || _lastValidLapNumber != completed ||
+                (_stableProjectionLapTimeSource != "pace.stint" && _stableProjectionLapTimeSource != "pace.last5"))
+                return "player_pace";
+            if (leader != player && (_lastLeaderSampleCarIdx != leader || _recentLeaderLapTimes.Count < 2 ||
+                _lastLeaderAuthorityCompletedPlayerLap != completed || _lastLeaderSampleLap < counts[leader] ||
+                _lastLeaderSampleLap > counts[leader] + 1)) return "leader_pace";
+
+            var own = new FuelProjectionMath.ShadowCar(completed, phases[player], _stableProjectionLapTime,
+                inLane ? _pitBoxRemainingSec : 0);
+            var front = leader == player ? own :
+                new FuelProjectionMath.ShadowCar(counts[leader], phases[leader], LiveLeaderAvgPaceSeconds);
+            if (!front.Valid || !own.Valid || front.Completed + front.Phase < own.Completed + own.Phase)
+                return "progress";
+
+            _shadow.Leader = leader;
+            _shadow.Player = player;
+            _shadow.Clock = remaining;
+            _shadow.Front = front;
+            _shadow.Own = own;
+            double dt = now - previous.Time;
+            if (previous.Token != _currentSessionToken || previous.Leader != leader || previous.Player != player ||
+                previous.Cap != _shadow.Cap || !(dt > 0 && dt <= 2)) return "acquiring";
+            if (timed && Math.Abs(Math.Max(0, previous.Clock - dt) - remaining) > 0.25) return "clock_gap";
+            if (!ShadowMovement(previous.Front, front, dt) || !ShadowMovement(previous.Own, own, dt))
+                return "motion";
+            return FuelProjectionMath.TryShadow(front, own, remaining, _shadow.Cap, out result) ? "ok" : "unsupported";
+        }
+
+        private static bool ShadowMovement(FuelProjectionMath.ShadowCar before,
+            FuelProjectionMath.ShadowCar after, double dt)
+        {
+            double movement = after.Completed - before.Completed + after.Phase - before.Phase;
+            return movement >= 0 && (movement > 0 || after.Delay > 0) && movement <= 3 * dt / before.Pace + 0.01;
+        }
+
+        private void UpdateSummaryFrame(PluginManager manager, GameData data, bool eligible, int state,
+            double now, int laps)
+        {
+            if (!eligible || (state >= 4 && !_driverAuthority.Samples))
+            {
+                SessionSummaryRuntime.Interrupt();
+                return;
+            }
+
+            const string telemetry = "DataCorePlugin.GameRawData.Telemetry.";
+            const string info = "DataCorePlugin.GameRawData.CurrentSessionInfo.";
+            bool go = state == 4 && laps == 0 &&
+                (ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsStartGo") ||
+                 ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsGreen")) &&
+                !ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsCheckeredFlag");
+            int slot = -1, count = -1;
+            if (state == 4 || state == 5)
+            {
+                int[] order = GetIntArray(manager, telemetry + "CarIdxPosition");
+                int[] completed = GetIntArray(manager, telemetry + "CarIdxLapCompleted");
+                int[] surfaces = GetIntArray(manager, telemetry + "CarIdxTrackSurface");
+                int first = order == null ? -1 : Array.IndexOf(order, 1);
+                if (first >= 0 && first == Array.LastIndexOf(order, 1) && completed != null &&
+                    first < completed.Length && surfaces != null && first < surfaces.Length && IsCarInWorld(surfaces, first))
+                {
+                    slot = first;
+                    count = completed[first];
+                }
+            }
+
+            if (!SessionSummaryRuntime.ObserveFrame(_currentSessionToken,
+                GetString(manager, "DataCorePlugin.GameData.CarModel"),
+                GetString(manager, "DataCorePlugin.GameData.TrackCode"),
+                SafeReadBool(manager, "DataCorePlugin.GameData.IsReplay", false),
+                state, now, laps, go, slot, count)) return;
+
+            bool timed = SafeReadBool(manager, info + "IsLimitedTime", false);
+            bool limited = SafeReadBool(manager, info + "IsLimitedSessionLaps", false);
+            if (timed == limited) return;
+            string field = timed ? "SessionTime" : "SessionLaps";
+            double length = SafeReadDouble(manager, info + "_" + field, 0);
+            if (!(length > 0)) length = SafeReadDouble(manager, info + field, 0);
+            bool wet = TryReadIsWetTyres(manager, out _, out _, out string source);
+            if (SessionSummaryRuntime.CaptureGreen(_currentSessionToken, CurrentTrackName, FuelCalculator,
+                data.NewData.Fuel, timed, timed ? length / 60.0 : length, source == "unknown" ? (bool?)null : wet))
+            {
+                _summaryPitStopIndex = 0;
+            }
+        }
+
+        private double ComputeObservedExtraSeconds(double finishSessionTime)
+        {
+            if (!_timerZeroSeen || !IsFiniteNonNegative(_timerZeroSessionTime) ||
+                !IsFinitePositive(finishSessionTime) || finishSessionTime < _timerZeroSessionTime)
+            {
+                return double.NaN;
+            }
+
+            return finishSessionTime - _timerZeroSessionTime;
+        }
+
+        private void MaybeLogAfterZeroResult()
+        {
+            if (_afterZeroResultLogged || double.IsNaN(_driverCheckeredSessionTime)) return;
+
+            _afterZeroResultLogged = true;
+            SimHub.Logging.Current.Info(
+                $"[LalaPlugin:After0Result] driver={FormatSecondsWithSuffix(ComputeObservedExtraSeconds(_driverCheckeredSessionTime))} " +
+                $"leader={FormatSecondsWithSuffix(ComputeObservedExtraSeconds(_leaderCheckeredSessionTime))} " +
+                $"overall={FormatSecondsWithSuffix(ComputeObservedExtraSeconds(_overallCheckeredSessionTime))} " +
+                $"class={FormatSecondsWithSuffix(ComputeObservedExtraSeconds(_classCheckeredSessionTime))} " +
+                $"pred={_afterZeroUsedSeconds:F1}s lapsPred={_lastProjectedLapsRemaining:F2}");
+        }
+
+        private double _overallCheckeredSessionTime = double.NaN;
+        private double _classCheckeredSessionTime = double.NaN;
+        private string _finishTimingToken = string.Empty;
         private string _finishTimingSessionType = string.Empty;
-        private bool _finishTimingSessionChangeDeferredInActiveLifecycle;
-        private bool _finishTimingHasPendingSessionIdentity;
-        private long _finishTimingPendingSessionId = -1;
-        private string _finishTimingPendingSessionType = string.Empty;
+        private string _deferredFinishToken;
+
+        private enum RaceCountdown { Unknown, Positive, Expired }
+
+        private RaceCountdown UpdateRaceCountdown(PluginManager manager, int state, double now, double remaining)
+        {
+            // The session clock and countdown are sampled separately. Reject a sudden
+            // zero far from the expected crossing, including a seek into cooldown.
+            const double samplingSkewSeconds = 0.05;
+            const double maxLateSampleSeconds = 1.0;
+            bool running = state == 4;
+            bool clockValid = IsFiniteNonNegative(now);
+            bool rewind = clockValid && now > 0 && now < _previousCountdownTime;
+            if (rewind || (state >= 1 && state < 4))
+            {
+                _timerZeroSeen = false;
+                _timerZeroSessionTime = double.NaN;
+                _prevSessionTimeRemain = double.NaN;
+            }
+
+            double elapsed = now - _previousCountdownTime;
+            _previousCountdownTime = clockValid ? now : double.NaN;
+            if (_timerZeroSeen) return RaceCountdown.Expired;
+
+            double previous = _prevSessionTimeRemain;
+            _prevSessionTimeRemain = double.NaN;
+            if ((!running && state != 5) || !clockValid || !IsFiniteNonNegative(remaining) ||
+                !SafeReadBool(manager, "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedTime", false) ||
+                SafeReadBool(manager, "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedSessionLaps", true))
+            {
+                return RaceCountdown.Unknown;
+            }
+
+            if (remaining > 0)
+            {
+                if (running) _prevSessionTimeRemain = remaining;
+                return RaceCountdown.Positive;
+            }
+
+            if (previous > 0 && elapsed > 0 && previous <= elapsed + samplingSkewSeconds &&
+                elapsed <= previous + maxLateSampleSeconds)
+            {
+                _timerZeroSeen = true;
+                _timerZeroSessionTime = now;
+                return RaceCountdown.Expired;
+            }
+
+            return RaceCountdown.Unknown;
+        }
 
         private void UpdateFinishTiming(
      PluginManager pluginManager,
@@ -25458,107 +25662,79 @@ namespace LaunchPlugin
             int sessionStateNumeric = ReadSessionStateInt(pluginManager);
             bool hasSessionState = sessionStateNumeric > 0;
 
-            // Reset cleanly on true session change, but do not tear down an active post-finish lifecycle
-            // due to transient identity churn in replay/telemetry while SessionState remains post-finish.
-            bool sessionIdentityChanged = sessionId != _finishTimingSessionId || sessionType != _finishTimingSessionType;
-            bool inPostFinishLifecycle = hasSessionState && sessionStateNumeric >= 5;
-            bool activeFinishSnapshot = _raceFinishClassSnapshotActive || _raceFinishPlayerSnapshotActive;
-            bool shouldDeferSessionReset = sessionIdentityChanged && isRace && inPostFinishLifecycle && activeFinishSnapshot;
-
-            // If transient deferred churn has already reverted to the currently active session identity,
-            // drop the stale pending identity so it cannot be incorrectly applied on a later real change.
-            if (_finishTimingHasPendingSessionIdentity && !sessionIdentityChanged)
-            {
-                _finishTimingHasPendingSessionIdentity = false;
-                _finishTimingPendingSessionId = -1;
-                _finishTimingPendingSessionType = string.Empty;
-                _finishTimingSessionChangeDeferredInActiveLifecycle = false;
-            }
-
-            if (sessionIdentityChanged)
-            {
-                if (shouldDeferSessionReset)
-                {
-                    _finishTimingHasPendingSessionIdentity = true;
-                    _finishTimingPendingSessionId = sessionId;
-                    _finishTimingPendingSessionType = sessionType ?? string.Empty;
-
-                    if (!_finishTimingSessionChangeDeferredInActiveLifecycle)
-                    {
-                        SimHub.Logging.Current.Info($"[LalaPlugin:Finish] session_change deferred in_active_finish_lifecycle state={sessionStateNumeric}");
-                    }
-
-                    _finishTimingSessionChangeDeferredInActiveLifecycle = true;
-                }
-                else
-                {
-                    _finishTimingSessionChangeDeferredInActiveLifecycle = false;
-                    _afterZeroResultLogged = false;
-                    ResetFinishTimingState();
-
-                    if (FuelCalculator != null && FuelCalculator.IsLiveDetectRace)
-                    {
-                        UpdateLiveFuelCalcs(data, pluginManager);
-                    }
-
-                    bool pendingStillMatchesCurrentObservedIdentity =
-                        _finishTimingHasPendingSessionIdentity &&
-                        _finishTimingPendingSessionId == sessionId &&
-                        string.Equals(_finishTimingPendingSessionType ?? string.Empty, sessionType ?? string.Empty, StringComparison.Ordinal);
-
-                    if (pendingStillMatchesCurrentObservedIdentity)
-                    {
-                        _finishTimingSessionId = _finishTimingPendingSessionId;
-                        _finishTimingSessionType = _finishTimingPendingSessionType ?? string.Empty;
-                    }
-                    else
-                    {
-                        _finishTimingSessionId = sessionId;
-                        _finishTimingSessionType = sessionType ?? string.Empty;
-                    }
-
-                    _finishTimingHasPendingSessionIdentity = false;
-                    _finishTimingPendingSessionId = -1;
-                    _finishTimingPendingSessionType = string.Empty;
-                }
-            }
-
+            bool identityKnown = sessionId >= 0 && _lastSubSessionId >= 0;
+            bool identityChanged = identityKnown && !string.Equals(_currentSessionToken, _finishTimingToken, StringComparison.Ordinal);
             if (!isRace)
             {
-                _nonRaceFinishTickStreak++;
-                if (_nonRaceFinishTickStreak >= 3)
+                _prevSessionTimeRemain = double.NaN;
+                _lastCompletedLapForFinish = -1;
+                if (IsRaceSession(_finishTimingSessionType))
                 {
-                    if (OverallLeaderHasFinished || ClassLeaderHasFinished || LeaderHasFinished || RaceLastLapLikely || RaceEndPhase != 0)
+                    if (string.IsNullOrWhiteSpace(sessionType) || string.Equals(sessionType, "Unknown", StringComparison.OrdinalIgnoreCase))
                     {
-                        SimHub.Logging.Current.Info("[LalaPlugin:Finish] reset trigger=non_race_sustained ticks=3");
+                        _nonRaceFinishTickStreak = 0;
+                        return;
                     }
-
-                    ResetFinishTimingState();
+                    if (++_nonRaceFinishTickStreak < 3) return;
+                    SimHub.Logging.Current.Info("[LalaPlugin:Finish] reset trigger=non_race_sustained ticks=3");
                 }
-
-                _prevSessionTimeRemain = !double.IsNaN(sessionTimeRemain) ? sessionTimeRemain : double.NaN;
-                return;
+                else if (!identityChanged && _finishTimingSessionType == sessionType)
+                {
+                    return;
+                }
             }
 
             _nonRaceFinishTickStreak = 0;
+            bool activeFinish = _raceFinishClassSnapshotActive || _raceFinishPlayerSnapshotActive ||
+                OverallLeaderHasFinished || ClassLeaderHasFinished || !double.IsNaN(_driverCheckeredSessionTime);
 
-            bool hasRemain = !double.IsNaN(sessionTimeRemain);
-            bool isTimedRace = hasRemain;
+            bool checkeredFlag = isRace && ReadFlagBool(
+                pluginManager,
+                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckeredFlag",
+                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckered"
+            );
+            bool restart = sessionStateNumeric >= 1 && sessionStateNumeric < 4 &&
+                completedLaps == 0 && (_finishTimingLastSessionState >= 4 || activeFinish);
+            bool postFinish = sessionStateNumeric >= 5 || !hasSessionState ||
+                (sessionStateNumeric == 4 && checkeredFlag);
+
+            // Never apply an old pending token. Re-evaluate the current pair when
+            // the post-finish lifecycle ends, even if position snapshots clear first.
+            bool confirmRunningChange = sessionStateNumeric == 4 && completedLaps > 0 &&
+                !string.Equals(_deferredFinishToken, _currentSessionToken, StringComparison.Ordinal);
+            if (isRace && identityChanged && activeFinish && (postFinish || confirmRunningChange))
+            {
+                if (_deferredFinishToken == null)
+                {
+                    SimHub.Logging.Current.Info($"[LalaPlugin:Finish] session_change deferred in_active_finish_lifecycle state={sessionStateNumeric}");
+                }
+                _deferredFinishToken = _currentSessionToken;
+                _lastCompletedLapForFinish = -1;
+                _prevSessionTimeRemain = double.NaN;
+                return;
+            }
+
+            _deferredFinishToken = null;
+            if (identityChanged || restart || !isRace || !IsRaceSession(_finishTimingSessionType))
+            {
+                ResetFinishTimingState();
+                _finishTimingToken = identityKnown ? _currentSessionToken : string.Empty;
+                _finishTimingSessionType = sessionType ?? string.Empty;
+                if (FuelCalculator != null && FuelCalculator.IsLiveDetectRace)
+                {
+                    UpdateLiveFuelCalcs(data, pluginManager);
+                }
+            }
+
+            if (!isRace) return;
+
+            bool overallBefore = OverallLeaderHasFinished;
+            bool classBefore = ClassLeaderHasFinished;
+            double previousClock = _previousCountdownTime;
+            var countdown = UpdateRaceCountdown(pluginManager, sessionStateNumeric, sessionTime, sessionTimeRemain);
+            bool isTimedRace = countdown != RaceCountdown.Unknown;
             bool enteredOverallFinishLifecycle = hasSessionState && sessionStateNumeric >= 5 && _finishTimingLastSessionState < 5;
             int playerCarIdx = GetInt(pluginManager, "DataCorePlugin.GameRawData.Telemetry.PlayerCarIdx", -1);
-
-            bool crossedToZero =
-                hasRemain &&
-                !double.IsNaN(_prevSessionTimeRemain) &&
-                _prevSessionTimeRemain > 0.5 &&
-                sessionTimeRemain <= 0.5 &&
-                completedLaps > 0;
-
-            if (!_timerZeroSeen && crossedToZero)
-            {
-                _timerZeroSeen = true;
-                _timerZeroSessionTime = sessionTime;
-            }
 
             int resolvedEndPhase = 0;
             string resolvedEndPhaseText = "Unknown";
@@ -25580,7 +25756,7 @@ namespace LaunchPlugin
                 }
                 else if (sessionStateNumeric == 4)
                 {
-                    if (isTimedRace && hasRemain && sessionTimeRemain <= 0.0)
+                    if (countdown == RaceCountdown.Expired)
                     {
                         resolvedEndPhase = 2;
                         resolvedEndPhaseText = "AfterZeroLeaderRunning";
@@ -25610,18 +25786,7 @@ namespace LaunchPlugin
                     $"state={sessionStateNumeric} timed={isTimedRace} tRemain={FormatSecondsOrNA(sessionTimeRemain)}");
             }
 
-            bool lastLapLikelyNow = false;
-            if (hasSessionState)
-            {
-                if (sessionStateNumeric == 5)
-                {
-                    lastLapLikelyNow = true;
-                }
-                else if (sessionStateNumeric == 4 && isTimedRace && hasRemain && sessionTimeRemain <= 0.0)
-                {
-                    lastLapLikelyNow = true;
-                }
-            }
+            bool lastLapLikelyNow = resolvedEndPhase == 2 || resolvedEndPhase == 3;
 
             if (lastLapLikelyNow != RaceLastLapLikely)
             {
@@ -25661,9 +25826,7 @@ namespace LaunchPlugin
             }
 
             bool hasValidSessionTimeRemainForFinishFlags =
-                hasRemain &&
-                !double.IsInfinity(sessionTimeRemain) &&
-                sessionTimeRemain >= 0.0;
+                IsFiniteNonNegative(sessionTimeRemain);
             bool isAfterZeroBySessionTimeRemainForFinishFlags =
                 hasValidSessionTimeRemainForFinishFlags &&
                 sessionTimeRemain <= 0.0;
@@ -25809,72 +25972,62 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info("[LalaPlugin:Finish] class_finish trigger=single_class_mirror source=overall");
             }
 
+            double observedTime = IsFinitePositive(sessionTime) ? sessionTime : double.NaN;
+            if (!overallBefore && OverallLeaderHasFinished) _overallCheckeredSessionTime = observedTime;
+            if (!classBefore && ClassLeaderHasFinished) _classCheckeredSessionTime = observedTime;
+
             bool derivedLeaderBefore = LeaderHasFinished;
-            bool derivedLeaderAfter = isMultiClassSession
+            LeaderHasFinished = isMultiClassSession
                 ? (ClassLeaderHasFinishedValid && ClassLeaderHasFinished)
                 : OverallLeaderHasFinished;
-            LeaderHasFinished = derivedLeaderAfter;
-
-            if (!derivedLeaderBefore && derivedLeaderAfter)
+            if (!derivedLeaderBefore && LeaderHasFinished)
             {
-                _leaderCheckeredSessionTime = sessionTime;
+                _leaderCheckeredSessionTime = isMultiClassSession ? _classCheckeredSessionTime : _overallCheckeredSessionTime;
                 SimHub.Logging.Current.Info(
                     $"[LalaPlugin:Finish] leader_finish trigger=derived source={(isMultiClassSession ? "class" : "overall")} " +
                     $"session_state={sessionStateNumeric} timer0_seen={_timerZeroSeen} phase={RaceEndPhaseText}");
             }
 
-            bool lapCompleted =
-                (_lastCompletedLapForFinish >= 0) &&
-                (completedLaps > _lastCompletedLapForFinish);
+            if (!double.IsNaN(_driverCheckeredSessionTime)) return;
 
-            _lastCompletedLapForFinish = _driverAuthority.Samples ? completedLaps : -1;
-            _prevSessionTimeRemain = hasRemain ? sessionTimeRemain : double.NaN;
+            // Arm in racing only. A late join, jump or missed flag in the
+            // post-finish lifecycle must not turn the cooldown lap into a finish.
+            int priorLap = _lastCompletedLapForFinish;
+            _lastCompletedLapForFinish = -1;
+            if (!_driverAuthority.Samples || !identityKnown || completedLaps < 0 ||
+                (sessionStateNumeric != 4 && sessionStateNumeric != 5) || double.IsNaN(observedTime)) return;
 
-            bool checkeredFlag = ReadFlagBool(
-                pluginManager,
-                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckeredFlag",
-                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckered"
+            if ((sessionStateNumeric == 4 && !checkeredFlag) ||
+                (priorLap == completedLaps && sessionTime >= previousClock))
+            {
+                _lastCompletedLapForFinish = completedLaps;
+            }
+
+            if (!checkeredFlag || priorLap < 0 || completedLaps - priorLap != 1 || !(sessionTime > previousClock)) return;
+
+            _driverCheckeredSessionTime = sessionTime;
+            double leaderExtra = ComputeObservedExtraSeconds(_leaderCheckeredSessionTime);
+            double driverExtra = ComputeObservedExtraSeconds(_driverCheckeredSessionTime);
+            SimHub.Logging.Current.Info(
+                $"[LalaPlugin:Finish] finish_latch trigger=driver_checkered timer0_s={FormatSecondsOrNA(_timerZeroSessionTime)} " +
+                $"leader_chk_s={FormatSecondsOrNA(_leaderCheckeredSessionTime)} driver_chk_s={FormatSecondsOrNA(_driverCheckeredSessionTime)} " +
+                $"leader_after0_s={FormatSecondsWithSuffix(leaderExtra)} driver_after0_s={FormatSecondsOrNA(driverExtra)} " +
+                $"leader_finished={LeaderHasFinished} class_finished={ClassLeaderHasFinished} overall_finished={OverallLeaderHasFinished} " +
+                $"session_remain_s={FormatSecondsOrNA(sessionTimeRemain)}"
             );
+            MaybeLogAfterZeroResult();
 
-            bool sessionEnded = hasSessionState && sessionStateNumeric >= 5;
-
-            if (_driverAuthority.Samples && lapCompleted && checkeredFlag)
-            {
-                _driverCheckeredSessionTime = sessionTime;
-
-                bool leaderCheckeredKnown = !double.IsNaN(_leaderCheckeredSessionTime);
-                double leaderExtra = leaderCheckeredKnown
-                    ? ComputeObservedExtraSeconds(_leaderCheckeredSessionTime)
-                    : double.NaN;
-                double driverExtra = ComputeObservedExtraSeconds(_driverCheckeredSessionTime);
-
-                string leaderAfterZeroText = leaderCheckeredKnown
-                    ? $"{leaderExtra:F1}s"
-                    : "n/a";
-
-                SimHub.Logging.Current.Info(
-                    $"[LalaPlugin:Finish] finish_latch trigger=driver_checkered timer0_s={FormatSecondsOrNA(_timerZeroSessionTime)} " +
-                    $"leader_chk_s={FormatSecondsOrNA(_leaderCheckeredSessionTime)} driver_chk_s={FormatSecondsOrNA(_driverCheckeredSessionTime)} " +
-                    $"leader_after0_s={leaderAfterZeroText} driver_after0_s={driverExtra:F1} " +
-                    $"leader_finished={LeaderHasFinished} class_finished={ClassLeaderHasFinished} overall_finished={OverallLeaderHasFinished} " +
-                    $"session_remain_s={FormatSecondsOrNA(sessionTimeRemain)}"
-                );
-
-                SessionSummaryRuntime.OnDriverCheckered(
-                    _currentSessionToken,
-                    completedLaps,
-                    data.NewData?.Fuel ?? 0.0,
-                    driverExtra,
-                    null,
-                    Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.IsReplay") ?? false),
-                    sessionTime);
-
-                MaybeLogAfterZeroResult(sessionTime, sessionEnded);
-            }
-            else if (sessionEnded)
-            {
-                MaybeLogAfterZeroResult(sessionTime, sessionEnded);
-            }
+            // Preserve the numeric handoff and distinguish a missing observation in v2.
+            SessionSummaryRuntime.OnDriverCheckered(
+                _currentSessionToken,
+                completedLaps,
+                data.NewData?.Fuel ?? double.NaN,
+                double.IsNaN(driverExtra) ? 0.0 : driverExtra,
+                _summaryPitStopIndex,
+                SafeReadBool(pluginManager, "DataCorePlugin.GameData.IsReplay", false),
+                sessionTime,
+                data.NewData?.LastLapTime,
+                !double.IsNaN(driverExtra));
         }
 
         private static string CompactPercent(string value)

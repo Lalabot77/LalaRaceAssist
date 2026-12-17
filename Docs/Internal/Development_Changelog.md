@@ -1,3 +1,29 @@
+## 2026-12-17 — Race Engineer display integrity (#899, #900, #904, #931)
+
+Both user-facing and internal. The [dependent candidate](../Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) checks current names, roles, rank and class, suppresses unsupported incident denominators, distinguishes unknown lane, retains negative weather, signs pace, carries clock boundaries, cancels both preview exits and corrects schedule wording and H2H resource case. Seven display strings in CarOppH2H. Read-only package comparison and shared-owner characterization for #938, #939, #949 and #958. No shared selection, Strategy, learning, authority, profile, logging or version change. See RepoStatus for verification limits.
+
+## 2026-12-17 — Race Engineer cloud checks (#899)
+
+[Cloud findings, evidence and laptop checks](../Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
+
+User-facing and internal. Engineer suspension invalidates prior publication. A coverage gap ending in lane clears stint points. Pit dismissal survives suspension and resets on an observed new trip, including re-entry between publications. Orphaned first saves and unpaired or future fuel reports require recovery. Added synthetic interruption, confirmation expiry and overlapping alert tests and a host-free regression runner. No change to shared owners, schema, dashboard or production target.
+
+## 2026-12-17 — Private finish comparison (#911)
+
+Internal only. Verbose overall P1 and player line predictions use guarded observations. Guidance, exports and v2 stay unchanged. #912 remains offline. [Cloud matrix and pending Windows gates](../Reviews/2026-12-17_Summary_Shadow/README.md).
+
+## 2026-12-17 — Session Summary candidate (#919)
+
+Internal and user-facing CSV correction. Freeze eligible green evidence, isolate traces and include the first driver finish once. Same v2 layout. [Cloud evidence and outstanding host checks](../Reviews/2026-12-17_Summary_Shadow/README.md).
+
+## 2026-12-17 — Driver finish timing (#886)
+
+Internal fix. Withhold the driver diagnostic until the first supported racing crossing. Preserve its timestamp and notify Summary once through repeat flags, cooldown and transient identity changes. Report overall and class evidence separately and distinguish unavailable elapsed time from measured zero. Keep the numeric Summary handoff. Windows and replay confirmation pending.
+
+## 2026-12-17 — Race countdown validity (#887)
+
+Internal and user-facing fix. Finish timing now requires coherent positive-to-zero timed evidence before entering phase 2 or marking a running race as likely on its last lap. Retain proven expiry through unavailable countdowns. Flag gates and Monitor policy remain unchanged. Cloud subset only, see RepoStatus.
+
 ## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
 
 Internal only. [Telemetry evidence and architecture decisions](Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.

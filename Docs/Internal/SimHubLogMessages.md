@@ -1,6 +1,8 @@
 # SimHub Log Messages
 
-Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
+**[LalaPlugin:CrossingShadow]** · Verbose only, active race. One line on changed status or completed player lap, at most once per five wall seconds. Unavailable samples log a reason. A valid sample records session time, P1/player slots, progress, pace, source, timer or cap, box delay, remaining laps, finish offsets in seconds, driving after zero, deficit, nominal and cover lines, legacy comparison and uncertainty. No published property. [Sampling and limits](../Reviews/2026-12-17_Summary_Shadow/Shadow_911.md).
+
+Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. An orphaned first write or inconsistent fuel report is signalled through Recovery required. Preserve all event files before recovery. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
 
 **CANONICAL OBSERVABILITY MAP**
 
@@ -125,7 +127,7 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Drive Time Projection] tRemain=... after0Used=... lapsProj=... simLaps=... lapRef=... lapRefSrc=... after0Observed=... state=... mode=...`** — Per-lap race-only projection snapshot showing after-zero, lap reference, simulation comparison, and active projection phase (`grid-formation` vs `race-running`).【F:LalaLaunch.cs†L3674-L3686】
 - **`[LalaPlugin:Pace] source=... lap=... stint=... last5=... profile=...`** — Projection lap source change (stint/last5/profile/fallback) with lap seconds.【F:LalaLaunch.cs†L4378-L4391】
 - **`[LalaPlugin:Drive Time Projection] projection=drive_time ...`** — Logged when projected laps differ notably from sim laps; shows delta laps, lap ref, after-zero source, remaining seconds.【F:LalaLaunch.cs†L4498-L4516】
-- **`[LalaPlugin:After0Result] driver=... leader=... pred=... lapsPred=...`** — After-zero outcome logged once when session ends or checkered seen.【F:LalaLaunch.cs†L4534-L4560】
+- **`[LalaPlugin:After0Result] driver=... leader=... overall=... class=... pred=... lapsPred=...`** — Once on supported driver capture. Times are observed elapsed seconds after timer zero. Missing evidence gives `n/a`, measured zero gives `0.0s`. Derived leader follows class in multiclass. Predictions are current context, never substitutes for observations.
 
 ## Opponents and pit-exit prediction
 - **`[LalaPlugin:Opponents] Opponents subsystem active (eligible live session).`** — Opponents activation gate opened for the current eligible live session; native same-class neighbor outputs are now live.
@@ -191,14 +193,14 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:PitScreen] Reset to auto (session-change|combo-change) -> mode=..., manual=..., dismissed=...`** — Manual pit screen was cleared due to session token or car/track combo changes.【F:LalaLaunch.cs†L3820-L3834】【F:LalaLaunch.cs†L4068-L4435】
 
 ## Finish timing and after-zero observation
-- **`[LalaPlugin:Finish] end_phase phase=...`** — End-phase transition log from SessionState authority resolver (`Unknown/Running/AfterZeroLeaderRunning/LeaderFinished/SessionComplete`) with confidence and remaining-time context.
-- **`[LalaPlugin:Finish] overall_finish trigger=state ...`** — Overall leader-finished latch from SessionState authority (`>=5`).
+- **`[LalaPlugin:Finish] end_phase phase=...`** — End-phase transition log from SessionState authority resolver (`Unknown/Running/AfterZeroLeaderRunning/LeaderFinished/SessionComplete`) with confidence and remaining-time context. For #887, timed means usable positive countdown or retained expiry evidence. A late zero without a supported edge is unknown.
+- **`[LalaPlugin:Finish] overall_finish trigger=state_backup ...`** — Overall leader-finished latch from SessionState authority (`>=5`).
 - **`[LalaPlugin:Finish] class_finish trigger=single_class_mirror source=overall`** — Single-class class-leader-finished mirror latch from overall leader state.
-- **`[LalaPlugin:Finish] last_lap_likely=...`** — Last-lap-likely dash gate transition log (`SessionState==5` any race type, or timed-race state 4 with zero remaining).
+- **`[LalaPlugin:Finish] last_lap_likely=...`** — Last-lap-likely dash gate transition log (`SessionState==5` any race type, or timed-race state 4 with verified expiry, including later gaps).
 - **`[LalaPlugin:Finish] reset trigger=non_race_sustained ticks=3`** — Finish latches reset only after sustained non-race transition guard (anti-blip).
-- **`[LalaPlugin:Finish] checkered_flag trigger=flag ...`** — Finish detection driven by session flag data; includes leader/class validity and multiclass flag.【F:LalaLaunch.cs†L4566-L4715】
-- **`[LalaPlugin:Finish] leader_finish trigger=derived source=...`** — Derived leader finish (class/overall) once timer zero seen and heuristics trip.【F:LalaLaunch.cs†L4716-L4740】
-- **`[LalaPlugin:Finish] finish_latch trigger=driver_checkered ...`** — Driver checkered lap detected; logs timer0, leader/driver checkered times, after-zero measurements.【F:LalaLaunch.cs†L4729-L4780】
+- **`[LalaPlugin:Finish] session_change deferred in_active_finish_lifecycle state=...`** — Hold the existing result during unconfirmed identity churn. Only the current identity can be adopted on recovery.
+- **`[LalaPlugin:Finish] leader_finish trigger=derived source=...`** — Valid derived leader transition. Recovery reuses the first observed class or overall time even when the origin is unavailable.
+- **`[LalaPlugin:Finish] finish_latch trigger=driver_checkered ...`** — First authorised one-lap increment with checkered, advancing session time and running baseline. Records timer origin, derived leader and player times. Unavailable elapsed evidence gives `n/a`. No repeat on cooldown.
 
 ## Property snapshot debug exports
 - **`[LalaPlugin:Debug] Property snapshot rolling automation START (runtime-only)...`** — Runtime rolling capture started after Soft Debug, Property Snapshot, and rolling-combined-CSV gates pass.
@@ -269,7 +271,8 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Launch Trace] Skip discard for finalized trace: <path>`** — Verbose-debug guard rail: discard was requested but the current trace had already been finalized/kept, so no deletion occurred.【F:LalaLaunch.cs†L14647-L14653】
 - **`[LalaPlugin:Launch Trace] Removed empty launch trace on shutdown: <path>`** — Verbose-debug housekeeping removed an obviously empty launch trace (no telemetry rows and no usable summary) during plugin end-service closeout.【F:LalaLaunch.cs†L15109-L15118】
 - **`[LalaPlugin:Launch Trace] Removed empty launch trace file: <path>`** — Verbose-debug housekeeping removed an obviously empty historical launch trace during Standing Start Review file-list discovery so it is not shown as selectable.【F:LalaLaunch.cs†L15159-L15169】
-- **`[LalaPlugin:SessionSummary] AppendSummaryRow called green=... checkered=...`** — Session summary CSV writer invoked; the `green` value reflects the existing Race-entry latch. The writer requires that latch and checkered. This message does not establish genuine green timing.【F:SessionSummaryLogger.cs†L50-L74】
+- **`[LalaPlugin:SessionSummary] AppendSummaryRow called green=... checkered=...`** — The writer requires verified green and driver checkered. Inspect the actual CSV to confirm persistence.
+- **`[LalaPlugin:SessionSummary] finish timed=... length=... planned=... actual=... winner=...`** — Frozen length in minutes or laps and nominal planned, actual player and supported overall counts. Unavailable counts are blank.
 
 ## Pit Entry Assist
 - **`[LalaPlugin:PitEntryAssist] Stored pit-entry marker unavailable for track='...'. Legacy iRacingExtraProperties pit-entry fallbacks are disabled (DistanceToPitEntry, PitEntryTrkPct).`** — Warns once while stored marker authority is unavailable; assist outputs are reset/off until stored marker inputs become valid again (warning can fire again after stored inputs recover and later drop).【F:PitEngine.cs†L336-L348】

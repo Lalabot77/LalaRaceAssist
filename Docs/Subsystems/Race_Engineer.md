@@ -1,5 +1,23 @@
 # Race Engineer
 
+## Current driver and display validity · #899 / #904
+
+[Cloud package 2 evidence](../Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) · [Candidate checks](../Reviews/2026-12-17_Race_Engineer_Cloud_2/Laptop.md)
+
+Use the same verified roster for current names on the dashboard, competitor grid and desktop heading. Require unique indexed and active user identity, car number and, for teams, team ID. Reject duplicate entries and ambiguous effective positions. A changed player index or active user withdraws the prior publication between updates. Do not use a history name to fill a current blank. Keep entry history through a swap, reset the rival three-lap sample on a new user and omit that crossing. Car laps and blended paces remain entry observations.
+
+Opponents owns the current class set, effective order and gaps. Verify positive official rank against the indexed array separately from effective order. A valid active League Class supplies the class caption for the team and race rivals. Keep physical traffic with CarSA and match the slot user, number, team, index, valid progress and finite gap before showing it. A rankless physical car cannot become a class rival. Ahead and Behind require a matching target user. The leader selection omits IDs, so verify the indexed effective P1 row. H2H names in this package additionally require driving, owner validity and the same verified subject on the same side. Unavailable observations clear rather than borrow a name from a nearby car.
+
+A non-driving team member needs indexed evidence for OFF. Preserve a held lane visit. Unknown lane suppresses the off-lane reminders. Both Confirm exits discard the local preview. Signed gaps use tenths below a rounded minute and whole seconds above it. Rival lap clocks carry milliseconds across minute boundaries. Team incident displays use the observed count over --. IncidentLimit remains raw. The shared flag lifetime and approach investigations are [separate](../Reviews/2026-12-17_Race_Engineer_Cloud_2/Flags.md).
+
+## Interrupted observation and recovery · #899
+
+Suspend withdraws the last publication even if the session clock resumes within two seconds in the same generation. Wait for Publish before reading live cells or accepting operational edits. An interrupted stint has no attributable point delta, including when the first observation back is in lane. The current team total can still be known. A dismissed pit overlay stays dismissed through a gap without evidence of a new visit. A new observed trip clears dismissal even when exit and re-entry both precede the next display update.
+
+An event file needs both quantity and report time or neither. The report cannot postdate the saved observation. A missing primary with a lone temporary save also requires recovery. Stop the host, preserve the primary, .tmp and .bak privately and validate event key, schema, history and time before restoring a known good copy. A temporary file alone may be incomplete. No automatic promotion. Existing files are not migrated.
+
+Run `python3 Tools/Test-EngineerCloud.py` with .NET SDK 8 for isolated synthetic checks. The runner compiles temporary C# 7.3 copies without the Opponents adapter, WPF, host expressions or recording reader. It uses the SDK copy of Newtonsoft.Json. Follow the Windows procedure below for product verification.
+
 ## Overview v0.3 · #904
 
 The [ten-page Overview brief](../Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) replaces only the Overview portion of the v0.2 baseline. Use the matching candidate plugin and dashboard together. See the [source matrix](../Reviews/2026-12-17_Race_Engineer_Overview/Matrix.md) and [editing guide](../Features/Race_Engineer_Dash_Studio.md).
