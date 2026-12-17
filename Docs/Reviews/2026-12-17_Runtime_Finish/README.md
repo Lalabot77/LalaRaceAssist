@@ -1,5 +1,18 @@
 # Task 014 · Runtime finish candidates
 
+## Owner review
+
+1. [Draft #965](https://github.com/Lalabot77/LalaRaceAssist/pull/965) · #887 countdown from main. [Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) · #886 first player finish on #965. Review in that order. No merge, deployment or runtime acceptance.
+2. [Comparison, epoch rules, residual risks and precise Windows checklist](Verification.md) · [Cloud commands](../../../Tools/FinishRegression/README.md). Final isolated timing checks 39,905/39,905. Subset build and logic only.
+3. [#919 writer evidence](Summary_919.md) · [Paste-ready #919 task](Task_919.md). Five independent red controls remain. No Summary implementation edits.
+4. [#911 isolated model](Shadow_911.md) · [Paste-ready #911 task](Task_911.md). 12,150 decimal event comparisons agree. No new live advice. No production solver changes.
+
+### Decisions and next checkpoint
+
+Review actual zero sampling tolerance, availability of both format flags, same-frame driver checkered requirement, state-6 exclusion and restart evidence after replay. Keep conservative unknowns until host evidence supports a change. Confirm green-only full rows, unmatched MANUAL eligibility and treatment of partial data for #919. Keep unknown P1 service as sensitivity only and agree shadow logging cadence for #911. Defer #912 activation. The two future tasks require separate authorisation.
+
+Branches codex/887-countdown-validity and codex/886-first-driver-finish. Checkpoints 2319ddc → 7952790 → 3b7a216 (countdown), fedae41 → 87859b8 → d706b40 (driver and reset controls), 147d837 (writer), 714d681 (projection and reusable harness), then the verification commit containing this index. Resume from the PR heads with a clean checkout. Recheck origin/main and the issue threads first. Windows and connected gates outstanding.
+
 ## #887 · Countdown validity
 
 Branch `codex/887-countdown-validity` from clean fetched main **82e5581e8e8d0bc0b721d8676001c3b5abed3e03**, also rollback. #936 accepted presentation, #935 and #927 Engineer, #844 per-car trust and #814 suppression retained. Open #918, #925, #956 and #963 left separate. [Task 013](https://github.com/Lalabot77/LalaRaceAssist/pull/957) at a2f201a supplied controls, never merged. Review standalone countdown PR before its #886 dependent.

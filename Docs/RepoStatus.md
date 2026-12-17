@@ -1,3 +1,7 @@
+## 2026-12-17 — First driver finish candidate (#886)
+
+[Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) depends on [#965](https://github.com/Lalabot77/LalaRaceAssist/pull/965), rollback 3b7a216. First verified driver result and callback retained through cooldown in isolation. [Verification and local gates](Reviews/2026-12-17_Runtime_Finish/Verification.md). #919 writer issues and #911 shadow work remain separate. No Windows or SimHub verification.
+
 ## 2026-12-17 — Countdown candidate (#887)
 
 [Finish verification](Reviews/2026-12-17_Runtime_Finish/README.md) · Rollback 82e5581. Isolated C# controls pass for the sentinel and genuine expiry, including Monitor suppression. Windows build, replay and connected confirmation remain required.

@@ -18,6 +18,27 @@ namespace LaunchPlugin
 
         static void Lifecycle()
         {
+            foreach(object absent in new object[]{null,"missing"})
+            {
+                var raw=NewRace();
+                raw.Tick(99,1,2);
+                raw.Tick(100,absent,2);
+                raw.State("missing property",1,null,false,false,null,0);
+                raw.timed=absent;
+                raw.Tick(101,1,2);
+                raw.Tick(102,0,2);
+                raw.State("missing format",1,null,false,false,null,0);
+                raw.timed="true";
+                raw.lapLimited=absent;
+                raw.Tick(103,1,2);
+                raw.Tick(104,0,2);
+                raw.State("unknown lap limit",1,null,false,false,null,0);
+                raw.lapLimited=0;
+                raw.alias=true;
+                raw.Tick(105,"1",2);
+                raw.Tick(106,"0",3,5,true);
+                raw.State("alternate checkered property",3,106,true,true,106,1);
+            }
             int n=0;
             foreach(double bad in new[]{-1d,double.NaN,double.NegativeInfinity,double.PositiveInfinity,0d})
             foreach(double edge in new[]{.01,.4,1})
