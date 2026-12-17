@@ -2,6 +2,8 @@
 
 ## Command centre · 17 December 2026 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
+**Desktop execution.** [CORE TASK 013 desktop results and outstanding gates](16_Desktop_Acceptance_013.md) record the Windows builds, replay qualification and first protected SimHub evidence against the frozen worksheet.
+
 **Choose the host arrangement first.** [Single or dual plan and elapsed estimates](14_Parallel_Testing.md) · [paste-ready commissioning per PC](15_Host_Commissioning.md). Default to one desktop until separate installations and a supervised overlap trial are verified.
 
 **Start here for desktop testing.** [CORE TASK 012B campaign](11_Desktop_Campaign_012B.md) · [recording discovery](12_Recording_Capabilities.md) · [private worksheet](13_Evidence_Collection.md) · [paste-ready task](06_Windows_Acceptance_Task.md). Accepted input #987 at e4dd4df9.

@@ -1,3 +1,7 @@
+## CORE TASK 013 — Desktop Overnight Race Engineer Acceptance · #881
+
+Internal only. [Desktop verification](Programme_Consolidation_012/16_Desktop_Acceptance_013.md) adds machine-specific Release, regression, package and replay observations to the programme register. Frozen stage identities and individual acceptance criteria remain in force.
+
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
 Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.

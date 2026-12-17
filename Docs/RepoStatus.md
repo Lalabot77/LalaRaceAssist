@@ -1,3 +1,7 @@
+## CORE TASK 013 — Desktop Overnight Race Engineer Acceptance · #881
+
+Internal only. [Desktop campaign evidence](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) records the verified Release assemblies, Windows regression results, qualified team and solo Daytona recordings, and protected SimHub baseline evidence. Candidate runtime and owner gates remain open.
+
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
 Internal only. [Single and dual host plans](Internal/Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Internal/Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
