@@ -1,8 +1,8 @@
 # Automated regression testing
 
-Maintainer guide · TASK 008 — Automated Regression Infrastructure · [coverage and evidence](Driver_Regression_Coverage.md) · [draft #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969)
+Maintainer guide · TASK 008 — Automated Regression Infrastructure · [coverage and evidence](Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969)
 
-These driver checks are advisory pending owner acceptance. Run from the repository root. They do not install a plugin, open SimHub, play sounds or require profiles, recordings or network services.
+These driver checks are advisory. The owner accepted the infrastructure in TASK 008A. Windows assembly and SimHub verification remain open. Run from the repository root. They do not install a plugin, open SimHub, play sounds or require profiles, recordings or network services.
 
 ## Run the driver suites
 

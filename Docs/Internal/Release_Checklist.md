@@ -6,7 +6,7 @@
 
 ## How to use this checklist
 
-[Driver regression checks](Automated_Regression_Testing.md) are advisory pending owner acceptance.
+[Driver regression checks](Automated_Regression_Testing.md) are advisory. The owner accepted the infrastructure in TASK 008A. Windows assembly and SimHub verification remain open.
 
 - [ ] Copy this checklist into the release tracking issue/notes for the target version.
 - [ ] Work top-to-bottom; do not mark a section complete until every critical checkbox is done.

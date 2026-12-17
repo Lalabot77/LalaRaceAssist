@@ -1,6 +1,6 @@
 ## TASK 008 — Automated Regression Infrastructure · 2026-12-17
 
-Internal only. Cloud passed 20 source cases and one static catalogue check. All six #942 demotions remain visible. Windows DLL, SimHub and connected checks remain open. [Guide](Internal/Automated_Regression_Testing.md) · [Evidence and gaps](Internal/Driver_Regression_Coverage.md) · [Draft #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.
+Internal only. The owner accepted the advisory infrastructure in TASK 008A. Cloud passed 20 source cases and one static catalogue check. All six #942 demotions remain visible. Windows DLL, SimHub and connected checks remain open. [Guide](Internal/Automated_Regression_Testing.md) · [Evidence and gaps](Internal/Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.
 
 ## 2026-12-17 — Advisory dashboard audit (#950)
 

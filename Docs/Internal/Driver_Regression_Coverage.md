@@ -1,6 +1,6 @@
 # TASK 008 — Automated Regression Infrastructure
 
-[Guide and commands](Automated_Regression_Testing.md) · [draft #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969) · [programme #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [testing #901](https://github.com/Lalabot77/LalaRaceAssist/issues/901)
+[Guide and commands](Automated_Regression_Testing.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969) · [programme #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [testing #901](https://github.com/Lalabot77/LalaRaceAssist/issues/901)
 
 ## Implementation report and checkpoint
 
@@ -9,7 +9,7 @@
 1. **Compilation** passed in Linux with SDK 8.0.416, C# 7.3 and zero final warnings or errors. Production Visual Studio MSBuild Release / Any CPU and Windows x86 runner NOT RUN.
 2. **Automated logic** passed 20 source cases with six additional KNOWN observations. Production assembly and independent models NOT RUN. Two complete TSV runs were byte-identical and matched concatenated suite selections.
 3. **Static and integration** passed M.catalogue. In disposable test copies, changing one input or expectation per passing case produced 21 matching FAIL rows. Examples included recovery at 10000 instead of 9999 ms, 51 instead of 50 km/h in spin, 90% instead of 89% throttle and an incorrect 52 s sequential total. Returning the prior level from the test probe produced six XPASS rows. Both combined and XPASS-only runs exited 1. These were runner controls, with unchanged engine source. No production, project, dashboard, Strategy assertion, dependency, user data or CI diff. Property Snapshot list reviewed: yes, ResolvePropertySnapshotGroup still routes MonitorSystem to FuelStrategy and no exports changed.
-4. **Manual SimHub** NOT RUN. Offline-only tooling needs no deployment. Owner acceptance remains open. Confirm the draft head, rerun the guide on Windows and capture local results before promoting any check. Use [replay procedures](SimHub_Replay_Testing.md) for runtime work. No merge or release gate.
+4. **Manual SimHub** NOT RUN. Offline-only tooling needs no deployment. The owner accepted the advisory infrastructure in TASK 008A. Run the guide on Windows and record production assembly results under #901, Monitor runtime evidence under #953 and driver runtime evidence under #958. Keep #942 open for separate remediation. Use [replay procedures](SimHub_Replay_Testing.md) for runtime work. No mandatory release gate.
 
 ## Coverage register
 
