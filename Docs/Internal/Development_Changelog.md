@@ -6,12 +6,24 @@ Internal fix. Withhold the driver diagnostic until the first supported racing cr
 
 Internal and user-facing fix. Finish timing now requires coherent positive-to-zero timed evidence before entering phase 2 or marking a running race as likely on its last lap. Retain proven expiry through unavailable countdowns. Flag gates and Monitor policy remain unchanged. Cloud subset only, see RepoStatus.
 
+## 2026-12-17 — Dashboard contract validation (#950)
+
+Internal only. Task 007 tooling accepted as advisory in #966. Extended the read-only structural command with [manifest-wide contract checks](Dashboard_Contracts.md), JSON evidence and isolated fixtures. Reused VersionManifestAudit and adapted #963 analysis. Confirmed #943, #944 and #950 findings remain visible. Runtime verification stays with #904 because no plugin, dashboard, settings, telemetry or timing behavior changed.
+
+## Task 006 · Persistence and startup research (#937, #881)
+
+Internal only. [Failure traces, synthetic fixtures and proposed tasks](Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Research accepted in [#964](https://github.com/Lalabot77/LalaRaceAssist/pull/964) following #963. Recovery recommendations and four separate implementation PRs await approval. Six independent Python model checks and one static control passed. Production C# remains unchanged and untested by these checks.
+
 ## 2026-12-17 — Keep Calculated Strategy readable (#914)
 
 - Internal and public presentation fix. A retained detail offset hid a replacement summary. The WPF view now places the wrapping summary above the existing 96-unit detail viewer. Both sections come from one Standard description and clear together. No scroll reset or calculation change.
 - The player, P1 and conditional forecasts use the same stop wording as simulator extension notes. The main line now includes zero stops. Numbered STOP rows and the simulator's comparative wording retain their meanings.
 - Updated three presentation expectations. Nine added checks cover the race-format switch, invalidation, service detail, independent counts and simulator wording. See [verification and limits](../RepoStatus.md) and [SimHub screenshots](../Reviews/2026-12-17_Strategy_Readability/README.md).
 - Owner accepted [#936](https://github.com/Lalabot77/LalaRaceAssist/pull/936). Reconciled concurrent entries here and in RepoStatus with #935. Retained the Overview v0.3 implementation, package and regression coverage unchanged.
+
+## 2026-12-17 — Technical health audit (#937, PR #963)
+
+Internal-only. Indexed the [whole-product audit](Audits/Technical_Health_2026-12/00_Executive_Summary.md) for #881. Added offline inventory, syntax checks, diagnostic controls and a synthetic CSV benchmark. Task 005A checked issue coverage and required reviewed helper hashes and blocked runs with disabled Python assertions. No changes to runtime behaviour, public contracts or shipped assets.
 
 ## 2026-12-17 — Development acceptance of #934 and #935
 
