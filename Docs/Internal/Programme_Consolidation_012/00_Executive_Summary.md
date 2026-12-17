@@ -1,0 +1,17 @@
+# CORE TASK 012 — Programme Consolidation
+
+## Command centre · 17 December 2026 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
+
+**Hold production.** Start 89502046 included CORE #978. Independent STRATEGY #957, #974, #980 and #982 and RACE ENGINEER recovery #984 are accepted through fca4620f. The build inputs are unchanged. CORE #981 remains held after an automatic review rejection. The illustrated guide #983 needs owner review. No new Cloud Package 3 delivery has been identified.
+
+[Draft #985](https://github.com/Lalabot77/LalaRaceAssist/pull/985) contains two independent candidate histories for testing only. No candidate has a new Windows build, connected evidence or approval to merge. Keep the programme open. Start by commissioning an isolated Windows host, proving the baseline and protecting data. Test B–E and F–G separately before H. Preserve all failure evidence. Return the individual reports to the owner before considering any production merge or deployment.
+
+|Decision or operation|Authoritative route|
+|---|---|
+|What stays open and why|[PR inventory](01_PR_Integration_Register.md) · [accepted history and rollback](02_Accepted_Baseline_History.md)|
+|What to check out|[Candidate chains and ownership](03_Production_Candidate_Chains.md) · [full commit and ZIP identities](builds.csv)|
+|What can run here|[Regression register](04_Regression_Tool_Register.md) · [Cloud results](09_Integration_Evidence.md)|
+|What to run locally|[Matrix](05_Consolidated_Verification_Matrix.md) · [Windows task](06_Windows_Acceptance_Task.md) · [private worksheet template](verification.csv)|
+|What remains|[Daytona assessment](07_Daytona_Readiness_Register.md) · [open backlog](08_Remaining_Development_Backlog.md)|
+
+The subsystem pages remain authoritative for implementation. Historical proposals, model recommendations and candidate documents do not change accepted requirements. Use #881 for later main advances and decisions.

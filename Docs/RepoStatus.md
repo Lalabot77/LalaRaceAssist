@@ -2,6 +2,10 @@
 
 Internal only. [Telemetry evidence and architecture decisions](Internal/Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.
 
+## CORE TASK 012 — Programme Consolidation · #881
+
+Internal only. [Integration register](Internal/Programme_Consolidation_012/00_Executive_Summary.md) records approved research, historical recovery and the advisory Cloud runner. Eight [acceptance stages](Internal/Programme_Consolidation_012/03_Production_Candidate_Chains.md) preserve separate owner gates. #985 is for testing only. CORE #981 and illustrated guide #983 remain outside main. Windows, connected and Daytona acceptance pending. No production change.
+
 ## TASK 010 — Race Summary Completion Preparation
 
 Internal only. TASK 010A accepted the research and regression fixture in [#978](https://github.com/Lalabot77/LalaRaceAssist/pull/978). [#919 audit](Internal/Audits/Race_Summaries_010/README.md) reproduced five strict failures on 57be68e. Separate draft #971 passed those synthetic checks. Actual main writer can persist replay callbacks and reuse trace paths. No runtime change. Windows and connected acceptance pending.

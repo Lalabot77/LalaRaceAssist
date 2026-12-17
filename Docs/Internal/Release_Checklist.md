@@ -6,6 +6,8 @@
 
 ## How to use this checklist
 
+[Programme verification](Programme_Consolidation_012/05_Consolidated_Verification_Matrix.md) tracks development acceptance. Keep candidate DLLs, diagnostics, private worksheets and test assets out of release packages. No hosted gate is added.
+
 [Driver regression checks](Automated_Regression_Testing.md) are advisory. The owner accepted the infrastructure in TASK 008A. Windows assembly and SimHub verification remain open.
 
 - [ ] Copy this checklist into the release tracking issue/notes for the target version.

@@ -1,5 +1,7 @@
 # SimHub Replay Runtime Integration Testing
 
+Use the [CORE 012 acceptance matrix](Programme_Consolidation_012/05_Consolidated_Verification_Matrix.md) for the frozen candidate builds and continuous 1× campaign. The procedure below remains the general host reference.
+
 Validated against commit: HEAD
 Last updated: 2026-12-14
 

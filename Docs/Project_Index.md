@@ -126,6 +126,8 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 
 ## Internal / developer documentation
 
+- [CORE TASK 012 — Programme Consolidation](Internal/Programme_Consolidation_012/00_Executive_Summary.md) · [Regression tools](Internal/Programme_Consolidation_012/04_Regression_Tool_Register.md) · [Windows assignment](Internal/Programme_Consolidation_012/06_Windows_Acceptance_Task.md)
+
 - [Race Engineer historical evidence and decisions · #898, #899](Internal/Race_Engineer_History.md)
 - [TASK 010 — Race Summary Completion Preparation](Internal/Audits/Race_Summaries_010/README.md) · [Windows acceptance](Internal/Audits/Race_Summaries_010/Windows.md)
 
