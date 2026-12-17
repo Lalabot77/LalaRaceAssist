@@ -127,6 +127,7 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 ## Internal / developer documentation
 - [TASK 010 — Race Summary Completion Preparation](Internal/Audits/Race_Summaries_010/README.md) · [Windows acceptance](Internal/Audits/Race_Summaries_010/Windows.md)
 
+- [Cloud finish regression](../Tools/CloudFinish/README.md)
 - [Automated regression testing](Internal/Automated_Regression_Testing.md) · [Driver coverage register](Internal/Driver_Regression_Coverage.md)
 
 These pages support maintainers, support work, and Codex tasks. They are not part of the normal driver-facing documentation layer.
