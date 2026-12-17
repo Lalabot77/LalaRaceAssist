@@ -4,7 +4,7 @@ from math import ceil, isfinite
 
 
 def equal(a, b):
-    return abs(a - b) <= 1e-12 * max(1, abs(a), abs(b))
+    return abs(a - b) <= 1e-12 * max(1, abs(b))
 
 
 @dataclass(frozen=True)
@@ -20,10 +20,13 @@ class Car:
     def usable(self):
         last = self.laps
         for k, loss in self.stops:
-            if not (type(k) is int and k > last and 0 <= loss <= 1e6):
+            if not (type(k) is int and type(last) is int and k > last
+                    and isinstance(loss, (float, int)) and 0 <= loss <= 1e6):
                 return False
             last = k
-        return (self.fresh and type(self.laps) is int and 0 <= self.laps <= 100000
+        return (self.fresh and all(isinstance(x, (float, int))
+                                   for x in (self.pct, self.pace, self.delay))
+                and type(self.laps) is int and 0 <= self.laps <= 100000
                 and 0 <= self.pct < 1 and 1 <= self.pace <= 10000
                 and 0 <= self.delay <= 1e6
                 and (self.endurance is None or 0 <= self.endurance <= 1e6))
