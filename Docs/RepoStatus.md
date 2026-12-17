@@ -1,6 +1,10 @@
 ## 2026-12-17 — Advisory dashboard audit (#950)
 
-[Cloud controls and limitations](Internal/Dashboard_Contracts.md). Fourteen isolated tests passed. Six official packages still produce six confirmed groups across eight sites on 82e5581. Release gating and package corrections remain open. No production or SimHub runtime changes.
+[Cloud controls and limitations](Internal/Dashboard_Contracts.md). Fourteen isolated tests passed. Six official packages still produce six confirmed groups across eight sites on e752b84. The owner accepted the advisory tooling in [#966](https://github.com/Lalabot77/LalaRaceAssist/pull/966). Windows verification and package corrections remain open. No production or SimHub runtime changes.
+
+## Task 006 · Persistence and startup research (#937, #881)
+
+Internal only. [Failure traces, synthetic fixtures and proposed tasks](Internal/Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Research accepted in [#964](https://github.com/Lalabot77/LalaRaceAssist/pull/964) following #963. Recovery recommendations and four separate implementation PRs await approval. Six independent Python model checks and one static control passed. Production C# remains unchanged and untested by these checks.
 
 ## 2026-12-17 — Strategy readability (#914, owner accepted)
 
@@ -14,6 +18,10 @@
 - **Automated logic passed.** All 856 existing Strategy assertions and nine new presentation checks passed. Both builds passed 5,040 minimum-stop, 4,608 timed, 3,888 lap-limited and 1,440 simulator comparisons. A separate paired run recorded counts, binary floating-point results, both scenarios and ordered breakdown text, normalising the changed stop labels. Both 14,976-row files had SHA-256 `C817ADE21FC3F073CB38CDFA52BB8806D9C959E77E82919B316A8C868F2D8948`. All 156 Engineer checks passed.
 - **Static and integration checks passed.** Reviewed WPF bindings, invalidation and Property Snapshot grouping. Dashboard expressions, 16 Engineer screens and compiled WPF navigation passed. No export, action, persistence, CSV or package changes.
 - **Manual SimHub checks passed for the tested scope.** SimHub 9.13.11 reproduced the hidden summary on the accepted installation. At 41 minutes and 25 laps the candidate showed both stints, 81 L total, 78 L starting and one 31.2 s stop. Checked the zero-stop conditional case, all five stints and four services over 120 laps, both simulator states and a window reduced to 896 pixels high. The Donington 1× replay held the second service in view through LIVE countdown updates and AVG → MAX → AVG changes. Disconnect cleared the plan. No connected race, profile save or new restart-persistence test. Playback stopped, host closed, all 79 protected hashes matched, accepted DLL restored and exclusive access released.
+
+## 2026-12-17 — Technical health audit (#937, PR #963)
+
+Internal-only. The owner accepted the [37 findings](Internal/Audits/Technical_Health_2026-12/09_Prioritised_Development_Backlog.md) against `82e5581` as a development backlog. The four [P1 scenarios](Internal/Audits/Technical_Health_2026-12/05_Reliability_and_Persistence.md) cover failed reads and startup validation. [Cloud checks and limits](Internal/Audits/Technical_Health_2026-12/11_Verification_and_Evidence.md) leave Windows and SimHub verification open. No production change, implementation approval or release impact.
 
 ## 2026-12-17 — Development acceptance of #934 and #935
 

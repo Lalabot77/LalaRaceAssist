@@ -12,7 +12,7 @@ python3 Tools/test_dashboard_contracts.py
 
 Keep reports outside release assets and Git. They include expression text. PowerShell 7.4+ preserves native stdout bytes when redirecting. In Windows PowerShell use `| Out-File -Encoding utf8 dashboard-report.json`. Check `$LASTEXITCODE`.
 
-This is an advisory check under [#950](https://github.com/Lalabot77/LalaRaceAssist/issues/950). Keep the [release checklist](Release_Checklist.md), [Dash Studio process](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md), Engineer checks and host review under #904. Owner review of accuracy and existing findings is pending. No CI or release gate changes.
+This is an advisory check under [#950](https://github.com/Lalabot77/LalaRaceAssist/issues/950). Keep the [release checklist](Release_Checklist.md), [Dash Studio process](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md), Engineer checks and host review under #904. The owner accepted the advisory tooling in #966. Windows verification and dashboard corrections remain open. No CI or release gate changes.
 
 ## Reading results
 
@@ -41,7 +41,7 @@ The scanner models current C# patterns. Changes to wrappers, indentation of unbr
 
 [Contract checks](../../Tools/dashboard_contracts.py) walk all definitions, even hidden and unused ones. They inspect TriggerAction literals and bindings, NCalc bracket reads and balanced delimiters, JavaScript $prop calls and the bundled ExpectedVersion construction. Node compiles function bodies and scripts without invoking them. Node and SimHub dialects can differ. Computed strings, regular expressions, templates, alternate helper definitions, dynamic resources, overrides and full NCalc semantics need review. Resource coverage includes declared image names used in static image fields, nested .ressources archives and local file hints. Unused image catalogue rows are ignored. Native library paths and case differences on Windows need care.
 
-## Cloud control run on 82e5581
+## Cloud control runs on 82e5581 and e752b84
 
 [Task 005 findings](https://github.com/Lalabot77/LalaRaceAssist/blob/16c194592cf74749e9c5140e16a176a35a39f0ad/Docs/Internal/Audits/Technical_Health_2026-12/03_Dashboard_Audit.md) still reproduce. Six official packages contain 60 documents, 109 screens, 3,891 items, 4,239 NCalc and 15 JS formulas, six scripts and 212 action entries including None and formula bindings. The inventory found 2,347 properties and 127 actions, with 523 and 54 literal documentation matches respectively.
 

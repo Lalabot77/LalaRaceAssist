@@ -42,7 +42,7 @@
 
 ## 4) Dashboard package validation
 
-Optional review under #950. Run `python3 Tools/Audit-Dashboard.py --contracts` and review [contract findings and limits](Dashboard_Contracts.md). Existing errors remain visible. This advisory check awaits owner acceptance before any release gating.
+Optional review under #950. Run `python3 Tools/Audit-Dashboard.py --contracts` and review [contract findings and limits](Dashboard_Contracts.md). Existing errors remain visible. The accepted tool remains advisory. Release gating requires a separate decision.
 
 - [ ] Edit dashboards in SimHub, update each package root `Metadata.DashboardVersion`, and export the official `.simhubdash` packages into `Dash Files/`; unpacked dashboard folders are not required in the repository.
 - [ ] Confirm `LalaRaceAssist.VersionManifest.json` lists each asset's runtime `folder` / `file` fields unchanged and includes release-audit `releaseAudit.package` / `releaseAudit.rootFile` metadata for the exported package.
