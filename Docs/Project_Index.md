@@ -1,5 +1,7 @@
 # Project Index
 
+[TASK 011 — MSG V2 Development Recovery](Internal/Audits/Messaging_Recovery_011/README.md) · [Isolated messaging checks](Internal/Audits/Messaging_Recovery_011/Evidence.md)
+
 For every dashboard, overlay and widget task read the [Dash Studio development standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md).
 
 [Advisory dashboard contract checks](Internal/Dashboard_Contracts.md) cover manifest packages, plugin registrations and embedded bindings.
