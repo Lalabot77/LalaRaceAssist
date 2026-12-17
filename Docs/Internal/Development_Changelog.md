@@ -1,3 +1,7 @@
+## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
+
+Internal only. [Telemetry evidence and architecture decisions](Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.
+
 ## TASK 010 — Race Summary Completion Preparation
 
 Internal only. TASK 010A accepted the research and regression fixture in [#978](https://github.com/Lalabot77/LalaRaceAssist/pull/978). Added [Summary v2 field review and acceptance tasks](Audits/Race_Summaries_010/README.md) and an isolated source fixture for #919. Corrected trace lifecycle and replay documentation. No plugin, schema, export, settings or learning changes.

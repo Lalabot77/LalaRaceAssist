@@ -125,6 +125,8 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Trace Logging](Subsystems/Developer_Tools/Trace_Logging.md)
 
 ## Internal / developer documentation
+
+- [Race Engineer historical evidence and decisions · #898, #899](Internal/Race_Engineer_History.md)
 - [TASK 010 — Race Summary Completion Preparation](Internal/Audits/Race_Summaries_010/README.md) · [Windows acceptance](Internal/Audits/Race_Summaries_010/Windows.md)
 
 - [Cloud finish regression](../Tools/CloudFinish/README.md)
