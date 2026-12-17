@@ -1,6 +1,6 @@
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 
-User-facing and internal. Engineer suspension invalidates prior publication. A coverage gap ending in lane clears stint points. Orphaned first saves and unpaired or future fuel reports require recovery. Added synthetic interruption tests and a host-free regression runner. No change to shared owners, schema, dashboard or production target.
+User-facing and internal. Engineer suspension invalidates prior publication. A coverage gap ending in lane clears stint points. Pit dismissal survives suspension and resets on an observed new trip, including re-entry between publications. Orphaned first saves and unpaired or future fuel reports require recovery. Added synthetic interruption tests and a host-free regression runner. No change to shared owners, schema, dashboard or production target.
 
 ## 2026-12-17 — Keep Calculated Strategy readable (#914)
 

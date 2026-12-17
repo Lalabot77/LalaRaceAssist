@@ -22,7 +22,7 @@ RE.Board1 through RE.Board8 also publish .Rank, .Number, .Driver, .Gap, .Last, .
 
 RE.Board1 through RE.Board8 (CarOppH2H) are the effective class window. P1 is pinned, the team appears once, up to eight slots use current class rows. RE.Board1Us through RE.Board8Us identify the team. RE.TeamClass, RE.Run1 through RE.Run4 (offline plan or following estimates), RE.ServiceAction and local action RE.ToggleServices share this group.
 
-RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit. RE.TrafficScale switches the Engineer-only physical traffic scale.
+RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit through suspension. A new confirmed trip resets dismissal even between display updates. RE.TrafficScale switches the Engineer-only physical traffic scale.
 
 RE.AutoPit (CarOppH2H) follows EngineerAutoPit, default off. EngineerTraffic filters the existing traffic message for the local audience.
 

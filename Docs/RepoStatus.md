@@ -1,6 +1,6 @@
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 
-Development branch from 82e5581. Isolated C# 7.3 on SDK 8 passed 199 synthetic checks including a 24-hour sequence. Matched 270 Engineer property references and 20 actions. Package audits passed. Visual Studio solution build, installed bindings, WPF and manual SimHub NOT RUN in Linux. #931 and #932 remain investigations.
+Development branch from 82e5581. Isolated C# 7.3 on SDK 8 passed 201 synthetic checks including a 24-hour sequence. Checked same-visit dismissal and rapid pit re-entry. Matched 270 Engineer property references and 20 actions. Package audits passed. Visual Studio solution build, installed bindings, WPF and manual SimHub NOT RUN in Linux. #931 and #932 remain investigations.
 
 ## 2026-12-17 — Strategy readability (#914, owner accepted)
 

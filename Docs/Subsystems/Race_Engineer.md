@@ -2,7 +2,7 @@
 
 ## Interrupted observation and recovery · #899
 
-Suspend withdraws the last publication even if the session clock resumes within two seconds in the same generation. Wait for Publish before reading live cells or accepting operational edits. An interrupted stint has no attributable point delta, including when the first observation back is in lane. The current team total can still be known.
+Suspend withdraws the last publication even if the session clock resumes within two seconds in the same generation. Wait for Publish before reading live cells or accepting operational edits. An interrupted stint has no attributable point delta, including when the first observation back is in lane. The current team total can still be known. A dismissed pit overlay stays dismissed through a gap without evidence of a new visit. A new observed trip clears dismissal even when exit and re-entry both precede the next display update.
 
 An event file needs both quantity and report time or neither. The report cannot postdate the saved observation. A missing primary with a lone temporary save also requires recovery. Stop the host, preserve the primary, .tmp and .bak privately and validate event key, schema, history and time before restoring a known good copy. A temporary file alone may be incomplete. No automatic promotion. Existing files are not migrated.
 

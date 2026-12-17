@@ -172,11 +172,22 @@ internal static class EngineerRegression
         session.Register((name, get) => exports.Add(name, get));
         session.DismissPit();
         Check(Equals(exports["RE.PitPopup"](), false), "dismiss current visit");
+        session.Suspend();
+        Tick(true);
+        Publish();
+        Check(Equals(exports["RE.PitPopup"](), false), "same visit stays dismissed through suspension");
+        session.DismissPit();
+        Tick(false);
+        // A second lane edge can arrive before the next display update.
+        Tick(true);
+        Publish();
+        Check(Equals(exports["RE.PitPopup"](), true) && session.Record.Trips == 2, "new visit after dismissal");
+        session.DismissPit();
         Tick(false);
         Publish();
         Tick(true);
         Publish();
-        Check(Equals(exports["RE.PitPopup"](), true) && session.Record.Trips == 2, "new visit after dismissal");
+        Check(Equals(exports["RE.PitPopup"](), true), "ordinary re-entry restores pit overlay");
         f.Generation++;
         f.Event = "replacement";
         f.Time = 0;

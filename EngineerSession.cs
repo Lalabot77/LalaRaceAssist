@@ -154,6 +154,7 @@ namespace LaunchPlugin
             Suspend();
             _failed = false;
             _generation = f.Generation;
+            _dismissPit = false;
             string key = f.Event + "/" + f.Entry;
             Detach();
             _series.Clear();
@@ -317,6 +318,8 @@ namespace LaunchPlugin
                             if (points != e.Total || !points.HasValue) { stint.CounterGap = true; stint.Points = null; }
                             stint.LastLap = lap;
                             e.Trips++;
+                            // A complete exit and re-entry may fall between publications.
+                            _dismissPit = false;
                         }
                         else stint.Partial = true;
                         e.Actual.Add(stint);
