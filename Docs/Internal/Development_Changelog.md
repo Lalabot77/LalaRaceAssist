@@ -1,3 +1,7 @@
+## 2026-12-17 — Race Engineer team guide (#900, #881)
+
+User-facing documentation only. Consolidated the five plugin workspaces, dashboard routes and endurance examples in the [team guide](../Features/Race_Engineer_Guide.md). Corrected the What If route in the user docs. Added a generated print edition and [capture checklist](../Reviews/2026-12-17_Race_Engineer_Guide/README.md). No runtime, package or property changes.
+
 ## TASK 010 — Race Summary Completion Preparation
 
 Internal only. TASK 010A accepted the research and regression fixture in [#978](https://github.com/Lalabot77/LalaRaceAssist/pull/978). Added [Summary v2 field review and acceptance tasks](Audits/Race_Summaries_010/README.md) and an isolated source fixture for #919. Corrected trace lifecycle and replay documentation. No plugin, schema, export, settings or learning changes.

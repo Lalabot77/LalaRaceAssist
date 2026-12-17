@@ -1,3 +1,7 @@
+## 2026-12-17 — Race Engineer team guide (#900, #881)
+
+User-facing documentation only. The [team guide](Features/Race_Engineer_Guide.md) and its PDF describe main at 8950204. Drafts #956 and #968 remain separate. [Verification and capture plan](Reviews/2026-12-17_Race_Engineer_Guide/README.md) covers the static review and outstanding Windows, SimHub and tablet checks.
+
 ## TASK 010 — Race Summary Completion Preparation
 
 Internal only. TASK 010A accepted the research and regression fixture in [#978](https://github.com/Lalabot77/LalaRaceAssist/pull/978). [#919 audit](Internal/Audits/Race_Summaries_010/README.md) reproduced five strict failures on 57be68e. Separate draft #971 passed those synthetic checks. Actual main writer can persist replay callbacks and reuse trace paths. No runtime change. Windows and connected acceptance pending.

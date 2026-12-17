@@ -2,6 +2,7 @@
 
 Feature docs are user-facing workflow pages. They sit below product surfaces and core systems, and above technical subsystem docs.
 
+- [Race Engineer plugin and dashboard](Race_Engineer_Guide.md) · [PDF](Race_Engineer_Guide.pdf)
 - [Dashboards](Dashboards.md)
 - [Strategy System](Strategy_System.md)
 - [Pit Assist](Pit_Assist.md)
