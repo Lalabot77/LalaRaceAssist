@@ -6,7 +6,7 @@ Run in a clean trusted checkout. Python 3.12 without optimisation, Git history, 
 
 ### Desktop planning
 
-CORE 012B uses [Desktop012B.py](../../../Tools/Desktop012B.py) for the private queue and status report. Python standard library only. Run [the worksheet controls](13_Evidence_Collection.md) once from the planning checkout. No assembly or host execution.
+CORE 012B uses [Desktop012B.py](../../../Tools/Desktop012B.py) for the private queue and status report. Python standard library only. Run [the worksheet controls](13_Evidence_Collection.md) once from the planning checkout. No assembly or host execution. For the proposed split use [Parallel012B.py](../../../Tools/Parallel012B.py) and `python -B Tools/test_parallel012b.py` under [the same register SHA](14_Parallel_Testing.md). Keep host-local DLL identities separate.
 
 ### Common entry point
 

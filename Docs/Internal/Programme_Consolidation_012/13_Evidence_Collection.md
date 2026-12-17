@@ -2,7 +2,7 @@
 
 ## Private worksheet and evidence
 
-From the planning checkout use Python 3.12 and a new private folder outside Git. The [offline helper](../../../Tools/Desktop012B.py) does not connect to the host or approve a run.
+These commands cover one desktop. For two machines use [separate queues and reconciliation](14_Parallel_Testing.md#common-evidence-reconciliation). From the planning checkout use Python 3.12 and a new private folder outside Git. The [offline helper](../../../Tools/Desktop012B.py) does not connect to the host or approve a run.
 
 ~~~powershell
 python -B Tools/Desktop012B.py check

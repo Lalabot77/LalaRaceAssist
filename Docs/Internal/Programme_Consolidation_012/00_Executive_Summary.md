@@ -2,6 +2,8 @@
 
 ## Command centre · 17 December 2026 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
+**Choose the host arrangement first.** [Single or dual plan and elapsed estimates](14_Parallel_Testing.md) · [paste-ready commissioning per PC](15_Host_Commissioning.md). Default to one desktop until separate installations and a supervised overlap trial are verified.
+
 **Start here for desktop testing.** [CORE TASK 012B campaign](11_Desktop_Campaign_012B.md) · [recording discovery](12_Recording_Capabilities.md) · [private worksheet](13_Evidence_Collection.md) · [paste-ready task](06_Windows_Acceptance_Task.md). Accepted input #987 at e4dd4df9.
 
 **Hold production.** Start 89502046 included CORE #978. Independent STRATEGY #957, #974, #980 and #982 and RACE ENGINEER recovery #984 are accepted through fca4620f. The build inputs are unchanged. CORE #986 and #981 advanced main to 7e0c5fef with the same production inputs. See the [CORE TASK 012A closeout](10_Cloud_Closeout_012A.md) for approval, archive status and fresh Cloud evidence. #918 and #925 closed as superseded. Illustrated guide #983 is ready for owner review as a draft. RACE ENGINEER Cloud Package 3 completion remains unconfirmed.
