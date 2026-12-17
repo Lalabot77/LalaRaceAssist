@@ -1,3 +1,7 @@
+## TASK 010 — Race Summary Completion Preparation
+
+Internal only. Added [Summary v2 field review and acceptance tasks](Audits/Race_Summaries_010/README.md) and an isolated source fixture for #919. Corrected trace lifecycle and replay documentation. No plugin, schema, export, settings or learning changes.
+
 ## TASK 008 — Automated Regression Infrastructure · 2026-12-17
 
 Internal only. The owner accepted the advisory infrastructure in TASK 008A. Added isolated Monitor, Rejoin, Shift and pit service cases, deterministic clocks, TSV results and a pending Windows Release runner. Preserved #942 reproductions and all existing Strategy and dashboard checks. [Guide](Automated_Regression_Testing.md) · [Evidence and gaps](Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.

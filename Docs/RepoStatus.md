@@ -1,3 +1,7 @@
+## TASK 010 — Race Summary Completion Preparation
+
+Internal only. [#919 audit](Internal/Audits/Race_Summaries_010/README.md) reproduced five strict failures on 57be68e. Separate draft #971 passed those synthetic checks. Actual main writer can persist replay callbacks and reuse trace paths. No runtime change. Windows and connected acceptance pending.
+
 ## TASK 008 — Automated Regression Infrastructure · 2026-12-17
 
 Internal only. The owner accepted the advisory infrastructure in TASK 008A. Cloud passed 20 source cases and one static catalogue check. All six #942 demotions remain visible. Windows DLL, SimHub and connected checks remain open. [Guide](Internal/Automated_Regression_Testing.md) · [Evidence and gaps](Internal/Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.
