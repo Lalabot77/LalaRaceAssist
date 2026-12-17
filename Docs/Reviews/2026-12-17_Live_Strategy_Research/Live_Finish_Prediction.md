@@ -7,7 +7,7 @@ Use **B with known outstanding delays** for fresh observations, first as a shado
 |Model|Inputs, cost and stability|Accuracy and suitability|
 |---|---|---|
 |A current handoff|One division per update using planner allowance, remaining time and pace, or held sim laps. Cheap, smooth until plan refresh.|No phase, integer deficit or remaining service reconciliation. Example with 10 s left, zero allowance and 100 s pace gives 0.1 lap regardless of position. Unsafe as sole final-fill proof.|
-|B current phase|Synchronous overall and player counts, pct, pace, format. Two constant-rate crossing streams, constant work without stops. A boundary can move a whole lap.|P1 12.8 and player 12.2 at 100 s with 10 s left finish at +20/+80, 0.8 player laps. Retains actual losses. Omitting a necessary P1 delay of 70 s changes +90/+180 back to +20/+80, under by 1 lap.|
+|B current phase|Synchronous overall and player counts, pct, pace, format. Two constant-rate crossing streams, constant work without stops. A boundary can move a whole lap.|P1 13.8 and player 12.2 at 100 s with 10 s left finish at +20/+80, 0.8 player laps. Retains actual losses. Omitting a necessary P1 delay of 70 s changes +90/+180 back to +20/+80, under by 1 lap.|
 |C explicit schedule|B plus known outstanding lane and service durations, history, endurance and phase. Work proportional to visits per evaluation. Candidate fuel changes can move crossings.|Recovers that lap if the delay is real. Assuming an already completed stop overstates by a lap. Useful for actual player commitments, weak across classes, late joins or hidden P1 fuel. Bracket unknown service, never manufacture a visit to shorten distance.|
 
 ## Sample contract
@@ -25,3 +25,7 @@ Use #883 relative 1e−12 equality on unrounded seconds. A timed winner tie with
 ## Reuse
 
 FuelCalcs.cs 5659–5789 assumes simultaneous starts, min pace, equivalent P1 service without driver reserve. SolveCrossing 5966 uses binary search on monotone candidate ledgers, then FinishAt replay. ApplyStrategyDriveTimeAfterZero 6022 subtracts service. CalculateSingleStrategy 6049 assumes whole start laps and formation. Calling the UI object every tick would reset phase, price past stops and risk publishing trial state. Later factor only pure comparison, crossing replay and ledger helpers under #901 parity, with a fractional first stint, residual and absolute lap origin. Reuse PitServiceTimeModel. Keep new input selection in Pace & Projection. No second production solver. Avoid iterative stop guesses and binary search on arbitrary manual schedules without proof of monotonicity.
+
+## Prototype limits and first disagreement
+
+[Direct calculation and event simulation](model/finish.py) take fixed future service and optionally check reach to first visit. They do not infer leader inventory, validate obligations, generate a full race ledger or fit telemetry. Include only necessary visits before finish. The first 70 s delay example originally used 12.8 versus 12.2. Both methods gave 0.8 because the player would win on lap 13 at +80 before the delayed rival. The corrected sensitivity control starts P1 a lap further ahead at 13.8. Keep effective leadership in every service comparison. See [tests](model/test_finish.py).
