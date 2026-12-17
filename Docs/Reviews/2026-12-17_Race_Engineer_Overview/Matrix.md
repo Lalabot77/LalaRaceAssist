@@ -1,0 +1,18 @@
+# Overview source and acceptance matrix
+
+Pre-implementation analysis · #904 #900 #899 · based on fbb1ea8 and the #933 standard at 824a358. The supplied ten-page v0.3 brief applies to Overview only. Keep v0.2 elsewhere. No driver dashboard, Strategy, profile, CarSA, Opponents or service calculation changes. Renderer changes affect only Engineer. Test risks include a mask blocking navigation, fake editor data at idle, stale entry reuse, inverted rear sign, extra advisory latches and hidden services. Compare by screen ID and exercise the real host. No commands.
+
+|Area and destination|Existing source and gate|Presentation work and dependency|
+|---|---|---|
+|Race remaining → Race Plan|RE.RaceRemaining from indexed session time, existing SessionType 400–430|Use total hours, no 24-hour wrap. Blank outside race.|
+|Estimated stint → Stint|RE.StintRemainingSec from Engineer operations reach and qualified pace|Short clock, violet, no elapsed substitution.|
+|Track / air → Weather|RE.TrackC then RE.AirC|Independent units and missing states.|
+|Conditions → Weather (provisional)|Surface.TrackWetnessLabel via RE.Surface, numeric Telemetry.Precipitation only where present and bounded|No inferred intensity bands. Native map outside scope.|
+|Ahead / Behind → corresponding detail|CurrentTarget checks Opponents subject and effective rank, official raw rank, roster and progress. Number, Name, Position, GapSec, PaceDeltaSec, FightLaps, LastLapSec and InPit.|Signed race gap, rival minus team (reverse rear closing), m:ss.fff, fight below sentinel. Matched CarSA compromised evidence only. No fabricated PB, penalty or lap count.|
+|Our Car → Our car → H2H|Frame car and active driver, validated team rank and Race.PlayerClassFieldSize, matching row class, team counter, indexed last lap, eligible EngineerStint.Best and actual observations|No held rank, no penalty rule from IncidentLimit (#931). Only compare the last eligible crossing against stint best. Distinguish observed counts from full history.|
+|Leader → Class|GetCurrentClassLeader, row blended paces, EngineerRival observation|Suppress self comparison. Show covered laps and observed stops only. No invented lapping model.|
+|Fuel → Fuel → Confirm|Operations measured/estimated source, Burn, Mode, Target, AgeSec, Reminder, Reach, PitLap and reserve guard|Preserve zero, manual precision, explicit assumptions and existing service evidence. No automatic fill from an unknown stop. #929 separate.|
+|Next stop → Pit → Adjust|RE.FuelAdd, Tyres, ServiceAction, LossSec|Display local intent. Missing loss and class exit remain unavailable without a verified team prediction. No driver MFD link.|
+|Traffic → Traffic (provisional gallery)|Valid CarSA outputs matched to indexed team and roster. Current physical gaps, class, colour, position, status, tags. RE.TrafficScale remains shared.|Five each side. Reorder draw slots by urgency and proximity only. Do not identify an approach from display text alone. No universal low-SR threshold assumed. Use existing directional warnings and qualified race targets.|
+|Mask / tap|EngineerSession.ChooseMessage and RE.Acknowledge|Qualified BOX and fuel reminder above ordinary traffic. Preserve warning ownership, 5/10 min reminders, per-episode dismissal and persistent indication. Never bypass freshness for paused samples (#932).|
+|Structure and delivery|Existing Overview UUID and all original GoTo routes, optional automatic overlay, H2H files and dashboard package|Native groups, linked foreground, local traffic definition and verified Roboto. Preserve the Confirm cancel action. Test alerts, editability, preview, ZIP, existing suites and real rendering.|
