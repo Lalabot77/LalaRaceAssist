@@ -1,5 +1,18 @@
 # SimHub Parameter Inventory
 
+### Race Engineer display integrity · #899 / #904
+
+All seven new strings are nullable presentation fields under LalaLaunch.RE and the existing CarOppH2H prefix rule. No removals, new settings or new actions.
+
+|Suffix|Meaning|
+|---|---|
+|Ahead.LastLap, Behind.LastLap, Leader.LastLap|Current car lap clock m:ss.fff, -- when the sample is invalid. LastLapSec remains numeric.|
+|H2HRace.Ahead.Name, H2HRace.Behind.Name, H2HTrack.Ahead.Name, H2HTrack.Behind.Name|Driving-only name from the matched roster for the same valid selected H2H subject and side. Unavailable without a coherent Engineer projection. Shared H2H fields retain their own contract.|
+
+Overview.Driver, Board cells, class targets and physical rows withdraw on identity disagreement. Active League Class captions apply to race rows. RE.Driver needs a fresh positive active identity. RE.Points formats team count / --, distinct from raw IncidentLimit. RE.Lane can be null for a team observer without evidence for OFF. Overview.Box and FuelDue require known OFF. Surface omits NA. RaceRemaining requires race context. Signed gaps carry to mm:ss at a rounded minute. Cancel can discard a local draft during suspension.
+
+Engineer session cells withdraw through suspension until the next publication. RE.StintPoints is unavailable across a coverage gap. RE.Storage reports Recovery required for orphaned first writes and inconsistent fuel report pairs. No new keys. RE.* remains in CarOppH2H.
+
 ### Race Engineer Overview v0.3 (#904)
 
 All names below use the LalaLaunch.RE. prefix, covered by the existing RE.* rule in CarOppH2H. Read-only display outputs from EngineerSession.Publish. Unavailable frames withdraw values. A missing flag is inactive in bindings. With no operational inputs Overview.FuelLine and Overview.FuelDetail show unavailable values and Overview.FuelDue stays false. An empty or absent Message restores the header. Never feed formatted values back into calculations. No new action or logging contract.
@@ -20,7 +33,7 @@ RE.Board1 through RE.Board8 also publish .Rank, .Number, .Driver, .Gap, .Last, .
 
 RE.Board1 through RE.Board8 (CarOppH2H) are the effective class window. P1 is pinned, the team appears once, up to eight slots use current class rows. RE.Board1Us through RE.Board8Us identify the team. RE.TeamClass, RE.Run1 through RE.Run4 (offline plan or following estimates), RE.ServiceAction and local action RE.ToggleServices share this group.
 
-RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit. RE.TrafficScale switches the Engineer-only physical traffic scale.
+RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit through suspension. A new confirmed trip resets dismissal even between display updates. RE.TrafficScale switches the Engineer-only physical traffic scale.
 
 RE.AutoPit (CarOppH2H) follows EngineerAutoPit, default off. EngineerTraffic filters the existing traffic message for the local audience.
 

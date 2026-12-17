@@ -1,3 +1,13 @@
+## 2026-12-17 — Race Engineer data integrity candidate (#899, #900, #904)
+
+[Dependent cloud package 2](Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) on draft #956 at 5575937. Implementation e9162a5 aligns current roster evidence, lap and gap formatting, incident display and preview exits. Isolated C# 7.3 passed 246 Engineer checks plus 64 CarSA and 29 Messaging characterizations. Eight proposal cases passed. Verified 274 RE bindings, 20 actions and 18 semantic values changed. Shared findings #938 and #939 reproduced in isolation. Windows production build, installed integration, WPF and manual SimHub NOT RUN. Pending owner review.
+
+## 2026-12-17 — Race Engineer cloud checks (#899)
+
+[Cloud findings, evidence and laptop checks](Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
+
+Development branch from 82e5581. Isolated C# 7.3 on SDK 8 passed 209 synthetic checks including a 24-hour sequence. Checked same-visit dismissal and rapid pit re-entry. Matched 270 Engineer property references and 20 actions. Package audits passed. Visual Studio solution build, installed bindings, WPF and manual SimHub NOT RUN in Linux. #931 and #932 remain investigations.
+
 ## 2026-12-17 — Private finish comparison (#911)
 
 Internal only. Verbose overall P1 and player line predictions use guarded observations. Guidance, exports and v2 stay unchanged. #912 remains offline. [Cloud matrix and pending Windows gates](Reviews/2026-12-17_Summary_Shadow/README.md).
