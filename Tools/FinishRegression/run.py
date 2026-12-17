@@ -80,6 +80,8 @@ def run(revision, args):
             copy("PlannerLiveSessionMatchHelper", "FuelProjectionMath", "StintFuelMath", "PitServiceTimeModel",
                  "SessionSummaryRuntime", "SessionSummaryLogger", "SessionSummaryModel",
                  "SessionFileManager", "SessionTraceLapRow", "SessionPlannerSnapshot")
+            parent = source("FuelProjectionMath.cs", "820e577e80172c12199ba4baf7cd9a2d11ccb5e0")
+            (path/"ParentProjection.cs").write_text(parent.replace("class FuelProjectionMath", "class ParentProjection"))
             launch = source("LalaLaunch.cs",revision)
             code = excerpt(launch)
             epoch = "private void UpdateSummaryFrame(" in launch
@@ -125,7 +127,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", help="trusted Git revision, default working tree")
     modes = parser.add_mutually_exclusive_group()
-    for name in ("clock-only", "summary", "shadow", "engineer", "pure"):
+    for name in ("clock-only", "summary", "shadow", "engineer", "pure", "parity", "live"):
         modes.add_argument("--"+name, dest="mode", action="store_const", const="--"+name)
     parser.add_argument("--strict", action="store_true", help="require proposed #919 outcomes")
     opts = parser.parse_args()
