@@ -1,3 +1,7 @@
+## 2026-12-17 — Dash Studio construction (#933)
+
+Internal only. [Construction standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md) and [lab results](Reviews/2026-12-17_Dash_Studio_Development/README.md). Verified linked screens, nested navigation, JS, NCalc and a SimHub 9.13.11 export/import on disposable templates. No production dashboard, DLL, API or workflow change.
+
 ## 2026-12-16 — Race Engineer Package 3 · #927
 
 ### Owner milestone and v0.2 reference (#927)
