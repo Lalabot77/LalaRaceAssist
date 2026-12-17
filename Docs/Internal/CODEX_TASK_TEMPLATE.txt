@@ -2,6 +2,7 @@ CODEX TASK - <short task name>
 
 Use Docs/Internal/CODEX_CONTRACT.txt as mandatory policy.
 Use Docs/Project_Index.md as canonical entry point.
+For Dash Studio dashboards, overlays and widgets, read Docs/Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md before editing.
 
 ---
 

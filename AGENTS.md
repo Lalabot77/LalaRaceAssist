@@ -1,6 +1,7 @@
 # Agent Entry Point
 
 Start with `Docs/Project_Index.md`.
+For Dash Studio dashboards, overlays and widgets, read Docs/Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md before editing.
 
 ---
 
