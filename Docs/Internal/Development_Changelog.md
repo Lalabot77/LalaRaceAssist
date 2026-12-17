@@ -1,3 +1,9 @@
+## 2026-12-17 — Keep Calculated Strategy readable (#914)
+
+- Internal and public presentation fix. A retained detail offset hid a replacement summary. The WPF view now places the wrapping summary above the existing 96-unit detail viewer. Both sections come from one Standard description and clear together. No scroll reset or calculation change.
+- The player, P1 and conditional forecasts use the same stop wording as simulator extension notes. The main line now includes zero stops. Numbered STOP rows and the simulator's comparative wording retain their meanings.
+- Updated three presentation expectations. Nine added checks cover the race-format switch, invalidation, service detail, independent counts and simulator wording. See [verification and limits](../RepoStatus.md) and [SimHub screenshots](../Reviews/2026-12-17_Strategy_Readability/README.md).
+
 ## 2026-12-17 — Dash Studio construction (#933)
 
 Internal only. [Construction standard](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md) and [lab results](../Reviews/2026-12-17_Dash_Studio_Development/README.md). Verified linked screens, nested navigation, JS, NCalc and a SimHub 9.13.11 export/import on disposable templates. No production dashboard, DLL, API or workflow change.

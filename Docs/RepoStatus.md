@@ -1,3 +1,12 @@
+## 2026-12-17 — Strategy readability (#914, owner review pending)
+
+[Before and after screenshots](Reviews/2026-12-17_Strategy_Readability/README.md) · [Planner behaviour](Subsystems/Strategy/Fuel_Planner_Tab.md#reading-calculated-strategy). Task 012 began at `fbb1ea8` after #927. The final implementation `0fe40b6` is based on `0610170` (#934, rollback reference). That intervening documentation and audit change left the compiled plugin identical.
+
+- **Compilation passed.** Visual Studio MSBuild 18.12.3, Release / Any CPU, zero warnings and errors. The rebuilt v1.1.0.0 DLL matched the tested candidate.
+- **Automated logic passed.** All 856 existing Strategy assertions and nine new presentation checks passed. Both builds passed 5,040 minimum-stop, 4,608 timed, 3,888 lap-limited and 1,440 simulator comparisons. A separate paired run recorded counts, binary floating-point results, both scenarios and ordered breakdown text, normalising the changed stop labels. Both 14,976-row files had SHA-256 `C817ADE21FC3F073CB38CDFA52BB8806D9C959E77E82919B316A8C868F2D8948`. All 156 Engineer checks passed.
+- **Static and integration checks passed.** Reviewed WPF bindings, invalidation and Property Snapshot grouping. Dashboard expressions, 16 Engineer screens and compiled WPF navigation passed. No export, action, persistence, CSV or package changes.
+- **Manual SimHub checks passed for the tested scope.** SimHub 9.13.11 reproduced the hidden summary on the accepted installation. At 41 minutes and 25 laps the candidate showed both stints, 81 L total, 78 L starting and one 31.2 s stop. Checked the zero-stop conditional case, all five stints and four services over 120 laps, both simulator states and a window reduced to 896 pixels high. The Donington 1× replay held the second service in view through LIVE countdown updates and AVG → MAX → AVG changes. Disconnect cleared the plan. No connected race, profile save or new restart-persistence test. Playback stopped, host closed, all 79 protected hashes matched, accepted DLL restored and exclusive access released.
+
 ## 2026-12-17 — Dash Studio construction (#933)
 
 Internal only. [Construction standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md) and [lab results](Reviews/2026-12-17_Dash_Studio_Development/README.md). Verified linked screens, nested navigation, JS, NCalc and a SimHub 9.13.11 export/import on disposable templates. No production dashboard, DLL, API or workflow change.
