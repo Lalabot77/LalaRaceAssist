@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using LaunchPlugin;
 
@@ -360,6 +361,24 @@ internal static class EngineerRegression
         Check(!session.TrafficVisible("P2 Fast Car 1.0s", 16), "changing ETA does not restart pop-up");
         Check(session.TrafficVisible("P3 Fast Car 1.0s", 17), "new approach");
         Check(!session.TrafficVisible(null, 18) && session.TrafficVisible("P3 Fast Car 1.0s", 19), "new episode");
+        var notices = new HashSet<string>();
+        Check(EngineerSession.UrgentMessage(true,true,notices)=="box", "box outranks reminder");
+        notices.Add("box");
+        Check(EngineerSession.UrgentMessage(true,true,notices)=="fuel","dismiss box independently");
+        notices.Add("fuel");
+        Check(EngineerSession.UrgentMessage(true,true,notices)==null,"both acknowledged");
+        Check(EngineerSession.ShortClock(89)=="01:29" && EngineerSession.ShortClock(3601)=="01:00:01","stint time");
+        Check(EngineerSession.ShortLabel("A long name",6)=="A lon…" && EngineerSession.ShortLabel(null,5)=="--","bounded text");
+        var fast = new CarSASlot { CarIdx=4, IsValid=true, IsOnTrack=true, IsBad=true,
+            GapTrackSec=3.1, StatusE=(int)CarSAStatusE.HotlapWarning };
+        var near = new CarSASlot { CarIdx=6, IsValid=true, IsOnTrack=true, IsFriend=true, GapTrackSec=-0.4 };
+        var far = new CarSASlot { CarIdx=7, IsValid=true, IsOnTrack=true, GapTrackSec=4.9, LapDelta=-15 };
+        var stack = EngineerSession.DrawOrder(new[]{fast, near, far, new CarSASlot()}).ToList();
+        Check(stack.SequenceEqual(new[]{far, near, fast}) && fast.GapTrackSec==3.1,"draw priority preserves physical position");
+        Check(EngineerSession.BarStatus(fast,true)=="FAST!" && EngineerSession.BarStatus(near,true)=="FRIEND","conflict and tag");
+        Check(EngineerSession.BarStatus(far,false)=="-15L","full lap relation");
+        near.IsFriend=false;
+        Check(EngineerSession.BarStatus(near,false)=="" && EngineerSession.BarStatus(near,true)=="RCE","race target required");
         Check(EngineerSession.Duration(86400) == "24:00:00", "24h");
         Check(EngineerSession.Duration(null) == "--", "unknown clock");
         Check(EngineerSession.SignedGap(60, false) == "-01:00", "gap minute");
@@ -387,6 +406,9 @@ internal static class EngineerRegression
         Refresh();
         string token = session.EditToken;
         Check(session.Confirm(token, 40, 3.2), "manual");
+        void PublishRace() => session.Publish(ctx.Current, ReadFrame, null, null, null, null, true);
+        PublishRace();
+        Check((bool)session.Read("Overview.FuelDue")==false,"confirmed quantity clears reminder");
         Check(!session.Confirm(token, 60, 4), "stale apply");
         values[t+"CarIdxLapDistPct"] = new[] { 0.05 };
         Feed(11);
@@ -437,6 +459,11 @@ internal static class EngineerRegression
         Feed(12);
         Refresh();
         Check(session.Operation("Fuel") == null && !session.Act("AssumeFull"), "unidentified service");
+        PublishRace();
+        Check(ShowMessage()=="FUEL UPDATE REQUIRED","unconfirmed prompts");
+        session.Acknowledge();
+        PublishRace();
+        Check(ShowMessage()=="" && (bool)session.Read("Overview.FuelDue"),"dismiss keeps persistent reminder");
         model.Measured = 0;
         Refresh();
         Check((double)session.Operation("Fuel") == 0 && (string)session.Operation("FuelSource") == "MEASURED", "valid empty");

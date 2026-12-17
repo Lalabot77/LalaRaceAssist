@@ -14,58 +14,101 @@ try {
     $dash = $pages['Lala-Race Engineer.djson']
     $ids = @($dash.Screens.ScreenId)
     if ($ids.Count -lt 2 -or ($ids | Sort-Object -Unique).Count -ne $ids.Count) { throw 'Missing or duplicate screens' }
-    $count = 0
-    foreach ($screen in $dash.Screens) {
-        if ($screen.Name -eq 'Overview') {
-            foreach ($heading in @('RACING AHEAD','OUR CAR','RACING BEHIND','CLASS LEADER','FUEL & STINT','NEXT PIT STOP   /   LOCAL')) {
-                $tile = @($screen.Items | Where-Object Text -eq $heading)
-                if ($tile.Count -ne 1 -or $tile[0].Width -ne 440) { throw "Tile $heading" }
-            }
-            $cover = $screen.Items[-2]
-            if ($cover.Width -ne 1200 -or $cover.Height -lt 89 -or $cover.BackgroundColor -notlike '#FF*') { throw 'Header mask' }
-        }
-        if ($screen.Name -in @('Pit','Adjust','Automatic pit')) {
-            if (@($screen.Items | Where-Object TriggerAction -eq 'LalaLaunch.RE.ToggleServices').Count -ne 1) { throw 'Service toggle' }
-        }
-        if ($screen.Name -eq 'Automatic pit') {
-            $back = $screen.Items[0]
-            $dismiss = @($screen.Items | Where-Object { $_.TriggerAction -eq 'LalaLaunch.RE.DismissPit' })
-            if ($back.Width -ne 1200 -or $back.Height -ne 800 -or $back.BackgroundColor -notlike '#FF*' -or
-                $dismiss.Count -ne 1 -or $dismiss[0].Top -lt 665) { throw 'Automatic pit masking or dismissal' }
-        }
-        if ($screen.Name -notin @('Class','H2H')) {
-            $markers = @($screen.Items | Where-Object Name -like '*Marker')
-            if ($markers.Count -ne 10) { throw "Missing traffic markers on $($screen.Name)" }
-            foreach ($marker in $markers) {
-                if ($marker.Bindings.Top.Formula.Expression -notmatch 'GapSec' -or
-                    $marker.Bindings.Visible.Formula.Expression -notmatch 'WideTraffic' -or
-                    $marker.Bindings.Visible.Formula.Expression -notmatch '<=') { throw "Unbounded marker" }
-            }
-        }
-        if ($screen.Name -eq 'Class' -and @($screen.Items | Where-Object Name -like 'Board*.*').Count -ne 64) {
-            throw 'Eight class rows with eight cells required'
-        }
-        if ($screen.Name -notin @('Overview','Automatic pit')) {
-            $backButton = @($screen.Items | Where-Object { $_.Behavior.Settings.ScreenId -eq $dash.Screens[0].ScreenId })
-            $mask = @($screen.Items | Where-Object TriggerAction -eq 'LalaLaunch.RE.Acknowledge')
-            if ($backButton.Count -ne 1 -or $backButton[0].Left -ne 905 -or $mask.Count -ne 1 -or
-                $mask[0].Width -gt $backButton[0].Left) { throw "Return covered on $($screen.Name)" }
-        }
-        foreach ($item in $screen.Items) {
-            if ($item.Left -ge 922 -and $item.Top -gt 6 -and $item.Top -lt 96) { throw "Traffic under header on $($screen.Name)" }
-            if ($item.Left -lt 0 -or $item.Top -lt 0 -or ($item.Left + $item.Width) -gt $dash.BaseWidth -or
-                ($item.Top + $item.Height) -gt $dash.BaseHeight) { throw "Outside $($screen.Name)" }
-            if ($item.Behavior -and $ids -notcontains $item.Behavior.Settings.ScreenId) { throw 'Unknown screen' }
-            if ($item.TriggerAction -and $item.TriggerAction -notmatch '^LalaLaunch\.RE\.') { throw 'External action' }
-            if ($item.FileName -and !$pages.ContainsKey($item.FileName)) { throw 'Widget missing' }
-            $count++
+    function Get-DashboardItems($items) {
+        foreach ($node in $items) {
+            $node
+            if ($node.Childrens) { Get-DashboardItems $node.Childrens }
         }
     }
+    $chrome=@($dash.Screens | Where-Object IsForegroundLayer)
+    if ($chrome.Count -ne 1 -or $ids.Count -ne 17) { throw 'Missing linked detail navigation or original screen' }
+    $traffic=$pages['EngineerTraffic.djson']
+    if ($traffic.BaseWidth -ne 290 -or $traffic.BaseHeight -ne 693) { throw 'Incorrect traffic size' }
+    $bars=@(Get-DashboardItems $traffic.Screens.Items | Where-Object Name -like 'Traffic.Draw*')
+    if ($bars.Count -ne 10) { throw 'Missing physical traffic bars' }
+    foreach ($bar in $bars) {
+        $top=$bar.Bindings.Top.Formula.Expression
+        $gate=$bar.Bindings.Visible.Formula.Expression
+        if ($top -notmatch 'Bar\d+\.Gap' -or $top -notmatch '270.0' -or $gate -notmatch 'WideTraffic' -or
+            $gate -notmatch '<=' -or $top -match 'Threat') { throw 'Unbounded or displaced traffic' }
+    }
+    $count = 0
+    $trafficIds = @()
+    foreach ($screen in $dash.Screens) {
+        $nodes = @(Get-DashboardItems $screen.Items)
+        $auto = $screen.Name -eq 'Automatic pit'
+        $overviewPage = $screen.Name -eq 'Overview'
+        if ($overviewPage) {
+            foreach ($name in 'Ahead','Behind','Team','Leader','Fuel','Pit') {
+                $tile = @($nodes | Where-Object Name -eq $name)
+                if ($tile.Count -ne 1 -or $tile[0].Width -ne 440 -or $tile[0].Height -ne 225) { throw "Tile $name" }
+            }
+            $fit = @($nodes | Where-Object { $_.Name -like '*.Identity' -or $_.Name -eq 'Team.Driver' })
+            if ($fit.Count -ne 4) { throw 'Missing name fields' }
+            foreach ($text in $fit) {
+                $formula=$text.Bindings.FontSize.Formula
+                $key=if ($text.Name -eq 'Team.Driver') {'Driver'} else {$text.Name}
+                if ($formula.Interpreter -ne 1 -or !$formula.Expression.Contains("LalaLaunch.RE.Overview.$key'") -or
+                    !$formula.Expression.Contains("Math.min($($text.FontSize), Math.floor($($text.Width - 8) / Math.max(1,s.length)))")) {
+                    throw 'Unbounded driver label or incorrect subject'
+                }
+            }
+            if (@($nodes | Where-Object { $_.Behavior.Settings.ScreenId }).Count -ne 11) { throw 'Overview destinations' }
+        }
+        if ($screen.Name -in @('Pit','Adjust','Automatic pit')) {
+            if (@($nodes | Where-Object TriggerAction -eq 'LalaLaunch.RE.ToggleServices').Count -ne 1) { throw 'Service toggle' }
+        }
+        if ($auto) {
+            $back = $nodes | Where-Object Name -eq 'Automaticpit.Surface.Caption'
+            $dismiss = @($nodes | Where-Object TriggerAction -eq 'LalaLaunch.RE.DismissPit')
+            if ($back.Width -ne 1200 -or $back.Height -ne 800 -or $back.BackgroundColor -notlike '#FF*' -or
+                $dismiss.Count -ne 1 -or $dismiss[0].Top -lt 665 -or !$screen.IsOverlayLayer) { throw 'Automatic pit masking or dismissal' }
+        }
+        if ($overviewPage -or $auto -or $screen.IsForegroundLayer) {
+            $width = if ($screen.IsForegroundLayer) {903} else {1200}
+            $cover = @($nodes | Where-Object Name -eq 'Message.Banner')
+            $mask = @($nodes | Where-Object TriggerAction -eq 'LalaLaunch.RE.Acknowledge')
+            if ($cover.Count -ne 1 -or $cover[0].Width -ne $width -or $cover[0].Height -lt 94 -or
+                $cover[0].BackgroundColor -notlike '#FF*' -or $mask.Count -ne 1 -or $mask[0].Width -ne $width -or
+                $screen.Items[-1].Bindings.Visible.Formula.Expression -notmatch 'RE.Message') { throw 'Header mask' }
+        } else {
+            $backButton = @($nodes | Where-Object { $_.Behavior.Settings.ScreenId -eq $ids[0] })
+            if ($backButton.Count -ne 1 -or $backButton[0].Left -ne 905 -or $screen.ForegroundLayerScreenId -ne $chrome[0].ScreenId -or
+                ($screen.Name -eq 'Confirm' -and $backButton[0].TriggerAction -ne 'LalaLaunch.RE.Cancel')) { throw "Return on $($screen.Name)" }
+        }
+        if (!$screen.IsForegroundLayer -and $screen.Name -notin @('Class','H2H')) {
+            $widget=@($nodes | Where-Object FileName -eq 'EngineerTraffic.djson')
+            if ($widget.Count -ne 1 -or $widget[0].Top -lt 96 -or $widget[0].Left -ne 905) {throw "Traffic panel on $($screen.Name)"}
+            $trafficIds+=$widget[0].WidgetUniqueInstanceId
+        }
+        if ($screen.Name -eq 'Class' -and @($nodes | Where-Object Name -like 'Board*.*').Count -ne 64) { throw 'Class rows' }
+        foreach ($item in $nodes) {
+            $count++
+            if ($null -ne $item.Left -and ($item.Left -lt 0 -or $item.Top -lt 0 -or ($item.Left + $item.Width) -gt $dash.BaseWidth -or
+                ($item.Top + $item.Height) -gt $dash.BaseHeight)) { throw "Outside $($screen.Name)" }
+            if ($item.Behavior -and $ids -notcontains $item.Behavior.Settings.ScreenId) { throw 'Unknown screen' }
+        }
+    }
+    if (($trafficIds | Sort-Object -Unique).Count -ne 14) { throw 'Widget instances' }
     foreach ($page in $pages.Values) {
-        foreach ($item in $page.Screens.Items) {
+        foreach ($item in (Get-DashboardItems $page.Screens.Items)) {
             if ($item.SimulateKey) { throw 'Unexpected key binding' }
             if ($item.FileName -and !$pages.ContainsKey($item.FileName)) { throw "Widget missing $($item.FileName)" }
+            if ($page -eq $traffic -or $page -eq $dash) {
+                if ($item.TriggerAction -and $item.TriggerAction -notmatch '^LalaLaunch\.RE\.') { throw 'External action' }
+                if ($item.Name -match '^(Element|Tap)\d+$' -or ($item.Bindings.Text -and !$item.Text.Trim())) { throw "Uneditable $($item.Name)" }
+            }
         }
+    }
+    $fonts = @($zip.Entries | Where-Object Name -like '*.ttf')
+    if ($fonts.Count -ne 2 -or $fonts.Name -notcontains 'Roboto-Bold.ttf' -or $fonts.Name -notcontains 'Roboto-Regular.ttf' -or
+        $zip.Entries.Name -notcontains 'LICENSE-2.0.txt') { throw 'Roboto or license missing' }
+    if (@($zip.Entries | Where-Object { $_.FullName -like '*/_SHFonts/*' -and $_.Name -and $_.Name -notlike '*.ttf' }).Count -or
+        $zip.Entries.Name -notcontains 'NOTICE.txt') { throw 'Keep notices outside the font scanner' }
+    $layers=($dash.Screens | Where-Object Name -eq 'Overview').Items
+    if (($layers | Where-Object Name -eq 'Header').Bindings.Visible.Formula.Expression -ne "isnull([LalaLaunch.RE.Message],'')=''" -or
+        ($layers | Where-Object Name -eq 'Message').Bindings.Visible.Formula.Expression -ne "isnull([LalaLaunch.RE.Message],'')<>''") {
+        throw 'Header taps and acknowledgement must be mutually exclusive'
     }
     # The numeric export retains its zero sentinel. The dashboard must check the validity flag.
     $strategy = [IO.Compression.ZipFile]::OpenRead((Join-Path $root 'Dash Files\Lala-Strategy Dash.simhubdash'))

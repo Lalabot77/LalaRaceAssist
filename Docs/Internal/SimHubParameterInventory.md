@@ -1,5 +1,19 @@
 # SimHub Parameter Inventory
 
+### Race Engineer Overview v0.3 (#904)
+
+All names below use the LalaLaunch.RE. prefix, covered by the existing RE.* rule in CarOppH2H. Read-only display outputs from EngineerSession.Publish. Unavailable frames withdraw values. A missing flag is inactive in bindings. Never feed formatted values back into calculations. No new action or logging contract.
+
+|Suffix|Value and use|
+|---|---|
+|Overview.Race, Remaining, Weather|Race duration, short time to pit and surface with bounded precipitation percent as strings. Missing is --.|
+|Overview.Rank, TeamTitle, TeamColor, Driver, Stint, Last, Delta|Effective rank (positive integer), entry caption, ARGB, bounded driver, covered stint number, lap clock and signed seconds versus eligible stint best.|
+|Overview.Ahead, Behind or Leader followed by .Identity, .Distance, .Context, .Bottom, .Delta|Bounded entry label, signed race time or lap relation, current status, secondary line and numeric rival minus team seconds per lap. A self comparison has no gap or delta.|
+|Overview.FuelLine, FuelDetail, FuelDue, Box, Check, Severity|Reach and pit lap text, target or age text, two condition flags, local service caution text and current message colour role (WARNING, CAUTION or TRAFFIC). RE.Message controls visibility.|
+|Bar1 to Bar10 followed by .Gap, .Rank, .Class, .Color, .Racing, .Status, .Threat|Paint slots, never persistent competitors. Signed physical seconds (+ ahead), rank label, short class, ARGB edge, inverse rank flag, single status and directional conflict flag. Missing gap hides the row. RE.Track.* retains owner order.|
+
+### Existing Engineer outputs
+
 RE.Track.Ahead1–5 and Behind1–5 keep number and class in Label. Distance and Line use the full signed lap relation once, plus any distinct status. Raw Status remains the CarSA short form.
 
 RE.Board1 through RE.Board8 also publish .Rank, .Number, .Driver, .Gap, .Last, .Three, .Delta and .Status under CarOppH2H. These are nullable display cells. Gap is positive ahead. RE.Ahead.PaceDeltaSec and RE.Behind.PaceDeltaSec use rival minus team in seconds per lap, positive for a slower rival. FightLaps retains the Opponents projection.

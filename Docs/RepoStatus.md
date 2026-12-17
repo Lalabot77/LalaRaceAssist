@@ -1,3 +1,7 @@
+## 2026-12-17 — Race Engineer Overview v0.3 (#904, #899, #900)
+
+Both user-facing and internal. Dependent development candidate after #933. Added the Overview briefing, grouped cards, shared traffic, linked detail navigation, local banner priority and bounded RE publication. Existing operating controls retained. [Review and limitations](Reviews/2026-12-17_Race_Engineer_Overview/README.md). Release build and automated suites passed. SimHub 9.13.11 WPF exercised both Daytona roles and the solo control in targeted replay windows. Restored the accepted installation. No tablet, web, connected, endurance or release sign-off. #929, #931 and #932 remain open.
+
 ## 2026-12-17 — Dash Studio construction (#933)
 
 Internal only. [Construction standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md) and [lab results](Reviews/2026-12-17_Dash_Studio_Development/README.md). Verified linked screens, nested navigation, JS, NCalc and a SimHub 9.13.11 export/import on disposable templates. No production dashboard, DLL, API or workflow change.

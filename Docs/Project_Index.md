@@ -2,7 +2,7 @@
 
 For every dashboard, overlay and widget task read the [Dash Studio development standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md).
 
-[Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md) · [approved v0.2 briefing](Product/Race_Engineer_Technical_Briefing_v0.2.pdf) · development milestone #927.
+[Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md) · [approved v0.2 briefing](Product/Race_Engineer_Technical_Briefing_v0.2.pdf) · development milestone #927. [Overview v0.3](Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) supersedes Overview only. See [#904 visual review](Reviews/2026-12-17_Race_Engineer_Overview/README.md).
 
 See [Fuel per Lap validation](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-per-lap-validation) for incomplete edits, recovery and Save All. See [Strategy condition sources](Subsystems/Strategy/Fuel_Planner_Tab.md#condition-sources-885) for wet pace and fuel settings, live eligibility and profile saving.
 

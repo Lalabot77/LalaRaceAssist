@@ -98,7 +98,8 @@ internal static class EngineerBindings
         foreach (var package in new[] { "Lala-Race Engineer", "Lala-Strategy Dash" })
         using (var archive = ZipFile.OpenRead(Path.Combine(root, package + ".simhubdash")))
         {
-            var page = archive.GetEntry(package + "/" + package + ".djson");
+            foreach (var page in archive.Entries.Where(e => e.Name.EndsWith(".djson") &&
+                (package == "Lala-Race Engineer" || e.Name == package + ".djson")))
             using (var reader = new StreamReader(page.Open()))
             foreach (var p in JObject.Parse(reader.ReadToEnd()).Descendants().OfType<JProperty>())
             {

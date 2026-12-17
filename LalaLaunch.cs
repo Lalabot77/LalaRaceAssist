@@ -12973,7 +12973,8 @@ namespace LaunchPlugin
                     if (Settings.EngineerTracking && pitSubject.Fresh && isRaceSessionNow)
                         Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject));
                     Engineer.Publish(pitSubject, key => pluginManager.GetPropertyValue(key), _carSaEngine?.Outputs,
-                        _opponentsEngine, Settings.EngineerTraffic && _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel);
+                        _opponentsEngine, Settings.EngineerTraffic && _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel,
+                        SessionType >= 400 && SessionType <= 430);
                 }
                 catch (Exception) { Engineer.Suspend(); }
             }
