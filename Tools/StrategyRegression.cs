@@ -60,6 +60,7 @@ internal static class StrategyRegression
             CheckSimulator();
             CheckWetSources();
             CheckFuelEditor();
+            CheckStintPresentation();
             return 0;
         }
         catch (Exception ex)
@@ -67,6 +68,41 @@ internal static class StrategyRegression
             Console.Error.WriteLine(ex);
             return 1;
         }
+    }
+
+    private static void CheckStintPresentation()
+    {
+        int before = passed;
+        var p = Timed(41 * 60, tank: 78, reserve: 4.5, formation: 1.5);
+        Check(p.StintSummary.StartsWith("Summary:  25 Laps | 1 stop" + Environment.NewLine) &&
+            p.StintSummary.Contains("P1 2500.000s (0 stops)") && p.StintSummary.Contains("After zero"),
+            "player and leader use independent counts");
+        Check(!p.StintSummary.Contains("STINT") && p.StintDetails.StartsWith("STINT 1:") &&
+            p.StintDetails.Contains("STOP 1:") && p.StintDetails.Contains("STINT 2:") &&
+            p.StintBreakdown == p.StintSummary + Environment.NewLine + Environment.NewLine + p.StintDetails,
+            "all service and stint rows below the summary");
+        Set(p, "_raceLaps", 25d);
+        Set(p, "_raceBasisMode", FuelCalcs.RaceBasisMode.LapLimited);
+        p.CalculateStrategy();
+        Check(!p.StintSummary.Contains("After zero") && p.StintSummary.Contains("1 stop" + Environment.NewLine) &&
+            p.RequiredPitStops == 1 && p.TotalFuelNeeded == 81 && p.StintDetails.Contains("Add 3.0 litres"),
+            "25-lap switch retains service and replaces timed summary");
+        p.FuelPerLapText = "";
+        Check(p.StintSummary == "" && p.StintDetails == "" && p.StintBreakdown == "", "withdraw both sections");
+
+        var tie = Timed(2400, tank: 78, reserve: 4.5, formation: 1.5);
+        Check(tie.StintSummary.StartsWith("Summary:  24 Laps | 0 stops" + Environment.NewLine) &&
+            tie.StintSummary.EndsWith("Conditional if extended: 25 laps, 81.00 L total, 1 stop") &&
+            !tie.StintDetails.Contains("STOP"), "conditional stop stays out of the nominal schedule");
+        Check(tie.StandardScenario.Notes.EndsWith("81 L, 1 stop"), "simulator conditional singular");
+        var multiple = Plan(21, 3);
+        Check(multiple.StintSummary.StartsWith("Summary:  21 Laps | 2 stops" + Environment.NewLine) &&
+            multiple.StintSummary.Contains("(2 stops)") && multiple.StintDetails.Contains("STOP 2:") &&
+            multiple.StintDetails.Contains("STINT 3:"), "plural player and leader");
+        Check(Timed(2015, tank: 30).StintSummary.EndsWith("21 laps, 63.00 L total, 2 stops"),
+            "plural conditional extension");
+        Check(Plan(11, 3, saving: 0.3).SimulatorSummary.Contains("1 fewer stop\n"), "simulator singular difference");
+        Console.WriteLine("PASS {0} stint presentation checks", passed - before);
     }
 
     private static void CheckFuelEditor()
@@ -605,7 +641,7 @@ internal static class StrategyRegression
         Ledger(Timed(150, tank: 6, reserve: 1, formation: 3), 3m, "1+1", "4", 1, 3, 6);
         var different = Timed(1100.6, 20, 36, 10);
         // P1 needs lap 14 (1120 + 10 + 6/2). Player finishes on 12 without stopping.
-        Check(different.StintBreakdown.Contains("P1 1133.000s (1 stops)") &&
+        Check(different.StintBreakdown.Contains("P1 1133.000s (1 stop)") &&
             different.RequiredPitStops == 0 && StintSum(different) == 12, "independent leader stop");
         var longLoss = Timed(1200.6, tank: 36, lane: 250);
         Check(Math.Abs(longLoss.StrategyLeaderExtraSecondsAfterZero - 350.9) < 1e-8 &&
@@ -1009,7 +1045,7 @@ internal static class StrategyRegression
         Race(10, 90.0000000002, 10, 30, 0);
         Race(10, 89.9999999998, 9, 27, 0);
         var conditional = Race(10, 89.85, 9, 27, 0, 27);
-        Check(conditional.StintBreakdown.Contains("Conditional if extended: 10 laps, 30.00 L total, 1 stops") &&
+        Check(conditional.StintBreakdown.Contains("Conditional if extended: 10 laps, 30.00 L total, 1 stop" + Environment.NewLine) &&
             conditional.PlannerNextAddLitres == 0 && conditional.FirstStopTimeLoss == 0, "conditional only");
         Race(10, 90, 10, 30, 1, 27);
         Race(20, 95, 19, 60, 1, 30);
@@ -1513,7 +1549,7 @@ internal static class StrategyRegression
         string label = split + " " + p.ValidationMessage + " " + p.StintBreakdown;
         Check(!p.IsValidationMessageVisible && p.RequiredPitStops == adds.Length &&
             StintSum(p) == laps && p.StintBreakdown.StartsWith("Summary:  " + laps + " Laps" +
-                (adds.Length > 0 ? " | " + adds.Length + " Stops" : "") + Environment.NewLine) &&
+                " | " + adds.Length + (adds.Length == 1 ? " stop" : " stops") + Environment.NewLine) &&
             Regex.Matches(p.StintBreakdown, @"STOP \d+:").Count == adds.Length, label);
         Check((decimal)p.TotalFuelNeeded == required && (decimal)p.FirstStintFuel == start &&
             Math.Abs(p.PlannerNextAddLitres - (adds.Length == 0 ? 0 : (double)adds[0])) < 1e-9 &&

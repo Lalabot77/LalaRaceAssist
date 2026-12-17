@@ -41,6 +41,8 @@ The Strategy page has two upper input layouts. Planning Mode starts at **LIVE** 
 
 Refresh Calcs, Save All to Profile and the modified indicator sit between the input cards and Calculated Strategy in both modes. Refresh recalculates the current plan. Save All keeps the existing profile and condition rules.
 
+In **Calculated Strategy**, check the first line for your laps and required stops. Scroll the **STINT** and **STOP** rows to inspect later services. The summary stays above those rows when the plan changes. P1 has its own stop count. A **Conditional** line shows the full alternative if the race runs longer.
+
 ### Compare fuel saving with time loss
 
 Expand **Fuel Save vs. Time Loss** below the stint breakdown. Set the fuel saved per lap (0 to 1 L) and estimated time lost per lap (m:ss.fff). Start with 0.10 L and 0:00.250 or enter zero to test no penalty. An incomplete penalty clears the Saving column until corrected. The simulator starts collapsed and remembers its last open or closed state after normal shutdown. It never applies a plan or saves your trial inputs.

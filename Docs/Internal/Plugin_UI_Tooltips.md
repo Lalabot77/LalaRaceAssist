@@ -307,6 +307,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 The shared Stint Breakdown shows predicted race burn, finish fuel split, elapsed crossings and conditional stops in timed mode. The after-zero field is driving time. The scroll area allows up to 96 pixels. Existing controls and tooltip bindings are unchanged.
 - LIVE status banner shows current detected identity, session type, and direct session time remaining; unavailable values are shown as waiting/placeholder information. The clock display is not projected. MANUAL retains its blue mode banner.
 - LIVE and MANUAL share the action row above Calculated Strategy. Refresh Calcs and Save All to Profile retain their tooltips and the modified indicator.
+- The [stint summary](../Subsystems/Strategy/Fuel_Planner_Tab.md#reading-calculated-strategy) stays above the scrollable rows. Stop counts and conditional wording are inline text with no additional tooltip.
 - The bottom expander compares Standard and Saving. Trial inputs apply throughout the race. Break-even assumes fixed laps and stops. Only expansion state survives normal shutdown.
 - Race Basis is hidden in LIVE. MANUAL exposes exactly Preset, Lap-Limited, and Time-Limited with conditional race controls.
 - The Strategy page and Preset Manager display Stint Plan; the bound SelectedPreRaceMode and persisted PreRaceMode field are unchanged.
