@@ -2,6 +2,20 @@
 
 **Baseline and rollback** 57be68e52dbc933f1247dcebae12f4109bfcb6cd, clean checkout. Branch task-010-919-race-summary-prep. Fixture 10a331d pushed. Final audit commit, PR and clean-state checkpoint recorded on [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919). Resume by comparing issue, origin/main and git status including untracked paths. Review [decisions](Decisions.md) before any implementation. No production changes in this branch.
 
+## TASK 010A — Research acceptance in #978
+
+The pre-merge main and rollback reference is 5d7b9a3fa4d94ccf78e4d84230f931a49aaa03b5. The complete Summary010 characterization passed again with the same 30 v2 fields. Only documentation and isolated test tools differ from that main. The strict harness below returned the same five expected failures on both main revisions.
+
+| Known lifecycle defect | Original 57be68e and updated 5d7b9a3 | Separate draft #971 e03221f |
+|---|---|---|
+| Trace shared across keys | One file with laps 11, 1, 3 | Separate traces |
+| Entry overrides green evidence | 30 L, 1244.2 s, forecast 1 | 28 L, 1234.2 s, forecast 0 |
+| Final lap lost | Lap 12 missing | Lap 12 once |
+| Late join counted as complete | Seven-lap row | Excluded |
+| Duplicate start reopens result | Extra two-lap row | No duplicate |
+
+Only the research and fixture are accepted. Keep #919 open for [decisions](Decisions.md) and [Windows acceptance](Windows.md). Review countdown validity #965 (#887), then first driver finish #967 (#886), then the Summary candidate #971 (#919) separately. None of these drafts is included here. See #919 for the accepted merge SHA and rollback checkpoint.
+
 ## Reproduction
 
 Use Python 3 without optimization, Git and .NET SDK 8 (tested Linux 8.0.418). Use trusted revisions only. The first command pins baseline behavior, including KNOWN defects. Revisit those expectations on any port. The separate strict checks express proposed outcomes. Use the draft harness from its own detached checkout, without copying its implementation onto main.
@@ -12,7 +26,9 @@ git fetch origin codex/919-summary-epoch
 git worktree add --detach ../review-919 e03221f645eca8de0283c80b2d1b7d7178769400
 cd ../review-919
 python3 -B Tools/FinishRegression/run.py --summary --strict --revision 57be68e
-# Expected exit 1 above. Run the next test separately.
+# Run each strict command separately. Both main revisions return 1 for the five known defects.
+python3 -B Tools/FinishRegression/run.py --summary --strict --revision 5d7b9a3
+# The isolated candidate returns 0.
 python3 -B Tools/FinishRegression/run.py --summary --strict --revision e03221f
 ```
 
