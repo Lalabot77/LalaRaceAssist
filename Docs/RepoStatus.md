@@ -2,6 +2,8 @@
 
 [Before and after screenshots](Reviews/2026-12-17_Strategy_Readability/README.md) · [Planner behaviour](Subsystems/Strategy/Fuel_Planner_Tab.md#reading-calculated-strategy). The owner accepted Task 012 in [PR #936](https://github.com/Lalabot77/LalaRaceAssist/pull/936). Implementation `0fe40b6` keeps the summary above scrollable service rows and corrects stop labels. The updated rollback reference is [9fdec85](https://github.com/Lalabot77/LalaRaceAssist/commit/9fdec85f7afa932b9d16253c1411ff9e31eee6b9) after #935. Concurrent entries in RepoStatus and Development Changelog were combined. No code or dashboard conflicts. See [#914](https://github.com/Lalabot77/LalaRaceAssist/issues/914) for the merge and deployment record.
 
+**Verification against #935.** Reconciliation `7782e71` passed Visual Studio MSBuild 18.12.3 Release / Any CPU with zero warnings or errors. The v1.1.0.0 task build has SHA-256 `C68224B7F380B2288A6881F422A4E79530E1349CBC5F898ADC438CB8FEB72912`. All 865 assertions passed and the paired 14,976-row comparison against #935 reproduced the identical digest below. All Engineer sources, tests and dashboard files match #935. Passed 182 Engineer checks, 4,269 adapter frames, 23 packaged cases, header and alert visibility, 270 property references, 20 local actions, 366 NCalc expressions, compiled WPF navigation and the 17-screen package audit. The [acceptance record](https://github.com/Lalabot77/LalaRaceAssist/issues/914) tracks the installed merged DLL and protected data separately.
+
 **Original review on #934**
 
 - **Compilation passed.** Visual Studio MSBuild 18.12.3, Release / Any CPU, zero warnings and errors. The rebuilt v1.1.0.0 DLL matched the tested candidate.
