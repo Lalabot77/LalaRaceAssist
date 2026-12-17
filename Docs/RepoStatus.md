@@ -14,6 +14,10 @@ Internal only. The owner accepted the advisory infrastructure in TASK 008A. Clou
 
 Internal only. [Failure traces, synthetic fixtures and proposed tasks](Internal/Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Research accepted in [#964](https://github.com/Lalabot77/LalaRaceAssist/pull/964) following #963. Recovery recommendations and four separate implementation PRs await approval. Six independent Python model checks and one static control passed. Production C# remains unchanged and untested by these checks.
 
+## Task 016 · Task 015 acceptance register (#901, #881)
+
+Internal only. [Replay register](Internal/Task_015_Acceptance.md)
+
 ## 2026-12-17 — Strategy readability (#914, owner accepted)
 
 [Before and after screenshots](Reviews/2026-12-17_Strategy_Readability/README.md) · [Planner behaviour](Subsystems/Strategy/Fuel_Planner_Tab.md#reading-calculated-strategy). The owner accepted Task 012 in [PR #936](https://github.com/Lalabot77/LalaRaceAssist/pull/936). Implementation `0fe40b6` keeps the summary above scrollable service rows and corrects stop labels. The updated rollback reference is [9fdec85](https://github.com/Lalabot77/LalaRaceAssist/commit/9fdec85f7afa932b9d16253c1411ff9e31eee6b9) after #935. Concurrent entries in RepoStatus and Development Changelog were combined. No code or dashboard conflicts. See [#914](https://github.com/Lalabot77/LalaRaceAssist/issues/914) for the merge and deployment record.
