@@ -1,3 +1,7 @@
+## 2026-12-17 — Private finish comparison (#911)
+
+Internal only. Verbose overall P1 and player line predictions use guarded observations. Guidance, exports and v2 stay unchanged. #912 remains offline. [Cloud matrix and pending Windows gates](../Reviews/2026-12-17_Summary_Shadow/README.md).
+
 ## 2026-12-17 — Session Summary candidate (#919)
 
 Internal and user-facing CSV correction. Freeze eligible green evidence, isolate traces and include the first driver finish once. Same v2 layout. [Cloud evidence and outstanding host checks](../Reviews/2026-12-17_Summary_Shadow/README.md).

@@ -96,7 +96,7 @@ static class ProbeSink
             copy("PlannerLiveSessionMatchHelper", "FuelProjectionMath", "StintFuelMath", "PitServiceTimeModel",
                  "SessionSummaryRuntime", "SessionSummaryLogger", "SessionSummaryModel",
                  "SessionFileManager", "SessionTraceLapRow", "SessionPlannerSnapshot")
-            parent = source("FuelProjectionMath.cs", "820e577e80172c12199ba4baf7cd9a2d11ccb5e0")
+            parent = source("FuelProjectionMath.cs", "e03221f645eca8de0283c80b2d1b7d7178769400")
             (path/"ParentProjection.cs").write_text(parent.replace("class FuelProjectionMath", "class ParentProjection"))
             launch = source("LalaLaunch.cs",revision)
             code = excerpt(launch)

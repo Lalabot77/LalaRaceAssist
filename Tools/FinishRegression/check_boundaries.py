@@ -3,8 +3,8 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-DRIVER = "632f00f3bf8d26b81fa6e645b2fc6f49f3931f11"
-SUMMARY = "820e577e80172c12199ba4baf7cd9a2d11ccb5e0"
+DRIVER = "79646ba161f37271d5e270af04f625314eb28be3"
+SUMMARY = "e03221f645eca8de0283c80b2d1b7d7178769400"
 
 
 def git(*args):

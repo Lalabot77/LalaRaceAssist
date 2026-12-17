@@ -1,6 +1,27 @@
 # Task 015 · Session Summary and private projection
 
-## Reconciliation and regression baseline
+[Shadow method and results](Shadow_911.md) · [#912 offline study](Contingency_912.md) · [Proposed task](Task_912.md) · [Windows and SimHub gates](Acceptance.md) · [Runner](../../../Tools/FinishRegression/README.md)
+
+## Current checkpoint · owner review
+
+Main advanced during verification. Accepted #969 adds driver controls. Forward merges retained both documentation histories and carried that infrastructure through all drafts without changing candidate production code. The previous row is the rollback point for each draft. [Full revision register](Acceptance.md). Keep all issues open. No merge, deployment or live fuel change.
+
+|Build and issue|Revision tested|Countdown failures / 247|Timing failures / 39,905 including countdown|Strict writer failures / 5|
+|---|---|---:|---:|---:|
+|A · main|57be68e|119|7,857|5|
+|B · [#965](https://github.com/Lalabot77/LalaRaceAssist/pull/965) #887|849ba80|0|5,113|5|
+|C · [#967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) #886|79646ba|0|0|5|
+|D · [#971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) #919|e03221f|0|0|0|
+|E · [#972](https://github.com/Lalabot77/LalaRaceAssist/pull/972) #911|4931484 plus updated verification references and docs|0|0|0|
+
+1. **Compilation.** Isolated .NET SDK 8.0.428, Release C# 7.3. All five subsets built. Latest cross-revision fixture produces eight CS0649 warnings on A–C from unassigned match inputs before the green adapter exists. D and E clean. Full VS WPF/.NET Framework 4.8 pending.
+2. **Logic.** Same final fixtures on A–E. 480 lifecycle variations within timing. 51 Engineer and 9 pure controls passed on each. 12,171 analytical checks on A–D. E adds 12,150 production comparisons, 47 sampler checks and 4,620 bitwise projection comparisons. Offline #912 passed 46,696 checks. Driver runner outputs identical across all five, 20 source controls and one static pass, six known #942 cases remain open.
+3. **Static and integration.** Source scope, v2 column expressions, parent projection, diff whitespace, version manifest, nine dashboard package reads and 14 dashboard tests passed. Advisory contract audit **exits 1**, identical to the earlier audit, six error groups, 23 warnings and 16 information groups (#950). Property Snapshot list reviewed: yes, existing groups cover unchanged exports. README, guide, tooltips, parameter inventory and release notes reviewed. #919 changes user-visible CSV values within v2. #911 is internal. No new setting or public release.
+4. **Runtime.** Windows rebuild, complete Strategy, Engineer and Driver suites, protected 1× replay and connected checks unperformed. Use [the coordinated plan](Acceptance.md) with separate evidence per gate. Verify the raw flag sequence, clock bounds, first line, delayed class evidence, MANUAL intent, Summary completeness, pace freshness and real cost before acceptance.
+
+**Separate #901 discrepancy.** The DEBUG probe exits 1 on A and E. Four original assertions pass. The fifth expects zero from EstimateDriveTimeAfterZero(0,50,100,0,false,NaN). The pre-existing b1949eb helper uses 100 seconds when a nonpositive allowance meets positive pace. LalaLaunch suppresses the live estimate before verified expiry and can select it after expiry. Changing the helper could change timed fuel guidance. Preserve both the assertion and Release semantics pending a decision on unavailable versus deliberate zero. Follow up with separate controls for both intentions before and after expiry.
+
+## Initial reconciliation and regression baseline (historical)
 
 Fetched main and first rollback **bc49138fa10790527f06b90837d5cee9618e19c5**, following #963, #964 and #966. [#965](https://github.com/Lalabot77/LalaRaceAssist/pull/965) 3b7a216 → 0577386279c0cef2047a469205b0d2074afe320f, then [#967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) 508bfe1 → **632f00f3bf8d26b81fa6e645b2fc6f49f3931f11** (Summary base and rollback). Forward merge commits only. Kept both sets of top entries in RepoStatus and Development_Changelog. No production conflicts. #918, #925, #956, #968 and driver infrastructure #969 stay independent. [Task 013](https://github.com/Lalabot77/LalaRaceAssist/pull/957) and [Task 014](../2026-12-17_Runtime_Finish/README.md) supply evidence and controls. This assignment authorises development before Windows verification.
 
