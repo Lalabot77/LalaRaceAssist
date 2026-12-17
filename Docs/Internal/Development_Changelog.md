@@ -26,6 +26,10 @@ Internal only. [Planner research and tests](../Reviews/2026-12-17_Strategic_Pit_
 
 Internal only. [Failure traces, synthetic fixtures and proposed tasks](Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Research accepted in [#964](https://github.com/Lalabot77/LalaRaceAssist/pull/964) following #963. Recovery recommendations and four separate implementation PRs await approval. Six independent Python model checks and one static control passed. Production C# remains unchanged and untested by these checks.
 
+## Task 016 · Independent acceptance register (#901, #881)
+
+Internal only. [Review decisions](Task_016_Review.md) and [Task 015 register](Task_015_Acceptance.md) preserve the local gates and replay budget. No runtime change.
+
 ## 2026-12-17 — Keep Calculated Strategy readable (#914)
 
 - Internal and public presentation fix. A retained detail offset hid a replacement summary. The WPF view now places the wrapping summary above the existing 96-unit detail viewer. Both sections come from one Standard description and clear together. No scroll reset or calculation change.

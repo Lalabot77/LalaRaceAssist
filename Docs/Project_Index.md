@@ -139,6 +139,7 @@ These pages support maintainers, support work, and Codex tasks. They are not par
 - [Internal/SimHubParameterInventory.md](Internal/SimHubParameterInventory.md)
 - [Internal/SimHubLogMessages.md](Internal/SimHubLogMessages.md)
 - [Internal/Code_Snapshot.md](Internal/Code_Snapshot.md)
+- [Task 015 acceptance register](Internal/Task_015_Acceptance.md) · [Task 016 review](Internal/Task_016_Review.md)
 - [Internal/Release_Checklist.md](Internal/Release_Checklist.md)
 - [Internal/SimHub_Replay_Testing.md](Internal/SimHub_Replay_Testing.md) — canonical reference for SimHub replay-based runtime integration testing.
 - [Internal/Development_Changelog.md](Internal/Development_Changelog.md)
