@@ -10,7 +10,8 @@ using Newtonsoft.Json.Linq;
 internal static class EngineerBindings
 {
     private static object Evaluate(string source, bool observer = false, bool driving = false, int rank = 0,
-        bool valid = false, double fuel = 0, double target = 0, int indexed = -1, string message = null)
+        bool valid = false, double fuel = 0, double target = 0, int indexed = -1, string message = null,
+        string cell = null, object value = null)
     {
         var exp = new NCalc.Expression(source, NCalc.EvaluateOptions.IgnoreCase);
         exp.Parameters["LalaLaunch.Fuel.ObserverUnavailable"] = observer;
@@ -21,6 +22,7 @@ internal static class EngineerBindings
         exp.Parameters["LalaLaunch.Fuel.Setup.FuelLevel"] = 42;
         exp.Parameters["Fuel"] = fuel;
         exp.Parameters["LalaLaunch.RE.Message"] = message;
+        if (cell != null) exp.Parameters["LalaLaunch.RE." + cell] = value;
         exp.Parameters["DataCorePlugin.GameData.PlayerClassPosition"] = rank;
         exp.Parameters["PlayerClassOpponentsCount"] = 14;
         exp.Parameters["LalaLaunch.RE.ClassRank"] = indexed;
@@ -89,6 +91,33 @@ internal static class EngineerBindings
     {
         CheckDriverGuards();
         const string dash = "Lala-Race Engineer";
+        void Cell(string key, string signature, object input, string expected)
+        {
+            string formula = Formula(dash, dash, signature);
+            if (!Equals(Evaluate(formula, cell: key, value: input), expected))
+                throw new Exception("Engineer display mismatch for " + key);
+        }
+        const string lane = "if(isnull([LalaLaunch.RE.Lane],true)";
+        Cell("Lane", lane, null, "--");
+        Cell("Lane", lane, false, "OFF");
+        Cell("Lane", lane, true, "ON");
+        foreach (var key in new[] { "AirC", "TrackC" })
+        {
+            var signature = "format([LalaLaunch.RE." + key + "],'0.0')";
+            Cell(key, signature, null, "--");
+            Cell(key, signature, -4.5, "-4.5 C");
+            Cell(key, signature, 0, "0.0 C");
+        }
+        foreach (var side in new[] { "Ahead", "Behind" })
+        {
+            var key = side + ".PaceDeltaSec";
+            var signature = "format([LalaLaunch.RE." + key + "],";
+            Cell(key, signature, null, "--");
+            Cell(key, signature, 1.25, "+1.250 s/lap");
+            Cell(key, signature, -1.25, "-1.250 s/lap");
+            Cell(key, signature, 0, "0.000 s/lap");
+        }
+        Console.WriteLine("PASS 17 Engineer lane, weather and pace cases with simulated host functions");
         string header = Formula(dash, dash, "RE.Message],'')=''");
         string mask = Formula(dash, dash, "RE.Message],'')<>''");
         foreach (var msg in new[] { "P3 GT 0.1s", "", null, "BOX THIS LAP" })
