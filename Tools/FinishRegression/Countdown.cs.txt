@@ -78,6 +78,17 @@ namespace LaunchPlugin
             p.Tick(9,1,1);
             p.Tick(10,0,1,5);
             p.Expect("simultaneous expiry and flag",3,10);
+            foreach (var now in new[]{ double.NaN, double.PositiveInfinity, 0, 1, 1.1, 100 })
+            {
+                var jump = new Probe();
+                jump.Tick(1,10,1);
+                jump.Tick(now,0,1);
+                jump.Expect("untrusted edge " + now,1);
+            }
+            var unknown = new Probe { timed=false };
+            unknown.Tick(1,1,1);
+            unknown.Tick(2,0,1);
+            unknown.Expect("unknown format",1);
             foreach (bool timed in new[]{false,true})
             {
                 var lap = new Probe { timed=timed, lapLimited=true };
