@@ -1,3 +1,7 @@
+## TASK 010 — Race Summary Completion Preparation
+
+Internal only. TASK 010A accepted the research and regression fixture in [#978](https://github.com/Lalabot77/LalaRaceAssist/pull/978). [#919 audit](Internal/Audits/Race_Summaries_010/README.md) reproduced five strict failures on 57be68e. Separate draft #971 passed those synthetic checks. Actual main writer can persist replay callbacks and reuse trace paths. No runtime change. Windows and connected acceptance pending.
+
 ## TASK 009 — Performance Investigation and Measurement Tooling
 
 Internal only. [Performance measurement](Internal/Audits/Performance_Measurement_009/00_Executive_Summary.md) adds source counts, synthetic CSV and store benchmarks, equivalence controls and a Windows probe for #891, #948, #949 and #962. Cloud controls passed. C# compilation and SimHub measurements remain pending. Production behaviour unchanged.

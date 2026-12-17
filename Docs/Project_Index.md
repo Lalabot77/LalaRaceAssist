@@ -125,6 +125,7 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Trace Logging](Subsystems/Developer_Tools/Trace_Logging.md)
 
 ## Internal / developer documentation
+- [TASK 010 — Race Summary Completion Preparation](Internal/Audits/Race_Summaries_010/README.md) · [Windows acceptance](Internal/Audits/Race_Summaries_010/Windows.md)
 
 - [Automated regression testing](Internal/Automated_Regression_Testing.md) · [Driver coverage register](Internal/Driver_Regression_Coverage.md)
 
