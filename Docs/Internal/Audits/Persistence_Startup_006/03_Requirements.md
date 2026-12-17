@@ -1,5 +1,7 @@
 # Proposed persistence contract
 
+The owner accepted the research. These recovery recommendations await separate implementation approval for each issue.
+
 **An unsuccessful load gives no permission to overwrite.** Apply the following rules separately in the three owners. The names describe outcomes, not a required type hierarchy. The store can be usable in memory while writes are prohibited.
 
 | Observation | Proposed action | Write authority |

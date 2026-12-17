@@ -1,0 +1,21 @@
+# Ownership and migration decisions
+
+Architecture_Guardrails assigns behaviour to engines and presentation to the dashboard. The principal coupling risk is repeated orchestration with different timing and validity contracts. LalaLaunch has 28,515 lines, including types such as TelemetryTraceLogger at 27928. File size is not a reason to move state.
+
+|Flow|Working boundary|Evidence and decision|
+|---|---|---|
+|Host → frame and driver authority → pit, learning, launch|DriverAuthority.Observe and RunWhileCurrent protect different responsibilities.|LalaLaunch 11904–28, PitCommandEngine 508–542. Retain per-stage epoch checks. No alternative team identity pipeline.|
+|Raw arrays → CarSA → physical slots, checkpoint evidence and H2HTrack|CarSA owns geometry and continuity. Opponents receives checkpoint access before the current spatial update.|LalaLaunch 12321–30, 12366–70, 12474. Feedback is ordered. Reordering for TH09 can shift a crossing by one sample. Compare gate eligibility, stale withdrawals and output order first.|
+|Roster → Opponents → race targets, H2HRace and PitExit|League resolution participates in class membership. Native names remain labels.|Opponents 114–155 and 1499–1524. Keep lookup and membership separate. TH25 needs identity and settings invalidation, not a global string cache.|
+|Fuel Model ↔ Strategy UI ↔ Profiles|Live publication and explicit editor persistence are different authorities.|LalaLaunch 8164, 8296, 12996–13093 constructs and updates the planner. FuelCalcs 3473, 3816 references plugin services and saves. This object-reference cycle is not proof of recursive calculation. Keep #901 tests and lock rules.|
+|Pit evidence → model → debrief and prediction|One-shot candidate consumption belongs to PitCycleLite. Pit service math stays in PitServiceTimeModel.|PitCycleLite 108–119, LalaLaunch 12080–96 and 12937–48. TH24 removes only redundant invalid-result handling after characterization. No move of drive-through or repair arithmetic.|
+|Monitor, legacy messaging and Message V1 → dashboard|Health, traffic and catalogue arbitration are separate.|MonitorSystem 34–58, MessagingSystem 25–54, Messaging/MessageEngine 57–81. TH14 tests text-dependent policy before any internal identifier migration. TH36 retains the live signal accessor semantics.|
+|Settings views and dashboard → existing actions|A label, a property getter and an action can have different names.|TH04, TH34 and TH26. Change the consumer where the intended action already exists. Do not add compatibility aliases for a mistaken key.|
+
+## Where change pays for its risk
+
+**Start locally.** TH07 owns one view and a timer. TH35 belongs at message catalogue construction. TH01/02/06 use similar file primitives but differ in locks, defaults, recovery and supported input shapes. Implement isolated fault tests first. A shared store framework is not warranted. The native class catalogue's unique temp and replace path (NativeClassNameCatalogue.cs 505–544) is useful precedent, not authority for profile semantics.
+
+**Characterise before changing.** A single Opponents probe can share stable row fields without merging three call schedules. A large refresh redesign has much higher regression risk than reducing path lookups. The callback supplies CarSA evidence to Opponents, then updates CarSA, while later calls see newer evidence. Preserve this ordering until measured. A common replay predicate is also premature. Snapshot and Shift differ in exception fallback, while command transport must refuse unproven authority.
+
+**Retain by default.** SignalProvider 117–120 returns null for unavailable legacy inputs. Radio.TransmitFrequencyName is a deliberate empty compatibility export. PitCycleLite.ConsumeCandidate is an active alias. No public property, action, XAML binding, serialized field, resource or reflection target was classified dead. The private AppendSnapshotRollingWithFallback declaration at L16451 has no direct call found and the active writer is wide. Search reflective consumers and historical formats before even small cleanup. Removing unreachable TH24 branches has no CPU benefit. Avoid a broad class split, generalized event bus, per-tick cross-owner cache or moving decisions into dashboard formulas.

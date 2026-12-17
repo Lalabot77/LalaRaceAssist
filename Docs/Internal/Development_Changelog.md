@@ -1,6 +1,6 @@
 ## Task 006 · Persistence and startup research (#937, #881)
 
-Internal only. [Failure traces, synthetic fixtures and proposed tasks](Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Seven Python checks passed. Production unchanged. Windows build and SimHub verification remain outstanding.
+Internal only. [Failure traces, synthetic fixtures and proposed tasks](Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Research accepted in [#964](https://github.com/Lalabot77/LalaRaceAssist/pull/964) following #963. Recovery recommendations and four separate implementation PRs await approval. Six independent Python model checks and one static control passed. Production C# remains unchanged and untested by these checks.
 
 ## 2026-12-17 — Keep Calculated Strategy readable (#914)
 
@@ -8,6 +8,10 @@ Internal only. [Failure traces, synthetic fixtures and proposed tasks](Audits/Pe
 - The player, P1 and conditional forecasts use the same stop wording as simulator extension notes. The main line now includes zero stops. Numbered STOP rows and the simulator's comparative wording retain their meanings.
 - Updated three presentation expectations. Nine added checks cover the race-format switch, invalidation, service detail, independent counts and simulator wording. See [verification and limits](../RepoStatus.md) and [SimHub screenshots](../Reviews/2026-12-17_Strategy_Readability/README.md).
 - Owner accepted [#936](https://github.com/Lalabot77/LalaRaceAssist/pull/936). Reconciled concurrent entries here and in RepoStatus with #935. Retained the Overview v0.3 implementation, package and regression coverage unchanged.
+
+## 2026-12-17 — Technical health audit (#937, PR #963)
+
+Internal-only. Indexed the [whole-product audit](Audits/Technical_Health_2026-12/00_Executive_Summary.md) for #881. Added offline inventory, syntax checks, diagnostic controls and a synthetic CSV benchmark. Task 005A checked issue coverage and required reviewed helper hashes and blocked runs with disabled Python assertions. No changes to runtime behaviour, public contracts or shipped assets.
 
 ## 2026-12-17 — Development acceptance of #934 and #935
 
