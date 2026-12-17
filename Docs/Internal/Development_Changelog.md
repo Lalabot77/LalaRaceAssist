@@ -2,6 +2,18 @@
 
 User-facing documentation only. Consolidated the five plugin workspaces, dashboard routes and endurance examples in the [team guide](../Features/Race_Engineer_Guide.md). Corrected the What If route in the user docs. Added a generated print edition and [capture checklist](../Reviews/2026-12-17_Race_Engineer_Guide/README.md). No runtime, package or property changes.
 
+## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
+
+Internal only. [Telemetry evidence and architecture decisions](Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.
+
+## CORE TASK 012 — Programme Consolidation · #881
+
+Internal only. [Integration register](Programme_Consolidation_012/00_Executive_Summary.md) records approved research, historical recovery and the advisory Cloud runner. Eight [acceptance stages](Programme_Consolidation_012/03_Production_Candidate_Chains.md) preserve separate owner gates. #985 is for testing only. CORE #981 and illustrated guide #983 remain outside main. Windows, connected and Daytona acceptance pending. No production change.
+
+## TASK 011 — MSG V2 Development Recovery (#973)
+
+Internal only. [TASK 011 — MSG V2 Development Recovery](Audits/Messaging_Recovery_011/README.md) records catalogue drift, cancellation and package coverage at 57be68e. Isolated source checks returned 10 passes and 10 known outcomes. Windows and connected acceptance remain open. No production changes.
+
 ## TASK 010 — Race Summary Completion Preparation
 
 Internal only. TASK 010A accepted the research and regression fixture in [#978](https://github.com/Lalabot77/LalaRaceAssist/pull/978). Added [Summary v2 field review and acceptance tasks](Audits/Race_Summaries_010/README.md) and an isolated source fixture for #919. Corrected trace lifecycle and replay documentation. No plugin, schema, export, settings or learning changes.
@@ -14,13 +26,25 @@ Internal only. [Performance measurement](Audits/Performance_Measurement_009/00_E
 
 Internal only. The owner accepted the advisory infrastructure in TASK 008A. Added isolated Monitor, Rejoin, Shift and pit service cases, deterministic clocks, TSV results and a pending Windows Release runner. Preserved #942 reproductions and all existing Strategy and dashboard checks. [Guide](Automated_Regression_Testing.md) · [Evidence and gaps](Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.
 
+## Task 016 · Independent finish regression (#901)
+
+Internal only. [Isolated finish campaign](../../Tools/CloudFinish/README.md) separates known baseline failures from changed outcomes. No runtime or project changes.
+
 ## 2026-12-17 — Dashboard contract validation (#950)
 
 Internal only. Task 007 tooling accepted as advisory in #966. Extended the read-only structural command with [manifest-wide contract checks](Dashboard_Contracts.md), JSON evidence and isolated fixtures. Reused VersionManifestAudit and adapted #963 analysis. Confirmed #943, #944 and #950 findings remain visible. Runtime verification stays with #904 because no plugin, dashboard, settings, telemetry or timing behavior changed.
 
+## Task 016 · Strategic pit windows (#921)
+
+Internal only. [Planner research and tests](../Reviews/2026-12-17_Strategic_Pit_Windows/README.md) demonstrate conditional and disjoint windows. The timed tie rejection is tracked separately in #979. No UI or decision change.
+
 ## Task 006 · Persistence and startup research (#937, #881)
 
 Internal only. [Failure traces, synthetic fixtures and proposed tasks](Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Research accepted in [#964](https://github.com/Lalabot77/LalaRaceAssist/pull/964) following #963. Recovery recommendations and four separate implementation PRs await approval. Six independent Python model checks and one static control passed. Production C# remains unchanged and untested by these checks.
+
+## Task 016 · Independent acceptance register (#901, #881)
+
+Internal only. [Review decisions](Task_016_Review.md) and [Task 015 register](Task_015_Acceptance.md) preserve the local gates and replay budget. No runtime change.
 
 ## 2026-12-17 — Keep Calculated Strategy readable (#914)
 

@@ -1,5 +1,9 @@
 # Automated regression testing
 
+Start with the [programme regression register](Programme_Consolidation_012/04_Regression_Tool_Register.md) for the advisory [Cloud runner](../../Tools/Test-Programme.py), candidate profiles and separate evidence levels. This page owns Driver fixture details.
+
+[TASK 011 — MSG V2 Development Recovery](Audits/Messaging_Recovery_011/README.md) · [Isolated messaging checks](Audits/Messaging_Recovery_011/Evidence.md)
+
 Maintainer guide · TASK 008 — Automated Regression Infrastructure · [coverage and evidence](Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969)
 
 These driver checks are advisory. The owner accepted the infrastructure in TASK 008A. Windows assembly and SimHub verification remain open. Run from the repository root. They do not install a plugin, open SimHub, play sounds or require profiles, recordings or network services.

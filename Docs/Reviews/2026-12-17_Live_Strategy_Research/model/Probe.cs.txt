@@ -1,0 +1,154 @@
+// Synthetic host for isolated baseline methods. Generated only in disposable storage.
+using System;
+using System.Globalization;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace SimHub
+{
+    static class Logging
+    {
+        public static class Current
+        {
+            internal static readonly List<string> Messages = new List<string>();
+            internal static void Info(string s) => Messages.Add(s);
+        }
+    }
+}
+
+namespace LaunchPlugin
+{
+    public class FuelCalcs
+    {
+        public bool IsLiveDetectRace => false;
+        public bool IsWet => false;
+        public double FuelPerLap => 3;
+        public double TotalFuelNeeded => 36;
+        public int RequiredPitStops => 1;
+        public int? LastLapsLappedExpected { get; set; }
+        public double StrategyDriverExtraSecondsAfterZero => 44;
+        public double FirstStopTimeLoss => 10;
+        public double? TryGetProfileAvgLapTimeSec(string a,string b,bool c) => null;
+        public double? TryGetProfileFuelAvgPerLap(string a,string b,bool c) => null;
+        public double? TryGetProfileBestLapTimeSec(string a,string b) => null;
+    }
+
+    class PluginManager
+    {
+        public object GetPropertyValue(string name) => true; // IsReplay
+    }
+    class GameData
+    {
+        public GameData NewData => this;
+        public double Fuel => 2;
+    }
+    class Probe
+    {
+        bool OverallLeaderHasFinished {get => _overallLeaderHasFinished; set => _overallLeaderHasFinished=value;}
+        bool ClassLeaderHasFinished {get => _classLeaderHasFinished; set => _classLeaderHasFinished=value;}
+        bool OverallLeaderHasFinishedValid {get => _overallLeaderHasFinishedValid; set => _overallLeaderHasFinishedValid=value;}
+        bool ClassLeaderHasFinishedValid {get => _classLeaderHasFinishedValid; set => _classLeaderHasFinishedValid=value;}
+        bool RaceLastLapLikely, LeaderHasFinished;
+        int RaceEndPhase, RaceEndPhaseConfidence;
+        string RaceEndPhaseText, _currentSessionToken = "A";
+        double _afterZeroUsedSeconds = 44, _lastProjectedLapsRemaining = 1;
+        FuelCalcs FuelCalculator = new FuelCalcs();
+        class Authority { public bool Samples => true; }
+        Authority _driverAuthority = new Authority();
+        int state;
+        bool flag;
+        int ReadSessionStateInt(PluginManager pm) => state;
+        bool ReadFlagBool(PluginManager pm, string a, string b) => flag;
+        int GetInt(PluginManager pm,string name,int fallback) => 0;
+        int[] GetIntArray(PluginManager pm,string name) =>
+            new[]{ name.EndsWith("Position") ? 1 : 0 };
+        double[] GetDoubleArray(PluginManager pm,string name) => new[]{.5};
+        bool IsRaceSession(string type) => type=="Race";
+        bool IsMultiClassSession(PluginManager pm) => false;
+        int FindResolvedClassLeaderCarIdx(PluginManager pm,int i,bool multi,int[] surfaces) => 0;
+        int FindOverallLeaderCarIdx(int[] positions,int[] surfaces) => -1;
+        void UpdateLiveFuelCalcs(GameData data,PluginManager pm) => throw new Exception("unexpected");
+        void ResetRaceFinishSnapshot(string reason) =>
+            _raceFinishClassSnapshotActive = _raceFinishPlayerSnapshotActive = false;
+
+        // SOURCE
+
+        void Tick(double now,double remaining,int lap,int phase=4,bool checkered=false,long id=1)
+        {
+            state=phase;
+            flag=checkered;
+            UpdateFinishTiming(new PluginManager(),new GameData(),now,remaining,lap,id,"Race");
+        }
+
+        static void Require(bool ok,string message)
+        {
+            if (!ok) throw new Exception(message);
+            Console.WriteLine(message);
+        }
+
+        static void Start(string key,FuelCalcs plan,double fuel=30,double time=0) =>
+            SessionSummaryRuntime.OnRaceSessionStart(key,"Race","car"+key,"track"+key,
+                                                    "track","preset",plan,true,fuel,time);
+        static void Trace(string key,int number) =>
+            SessionSummaryRuntime.OnLapCrossed(key,number,TimeSpan.FromSeconds(100),5,3,
+                                               100,1,1,"out",44,"car"+key,"track"+key,"preset");
+
+        static void Main()
+        {
+            CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+            double seconds;
+            Require(FuelProjectionMath.ProjectLapsRemaining(60,120,60,0,out seconds)==3 &&
+                    FuelProjectionMath.ProjectLapsRemaining(0,double.NaN,0,5,out seconds)==5 &&
+                    FuelProjectionMath.EstimateDriveTimeAfterZero(1810,-12,90,15,true,1800)==15,
+                    "Three projection controls agree with DEBUG expectations");
+            Require(FuelProjectionMath.EstimateDriveTimeAfterZero(0,50,100,0,false,double.NaN)==100,
+                    "Fourth DEBUG expectation differs: actual 100 vs asserted 0");
+            Require(StintFuelMath.Calculate(12,3,2.8,3.2,.75,.25).Fraction==.5,"Pit wrap .5");
+            foreach (var rule in new[]{PitServiceRegulation.DefaultSequential,
+                    PitServiceRegulation.ImsaSimultaneous,PitServiceRegulation.NecSimultaneous})
+            {
+                var result=PitServiceTimeModel.Calculate(rule,8,1,7,0,50);
+                Require(result.CoreServiceSeconds==(rule==PitServiceRegulation.DefaultSequential?15:
+                    rule==PitServiceRegulation.ImsaSimultaneous?8:16),rule.ToString());
+            }
+            var p = new Probe();
+            var plan = new FuelCalcs { LastLapsLappedExpected=1 };
+            Start("A",plan);
+            plan.LastLapsLappedExpected=0;
+            Start("A",plan,28,10);
+            p.Tick(0,-1,0);
+            Require(p.RaceEndPhase==2 && p.RaceLastLapLikely && !p._timerZeroSeen,
+                    "State 4 sentinel sets likely without origin");
+            p.Tick(2.7,1197.3,0);
+            Require(p.RaceEndPhase==1 && !p.RaceLastLapLikely,"Recovery");
+            p.Tick(1199,1,11);
+            p.Tick(1200,0,11);
+            Trace("A",11);
+            SessionSummaryRuntime.OnFuelAdded("A",4);
+            p.Tick(1238,0,11,5);
+            Require(SimHub.Logging.Current.Messages.Any(s=>s.Contains("After0Result] driver=38.0s")),
+                    "Premature driver diagnostic +38.0");
+            p.Tick(1244.2,0,12,5,true);
+            Require(p._driverCheckeredSessionTime==1244.2,"First timestamp");
+            Trace("A",12);
+            p.Tick(1356,0,13,6,true);
+            Require(p._driverCheckeredSessionTime==1356 &&
+                    SimHub.Logging.Current.Messages.Count(s=>s.Contains("finish_latch trigger=driver"))==2,
+                    "Repeated latch at +156");
+            p._raceFinishPlayerSnapshotActive=true;
+            p.Tick(1357,0,13,6,false,2);
+            Require(p._driverCheckeredSessionTime==1356,"Pending identity defers internal reset");
+            p.Tick(1,100,0,4,false,2);
+            Require(double.IsNaN(p._driverCheckeredSessionTime),"New identity reset");
+            p.Tick(99,1,1,4,false,2);
+            p.Tick(99.6,.4,1,4,false,2);
+            Require(p._timerZeroSeen && p.RaceEndPhase==1,"Positive 0.4 latches origin before phase");
+            Start("B",plan);
+            Trace("B",1);
+            SessionSummaryRuntime.OnDriverCheckered("wrong",9,0,0,null,true,1);
+            SessionSummaryRuntime.OnDriverCheckered("B",1,1,0,null,true,100);
+            Start("C",null);
+            SessionSummaryRuntime.OnDriverCheckered("C",1,1,0,null,true,100);
+        }
+    }
+}

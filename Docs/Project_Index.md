@@ -2,6 +2,8 @@
 
 [Race Engineer team guide](Features/Race_Engineer_Guide.md) · [Printable PDF](Features/Race_Engineer_Guide.pdf) · [Guide verification and laptop capture list](Reviews/2026-12-17_Race_Engineer_Guide/README.md)
 
+[TASK 011 — MSG V2 Development Recovery](Internal/Audits/Messaging_Recovery_011/README.md) · [Isolated messaging checks](Internal/Audits/Messaging_Recovery_011/Evidence.md)
+
 For every dashboard, overlay and widget task read the [Dash Studio development standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md).
 
 [Advisory dashboard contract checks](Internal/Dashboard_Contracts.md) cover manifest packages, plugin registrations and embedded bindings.
@@ -127,8 +129,13 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Trace Logging](Subsystems/Developer_Tools/Trace_Logging.md)
 
 ## Internal / developer documentation
+
+- [CORE TASK 012 — Programme Consolidation](Internal/Programme_Consolidation_012/00_Executive_Summary.md) · [Regression tools](Internal/Programme_Consolidation_012/04_Regression_Tool_Register.md) · [Windows assignment](Internal/Programme_Consolidation_012/06_Windows_Acceptance_Task.md)
+
+- [Race Engineer historical evidence and decisions · #898, #899](Internal/Race_Engineer_History.md)
 - [TASK 010 — Race Summary Completion Preparation](Internal/Audits/Race_Summaries_010/README.md) · [Windows acceptance](Internal/Audits/Race_Summaries_010/Windows.md)
 
+- [Cloud finish regression](../Tools/CloudFinish/README.md)
 - [Automated regression testing](Internal/Automated_Regression_Testing.md) · [Driver coverage register](Internal/Driver_Regression_Coverage.md)
 
 These pages support maintainers, support work, and Codex tasks. They are not part of the normal driver-facing documentation layer.
@@ -140,6 +147,7 @@ These pages support maintainers, support work, and Codex tasks. They are not par
 - [Internal/SimHubParameterInventory.md](Internal/SimHubParameterInventory.md)
 - [Internal/SimHubLogMessages.md](Internal/SimHubLogMessages.md)
 - [Internal/Code_Snapshot.md](Internal/Code_Snapshot.md)
+- [Task 015 acceptance register](Internal/Task_015_Acceptance.md) · [Task 016 review](Internal/Task_016_Review.md)
 - [Internal/Release_Checklist.md](Internal/Release_Checklist.md)
 - [Internal/SimHub_Replay_Testing.md](Internal/SimHub_Replay_Testing.md) — canonical reference for SimHub replay-based runtime integration testing.
 - [Internal/Development_Changelog.md](Internal/Development_Changelog.md)

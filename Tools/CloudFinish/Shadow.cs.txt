@@ -1,0 +1,229 @@
+// Research only. Task 013 fixed-schedule model narrowed to one future stop per car.
+using System;
+using System.Diagnostics;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        // PLANNER_COMPARISONS
+
+        struct Stream
+        {
+            public int Laps, Stop;
+            public double Phase, Pace, Delay, Loss;
+            public Stream(int lap,double phase,double pace,double delay=0,int stop=0,double loss=0)
+            {
+                Laps=lap; Phase=phase; Pace=pace; Delay=delay; Stop=stop; Loss=loss;
+            }
+            public bool Valid => Laps>=0 && Laps<=100000 && Phase>=0 && Phase<1 && Pace>=1 && Pace<=10000 &&
+                Delay>=0 && Delay<=1e6 && Loss>=0 && Loss<=1e6 &&
+                ((Stop==0 && Loss==0) || (Stop>Laps && Stop<=100000));
+            public double Left(int k) => k-Laps-Phase;
+            public double At(int k) => Left(k)*Pace+Delay+(Stop>0 && Stop<k ? Loss : 0);
+            public int First(double time,bool strict=false)
+            {
+                // Non-negative delays give a no-stop upper bound with room for ties.
+                int lo=Laps+1, hi=lo+1+(int)Math.Ceiling(time/Pace);
+                while (lo<hi)
+                {
+                    int mid=lo+(hi-lo)/2;
+                    if (Reached(At(mid),time,strict)) hi=mid;
+                    else lo=mid+1;
+                }
+                return lo;
+            }
+            public double Driving(int k,double zero)
+            {
+                double start=Stop>0 ? At(Stop) : 0;
+                double overlap=Stop>0 && Stop<k ? Math.Max(0,start+Loss-Math.Max(start,zero)) : 0;
+                return Math.Max(0,At(k)-Math.Max(Delay,zero)-overlap);
+            }
+        }
+        struct Forecast
+        {
+            public int Win, Finish, Cover;
+            public double Leader, Player, Distance, Drive;
+        }
+        // Inputs validated by the sampler. cap>0 selects a prescribed lap race.
+        static Forecast Predict(Stream l,Stream p,double sec,int cap=0)
+        {
+            int win=cap>0 ? cap : Math.Max(l.First(sec),p.First(sec));
+            double flag=Math.Min(l.At(win),p.At(win));
+            int k=Math.Min(win,p.First(flag));
+            int cover=k;
+            if (cap==0 && SameInstant(flag,sec))
+            {
+                int later=Math.Max(l.First(sec,true),p.First(sec,true));
+                cover=Math.Min(later,p.First(Math.Min(l.At(later),p.At(later))));
+            }
+            if (cap>0 && k<cap && SameInstant(p.At(k),flag))
+                cover=Math.Min(cap,p.First(flag,true));
+            return new Forecast { Win=win, Finish=k, Cover=cover, Leader=flag, Player=p.At(k),
+                Distance=p.Left(k), Drive=cap>0 ? 0 : p.Driving(k,sec) };
+        }
+
+        // A coherent frame is required twice after a gap, wrap mismatch or P1 change.
+        class Sampler
+        {
+            string lastKey;
+            int lastId;
+            double lastTime;
+            Stream leader,player;
+            public bool Sample(string key,int overall,double now,Stream l,Stream p,double remaining,
+                               out Forecast result,bool fresh=true,bool stable=true,int cap=0)
+            {
+                result=default(Forecast);
+                if (overall==0) l=p; // synthetic player slot
+                if (string.IsNullOrEmpty(key) || overall<0 || !fresh || !stable ||
+                    !(now>=0 && now<=1e7) || !l.Valid || !p.Valid || l.Laps+l.Phase<p.Laps+p.Phase ||
+                    !(cap==0 ? remaining>=0 && remaining<=1e7 : cap>l.Laps && cap<=100000))
+                {
+                    lastKey=null;
+                    return false;
+                }
+                double dt=now-lastTime;
+                bool same=key==lastKey && overall==lastId && dt>0 && dt<=2;
+                lastKey=key; lastId=overall; lastTime=now;
+                if (same && (!Motion(leader,l,dt) || !Motion(player,p,dt)))
+                {
+                    lastKey=null;
+                    return false;
+                }
+                leader=l; player=p;
+                if (!same) return false;
+                result=Predict(l,p,remaining,cap);
+                return true;
+            }
+            static bool Motion(Stream before,Stream after,double dt)
+            {
+                double d=after.Laps-before.Laps+after.Phase-before.Phase;
+                return d>=0 && (d>0 || after.Delay>0) && d<=3*dt/before.Pace+.01;
+            }
+        }
+
+        // Independent decimal event loop. No inversion, arrival or planner helper calls.
+        static Forecast Events(Stream l,Stream p,double sec,int cap)
+        {
+            decimal clock=(decimal)sec;
+            int a=l.Laps,b=p.Laps;
+            decimal x=(decimal)l.Delay+(1-(decimal)l.Phase)*(decimal)l.Pace;
+            decimal start=(decimal)p.Delay,y=start+(1-(decimal)p.Phase)*(decimal)p.Pace;
+            decimal drive=0;
+            var answer=new Forecast();
+            for(int i=0;i<300000;i++)
+            {
+                decimal next=Math.Min(x,y);
+                bool left=x==next,right=y==next;
+                if(left) ++a;
+                if(right) ++b;
+                if(answer.Win==0 && (cap>0 ? Math.Max(a,b)==cap :
+                    next>=clock && ((left && right) || (left ? a>b : b>a))))
+                {
+                    answer.Win=Math.Max(a,b);
+                    answer.Leader=(double)next;
+                }
+                if(right)
+                {
+                    if(cap==0) drive+=Math.Max(0,y-Math.Max(clock,start));
+                    if(answer.Win>0)
+                    {
+                        answer.Finish=b;
+                        answer.Player=(double)y;
+                        answer.Drive=(double)drive;
+                        return answer;
+                    }
+                    start=y+(b==p.Stop ? (decimal)p.Loss : 0);
+                    y=start+(decimal)p.Pace;
+                }
+                if(left) x+=(decimal)l.Pace+(a==l.Stop ? (decimal)l.Loss : 0);
+            }
+            throw new Exception("event budget exceeded");
+        }
+
+        static void Shadow()
+        {
+            var p=new Stream(0,0,100);
+            foreach(double t in new[]{1199.4,1200,1200.6})
+            {
+                var f=Predict(p,p,t);
+                Check(f.Finish==(t>1200?13:12) && f.Cover==(t>=1200?13:12),"#883 "+t);
+            }
+            Check(Predict(p,p,1200+1e-10).Finish==12 && Predict(p,p,1200+1e-7).Finish==13,"relative tolerance");
+            Check(Predict(new Stream(0,0,95),p,0,19).Finish==19,"#920 19");
+            var tie=Predict(new Stream(0,0,90),p,0,10);
+            Check(tie.Finish==9 && tie.Cover==10,"#920 lapped tie");
+            var late=new Stream(34,.5,100,0,35,20);
+            var normal=Predict(new Stream(35,.6,90),late,300);
+            var service=Predict(new Stream(35,.6,90,70),late,300);
+            Check(normal.Leader==306 && normal.Player==370 && normal.Distance==3.5 &&
+                  service.Leader==376 && service.Player==470 && service.Distance==4.5,"final stop sensitivity");
+            Check(Predict(new Stream(12,.8,100,70),new Stream(12,.2,100),10).Leader==80,"effective player");
+            Check(Predict(new Stream(13,.8,100),new Stream(12,.2,100),10).Distance==.8,"phase");
+            var s=new Sampler();
+            Forecast sample;
+            var q=new Stream(1,.1,100);
+            var r=new Stream(1,.11,100);
+            Check(!s.Sample("a",2,1,q,q,90,out sample) && s.Sample("a",2,2,r,r,89,out sample),"start");
+            Check(!s.Sample("a",3,3,q,q,88,out sample) && s.Sample("a",3,4,r,r,87,out sample),"P1 rebind");
+            Check(!s.Sample("a",3,5,r,r,86,out sample),"frozen");
+            Check(!s.Sample("a",0,6,q,q,85,out sample) && s.Sample("a",0,7,q,r,84,out sample),"player P1");
+            Check(!s.Sample("b",0,8,q,q,83,out sample) && !s.Sample("b",0,7,q,r,84,out sample),"session rewind");
+            Check(!s.Sample("b",0,8,q,r,-1,out sample) && !s.Sample("b",0,9,q,r,double.NaN,out sample),"countdown");
+            Check(!s.Sample("b",-1,10,q,r,80,out sample) && !s.Sample("b",2,11,q,r,79,out sample,false),"missing P1");
+            Check(!s.Sample("b",2,12,r,r,78,out sample,true,false),"unstable pace");
+            Check(!s.Sample("b",2,13,new Stream(1,.99,100),q,77,out sample) &&
+                  !s.Sample("b",2,14,new Stream(1,.01,100),r,76,out sample),"split wrap");
+            Check(!s.Sample("b",0,15,q,new Stream(1,.99,100),75,out sample) &&
+                  s.Sample("b",0,16,q,new Stream(2,0,100),74,out sample),"coherent wrap");
+            Check(!s.Sample("b",2,17,new Stream(1,1,100),r,73,out sample),"invalid phase");
+            Check(!s.Sample("b",2,18,r,new Stream(1,.01,double.NaN),72,out sample),"invalid pace");
+
+            int cases=0,timed=0,above=0,below=0;
+            double min=0,max=0,sum=0;
+            foreach(double lp in new[]{75,90,95,100,112.75})
+            foreach(double pp in new[]{80,90,100,101.25,130})
+            foreach(int gap in new[]{0,1,5})
+            foreach(double phase in new[]{0,.25,.999})
+            foreach(double loss in new[]{0,20,80})
+            foreach(double delay in new[]{0,70})
+            foreach(double t in new[]{.01,10,100,299.99999,300,300.00001,1200,86400,-1})
+            {
+                var l=new Stream(8+gap,.999,lp,delay);
+                var car=new Stream(8,phase,pp,0,10,loss);
+                int cap=t<0 ? 50 : 0;
+                var f=Predict(l,car,t,cap);
+                var e=Events(l,car,t,cap);
+                Check(f.Win==e.Win && f.Finish==e.Finish && Math.Abs(f.Player-e.Player)<1e-7 &&
+                      Math.Abs(f.Leader-e.Leader)<1e-7 && Math.Abs(f.Drive-e.Drive)<1e-7 &&
+                      f.Distance>0 && f.Finish<=f.Cover && f.Cover<=f.Win+1,
+                      $"oracle {lp} {pp} {gap} {phase} {loss} {delay} {t}");
+#if SHADOW
+                var a=new FuelProjectionMath.ShadowCar(l.Laps,l.Phase,l.Pace,l.Delay);
+                var b=new FuelProjectionMath.ShadowCar(car.Laps,car.Phase,car.Pace,0,car.Stop,car.Loss);
+                Check(FuelProjectionMath.TryShadow(a,b,t,cap,out var live) &&
+                      live.WinnerLaps==e.Win && live.PlayerLaps==e.Finish && live.CoverLaps==f.Cover &&
+                      Math.Abs(live.Distance-f.Distance)<1e-8 && Math.Abs(live.PlayerSeconds-e.Player)<1e-7 &&
+                      Math.Abs(live.LeaderSeconds-e.Leader)<1e-7 && Math.Abs(live.DrivingAfterZero-e.Drive)<1e-7,
+                      $"production vs events {lp} {pp} {gap} {phase} {loss} {delay} {t}");
+#endif
+                cases++;
+                if(cap==0)
+                {
+                    double current=FuelProjectionMath.ProjectLapsRemaining(pp,t,44,0,out _);
+                    double delta=f.Distance-current;
+                    if(delta>1e-8) above++;
+                    if(delta< -1e-8) below++;
+                    min=Math.Min(min,delta); max=Math.Max(max,delta);
+                    sum+=Math.Abs(delta); timed++;
+                }
+            }
+            Console.WriteLine($"events={cases} timed={timed} above={above} below={below} range=[{min:F4},{max:F4}] meanAbs={sum/timed:F4}");
+            var timer=Stopwatch.StartNew();
+            double checksum=0;
+            for(int i=0;i<500000;i++)
+                checksum+=Predict(new Stream(35,.6,90),late,300+i%1200).Distance;
+            Console.WriteLine($"500k predictions {timer.Elapsed.TotalMilliseconds:F1} ms checksum={checksum}");
+        }
+    }
+}

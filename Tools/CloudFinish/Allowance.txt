@@ -1,0 +1,57 @@
+using System;
+using LaunchPlugin;
+namespace SimHub
+{
+    static class Logging
+    {
+        internal static class Current { internal static void Info(string s) {} }
+    }
+}
+class Allowance
+{
+    class Planner { internal double StrategyDriverExtraSecondsAfterZero; }
+    static int tests;
+    static void Require(bool ok)
+    {
+        tests++;
+        if (!ok) throw new Exception("allowance case " + tests);
+    }
+
+    static void Probe(double? input, double now, double remaining, bool verified,
+                      double expected, double expectedLaps, double sim)
+    {
+        var FuelCalculator = input.HasValue ?
+            new Planner { StrategyDriverExtraSecondsAfterZero = input.Value } : null;
+        double sessionTime = now, projectionSessionTimeRemain = remaining, projectionLapSeconds = 100;
+        double _timerZeroSessionTime = verified ? 1000 : double.NaN;
+        bool _timerZeroSeen = verified;
+        double _afterZeroPlannerSeconds, _afterZeroLiveEstimateSeconds, _afterZeroUsedSeconds;
+        string _afterZeroSourceUsed = "";
+        // SELECT
+        double seconds;
+        double laps = FuelProjectionMath.ProjectLapsRemaining(projectionLapSeconds,
+            remaining, _afterZeroUsedSeconds, sim, out seconds);
+        Require(_afterZeroUsedSeconds == expected);
+        Require(Math.Abs(laps - expectedLaps) < 1e-10);
+        const double currentFuel = 1, effectiveMaxTank = 44;
+        double litresRequiredToFinish = laps * 3;
+        // STOPS
+        Require(stopsRequiredByFuel == (expectedLaps > 1.0/3 ? 1 : 0));
+        Console.WriteLine($"input={input?.ToString() ?? "missing"} time={now} verified={verified} sim={sim} used={_afterZeroUsedSeconds} D={laps} L={litresRequiredToFinish} stops={stopsRequiredByFuel}");
+    }
+
+    static void Main()
+    {
+        foreach (double? value in new double?[] {null, 0})
+        {
+            Probe(value, 950, 50, false, 0, .5, .25);
+            Probe(value, 1000, 0, true, 0, .25, .25);
+            Probe(value, 1001, 0, false, 0, .25, .25);
+            Probe(value, 1001, 0, true, 100, 1, .25);
+            Probe(value, 1001, 0, true, 100, 1, 1.5);
+        }
+        Probe(15, 950, 50, false, 15, .65, .25);
+        Probe(15, 1001, 0, true, 15, .15, .25);
+        Console.WriteLine($"allowance: {tests} characterisation assertions");
+    }
+}

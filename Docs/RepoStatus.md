@@ -2,6 +2,18 @@
 
 User-facing documentation only. The [team guide](Features/Race_Engineer_Guide.md) and its PDF describe main at 8950204. Drafts #956 and #968 remain separate. [Verification and capture plan](Reviews/2026-12-17_Race_Engineer_Guide/README.md) covers the static review and outstanding Windows, SimHub and tablet checks.
 
+## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
+
+Internal only. [Telemetry evidence and architecture decisions](Internal/Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.
+
+## CORE TASK 012 — Programme Consolidation · #881
+
+Internal only. [Integration register](Internal/Programme_Consolidation_012/00_Executive_Summary.md) records approved research, historical recovery and the advisory Cloud runner. Eight [acceptance stages](Internal/Programme_Consolidation_012/03_Production_Candidate_Chains.md) preserve separate owner gates. #985 is for testing only. CORE #981 and illustrated guide #983 remain outside main. Windows, connected and Daytona acceptance pending. No production change.
+
+## TASK 011 — MSG V2 Development Recovery (#973)
+
+Internal only. [TASK 011 — MSG V2 Development Recovery](Internal/Audits/Messaging_Recovery_011/README.md) records catalogue drift, cancellation and package coverage at 57be68e. Isolated source checks returned 10 passes and 10 known outcomes. Windows and connected acceptance remain open. No production changes.
+
 ## TASK 010 — Race Summary Completion Preparation
 
 Internal only. TASK 010A accepted the research and regression fixture in [#978](https://github.com/Lalabot77/LalaRaceAssist/pull/978). [#919 audit](Internal/Audits/Race_Summaries_010/README.md) reproduced five strict failures on 57be68e. Separate draft #971 passed those synthetic checks. Actual main writer can persist replay callbacks and reuse trace paths. No runtime change. Windows and connected acceptance pending.
@@ -14,13 +26,25 @@ Internal only. [Performance measurement](Internal/Audits/Performance_Measurement
 
 Internal only. The owner accepted the advisory infrastructure in TASK 008A. Cloud passed 20 source cases and one static catalogue check. All six #942 demotions remain visible. Windows DLL, SimHub and connected checks remain open. [Guide](Internal/Automated_Regression_Testing.md) · [Evidence and gaps](Internal/Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.
 
+## Task 016 · Independent finish regression (#901)
+
+Internal only. [Isolated finish campaign](../Tools/CloudFinish/README.md) separates known baseline failures from changed outcomes. No runtime or project changes.
+
 ## 2026-12-17 — Advisory dashboard audit (#950)
 
 [Cloud controls and limitations](Internal/Dashboard_Contracts.md). Fourteen isolated tests passed. Six official packages still produce six confirmed groups across eight sites on e752b84. The owner accepted the advisory tooling in [#966](https://github.com/Lalabot77/LalaRaceAssist/pull/966). Windows verification and package corrections remain open. No production or SimHub runtime changes.
 
+## Task 016 · Strategic pit windows (#921)
+
+Internal only. [Planner research and tests](Reviews/2026-12-17_Strategic_Pit_Windows/README.md) demonstrate conditional and disjoint windows. The timed tie rejection is tracked separately in #979. No UI or decision change.
+
 ## Task 006 · Persistence and startup research (#937, #881)
 
 Internal only. [Failure traces, synthetic fixtures and proposed tasks](Internal/Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Research accepted in [#964](https://github.com/Lalabot77/LalaRaceAssist/pull/964) following #963. Recovery recommendations and four separate implementation PRs await approval. Six independent Python model checks and one static control passed. Production C# remains unchanged and untested by these checks.
+
+## Task 016 · Task 015 acceptance register (#901, #881)
+
+Internal only. [Replay register](Internal/Task_015_Acceptance.md)
 
 ## 2026-12-17 — Strategy readability (#914, owner accepted)
 
