@@ -39,6 +39,7 @@ namespace LaunchPlugin
         internal void Register(Action<string, Func<object>> attach)
         {
             RegisterOperations(attach);
+            RegisterOverview(attach);
             attach("RE.WideTraffic", () => _wide);
             attach("RE.PitPopup", () => !_dismissPit && Read("Lane") as bool? == true);
             for (int i = 1; i <= 8; i++)
@@ -135,7 +136,7 @@ namespace LaunchPlugin
         }
 
         internal void Publish(EngineerFrame f, Func<string, object> read, CarSAOutputs traffic,
-            OpponentsEngine opponents, string message, string surface)
+            OpponentsEngine opponents, string message, string surface, bool race = false)
         {
             lock (Sync)
             {
@@ -165,12 +166,18 @@ namespace LaunchPlugin
                 view["TrackC"] = EngineerContext.Numeric(read(EngineerContext.G + "RoadTemperature"));
 
                 var active = new Dictionary<int, string>();
+                var users = new Dictionary<int, int?>();
+                int? rank = null;
                 for (int n = 1; n <= 64; n++)
                 {
                     var path = EngineerContext.Y + "DriverInfo.Drivers" + n.ToString("00", CultureInfo.InvariantCulture) + ".";
                     var idx = EngineerContext.Integer(read(path + "CarIdx"));
                     if (idx >= 0 && idx < 64)
-                        active[idx.Value] = active.ContainsKey(idx.Value) ? null : Convert.ToString(read(path + "CarNumber"));
+                    {
+                        bool duplicate = active.ContainsKey(idx.Value);
+                        active[idx.Value] = duplicate ? null : Convert.ToString(read(path + "CarNumber"));
+                        users[idx.Value] = duplicate ? null : EngineerContext.Integer(read(path + "UserID"));
+                    }
                 }
                 bool Match(int idx, string number) => active.TryGetValue(idx, out var seen) && SameNumber(number, seen);
                 if (traffic?.Valid == true && traffic.PlayerSlot.CarIdx == f.Player && Match(f.Player.Value, f.Number))
@@ -181,7 +188,7 @@ namespace LaunchPlugin
                         if (i < traffic.BehindSlots.Length && Match(traffic.BehindSlots[i].CarIdx, traffic.BehindSlots[i].CarNumber)) Track(view, traffic.BehindSlots[i], i, false);
                     }
                 }
-                else message = null;
+                else { message = null; traffic = null; }
                 ClassField.Clear();
                 if (opponents?.CurrentNativePlayerCarIdx == f.Player && f.Rank > 0)
                 {
@@ -193,6 +200,7 @@ namespace LaunchPlugin
                     var leader = opponents.GetCurrentClassLeader();
                     if (_currentRows.ContainsKey(f.Player.Value) && opponents.TryGetEffectivePositionInClassByCarIdx(f.Player.Value, out var position) && position > 0)
                     {
+                        rank = position;
                         view["Team"] = "#" + f.Number + "   P" + position;
                         ObserveClass(f, read, opponents, position, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness"))?.ToString());
                         view["TeamClass"] = _currentRows[f.Player.Value].ClassName;
@@ -203,8 +211,9 @@ namespace LaunchPlugin
                     }
                 }
                 foreach (var item in _series.Values) if (!ClassField.Contains(item)) item.Break();
-                ChooseMessage(view, f, message);
                 _published = f;
+                Overview(view, f, read, traffic, race, rank, users, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness")));
+                ChooseMessage(view, f, message);
                 _display = view;
             }
         }
@@ -272,12 +281,19 @@ namespace LaunchPlugin
 
         private readonly HashSet<string> _dismissed = new HashSet<string>();
         private string _alertKey;
-        private int _alertTrip = -1;
+        private int _alertTrip = -1, _alertGeneration = -1;
+
+        internal static string UrgentMessage(bool box, bool due, HashSet<string> dismissed)
+        {
+            if (box && !dismissed.Contains("box")) return "box";
+            return due && !dismissed.Contains("fuel") ? "fuel" : null;
+        }
 
         private void ChooseMessage(Dictionary<string, object> view, EngineerFrame f, string traffic)
         {
-            if (_published?.Generation != f.Generation || _alertTrip != Record.Trips)
+            if (_alertGeneration != f.Generation || _alertTrip != Record.Trips)
             {
+                _alertGeneration = f.Generation;
                 _alertTrip = Record.Trips;
                 _dismissed.Clear();
                 _message = null;
@@ -285,12 +301,28 @@ namespace LaunchPlugin
             string key = null, text = null;
             var seconds = Operation("StintRemainingSec") as double?;
             bool pitSoon = seconds > 0 && seconds <= 600 && _lane == false;
-            if (TrafficVisible(traffic, Clock.Value))
+            bool box = (bool)view["Overview.Box"];
+            bool due = (bool)view["Overview.FuelDue"];
+            if (!box) _dismissed.Remove("box");
+            if (!due) _dismissed.Remove("fuel");
+            bool approach = TrafficVisible(traffic, Clock.Value);
+            string urgent = UrgentMessage(box, due, _dismissed);
+            if (urgent == "box")
+            {
+                key = "box";
+                text = "BOX THIS LAP";
+            }
+            else if (urgent == "fuel")
+            {
+                key = "fuel";
+                text = "FUEL UPDATE REQUIRED";
+            }
+            else if (approach && !traffic.StartsWith("P0 ", StringComparison.Ordinal))
             {
                 text = traffic;
                 key = "traffic";
             }
-            else if (pitSoon)
+            else if (pitSoon && !box)
             {
                 key = seconds <= 300 ? "five" : "ten";
                 if (!_dismissed.Contains(key))
@@ -300,6 +332,7 @@ namespace LaunchPlugin
                         text += "   /   CHECK SERVICES";
                 }
             }
+            view["Overview.Severity"] = key == "box" ? "WARNING" : key == "traffic" ? "TRAFFIC" : "CAUTION";
             _alertKey = key;
             view["Message"] = text ?? "";
         }

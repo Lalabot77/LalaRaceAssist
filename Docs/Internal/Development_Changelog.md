@@ -3,6 +3,15 @@
 - Internal and public presentation fix. A retained detail offset hid a replacement summary. The WPF view now places the wrapping summary above the existing 96-unit detail viewer. Both sections come from one Standard description and clear together. No scroll reset or calculation change.
 - The player, P1 and conditional forecasts use the same stop wording as simulator extension notes. The main line now includes zero stops. Numbered STOP rows and the simulator's comparative wording retain their meanings.
 - Updated three presentation expectations. Nine added checks cover the race-format switch, invalidation, service detail, independent counts and simulator wording. See [verification and limits](../RepoStatus.md) and [SimHub screenshots](../Reviews/2026-12-17_Strategy_Readability/README.md).
+- Owner accepted [#936](https://github.com/Lalabot77/LalaRaceAssist/pull/936). Reconciled concurrent entries here and in RepoStatus with #935. Retained the Overview v0.3 implementation, package and regression coverage unchanged.
+
+## 2026-12-17 — Development acceptance of #934 and #935
+
+Both user-facing and internal. Owner accepted the Dash Studio standard and Overview v0.3 with documented limits. Missing fuel inputs now leave the Overview available without fuel guidance. Release build, 182 Engineer checks, packaged bindings, WPF and Strategy suites passed on integration. SimHub 9.13.11 exported and reimported the native dashboard with both Roboto faces. A targeted 1× replay showed traffic expiry, header navigation and withdrawal on replay stop. Exact expiry checks used synthetic frames. See #904 for installation and rollback. Retain both review packs for development. Keep #929, #931, #932 and broader verification open. No release or Daytona readiness approval.
+
+## 2026-12-17 — Race Engineer Overview v0.3 (#904, #899, #900)
+
+Both user-facing and internal. Dependent development candidate after #933. Added the Overview briefing, grouped cards, shared traffic, linked detail navigation, local banner priority and bounded RE publication. Existing operating controls retained. [Review and limitations](../Reviews/2026-12-17_Race_Engineer_Overview/README.md). Release build and automated suites passed. SimHub 9.13.11 WPF exercised both Daytona roles and the solo control in targeted replay windows. Restored the accepted installation. No tablet, web, connected, endurance or release sign-off. #929, #931 and #932 remain open.
 
 ## 2026-12-17 — Dash Studio construction (#933)
 

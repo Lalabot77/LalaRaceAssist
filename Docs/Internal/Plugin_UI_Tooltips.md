@@ -4,7 +4,7 @@ Expand Planning Inputs to edit assumptions. Strategy → What If remains availab
 
 Track Engineer race history and operations defaults on. Turning it off suspends local history and projections. Identity diagnostics and driver protections remain active.
 
-Race Engineer. Litres are reported at Apply. Burn accepts two decimal places. Reset reloads local values. Service choices are immediate and local. Automatic Engineer pit screen defaults off and traffic messages default on.
+Race Engineer. Litres are reported at Apply. Burn accepts two decimal places. Reset reloads local values. Service choices are immediate and local. Automatic Engineer pit screen defaults off and traffic messages default on. This setting controls ordinary approach messages. The local BOX THIS LAP and FUEL UPDATE REQUIRED banners take precedence independently. Acknowledgement does not change the plan. No new settings or tooltip controls in #904.
 
 Validated against commit: HEAD
 Last updated: 2026-12-16

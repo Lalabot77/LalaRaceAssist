@@ -2,21 +2,27 @@
 
 Read the [technical construction standard](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md) and [baseline assessment](../Reviews/2026-12-17_Dash_Studio_Development/Engineer.md) before editing.
 
-[Screen IDs, diagram and every button rectangle](../Reviews/2026-12-16_Race_Engineer_Package_3/Navigation.md) · [Field ownership](../Subsystems/Race_Engineer.md) · [Property inventory](../Internal/SimHubParameterInventory.md)
+[Screen IDs, diagram and every button rectangle](../Reviews/2026-12-17_Race_Engineer_Overview/Navigation.md) · [Field ownership](../Subsystems/Race_Engineer.md) · [Property inventory](../Internal/SimHubParameterInventory.md)
 
 ## Find the layer
 
-The editable source in Git is [Lala-Race Engineer.simhubdash](../../Dash%20Files/Lala-Race%20Engineer.simhubdash). It is a ZIP with one Lala-Race Engineer folder. The main version 2 definition is Lala-Race Engineer.djson. Keep its .metadata and .ressources sidecars alongside it. Four additional files travel inside the package. H2HStratDash.djson embeds h2hrace.djson, h2htrack.djson and h2hdelta.djson. Preserve filename case as exported for the Windows host.
+The editable source in Git is [Lala-Race Engineer.simhubdash](../../Dash%20Files/Lala-Race%20Engineer.simhubdash). It is a ZIP with one Lala-Race Engineer folder. The main version 2 definition is Lala-Race Engineer.djson. Keep its .metadata and .ressources sidecars alongside it. EngineerTraffic.djson owns the physical ladder. H2HStratDash.djson embeds h2hrace.djson, h2htrack.djson and h2hdelta.djson. Preserve filename case as exported for the Windows host.
 
 The prototype and this pass used one-off JSON edits to native Dash Studio objects, followed by repacking and checks. There is no build-time generator or loose master that will overwrite a manual edit. The installed template is a working copy. Exporting it back to Git is essential. No global widget or driver dashboard needs replacement.
 
-The main canvas is 1200 × 800 (3:2). Text uses Arial Narrow bold from the host. No font ships in the archive. Use a 3:2 preview to check fitting. The top 94 pixels are reserved for titles, navigation and alerts. The first three header cells become one title on detail pages. The last quarter holds RETURN. Class uses all available data width. H2H centres the inherited 1060 × 540 widget with 1051 × 429 child views. Automatic pit draws an opaque page and uses a separate bottom DISMISS control.
+The main canvas is 1200 × 800 (3:2). Overview and the strip use Roboto. Keep the two verified Regular and Bold binaries in _SHFonts and the Apache licence and notice beside the main definition. Leave inherited detail typography intact. In SimHub 9.13.11, exporting directly from the library and reimporting preserved both fonts. Saving from the editor can expand the set to 35. Inspect the archive after editing and compare font hashes, licence, notice, embedded widgets and foreground links before replacing the tracked package. Use a 3:2 preview to check fitting. The top 94 pixels are reserved for titles, navigation and alerts. The first three header cells become one title on detail pages. The last quarter holds RETURN. Class uses all available data width. H2H centres the inherited 1060 × 540 widget with 1051 × 429 child views. Automatic pit draws an opaque page and uses a separate bottom DISMISS control.
 
-Each page owns an Items list. Find a screen by Name, then locate a layer using the map's first column. The visible caption and the transparent ButtonItem above it are separate. Later items can cover earlier ones. Keep graphics below the matching button. Keep the message mask and its acknowledgement target above the header. Fixed numeric Element names are local to each screen. The traffic view is repeated inline, not a shared live widget. Repeat changes on all intended pages or deliberately limit the change to one page. The H2H files are packaged copies. Modifying a copy affects only references inside this package.
+Each page owns an Items list. Find a screen by Name, then locate a layer using the map's first column. The visible caption and the transparent ButtonItem above it are separate. Later items can cover earlier ones. Keep graphics below the matching button. Keep the message mask and its acknowledgement target above the header. Overview has four root layers in paint order. Header contains four groups. Race and service contains Ahead, Behind, Leader, Team, Fuel and Pit. Traffic embeds Traffic.Panel and a parent gallery tap. Message is hidden at design time. Select the group before moving an entire tile. Unlock its structural shapes only for deliberate geometry changes. A static Text example can be edited independently of the runtime binding. Four short JS FontSize expressions reduce long roster names in place. For example Ahead.Identity uses
+
+```js
+var s=String($prop('LalaLaunch.RE.Overview.Ahead.Identity') || ''); return Math.min(25, Math.floor(412 / Math.max(1,s.length)));
+```
+
+Right-click Traffic.Panel → Edit widget. Expand Physical bars → Traffic.Draw01. Each bar moves as a group. To check propagation change Gallery caption → Traffic.Widgets, Tab out, save the child and test the parent on Overview and Ahead. Restore WIDGETS before exporting. Keep the instance IDs unique. The 14 ordinary detail pages link the same Detail navigation foreground through ForegroundLayerScreenId. Edit its Return.Caption once. Keep the separate native destination buttons under Return because Confirm has an extra action. Overview and Automatic pit need separate 1200-wide masks. Ordinary pages use one shared 903-wide mask. Keep the two sizes aligned. The package does not require an external widget library.
 
 ## Navigation ownership
 
-Dash Studio selects the current screen using native ButtonItem.Behavior. There is no plugin page number. For example Overview Element2 goes to Race Plan using the following behavior.
+Dash Studio selects the current screen using native ButtonItem.Behavior. There is no plugin page number. For example Overview Header.Race.Tap goes to Race Plan using the following behavior.
 
 ```json
 {
@@ -45,20 +51,20 @@ Delta consumes existing driver references including `[LalaLaunch.LapRef.Compare.
 
 Look under Bindings → property → Formula → Expression (Mode 2). A ButtonItem.TriggerAction is a literal action name. Keep SimulateKey false. The plugin registers RE actions in LalaLaunch.cs and reads from EngineerSession. Navigation belongs to each dashboard instance. Scale, acknowledgements, dismissal and operational edits belong to one local plugin session, so two displays can affect each other. There is no remote synchronisation or per-device draft. Concurrent displays have not been exercised.
 
-**Vertical scale.** SetScale invokes `LalaLaunch.RE.TrafficScale`. The centre line stays fixed. Up to five markers on each side use separate narrow columns so tied gaps remain distinguishable. Read the same numbered label to the right. For Ahead1Marker, Top and Visible respectively are
+**Vertical scale.** Traffic.Scale.Tap invokes `LalaLaunch.RE.TrafficScale`. The team reference is fixed. Each draw slot has its own signed physical gap. The widget hides out-of-range bars. Occlusion is intentional. For Traffic.Draw01 the Top and Visible formulas are
 
 ```text
-432 - min(275,abs(isnull([LalaLaunch.RE.Track.Ahead1.GapSec],99999))*275.0/if(isnull([LalaLaunch.RE.WideTraffic],false),25,5))
-abs(isnull([LalaLaunch.RE.Track.Ahead1.GapSec],99999))<=if(isnull([LalaLaunch.RE.WideTraffic],false),25,5)
+330 - if(abs(isnull([LalaLaunch.RE.Bar1.Gap],99999))<=if(isnull([LalaLaunch.RE.WideTraffic],false),25,5),isnull([LalaLaunch.RE.Bar1.Gap],99999)*270.0/if(isnull([LalaLaunch.RE.WideTraffic],false),25,5),0)
+abs(isnull([LalaLaunch.RE.Bar1.Gap],99999))<=if(isnull([LalaLaunch.RE.WideTraffic],false),25,5)
 ```
 
-Behind adds the offset. The visibility condition prevents a clipped car appearing exactly at the edge. OUTSIDE on the text row means off scale. OUT is a car status. TrafficOpen76 goes to `56678218-a1a0-5f47-9cdb-48300e7ee015`. This does not change the class window.
+Traffic.Gallery.Tap opens Traffic. Switching scale affects every consuming page. The separate RE.Track fields remain in CarSA order.
 
-**Alerts.** Both opaque text and tap mask use `isnull([LalaLaunch.RE.Message],'')<>''`. Text uses `isnull([LalaLaunch.RE.Message],'--')`. Tap calls `LalaLaunch.RE.Acknowledge`. A temporary traffic message takes priority over estimated five or ten minute pit reminders. Acknowledgement affects only Engineer. A new trip or generation clears the dismissed keys. On detail pages the alert stops before RETURN. Overview and the automatic overlay allow full-width messages.
+**Alerts.** The Message layer uses `isnull([LalaLaunch.RE.Message],'')<>''`. Header uses the inverse condition so a visible banner hides the navigation hit areas. Message.Banner uses `isnull([LalaLaunch.RE.Message],'')`. Message.Acknowledge invokes `LalaLaunch.RE.Acknowledge`. BOX THIS LAP precedes FUEL UPDATE REQUIRED, then ordinary traffic and timed reminders. Only the displayed episode is acknowledged. The card can continue to indicate the condition.
 
 **Automatic pit.** OverlayTriggerExpression is `isnull([LalaLaunch.RE.AutoPit],false) and isnull([LalaLaunch.RE.PitPopup],false)`. Enable Automatic Engineer pit screen in dashboard settings. The popup needs the monitored car in lane and an undismissed visit. `LalaLaunch.RE.DismissPit` dismisses the overlay until the visit ends or generation changes. Traffic has its own option. Do not reuse driver pit box, limiter, flag, radio or rejoin triggers as observer advice.
 
-**Fuel.** Fuel Element20 both calls `LalaLaunch.RE.Preview` and jumps to Confirm. Quantity uses
+**Fuel.** Fuel Fuel.GoTo.Confirm.Tap both calls `LalaLaunch.RE.Preview` and jumps to Confirm. Quantity uses
 
 ```text
 if(isnull([LalaLaunch.RE.PreviewFuel],-1) < 0,'--',format([LalaLaunch.RE.PreviewFuel],'0.0')+' L')
@@ -71,7 +77,7 @@ TriggerAction uses the prefix `LalaLaunch.RE.` followed by LitreDown, LitreUp, B
 ## Make a change and return it to Git
 
 1. Back up your installed template and export first. Use a test copy or a clean installation to avoid overwriting another dashboard. Import the package in SimHub, open Dash Studio, locate Lala-Race Engineer and edit the dashboard. Keep the existing screen IDs.
-2. Pick the screen in the editor, then its item in the layer list. For example, Overview Element12 holds RACING AHEAD. Change Text for a static label. For dynamic text, edit the Text binding and check missing, zero and long values. A binding overrides a literal on refresh.
+2. Pick the screen in the editor, then its item in the layer list. For example, Overview → Race and service → Ahead → Ahead.Title holds RACING AHEAD. Change Text for a static label. For dynamic text, edit the Text binding and check missing, zero and long values. A binding overrides a literal on refresh.
 3. Change BackgroundColor, TextColor or BorderStyle on the owning item. BorderStyle has four edge thicknesses, BorderColor and RadiusTopLeft, RadiusTopRight, RadiusBottomLeft and RadiusBottomRight. Inspect bound colours before editing a fallback. Preserve signed comparisons, labels and the team highlight.
 4. Move the transparent button with its caption. For a new link duplicate an equivalent navigation button, give it a unique Name, set Left, Top, Width and Height, then select the destination screen. Clear any copied TriggerAction unless intentional. Avoid the alert band. Edit H2H in its packaged widget and check every referencing view.
 5. Save and reopen. Test idle, valid data, unavailable values, popups and RETURN in the actual renderer. Export the dashboard with its embedded dependencies. Inspect the ZIP root, compare the main and widget definitions against the previous export, then replace only the tracked .simhubdash in the feature worktree. Keep installed backups outside Git.

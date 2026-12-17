@@ -88,7 +88,7 @@ internal static class EngineerViewRegression
                     Property(slot,"StatusShort",i==2?"OUTLP":"");
                 }
             }
-            Call(session,"Publish",frame,read,traffic,null,null,null);
+            Call(session,"Publish",frame,read,traffic,null,null,null,true);
             Call(session,"Confirm","1/1",41.0,3.15,false,null,null);
             Call(session,"Act","Select");
             var control=(UserControl)Activator.CreateInstance(dll.GetType("LaunchPlugin.EngineerView"),all,null,new object[]{session,null},null);
