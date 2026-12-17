@@ -1132,6 +1132,7 @@ namespace LaunchPlugin
         private bool _timerZeroSeen;
         private double _timerZeroSessionTime = double.NaN;
         private double _prevSessionTimeRemain = double.NaN;
+        private double _previousCountdownTime = double.NaN;
         private double _leaderCheckeredSessionTime = double.NaN;
         private double _driverCheckeredSessionTime = double.NaN;
         private bool _leaderHasFinished;
@@ -10356,6 +10357,7 @@ namespace LaunchPlugin
             _timerZeroSeen = false;
             _timerZeroSessionTime = double.NaN;
             _prevSessionTimeRemain = double.NaN;
+            _previousCountdownTime = double.NaN;
             _leaderCheckeredSessionTime = double.NaN;
             _driverCheckeredSessionTime = double.NaN;
             _overallLeaderHasFinished = false;
@@ -25445,6 +25447,54 @@ namespace LaunchPlugin
         private long _finishTimingPendingSessionId = -1;
         private string _finishTimingPendingSessionType = string.Empty;
 
+        private enum RaceCountdown { Unknown, Positive, Expired }
+
+        private RaceCountdown UpdateRaceCountdown(PluginManager manager, int state, double now, double remaining)
+        {
+            // The session clock and countdown are sampled separately. Reject a sudden
+            // zero far from the expected crossing, including a seek into cooldown.
+            const double samplingSkewSeconds = 0.05;
+            const double maxLateSampleSeconds = 1.0;
+            bool running = state == 4;
+            bool clockValid = IsFiniteNonNegative(now);
+            bool rewind = clockValid && now > 0 && now < _previousCountdownTime;
+            if (rewind || (state >= 1 && state < 4))
+            {
+                _timerZeroSeen = false;
+                _timerZeroSessionTime = double.NaN;
+                _prevSessionTimeRemain = double.NaN;
+            }
+
+            double elapsed = now - _previousCountdownTime;
+            _previousCountdownTime = clockValid ? now : double.NaN;
+            if (_timerZeroSeen) return RaceCountdown.Expired;
+
+            double previous = _prevSessionTimeRemain;
+            _prevSessionTimeRemain = double.NaN;
+            if ((!running && state != 5) || !clockValid || !IsFiniteNonNegative(remaining) ||
+                !SafeReadBool(manager, "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedTime", false) ||
+                SafeReadBool(manager, "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedSessionLaps", true))
+            {
+                return RaceCountdown.Unknown;
+            }
+
+            if (remaining > 0)
+            {
+                if (running) _prevSessionTimeRemain = remaining;
+                return RaceCountdown.Positive;
+            }
+
+            if (previous > 0 && elapsed > 0 && previous <= elapsed + samplingSkewSeconds &&
+                elapsed <= previous + maxLateSampleSeconds)
+            {
+                _timerZeroSeen = true;
+                _timerZeroSessionTime = now;
+                return RaceCountdown.Expired;
+            }
+
+            return RaceCountdown.Unknown;
+        }
+
         private void UpdateFinishTiming(
      PluginManager pluginManager,
      GameData data,
@@ -25536,29 +25586,16 @@ namespace LaunchPlugin
                     ResetFinishTimingState();
                 }
 
-                _prevSessionTimeRemain = !double.IsNaN(sessionTimeRemain) ? sessionTimeRemain : double.NaN;
+                _prevSessionTimeRemain = double.NaN;
                 return;
             }
 
             _nonRaceFinishTickStreak = 0;
 
-            bool hasRemain = !double.IsNaN(sessionTimeRemain);
-            bool isTimedRace = hasRemain;
+            var countdown = UpdateRaceCountdown(pluginManager, sessionStateNumeric, sessionTime, sessionTimeRemain);
+            bool isTimedRace = countdown != RaceCountdown.Unknown;
             bool enteredOverallFinishLifecycle = hasSessionState && sessionStateNumeric >= 5 && _finishTimingLastSessionState < 5;
             int playerCarIdx = GetInt(pluginManager, "DataCorePlugin.GameRawData.Telemetry.PlayerCarIdx", -1);
-
-            bool crossedToZero =
-                hasRemain &&
-                !double.IsNaN(_prevSessionTimeRemain) &&
-                _prevSessionTimeRemain > 0.5 &&
-                sessionTimeRemain <= 0.5 &&
-                completedLaps > 0;
-
-            if (!_timerZeroSeen && crossedToZero)
-            {
-                _timerZeroSeen = true;
-                _timerZeroSessionTime = sessionTime;
-            }
 
             int resolvedEndPhase = 0;
             string resolvedEndPhaseText = "Unknown";
@@ -25580,7 +25617,7 @@ namespace LaunchPlugin
                 }
                 else if (sessionStateNumeric == 4)
                 {
-                    if (isTimedRace && hasRemain && sessionTimeRemain <= 0.0)
+                    if (countdown == RaceCountdown.Expired)
                     {
                         resolvedEndPhase = 2;
                         resolvedEndPhaseText = "AfterZeroLeaderRunning";
@@ -25610,18 +25647,7 @@ namespace LaunchPlugin
                     $"state={sessionStateNumeric} timed={isTimedRace} tRemain={FormatSecondsOrNA(sessionTimeRemain)}");
             }
 
-            bool lastLapLikelyNow = false;
-            if (hasSessionState)
-            {
-                if (sessionStateNumeric == 5)
-                {
-                    lastLapLikelyNow = true;
-                }
-                else if (sessionStateNumeric == 4 && isTimedRace && hasRemain && sessionTimeRemain <= 0.0)
-                {
-                    lastLapLikelyNow = true;
-                }
-            }
+            bool lastLapLikelyNow = resolvedEndPhase == 2 || resolvedEndPhase == 3;
 
             if (lastLapLikelyNow != RaceLastLapLikely)
             {
@@ -25661,9 +25687,7 @@ namespace LaunchPlugin
             }
 
             bool hasValidSessionTimeRemainForFinishFlags =
-                hasRemain &&
-                !double.IsInfinity(sessionTimeRemain) &&
-                sessionTimeRemain >= 0.0;
+                IsFiniteNonNegative(sessionTimeRemain);
             bool isAfterZeroBySessionTimeRemainForFinishFlags =
                 hasValidSessionTimeRemainForFinishFlags &&
                 sessionTimeRemain <= 0.0;
@@ -25828,7 +25852,6 @@ namespace LaunchPlugin
                 (completedLaps > _lastCompletedLapForFinish);
 
             _lastCompletedLapForFinish = _driverAuthority.Samples ? completedLaps : -1;
-            _prevSessionTimeRemain = hasRemain ? sessionTimeRemain : double.NaN;
 
             bool checkeredFlag = ReadFlagBool(
                 pluginManager,

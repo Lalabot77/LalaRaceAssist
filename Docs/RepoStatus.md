@@ -1,3 +1,7 @@
+## 2026-12-17 — Countdown candidate (#887)
+
+[Finish verification](Reviews/2026-12-17_Runtime_Finish/README.md) · Rollback 82e5581. Isolated C# controls pass for the sentinel and genuine expiry, including Monitor suppression. Windows build, replay and connected confirmation remain required.
+
 ## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
 
 Internal only. [Telemetry evidence and architecture decisions](Internal/Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.

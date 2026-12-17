@@ -12,6 +12,8 @@ The fuel model learns how much fuel your current car uses in the current conditi
 
 It exists so the driver is not forced to guess fuel burn from one noisy lap or from stale memory.
 
+A missing race countdown at green no longer puts the car into last-lap guidance. When joining at zero without a previous countdown, wait for race flags.
+
 ## 2. How fuel use is learned
 
 The plugin learns fuel use gradually from accepted laps. In practical terms, that means it is looking for laps that represent real running instead of obviously misleading ones.

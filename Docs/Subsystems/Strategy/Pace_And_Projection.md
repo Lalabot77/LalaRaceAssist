@@ -196,3 +196,5 @@ Use **Strategy** for the user-facing planning story, but keep **Pace & Projectio
 
 ## Race End / Finish Lifecycle
 Race end/finish contract remains distributed by design: exports are owned by `Docs/Internal/SimHubParameterInventory.md` (`RaceFinish.*`, `Race.EndPhase.*`), observability is owned by `Docs/Internal/SimHubLogMessages.md`, and validated-change history belongs in `Docs/RepoStatus.md` and `Docs/Internal/Development_Changelog.md`. This subsystem references lifecycle behavior but is not the canonical contract owner for those internal finish exports/log tags.
+
+For #887, the finish owner checks CurrentSessionInfo.IsLimitedTime and excludes IsLimitedSessionLaps. A running positive countdown followed by a clock-consistent zero in state 4 or 5 establishes the observed origin even before lap one completes. Negative, missing, non-finite and unconfirmed zero values provide no new proof. Verified expiry survives later countdown gaps. State 5 still means leader finished for either format. See [candidate checks](../../Reviews/2026-12-17_Runtime_Finish/README.md) for the sampling assumptions.
