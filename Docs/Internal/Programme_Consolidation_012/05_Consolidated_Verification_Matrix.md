@@ -2,6 +2,8 @@
 
 ## One exclusive runtime, independent verdicts
 
+For the desktop use [CORE 012B](11_Desktop_Campaign_012B.md), [recordings](12_Recording_Capabilities.md) and the [joined worksheet](13_Evidence_Collection.md). The schedule below is the original comparison baseline. The six-stage plan adds comparison reserves and final acceptance. No conditional shortcut has been approved.
+
 [135 scheduled rows](verification.csv) · [exact commits and ZIPs](builds.csv) · [STRATEGY #982 criteria and controls](../Task_015_Acceptance.md) · [recordings](../Replay_Matrix_2026-12-14.md). Copy the worksheet to private storage. Every row starts PENDING. A row can require repetitions or multiple events. Create a child record for every actual run, repetition, variant, missing edge and individual criterion. Fields marked PENDING must be populated from the installed host. No DLL SHA, recording hash or SimHub version can be inferred from a source commit.
 
 |Batch|Required coverage|Credit limits|

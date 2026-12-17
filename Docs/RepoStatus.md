@@ -1,3 +1,7 @@
+## CORE TASK 012B — Optimised Local Verification Campaign · #881
+
+Internal only. [Desktop acceptance plan](Internal/Programme_Consolidation_012/11_Desktop_Campaign_012B.md) retains 135 criteria, identifies three comparison reserves and supplies a private worksheet tool. Verify the individual Daytona recording on the desktop before awarding any coverage. No production, dashboard or runtime changes. Physical verification and owner decisions remain pending.
+
 ## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
 
 Internal only. [Telemetry evidence and architecture decisions](Internal/Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.
