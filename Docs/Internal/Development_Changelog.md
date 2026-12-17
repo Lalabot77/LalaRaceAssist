@@ -1,3 +1,7 @@
+## TASK 011 — MSG V2 Development Recovery (#973)
+
+Internal only. [TASK 011 — MSG V2 Development Recovery](Audits/Messaging_Recovery_011/README.md) records catalogue drift, cancellation and package coverage at 57be68e. Isolated source checks returned 10 passes and 10 known outcomes. Windows and connected acceptance remain open. No production changes.
+
 ## TASK 010 — Race Summary Completion Preparation
 
 Internal only. TASK 010A accepted the research and regression fixture in [#978](https://github.com/Lalabot77/LalaRaceAssist/pull/978). Added [Summary v2 field review and acceptance tasks](Audits/Race_Summaries_010/README.md) and an isolated source fixture for #919. Corrected trace lifecycle and replay documentation. No plugin, schema, export, settings or learning changes.
