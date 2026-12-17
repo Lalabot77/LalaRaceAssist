@@ -92,14 +92,20 @@ namespace LaunchPlugin
 
         // SOURCE
 
+        string lastType = "";
         void Tick(double now,double remaining,int lap,int phase=4,bool checkered=false,long id=1,
                   string type="Race", string token=null)
         {
             state=phase;
             flag=checkered;
-            _currentSessionToken = token ?? (id + ":1");
+            string next = token ?? (id + ":1");
+            bool changed = next != _currentSessionToken;
+            _currentSessionToken = next;
             _lastSubSessionId = long.Parse(_currentSessionToken.Split(':')[1]);
+            if (changed) RecoveryTimingReset();
             UpdateFinishTiming(new PluginManager(),data,now,remaining,lap,id,type);
+            if (lastType != "" && lastType != type) RecoveryTimingReset();
+            lastType=type;
         }
 
     }

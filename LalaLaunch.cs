@@ -10363,7 +10363,7 @@ namespace LaunchPlugin
             _overallCheckeredSessionTime = double.NaN;
             _classCheckeredSessionTime = double.NaN;
             _afterZeroResultLogged = false;
-            _finishTimingSessionChangeDeferredInActiveLifecycle = false;
+            _deferredFinishToken = null;
             _finishTimingToken = string.Empty;
             _overallLeaderHasFinished = false;
             _classLeaderHasFinished = false;
@@ -25434,7 +25434,7 @@ namespace LaunchPlugin
         private double _classCheckeredSessionTime = double.NaN;
         private string _finishTimingToken = string.Empty;
         private string _finishTimingSessionType = string.Empty;
-        private bool _finishTimingSessionChangeDeferredInActiveLifecycle;
+        private string _deferredFinishToken;
 
         private enum RaceCountdown { Unknown, Positive, Expired }
 
@@ -25520,26 +25520,36 @@ namespace LaunchPlugin
             }
 
             _nonRaceFinishTickStreak = 0;
-            bool restart = sessionStateNumeric >= 1 && sessionStateNumeric < 4 &&
-                completedLaps == 0 && _finishTimingLastSessionState >= 4;
             bool activeFinish = _raceFinishClassSnapshotActive || _raceFinishPlayerSnapshotActive ||
                 OverallLeaderHasFinished || ClassLeaderHasFinished || !double.IsNaN(_driverCheckeredSessionTime);
 
+            bool checkeredFlag = isRace && ReadFlagBool(
+                pluginManager,
+                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckeredFlag",
+                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckered"
+            );
+            bool restart = sessionStateNumeric >= 1 && sessionStateNumeric < 4 &&
+                completedLaps == 0 && (_finishTimingLastSessionState >= 4 || activeFinish);
+            bool postFinish = sessionStateNumeric >= 5 || !hasSessionState ||
+                (sessionStateNumeric == 4 && checkeredFlag);
+
             // Never apply an old pending token. Re-evaluate the current pair when
             // the post-finish lifecycle ends, even if position snapshots clear first.
-            if (isRace && identityChanged && activeFinish && (sessionStateNumeric >= 5 || !hasSessionState))
+            bool confirmRunningChange = sessionStateNumeric == 4 && completedLaps > 0 &&
+                !string.Equals(_deferredFinishToken, _currentSessionToken, StringComparison.Ordinal);
+            if (isRace && identityChanged && activeFinish && (postFinish || confirmRunningChange))
             {
-                if (!_finishTimingSessionChangeDeferredInActiveLifecycle)
+                if (_deferredFinishToken == null)
                 {
                     SimHub.Logging.Current.Info($"[LalaPlugin:Finish] session_change deferred in_active_finish_lifecycle state={sessionStateNumeric}");
                 }
-                _finishTimingSessionChangeDeferredInActiveLifecycle = true;
+                _deferredFinishToken = _currentSessionToken;
                 _lastCompletedLapForFinish = -1;
                 _prevSessionTimeRemain = double.NaN;
                 return;
             }
 
-            _finishTimingSessionChangeDeferredInActiveLifecycle = false;
+            _deferredFinishToken = null;
             if (identityChanged || restart || !isRace || !IsRaceSession(_finishTimingSessionType))
             {
                 ResetFinishTimingState();
@@ -25822,11 +25832,6 @@ namespace LaunchPlugin
             if (!_driverAuthority.Samples || !identityKnown || completedLaps < 0 ||
                 (sessionStateNumeric != 4 && sessionStateNumeric != 5) || double.IsNaN(observedTime)) return;
 
-            bool checkeredFlag = ReadFlagBool(
-                pluginManager,
-                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckeredFlag",
-                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckered"
-            );
             if ((sessionStateNumeric == 4 && !checkeredFlag) ||
                 (priorLap == completedLaps && sessionTime >= previousClock))
             {

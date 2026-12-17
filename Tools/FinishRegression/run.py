@@ -24,7 +24,14 @@ def excerpt(text):
             raise ValueError("Review changed source anchors: " + start + ", " + end)
         i = text.index(a)
         return text[i:text.index(b, i)]
+    recovery = text.split(
+        "        private void ManualRecoveryReset(", 1)[1]
+    reset_call = recovery.split("            ClearFuelInstructionOutputs();",1)[1].split(
+        "            ResetSmoothedOutputs();",1)[0]
+    if reset_call.count("ResetFinishTimingState();") != 1 or len(reset_call)>550:
+        raise ValueError("Review recovery timing reset extraction")
     return "".join([
+        "        void RecoveryTimingReset() {" + reset_call + "        }\n",
         block("bool _timerZeroSeen;", "bool _leaderHasFinished;"),
         block("bool _overallLeaderHasFinished;", "int _raceEndPhase;"),
         block("int _nonRaceFinishTickStreak;", "int _raceFinishClassCaptureSessionState;"),
