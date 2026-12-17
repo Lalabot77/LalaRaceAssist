@@ -159,9 +159,9 @@ Verification levels (state each as completed, failed, or not performed)
 1. Compilation verification — Visual Studio MSBuild command/configuration and result.
 2. Automated logic testing — tests run, or state that no test project/tests exist.
 3. Static and integration checks — checks performed and scope/results.
-4. Manual SimHub runtime verification — claim completed only after actually loading and testing the plugin in SimHub. otherwise state not performed.
+4. Manual SimHub runtime verification — claim completed only after actually loading and testing the plugin in SimHub. Otherwise state not performed.
 
-Optional runtime integration testing (risk-based. after build/static verification)
+Optional runtime integration testing (risk-based, after build/static verification)
 
 * Decide whether runtime testing is required for this task. It is optional and must not become a universal completion requirement.
 * Runtime testing is likely appropriate for changes involving telemetry interpretation or session lifecycle, Strategy/fuel calculations, learning or persistence, pit timing/refuelling, dashboard expressions/exports, live-telemetry UI workflows, or interactions between subsystems.
@@ -173,7 +173,7 @@ Optional runtime integration testing (risk-based. after build/static verificatio
   * What observable evidence will demonstrate the result?
   * Which profile or configuration side effects are authorized?
   * What cleanup is required?
-* If selected, use `Docs/Internal/SimHub_Replay_Testing.md` for the reusable SimHub replay procedure. Mark uncompleted or uncertain checks honestly. an uncertain observation is not a PASS.
+* If selected, use `Docs/Internal/SimHub_Replay_Testing.md` for the reusable SimHub replay procedure. Mark uncompleted or uncertain checks honestly. An uncertain observation is not a PASS.
 
 ---
 
@@ -190,7 +190,7 @@ Output
 Mandatory final-response format
 
 * Return the entire final response inside exactly one fenced text block.
-* The opening line must be three backticks followed immediately by `text`. the closing line must be three backticks.
+* The opening line must be three backticks followed immediately by `text`. The closing line must be three backticks.
 * Do not place any response content before or after the fenced text block.
 
 Use exactly
@@ -366,9 +366,9 @@ Verification levels (state each as completed, failed, or not performed)
 1. Compilation verification — Visual Studio MSBuild command/configuration and result.
 2. Automated logic testing — tests run, or state that no test project/tests exist.
 3. Static and integration checks — checks performed and scope/results.
-4. Manual SimHub runtime verification — claim completed only after actually loading and testing the plugin in SimHub. otherwise state not performed.
+4. Manual SimHub runtime verification — claim completed only after actually loading and testing the plugin in SimHub. Otherwise state not performed.
 
-Optional runtime integration testing (risk-based. after build/static verification)
+Optional runtime integration testing (risk-based, after build/static verification)
 
 * Decide whether runtime testing is required for this task. It is optional and must not become a universal completion requirement.
 * Runtime testing is likely appropriate for changes involving telemetry interpretation or session lifecycle, Strategy/fuel calculations, learning or persistence, pit timing/refuelling, dashboard expressions/exports, live-telemetry UI workflows, or interactions between subsystems.
@@ -380,7 +380,7 @@ Optional runtime integration testing (risk-based. after build/static verificatio
   * What observable evidence will demonstrate the result?
   * Which profile or configuration side effects are authorized?
   * What cleanup is required?
-* If selected, use `Docs/Internal/SimHub_Replay_Testing.md` for the reusable SimHub replay procedure. Mark uncompleted or uncertain checks honestly. an uncertain observation is not a PASS.
+* If selected, use `Docs/Internal/SimHub_Replay_Testing.md` for the reusable SimHub replay procedure. Mark uncompleted or uncertain checks honestly. An uncertain observation is not a PASS.
 
 ---
 
@@ -397,7 +397,7 @@ Output
 Mandatory final-response format
 
 * Return the entire final response inside exactly one fenced text block.
-* The opening line must be three backticks followed immediately by `text`. the closing line must be three backticks.
+* The opening line must be three backticks followed immediately by `text`. The closing line must be three backticks.
 * Do not place any response content before or after the fenced text block.
 
 Use exactly
@@ -573,9 +573,9 @@ Verification levels (state each as completed, failed, or not performed)
 1. Compilation verification — Visual Studio MSBuild command/configuration and result.
 2. Automated logic testing — tests run, or state that no test project/tests exist.
 3. Static and integration checks — checks performed and scope/results.
-4. Manual SimHub runtime verification — claim completed only after actually loading and testing the plugin in SimHub. otherwise state not performed.
+4. Manual SimHub runtime verification — claim completed only after actually loading and testing the plugin in SimHub. Otherwise state not performed.
 
-Optional runtime integration testing (risk-based. after build/static verification)
+Optional runtime integration testing (risk-based, after build/static verification)
 
 * Decide whether runtime testing is required for this task. It is optional and must not become a universal completion requirement.
 * Runtime testing is likely appropriate for changes involving telemetry interpretation or session lifecycle, Strategy/fuel calculations, learning or persistence, pit timing/refuelling, dashboard expressions/exports, live-telemetry UI workflows, or interactions between subsystems.
@@ -587,7 +587,7 @@ Optional runtime integration testing (risk-based. after build/static verificatio
   * What observable evidence will demonstrate the result?
   * Which profile or configuration side effects are authorized?
   * What cleanup is required?
-* If selected, use `Docs/Internal/SimHub_Replay_Testing.md` for the reusable SimHub replay procedure. Mark uncompleted or uncertain checks honestly. an uncertain observation is not a PASS.
+* If selected, use `Docs/Internal/SimHub_Replay_Testing.md` for the reusable SimHub replay procedure. Mark uncompleted or uncertain checks honestly. An uncertain observation is not a PASS.
 
 ---
 
@@ -604,7 +604,7 @@ Output
 Mandatory final-response format
 
 * Return the entire final response inside exactly one fenced text block.
-* The opening line must be three backticks followed immediately by `text`. the closing line must be three backticks.
+* The opening line must be three backticks followed immediately by `text`. The closing line must be three backticks.
 * Do not place any response content before or after the fenced text block.
 
 Use exactly
