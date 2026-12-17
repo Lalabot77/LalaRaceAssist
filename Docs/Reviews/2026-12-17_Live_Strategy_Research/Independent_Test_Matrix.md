@@ -5,7 +5,7 @@ Run in [model](model/) with Python 3.12 standard library, assertions enabled. No
 |Test or sweep|Independent expectation and observed result|
 |---|---|
 |test_finish|Five methods. 1199.4/1200/1200.6 at 100 → nominal 12/12/13, cover 12/13/13. Precision neighbours 1e−10 and 2e−9 above 1200 distinguish tie. Lap 10 tie → 9/10, lap 19 → 19. Service example 1311.5 total and 100 driving extra. Wrap, gap, effective and observed P1, invalid and 24 h plus 100,000 lap control passed.|
-|test_fuel|Three methods. Capacity 11/12/14/100, impossible box, zero shortfall, mandatory count, equality, worsening burn, extra lap, unknown ability, entry/exit and window examples passed.|
+|test_fuel|Five methods. Capacity 11/12/14/100, impossible box, zero shortfall, mandatory count, equality, worsening burn, extra lap, unknown ability, entry/exit, mandatory counts, #883 service feedback and window examples passed.|
 |test_lifecycle|Three methods. Legacy predicates reproduce sentinel and inconsistent 0.4 edge. Proposed synthetic first-event, zero, gap, false role, new epoch and cooldown controls passed.|
 |test_transitions|Four methods. Overall change versus class-only change, stale, duplicate, mixed wrap, disconnected, new session, alternating permission, missing signals, equality noise, no passive/formation parameters and origin shift by 90,000 laps passed. Two-sample fixture assumes 0.5 s movement. No claim of host freshness detection.|
 |test_windows|Three methods. Independent ranges, fixed prefix, gaps, zero/one choice, formation, reserve, actual departure, compulsory zero fill, nonlinear Default/IMSA/NEC and timed counterexample passed.|

@@ -2,6 +2,15 @@
 
 **Review only.** Internal research on `codex/013-live-strategy-research`, based on clean fetched [82e5581e8e8d0bc0b721d8676001c3b5abed3e03](https://github.com/Lalabot77/LalaRaceAssist/commit/82e5581e8e8d0bc0b721d8676001c3b5abed3e03). Stop for owner review. No changes to product behaviour, project, dependencies, deployment, public contracts, shared truth documents or parallel work. All source line references use this baseline and paths from the repository root. Synthetic data only.
 
+## Read in this order
+
+1. [Executive summary](Executive_Summary.md) and [provisional decisions and alternatives](Owner_Decisions.md)
+2. [Runtime architecture and data flow](Runtime_Architecture.md), [clock and finish evidence](Finish_Detection_Review.md), [Engineer integration handover](Race_Engineer_Integration.md)
+3. [Overall leader and crossings](Live_Finish_Prediction.md), [final service](Final_Stop.md), [reserve release](Contingency_Release.md) and [achievable saving](Fuel_Saving_Feasibility.md)
+4. [Conditional strategic windows](Strategic_Pit_Windows.md)
+5. [Independent test matrix](Independent_Test_Matrix.md), [Python research files](model/), [synthetic scenarios](model/scenarios.csv) and [verification and local replay matrix](Verification_Report.md)
+6. [Roadmap](Implementation_Roadmap.md) and [three standalone Codex tasks](Proposed_Codex_Tasks.md)
+
 ## Programme at preflight
 
 GitHub [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) and issue discussions checked. Accepted merges in order, short hashes from first-parent history.

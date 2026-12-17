@@ -49,3 +49,27 @@ class Fuel(unittest.TestCase):
         self.assertEqual(call(fuel=11.6,box=True)["action"],"service")
         self.assertEqual(call(fuel=15)["action"],"normal")
         self.assertTrue(call(credible=False,mandatory=True)["mandatory"])
+
+    def test_service_replay(self):
+        # #883, necessary visits after lap 10, neither car has reserve.
+        from test_finish import compare
+        from windows import service
+        def loss(litres):
+            return service(litres, rate=2, lane=10)
+        leader = Car(0,0,81,((10,loss(18)),))
+        for funded, actual, time in [(13,14,1414.5),(14,13,1316)]:
+            f = final_fill(funded,3,30,30,0,to_box=10)
+            p = Car(0,0,100,((10,loss(f["add"])),))
+            r = compare(leader,p,seconds=1300)
+            self.assertEqual((r["leader_time"],r["player_lap"],r["player_time"]),
+                             (1315,actual,time))
+            self.assertEqual(f["exit"]-3*(actual-10),-3 if funded==13 else 3)
+
+    def test_release_never_cancels_mandatory_visit(self):
+        # Actual completed visits and obligations can disagree.
+        for completed in (0,1,2):
+            f = final_fill(4,3,12,20,2,mandatory_due=2,verified_done=completed)
+            r = call(mandatory=f["outstanding"] > 0)
+            self.assertEqual(r["action"],"reserve")
+            self.assertEqual(r["mandatory"],completed < 2)
+            self.assertEqual(r["full_target"],f["desired"])
