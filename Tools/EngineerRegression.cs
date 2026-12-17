@@ -104,6 +104,133 @@ internal static class EngineerRegression
             store.Read(e.Key).Actual.Count == 36, "rewound replay cannot change recovered history");
     }
 
+    static void Interruptions(string folder)
+    {
+        var session = new EngineerSession();
+        var f = new EngineerFrame { Event = "test", Entry = "team", TeamRace = true, Player = 0,
+            Number = "07", Replay = true, Active = 1, Driver = "A", Time = 10, SessionState = 4 };
+        int? points = 0;
+        const string t = EngineerContext.T;
+        object Read(string name)
+        {
+            switch (name)
+            {
+                case t + "CarIdxLapCompleted": return new[] { 1 };
+                case t + "CarIdxLapDistPct": return new[] { 0.1 };
+                case t + "PlayerCarTeamIncidentCount": return points;
+                case t + "CarIdxTrackSurface": return new[] { 3 };
+                default: return null;
+            }
+        }
+        void Tick(bool lane)
+        {
+            f.Time += 0.25;
+            f.Received = System.Diagnostics.Stopwatch.GetTimestamp();
+            session.Update(f, folder, Read, lane);
+        }
+        void Publish()
+        {
+            session.SetInputs(new EngineerInputs { Capacity = 80, Normal = 3 });
+            session.Publish(f, Read, null, null, null, null, true);
+        }
+        Tick(false);
+        points = 4;
+        Tick(false);
+        Publish();
+        Check(Equals(session.Read("StintPoints"), 4) && session.Confirm(session.EditToken, 30, 3)
+            && session.Act("Preview"), "known stint and open fuel editor before interruption");
+        string token = session.EditToken;
+        session.Suspend();
+        Check(session.Read("Incidents") == null && session.Operation("Fuel") == null &&
+            !session.Act("Apply") && !session.Act("Select"), "disabled tracking blocks presentation and edits");
+        points = 5;
+        f.Active = 2;
+        f.Camera = 35;
+        Tick(true);
+        // A shorter than two second interruption leaves the timestamp fresh.
+        Check(session.Read("Incidents") == null && session.Read("Message") == null,
+            "old display must not revive between resume and publication");
+        var lost = session.Record.Actual.Single();
+        Check(lost.Partial && lost.Mixed && lost.CounterGap && !lost.Points.HasValue &&
+            session.Record.Trips == 0, "gap ending in lane cannot credit the pre-gap delta");
+        Publish();
+        Check(Equals(session.Read("Incidents"), 5) && session.Record.Drivers.Count == 2,
+            "resume retains team total and separate driver transition");
+        Tick(false);
+        Publish();
+        Check(!session.Confirm(token, 30, 3) && !session.Act("Apply") && session.Operation("Fuel") == null,
+            "rejected preview after interruption");
+        points = null;
+        Tick(false);
+        points = 6;
+        Tick(false);
+        Check(!session.Record.Current.Points.HasValue && session.Record.Total == 6, "missing counter breaks delta only");
+        points = 7;
+        Tick(true);
+        Publish();
+        var exports = new Dictionary<string, Func<object>>();
+        session.Register((name, get) => exports.Add(name, get));
+        session.DismissPit();
+        Check(Equals(exports["RE.PitPopup"](), false), "dismiss current visit");
+        Tick(false);
+        Publish();
+        Tick(true);
+        Publish();
+        Check(Equals(exports["RE.PitPopup"](), true) && session.Record.Trips == 2, "new visit after dismissal");
+        f.Generation++;
+        f.Event = "replacement";
+        f.Time = 0;
+        points = 0;
+        Tick(false);
+        Publish();
+        Check(session.Record.Actual.Count == 0 && session.Record.Drivers.Count == 1 &&
+            Equals(session.Read("Incidents"), 0) && !session.Confirm(token, 30, 3), "rollover and valid zero");
+        session.Flush();
+        Check(!System.IO.Directory.Exists(folder), "replay did not create storage");
+
+        f.Generation++;
+        f.Replay = false;
+        Tick(false);
+        session.Flush();
+        Tick(false);
+        session.Flush();
+        Publish();
+        Check(session.Confirm(session.EditToken, 0, 3), "measured amount of zero may be reported");
+        session.Flush();
+        var path = System.IO.Directory.GetFiles(folder, "*.json").Single();
+        var recovered = new EngineerStore(folder, session.Record.Key).Read(session.Record.Key);
+        Check(recovered.Operations.Quantity == 0 && recovered.Operations.ReportedAt == recovered.Through,
+            "paired zero quantity and report at last observed time recover");
+        string saved = System.IO.File.ReadAllText(path);
+        foreach (var damage in new[] { new double?[] { 30, 20 }, new double?[] { 0.25, null }, new double?[] { null, 20 } })
+        {
+            var snapshot = session.Record.Snapshot();
+            snapshot.Operations.ReportedAt = damage[0];
+            snapshot.Operations.Quantity = damage[1];
+            var invalid = Newtonsoft.Json.JsonConvert.SerializeObject(snapshot);
+            System.IO.File.WriteAllText(path, invalid);
+            session = new EngineerSession();
+            Tick(false);
+            session.Flush();
+            Tick(false);
+            session.Flush();
+            Check(session.Storage == "Recovery required" && System.IO.File.ReadAllText(path) == invalid,
+                "reject future or incomplete confirmation without overwriting it");
+        }
+        // Isolate a first-write interruption even if the platform scheduled an extra save.
+        folder = System.IO.Path.Combine(folder, "first-write");
+        System.IO.Directory.CreateDirectory(folder);
+        path = System.IO.Path.Combine(folder, System.IO.Path.GetFileName(path));
+        System.IO.File.WriteAllText(path + ".tmp", saved);
+        session = new EngineerSession();
+        Tick(false);
+        session.Flush();
+        Tick(false);
+        session.Flush();
+        Check(session.Storage == "Recovery required" && !System.IO.File.Exists(path) &&
+            System.IO.File.ReadAllText(path + ".tmp") == saved, "interrupted first save preserved");
+    }
+
     static void Run()
     {
         const string t = EngineerContext.T, y = EngineerContext.Y, g = EngineerContext.G;
@@ -303,6 +430,7 @@ internal static class EngineerRegression
             session.Record.Actual[2].FirstLap == session.Record.Actual[2].LastLap,
             "distinct short visits with no observed fuel service");
         Check(!System.IO.Directory.Exists(folder), "scratch only");
+        Interruptions(System.IO.Path.Combine(folder, "interruptions"));
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
         Feed(8, false, true);
         session.Flush();

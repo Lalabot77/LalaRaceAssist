@@ -1,3 +1,7 @@
+## 2026-12-17 — Race Engineer cloud checks (#899)
+
+User-facing and internal. Engineer suspension invalidates prior publication. A coverage gap ending in lane clears stint points. Orphaned first saves and unpaired or future fuel reports require recovery. Added synthetic interruption tests and a host-free regression runner. No change to shared owners, schema, dashboard or production target.
+
 ## 2026-12-17 — Keep Calculated Strategy readable (#914)
 
 - Internal and public presentation fix. A retained detail offset hid a replacement summary. The WPF view now places the wrapping summary above the existing 96-unit detail viewer. Both sections come from one Standard description and clear together. No scroll reset or calculation change.

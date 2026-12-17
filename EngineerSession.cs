@@ -75,12 +75,13 @@ namespace LaunchPlugin
         {
             if (!File.Exists(_path))
             {
-                if (File.Exists(_path + ".bak")) throw new InvalidDataException();
+                if (File.Exists(_path + ".bak") || File.Exists(_path + ".tmp")) throw new InvalidDataException();
                 return new EngineerEvent { Key = key };
             }
             var doc = JsonConvert.DeserializeObject<EngineerEvent>(File.ReadAllText(_path));
             if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Operations == null || doc.Actual == null || doc.Drivers == null ||
                 !(doc.Through >= 0 && doc.Through < double.PositiveInfinity) || !doc.Operations.Valid() || doc.Trips < 0 ||
+                doc.Operations.Quantity.HasValue != doc.Operations.ReportedAt.HasValue || doc.Operations.ReportedAt > doc.Through ||
                 doc.Total < 0 || doc.Trips > doc.Actual.Count ||
                 doc.Drivers.Any(d => d == null || !(d.At >= 0 && d.At <= doc.Through && d.User > 0)) ||
                 doc.Drivers.Zip(doc.Drivers.Skip(1), (a,b) => a.At > b.At).Any(x => x) ||
@@ -136,6 +137,8 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 Available = false;
+                // A short interruption can leave the old frame fresh in this generation.
+                _published = null;
                 _gap = true;
                 Progress = Clock = null;
             }
@@ -300,6 +303,7 @@ namespace LaunchPlugin
                 if (_gap && stint != null)
                 {
                     stint.Partial = stint.CounterGap = true;
+                    stint.Points = null;
                     _excludeLap = true;
                 }
                 if (lane)

@@ -1,6 +1,6 @@
 # SimHub Log Messages
 
-Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
+Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. An orphaned first write or inconsistent fuel report is signalled through Recovery required. Preserve all event files before recovery. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
 
 **CANONICAL OBSERVABILITY MAP**
 
