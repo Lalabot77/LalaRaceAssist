@@ -5,6 +5,8 @@ Last updated: 2026-12-14
 
 ## Purpose and scope
 
+Use the [driver coverage register](Driver_Regression_Coverage.md) to choose replay cases for gaps in offline evidence.
+
 This guide describes an optional, risk-based way to exercise the installed plugin with an existing SimHub telemetry replay. Use it when a task changes behavior that benefits from direct runtime evidence. It complements compilation, automated tests, static checks, and release validation; it is not required for every task and does not replace live-session verification when live behavior is material.
 
 Standing authority in [the contract](CODEX_CONTRACT.txt) §1a covers local deployment for in-scope testing. Profile and configuration changes still require specific task authorisation.
