@@ -1,0 +1,19 @@
+Ahead Ahead.Ahead.LastLapSec.Value Bindings.Text.Formula.Expression => isnull([LalaLaunch.RE.Ahead.LastLap],'--')
+Ahead Ahead.Ahead.PaceDeltaSec.Value Bindings.Text.Formula.Expression => if(isnull([LalaLaunch.RE.Ahead.PaceDeltaSec],9999)=9999,'--',format([LalaLaunch.RE.Ahead.PaceDeltaSec],'+0.000;-0.000;0.000')+' s/lap')
+Behind Behind.Behind.LastLapSec.Value Bindings.Text.Formula.Expression => isnull([LalaLaunch.RE.Behind.LastLap],'--')
+Behind Behind.Behind.PaceDeltaSec.Value Bindings.Text.Formula.Expression => if(isnull([LalaLaunch.RE.Behind.PaceDeltaSec],9999)=9999,'--',format([LalaLaunch.RE.Behind.PaceDeltaSec],'+0.000;-0.000;0.000')+' s/lap')
+Our car Ourcar.Driver.Value Bindings.Text.Formula.Expression => isnull([LalaLaunch.RE.Overview.Driver],'--')
+Our car Ourcar.Status.Value Bindings.Text.Formula.Expression => if(isnull([LalaLaunch.RE.RoleKnown],false) and isnull([LalaLaunch.RE.Team],'')<>'',isnull([LalaLaunch.RE.Status],'--'),'--')
+Our car Ourcar.Lane.Value Bindings.Text.Formula.Expression => if(isnull([LalaLaunch.RE.Lane],true),if(isnull([LalaLaunch.RE.Lane],false),'ON','--'),'OFF')
+Confirm Traffic.Gallery.Tap TriggerAction => LalaLaunch.RE.Cancel
+Weather Weather.AirC.Value Bindings.Text.Formula.Expression => if(isnull([LalaLaunch.RE.AirC],-999)=-999,'--',format([LalaLaunch.RE.AirC],'0.0')+' C')
+Weather Weather.TrackC.Value Bindings.Text.Formula.Expression => if(isnull([LalaLaunch.RE.TrackC],-999)=-999,'--',format([LalaLaunch.RE.TrackC],'0.0')+' C')
+Race Plan RacePlan.FULL.TANK.SCHEDULE.NO.FINISH.PREDICTION.Caption Text => LOCAL SCHEDULE    /    NO FINISH PREDICTION
+h2hrace.djson/Screen DriverBehind Bindings.Text.Formula.Expression => if(isnull([LalaLaunch.H2HRace.Behind.Valid],false),isnull([LalaLaunch.RE.H2HRace.Behind.Name],'--'),'--')
+h2hrace.djson/Screen DriverAhead Bindings.Text.Formula.Expression => if(isnull([LalaLaunch.H2HRace.Ahead.Valid],false),isnull([LalaLaunch.RE.H2HRace.Ahead.Name],'--'),'--')
+Racing RaceH2H FileName => h2hrace.djson
+Track H2HTrack FileName => h2htrack.djson
+Delta H2HDelta FileName => h2hdelta.djson
+h2htrack.djson/Screen DriverBehind Bindings.Text.Formula.Expression => if(isnull([LalaLaunch.H2HTrack.Behind.Valid],false),isnull([LalaLaunch.RE.H2HTrack.Behind.Name],'--'),'--')
+h2htrack.djson/Screen DriverAhead Bindings.Text.Formula.Expression => if(isnull([LalaLaunch.H2HTrack.Ahead.Valid],false),isnull([LalaLaunch.RE.H2HTrack.Ahead.Name],'--'),'--')
+PASS 18 reviewed leaves, all other JSON and resources preserved

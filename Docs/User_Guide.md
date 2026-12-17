@@ -1,5 +1,7 @@
 # User Guide
 
+In the [Race Engineer candidate](Features/Race_Engineer_Dash_Studio.md), a driver name can disappear during a swap while the roster catches up. A double dash means information is unavailable. A positive rival pace delta means the rival is slower. Team incident points show the known count followed by / -- until the applicable limit is verified. On Confirm, use Apply to keep changes. RETURN and Traffic discard the draft. The local schedule can include a partial final fill.
+
 On the [Engineer Overview candidate](Features/Dashboards.md), read race rivals on the left and physical traffic on the right. Tap the traffic title to change range. Tap the banner to acknowledge it before using the headers again. Estimate and plan values are local. A missing quantity needs confirmation in Fuel. The dash does not issue pit commands.
 
 The #927 milestone adds [local Race Engineer planning](Subsystems/Race_Engineer.md). Start with Driver Rotation, then build a Race Plan. Save Original explicitly before experimenting. Open What If in Race Plan to preview a trial. For a shorter final stint select All future and enter the desired tank level at the last pit exit in Final tank L. This is the total on board. Enter capacity to restore a full fill. Applying it changes future Engineer rows only. Reload the latest original to return to the saved schedule. The schedule shows projected times for the selected number of runs. It cannot establish race finish feasibility.

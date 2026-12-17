@@ -1,3 +1,7 @@
+## 2026-12-17 — Race Engineer display integrity (#899, #900, #904, #931)
+
+Both user-facing and internal. The [dependent candidate](../Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) checks current names, roles, rank and class, suppresses unsupported incident denominators, distinguishes unknown lane, retains negative weather, signs pace, carries clock boundaries, cancels both preview exits and corrects schedule wording and H2H resource case. Seven display strings in CarOppH2H. Read-only package comparison and shared-owner characterization for #938, #939, #949 and #958. No shared selection, Strategy, learning, authority, profile, logging or version change. See RepoStatus for verification limits.
+
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 
 [Cloud findings, evidence and laptop checks](../Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
