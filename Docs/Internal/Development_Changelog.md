@@ -2,6 +2,10 @@
 
 Internal only. The owner accepted the advisory infrastructure in TASK 008A. Added isolated Monitor, Rejoin, Shift and pit service cases, deterministic clocks, TSV results and a pending Windows Release runner. Preserved #942 reproductions and all existing Strategy and dashboard checks. [Guide](Automated_Regression_Testing.md) · [Evidence and gaps](Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.
 
+## Task 016 · Independent finish regression (#901)
+
+Internal only. [Isolated finish campaign](../../Tools/CloudFinish/README.md) separates known baseline failures from changed outcomes. No runtime or project changes.
+
 ## 2026-12-17 — Dashboard contract validation (#950)
 
 Internal only. Task 007 tooling accepted as advisory in #966. Extended the read-only structural command with [manifest-wide contract checks](Dashboard_Contracts.md), JSON evidence and isolated fixtures. Reused VersionManifestAudit and adapted #963 analysis. Confirmed #943, #944 and #950 findings remain visible. Runtime verification stays with #904 because no plugin, dashboard, settings, telemetry or timing behavior changed.
