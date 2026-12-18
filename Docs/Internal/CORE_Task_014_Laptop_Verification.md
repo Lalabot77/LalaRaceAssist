@@ -2,9 +2,11 @@
 
 [Programme #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Accepted allocation](Programme_Consolidation_012/14_Parallel_Testing.md) · [Frozen builds](Programme_Consolidation_012/builds.csv)
 
-**Checkpoint, 17 December 2026.** Windows compilation and offline verification advanced through A–E. SimHub runtime acceptance remains open. The laptop worksheet has 50 assigned records, with six partial build or safety records and 44 pending records. No worksheet runtime record has been credited. This checkpoint has no product behaviour or public changelog impact.
+**Current checkpoint, 18 December 2026.** The owner accepted the existing Windows builds and offline verification for A–E, approved independent simultaneous execution and selected the laptop’s original licensed SimHub. The installed A smoke and the full recorded-timestamp 1× R01 and R04 baseline controls are complete, with verified rollback after each run. The full R03-A Imola control is in progress. The laptop’s 50-row worksheet has one PASS, eight PARTIAL and 41 PENDING records. R02 and R05 remain pending private transfer. Production candidate runtime acceptance remains open. This checkpoint has no product behaviour or public changelog impact.
 
 ## Identity, host and protection
+
+The preflight measurements and initial verification status establish the starting point. Later dated sections record the commissioned host and current runtime outcomes.
 
 Accepted `origin/main` was fetched and independently checked at `a1ac0782bbf4a80f410369f8bd2973b8a2037901`. Its production tree equals frozen A. Git ancestry confirms A → B → C → D → E and reachability from draft #985. Each live owner head matches the corresponding frozen tree outside `Docs` and `Tools`. Each frozen stage was checked out clean and detached. The machine-specific report lives on `codex/881-core-014-laptop-verification`, based on accepted main.
 
@@ -51,7 +53,9 @@ Source-based Driver controls retained six known #942 findings. The dashboard fin
 
 The Zandvoort wet and shorter finish scouts `20261004_194419` and `20250908_204522` were also found and hashed. The read-only index checks used an inferred record layout and checked increasing offsets, bounded file pointers and clock order. Telemetry events and vehicle roles were not verified by those checks. No recording substitute was applied.
 
-## Continuation
+## Original continuation plan
+
+The owner replaced this preflight scheduling plan with independent execution in the section dated 18 December.
 
 - Confirm an idle desktop window, finish laptop path/permissions commissioning and exercise the protected A smoke and rollback in disposable data. Coordinate the five-minute two-host offline trial on the same batch ID. Obtain joint GO before parallel playback. The private provisional worksheet uses `core-881-014`.
 - Capture A sprint and the Imola/Algarve reserves before advancing through B/C/D/E. Keep the D controls and separate E-off and E-on runs, uninterrupted lead-ins, timing windows, directed variants and original worksheet rows. Qualify the missing media and required directed assets. Preserve supervised connected and explicit owner judgement gates.
@@ -59,7 +63,7 @@ The Zandvoort wet and shorter finish scouts `20261004_194419` and `20250908_2045
 - Private evidence contains the full command logs, hashes, 50-row worksheet, isolated synthetic writer outputs and backup manifest. Share redacted findings and worksheet outcomes with the desktop task. The available laptop build and offline results can corroborate future checks, but supply no desktop playback or performance credit.
 - Recommend holding #965, #967, #971 and #972 individually until their runtime gates and outstanding owner decisions are resolved. Preserve #985 and the production branch ancestry.
 
-## Runtime continuation checkpoint — 17 December 2026
+## Pre-licence checkpoint — 17 December 2026
 
 The owner accepted the existing Windows compilation and offline regression evidence. The five A–E builds and their evidence were retained without rerunning suites. Frozen A and the installed original reverified against the hashes above. This update is internal verification documentation.
 
