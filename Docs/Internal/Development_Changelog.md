@@ -1,3 +1,7 @@
+## CORE TASK 014 — Laptop Campaign Closeout · #881
+
+Internal only. [Laptop verification closeout](CORE_Task_014_Laptop_Verification.md#final-closeout-and-production-decision-gates) records the accepted laptop execution, confirmed restoration, desktop R05 disposition and the separate production decision gates for B–E. No runtime or product changes.
+
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
 Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
