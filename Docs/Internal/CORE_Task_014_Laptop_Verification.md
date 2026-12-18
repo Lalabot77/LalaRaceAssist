@@ -2,7 +2,7 @@
 
 [Programme #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Accepted allocation](Programme_Consolidation_012/14_Parallel_Testing.md) · [Frozen builds](Programme_Consolidation_012/builds.csv)
 
-**Current checkpoint, 18 December 2026.** The protected A smoke and R01/R03/R04 baseline passes and the full candidate B R01 control are complete with verified rollback. Candidate C R01 is in progress through the vendor-supported SimHub CLI. R02 is qualified locally; R05 needs a private copy. The 50-row worksheet has three PASS, eight PARTIAL and 39 PENDING. D writer and E projection acceptance remain open. This checkpoint records verification and makes no product changes.
+**Current checkpoint, 18 December 2026.** The protected A smoke, R01/R03/R04 baseline passes and matched B/C R01 passes are complete with verified rollback. The documented CLI is running the full matched D Imola writer comparison. R02 is qualified locally; R05 needs a private copy. The 50-row worksheet has four PASS, eight PARTIAL and 38 PENDING. Candidate D writer and E projection acceptance remain open. This checkpoint records verification and makes no product changes.
 
 ## Identity, host and protection
 
@@ -133,3 +133,9 @@ R01-B completed its first full recorded 1× pass. The recorded session clock adv
 The supported rolling Stop and SimHub exit commands closed B normally, with final exit logged at 09:24:57.597 UTC. The restoration archived four test additions, restored 31 files and verified all 315 original hashes. No new desktop intervention was needed.
 
 The verified C DLL loaded from a restored seed. The first relay commands arrived before the current host initialization, and no replay started. After observing initialization of the current process, I retried the supported capture and replay commands. C entered replay at 09:26:22.726 UTC with the same R01 family and baseline capture groups. The local runner now checks a timestamped readiness event of the current host before issuing actions. The first matched C pass is in progress.
+
+## Zandvoort C completed and matched Imola D started — 18 December 2026
+
+C completed the full R01 recorded 1× from 09:26:22.726 UTC to the first wrap at 09:49:51.510–09:49:52.772 UTC. Median session-clock rate was 1.000000. The archived rolling capture had 2,230 properties and 1,580 samples, with median spacing 0.868 s and a 1.604 s maximum. C emitted one driver finish at +43.4 s and retained it through cooldown, where A and B overwrote their values. The separately latched leader time was +37.1 s. Source and host placed the driver edge at 1344.3 s. C latched zero at 1300.9 s in this run compared with 1300.6 s on B. Its one persisted 30-column Summary includes the first driver value and still has the pre-D missing starting-fuel issue and an 11-lap trace against 12 Summary laps. The separate transition and directed cases remain pending. The documented normal exit succeeded and verified all 315 original hashes after restoring 31 files and archiving four test additions. [#886](https://github.com/Lalabot77/LalaRaceAssist/issues/886).
+
+Frozen D `540997efb9f898eb19977b0a9699cb57962b8f0c` was loaded with SHA-256 `9C28DC744FFFCEA645A030FA7CDD39A442C714B70002EAA298D44A5CE19EFB66` on the restored seed. The matched full Imola R03 `20260312_203911` run started at 09:50:33.116 UTC using the same race capture groups and verbose off. The log and telemetry clock independently confirm playback from the start at 1×. The stop count will be read after the matched finish and checked against the single physical service, finalized debrief and sequence of candidate requests. [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919).
