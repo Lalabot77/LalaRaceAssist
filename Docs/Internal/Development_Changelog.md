@@ -2,6 +2,10 @@
 
 Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
 
+## Task 017 — Pit-cycle investigation · #919 / #901
+
+Internal only. [Review and isolated regression evidence](../Reviews/2026-12-18_Pit_Cycle_017/README.md) reproduce repeated pit-loss publication and distinguish physical visits from Summary indices. Includes separate #965/#967 gate review. No production change.
+
 ## CORE TASK 012B — Optimised Local Verification Campaign · #881
 
 Internal only. [Desktop acceptance plan](Programme_Consolidation_012/11_Desktop_Campaign_012B.md) retains 135 criteria, identifies three comparison reserves and supplies a private worksheet tool. Verify the individual Daytona recording on the desktop before awarding any coverage. No production, dashboard or runtime changes. Physical verification and owner decisions remain pending.
