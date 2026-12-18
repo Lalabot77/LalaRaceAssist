@@ -2,7 +2,7 @@
 
 [Programme #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Accepted allocation](Programme_Consolidation_012/14_Parallel_Testing.md) · [Frozen builds](Programme_Consolidation_012/builds.csv)
 
-**Current checkpoint, 18 December 2026.** A controls, matched R01 B/C/D, Imola D, the first R01 E-off/on pair and B's full R02 transition replay are complete with verified rollback. Imola D still persisted 11 stops for one finalized visit. R01 E diagnostic gating passed with exact runtime parity still open. R02-C is active. R05 is verified on the desktop and pending private transfer to the laptop. The 50-row worksheet has five PASS, one FAIL, eleven PARTIAL and 33 PENDING. This checkpoint records verification and makes no product changes.
+**Current checkpoint, 18 December 2026.** A controls, matched R01 B/C/D, Imola D, the R01 E-off/on pair and both B/C R02 transition runs are complete with verified rollback. Imola D still persisted 11 stops for one finalized visit. R02-D is active. Remaining available Algarve and Imola comparisons are queued serially. R05 is verified on the desktop and pending private transfer to the laptop. The 50-row worksheet has five PASS, one FAIL, twelve PARTIAL and 32 PENDING. This checkpoint records verification and makes no product changes.
 
 ## Identity, host and protection
 
@@ -173,3 +173,9 @@ The full local R02 family ran on B from 12:11:36.545 UTC at recorded 1× through
 Gap-adjusted source and runtime clocks align the earlier practice event reset, the practice-to-qualifying transition and the qualifying-to-race-grid transition. At both later transitions the sampled finish snapshot withdrew in the first post-reset sample, the final-lap flag stayed false across all measured brackets, and the Summary CSV stayed untouched. The complete file stops on the new race grid before green. It cannot supply the scenario's later race-finish edges. R02-B remains partial for the full worksheet criterion. The normal exit verified all 315 original files after restoring 30 files and archiving one new artifact. All three temporary R02 copies were verified by hash and removed. The original local archive SHA-256 still matches.
 
 R02-C is active on the same verified source family and restored laptop seed. Continue R02-D and available remaining D/E controls independently of missing R05 handoff.
+
+## R02 C completed and remaining local queue started — 18 December 2026
+
+R02-C completed recorded 1× from 12:42:40.871 UTC through its first wrap at 13:13:01.893–13:13:03.308 UTC, with the source index gap accounted for. The first measured successor samples at the practice-to-qualifying and qualifying-to-race-grid changes showed prior player finish snapshots withdrawn. Final-lap remained false across measured reset windows and the Summary CSV stayed untouched. The recording ends before race green. C's first authorized Zandvoort sprint finish remains separately verified. This R02 entry remains partial for the unavailable race-finish and directed variants. Its normal shutdown restored 30 files, archived one new artifact, verified all 315 original hashes and removed the three verified test media copies.
+
+R02-D began at 13:13:46.923 UTC. The serial laptop controller verifies the retained DLL, original protected seed and recording family on every startup. It observes the first natural wrap, closes normally through the vendor CLI, archives output and verifies rollback before advancing. The remaining available full comparisons are R02-D, Algarve R04-D, R04-Eoff/on and Imola R03-Eoff/on. A non-completing operational run stops the queue for inspection. A missing R05 laptop copy leaves those cases pending. No production changes or merges.
