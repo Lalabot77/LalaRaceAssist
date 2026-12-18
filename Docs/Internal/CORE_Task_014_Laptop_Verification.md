@@ -2,7 +2,7 @@
 
 [Programme #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Accepted allocation](Programme_Consolidation_012/14_Parallel_Testing.md) · [Frozen builds](Programme_Consolidation_012/builds.csv)
 
-**Current checkpoint, 18 December 2026.** A controls, R01 B/C/D, R02 B/C/D, D Imola/Algarve and the R01 E pair have completed recorded playback and verified rollback. D recorded 11 stops at Imola and eight at Algarve despite one finalized visit in each. The Algarve E pair is underway. R05 is verified on the desktop and pending private transfer. The 50-row worksheet has five PASS, two FAIL, thirteen PARTIAL and 30 PENDING. This checkpoint records verification and makes no product changes.
+**Current checkpoint, 18 December 2026.** Available A, B, C and D full plays and both Zandvoort and Algarve E pairs have completed with verified rollback. D counted 11 stops at Imola and eight at Algarve for one finalized service in each. E demonstrated logging gates and late forecasts, with exact runtime parity still partial. The last available Imola E pair is underway. R05 is verified on the desktop and pending private transfer. The 50-row worksheet has five PASS, two FAIL, fifteen PARTIAL and 28 PENDING. No product behavior changed.
 
 ## Identity, host and protection
 
@@ -193,3 +193,11 @@ R04-D completed the matched full recorded 1× from 13:44:33.999 UTC through its 
 D separately captured 62.987919 L at green, 26.999294 L added, 55.317600 L at finish and 34.669613 L used. The row kept +49.53 s after zero at the first driver line. Summary and trace each contained 12 laps, with a final trace row present. Actual laps down stayed blank. Normal exit and rollback restored 31 files, archived three new artifacts and verified all 315 original hashes.
 
 The serial controller confirmed rollback before R04-Eoff entered replay at 14:14:03.452 UTC, on the same qualified source and protected seed with verbose logging false. The remaining paired E runs follow their own zero-to-wrap measurements.
+
+## Wet Algarve E pair and final Imola pair — 18 December 2026
+
+Algarve E-off and E-on each completed a separate full recorded 1× pass with verified normal shutdown and all 315 original hashes restored. E-off logged zero shadow entries. E-on logged 26 with a minimum 5.013 s wall interval and four valid estimates. Clock, pace, service authority and acquiring gates withheld estimates through the wet stop and out-lap. Forecast availability returned in the late wet laps. The last valid forecast was 0.134 s late against the recorded 1752.35 s P1/player lap-completion edge. Its other valid estimates were 1.28–3.36 s early. No shadow entry occurred at or after the independent line.
+
+Both E Summary rows contain 12 laps and eight stops for the same one finalized wet visit, reproducing inherited D behavior. Both debriefs reported 27.0 L and four tyres. The Summary recorded 26.724 L added with diagnostics off and 25.761 L with diagnostics on. The on-run refuel log sampled 55.2 L as its starting reference at 570.5 s, after the independent stall sample near 53.94 L. The shared refuel detector uses its last sample when the rise window qualifies. The runs therefore show a sampled fuel difference and have limited evidence about its relationship to diagnostics. At 65 exact common source-clock anchors, the race phase, final-lap state, required stops and next refuel matched. Some continuously measured fuel and pace fields differed. Exact runtime parity remains open. [#911](https://github.com/Lalabot77/LalaRaceAssist/issues/911#issuecomment-7824502475).
+
+The controller advanced to Imola R03-Eoff at 15:13:06.354 UTC from a verified original seed with the exact retained E DLL and verbose false. R03-Eon follows only after normal close and verified rollback. Private R05 transfer remains pending.
