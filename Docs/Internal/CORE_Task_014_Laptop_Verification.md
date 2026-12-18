@@ -2,7 +2,7 @@
 
 [Programme #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Accepted allocation](Programme_Consolidation_012/14_Parallel_Testing.md) · [Frozen builds](Programme_Consolidation_012/builds.csv)
 
-**Current checkpoint, 18 December 2026.** A controls, matched R01 B/C/D, Imola D, the R01 E-off/on pair and both B/C R02 transition runs are complete with verified rollback. Imola D still persisted 11 stops for one finalized visit. R02-D is active. Remaining available Algarve and Imola comparisons are queued serially. R05 is verified on the desktop and pending private transfer to the laptop. The 50-row worksheet has five PASS, one FAIL, twelve PARTIAL and 32 PENDING. This checkpoint records verification and makes no product changes.
+**Current checkpoint, 18 December 2026.** A controls, R01 B/C/D, R02 B/C/D, D Imola/Algarve and the R01 E pair have completed recorded playback and verified rollback. D recorded 11 stops at Imola and eight at Algarve despite one finalized visit in each. The Algarve E pair is underway. R05 is verified on the desktop and pending private transfer. The 50-row worksheet has five PASS, two FAIL, thirteen PARTIAL and 30 PENDING. This checkpoint records verification and makes no product changes.
 
 ## Identity, host and protection
 
@@ -185,3 +185,11 @@ R02-D began at 13:13:46.923 UTC. The serial laptop controller verifies the retai
 R02-D completed at recorded 1× through the first wrap at 13:44:08.230–13:44:09.398 UTC. It matched the gap-adjusted practice event reset, qualifying entry, and race-grid entry. Final-lap was false in those brackets and the first sampled successor states showed no active player finish snapshot. The Summary CSV hash still matched the protected seed, with zero test rows from the recording that ends before race green. R02-D remains partial for the full original criterion, which additionally requires eligible race finish coverage. After normal CLI exit, the rollback restored 30 files, archived one addition, verified all 315 protected hashes and removed the three hash-verified test replay copies.
 
 R04-D began at 13:44:33.999 UTC from the freshly verified seed. It replays the full Algarve wet-service control `20260122_144613` under the same diagnostic groups as R04-A to check the matched stop count, fuel and final trace.
+
+## Algarve D reproduces the wet-stop overcount — 18 December 2026
+
+R04-D completed the matched full recorded 1× from 13:44:33.999 UTC through its natural first wrap. One actual wet visit switched Dry→Wet and finalized 27.0 L and four tyre changes. D measured 54.40 s in lane, 22.47 s stationary and 31.93 s in direct transit. That same direct measurement generated nine first-pass candidate persistence requests. The per-lap stop index moved from 1 on lap 5 to 3 on lap 6 on ordinary laps and reached 8. The one 30-column v2 row recorded eight stops for one finalized visit. A recorded seven for the same visit. D therefore fails the matched stop-count criterion at both Imola and Algarve. [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7824500866).
+
+D separately captured 62.987919 L at green, 26.999294 L added, 55.317600 L at finish and 34.669613 L used. The row kept +49.53 s after zero at the first driver line. Summary and trace each contained 12 laps, with a final trace row present. Actual laps down stayed blank. Normal exit and rollback restored 31 files, archived three new artifacts and verified all 315 original hashes.
+
+The serial controller confirmed rollback before R04-Eoff entered replay at 14:14:03.452 UTC, on the same qualified source and protected seed with verbose logging false. The remaining paired E runs follow their own zero-to-wrap measurements.
