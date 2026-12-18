@@ -2,7 +2,7 @@
 
 [Programme #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Accepted allocation](Programme_Consolidation_012/14_Parallel_Testing.md) · [Frozen builds](Programme_Consolidation_012/builds.csv)
 
-**Current checkpoint, 18 December 2026.** The A smoke and R01/R03/R04 baseline passes, both B/C R01 passes, and the matched Imola D pass are complete with verified rollback. On Imola, D wrote 11 pit stops against one finalized visit. The R01-D parity control is in progress. R02 is qualified locally. R05 is verified on the desktop and pending private transfer to the laptop. The 50-row worksheet has four PASS, one FAIL, eight PARTIAL and 37 PENDING. This checkpoint records verification and makes no product changes.
+**Current checkpoint, 18 December 2026.** Protected A controls, matched B/C Zandvoort, and D Imola and Zandvoort passes are complete with verified rollback. D still persisted 11 stops for one finalized Imola visit. The first paired E-off run at Zandvoort is active. R02 is qualified locally. R05 is verified on the desktop and pending private transfer to the laptop. The 50-row worksheet has five PASS, one FAIL, eight PARTIAL and 36 PENDING. This checkpoint records verification and makes no product changes.
 
 ## Identity, host and protection
 
@@ -149,3 +149,9 @@ The matched R03-D first pass completed at its natural replay wrap, bracketed by 
 The same D row captured 75.868721 L at genuine green and balanced 113.484934 L used against 43.480330 L recorded as added and 5.864117 L at finish. It held +39.2 s at the first driver line and appended lap 35 to its 35-lap trace. Planned stops remained one and expected laps down remained the literal zero. Actual laps down stayed blank. The raw overall leader's lap-completion update followed entry to state 5. Different writer criteria remain tracked separately.
 
 R01-D began at 10:58:49.662 UTC from the verified restored seed. It supplies the sprint writer and parity control for paired E-off and E-on. Desktop verified R05 and both companions in [its checkpoint](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7835958792). The laptop still lacks a private copy. R02 remains locally qualified. Neither recording status delayed the Imola result or the start of R01-D.
+
+## Zandvoort D parent completed and E-off started — 18 December 2026
+
+R01-D ran at recorded 1× from 10:58:49.662 UTC into the natural wrap at 11:22:17.807–11:22:19.206 UTC. The no-service control wrote one 30-column v2 row, zero actual pit stops and a full 12-lap trace. It captured 15.444508 L at green, recorded 2.100940 L at finish and calculated 13.343568 L used. The first driver timing was +44.0 s and persisted through cooldown. The eligible plan recorded zero planned stops and zero expected laps down. Actual laps down stayed blank. This control verifies the no-service writer behavior, while the 11-stop Imola failure remains open on #919. The normal documented exit and rollback archived four test additions, restored 31 files and verified all 315 original hashes.
+
+R01-Eoff started at 11:22:57.759 UTC with frozen E `cd72c10a798fd7c605347df56d925730c343f069` and installed hash `5D7EDC1A8A051F92EE1BAAB78E5F4D2855BDBE06F115706681FFA00FCD4758DF`. The original protected seed had been restored. The temporary comparison settings enable the debug master and the same race snapshot groups, with `EnableDebugLogging=false`. Keep the full E-off pass separate from E-on, and use the exact same E binary, recording and protected seed for the diagnostic-on run.
