@@ -2,7 +2,7 @@
 
 [Programme #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Accepted allocation](Programme_Consolidation_012/14_Parallel_Testing.md) · [Frozen builds](Programme_Consolidation_012/builds.csv)
 
-**Current checkpoint, 18 December 2026.** A controls, matched R01 B/C/D, Imola D and the first R01 E-off/on pair are complete with verified rollback. Imola D still persisted 11 stops for one finalized visit. The first E pair verified diagnostic gating and an independent finish forecast, with exact runtime parity still open. R02-B is active on its qualified local family. R05 is verified on the desktop and pending private transfer to the laptop. The 50-row worksheet has five PASS, one FAIL, ten PARTIAL and 34 PENDING. This checkpoint records verification and makes no product changes.
+**Current checkpoint, 18 December 2026.** A controls, matched R01 B/C/D, Imola D, the first R01 E-off/on pair and B's full R02 transition replay are complete with verified rollback. Imola D still persisted 11 stops for one finalized visit. R01 E diagnostic gating passed with exact runtime parity still open. R02-C is active. R05 is verified on the desktop and pending private transfer to the laptop. The 50-row worksheet has five PASS, one FAIL, eleven PARTIAL and 33 PENDING. This checkpoint records verification and makes no product changes.
 
 ## Identity, host and protection
 
@@ -165,3 +165,11 @@ E-off produced zero CrossingShadow entries. E-on produced 43, including 20 valid
 The two E runs retained the same starting fuel, planner fields, stop count and lap count. Their recorded after-zero durations differed by 0.300 s, and finish fuel by about 0.00049 L. Of 25 exact session-clock anchors shared by the E rolling exports, final-lap phase, required stops and refuel decision fields matched. Other sampled fuel properties differed by up to about 0.017 L in an estimated total. The D parent comparison shares 56 and 31 exact anchors with E-off and E-on. This reports the installed differences with limited sampling, while the accepted offline bitwise checks remain separate. In-host bitwise parity, pit and multiclass cases continue as open criteria.
 
 R02-B began at 12:11:36.545 UTC with the hash-verified temporary local R02 family. The original archive was kept intact. Its 1,845.033 s range covers the practice and qualifying transitions and ends on the race grid before green. The R02-specific reset case is scored separately from the earlier R01 green-to-finish controls. R05 remains privately pending on the laptop and does not gate the queue.
+
+## R02 B reset evidence — 18 December 2026
+
+The full local R02 family ran on B from 12:11:36.545 UTC at recorded 1× through the replay's first natural wrap at 12:41:57.456–12:41:58.766 UTC. The index spans 1,845.033 s and has a single 23.516 s interval with no indexed frames between frames 73229 and 73230. SimHub progressed across that gap without a matching wall-clock hold. The runtime wrap at +1,822.221 s aligns with the gap-adjusted source duration of 1,821.516 s. The median recorded session-clock rate was 1.000000. This records the natural transport behavior and does not assign evidence to the empty source interval.
+
+Gap-adjusted source and runtime clocks align the earlier practice event reset, the practice-to-qualifying transition and the qualifying-to-race-grid transition. At both later transitions the sampled finish snapshot withdrew in the first post-reset sample, the final-lap flag stayed false across all measured brackets, and the Summary CSV stayed untouched. The complete file stops on the new race grid before green. It cannot supply the scenario's later race-finish edges. R02-B remains partial for the full worksheet criterion. The normal exit verified all 315 original files after restoring 30 files and archiving one new artifact. All three temporary R02 copies were verified by hash and removed. The original local archive SHA-256 still matches.
+
+R02-C is active on the same verified source family and restored laptop seed. Continue R02-D and available remaining D/E controls independently of missing R05 handoff.
