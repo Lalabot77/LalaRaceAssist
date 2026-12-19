@@ -1,0 +1,32 @@
+# CORE 015 · Evidence and housekeeping · 19 December 2026
+
+[Programme status](Programme_Status.md) · [Windows register](17_Acceptance_015.md) · [Approval packet](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867376709) · [Source manifest](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867363663)
+
+## Accepted baseline
+
+The owner approved #997. The [standard merge](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) has first parent [#988 at a1ac0782](https://github.com/Lalabot77/LalaRaceAssist/commit/a1ac0782bbf4a80f410369f8bd2973b8a2037901) for rollback and second parent [37d4040](https://github.com/Lalabot77/LalaRaceAssist/commit/37d4040d0d344a31d28c7ee894f17ed6ec372ad1). Its tree matches the reviewed head. The [144 records](acceptance_015.csv) remain unchanged, including the 135 originals, three reserves and six controls. Totals are 5 PASS (builds only), 11 FAIL, 39 PARTIAL, 43 NOT RUN and 46 BLOCKED.
+
+The consolidation branch `codex/881-evidence-consolidation` starts at that merge. Its [evidence commit](https://github.com/Lalabot77/LalaRaceAssist/commit/53b85a0153eb1c8a75f50baa93928bc074ef937f) preserves 15 source blobs exactly. Six additions from three source reviews share Development Changelog, RepoStatus and the executive summary. Their text is retained alongside #997. Preserve the original PR discussions, intermediate commits and source refs. Do not merge the three source PRs independently. Consider closing them as superseded only after owner acceptance of this replacement and a recorded handoff.
+
+## Source decisions
+
+|Original review and pinned tip|Record and scope|Current use|
+|---|---|---|
+|[#989](https://github.com/Lalabot77/LalaRaceAssist/pull/989) · [abbbe9c](https://github.com/Lalabot77/LalaRaceAssist/commit/abbbe9c18200f3cd6ff16b0c1b6e164b6c863c80)|[CORE 014 closeout](../CORE_Task_014_Laptop_Verification.md) preserves laptop identities, local worksheet categories, partial results and restoration.|Closed and approved for archive. The reconciled register governs totals. Count R05 once on desktop. All future local work is desktop only.|
+|[#990](https://github.com/Lalabot77/LalaRaceAssist/pull/990) · [c6ce101](https://github.com/Lalabot77/LalaRaceAssist/commit/c6ce101b8b59029a4e1cb7d7241139ebb538be59)|[CORE 013 final report](16_Desktop_Acceptance_013.md) includes the desktop failures, subsequent results and [vertical traffic comparison](16_Desktop_Acceptance_013.md#vertical-traffic-bar-comparison).|Archive the completed batch. Use this comparison alone for #904. Carry Gap-A first in the [desktop queue](18_Decisions_015.md#desktop-only-verification-campaign).|
+|[#991](https://github.com/Lalabot77/LalaRaceAssist/pull/991) · [fcb4817](https://github.com/Lalabot77/LalaRaceAssist/commit/fcb481750464481e1197dfe25d5e6e2261afcfb9)|[Task 017 research](../../Reviews/2026-12-18_Pit_Cycle_017/README.md) includes the ownership study, implementation proposal, replay plan, independent B/C review, flag diagnostic and 324 historical observations across nine revisions.|Research accepted for archive. The original brief and service options record earlier decisions. They grant no authority to implement. The [later #919 ruling](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7866534914) governs candidate acceptance.|
+
+All nine production candidates remain on hold. Preserve #965 → #967 → #971 → #994 → #995 → #996, then reconcile #972. #994 alone leaves the first invalid write possible. #995 is required. #996 must count completed pit-box visits regardless of services, learning eligibility, profile locks or lap timing validity. Exclude drive-throughs and preserve all 30 Summary v2 columns. Keep #956 → #968 separate. #985 remains acceptance-only and #983 remains a separate guide review.
+
+## Fixture verification
+
+1. **Compilation.** Compiled the [isolated WPF test](../../../Tools/EngineerViewRegression.cs) with VS Roslyn, C# 7.3 and Framework 4.8 references. The synthetic source fixtures compiled with SDK 8.0.428. No production rebuild.
+2. **Automated logic.** The adapter passed on hash-matched frozen A and G Release assemblies with seven and nine Publish parameters respectively. The two optional arguments use the declared defaults. The original failure remains recorded. Unsupported arity still throws and the assertions are unchanged. The [pit-cycle fixture](../../../Tools/CloudFinish/PitCycle/README.md) matched all 36 observations on `435a1930`. Strict mode exited 1 as expected, including 13 rearmed cases and pending consumption across entry. The [flag diagnostic](../../Reviews/2026-12-18_Pit_Cycle_017/flag_order.py) retained all four observations and 39,905 passing assertions. Only the 4 → 5 case notified at 256. Official line evidence remains open.
+3. **Static integration.** Compare the pinned manifest against imported files and dated additions. Keep the three shared files additive. The [historical table](../../../Tools/CloudFinish/PitCycle/observed.tsv) is identical on #991 and #994–996. Preserve this runnable revision when later reconciling the evolved runner, probe and README with the [Task 018 matrices](21_Strategy_Desktop_015.md), including both 56 and 62 cases. No change to project inputs, packaging, public properties, actions or storage. Property Snapshot list reviewed: no, routing is unchanged.
+4. **Manual SimHub.** No new deployment, SimHub run, replay or installed credit. Synthetic results preserve the known failure and do not satisfy production gates.
+
+## Remote branches
+
+The [pre-#997 inventory](branches_015.csv) remains a historical record. All 15 rows marked **Safe deletion candidate** were removed from origin in one atomic transaction with exact old-tip leases. The [approved list](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867376709) records every name and full object ID. Checks covered tip identity, ancestry of #988 and #997, protection, open PR heads and bases and known worktrees. No skips. The immediate comparison showed 55 heads before cleanup and 40 after, with all retained tips unchanged. Publishing this evidence branch adds one head.
+
+Retain both superseded branches with unique commits, `codex/898-daytona-investigation` and `codex/899-engineer-architecture`. [Recovered reports](../Race_Engineer_History.md) preserve their text. Retain the 21 merged evidence pointers, #997, all source reviews and TASK 015A. No local worktree or private evidence was removed.

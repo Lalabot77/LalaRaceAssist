@@ -1,0 +1,142 @@
+{
+  "runtime": "3.12.14",
+  "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "wide": [
+    {
+      "properties": 20,
+      "captures": 10,
+      "chars": 4,
+      "hypothetical_cap": null,
+      "cumulative_bytes": 7555,
+      "cumulative_cells": 1100,
+      "bytes": 1246,
+      "peak_python_bytes": 169202,
+      "us": [
+        46,
+        71,
+        199
+      ]
+    },
+    {
+      "properties": 500,
+      "captures": 10,
+      "chars": 4,
+      "hypothetical_cap": null,
+      "cumulative_bytes": 173155,
+      "cumulative_cells": 27500,
+      "bytes": 28606,
+      "peak_python_bytes": 686748,
+      "us": [
+        1290,
+        3012,
+        3147
+      ]
+    },
+    {
+      "properties": 500,
+      "captures": 100,
+      "chars": 4,
+      "hypothetical_cap": null,
+      "cumulative_bytes": 13022050,
+      "cumulative_cells": 2525000,
+      "bytes": 254416,
+      "peak_python_bytes": 5229768,
+      "us": [
+        7998,
+        9156,
+        10456
+      ]
+    },
+    {
+      "properties": 500,
+      "captures": 1000,
+      "chars": 4,
+      "hypothetical_cap": null,
+      "cumulative_bytes": 1259270500,
+      "cumulative_cells": 250250000,
+      "bytes": 2512516,
+      "peak_python_bytes": 51368361,
+      "us": [
+        83345,
+        90162,
+        99170
+      ]
+    },
+    {
+      "properties": 500,
+      "captures": 100,
+      "chars": 32,
+      "hypothetical_cap": null,
+      "cumulative_bytes": 83722050,
+      "cumulative_cells": 2525000,
+      "bytes": 1654416,
+      "peak_python_bytes": 18095768,
+      "us": [
+        38000,
+        39728,
+        39780
+      ]
+    },
+    {
+      "properties": 500,
+      "captures": 1000,
+      "chars": 4,
+      "hypothetical_cap": 60,
+      "cumulative_bytes": 149615070,
+      "cumulative_cells": 29115000,
+      "bytes": 154056,
+      "peak_python_bytes": 3179166,
+      "us": [
+        4469,
+        6730,
+        7529
+      ]
+    }
+  ],
+  "json_io": [
+    {
+      "rows": 20,
+      "staged": false,
+      "bytes": 830,
+      "peak_python_bytes": 6231,
+      "us": [
+        208,
+        336,
+        565
+      ]
+    },
+    {
+      "rows": 20,
+      "staged": true,
+      "bytes": 830,
+      "peak_python_bytes": 6231,
+      "us": [
+        166,
+        436,
+        888
+      ]
+    },
+    {
+      "rows": 2000,
+      "staged": false,
+      "bytes": 86890,
+      "peak_python_bytes": 178351,
+      "us": [
+        839,
+        1234,
+        2176
+      ]
+    },
+    {
+      "rows": 2000,
+      "staged": true,
+      "bytes": 86890,
+      "peak_python_bytes": 178351,
+      "us": [
+        964,
+        1095,
+        1108
+      ]
+    }
+  ]
+}
