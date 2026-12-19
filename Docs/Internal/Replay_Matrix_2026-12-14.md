@@ -1,61 +1,123 @@
 # iRacing replay regression library
 
-14 December 2026. Duration is rounded indexed time. Session type, states and wetness are sampled at 15 s resolution, so a short event may be missed. State 4 includes active driving, 5 indicates checkered and 6 indicates cooldown. Look for the first player crossing in state 5 before scoring a result. Class count is the declared maximum sampled. Pit presence alone cannot prove service.
+**TASK 017 — CORE — Replay Library Audit** · 19 December 2026 · [Programme](Programme_Consolidation_012/Programme_Status.md) · [Manual USB list](#manual-usb-list) · [Coverage](#coverage-and-open-evidence) · [Recording requests](#recording-requests)
 
 ## Host inventory
 
-Last reported by [CORE 013 desktop](https://github.com/Lalabot77/LalaRaceAssist/blob/c6ce101b8b59029a4e1cb7d7241139ebb538be59/Docs/Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) and [CORE 014 laptop](https://github.com/Lalabot77/LalaRaceAssist/blob/abbbe9c18200f3cd6ff16b0c1b6e164b6c863c80/Docs/Internal/CORE_Task_014_Laptop_Verification.md). Desktop reported all 44 indexed entries. Laptop R02 test copies were removed after use, original archive retained. R05 transferred to desktop for testing. A question mark means unverified, including family byte totals (payload, index and metadata). No duplicates or deletion candidates established yet. Preserve historical and short unique cases.
+**Desktop** has all 44 indexed IDs, 138 files and **122,366,570,646 bytes** in the installed library. No additional unique ID surfaced in the secondary iRacing library, known private test and resource sets or five exports inspected. **Laptop** has evidence for five loose families and one archived family. One missing and 37 unverified complete the 44. Its current total, byte sizes, extra recordings and bookmark set are unknown. The laptop was offline.
 
-Update changed rows after discovery or owner sync. Retain source and observation date, missing companions, telemetry channels and gaps, regression purpose and duplicate or proposed deletion rationale. Join by recording ID to [capabilities](Programme_Consolidation_012/12_Recording_Capabilities.md). Sampled states are leads only. Keep detailed manifests private. The owner synchronises manually. Never automatically delete.
+**Sources.** The 14 December survey supplied labels, sessions, states and class counts at 15 s intervals. [CORE 013](Programme_Consolidation_012/16_Desktop_Acceptance_013.md#recording-qualification) and [CORE 014](CORE_Task_014_Laptop_Verification.md#local-recordings-at-preflight) are retained through #999. Laptop entries use CORE 014 including its later R02 recovery. UKSIM inspection on 19 December matched all payload lengths to the private CORE 013 inventory and all IDs to the [planning CSV](Programme_Consolidation_012/recording_capabilities.csv). Its historical UNVERIFIED values, owner report and discovery template are not additional files. R06 resolves the individual Daytona lead.
 
-| File | Car / track | Seconds | Sessions | States | Classes | Candidate test | Desktop | Laptop | Bytes D/L |
-|---|---|---:|---|---|---:|---|---|---|---|
-| 20241114_221942.telemetry.json | McLaren 720S GT3 EVO / watkinsglen 2021 fullcourse | 463 | Race | 3 4 | 1 | pit road | present | ? | ? / ? |
-| 20241115_174404.telemetry.json | McLaren 720S GT3 EVO / watkinsglen 2021 fullcourse | 504 | Race | 1 2 3 4 | 1 | pit road, service | present | ? | ? / ? |
-| 20241124_004444.telemetry.json | McLaren 720S GT3 EVO / watkinsglen 2021 fullcourse | 146 | Race | 1 3 4 | 1 | pit road | present | ? | ? / ? |
-| 20241203_211322.telemetry.json | Ferrari 296 GT3 / spa 2024 up | 6093 | Race / Practice / Lone Qualify | 1 2 3 4 5 6 | 1 | session changes, finish candidate, pit road, service | present | ? | ? / ? |
-| 20241227_230039.telemetry.json | BMW M2 CS Racing / virginia 2022 north | 6057 | Practice / Lone Qualify / Race | 1 2 3 4 5 6 | 1 | session changes, finish candidate, pit road, service. Starts at Sebring, then Virginia around 4068 s. | present | ? | ? / ? |
-| 20250119_134620.telemetry.json | McLaren 720S GT3 EVO / daytona 2011 road | 3807 | Practice / Lone Qualify / Race | 1 3 4 5 6 | 3 | session changes, multiclass, finish candidate, pit road, service. Older Daytona entry reference. | present | ? | ? / ? |
-| 20250205_222725.telemetry.json | McLaren 720S GT3 EVO / roadamerica full | 4141 | Race / Offline Testing | 1 2 3 4 5 6 | 1 | session changes, finish candidate, pit road, service. Starts at Road Atlanta, then Road America around 3007 s. | present | ? | ? / ? |
-| 20250529_193726.telemetry.json | Porsche 911 GT3 Cup (992) / Watkins Glen Classic | 31,244 frames | Race restarts | 1 2 4 | 1 | Standing starts and rejoins. Index timestamps −1, use alternate timing. Deliberate launch and off-track tests. Early discontinuities expected. | present | ? | ? / ? |
-| 20250602_223556.telemetry.json | Dallara F312 F3 / sebring international | 243 | Offline Testing | 4 | 1 | pit road. Dedicated F3 standing starts. Manual prime outside pits. | present | ? | ? / ? |
-| 20250723_233929.telemetry.json | Ferrari 296 GT3 / roadamerica full | 395 | Race | 1 2 3 4 | 1 | pit road | present | ? | ? / ? |
-| 20250723_234847.telemetry.json | Ferrari 296 GT3 / roadamerica full | 441 | Race | 3 4 | 1 | pit road | present | ? | ? / ? |
-| 20250728_221037.telemetry.json | McLaren 720S GT3 EVO / misano gp | 2632 | Practice / Lone Qualify / Race | 1 2 3 4 5 6 | 1 | session changes, finish candidate, pit road | present | ? | ? / ? |
-| 20250825_210222.telemetry.json | McLaren 720S GT3 EVO / zandvoort 2023 gp | 4643 | Practice / Lone Qualify / Race | 1 2 3 4 5 6 | 1 | session changes, finish candidate, pit road, service. Starts at Silverstone, then Zandvoort around 3802 s. | present | ? | ? / ? |
-| 20250908_204522.telemetry.json | McLaren 720S GT3 EVO / zandvoort 2023 gp | 1260 | Race | 1 2 4 5 6 | 1 | finish candidate, pit road | present | ? | ? / ? |
-| 20250910_213646.telemetry.json | McLaren 720S GT3 EVO / hungaroring | 2022 | Offline Testing | 4 | 1 | pit road | present | ? | ? / ? |
-| 20251124_214759.telemetry.json | McLaren 720S GT3 EVO / zolder gp | 2130 | Practice / Lone Qualify / Race | 1 2 3 4 5 6 | 1 | session changes, finish candidate, pit road | present | ? | ? / ? |
-| 20251202_221329.telemetry.json | McLaren 720S GT3 EVO / mugello gp | 2864 | Race | 1 3 4 5 6 | 1 | finish candidate, pit road, service | present | ? | ? / ? |
-| 20260117_152731.telemetry.json | Porsche 963 GTP / daytona 2011 road | 2690 | Race | 4 | 3 | multiclass, pit road, service, Early Stint. Newer Daytona entry reference. | present | ? | ? / ? |
-| 20260117_205753.telemetry.json | Porsche 963 GTP / daytona 2011 road | 1622 | Race | 4 | 3 | multiclass, As Spotter | present | ? | ? / ? |
-| 20260120_215234.telemetry.json | McLaren 720S GT3 EVO / algarve gp | 1486 | Race | 4 5 6 | 1 | finish candidate, wet, 2nd half of wet race | present | missing | ? / ? |
-| 20260122_144613.telemetry.json | McLaren 720S GT3 EVO / algarve gp | 1749 | Race | 1 2 3 4 5 | 1 | finish candidate, wet, pit road, service, dry to wet at start | present | present | ? / ? |
-| 20260202_205836.telemetry.json | McLaren 720S GT3 EVO / monza full | 926 | Race | 1 3 4 | 1 | pit road | present | ? | ? / ? |
-| 20260203_202418.telemetry.json | McLaren 720S GT3 EVO / monza combinedchicanes | 299 | Open Qualify | 4 | 1 | pit road, Open Qualify | present | ? | ? / ? |
-| 20260205_003643.telemetry.json | McLaren 720S GT3 EVO / monza full | 1118 | Open Qualify | 4 | 1 | pit road, service | present | ? | ? / ? |
-| 20260209_215340.telemetry.json | McLaren 720S GT3 EVO / virginia 2022 full | 32 | Warmup | 4 | 1 | pit road | present | ? | ? / ? |
-| 20260209_234300.telemetry.json | McLaren 720S GT3 EVO / virginia 2022 full | 818 | Warmup | 4 | 1 | pit road | present | ? | ? / ? |
-| 20260210_145602.telemetry.json | McLaren 720S GT3 EVO / monza full | 760 | Race | 2 3 4 | 1 | pit road | present | ? | ? / ? |
-| 20260214_174111.telemetry.json | McLaren 720S GT3 EVO / bathurst | 1277 | Race | 3 4 | 1 | pace / shifts | present | ? | ? / ? |
-| 20260217_075148.telemetry.json | McLaren 720S GT3 EVO / indianapolis ovalindypit | 819 | Offline Testing | 4 | 1 | Accels Full and Individual | present | ? | ? / ? |
-| 20260228_121626.telemetry.json | McLaren 720S GT3 EVO / monza gpsecondchicane | 530 | Offline Testing | 4 | 1 | Monza Accels | present | ? | ? / ? |
-| 20260228_130755.telemetry.json | McLaren 720S GT3 EVO / monza gpsecondchicane | 823 | Offline Testing | 4 | 1 | Different RPM Shifts | present | ? | ? / ? |
-| 20260312_203911.telemetry.json | McLaren 720S GT3 EVO / imola gp | 4062 | Race | 1 2 3 4 5 6 | 1 | finish candidate, pit road, service, SRi Full Race. League race. Requires verified event roster for league tests. | present | present | ? / ? |
-| 20260421_223458.telemetry.json | Porsche 911 GT3 R (992) / fuji gp | 42 | Race | 1 3 | 1 | wet | present | ? | ? / ? |
-| 20260421_224249.telemetry.json | Porsche 911 GT3 R (992) / fuji gp | 66 | Race | 1 2 3 | 1 | wet | present | ? | ? / ? |
-| 20260512_200156.telemetry.json | Porsche 911 GT3 R (992) / suzuka grandprix | 4357 | Open Qualify / Race | 1 2 3 4 5 6 | 1 | session changes, finish candidate, pit road, service | present | ? | ? / ? |
-| 20260519_221649.telemetry.json | Porsche 911 GT3 R (992) / magnycours gp | 2318 | Practice / Lone Qualify / Race | 1 2 3 4 5 6 | 1 | session changes, finish candidate, pit road | present | ? | ? / ? |
-| 20260602_200359.telemetry.json | Porsche 911 GT3 R (992) / donington gp | 4181 | Warmup / Race | 1 3 4 5 6 | 1 | session changes, finish candidate, pit road, service | present | ? | ? / ? |
-| 20260611_204604.telemetry.json | Porsche 911 GT3 R (992) / sebring international | 2574 | Race | 3 4 | 1 | pace / shifts | present | ? | ? / ? |
-| 20260616_133857.telemetry.json | McLaren 720S GT3 EVO / spielberg gp | 158 | Offline Testing | 4 | 1 | pit road, Pit Entries | present | ? | ? / ? |
-| 20261004_194419.telemetry.json | Caterham 420R / zandvoort 2023 gp | 1387 | Race | 1 4 5 6 | 1 | finish candidate, wet | present | ? | ? / ? |
-| 20261005_101106.telemetry.json | Caterham 420R / zandvoort 2023 gp | 1845 | Practice / Lone Qualify / Race | 1 4 5 6 | 1 | session changes, finish candidate, pit road, service | present | archive only | ? / ? |
-| 20261005_104221.telemetry.json | Caterham 420R / zandvoort 2023 gp | 1409 | Race | 1 4 5 6 | 1 | finish candidate, pit road | present | present | ? / ? |
-| 20261202_215623.telemetry.json | Dallara P217 LMP2 / daytona 2011 road | 6133 | Practice / Lone Qualify / Race / Offline Testing | 1 2 3 4 5 6 | 1 | session changes, finish candidate, pit road, service. Starts at Suzuka. Daytona offline segment around 4131 s. | present | ? | ? / ? |
-| 20261209_002845.telemetry.json | Dallara P217 LMP2 / daytona 2011 road | 4907 | Race | 4 | 3 | multiclass, pit road, service. Simulated 24-hour excerpt. Check marker history below. | present | ? | ? / ? |
+**Reading the table**
 
-The car and track column generally follows the library label. Some recordings span multiple circuits. The approximate changes above come from sampled session data. Confirm the active driver, circuit and session before scoring. Desktop coverage does not imply laptop availability. Check October Caterham and both December Daytona files first.
+- ID starts with recording date YYYYMMDD. Time suffix identifies the family, not an exact session start. Installed bytes include `.telemetry.json`, `.telemetry.jsonidx`, `.telemetry.json.metadata` and, for B rows, `.telemetry.json.bm` bookmarks. Every primary family has all three core files. Extra copies use S for secondary loose, T for test evidence, Z for packaged and C for resource copy. See [copy evidence](#copies-and-retention).
+- Time is rounded index seconds unless marked in frames. Race settings are sampled raw limits in seconds and laps (L), S for standing and R for StandingStart=0. Confirm formation and active limit independently. Numbers can span different sessions. Only the January 2026 Daytona pair sampled team mode. States 4/5/6 indicate running/checkered/cooldown. States combine the original survey with CORE 017 samples. Next are maximum declared class count and sampled positive PlayerCarClass IDs. ? means unverified or no positive sample. Do not infer identity from the model.
+- Conditions show TrackWetness codes (0 unknown, 1 dry, higher codes increasing wetness), + for positive Precipitation, then observed nonnegative PlayerTrackSurfaceMaterial codes. Missing samples, a zero class or a roster dropout do not establish absence. Use the actual segment for scoring.
+- Read-only index checks found increasing in-bounds offsets and nondecreasing clocks. Watkins Classic has unusable constant −1 time and default date metadata. Gaps shown are the largest index jumps over one second per file, with approximate start offsets. Smaller gaps still matter near boundaries.
+- In 4,742 samples (roughly every 20 s, every second for short clips, every 300 frames for the bad clock, plus endpoints), all 44 exposed SessionFlags, remaining time and laps, lap, fuel, road/stall, service status and requests, repair time, player surface/material, wetness, precipitation, indexed distances, player/camera indices, RPM and gear. The literal telemetry key IsSpectating was absent throughout. Validate authority via roster, role and seat evidence. A populated field can still be invalid. Additional directed samples below are scouting only.
+
+| ID | Car / track | Time | Sessions and race limits | States · classes · IDs | Wetness · materials | Retention and test purpose | Desktop bytes | Laptop | Copies |
+|---|---|---:|---|---|---|---|---:|---|---|
+| 20241114_221942 | McLaren 720S GT3 EVO / watkinsglen 2021 fullcourse | 463 | Race 1800s R | 3 4 · 1 · ? | 1 · 1 | REVIEW First Watkins rolling/pit baseline. Later clips add stops but start position differs | 821094763 | ? | S C |
+| 20241115_174404 | McLaren 720S GT3 EVO / watkinsglen 2021 fullcourse | 504 | Race 1800s R | 1 2 3 4 · 1 · ? | 1 · 1/9/14/5/15 | KEEP Bookmarked box entry and exit, long stall, ~59 L net rise and varied materials | 995402796 B | ? | S |
+| 20241124_004444 | McLaren 720S GT3 EVO / watkinsglen 2021 fullcourse | 146 | Race 1800s R | 1 2 3 4 · 1 · ? | 1 · 1/5 | KEEP Short rolling grid, stall at 100–105 s with changing requests and no net fill | 235235002 | ? | S |
+| 20241203_211322 | Ferrari 296 GT3 / spa 2024 up | 6093 | Race / Practice / Lone Qualify 2400s/1200s R | 1 2 3 4 5 6 · 1 · 2708 | 0/1 · 1/9/11/24 | KEEP McLaren 720S GT3 EVO → Ferrari. Two Spa race limits and a pit bookmark. Check repeated session reset (gap 202.34 s near 2903 s) | 9481701707 B | ? | S |
+| 20241227_230039 | BMW M2 CS Racing / virginia 2022 north | 6057 | Practice / Lone Qualify / Race 2700s/720s R/S | 1 2 3 4 5 6 · 1 · 100/4073 | 0/1 · 5/3/1/16/15/13 | KEEP Corvette C8.R at Sebring International → BMW at Virginia near 4068 s. Populated Engineer reset control (gap 212.15 s near 3847 s) | 11115222817 | ? | S T |
+| 20250119_134620 | McLaren 720S GT3 EVO / daytona 2011 road | 3807 | Practice / Lone Qualify / Race 2700s R | 1 3 4 5 6 · 3 · 4011 | 0/1 · 2/3/1/9/5/12 | KEEP Historic Daytona marker, partial fill, repair demand and lapped multiclass finish lead (gap 84.08 s near 5 s) | 7163043124 B | ? | S |
+| 20250205_222725 | McLaren 720S GT3 EVO / roadamerica full | 4141 | Race / Offline Testing 1200s R | 1 2 3 4 5 6 · 1 · 2708 | 1 · 1/9 | KEEP Road Atlanta Full → Road America near 3007 s. Long gap and race to offline recovery (gap 1271.35 s near 1705 s) | 5142818659 | ? | S |
+| 20250529_193726 | Porsche 911 GT3 Cup (992) / Watkins Glen Classic | 31,244 frames | Race restarts 23L/86400s S | 1 2 4 · 1 · ? | 1 · 5/1/4/9/14/15 | KEEP Owner launch and Rejoin tests. Sequence only, invalid clock | 692998292 | ? | — |
+| 20250602_223556 | Dallara F312 F3 / sebring international | 243 | Offline Testing | 4 · 1 · ? | 1 · 5/3 | KEEP F3 manual starts and pit inhibit | 231038472 | ? | S |
+| 20250723_233929 | Ferrari 296 GT3 / roadamerica full | 395 | Race 1200s R | 1 2 3 4 · 1 · ? | 1 · 1/24/15/16/11 | KEEP Surface changes and stall → re-grid near 325 s | 577808493 | ? | S |
+| 20250723_234847 | Ferrari 296 GT3 / roadamerica full | 441 | Race 1200s R | 3 4 · 1 · ? | 1 · 1/11/15/16 | KEEP Formation transit then long stationary dwell and rejoin | 657742168 | ? | S |
+| 20250728_221037 | McLaren 720S GT3 EVO / misano gp | 2632 | Practice / Lone Qualify / Race 1200s R | 1 2 3 4 5 6 · 1 · 2708 | 0/1 · 1/11/9 | KEEP Misano session reset through timed finish (gap 50.7 s near 366 s) | 3352272524 | ? | S |
+| 20250825_210222 | McLaren 720S GT3 EVO / zandvoort 2023 gp | 4643 | Practice / Lone Qualify / Race 2400s/900s R/S | 1 2 3 4 5 6 · 1 · 2708 | 0/1 · 1/11/9/5/16/24 | KEEP Silverstone 2019 GP (Mercedes-AMG GT3 2020 and McLaren slots) → Zandvoort near 3802 s. Rolling and standing configurations (gap 311.92 s near 3475 s) | 6534194324 | ? | S |
+| 20250908_204522 | McLaren 720S GT3 EVO / zandvoort 2023 gp | 1260 | Race 900s S | 1 2 4 5 6 · 1 · ? | 1 · 1/15 | KEEP Short finish scout and pit bookmark | 1883259154 B | present | S |
+| 20250910_213646 | McLaren 720S GT3 EVO / hungaroring | 2022 | Offline Testing | 4 · 1 · ? | 1 · 5/1/11 | REVIEW Hungaroring testing with a large gap. Confirm whether intended as recovery or pit test (gap 532.1 s near 1378 s) | 1763582952 | ? | S |
+| 20251124_214759 | McLaren 720S GT3 EVO / zolder gp | 2130 | Practice / Lone Qualify / Race 1200s R | 1 2 3 4 5 6 · 1 · 4091 | 1 · 1/9 | KEEP Zolder green and finish after session changes | 3103591711 | ? | S |
+| 20251202_221329 | McLaren 720S GT3 EVO / mugello gp | 2864 | Race 2400s R | 1 3 4 5 6 · 1 · 4091 | 1 · 1/11/9 | KEEP Mugello race finish and pit service scout | 4004195711 | ? | S |
+| 20260117_152731 | Porsche 963 GTP / daytona 2011 road | 2690 | Race 86400s R team | 4 · 3 · 4029 | 1 · 2/1/6/9/5/3 | KEEP Team Drive, seat loss and relief, traffic comparison (gap 1.8 s near 2618 s) | 5157708794 | ? | S T |
+| 20260117_205753 | Porsche 963 GTP / daytona 2011 road | 1622 | Race 86400s R team | 4 · 3 · 4029 | 1 · 2/11/9 | KEEP Team Spot, camera vs owned slot (gap 1.74 s near 1469 s) | 3038399974 | ? | S T |
+| 20260120_215234 | McLaren 720S GT3 EVO / algarve gp | 1486 | Race 3600s R | 4 5 6 · 1 · 4091 | 5 + · 1 | KEEP R05 Late wet attach, partial burn and finish-panel timing (gap 1.02 s near 1226 s) | 2112490038 | missing | T |
+| 20260122_144613 | McLaren 720S GT3 EVO / algarve gp | 1749 | Race 1500s R | 1 2 3 4 5 · 1 · ? | 1/2/3/4/5/6 + · 1/9 | KEEP R04 Dry → wet, fuel plus tyres, one visit | 2178083373 B | present | S |
+| 20260202_205836 | McLaren 720S GT3 EVO / monza full | 926 | Race 1500s R | 1 3 4 · 1 · ? | 1 · 1/5/9/16 | KEEP Secondary incident and pit bookmark. Preserve recovery sequence | 1363812683 | ? | S |
+| 20260203_202418 | McLaren 720S GT3 EVO / monza combinedchicanes | 299 | Open Qualify | 4 · 1 · 4091 | 1 · 5/1 | KEEP Combined chicanes qualifying and pit inhibit | 468881282 | ? | — |
+| 20260205_003643 | McLaren 720S GT3 EVO / monza full | 1118 | Open Qualify | 4 · 1 · ? | 1 · 5/1/11/16 | KEEP AI qualifying per secondary label. Optional repair demand at end (gap 1.21 s near 9 s) | 1659729934 | ? | S |
+| 20260209_215340 | McLaren 720S GT3 EVO / virginia 2022 full | 32 | Warmup | 4 · 1 · ? | 1 · 1/15 | KEEP 32 s stall to road to off-track surface | 37992939 | ? | — |
+| 20260209_234300 | McLaren 720S GT3 EVO / virginia 2022 full | 818 | Warmup | 4 · 1 · ? | 1 · 1/15 | KEEP Longer Virginia warmup and off-track material comparison | 1018615395 | ? | — |
+| 20260210_145602 | McLaren 720S GT3 EVO / monza full | 760 | Race 1500s R | 2 3 4 · 1 · ? | 1 · 1/11/5 | REVIEW Monza formation and pit scout. Check unique start purpose | 1029291279 | ? | — |
+| 20260214_174111 | McLaren 720S GT3 EVO / bathurst | 1277 | Race 1500s R | 3 4 · 1 · ? | 1 · 1/9/15 | KEEP Bathurst rolling start, shifts and surface transition | 1978095502 | ? | — |
+| 20260217_075148 | McLaren 720S GT3 EVO / indianapolis ovalindypit | 819 | Offline Testing | 4 · 1 · ? | 1 · 1 | KEEP Individual acceleration runs and detached bookmark | 805239650 | ? | — |
+| 20260228_121626 | McLaren 720S GT3 EVO / monza gpsecondchicane | 530 | Offline Testing | 4 · 1 · ? | 1 · 1 | KEEP Monza acceleration baseline | 530432736 | ? | Z |
+| 20260228_130755 | McLaren 720S GT3 EVO / monza gpsecondchicane | 823 | Offline Testing | 4 · 1 · ? | 1 · 1/24 | KEEP Different RPM shifts against acceleration baseline | 828377291 | ? | Z |
+| 20260312_203911 | McLaren 720S GT3 EVO / imola gp | 4062 | Race 3600s R | 1 2 3 4 5 6 · 1 · 4091 | 1 · 1/4/9/11/5/15 | KEEP R03 League, fuel-only stop and finish. Independent roster needed (gap 8.78 s near 4044 s) | 7379808866 B | present | S |
+| 20260421_223458 | Porsche 911 GT3 R (992) / fuji gp | 42 | Race 18000s R | 1 2 3 · 1 · ? | 0/5 + · 1 | REVIEW Stationary wet grid, compare shorter pre-start and data arrival against next | 54794908 | ? | — |
+| 20260421_224249 | Porsche 911 GT3 R (992) / fuji gp | 66 | Race 18000s R | 1 2 3 · 1 · ? | 5 + · 1 | KEEP Longer stationary wet grid control before racing | 59881051 | ? | — |
+| 20260512_200156 | Porsche 911 GT3 R (992) / suzuka grandprix | 4357 | Open Qualify / Race 3600s R | 1 2 3 4 5 6 · 1 · 4091 | 1 · 1/27/5/9/11 | KEEP Suzuka qualifying to race, fuel rise and cooldown pit | 5488366810 | ? | S Z |
+| 20260519_221649 | Porsche 911 GT3 R (992) / magnycours gp | 2318 | Practice / Lone Qualify / Race 1200s R | 1 2 3 4 5 6 · 1 · 4091 | 0/1 · 1/11/9 | KEEP Magny-Cours transitions and dry finish | 2714205309 | ? | — |
+| 20260602_200359 | Porsche 911 GT3 R (992) / donington gp | 4181 | Warmup / Race 60L/3600s R | 1 2 3 4 5 6 · 1 · 4091 | 0/1 · 5/1/9/11/16 | KEEP Warmup, dual limits and finish with time remaining | 4649749578 | ? | S Z |
+| 20260611_204604 | Porsche 911 GT3 R (992) / sebring international | 2574 | Race 2400s R | 3 4 · 1 · ? | 1 · 5/3/1/9 | REVIEW Sebring rolling pace and shifts. No finish established (gap 2.95 s near 2524 s) | 3334074334 | ? | — |
+| 20260616_133857 | McLaren 720S GT3 EVO / spielberg gp | 158 | Offline Testing | 4 · 1 · ? | 1 · 1/9 | KEEP Six pit-road windows, last clipped. Entry prediction and false exit control | 132816794 | ? | — |
+| 20261004_194419 | Caterham 420R / zandvoort 2023 gp | 1387 | Race 1200s S | 1 4 5 6 · 1 · 4113 | 4/5 + · 1 | KEEP Wet Caterham finish comparison | 1717354281 | present | — |
+| 20261005_101106 | Caterham 420R / zandvoort 2023 gp | 1845 | Practice / Lone Qualify / Race 1200s S | 1 4 5 6 · 1 · 4113 | 0/1 · 1/11/9 | KEEP R02 Reset to grid only. Earlier checkered is qualifying (gap 23.52 s near 1227 s) | 1369669495 | archive | T |
+| 20261005_104221 | Caterham 420R / zandvoort 2023 gp | 1409 | Race 1200s S | 1 2 4 5 6 · 1 · 4113 | 1 · 1/9 | KEEP R01 Standing grid, missing clock recovery and zero-stop finish | 1621712855 | present | T |
+| 20261202_215623 | Dallara P217 LMP2 / daytona 2011 road | 6133 | Practice / Lone Qualify / Race / Offline Testing 2400s R | 1 2 3 4 5 6 · 1 · 2708 | 0/1 · 1/5/11/9/3/2/16 | KEEP McLaren 720S GT3 EVO at Suzuka Grand Prix → Dallara at Daytona offline near 4131 s. Moving exit and reset (gap 360.55 s near 3751 s) | 6806708998 | ? | Z |
+| 20261209_002845 | Dallara P217 LMP2 / daytona 2011 road | 4907 | Race 86400s R | 4 · 3 · 2523 | 1 · 2/5/1/3 | KEEP R06 Solo full stint between stops, third open visit at EOF | 7075073828 | ? | T |
+
+## Copies and retention
+
+**39 KEEP, 5 REVIEW, 0 DELETE CANDIDATE** among the 44 primaries. All payload lengths differ. No exact duplicates within that set. Review the five flagged purposes with the owner before treating any as superseded. Both stationary Fuji clips reach state 3 at different offsets (~26 vs ~17 s). Neither reaches racing. The Virginia warmup leaves the stall, reaches track and changes to surface 0 around 23 s. Preserve the paired Road America surface tests, Monza acceleration and RPM variants, F3 starts, old marker references and all annotated assets.
+
+| Extra set | Count and bytes on desktop | Decision and evidence |
+|---|---|---|
+| T | 7 families · 31,490,277,801 | DUPLICATE at CORE 013 verification. Reused original and verified-copy manifests for the January team pair, December solo, Virginia multi-session, R01, R02 and R05. Retain campaign evidence. |
+| S | 24 loose families plus one detached bookmark · 87,977,864,622 | DUPLICATE for 20241124_004444 by full byte comparison. REVIEW the other 23 as probable backups. All indices matched. Preserve annotation differences below. |
+| C | One family plus one index and metadata pair · 821,827,060 | DUPLICATE for 20241114_221942 by full byte comparison. REVIEW detached 20241115_174404 companions. Primary is complete. |
+| Z | Five .shreplay exports · 18,293,755,435 | REVIEW as portable copies. Archive directories match three core names and expanded lengths for both February Monza shift runs, May Suzuka, June Donington and December Suzuka/Daytona. No extraction or content equality claim. |
+
+The nine duplicate instances above span nine IDs. Historical hash matches refer to staging time. For all 32 extra loose payloads we checked length and five 64 KiB windows (start, quarters and end) and compared full sidecars where present. Only the two directed comparisons above reread whole payloads. The two verified extra families together occupy 1,056,329,765 bytes. Their backup and sharing roles remain unresolved. **Recommended recovery is 0 bytes.** No removal, overwriting, automatic import or copying.
+
+S has a different Algarve R04 bookmark, an extra Monza 20260202_205836 incident bookmark, different Imola R03 bookmark and a standalone Indianapolis 20260217_075148 individual-runs bookmark. Its 20260205_003643 metadata identifies AI qualifying. Keep these variants separate. Do not overwrite them with the installed versions.
+
+## Manual USB list
+
+| Direction | Owner action | Installed bytes |
+|---|---|---:|
+| Desktop → laptop | Only known gap is R05 `20260120_215234` wet Algarve. Recheck absence first. Take the three core files listed above (2,110,303,925 + 2,159,730 + 26,383). No desktop bookmark. | 2,112,490,038 |
+| Neither | R01, R03, R04, 20261004_194419 and 20250908_204522 were found and hashed on laptop. R02 was recovered from its original archive, verified through 108,655 frames and the temporary copies removed. Check that archive locally before considering transfer. | 0 planned |
+| Desktop → laptop if absent | Check 20261209_002845, 20261202_215623 and both 20260117 team files first. Three core files per ID. Other unknowns use the ? rows above, including B where shown. | 22,077,891,594 for those four. All 37 unknowns together at most 104,104,192,584 from this set |
+| Laptop → desktop | No known unique family required. Flag laptop-only recordings and divergent bookmarks privately before selecting any. | 0 known |
+
+Use a USB volume supporting large files (e.g. exFAT or NTFS for files above 4 GiB). With readers closed, privately compare names and lengths, avoid overwriting, then verify selected transfers against existing hashes or a targeted comparison. Keep original archives intact. No sync is required for the desktop-only campaign.
+
+**Short laptop follow-up.** List stems, lengths and companion suffixes in the original library and archive directories, including member names and sizes inside exports without extracting. Compare the 37 ? rows and any extras, confirm the five historical hits, R02 archive and R05 absence. Check same-stem differences and missing sidecars. Report loose, archive-only, partial and unique totals separately. No launch, deployment or new full-library hashes needed.
+
+**Maintenance.** On discovery or owner transfer, update the affected row with host, date, evidence, sizes, annotations and limits. Add new IDs once, link variants, update totals and the [machine register](Laptop_Development_Handover.md#machine-register). Keep raw identifiers beyond the stem, manifests and local paths private. Preserve previous observations when revising a status.
+
+## Coverage and open evidence
+
+[144 acceptance rows](Programme_Consolidation_012/acceptance_015.csv) · [Desktop queue](Programme_Consolidation_012/18_Decisions_015.md#desktop-only-verification-campaign) · [Strategy 018](Programme_Consolidation_012/21_Strategy_Desktop_015.md). Reuse inputs at their original scope. These are candidate windows in recording seconds. No acceptance verdict changes. Preserve all holds, repetitions, builds, continuous timestamped 1× timing and separate live gates.
+
+| Programme checks | Existing inputs | Remaining need |
+|---|---|---|
+| Clock, T1, T4, Messages | R01 standing start has pre-green zero, −1 and recovery. R03/R04 rolling settings. R02 ends on the race grid after a qualifying checkered and a 23.5 s gap. Donington 20260602 has 60 laps and 3600 s, state 5 near 3957 with 41 completed and 19 remaining. Watkins Classic has 23 laps but no valid clock. | Request 1 for an active lap limit and continuous transition. Check Monitor decisions at invalid vs real expiry. Keep missing, conflict, first-lap expiry, NaN, exact thresholds, skipped zero and stale-token cases on controlled tests until qualified host evidence exists. |
+| Finish, T2, T6, #886 | R01 lap 12 vs cooldown 13, R03/R04 matched zero and player line, R05 early display freeze. On 20250119 at ~3550 s state 5 shows player 24 vs indexed P1 28 completed. At ~3657 s state 6 shows 25 vs field maximum 29. Strong lapped multiclass lead. | Match official results and flags to overall, class and first eligible player crossing before scoring. Check delayed rank, P1 change, flag ordering, notification once and no cooldown duplicate. Collect missing reference with request 1. |
+| R01–R06, T5, Shadow, #993 | R05 cold partial wet opening, R06 partial dry opening, R04 wet transition, R03 dry fuel and R01 no stops. Compare rolling burn, source recovery and E off/on. | Reuse for eligible complete laps vs rejected partials. Require paired plan, diagnostics and independent fuel balance. No repeat wet drive needed. |
+| #919, #994–996, #992 | R03 one fuel-only visit, R04 one combined, R06 two completed visits and third open at wrap. R06 fuel ~2.2 → 75 L by 965 and 75 L again at 2500. Older Daytona ~6.9 → 45.5 L at 2365–2380, optional repair time falls 38 → 28 s. | R06 starts mid-race and cannot prove a positive Summary. Its long open stall has no observed long repair countdown. Use request 2 for consecutive departures in an eligible race and request 3 for genuine repair over 300 s. Retain tyre-only, cancelled, penalty-only, missed, aborted, fast/mandatory repair and finish-in-lane controls. |
+| Empty box and transit | 20241124 stall ~100–105 has changing flags. 20250723_234847 has a formation transit and stationary stall ~236–324 with zero requests at 245 and 300, earlier flags nonzero. Spielberg has six lane windows, last clipped, no sampled stall. | None establishes deliberate deselection throughout or a served drive-through. Separate bare transit, penalty and departure. Require three departures and zero for the transit in request 2. Verify one publication/take per eligible cycle, trace PitStopIndex and Summary v2 column 17. |
+| Pit predictions #888–890 | Spielberg approaches, Daytona marker pairs below, R03/R04 measured stops and R06 subsequent entry. | Match build, layout, locks, reference lines, signed distance, prediction and observed exit plus next line. Retain live timing checks. |
+| Reset, T3, T4, Pause960/2470, Off, Perf, Profiles | R02, Virginia and venue switches, R06 open EOF, January Drive dropout. Reuse media for restart, seek, pause, switch and same-session recovery. | Protected future tests under both lock states, learning disabled and enabled. Check before first flush, no false writes or blocked metadata, closed-file diff, fresh outside-lane rearm and separate startup recovery. No new media for operator actions. Request 1 for next session. |
+| Rejoin, surface, Launch and Shift | Watkins Classic and F3 below, Virginia short, Road America pair (surface 0 and 3 changes), Indianapolis and Monza variants. | Match material, surface, speed, alert reason and inhibit. Keep alternate-clock sequence separate from reaction timing. No staged incident needed. |
+| Drive, Gap, Spot, Plan, Solo, Team, #915 | 20260117_152731 camera ~2616.5, seat loss ~2618.5, replacement ~2622, lane clears ~2665.5. Separate 205753 observer. R06 solo stint ~1010–2457. | Compare viewer vs team, authority and driver credit. Never splice the pair. Use request 4 only for missing continuous observer return. Keep supervised handover, commands, recovery and storage tests. |
+| Traffic #904, Flags, Live, Touch, Soak | January Drive ~253–260, 272–289 and 432–472 for matched spacing, label overlap and smoothing. R06 sustained multiclass traffic. | Compare raw distance, ordering and displayed movement at matched scale. Retain owner spacing decision. No sampled negative temperatures in CORE 013. Retain that fixture and seek natural evidence if available. Physical, connected and 24 h uptime checks remain separate. |
+
+## Recording requests
+
+Use the [owner recording procedure](SimHub_Replay_Testing.md#recording-requests). The owner drives. Use supported configurations and legal pit operation. If time is limited, prioritise the first race. If combining runs, use the second sequence in a longer lap-limited first race only where enough laps remain after service. Preserve the uninterrupted start and finish. Keep continuous SimHub timestamps, all sidecars and private results or service notes. Never stage damage, penalties, unsafe manoeuvres or a forced pass. In ranked racing only collect passive evidence from normal driving.
+
+1. **P1 · Lap-limited finish and reset · about 20–25 minutes.** Dry private AI at Road America, McLaren 720S GT3 EVO, rolling start, 8 laps without a shorter time cap. Try 10 GT3s and 6 faster prototypes if supported. Start in the preceding session before grid, drive normally through formation, green, overall and class flags, player line and cooldown lap. Continue into the next session or re-grid if available. Save official results and any natural lead change or lapping. Expect valid lap progression without false timer expiry, one driver latch and clean reset (Clock, Finish, T1–T4). Do not repeat just to force traffic. Use the older Daytona scout first for lapped evidence.
+2. **P1 · Pit counting · about 18–25 minutes.** Dry private AI race at Lime Rock Classic or a familiar short pit-equipped layout, same car, small matched GT3 field, roughly 12–15 laps with time for service. Start before grid with safe fuel and tank headroom. On successive safe laps stop fully in the assigned box with all work deselected, transit legally without stopping, request a small measured fuel-only top-up, then fill to capacity plus tyres. Continue through a full lap, finish, cooldown and results. Record selections before entry, stall, departures, fuel steps, tyre service and debrief. Expect three completed visits, no transit increment and one eligible Summary (#919, #994–996). Private testing without AI can cover the physical sequence only. Skip that fallback if race evidence is the objective.
+3. **P2 · Opportunistic only · 10–15 minute window or longer.** At the next private or unranked endurance practice, e.g. Daytona Road in the McLaren, dry timed session, no AI needed, preserve a naturally required long repair or naturally assigned drive-through. Start before approach and run through genuine service or transit, exit and next lap. Retain the countdown and service selections. Distinguish continuous repair above 300 s from interruption and penalty transit from a visit (#995/#996). No dedicated damage or penalty run.
+4. **P2 · Only with a willing teammate · about 10–15 minutes.** Private timed team practice, Daytona Road in the Porsche 963 or available shared car, dry, no AI. Start one lap before a normal swap. Record pit arrival, relief taking the seat, observation and camera changes, then a lawful return at a later stop and an out-lap. Expect camera independence, one owner per interval and recovery after reacquisition (Drive, Spot, Gap, Team). Keep live acceptance separate.
 
 ## Repeatable checks
 
@@ -96,26 +158,3 @@ The user recalls a historical pit line change. Raw iRacing OnPitRoad transitions
 | 20261209_002845 | 2026.12.08.01 / 5.6873 km | Entry at 914.79, 0.958550 → 0.958616. Exit at 1009.61, 0.098513 → 0.098589. Another entry at 2456.84 near 0.958657. |
 
 An entry shift of roughly 0.0075 lap (43 m) is plausible between the sampled 2025 and 2026 builds. No comparable exit shift is established. Exact change date and causal link to the reported wrap remain unknown. The December edge is close to the seed, so historical mismatch alone cannot explain the event. Before proposing code, confirm build and layout, both reference locations, session length, stored marker key, locks, profile and live flag timing. Compare matching contemporary data at 1× with signed distance, line-crossing tick, END and any reactivation. Use Imola and Algarve as controls. Preserve originals and isolate historical baselines. See [Track Markers](../Subsystems/Pit_System/Track_Markers.md).
-
-
-## Proposed audit
-
-CORE 017 is allocated. Issue separately when scheduled. See the [recording request procedure](SimHub_Replay_Testing.md#recording-requests) for genuine coverage gaps.
-
-~~~text
-TASK 017 — CORE — Replay Library Audit
-
-PLANNED · Desktop Windows · New Codex conversation · Return to Lala Dev Control Centre under #881.
-
-Read AGENTS.md, Docs/Project_Index.md, contract, guardrails, RepoStatus, development log, #881 and current programme decisions. Confirm CORE 017 in the register. Use the desktop read-only permissions in the local handover. Use an independent clean worktree from latest origin/main and one documentation branch and PR. Follow standing authority and checkpoint rules.
-
-Read Docs/Internal/Replay_Matrix_2026-12-14.md, SimHub_Replay_Testing.md, recording_capabilities.csv and CORE 013 #990 / 014 #989 inventories and private manifests first. Compare the 44 indexed entries and any extras with read-only desktop metadata. Reuse verified identities. Request laptop access only for specific unresolved fields after exhausting records. Continue other checks if unavailable.
-
-Update that inventory and machine register. For each host record identity, companions, duration, family bytes, track/layout, car, session, telemetry coverage and gaps, test purpose, provenance and availability. Separate unknowns, archives and missing files. Check R02 and R05 explicitly. Identify duplicates using existing hashes or targeted comparisons, preserve unique short and historical cases and justify any deletion recommendations. Provide a manual owner sync list and precise safe recording requests for uncovered criteria.
-
-No deletion, sync, copying recordings, deployment, playback or product edits. Keep raw files and paths private. Verify counts by host against source records, unique IDs, sizes, exceptions, links and docs-only diff. Report all four verification levels, limitations, branch/PR/commit, decisions, next action and archive advice. Update #881. No merge.
-
-End every progress report, review request and return with the following separate line after any archive advice. Put the entire task return in one copyable text block with the destination as its final content line.
-
-RETURN TO: Lala Dev Control Centre
-~~~

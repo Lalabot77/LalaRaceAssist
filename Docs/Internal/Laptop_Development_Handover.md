@@ -6,12 +6,12 @@
 
 ## Machine register
 
-Accepted main #999 (`a9a82659`, frozen comparison A `fca4620`). Windows observations remain at #988. Refresh the accepted baseline after merges. Update only changed fields at handoff, including active worktree branch/commit and installed DLL source, version and hash. Check local status before reuse. Unknown means unverified, never idle by implication. Keep paths private.
+Accepted main #998 (`82e48718`) includes #999 evidence (`a9a82659`, frozen comparison A `fca4620`). Windows observations remain at #988. Refresh the accepted baseline after merges. Update only changed fields at handoff, including active worktree branch/commit and installed DLL source, version and hash. Check local status before reuse. Unknown means unverified, never idle by implication. Keep paths private.
 
 |Host and role|Worktrees last reported|Installed plugin and SimHub|Environment, inventory and limits|
 |---|---|---|---|
-|Desktop · primary|CORE 015 `codex/881-core-015-programme-reconciliation` at `37d4040` merged via #997. Confirm active trees locally.|9.13.11. Original installed DLL identity unconfirmed. Lab runs do not establish it.|Windows 26300.10253, MSBuild 17.14.60, .NET Framework 4.8. CORE 013 found 44/44. Serial runtime queue.|
-|Laptop · reserve|CORE 014 closed. Worktree retention unknown.|9.13.11, original 1.1.0.0 restored, SHA-256 `D56C5EDE4140F71ECAD859C60E9F6F7005E11371CB6493060E86F87C3654B1AC`, source unknown.|Windows 26300.10251, MSBuild 18.12.3, .NET Framework 4.8. R02 archived, R05 missing at inspection. No active campaign.|
+|Desktop · primary|CORE 017 · `codex/881-core-017-replay-audit` from `82e48718`, review tip on #881. Independent of CORE 016.|9.13.11. Original installed DLL identity unconfirmed. Lab runs do not establish it.|Windows 26300.10253, MSBuild 17.14.60, .NET Framework 4.8. CORE 017 · 19 Dec 2026 · 44/44 installed, 138 files, 122,366,570,646 bytes. No extra unique ID found. Serial runtime queue unchanged.|
+|Laptop · reserve|CORE 014 closed. Worktree retention unknown.|9.13.11, original 1.1.0.0 restored, SHA-256 `D56C5EDE4140F71ECAD859C60E9F6F7005E11371CB6493060E86F87C3654B1AC`, source unknown.|Windows 26300.10251, MSBuild 18.12.3, .NET Framework 4.8. Offline. CORE 014 records five loose families, R02 archive retained, R05 missing and 37 unverified. Current total and bytes unknown. No active campaign.|
 |Cloud · development and docs|CORE 015A `codex/881-core-015a-workflow` from #988 checked against #999, current tip on #881|No Windows host or candidate|Linux Git checkout. Inventory by records only. No installed runtime credit.|
 
 Use [host inventory and evidence](Replay_Matrix_2026-12-14.md#host-inventory). Reserve independent worktrees and one exclusive SimHub session per machine. For repeat work apply [contract §8b](CODEX_CONTRACT.txt) and [replay safeguards](SimHub_Replay_Testing.md). Historical observations and the original commissioning example below confer no new assignment.
@@ -160,7 +160,7 @@ Use Visual Studio MSBuild for WPF markup generation. C# 7.3, .NET Framework 4.8 
 
 **5. Verify interaction.** Check Codex desktop can see and control the intended SimHub window, capture a non-sensitive screenshot and read the active log. Check actual DPI, focus, keyboard mappings and tool availability. Confirm the replay clock advances, Pause holds, Resume advances and Stop returns to Live. If desktop control is unavailable, report the limitation and complete offline checks. See section I for cleanup.
 
-**Transfer separately if absent.** The owner expects most older recordings on the laptop. Check `20261005_101106` and `20261005_104221` (Caterham), `20261209_002845` (simulated Daytona 24-hour excerpt) and `20261202_215623` (mixed Suzuka/Daytona) first. Transfer missing replay families with sidecars privately. For league work obtain the correct Imola CSV, class definitions and event expectations. For matching historical forecasts use authorised copies of the relevant profiles, locks, markers, presets and service assumptions in an isolated baseline. Preserve laptop preferences. Dashboard packages, launch traces for saved-run comparisons and the PDF password are separate optional inputs. No desktop DLL, raw log or offline patch is required to build.
+**Manual transfer only.** Follow the [CORE 017 USB list and laptop check](Replay_Matrix_2026-12-14.md#manual-usb-list). Recheck R05 before copying. Use the existing R02 archive if available. For league work obtain the correct Imola CSV, class definitions and event expectations. For matching historical forecasts use authorised copies of the relevant profiles, locks, markers, presets and service assumptions in an isolated baseline. Preserve laptop preferences. Dashboard packages, launch traces for saved-run comparisons and the PDF password are separate optional inputs. No desktop DLL, raw log or offline patch is required to build.
 
 ## D. Overnight evidence
 

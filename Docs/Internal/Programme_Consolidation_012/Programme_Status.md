@@ -40,4 +40,6 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 |STRATEGY|018 development complete. 019 reserved · HOLD.|020|
 |RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 
-Preserve historical Cloud Package and PR identifiers independently of task numbering. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Inventory and proposed audit](../Replay_Matrix_2026-12-14.md#host-inventory)
+Preserve historical Cloud Package and PR identifiers independently of task numbering. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Replay inventory](../Replay_Matrix_2026-12-14.md#host-inventory)
+
+**CORE 017 · Replay Library Audit · OWNER REVIEW · 19 December 2026.** This update supersedes 017 PLANNED in the allocation row above. CORE 018 remains next. [Inventory and coverage](../Replay_Matrix_2026-12-14.md#host-inventory) account for all 44 installed recordings. [Laptop follow-up and USB list](../Replay_Matrix_2026-12-14.md#manual-usb-list) remain separate from the desktop campaign. No acceptance or production changes.

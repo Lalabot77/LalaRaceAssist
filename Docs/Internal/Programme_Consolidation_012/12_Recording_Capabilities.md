@@ -2,6 +2,8 @@
 
 ## Qualify the desktop library before scheduling
 
+**Historical planning matrix.** Use the [CORE 017 inventory](../Replay_Matrix_2026-12-14.md#host-inventory) for current availability, R06 identity, race limits, coverage and retention. Preserve the original scouting grades below.
+
 [Capability matrix](recording_capabilities.csv) covers all 44 [indexed recordings](../Replay_Matrix_2026-12-14.md), a separate owner report and a template for new desktop discoveries. The index sampled at 15 seconds. [December observations](../Overnight_Review_2026-12-14.md) and the [team investigation](../Race_Engineer_Phase_1.md) add historical detail. No desktop files have been examined in this planning task.
 
 * H = historical observation, C = candidate for scouting, O = owner report, ? = unknown, X = unsuitable as primary evidence. **None is a current PASS.** The format column distinguishes historical timed races, scheduled 24 hours (timed24), a 24-hour label (24?) and the owner's configuration (owner24). Confirm active limits independently. No lap-limited recording is yet qualified.
