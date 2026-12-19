@@ -443,3 +443,9 @@ Use [System Documentation](Systems/README.md) when you want to understand the pr
 Use [Subsystem Documentation](Subsystems/README.md) when you need technical ownership, contracts, inputs, outputs, persistence, or implementation boundaries. Subsystem pages are the source of truth for internal behaviour when user-facing language and implementation details need to meet.
 
 Use [Internal Documentation](Internal/CODEX_CONTRACT.txt) only when you are maintaining the repo, preparing support work, auditing contracts, or running Codex tasks. Internal docs are not the normal path for learning how to drive with the plugin.
+
+## If GlobalSettings.json cannot load
+
+Sparse settings and version 2 still load. A failed read leaves preferences in memory only. Startup, ordinary saves, the 500 ms custom message debounce and shutdown cannot overwrite the file. Hard debug enforcement still applies. A failed migration retains the validated legacy preferences in memory.
+
+If the log reports protection, stop SimHub and preserve the primary and all side files. Repair access or restore a verified copy, then restart. Never edit during a save. A new file requires confirmed absence. A changed or unreadable file, unsupported shape or version, or failed write blocks further saves. Each changed save validates a flushed stage and compares the original bytes before replacement. The reserved .previous.bak holds the displaced version. Inspect any leftover stages separately. There is no automatic restore.

@@ -2,6 +2,7 @@
 using GameReaderCommon;
 using LaunchPlugin.Messaging;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using SimHub.Plugins;
 using System;
 using System.Collections.Generic;
@@ -7364,7 +7365,7 @@ namespace LaunchPlugin
 
         private ObservableCollection<LaunchPluginFriendEntry> _friendsCollection;
         private ObservableCollection<CustomMessageSlot> _customMessagesCollection;
-        private bool _customMessageSavePending;
+        private volatile bool _customMessageSavePending;
         private DateTime _customMessageSaveDueUtc = DateTime.MinValue;
         private bool _friendsDirty = true;
         private LaunchPluginSettings _subscribedLeagueClassSettings;
@@ -9871,48 +9872,152 @@ namespace LaunchPlugin
 
         }
 
-        private LaunchPluginSettings LoadSettings()
+        // Only a successful load can establish write authority. Null generation means create-only.
+        private byte[] _settingsGeneration;
+        private byte[] _settingsLegacy;
+        private bool _settingsWritable;
+        private bool _settingsWarned;
+
+        private static byte[] ReadSettingsBytes(string path)
         {
-            var newPath = PluginStorage.GetPluginFilePath(GlobalSettingsFileName);
-            var legacyPath = PluginStorage.GetCommonFilePath(GlobalSettingsLegacyFileName);
-
-            try
+            try { return File.ReadAllBytes(path); }
+            catch (FileNotFoundException)
             {
-                if (File.Exists(newPath))
-                {
-                    var settings = ReadSettingsFromPath(newPath);
-                    EnforceHardDebugSettings(settings);
-                    return settings;
-                }
-
-                if (File.Exists(legacyPath))
-                {
-                    var settings = ReadSettingsFromPath(legacyPath);
-                    EnforceHardDebugSettings(settings);
-                    SaveSettingsToPath(newPath, settings);
-                    SimHub.Logging.Current.Info($"[LalaPlugin:Storage] migrated {legacyPath} -> {newPath}");
-                    return settings;
-                }
-
-                var defaults = new LaunchPluginSettings();
-                EnforceHardDebugSettings(defaults);
-                SaveSettingsToPath(newPath, defaults);
-                return defaults;
-            }
-            catch (Exception ex)
-            {
-                SimHub.Logging.Current.Warn($"[LalaPlugin:Storage] settings load failed; using defaults. {ex.Message}");
-                var defaults = new LaunchPluginSettings();
-                EnforceHardDebugSettings(defaults);
-                SafeTry(() => SaveSettingsToPath(newPath, defaults));
-                return defaults;
+                // Missing leaf only. Ambiguous absence and interrupted writes require inspection.
+                if (Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(path), Path.GetFileName(path) + ".*").Any())
+                    throw new InvalidDataException();
+                return null;
             }
         }
 
-        private LaunchPluginSettings ReadSettingsFromPath(string path)
+        private static void CheckSettingsMembers(JToken token)
         {
-            var json = File.ReadAllText(path);
-            var settings = JsonConvert.DeserializeObject<LaunchPluginSettings>(json) ?? new LaunchPluginSettings();
+            if (token is JObject obj)
+            {
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var property in obj.Properties())
+                    if (!names.Add(property.Name)) throw new InvalidDataException();
+            }
+            foreach (var child in token.Children()) CheckSettingsMembers(child);
+        }
+
+        private static JToken ParseSettingsJson(byte[] bytes)
+        {
+            using (var stream = new StreamReader(new MemoryStream(bytes), new System.Text.UTF8Encoding(false, true)))
+            using (var reader = new JsonTextReader(stream) { DateParseHandling = DateParseHandling.None })
+            {
+                var root = JToken.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+                if (reader.Read()) throw new InvalidDataException();
+                CheckSettingsMembers(root);
+                return root;
+            }
+        }
+
+        private void ProtectSettings(Exception error)
+        {
+            _settingsWritable = false;
+            if (!_settingsWarned)
+                SimHub.Logging.Current.Warn($"[LalaPlugin:Settings] GlobalSettings.json protected ({error.GetType().Name}). Changes unsaved. Preserve copies, repair and restart.");
+            _settingsWarned = true;
+        }
+
+        private void CommitSettings(string path, string legacy, string json)
+        {
+            if (!_settingsWritable) return;
+            var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+            if (_settingsGeneration != null && bytes.SequenceEqual(_settingsGeneration) && bytes.SequenceEqual(File.ReadAllBytes(path)))
+                return;
+            var stage = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            var backup = stage + ".bak";
+            using (var file = new FileStream(stage, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                file.Write(bytes, 0, bytes.Length);
+                file.Flush(true);
+            }
+            var staged = File.ReadAllBytes(stage);
+            if (!bytes.SequenceEqual(staged)) throw new IOException();
+            DecodeSettings(staged);
+
+            if (_settingsGeneration == null)
+            {
+                var source = ReadSettingsBytes(legacy);
+                if (source == null ? _settingsLegacy != null : _settingsLegacy == null || !source.SequenceEqual(_settingsLegacy))
+                    throw new InvalidDataException();
+                File.Move(stage, path);
+            }
+            else
+            {
+                // Deny in-place writers. A racing rename is detectable in the displaced copy.
+                using (var current = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                {
+                    if (!_settingsGeneration.SequenceEqual(File.ReadAllBytes(path))) throw new InvalidDataException();
+                    File.Replace(stage, path, backup);
+                }
+                if (!_settingsGeneration.SequenceEqual(File.ReadAllBytes(backup))) throw new InvalidDataException();
+            }
+            if (!bytes.SequenceEqual(File.ReadAllBytes(path))) throw new InvalidDataException();
+            if (_settingsGeneration != null)
+            {
+                // Rotate the reserved backup only after verifying both generations.
+                var previous = path + ".previous.bak";
+                if (File.Exists(previous)) File.Replace(backup, previous, null);
+                else File.Move(backup, previous);
+            }
+            _settingsGeneration = bytes;
+            _settingsLegacy = null;
+        }
+
+        private readonly object _settingsGate = new object();
+        private bool _settingsSaveRequested;
+        private long _customMessageRevision;
+
+        private LaunchPluginSettings LoadSettings()
+        {
+            lock (_settingsGate)
+            {
+                _settingsWritable = false;
+                CancelPendingCustomMessageSaveDebounce();
+                try
+                {
+                    var path = PluginStorage.GetPluginFilePath(GlobalSettingsFileName);
+                    var primary = ReadSettingsBytes(path);
+                    if (primary == null && (_settingsWarned || _settingsGeneration != null))
+                        throw new InvalidDataException();
+                    var legacy = primary == null ? ReadSettingsBytes(PluginStorage.GetCommonFilePath(GlobalSettingsLegacyFileName)) : null;
+                    var bytes = primary ?? legacy;
+                    var settings = bytes == null ? new LaunchPluginSettings() : DecodeSettings(bytes);
+                    EnforceHardDebugSettings(settings);
+                    _settingsGeneration = primary;
+                    _settingsLegacy = legacy;
+                    _settingsWritable = true;
+                    if (_settingsWarned) SimHub.Logging.Current.Info("[LalaPlugin:Settings] GlobalSettings.json recovered.");
+                    _settingsWarned = false;
+                    if (primary == null) SaveSettingsToPath(path, settings);
+                    return settings;
+                }
+                catch (Exception ex)
+                {
+                    ProtectSettings(ex);
+                    var fallback = Settings ?? new LaunchPluginSettings();
+                    EnforceHardDebugSettings(fallback);
+                    return fallback;
+                }
+            }
+        }
+
+        private LaunchPluginSettings DecodeSettings(byte[] bytes)
+        {
+            var root = ParseSettingsJson(bytes) as JObject ?? throw new InvalidDataException();
+            var version = root.GetValue("SchemaVersion", StringComparison.OrdinalIgnoreCase);
+            if (version != null && (version.Type != JTokenType.Integer || (int)version != 2))
+                throw new InvalidDataException();
+            var settings = root.ToObject<LaunchPluginSettings>(
+                JsonSerializer.Create(new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error }));
+            if (settings.Friends?.Any(row => row == null) == true ||
+                settings.CustomMessages?.Any(row => row == null) == true ||
+                settings.LeagueClassDefinitions?.Any(row => row == null) == true ||
+                settings.LeagueClassFallbackRules?.Any(row => row == null) == true)
+                throw new InvalidDataException();
             NormalizeCarSaStyleSettings(settings);
             NormalizeShiftAssistSettings(settings);
             NormalizeDarkModeSettings(settings);
@@ -9924,40 +10029,43 @@ namespace LaunchPlugin
 
         private void SaveSettings()
         {
-            if (_isSavingSettings)
+            lock (_settingsGate)
             {
-                return;
-            }
-
-            CancelPendingCustomMessageSaveDebounce();
-
-            var path = PluginStorage.GetPluginFilePath(GlobalSettingsFileName);
-            try
-            {
-                _isSavingSettings = true;
-                SaveSettingsToPath(path, Settings);
-            }
-            finally
-            {
-                _isSavingSettings = false;
+                if (!_settingsWritable || Settings == null) return;
+                if (_isSavingSettings) { _settingsSaveRequested = true; return; }
+                try
+                {
+                    _isSavingSettings = true;
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        _settingsSaveRequested = false;
+                        var revision = _customMessageRevision;
+                        SaveSettingsToPath(PluginStorage.GetPluginFilePath(GlobalSettingsFileName), Settings);
+                        if (_settingsWritable && revision == _customMessageRevision)
+                            CancelPendingCustomMessageSaveDebounce();
+                        if (!_settingsWritable || !_settingsSaveRequested) break;
+                    }
+                }
+                catch (Exception ex) { ProtectSettings(ex); }
+                finally { _isSavingSettings = false; }
             }
         }
 
         private void SaveSettingsToPath(string path, LaunchPluginSettings settings)
         {
-            var folder = Path.GetDirectoryName(path);
-            if (!string.IsNullOrWhiteSpace(folder))
-                Directory.CreateDirectory(folder);
-
-            var effectiveSettings = settings ?? new LaunchPluginSettings();
-            EnforceHardDebugSettings(effectiveSettings);
-            NormalizeCarSaStyleSettings(effectiveSettings);
-            NormalizeShiftAssistSettings(effectiveSettings);
-            NormalizeDarkModeSettings(effectiveSettings);
-            NormalizePitCommandSettings(effectiveSettings);
-            NormalizeCarTrackingProbeSettings(effectiveSettings);
-            var json = JsonConvert.SerializeObject(effectiveSettings, Formatting.Indented);
-            File.WriteAllText(path, json);
+            if (!_settingsWritable || settings == null) return;
+            try
+            {
+                EnforceHardDebugSettings(settings);
+                NormalizeCarSaStyleSettings(settings);
+                NormalizeShiftAssistSettings(settings);
+                NormalizeDarkModeSettings(settings);
+                NormalizePitCommandSettings(settings);
+                NormalizeCarTrackingProbeSettings(settings);
+                var json = JsonConvert.SerializeObject(settings, Formatting.Indented);
+                CommitSettings(path, PluginStorage.GetCommonFilePath(GlobalSettingsLegacyFileName), json);
+            }
+            catch (Exception ex) { ProtectSettings(ex); }
         }
 
         private void EnforceHardDebugSettings(LaunchPluginSettings settings)
@@ -19302,26 +19410,24 @@ namespace LaunchPlugin
 
         private void ScheduleCustomMessageSaveDebounce()
         {
-            _customMessageSavePending = true;
-            _customMessageSaveDueUtc = DateTime.UtcNow.AddMilliseconds(CustomMessageSaveDebounceMs);
+            lock (_settingsGate)
+            {
+                ++_customMessageRevision;
+                _customMessageSavePending = true;
+                _customMessageSaveDueUtc = DateTime.UtcNow.AddMilliseconds(CustomMessageSaveDebounceMs);
+            }
         }
 
         private bool TryFlushPendingCustomMessageSaveDebounce(bool force)
         {
-            if (!_customMessageSavePending)
+            if (!_customMessageSavePending) return false;
+            lock (_settingsGate)
             {
-                return false;
+                if (!_settingsWritable || !_customMessageSavePending ||
+                    (!force && DateTime.UtcNow < _customMessageSaveDueUtc)) return false;
+                SaveSettings();
+                return true;
             }
-
-            if (!force && DateTime.UtcNow < _customMessageSaveDueUtc)
-            {
-                return false;
-            }
-
-            _customMessageSavePending = false;
-            _customMessageSaveDueUtc = DateTime.MinValue;
-            SaveSettings();
-            return true;
         }
 
         private void CancelPendingCustomMessageSaveDebounce()

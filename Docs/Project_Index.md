@@ -27,7 +27,7 @@ See [expected laps down](Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-d
 
 See [Fuel Planner calculation boundaries](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries) for whole-lap stints, prescribed and timed finishes, tie coverage and reserve. The [Strategy fixture](../Tools/StrategyRegression.cs) checks both formats and three service rules.
 
-Strategy shows green effective live source indicators. Validation clears the previous stop estimate when a plan becomes invalid. See [Fuel Planner](Subsystems/Strategy/Fuel_Planner_Tab.md).
+Strategy shows green effective live source indicators. Validation clears the previous stop estimate when a plan becomes invalid. See [Fuel Planner](Subsystems/Strategy/Fuel_Planner_Tab.md) · GlobalSettings.json recovery.
 
 Start laptop work with the [development handover](Internal/Laptop_Development_Handover.md). See the [14 December runtime review](Internal/Overnight_Review_2026-12-14.md), [replay matrix](Internal/Replay_Matrix_2026-12-14.md) and [isolated strategy checks](../Tools/Test-Strategy.ps1) for results and reproduction instructions.
 
