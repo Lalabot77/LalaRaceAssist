@@ -1,3 +1,31 @@
+## CORE 015 · Evidence consolidation and housekeeping · #881
+
+Preserved the final #989 and #990 reports, the #990 test adapter and the #991 research, diagnostic and regression fixture. Reconciled the source entries below with #997. The [provenance and verification record](Programme_Consolidation_012/22_Evidence_015.md) distinguishes the historical strict failure from production acceptance and records remote cleanup. No production, dashboard, persistence or public contract changes.
+
+## CORE TASK 015 — Programme reconciliation · #881 · 19 December 2026
+
+Internal only. [Programme status](Programme_Consolidation_012/Programme_Status.md) links the two-host acceptance register, desktop R05 transfer, independent PR gates, correction ownership, repository audit and second campaign. Recorded formal CORE 014 closure at #989 abbbe9c, replaced the R05 assignment with desktop evidence and moved remaining local work to desktop only. CORE 013 supplies the #904 traffic comparison. Preserved the 135 original criteria, reserves, local controls and existing failures. Recorded the Strategy development hold after Tasks 017 and 018, the approved order through #996 ahead of #972 reconciliation, and the [desktop checks for pit integrity](Programme_Consolidation_012/21_Strategy_Desktop_015.md). No production, public contract, package, persistence or user workflow changes.
+
+## Task 017 — Pit-cycle investigation · #919 / #901
+
+Internal only. [Review and isolated regression evidence](../Reviews/2026-12-18_Pit_Cycle_017/README.md) reproduce repeated pit-loss publication and distinguish physical visits from Summary indices. Includes separate #965/#967 gate review. No production change.
+
+## CORE TASK 013 — Desktop Overnight Race Engineer Acceptance · #881
+
+Internal only. [Desktop verification](Programme_Consolidation_012/16_Desktop_Acceptance_013.md) adds machine-specific Release, regression, package and replay observations to the programme register. Frozen stage identities and individual acceptance criteria remain in force.
+
+## CORE TASK 014 — Laptop Campaign Closeout · #881
+
+Internal only. [Laptop verification closeout](CORE_Task_014_Laptop_Verification.md#final-closeout-and-production-decision-gates) records the accepted laptop execution, confirmed restoration, desktop R05 disposition and the separate production decision gates for B–E. No runtime or product changes.
+
+## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
+
+Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
+
+## CORE TASK 012B — Optimised Local Verification Campaign · #881
+
+Internal only. [Desktop acceptance plan](Programme_Consolidation_012/11_Desktop_Campaign_012B.md) retains 135 criteria, identifies three comparison reserves and supplies a private worksheet tool. Verify the individual Daytona recording on the desktop before awarding any coverage. No production, dashboard or runtime changes. Physical verification and owner decisions remain pending.
+
 ## 2026-12-17 — Race Engineer team guide (#900, #881)
 
 User-facing documentation only. Consolidated the five plugin workspaces, dashboard routes and endurance examples in the [team guide](../Features/Race_Engineer_Guide.md). Corrected the What If route in the user docs. Added a generated print edition and [capture checklist](../Reviews/2026-12-17_Race_Engineer_Guide/README.md). No runtime, package or property changes.
@@ -6,9 +34,13 @@ User-facing documentation only. Consolidated the five plugin workspaces, dashboa
 
 Internal only. [Telemetry evidence and architecture decisions](Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.
 
+## CORE TASK 012A — Final Cloud Consolidation Closeout · #881
+
+Internal only. [Closeout and evidence](Programme_Consolidation_012/10_Cloud_Closeout_012A.md) record the #981 merge, verified historical recovery, #983 review and test-only CORE 010 planner adapter. All eight production inputs remain frozen for [staged Windows acceptance](Programme_Consolidation_012/05_Consolidated_Verification_Matrix.md). No production, package or contract change. No Daytona sign-off.
+
 ## CORE TASK 012 — Programme Consolidation · #881
 
-Internal only. [Integration register](Programme_Consolidation_012/00_Executive_Summary.md) records approved research, historical recovery and the advisory Cloud runner. Eight [acceptance stages](Programme_Consolidation_012/03_Production_Candidate_Chains.md) preserve separate owner gates. #985 is for testing only. CORE #981 and illustrated guide #983 remain outside main. Windows, connected and Daytona acceptance pending. No production change.
+Internal only. [Integration register](Programme_Consolidation_012/00_Executive_Summary.md) records approved research, historical recovery and the advisory Cloud runner. Eight [acceptance stages](Programme_Consolidation_012/03_Production_Candidate_Chains.md) preserve separate owner gates. #985 is for testing only. At that checkpoint CORE #981 and illustrated guide #983 were outside main. Windows, connected and Daytona acceptance pending. No production change.
 
 ## TASK 011 — MSG V2 Development Recovery (#973)
 

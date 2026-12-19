@@ -42,7 +42,9 @@ def classify(name, code, output):
             return "XPASS"
         if len(rows) != 20 or rows.count("KNOWN") != 10 or rows.count("PASS") != 10:
             return "FAIL"
-    if name == "summary-010" and sum(line.startswith("KNOWN ") for line in lines) != 2:
+    if name == "summary-971" and sum(line.startswith("PASS #971 ") for line in lines) != 1:
+        return "FAIL"
+    if name in {"summary-010", "summary-971"} and sum(line.startswith("KNOWN ") for line in lines) != 2:
         return "FAIL"
     return "KNOWN" if "KNOWN" in output else "PASS"
 
@@ -72,7 +74,9 @@ def main():
         ("comparator", py + ["Tools/Performance009/compare.py"]),
     ]
     if args.profile in ("summary", "shadow"):
-        print("INAPPLICABLE summary-010 legacy fixture lacks #971 inputs. Require finish/strict.")
+        # Run this tool from the register checkout against the frozen candidate cwd.
+        adapter = Path(__file__).resolve().parent / "Summary010" / "run.py"
+        jobs.append(("summary-971", py + [str(adapter), "--candidate-root", str(Path.cwd())]))
     else:
         jobs.append(("summary-010", py + ["Tools/Summary010/run.py"]))
     for suite, file in [("engineer", "Test-EngineerCloud.py"), ("integrity", "Test-EngineerIntegrity.py"),
@@ -86,7 +90,7 @@ def main():
         jobs.append(("proposals", py + ["Docs/Reviews/2026-12-17_Race_Engineer_Cloud/scenarios.py"]))
     status = 0
     for name, command in jobs:
-        dep = "dotnet" if name in {"finish", "driver", "summary-010", "allowance", "engineer", "messaging"} else command[0]
+        dep = "dotnet" if name in {"finish", "driver", "summary-010", "summary-971", "allowance", "engineer", "messaging"} else command[0]
         if not shutil.which(dep):
             print("UNAVAILABLE", name, dep)
             status = 2

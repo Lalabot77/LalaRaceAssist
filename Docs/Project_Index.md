@@ -1,12 +1,16 @@
 # Project Index
 
-[Race Engineer team guide](Features/Race_Engineer_Guide.md) · [Printable PDF](Features/Race_Engineer_Guide.pdf) · [Guide verification and laptop capture list](Reviews/2026-12-17_Race_Engineer_Guide/README.md)
+[CORE 015 evidence and housekeeping](Internal/Programme_Consolidation_012/22_Evidence_015.md) · [Desktop results](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) · [Laptop closeout](Internal/CORE_Task_014_Laptop_Verification.md) · [Pit-cycle research](Reviews/2026-12-18_Pit_Cycle_017/README.md)
+
+[Current programme status · CORE 015 / #881](Internal/Programme_Consolidation_012/Programme_Status.md) · [Windows acceptance register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) · [Candidate decisions and desktop-only campaign](Internal/Programme_Consolidation_012/18_Decisions_015.md) · [Task 018 desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) · [Correction packages](Internal/Programme_Consolidation_012/19_Corrections_015.md) · [Repository audit](Internal/Programme_Consolidation_012/20_Repository_015.md)
 
 [TASK 011 — MSG V2 Development Recovery](Internal/Audits/Messaging_Recovery_011/README.md) · [Isolated messaging checks](Internal/Audits/Messaging_Recovery_011/Evidence.md)
 
 For every dashboard, overlay and widget task read the [Dash Studio development standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md).
 
 [Advisory dashboard contract checks](Internal/Dashboard_Contracts.md) cover manifest packages, plugin registrations and embedded bindings.
+
+[Race Engineer team guide](Features/Race_Engineer_Guide.md) · [Printable PDF](Features/Race_Engineer_Guide.pdf) · [Guide verification and laptop capture list](Reviews/2026-12-17_Race_Engineer_Guide/README.md)
 
 [Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
 
@@ -15,7 +19,7 @@ Use the [HMI Design Standard](Product/Lala_HMI_Design_Standard.pdf) for shared p
 See [Fuel per Lap validation](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-per-lap-validation) for incomplete edits, recovery and Save All. See [Strategy condition sources](Subsystems/Strategy/Fuel_Planner_Tab.md#condition-sources-885) for wet pace and fuel settings, live eligibility and profile saving.
 
 Validated against commit: HEAD
-Last updated: 2026-12-17
+Last updated: 2026-12-19
 
 See [Race Engineer](Subsystems/Race_Engineer.md) for the candidate team context, tablet, local pit plan and verification limits.
 
@@ -130,7 +134,7 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 
 ## Internal / developer documentation
 
-- [CORE TASK 012 — Programme Consolidation](Internal/Programme_Consolidation_012/00_Executive_Summary.md) · [Regression tools](Internal/Programme_Consolidation_012/04_Regression_Tool_Register.md) · [Windows assignment](Internal/Programme_Consolidation_012/06_Windows_Acceptance_Task.md)
+- [CORE TASK 012 — Programme Consolidation](Internal/Programme_Consolidation_012/00_Executive_Summary.md) · [CORE 012B single and dual host plan](Internal/Programme_Consolidation_012/14_Parallel_Testing.md) · [CORE 012B desktop campaign](Internal/Programme_Consolidation_012/11_Desktop_Campaign_012B.md) · [CORE 012A closeout](Internal/Programme_Consolidation_012/10_Cloud_Closeout_012A.md) · [Regression tools](Internal/Programme_Consolidation_012/04_Regression_Tool_Register.md) · [Windows assignment](Internal/Programme_Consolidation_012/06_Windows_Acceptance_Task.md)
 
 - [Race Engineer historical evidence and decisions · #898, #899](Internal/Race_Engineer_History.md)
 - [TASK 010 — Race Summary Completion Preparation](Internal/Audits/Race_Summaries_010/README.md) · [Windows acceptance](Internal/Audits/Race_Summaries_010/Windows.md)

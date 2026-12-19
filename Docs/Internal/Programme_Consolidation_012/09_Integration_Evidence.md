@@ -1,6 +1,8 @@
 # CORE TASK 012 — Programme Consolidation
 
-## Cloud checkpoint · 17 December 2026
+## Original CORE 012 checkpoint · 17 December 2026
+
+The [CORE 012A rerun](10_Cloud_Closeout_012A.md) resolves the eight fixture errors below. Keep the earlier raw outcomes for comparison.
 
 1. **Compilation.** No VS MSBuild or full LaunchPlugin.sln Release / Any CPU build on Linux. No production assembly executed. No production warning count. Isolated .NET SDK 8.0.428 C# 7.3 builds ran. F emits five CS0649 warnings from deliberately excluded assignments. The old Summary fixture has eight setup errors on D/E/H as detailed below.
 2. **Automated logic.** [139 individual suite and mode results](cloud_results.csv) from clean detached worktrees at the [eight stage SHAs](builds.csv). Python 3.12.14 and PowerShell 7.4.13. Four runner controls passed. Removing PowerShell from the available commands returned dependency status 2, then full A and H execution returned 0 with known results visible. No XPASS. A executes accepted source. B–H execute candidate source with unchanged portions where applicable. Model and static results remain separate.
@@ -29,4 +31,4 @@ All eight matched the CloudFinish fingerprints. A/F/G split into 119 countdown, 
 
 ## Resume
 
-Fetch origin, read #881 and inspect full worktree status. Pin [#985](https://github.com/Lalabot77/LalaRaceAssist/pull/985) at e59153aa, recheck later main against A and record exact differences. Keep #981 held until the approval block is cleared. Check Package 3 and #983 for movement. Next run the [protected Windows campaign](05_Consolidated_Verification_Matrix.md). Keep the last installed DLL and user evidence private. No production candidate merge is authorised.
+Fetch origin, read #881 and inspect full worktree status. Pin [#985](https://github.com/Lalabot77/LalaRaceAssist/pull/985) at e59153aa, recheck later main against A and record exact differences. #981 merged at 7e0c5fef. Check RACE ENGINEER Cloud Package 3 and #983 for movement. Next run the [protected Windows campaign](05_Consolidated_Verification_Matrix.md). Keep the last installed DLL and user evidence private. No production candidate merge is authorised.

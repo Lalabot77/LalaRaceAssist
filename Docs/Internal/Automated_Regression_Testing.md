@@ -1,6 +1,6 @@
 # Automated regression testing
 
-Start with the [programme regression register](Programme_Consolidation_012/04_Regression_Tool_Register.md) for the advisory [Cloud runner](../../Tools/Test-Programme.py), candidate profiles and separate evidence levels. This page owns Driver fixture details.
+Start with the [programme regression register](Programme_Consolidation_012/04_Regression_Tool_Register.md) for the advisory [Cloud runner](../../Tools/Test-Programme.py), candidate profiles and separate evidence levels. For D/E/H run the accepted runner from the candidate directory. Require the [paired Summary checks](Programme_Consolidation_012/10_Cloud_Closeout_012A.md) and strict writer separately. This page owns Driver fixture details.
 
 [TASK 011 — MSG V2 Development Recovery](Audits/Messaging_Recovery_011/README.md) · [Isolated messaging checks](Audits/Messaging_Recovery_011/Evidence.md)
 
