@@ -73,71 +73,108 @@ namespace LaunchPlugin
                 return;
             }
 
-            string directory = ResolveSummaryDirectory(configuredPath);
-            string filename = BuildSummaryFilename(directory);
-
-            Directory.CreateDirectory(directory);
-
-            string headerLine = BuildSummaryHeaderLine();
-            string rowLine = BuildSummaryRowLine(summary);
-
-            lock (_ioLock)
+            TryWrite("summary not saved", () =>
             {
-                bool exists = File.Exists(filename);
-                using (var writer = new StreamWriter(filename, true))
-                {
-                    if (!exists)
-                    {
-                        writer.WriteLine(headerLine);
-                    }
+                string directory = ResolveSummaryDirectory(configuredPath);
+                Directory.CreateDirectory(directory);
+                string row = BuildSummaryRowLine(summary);
+                AppendChecked(BuildSummaryFilename(directory), BuildSummaryHeaderLine(), true, null,
+                    writer => writer.WriteLine(row));
+            });
+        }
 
-                    writer.WriteLine(rowLine);
-                }
-            }
+        // A reserved trace must never be silently recreated or resumed after a gap.
+        internal bool TryAppendRaceLap(string car, string track, SessionTraceLapRow lap,
+            ref string activeTraceFile, ref long? traceLength)
+        {
+            string path = activeTraceFile;
+            long? length = traceLength;
+            bool ok = TryWrite("trace incomplete lap=" + lap.LapNumber, () =>
+            {
+                if (string.IsNullOrEmpty(path)) path = ReserveTraceFile(car, track);
+                string row = BuildTraceRowLine(lap);
+                length = AppendChecked(path, BuildTraceHeaderLine(), false, length,
+                    writer => writer.WriteLine(row));
+            });
+            activeTraceFile = path;
+            traceLength = length;
+            return ok;
         }
 
         public void AppendLapTraceRows(IEnumerable<SessionTraceLapRow> laps, string configuredPath, string activeTraceFile)
         {
-            if (laps == null)
+            if (laps == null || string.IsNullOrWhiteSpace(activeTraceFile)) return;
+            TryWrite("trace incomplete", () =>
             {
-                return;
-            }
+                Directory.CreateDirectory(ResolveTraceDirectory(configuredPath));
+                AppendChecked(activeTraceFile, BuildTraceHeaderLine(), true, null, writer =>
+                {
+                    foreach (var lap in laps)
+                        if (lap != null) writer.WriteLine(BuildTraceRowLine(lap));
+                });
+            });
+        }
 
-            // Runtime must provide a stable trace file path.
-            // If it's blank, we do NOT auto-create a new timestamped file per call.
-            if (string.IsNullOrWhiteSpace(activeTraceFile))
+        private static bool TryWrite(string failure, Action write)
+        {
+            try
             {
-                return;
+                write();
+                return true;
             }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException ||
+                ex is UnauthorizedAccessException || ex is System.Security.SecurityException ||
+                ex is ArgumentException || ex is NotSupportedException)
+            {
+                SimHub.Logging.Current.Info($"[LalaPlugin:SessionSummary] {failure} reason={ex.GetType().Name} retry=false");
+                return false;
+            }
+        }
 
-            string directory = ResolveTraceDirectory(configuredPath);
-            string filename = activeTraceFile;
-
-            Directory.CreateDirectory(directory);
-
-            string headerLine = BuildTraceHeaderLine();
-
+        private long AppendChecked(string path, string header, bool allowCreate, long? expectedLength,
+            Action<StreamWriter> append)
+        {
             lock (_ioLock)
             {
-                bool exists = File.Exists(filename);
-                using (var writer = new StreamWriter(filename, true))
+                // The same handle excludes competing writers across validation and append.
+                // CreateNew never overwrites a file that appeared after the existence check.
+                bool create = allowCreate && !File.Exists(path);
+                using (var stream = new FileStream(path, create ? FileMode.CreateNew : FileMode.Open,
+                    FileAccess.ReadWrite, FileShare.Read))
                 {
-                    if (!exists)
+                    if (!create)
                     {
-                        writer.WriteLine(headerLine);
+                        if (expectedLength.HasValue && stream.Length != expectedLength.Value)
+                            throw new InvalidDataException();
+                        CheckHeaderAndTail(stream, header);
                     }
 
-                    foreach (var lap in laps)
+                    using (var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false), 1024, true))
                     {
-                        if (lap == null)
-                        {
-                            continue;
-                        }
-
-                        writer.WriteLine(BuildTraceRowLine(lap));
+                        if (create) writer.WriteLine(header);
+                        append(writer);
                     }
+                    return stream.Length;
                 }
             }
+        }
+
+        private static void CheckHeaderAndTail(FileStream stream, string header)
+        {
+            // Both canonical headers are ASCII. Inspect only that bounded prefix and the
+            // last byte. A missing line terminator could be an interrupted previous write.
+            int next = stream.ReadByte();
+            if (next == 0xef && stream.ReadByte() == 0xbb && stream.ReadByte() == 0xbf)
+                next = stream.ReadByte();
+            foreach (char c in header)
+            {
+                if (next != c) throw new InvalidDataException();
+                next = stream.ReadByte();
+            }
+            if (next == '\r') next = stream.ReadByte();
+            if (next != '\n') throw new InvalidDataException();
+            stream.Seek(-1, SeekOrigin.End);
+            if (stream.ReadByte() != '\n') throw new InvalidDataException();
         }
 
         public void AppendSummaryToTrace(string summaryLine, string traceFilePath)
@@ -147,29 +184,14 @@ namespace LaunchPlugin
                 return;
             }
 
-            string directory = Path.GetDirectoryName(traceFilePath);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            string markerStart = "#[SessionSummary]";
-            string markerEnd = "#[EndSessionSummary]";
-
-            lock (_ioLock)
-            {
-                var block = string.Join(
-                    Environment.NewLine,
-                    new[]
-                    {
-                        string.Empty,
-                        markerStart,
-                        summaryLine ?? string.Empty,
-                        markerEnd
-                    });
-
-                File.AppendAllText(traceFilePath, block + Environment.NewLine);
-            }
+            TryWrite("trace incomplete", () =>
+                AppendChecked(traceFilePath, BuildTraceHeaderLine(), false, null, writer =>
+                {
+                    writer.WriteLine();
+                    writer.WriteLine("#[SessionSummary]");
+                    writer.WriteLine(summaryLine ?? string.Empty);
+                    writer.WriteLine("#[EndSessionSummary]");
+                }));
         }
 
         private string BuildSummaryHeaderLine()
