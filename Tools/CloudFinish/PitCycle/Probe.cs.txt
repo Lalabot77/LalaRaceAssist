@@ -8,8 +8,16 @@ using Log = SimHub.Logging.Current;
 namespace LaunchPlugin
 {
     // Boundary doubles. No SimHub, production profile store or timing engine.
-    public class PitEngine
+    public partial class PitEngine
     {
+        readonly Stopwatch _pitRoadTimer = new Stopwatch(), _pitStopTimer = new Stopwatch();
+        TimeSpan _lastPitStopDuration;
+        bool _wasInPitLane, _wasInPitStall;
+        enum PaceDeltaState { Idle, AwaitingOutLap }
+        PaceDeltaState _paceDeltaState;
+        public void Seed() { _wasInPitLane=_wasInPitStall=true; _pitRoadTimer.Start(); _pitStopTimer.Start(); _paceDeltaState=PaceDeltaState.AwaitingOutLap; }
+        public bool Cleared => _wasInPitLane && !_wasInPitStall && !_pitRoadTimer.IsRunning &&
+            !_pitStopTimer.IsRunning && _paceDeltaState==PaceDeltaState.Idle;
         public TimeSpan TimeOnPitRoad, PitStopDuration;
         public double PitStopElapsedSec, LastDirectTravelTime;
     }
@@ -49,7 +57,10 @@ namespace LaunchPlugin
         int _lastSavedLap = -1, _summaryPitStopIndex;
         int ready, consumed, visits, finalized, laps;
         double last = 90, avg;
-        bool finished;
+        bool finished, _pitExitEntrySeenLast, _pitExitExitSeenLast, _pitDebriefWasInBox;
+        double clock=100;
+        int state=4;
+        bool boundary;
         readonly string test;
         Probe(string name) { test=name; _pitLite = new PitCycleLite(_pit); }
 
@@ -66,7 +77,11 @@ namespace LaunchPlugin
             if (route == "manual") SavePendingPitLaneLossIfAny(out _,out _);
             else if (route == "token") Transition();
             else if (route == "auto") Auto(laps);
-            if (pending && !_pitLite.CandidateReady) consumed++;
+            if (pending && !_pitLite.CandidateReady
+#if CONTINUITY
+                && route!="token"
+#endif
+                ) consumed++;
             if (route != "hold" && _pitLite.ConsumeCandidate(out _,out _))
                 throw new Exception("Second take");
         }
@@ -78,7 +93,14 @@ namespace LaunchPlugin
             _driverAuthority.Observe(f);
             if (_driverAuthority.Revoked) _pitLite.ResetCycle();
             _pitObservation.Update(f, lane, indexed ?? lane, 60);
+#if CONTINUITY
+            bool continuous = ObservePitMeasurement(clock,state,laps,_pitObservation.Lane,
+                boundary || _driverAuthority.Revoked || !_driverAuthority.Samples || !_pitObservation.Learn);
+            boundary=false;
+            if (!continuous) return;
+#else
             if (!_driverAuthority.Samples || !_pitObservation.Learn) { _pitLite.ResetCycle(); return; }
+#endif
             if (time.HasValue)
             {
                 laps++;
@@ -241,6 +263,55 @@ namespace LaunchPlugin
             if (failures!=0) throw new Exception("Producer failures: "+failures);
         }
 
+        static void Continuity()
+        {
+            int failures=0;
+#if CONTINUITY
+            if (PitEngine.ValidTravel(double.NaN,1) || PitEngine.ValidTravel(0,0) ||
+                PitEngine.ValidTravel(1,2) || PitEngine.ValidTravel(double.PositiveInfinity,0) ||
+                PitEngine.ValidTravel(1189.56,680.44) || PitEngine.ValidTravel(1189.50,680.34) ||
+                PitEngine.ValidTravel(1189.6,680) || !PitEngine.ValidTravel(3700,3600))
+                throw new Exception("Measured travel");
+            var fresh=new Probe("fresh");
+            fresh.Tick(); fresh.Enter(); fresh.Tick(true,115); fresh.Exit(); fresh.Tick(time:110);
+            fresh.boundary=true; fresh.Tick();
+            fresh.laps=0; fresh.Tick(); fresh.Enter(); fresh.Tick(true,115); fresh.Exit(); fresh.Tick(time:110);
+            if (fresh.ready!=2 || fresh.finalized!=2 || fresh.ActiveProfile.Saves!=2)
+                throw new Exception("Two epochs same lap number");
+            Log.Messages.Clear();
+#endif
+            foreach (var name in new[]{"wrap","smallRewind","restart","token","seat","invalid","timers","locked","long","pause","recovery"})
+            {
+                var p=new Probe(name);
+                p.Tick();
+                p.ActiveProfile.PitLaneLossLocked=name=="locked";
+                bool valid=name=="long" || name=="pause";
+                p.Enter(stop:name=="long"?1800:15,travel:name=="timers"?509.16:25);
+                p.Tick(true,115);
+                p._pit.Seed();
+                if (name=="wrap" || name=="locked" || name=="recovery") p.clock=1;
+                if (name=="smallRewind") p.clock=99.5;
+                if (name=="restart") { p.laps=0; p.state=2; }
+                if (name=="token" || name=="seat") p.boundary=true;
+                if (name=="invalid") p.clock=double.NaN;
+                if (name=="recovery") p.Tick(true);
+                p.Exit();
+                p.clock=200;
+                p.Tick(time:110);
+                if (p.ready!=(valid?1:0) || p.ActiveProfile.Saves!=(valid?1:0) ||
+                    p.finalized!=(valid?1:0) || Log.Messages.Any(m=>m.Contains("Persist request:"))!=valid ||
+                    (!valid && name!="timers" && !p._pit.Cleared))
+                { failures++; Console.Error.WriteLine("FAIL continuity "+name); }
+                if (name=="recovery")
+                {
+                    p.Enter(); p.Tick(true,112); p.Exit(); p.Tick(time:113);
+                    if (p.ready!=1 || p.ActiveProfile.Saves!=1) throw new Exception("re-entry");
+                }
+                Log.Messages.Clear();
+            }
+            if (failures>0) throw new Exception("Continuity failures: "+failures);
+        }
+
         static void Main(string[] args)
         {
             CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
@@ -249,6 +320,7 @@ namespace LaunchPlugin
                 Console.WriteLine("ordinary fuel repeated two adjacent invalid noProfile locked tyres combined drive sameLap noService wet handover interrupt missing delayed equal reset restart rewind zero cooldown finishFirst fixedDTL sameDTL debounce manual token pending wrap lateIn missingIn resample newEpoch");
                 return;
             }
+            if (args[0]=="continuity") { Continuity(); return; }
             if (args[0]=="producer") { Producer(); return; }
             var p=new Probe(args[0]);
             p.Run();

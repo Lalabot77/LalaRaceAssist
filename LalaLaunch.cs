@@ -11033,7 +11033,7 @@ namespace LaunchPlugin
 
             _rejoinEngine?.Reset();
             _pit?.Reset();
-            _pitLite?.ResetCycle();
+            InterruptPitMeasurement();
             _pitDebrief?.ResetAll();
             _pitDebriefWasInBox = false;
             _pitBoxLastDeltaSec = 0.0;
@@ -12019,6 +12019,50 @@ namespace LaunchPlugin
             _pitTyreControlHasIsOnTrackCarSample = true;
         }
 
+        private double _pitMeasurementClock = double.NaN;
+        private int _pitMeasurementState;
+        private int _pitMeasurementLaps = -1;
+        private bool _pitAwaitOutside = true;
+
+        private void InterruptPitMeasurement()
+        {
+            _pit?.InterruptMeasurement();
+            _pitLite?.ResetCycle();
+            _pitDebrief?.DiscardPendingVisit();
+            _pitDebriefWasInBox = false;
+            _pitExitEntrySeenLast = _pitExitExitSeenLast = false;
+            _lastSavedLap = -1;
+            _pitAwaitOutside = true;
+            _pitMeasurementClock = double.NaN;
+            _pitMeasurementState = 0;
+            _pitMeasurementLaps = -1;
+        }
+
+        // Must run before PitEngine sees a possible falling lane edge. DriverAuthority
+        // already detects generation changes, including transport jumps when available.
+        private bool ObservePitMeasurement(double now, int state, int laps, bool inLane, bool interrupted)
+        {
+            bool invalid = !(now >= 0) || double.IsInfinity(now) || laps < 0;
+            bool restart = state >= 1 && state < 4 && laps == 0 && _pitMeasurementState >= 4;
+            if (interrupted || invalid || restart || now < _pitMeasurementClock || laps < _pitMeasurementLaps)
+            {
+                InterruptPitMeasurement();
+                return false;
+            }
+
+            _pitMeasurementClock = now;
+            if (state > 0) _pitMeasurementState = state;
+            _pitMeasurementLaps = laps;
+            if (_pitAwaitOutside)
+            {
+                if (inLane) return false;
+                // Discard timers started during a partial visit, before processing its exit.
+                _pit?.InterruptMeasurement();
+                _pitAwaitOutside = false;
+            }
+            return true;
+        }
+
         private readonly PitObservation _pitObservation = new PitObservation();
         private readonly DriverAuthority _driverAuthority = new DriverAuthority();
         internal readonly EngineerSession Engineer = new EngineerSession();
@@ -12135,6 +12179,7 @@ namespace LaunchPlugin
             }
             if (!data.GameRunning || data.NewData == null)
             {
+                InterruptPitMeasurement();
                 SessionSummaryRuntime.Interrupt();
                 PushLiveSnapshotIdentity(string.Empty, string.Empty, false, string.Empty, false, string.Empty, false, 0);
                 SessionType = 0;
@@ -12205,12 +12250,7 @@ namespace LaunchPlugin
                     $"lastDirect={_pit?.LastDirectTravelTime:F2} " +
                     $"oldToken={oldToken} newToken={currentSessionToken}");
 
-                // If we exited lane and the session ended before S/F, finalize once with PitLite’s one-shot.
-                if (_pitLite != null && _pitLite.ConsumeCandidate(out var scLoss, out var scSrc))
-                {
-                    Pit_OnValidPitStopTimeLossCalculated(scLoss, scSrc);
-                    // nothing else: ConsumeCandidate cleared the latch, sink de-dupe will ignore repeats
-                }
+                InterruptPitMeasurement(); // session token changed before a pending take
 
                 _lastSessionId = currentSessionId;
                 _lastSubSessionId = currentSubSessionId;
@@ -12274,11 +12314,15 @@ namespace LaunchPlugin
                 else Engineer.Suspend();
             }
             catch (Exception) { Engineer.Suspend(); }
+            int completedLaps = Convert.ToInt32(data.NewData?.CompletedLaps ?? 0);
+            bool pitMeasurementContinuous = ObservePitMeasurement(
+                pitSubject.Time ?? double.NaN, snapshotSessionState, completedLaps, _pitObservation.Lane,
+                _driverAuthority.Revoked || !_driverAuthority.Samples || !_pitObservation.Learn ||
+                replayTransition || sessionTypeChanged || !hasUsableSessionToken);
             _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---
             bool inLane = _pit?.IsOnPitRoad ?? (data.NewData.IsInPitLane != 0);
-            int completedLaps = Convert.ToInt32(data.NewData?.CompletedLaps ?? 0);
             UpdateSummaryFrame(pluginManager, data, hasUsableSessionToken && _driverAuthority.Controls &&
                 IsRaceSession(currentSessionTypeForConfidence), snapshotSessionState, sessionTime, completedLaps);
             UpdateFinishTiming(
@@ -12315,7 +12359,7 @@ namespace LaunchPlugin
             bool isInPitStall = Convert.ToBoolean(
                 pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall") ?? false);
             double speedKph = data.NewData?.SpeedKmh ?? 0.0;
-            if (!_driverAuthority.Samples || !_pitObservation.Learn) _pitLite?.ResetCycle();
+            if (!pitMeasurementContinuous) _pitLite?.ResetCycle();
             else _pitLite?.Update(inLane, completedLaps, lastLapSec, avgUsed, isInPitStall, speedKph);
 
             bool pitEntryEdge = false;
