@@ -51,7 +51,7 @@ This page is the canonical documentation map for the v1.1 GitHub documentation s
 
 ## Development environment
 
-- [Task allocation](Internal/Programme_Consolidation_012/00_Executive_Summary.md#task-allocation) · [Machine register](Internal/Laptop_Development_Handover.md#machine-register) · [Replay inventory and audit task](Internal/Replay_Matrix_2026-12-14.md#host-inventory)
+- [Task allocation](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) · [Machine register](Internal/Laptop_Development_Handover.md#machine-register) · [Replay inventory and audit task](Internal/Replay_Matrix_2026-12-14.md#host-inventory)
 - Use contract §§1a–1d for authority, routing and archiving. Start from [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) and the current programme decisions. Older commissioning scripts are historical.
 
 - Start new branches from current `origin/main`. Continue verified candidates on their own branches. Use independent worktrees for concurrent tasks. Never develop on main.

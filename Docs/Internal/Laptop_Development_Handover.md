@@ -6,13 +6,13 @@
 
 ## Machine register
 
-Last reported at #988 (`a1ac078`, frozen comparison A `fca4620`). Refresh the accepted baseline after merges. Update only changed fields at handoff, including active worktree branch/commit and installed DLL source, version and hash. Check local status before reuse. Unknown means unverified, never idle by implication. Keep paths private.
+Accepted main #997 (`435a193`, frozen comparison A `fca4620`). Windows observations remain at #988. Refresh the accepted baseline after merges. Update only changed fields at handoff, including active worktree branch/commit and installed DLL source, version and hash. Check local status before reuse. Unknown means unverified, never idle by implication. Keep paths private.
 
 |Host and role|Worktrees last reported|Installed plugin and SimHub|Environment, inventory and limits|
 |---|---|---|---|
-|Desktop · primary|CORE 015 `codex/881-core-015-programme-reconciliation` at `37d4040` pending review. Confirm active trees locally.|9.13.11. Original installed DLL identity unconfirmed. Lab runs do not establish it.|Windows 26300.10253, MSBuild 17.14.60, .NET Framework 4.8. CORE 013 found 44/44. Serial runtime queue.|
+|Desktop · primary|CORE 015 `codex/881-core-015-programme-reconciliation` at `37d4040` merged via #997. Confirm active trees locally.|9.13.11. Original installed DLL identity unconfirmed. Lab runs do not establish it.|Windows 26300.10253, MSBuild 17.14.60, .NET Framework 4.8. CORE 013 found 44/44. Serial runtime queue.|
 |Laptop · reserve|CORE 014 closed. Worktree retention unknown.|9.13.11, original 1.1.0.0 restored, SHA-256 `D56C5EDE4140F71ECAD859C60E9F6F7005E11371CB6493060E86F87C3654B1AC`, source unknown.|Windows 26300.10251, MSBuild 18.12.3, .NET Framework 4.8. R02 archived, R05 missing at inspection. No active campaign.|
-|Cloud · development and docs|CORE 015A `codex/881-core-015a-workflow` from #988, current tip on #881|No Windows host or candidate|Linux Git checkout. Inventory by records only. No installed runtime credit.|
+|Cloud · development and docs|CORE 015A `codex/881-core-015a-workflow` from #988 reconciled with #997, current tip on #881|No Windows host or candidate|Linux Git checkout. Inventory by records only. No installed runtime credit.|
 
 Use [host inventory and evidence](Replay_Matrix_2026-12-14.md#host-inventory). Reserve independent worktrees and one exclusive SimHub session per machine. For repeat work apply [contract §8b](CODEX_CONTRACT.txt) and [replay safeguards](SimHub_Replay_Testing.md). Historical observations and the original commissioning example below confer no new assignment.
 

@@ -2,7 +2,7 @@
 
 [Master tracker #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Acceptance](17_Acceptance_015.md) · [PR gates and campaign](18_Decisions_015.md) · [Defects and assignments](19_Corrections_015.md) · [Branches, issues and archives](20_Repository_015.md)
 
-**Hold all nine production candidates. Daytona is not ready for operational use.** Accepted main is [#988 at a1ac0782](https://github.com/Lalabot77/LalaRaceAssist/commit/a1ac0782bbf4a80f410369f8bd2973b8a2037901). It has the same production inputs as frozen A `fca4620f`. Keep the accepted Strategy, Race Engineer #927, Overview #935 and readability #936 behaviour. The following changes remain unmerged.
+**Hold all nine production candidates. Daytona is not ready for operational use.** Accepted main advanced to [#997 at 435a193](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) with documentation only. The reviewed baseline was [#988 at a1ac0782](https://github.com/Lalabot77/LalaRaceAssist/commit/a1ac0782bbf4a80f410369f8bd2973b8a2037901). It has the same production inputs as frozen A `fca4620f`. Keep the accepted Strategy, Race Engineer #927, Overview #935 and readability #936 behaviour. The following changes remain unmerged.
 
 **Strategy development is on HOLD.** Tasks 017 and 018 are development complete. #991 is accepted for documentation and regression-tool consolidation. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. No further Strategy implementation or production merges are authorised. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
 
@@ -23,3 +23,15 @@
 **[Next Windows campaign](18_Decisions_015.md#desktop-only-verification-campaign).** Use one serial desktop queue. Start with Gap-A and local A controls. Qualify B and C on desktop for missing clock, Monitor, lifecycle and official finish cases. Reuse valid evidence at its original scope. Test corrected service, EOF and learning paths on new identities only when authorised. Investigate #888 entry wrap and #889 exit discrepancy on matched inputs. Hold installed H and paired profiling for safe parents, desktop controls and join approval. Review each effective diff and rollback point and obtain explicit approval per merge.
 
 **Daytona release gate.** Retain the [full event checklist](07_Daytona_Readiness_Register.md). Require connected team changes, spectator and reconnect proof, real flags and service, no incorrect learning or command authority, tablet and crew rehearsal, separate G/H endurance evidence and owner sign-off on the final approved build. The solo 24-hour definition supplied 81:47 of playback. Keep native timing, voice-confirmed fuel and printed rotation available.
+
+## Task allocation
+
+Update on allocation and closeout against [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881). A draft does not reserve a number or lift a hold.
+
+|Workstream|Current or last issued|Next available|
+|---|---|---|
+|CORE|015A · administration alongside 015 reconciliation|016|
+|STRATEGY|018 · development complete, stream on HOLD|019|
+|RACE ENGINEER|No verified TASK number in #881 or #899|001 provisional. Race Eng Module Dev to check prior allocations before issue.|
+
+Keep legacy package and PR identifiers intact. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Inventory and proposed audit](../Replay_Matrix_2026-12-14.md#host-inventory)

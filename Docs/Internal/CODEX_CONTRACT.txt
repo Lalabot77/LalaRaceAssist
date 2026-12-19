@@ -60,7 +60,7 @@ An interruption leaves the task open. Resume automatically after reset where the
 
 ## 1d. Programme and task records
 
-Use TASK NNN — WORKSTREAM — Descriptive Title for every new instruction, Codex title where supported, PR title, progress report, checkpoint and return. Keep the number on follow-ups. Append a letter for a bounded package (015A). Allocate sequentially within each stream and update current and next together in the programme register (Programme_Consolidation_012/00_Executive_Summary.md, Task allocation). Check #881 for in-flight reservations. Each instruction names the execution environment and a new or existing Codex conversation.
+Use TASK NNN — WORKSTREAM — Descriptive Title for every new instruction, Codex title where supported, PR title, progress report, checkpoint and return. Keep the number on follow-ups. Append a letter for a bounded package (015A). Allocate sequentially within each stream and update current and next together in the programme register (Programme_Consolidation_012/Programme_Status.md, Task allocation). Check #881 for in-flight reservations. Each instruction names the execution environment and a new or existing Codex conversation.
 
 Permanent ChatGPT conversations:
 
