@@ -1,5 +1,7 @@
 # Race Engineer
 
+The 250 ms projection consumes the latest confirmed class order. A change or loss of team rank withdraws the previous class rows, racing labels and comparisons at the Engineer session update. A brief recovery waits for a new projection. Physical evidence remains usable without class order. Both cars need current indexed progress. An on-track slot repeated within the ten physical inputs is ambiguous and disappears until unique. Loss of driving immediately removes Engineer H2H names, even if the occupant is unchanged. Consumers refresh on their own schedules.
+
 ## Current driver and display validity · #899 / #904
 
 [Cloud package 2 evidence](../Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) · [Candidate checks](../Reviews/2026-12-17_Race_Engineer_Cloud_2/Laptop.md)
@@ -16,7 +18,9 @@ At class P1 the team retains leader identity and observed timing. The Engineer c
 
 Suspend withdraws the last publication even if the session clock resumes within two seconds in the same generation. Wait for Publish before reading live cells or accepting operational edits. An interrupted stint has no attributable point delta, including when the first observation back is in lane. The current team total can still be known. A dismissed pit overlay stays dismissed through a gap without evidence of a new visit. A new observed trip clears dismissal even when exit and re-entry both precede the next display update.
 
-An event file needs both quantity and report time or neither. The report cannot postdate the saved observation. A missing primary with a lone temporary save also requires recovery. Stop the host, preserve the primary, .tmp and .bak privately and validate event key, schema, history and time before restoring a known good copy. A temporary file alone may be incomplete. No automatic promotion. Existing files are not migrated.
+Suspending during a visit invalidates the lane duration even if the car is still in lane on return. The observed trip and its dismissal remain. A stint interrupted off lane keeps its eligible laps and observed boundaries, but its elapsed time and attributable incident change stay unknown. The optional schema 1 flag `TimingGap` records this distinction only on interrupted rows. Older rows without this field retain their original interpretation. Older builds ignore this flag and can lose it on resave. Preserve the original files before rollback.
+
+An event file needs both quantity and report time or neither. A saved quantity, including zero, requires its manual burn. The report cannot postdate the saved observation. A missing primary with a lone temporary save also requires recovery. Stop the host, preserve the primary, .tmp and .bak privately and validate event key, schema, history and time before restoring a known good copy. A temporary file alone may be incomplete. No automatic promotion. Existing files are not migrated.
 
 Run `python3 Tools/Test-EngineerCloud.py` with .NET SDK 8 for isolated synthetic checks. The runner compiles temporary C# 7.3 copies without the Opponents adapter, WPF, host expressions or recording reader. It uses the SDK copy of Newtonsoft.Json. Follow the Windows procedure below for product verification.
 

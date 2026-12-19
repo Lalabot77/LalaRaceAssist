@@ -248,7 +248,7 @@ namespace LaunchPlugin
                 var time = EngineerContext.Numeric(read(EngineerContext.T + "SessionTimeRemain"));
                 view["RaceRemainingSec"] = time >= 0 && time < 604800 ? time : null;
                 view["RaceRemaining"] = race ? Duration(time) : "--";
-                view["StintElapsedSec"] = Clock - stint?.Start;
+                view["StintElapsedSec"] = stint?.Elapsed(Clock);
                 view["StintLaps"] = stint?.LastLap - stint?.FirstLap;
                 view["StintPartial"] = stint?.Partial;
                 view["StintAverageSec"] = stint?.Average;

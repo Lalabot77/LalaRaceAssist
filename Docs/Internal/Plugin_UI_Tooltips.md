@@ -1,6 +1,10 @@
 # Plugin UI Tooltips
 
+The Competitors grid can clear between updates as rank changes. The physical strip is independent. No tooltip or layout changes.
+
 Race Engineer display review (#904). The existing Car/Opp/H2H Property Snapshot description includes the new RE lap clocks and verified H2H names. No changes to the selector, tooltips or capture rate. Confirm uses the same Cancel action on RETURN and Traffic.
+
+Stint History retains the observed boundaries but leaves Time blank across tracking gaps. Lane time requires uninterrupted coverage from observed entry to departure.
 
 The Engineer leader line uses OUR CAR at self P1. A blank comparison is intentional. No tooltip or command change.
 

@@ -1,10 +1,14 @@
+## Race Engineer 002 · Display integrity · #904 / #917
+
+User-facing and internal. Withdraw old comparisons on rank change and H2H names on role loss. Reject ambiguous physical slots and missing player progress. No change to CarSA, Opponents, shared H2H, timer cadence, smoothing, scale or layout.
+
 ## 2026-12-17 — Race Engineer display integrity (#899, #900, #904, #931)
 
 Both user-facing and internal. The [dependent candidate](../Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) checks current names, roles, rank and class, suppresses unsupported incident denominators, distinguishes unknown lane, retains negative weather, signs pace, carries clock boundaries, cancels both preview exits and corrects schedule wording and H2H resource case. Seven display strings in CarOppH2H. Read-only package comparison and shared-owner characterization for #938, #939, #949 and #958. No shared selection, Strategy, learning, authority, profile, logging or version change. See RepoStatus for verification limits.
 
 ## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
 
-User-facing and internal · #956. Suppress Leader gap, pace and fight against the team car and reject self as Ahead or Behind. Preserve genuine opponent gaps, including zero. No Strategy timing, command, persistence schema or layout change.
+User-facing and internal · #956. Suppress Leader gap, pace and fight against the team car and reject self as Ahead or Behind. Preserve genuine opponent gaps, including zero. Interrupted lane visits no longer receive a duration. An optional TimingGap flag on schema 1 stints prevents elapsed time across missing coverage. Saved reports missing their burn require recovery. No change to Strategy timing, command authority or layout.
 
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 

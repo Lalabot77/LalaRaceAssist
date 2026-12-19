@@ -1,5 +1,7 @@
 # Race Engineer in Dash Studio
 
+Keep both ±5 and ±25 second views. Bind only available slots. Race order can withdraw while independently verified spatial markers remain. See the [G review](../Reviews/2026-12-19_Race_Engineer_002/G.md).
+
 Keep a missing leader comparison blank at self P1. The plugin supplies OUR CAR in the leader line.
 
 For day-to-day operation see the [Race Engineer team guide](Race_Engineer_Guide.md).

@@ -1,10 +1,14 @@
+## Race Engineer 002 · G · #968
+
+Hold on updated F. A directed callback reproduced stale race targets before projection. Updated guards retain independent traffic, remove stale comparisons and reject ambiguous placement. See the [G review](Reviews/2026-12-19_Race_Engineer_002/G.md).
+
 ## 2026-12-17 — Race Engineer data integrity candidate (#899, #900, #904)
 
 [Dependent cloud package 2](Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) on draft #956 at 5575937. Implementation e9162a5 aligns current roster evidence, lap and gap formatting, incident display and preview exits. Isolated C# 7.3 passed 246 Engineer checks plus 64 CarSA and 29 Messaging characterizations. Eight proposal cases passed. Verified 274 RE bindings, 20 actions and 18 semantic values changed. Shared findings #938 and #939 reproduced in isolation. Windows production build, installed integration, WPF and manual SimHub NOT RUN. Pending owner review.
 
 ## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
 
-[Independent F review](Reviews/2026-12-19_Race_Engineer_002/README.md) on accepted CORE 017. Hold #956 and dependent #968 pending verification. Historical results below retain their original build identities.
+[Independent F review](Reviews/2026-12-19_Race_Engineer_002/README.md) on accepted CORE 017. Hold #956 and dependent #968 pending verification. An interrupted lane visit retains its observed entry only. A manual report requires its burn. Historical results below retain their original build identities.
 
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 

@@ -1,8 +1,12 @@
 # Changelog
 
+### Race Engineer candidate · #968
+
+Old class comparisons and driving-only names withdraw when their evidence changes. Ambiguous physical markers disappear until verified.
+
 ### Race Engineer candidate · #956
 
-Self leadership now shows OUR CAR without a numeric comparison. Interrupted tracking withdraws old observations. An orphaned first save requires recovery.
+Self leadership now shows OUR CAR without a numeric comparison. Interrupted tracking withdraws old observations. An interrupted interval loses its duration. An orphaned first save or a report missing its manual burn requires recovery.
 
 This changelog is user-facing release history.
 
