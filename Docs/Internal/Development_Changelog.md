@@ -1,6 +1,6 @@
 ## Task 018 C · #919 · candidate
 
-Both internal and user-facing. Summary counts completed serviced visits at observed lane exit, independently of learning. CSV v2 layout unchanged. Added profile-lock training and tooltip guidance. Cloud only. Windows and runtime acceptance pending.
+Both internal and user-facing. Following owner closeout of Task 017, Summary counts witnessed, completed pit-box visits independently of requested services and learning. Confirmed box departure can precede lane exit. Drive-throughs count zero. CSV v2 layout unchanged. Added profile-lock training and tooltip guidance. Cloud only. Windows and runtime acceptance pending.
 
 ## Task 018 B · #919 · candidate
 

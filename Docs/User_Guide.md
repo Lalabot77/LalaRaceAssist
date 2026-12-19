@@ -217,7 +217,7 @@ A good pit box workflow starts before race day. Validate the track profile, conf
 
 ### Pit timing
 
-In the race Summary, **Actual_PitStops** counts completed visits with observed service. A combined tyre and fuel stop counts once. A drive-through or a visit still open at the finish does not count. This is separate from the planned number of stops and whether the profile learned a new pit loss.
+In the race Summary, **Actual_PitStops** counts completed visits to your pit box. Leaving the box counts once even if you cancelled your service requests or the plugin learned no pit loss. A drive-through counts zero, even with tyres or fuel selected. A stop still in progress when you finish does not count.
 
 Pit timing is about understanding how much time a stop costs and why. The plugin separates entry, box, service, pit loss, and debrief concepts so that one bad piece of the stop does not hide the others.
 
