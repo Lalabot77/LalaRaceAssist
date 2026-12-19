@@ -1,8 +1,8 @@
 # CORE TASK 012 — Programme Consolidation
 
-## Programme register · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
+## Command centre · 17 December 2026 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
-## Task allocation
+### Task allocation
 
 Update on allocation and closeout against [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881). This is the numbering section of the programme register. Keep decisions in CORE 015 Programme_Status.md. A draft does not reserve a number or lift a hold.
 
@@ -14,7 +14,7 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 
 Keep legacy package and PR identifiers intact. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Inventory and proposed audit](../Replay_Matrix_2026-12-14.md#host-inventory)
 
-## Historical CORE 012B plan · 17 December 2026
+### Historical CORE 012B plan
 
 **Choose the host arrangement first.** [Single or dual plan and elapsed estimates](14_Parallel_Testing.md) · [paste-ready commissioning per PC](15_Host_Commissioning.md). Default to one desktop until separate installations and a supervised overlap trial are verified.
 
