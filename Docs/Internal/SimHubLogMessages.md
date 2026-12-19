@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+A saved manual quantity missing its burn uses the existing Recovery required indication. No automatic repair or new log message.
+
 The Engineer self-leader check affects presentation only. Use RE.Leader.Line and RE.Leader.GapSec in Property Snapshot. No additional log event.
 
 Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. An orphaned first write or inconsistent fuel report is signalled through Recovery required. Preserve all event files before recovery. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.

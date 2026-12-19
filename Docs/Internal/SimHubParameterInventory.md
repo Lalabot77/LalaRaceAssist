@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+RE.StintElapsedSec and RE.StintPoints return null after a tracking gap within the stint. Previously qualified laps and the current team total can remain available. RE.Stops retains an observed entry even if lane duration becomes unknown.
+
 For the owned class leader, RE.Leader.GapSec, PaceDeltaSec and FightLaps return null. RE.Leader.Line identifies OUR CAR. A real rival can have a measured zero. All RE.* properties remain in CarOppH2H.
 
 Engineer session cells withdraw through suspension until the next publication. RE.StintPoints is unavailable across a coverage gap. RE.Storage reports Recovery required for orphaned first writes and inconsistent fuel report pairs. No new keys. RE.* remains in CarOppH2H.

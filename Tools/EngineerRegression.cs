@@ -94,7 +94,7 @@ internal static class EngineerRegression
         session.Flush();
         var saved = store.Read(e.Key);
         Check(session.Storage == "Local" && saved.Actual.Count == 36 && saved.Drivers.Count == 37 &&
-            saved.Current.Partial && saved.Through == 86400 && saved.Total == 37, "restart after long history");
+            saved.Current.Partial && saved.Current.TimingGap && saved.Through == 86400 && saved.Total == 37, "restart after long history");
         frame.Replay = true;
         frame.Generation++;
         frame.Time = 10;
@@ -227,6 +227,8 @@ internal static class EngineerRegression
         Check(Equals(exports["RE.PitPopup"](), false), "same visit stays dismissed through suspension");
         session.DismissPit();
         Tick(false);
+        Check(session.Record.Actual.Last().LaneSeconds == null && session.Record.Trips == 1,
+            "interrupted lane observation keeps the trip but cannot measure lane duration");
         // A second lane edge can arrive before the next display update.
         Tick(true);
         Publish();
@@ -237,6 +239,22 @@ internal static class EngineerRegression
         Tick(true);
         Publish();
         Check(Equals(exports["RE.PitPopup"](), true), "ordinary re-entry restores pit overlay");
+        var qualified = session.Record.Actual[2];
+        Check(qualified.LaneSeconds == 0.25, "independently observed visit keeps its measured lane time");
+        session.Suspend();
+        Tick(false);
+        Check(session.Record.Actual.Last().LaneSeconds == null && session.Record.Trips == 3 &&
+            session.Record.Current.Partial, "unseen departure cannot time the lane or start a complete stint");
+        session.Suspend();
+        f.Time += 30;
+        Tick(false);
+        Publish();
+        Check(session.Read("StintElapsedSec") == null && session.Read("StintPoints") == null &&
+            qualified.LaneSeconds == 0.25, "off-lane interruption withdraws elapsed and points without losing prior history");
+        Tick(true);
+        var interrupted = session.Record.Actual.Last();
+        Check(interrupted.End.HasValue && interrupted.Elapsed(interrupted.End)==null && session.Record.Trips==4,
+            "observed entry after interrupted stint retains boundary without inventing duration");
         f.Generation++;
         f.Event = "replacement";
         f.Time = 0;
@@ -262,6 +280,19 @@ internal static class EngineerRegression
         Check(recovered.Operations.Quantity == 0 && recovered.Operations.ReportedAt == recovered.Through,
             "paired zero quantity and report at last observed time recover");
         string saved = System.IO.File.ReadAllText(path);
+        var revision = session.EditToken;
+        Check(!session.Confirm(revision, -1, 3) && !session.Confirm(revision, 81, 3) &&
+            !session.Confirm(revision, double.NaN, 3) && !session.Confirm(revision, 1, 0) &&
+            !session.Confirm(revision, 1, double.PositiveInfinity) && session.EditToken == revision &&
+            session.Record.Operations.Quantity == 0 && session.Record.Operations.Burn == 3,
+            "invalid edits preserve confirmed zero, burn and revision");
+        var missingBurn = recovered.Snapshot();
+        missingBurn.Operations.Burn = null;
+        var store = new EngineerStore(folder, recovered.Key);
+        System.IO.File.WriteAllText(path, Newtonsoft.Json.JsonConvert.SerializeObject(missingBurn));
+        bool rejectedPair = false;
+        try { store.Read(recovered.Key); } catch (System.IO.InvalidDataException) { rejectedPair = true; }
+        Check(rejectedPair, "a saved manual quantity cannot silently adopt an inherited burn");
         foreach (var damage in new[] { new double?[] { 30, 20 }, new double?[] { 0.25, null }, new double?[] { null, 20 } })
         {
             var snapshot = session.Record.Snapshot();

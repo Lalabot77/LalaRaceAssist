@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+Stint History retains the observed boundaries but leaves Time blank across tracking gaps. Lane time requires uninterrupted coverage from observed entry to departure.
+
 The Engineer leader line uses OUR CAR at self P1. A blank comparison is intentional. No tooltip or command change.
 
 Expand Planning Inputs to edit assumptions. Strategy → What If remains available offline. Race Plan snapshots the available Strategy basis. Build updates the working schedule. Save Original adds a version. Follow locks observed rows. What If accepts optional future overrides and requires Preview before Apply. Toggle Services clears the local plan or restores maximum fuel, the remembered compound and tear-off. Fast repair stays off on restore.

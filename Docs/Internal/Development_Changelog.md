@@ -1,6 +1,6 @@
 ## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
 
-User-facing and internal · #956. Suppress Leader gap, pace and fight against the team car and reject self as Ahead or Behind. Preserve genuine opponent gaps, including zero. No Strategy timing, command, persistence schema or layout change.
+User-facing and internal · #956. Suppress Leader gap, pace and fight against the team car and reject self as Ahead or Behind. Preserve genuine opponent gaps, including zero. Interrupted lane visits no longer receive a duration. An optional TimingGap flag on schema 1 stints prevents elapsed time across missing coverage. Saved reports missing their burn require recovery. No change to Strategy timing, command authority or layout.
 
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 
