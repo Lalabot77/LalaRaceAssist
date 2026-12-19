@@ -1,6 +1,16 @@
 # Project Index
 
+[CORE 015 evidence and housekeeping](Internal/Programme_Consolidation_012/22_Evidence_015.md) · [Desktop results](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) · [Laptop closeout](Internal/CORE_Task_014_Laptop_Verification.md) · [Pit-cycle research](Reviews/2026-12-18_Pit_Cycle_017/README.md)
+
+[Current programme status · CORE 015 / #881](Internal/Programme_Consolidation_012/Programme_Status.md) · [Windows acceptance register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) · [Candidate decisions and desktop-only campaign](Internal/Programme_Consolidation_012/18_Decisions_015.md) · [Task 018 desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) · [Correction packages](Internal/Programme_Consolidation_012/19_Corrections_015.md) · [Repository audit](Internal/Programme_Consolidation_012/20_Repository_015.md)
+
+[TASK 011 — MSG V2 Development Recovery](Internal/Audits/Messaging_Recovery_011/README.md) · [Isolated messaging checks](Internal/Audits/Messaging_Recovery_011/Evidence.md)
+
 For every dashboard, overlay and widget task read the [Dash Studio development standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md).
+
+[Advisory dashboard contract checks](Internal/Dashboard_Contracts.md) cover manifest packages, plugin registrations and embedded bindings.
+
+[Race Engineer team guide](Features/Race_Engineer_Guide.md) · [Printable PDF](Features/Race_Engineer_Guide.pdf) · [Guide verification and desktop capture list](Reviews/2026-12-17_Race_Engineer_Guide/README.md)
 
 [Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Interrupted observations and recovery](Subsystems/Race_Engineer.md#interrupted-observation-and-recovery--899) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
 
@@ -9,7 +19,7 @@ Use the [HMI Design Standard](Product/Lala_HMI_Design_Standard.pdf) for shared p
 See [Fuel per Lap validation](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-per-lap-validation) for incomplete edits, recovery and Save All. See [Strategy condition sources](Subsystems/Strategy/Fuel_Planner_Tab.md#condition-sources-885) for wet pace and fuel settings, live eligibility and profile saving.
 
 Validated against commit: HEAD
-Last updated: 2026-12-17
+Last updated: 2026-12-19
 
 See [Race Engineer](Subsystems/Race_Engineer.md) for the candidate team context, tablet, local pit plan and verification limits.
 
@@ -17,7 +27,7 @@ See [expected laps down](Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-d
 
 See [Fuel Planner calculation boundaries](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries) for whole-lap stints, prescribed and timed finishes, tie coverage and reserve. The [Strategy fixture](../Tools/StrategyRegression.cs) checks both formats and three service rules.
 
-Strategy shows green effective live source indicators. Validation clears the previous stop estimate when a plan becomes invalid. See [Fuel Planner](Subsystems/Strategy/Fuel_Planner_Tab.md).
+Strategy shows green effective live source indicators. Validation clears the previous stop estimate when a plan becomes invalid. See [Fuel Planner](Subsystems/Strategy/Fuel_Planner_Tab.md) · GlobalSettings.json recovery.
 
 Start laptop work with the [development handover](Internal/Laptop_Development_Handover.md). See the [14 December runtime review](Internal/Overnight_Review_2026-12-14.md), [replay matrix](Internal/Replay_Matrix_2026-12-14.md) and [isolated strategy checks](../Tools/Test-Strategy.ps1) for results and reproduction instructions.
 
@@ -45,10 +55,13 @@ This page is the canonical documentation map for the v1.1 GitHub documentation s
 
 ## Development environment
 
-- Work against this local repository on a dedicated feature branch based on the latest `origin/main`; never develop directly on `main`.
+- [Task allocation](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) · [Machine register](Internal/Laptop_Development_Handover.md#machine-register) · [Replay inventory and audit task](Internal/Replay_Matrix_2026-12-14.md#host-inventory)
+- [Codex permissions on Windows and Cloud](Internal/Codex_Permissions.md) · [Task template](Internal/CODEX_TASK_TEMPLATE.txt). Use contract §§1a–1d and §13 for authority, routing, reporting and archiving. Start from [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) and the current programme decisions. Older commissioning scripts are historical.
+
+- Start new branches from current `origin/main`. Continue verified candidates on their own branches. Use independent worktrees for concurrent tasks. Never develop on main.
 - See [standing project authority](Internal/CODEX_CONTRACT.txt) §1a for task branches, commits, pushes, PRs, issues and local testing. Each merge to `main` requires explicit user approval.
 - `LaunchPlugin.csproj` targets .NET Framework 4.8 and explicitly enforces C# 7.3.
-- Build the solution and run applicable tests before reporting implementation work complete; record any validation that cannot run.
+- Match checks to contract §8b. Check documentation statically. Build and test code changes. Record any unavailable validation.
 
 ## Product surfaces
 
@@ -104,11 +117,11 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Strategy / Fuel Model](Subsystems/Strategy/Fuel_Model_Subsystem.md)
 - [Strategy / Fuel Planner Tab](Subsystems/Strategy/Fuel_Planner_Tab.md)
 - [Strategy / Pace and Projection](Subsystems/Strategy/Pace_And_Projection.md)
-- [Profiles](Subsystems/Profiles/Profiles.md)
+- [Profiles](Subsystems/Profiles/Profiles.md) · CarProfiles.json recovery and unsaved edits
 - [Pit Timing and Pit Loss](Subsystems/Pit_System/Pit_Timing_And_PitLoss.md)
 - [Pit Entry Assist](Subsystems/Pit_System/Pit_Entry_Assist.md)
 - [Pit Commands and Fuel/Tyre Control](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md)
-- [Track Markers](Subsystems/Pit_System/Track_Markers.md)
+- [Track Markers](Subsystems/Pit_System/Track_Markers.md) · TrackMarkers.json recovery
 - [Traffic Awareness / CarSA](Subsystems/Traffic_Awareness/CarSA.md)
 - [Race Awareness / Opponents](Subsystems/Race_Awareness/Opponents.md)
 - [Race Awareness / H2H](Subsystems/Race_Awareness/H2H.md)
@@ -118,11 +131,19 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Shift Assist](Subsystems/Shift_Assist/Shift_Assist.md)
 - [Rejoin Assist](Subsystems/Rejoin_Assist/Rejoin_Assist.md)
 - [Dashboard Integration](Subsystems/Dashboard_Management/Dash_Integration.md)
-- [Message System V1](Subsystems/Dashboard_Management/Message_System_V1.md)
+- [Message System V1](Subsystems/Dashboard_Management/Message_System_V1.md) · Messages.json recovery and essential flag coverage
 - [Message Engine V1 Notes](Subsystems/Dashboard_Management/MessageEngineV1_Notes.md)
 - [Trace Logging](Subsystems/Developer_Tools/Trace_Logging.md)
 
 ## Internal / developer documentation
+
+- [CORE TASK 012 — Programme Consolidation](Internal/Programme_Consolidation_012/00_Executive_Summary.md) · [CORE 012B single and dual host plan](Internal/Programme_Consolidation_012/14_Parallel_Testing.md) · [CORE 012B desktop campaign](Internal/Programme_Consolidation_012/11_Desktop_Campaign_012B.md) · [CORE 012A closeout](Internal/Programme_Consolidation_012/10_Cloud_Closeout_012A.md) · [Regression tools](Internal/Programme_Consolidation_012/04_Regression_Tool_Register.md) · [Windows assignment](Internal/Programme_Consolidation_012/06_Windows_Acceptance_Task.md)
+
+- [Race Engineer historical evidence and decisions · #898, #899](Internal/Race_Engineer_History.md)
+- [TASK 010 — Race Summary Completion Preparation](Internal/Audits/Race_Summaries_010/README.md) · [Windows acceptance](Internal/Audits/Race_Summaries_010/Windows.md)
+
+- [Cloud finish regression](../Tools/CloudFinish/README.md)
+- [Automated regression testing](Internal/Automated_Regression_Testing.md) · [Driver coverage register](Internal/Driver_Regression_Coverage.md)
 
 These pages support maintainers, support work, and Codex tasks. They are not part of the normal driver-facing documentation layer.
 
@@ -133,9 +154,13 @@ These pages support maintainers, support work, and Codex tasks. They are not par
 - [Internal/SimHubParameterInventory.md](Internal/SimHubParameterInventory.md)
 - [Internal/SimHubLogMessages.md](Internal/SimHubLogMessages.md)
 - [Internal/Code_Snapshot.md](Internal/Code_Snapshot.md)
+- [Task 015 acceptance register](Internal/Task_015_Acceptance.md) · [Task 016 review](Internal/Task_016_Review.md)
 - [Internal/Release_Checklist.md](Internal/Release_Checklist.md)
 - [Internal/SimHub_Replay_Testing.md](Internal/SimHub_Replay_Testing.md) — canonical reference for SimHub replay-based runtime integration testing.
 - [Internal/Development_Changelog.md](Internal/Development_Changelog.md)
+- [TASK 009 — Performance Investigation and Measurement Tooling](Internal/Audits/Performance_Measurement_009/00_Executive_Summary.md) · [Reproduction](Internal/Audits/Performance_Measurement_009/04_Benchmark_Results.md)
+- [Technical health audit (#937)](Internal/Audits/Technical_Health_2026-12/00_Executive_Summary.md) · [Prioritised backlog](Internal/Audits/Technical_Health_2026-12/09_Prioritised_Development_Backlog.md) · [Offline verification](Internal/Audits/Technical_Health_2026-12/11_Verification_and_Evidence.md) — December 2026 research. Implementation needs separate approval.
+- [Persistence and startup research (#964)](Internal/Audits/Persistence_Startup_006/README.md) · [Four proposed implementation tasks](Internal/Audits/Persistence_Startup_006/05_Tasks.md) · [Independent model limits](Internal/Audits/Persistence_Startup_006/06_Evidence.md)
 - [Internal/Property_Snapshot_Debug_Workflow.md](Internal/Property_Snapshot_Debug_Workflow.md)
 - [Internal/iRacingExtraProperties_Dependency_Audit.md](Internal/iRacingExtraProperties_Dependency_Audit.md)
 

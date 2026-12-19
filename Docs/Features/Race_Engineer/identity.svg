@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="214" viewBox="0 0 960 214" font-family="Noto Sans, sans-serif"><title>OUR CAR    /    Follow the entry across a change of seats</title>
+<rect x="0" y="0" width="960" height="214" rx="5" fill="#092332"/>
+<text x="22" y="32" font-size="21" font-weight="bold" fill="#66e1ee">OUR CAR    /    Follow the entry across a change of seats</text>
+<rect x="16" y="49" width="303" height="72" rx="5" fill="#13394b"/>
+<text x="30" y="77" font-size="20" font-weight="bold" fill="#ffffff">Before the stop</text>
+<text x="30" y="104" font-size="18" font-weight="bold" fill="#66e1ee">#77    Alex</text>
+<rect x="325" y="49" width="303" height="72" rx="5" fill="#13394b"/>
+<text x="339" y="77" font-size="20" font-weight="bold" fill="#ffffff">In the lane</text>
+<text x="339" y="104" font-size="18" font-weight="bold" fill="#66e1ee">#77    Verify swap</text>
+<rect x="634" y="49" width="303" height="72" rx="5" fill="#13394b"/>
+<text x="648" y="77" font-size="20" font-weight="bold" fill="#ffffff">After the stop</text>
+<text x="648" y="104" font-size="18" font-weight="bold" fill="#66e1ee">#77    Morgan</text>
+<rect x="16" y="127" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="30" y="155" font-size="20" font-weight="bold" fill="#ffffff">Camera follows #44</text>
+<text x="30" y="182" font-size="18" font-weight="bold" fill="#66e1ee">Engineering still follows #77</text>
+<rect x="480" y="127" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="494" y="155" font-size="20" font-weight="bold" fill="#ffffff">Station role   ·   Not driving</text>
+<text x="494" y="182" font-size="18" font-weight="bold" fill="#66e1ee">Request a new fuel report</text>
+</svg>

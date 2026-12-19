@@ -1,0 +1,99 @@
+/* Print edition of Race_Engineer_Guide.md. Build steps in the guide review. */
+@page {
+  size: A4;
+  margin: 19mm 17mm 18mm;
+  @top-left { content: "LALA   /   RACE ENGINEER"; }
+  @top-right { content: "DAYTONA    24 H     •     TEAM GUIDE"; }
+  @bottom-left { content: "SOURCE          /     82e48718"; }
+  @bottom-right { content: counter(page, decimal-leading-zero) "     /     " counter(pages); }
+  font: bold 8pt "Noto Sans";
+  color: #216375;
+  letter-spacing: 0.85pt;
+}
+@page:first {
+  background: #092837;
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-left { content: none; }
+  @bottom-right { content: none; }
+}
+body { margin: 0; font: 10.6pt/1.4 "Noto Sans", sans-serif; color: #1c3445; }
+h1, h2, h3, p, ul, ol, blockquote { margin: 0 0 3mm; }
+strong { color: #062f42; }
+a { color: #026678; text-decoration: underline; }
+h1 { border-top: 2mm solid #47d5e3; padding-top: 6mm; font-size: 40pt; margin: 0; letter-spacing: -1.5pt; color: white; }
+.level1 > p { color: #e2f3f8; }
+.level1 > p strong, .level1 > p a { color: #6cedf5; }
+h1 + p { font-size: 16pt; }
+.level1 > p:last-of-type { font-size: 9pt; }
+.level2 { break-before: page; }
+h2 { font-size: 23pt; color: #06364a; letter-spacing: -0.55pt; line-height: 1.17; border-top: 1.6mm solid #0495a0; padding-top: 4mm; margin-bottom: 5mm; }
+h3 { font-size: 13pt; color: #026878; margin: 4.5mm 0 2mm; }
+ul, ol { padding-left: 6mm; }
+li { padding-left: 1mm; margin-bottom: 2.2mm; }
+li::marker { color: #007888; font-weight: bold; }
+.task-list { list-style: none; }
+.task-list input { display: none; }
+.task-list li::before { content: ""; display: inline-block; width: 3mm; height: 3mm; margin: 0 3mm 0 -6.5mm; border: 1pt solid #047783; }
+blockquote { padding: 3.2mm 4mm; margin: 4mm 0; background: #fff2d7; border-left: 1.5mm solid #f3ae30; color: #423617; }
+blockquote p { margin: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 10pt; line-height: 1.35; margin: 3mm 0 4mm; }
+th, td { text-align: left; padding: 2mm 2.6mm; vertical-align: top; }
+th { background: #113a4b; color: white; }
+tr { background: #f2f7f9; }
+tr:nth-child(even) { background: #e3eff3; }
+td:first-child { font-weight: bold; color: #075264; min-width: 30mm; }
+#contents td { width: 50%; font-weight: normal; }
+#contents a { display: block; text-decoration: none; font-weight: bold; }
+#contents a::after { content: leader("·") target-counter(attr(href),page); color: #216375; }
+p:has(> img) { text-align: center; position: relative; margin-bottom: 2mm; line-height: 0; background: #e8f2f4; }
+img { max-width: 100%; max-height: 95mm; }
+.level1 > p img { max-height: 104mm; }
+.level1 > p:has(img) { background: transparent; }
+p:has(> img) + p { font-size: 9pt; color: #405b6c; margin: 0 0 4mm; }
+.level1 > p:has(img) + p { color: #cddee7; }
+#find-your-workspace img, #driver-rotation img, #build-and-save-the-schedule img, #what-if img, #stint-history img,
+#competitors img, #strategy-and-fuel-sources img { max-height: 108mm; max-width: 87%; }
+#set-up-the-main-strategy-planner img { max-height: 54mm; }
+/* Reading keys in the margins point to the relevant row without altering the original. */
+#find-your-workspace { --left: 13%; --right: 43%; }
+#driver-rotation { --left: 49%; --right: 59%; }
+#build-and-save-the-schedule { --left: 38%; --right: 94%; }
+#follow-the-race { --left: 24%; --right: 87%; }
+#what-if { --left: 37%; --right: 51%; }
+#stint-history { --left: 33%; --right: 63%; }
+#competitors { --left: 43%; --right: 58%; }
+#dashboard-map { --left: 2%; --right: 90%; }
+#rivals-and-class-order { --left: 13%; --right: 2%; }
+#traffic-and-warnings { --left: 15%; --right: 54%; }
+#message-priority-and-colour { --left: 2%; --right: 84%; }
+#race-stint-and-weather { --left: 3%; --right: 2%; }
+#strategy-and-fuel-sources { --left: 39%; --right: 33%; }
+#confirm-fuel-by-touch { --left: 36%; --right: 73%; }
+#prepare-the-stop { --left: 14%; --right: 87%; }
+.level2:has(p > strong:first-child) p:has(> img)::before,
+.level2:has(p > strong:first-child) p:has(> img)::after {
+  position: absolute; background: #006773; color: white; width: 11mm; font: bold 10pt/7mm "Noto Sans";
+}
+.level2 p:has(> img)::before { content: "1 →"; left: 0; top: var(--left); }
+.level2 p:has(> img)::after { content: "← 2"; right: 0; top: var(--right); }
+:is(#set-up-the-main-strategy-planner, #confirm-fuel-by-keyboard, #entry-to-exit, #troubleshooting, #fallback-procedures) p:has(> img)::before,
+:is(#set-up-the-main-strategy-planner, #confirm-fuel-by-keyboard, #entry-to-exit, #troubleshooting, #fallback-procedures) p:has(> img)::after { content: none; }
+#traffic-and-warnings p:has(> img)::before { content: "← 1"; left: auto; right: 0; }
+/* Fit the extended index and keep diagram labels unobstructed. */
+#contents td { padding: 1.2mm 2mm; font-size: 9.4pt; }
+.level2 p:has(img[src$=".svg"])::before, .level2 p:has(img[src$=".svg"])::after { content: none; }
+.level2 p img[src$=".svg"] { width: 100%; max-height: none; }
+#stationary-time-and-total-loss td { min-width: 0; }
+
+/* Distinguish embedded detail panels from full dashboard views. */
+:is(#verify-the-team-car, #overview-touch-guide, #watch-a-rival-through-a-stop, #detail-pages-at-a-glance, #race-stint-and-weather, #choose-a-fuel-target, #adjust-the-local-pit-plan)
+p:has(> img)::before,
+:is(#verify-the-team-car, #overview-touch-guide, #watch-a-rival-through-a-stop, #detail-pages-at-a-glance, #race-stint-and-weather, #choose-a-fuel-target, #adjust-the-local-pit-plan)
+p:has(> img)::after { content: none; }
+img[src$="/ourcar.png"], img[src$="/race.png"] { max-height: 50mm; }
+img[src$="/h2h.png"] { max-height: 57mm; }
+img[src$="/racing.png"] { max-height: 51mm; }
+img[src$="/auto.png"] { max-height: 78mm; }
+img[src$="/adjust.png"] { max-height: 68mm; }
+img[src$="/fuel.png"] { max-height: 85mm; }

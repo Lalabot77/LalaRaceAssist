@@ -6,6 +6,10 @@
 
 ## How to use this checklist
 
+[Programme verification](Programme_Consolidation_012/05_Consolidated_Verification_Matrix.md) tracks development acceptance. Keep candidate DLLs, diagnostics, private worksheets and test assets out of release packages. No hosted gate is added.
+
+[Driver regression checks](Automated_Regression_Testing.md) are advisory. The owner accepted the infrastructure in TASK 008A. Windows assembly and SimHub verification remain open.
+
 - [ ] Copy this checklist into the release tracking issue/notes for the target version.
 - [ ] Work top-to-bottom; do not mark a section complete until every critical checkbox is done.
 - [ ] Track open findings inline as **Blocker**, **Acceptable for release**, or **Post-release cleanup**.
@@ -41,6 +45,8 @@
 - [ ] Verify plugin startup has no exceptions or repeated warning spam.
 
 ## 4) Dashboard package validation
+
+Optional review under #950. Run `python3 Tools/Audit-Dashboard.py --contracts` and review [contract findings and limits](Dashboard_Contracts.md). Existing errors remain visible. The accepted tool remains advisory. Release gating requires a separate decision.
 
 - [ ] Edit dashboards in SimHub, update each package root `Metadata.DashboardVersion`, and export the official `.simhubdash` packages into `Dash Files/`; unpacked dashboard folders are not required in the repository.
 - [ ] Confirm `LalaRaceAssist.VersionManifest.json` lists each asset's runtime `folder` / `file` fields unchanged and includes release-audit `releaseAudit.package` / `releaseAudit.rootFile` metadata for the exported package.

@@ -7,6 +7,8 @@ using System.ComponentModel;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System.Linq;
 using System.Windows;
 using System.Windows.Data;
@@ -78,8 +80,8 @@ namespace LaunchPlugin
         private readonly bool[] _shiftStackEditLocked = new bool[8];
         private const int ShiftAssistMaxStoredGears = 8;
         private const int ShiftAssistDefaultForwardGears = 6;
-        private readonly string _profilesFilePath;
-        private readonly string _legacyProfilesFilePath;
+        private string _profilesFilePath;
+        private string _legacyProfilesFilePath;
         private bool _suppressTrackMarkersLockAction;
         private int _lastRenderedShiftTargetRows;
         // --- PB constants ---
@@ -152,7 +154,7 @@ namespace LaunchPlugin
                 ts.MarkBestLapUpdatedDry("Telemetry");
                 ts.SetBestLapSectorsForCondition(false, sectorMs);
             }
-            SaveProfiles();
+            bool saved = TrySaveProfiles(car);
 
             // If Profiles tab is on this car, refresh so the new PB shows immediately
             var disp = System.Windows.Application.Current?.Dispatcher;
@@ -161,7 +163,7 @@ namespace LaunchPlugin
 
             var pbText = isWetEffective ? ts.BestLapTimeWetText : ts.BestLapTimeDryText;
             SimHub.Logging.Current.Info($"[LalaPlugin:Pace] PB Updated ({(isWetEffective ? "wet" : "dry")}): {carName} @ '{ts.DisplayName}' -> {pbText}");
-            if (sectorMs != null)
+            if (saved && sectorMs != null)
             {
                 bool hasAnySector = false;
                 int limit = Math.Min(6, sectorMs.Length);
@@ -807,7 +809,7 @@ namespace LaunchPlugin
 
                 if (choice == MessageBoxResult.Yes)
                 {
-                    CommitShiftStackBufferToStored(currentId);
+                    if (!CommitShiftStackBufferToStored(currentId)) return false;
                 }
             }
 
@@ -1317,8 +1319,7 @@ namespace LaunchPlugin
             CarProfiles = new ObservableCollection<CarProfile>();
 
             // Define the path for the JSON file in SimHub's common storage folder
-            _profilesFilePath = PluginStorage.GetPluginFilePath("CarProfiles.json");
-            _legacyProfilesFilePath = PluginStorage.GetCommonFilePath("LalaLaunch_CarProfiles.json");
+
 
             // Initialize Commands
             NewProfileCommand = new RelayCommand(p => NewProfile());
@@ -1589,12 +1590,11 @@ namespace LaunchPlugin
             OnPropertyChanged(nameof(ShiftGearRows));
         }
 
-        private void CommitShiftStackBufferToStored(string stackId)
+        private bool CommitShiftStackBufferToStored(string stackId)
         {
             if (SelectedProfile == null)
             {
-                SetShiftStackDirty(false);
-                return;
+                return false;
             }
 
             var stack = SelectedProfile.EnsureShiftStack(stackId);
@@ -1605,8 +1605,9 @@ namespace LaunchPlugin
                 stack.ShiftLocked[i] = _shiftStackEditLocked[i];
             }
 
+            if (!TrySaveProfiles(SelectedProfile)) return false;
             SetShiftStackDirty(false);
-            SaveProfiles();
+            return true;
         }
 
         private void SetShiftStackDirty(bool value)
@@ -1688,8 +1689,7 @@ namespace LaunchPlugin
 
             SelectedShiftStackId = uniqueName;
 
-            SetShiftStackDirty(false);
-            SaveProfiles();
+            SetShiftStackDirty(!TrySaveProfiles(SelectedProfile));
             OnPropertyChanged(nameof(ShiftStackIds));
             CommandManager.InvalidateRequerySuggested();
         }
@@ -1948,74 +1948,193 @@ namespace LaunchPlugin
             return changed;
         }
 
+        // Only a successful load can establish write authority. Null generation means create-only.
+        private byte[] _profileGeneration;
+        private byte[] _profileLegacy;
+        private bool _profileWritable;
+        private bool _profileWarned;
+
+        private static byte[] ReadProfilesBytes(string path)
+        {
+            try { return File.ReadAllBytes(path); }
+            catch (FileNotFoundException)
+            {
+                // Missing leaf only. Ambiguous absence and interrupted writes require inspection.
+                if (Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(path), Path.GetFileName(path) + ".*").Any())
+                    throw new InvalidDataException();
+                return null;
+            }
+        }
+
+        private static void CheckProfilesMembers(JToken token)
+        {
+            if (token is JObject obj)
+            {
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var property in obj.Properties())
+                    if (!names.Add(property.Name)) throw new InvalidDataException();
+            }
+            foreach (var child in token.Children()) CheckProfilesMembers(child);
+        }
+
+        private static JToken ParseProfilesJson(byte[] bytes)
+        {
+            using (var stream = new StreamReader(new MemoryStream(bytes), new System.Text.UTF8Encoding(false, true)))
+            using (var reader = new JsonTextReader(stream) { DateParseHandling = DateParseHandling.None })
+            {
+                var root = JToken.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+                if (reader.Read()) throw new InvalidDataException();
+                CheckProfilesMembers(root);
+                return root;
+            }
+        }
+
+        private void ProtectProfiles(Exception error)
+        {
+            _profileWritable = false;
+            if (_profileWarned) return;
+            SimHub.Logging.Current.Warn($"[LalaPlugin:Profiles] CarProfiles.json protected ({error.GetType().Name}). Changes unsaved. Preserve copies, repair and restart.");
+            _profileWarned = true;
+            OnPropertyChanged(nameof(ProfileSaveWarning));
+        }
+
+        private void CommitProfiles(string path, string legacy, string json)
+        {
+            if (!_profileWritable) return;
+            var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+            if (_profileGeneration != null && bytes.SequenceEqual(_profileGeneration) && bytes.SequenceEqual(File.ReadAllBytes(path)))
+                return;
+            var stage = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            var backup = stage + ".bak";
+            using (var file = new FileStream(stage, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                file.Write(bytes, 0, bytes.Length);
+                file.Flush(true);
+            }
+            var staged = File.ReadAllBytes(stage);
+            if (!bytes.SequenceEqual(staged)) throw new IOException();
+            DecodeProfiles(staged);
+
+            if (_profileGeneration == null)
+            {
+                var source = ReadProfilesBytes(legacy);
+                if (source == null ? _profileLegacy != null : _profileLegacy == null || !source.SequenceEqual(_profileLegacy))
+                    throw new InvalidDataException();
+                File.Move(stage, path);
+            }
+            else
+            {
+                // Deny in-place writers. A racing rename is detectable in the displaced copy.
+                using (var current = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                {
+                    if (!_profileGeneration.SequenceEqual(File.ReadAllBytes(path))) throw new InvalidDataException();
+                    File.Replace(stage, path, backup);
+                }
+                if (!_profileGeneration.SequenceEqual(File.ReadAllBytes(backup))) throw new InvalidDataException();
+            }
+            if (!bytes.SequenceEqual(File.ReadAllBytes(path))) throw new InvalidDataException();
+            if (_profileGeneration != null)
+            {
+                // Rotate the reserved backup only after verifying both generations.
+                var previous = path + ".previous.bak";
+                if (File.Exists(previous)) File.Replace(backup, previous, null);
+                else File.Move(backup, previous);
+            }
+            _profileGeneration = bytes;
+            _profileLegacy = null;
+        }
+
+
+        private static ObservableCollection<CarProfile> DecodeProfiles(byte[] bytes)
+        {
+            var token = ParseProfilesJson(bytes);
+            var serializer = JsonSerializer.Create(new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error });
+            var wrapper = token as JObject;
+            var version = wrapper?.GetValue("SchemaVersion", StringComparison.OrdinalIgnoreCase);
+            if (version != null && (version.Type != JTokenType.Integer || (int)version != 2))
+                throw new InvalidDataException();
+            var rows = token as JArray ?? wrapper?.GetValue("Profiles", StringComparison.OrdinalIgnoreCase) as JArray;
+            if (rows == null || rows.Any(row => !(row is JObject obj) ||
+                (obj.GetValue("ProfileName", StringComparison.OrdinalIgnoreCase)?.Type ?? JTokenType.String) != JTokenType.String))
+                throw new InvalidDataException();
+            var profiles = wrapper == null ? rows.ToObject<ObservableCollection<CarProfile>>(serializer)
+                : wrapper.ToObject<CarProfilesStore>(serializer).Profiles;
+            foreach (var profile in profiles)
+            {
+                if (string.IsNullOrWhiteSpace(profile.ProfileName) || profile.TrackStats == null ||
+                    profile.TrackStats.Any(p => string.IsNullOrWhiteSpace(p.Key) || p.Value == null))
+                    throw new InvalidDataException();
+                if (profile.ShiftAssistStacks == null)
+                    profile.ShiftAssistStacks = new Dictionary<string, ShiftStackData>(StringComparer.OrdinalIgnoreCase);
+                foreach (var stack in profile.ShiftAssistStacks.Values)
+                {
+                    if (stack == null) throw new InvalidDataException();
+                    stack.EnsureValidShape();
+                }
+                if (profile.BaseTankLitres.HasValue)
+                {
+                    var value = profile.BaseTankLitres.Value;
+                    if (double.IsNaN(value) || double.IsInfinity(value) || value <= 0)
+                        profile.BaseTankLitres = null;
+                }
+                profile.NecRefuelRatePercent = PitServiceTimeModel.NormalizeNecRefuelRatePercent(profile.NecRefuelRatePercent);
+            }
+            return profiles;
+        }
+
+        private readonly object _profileGate = new object();
+        private bool _savingProfiles;
+        private bool _profileSaveRequested;
+
         public void LoadProfiles()
         {
-            try
+            lock (_profileGate)
             {
-                PluginStorage.TryMigrate(_legacyProfilesFilePath, _profilesFilePath);
-                if (File.Exists(_profilesFilePath))
+                if (_savingProfiles) return;
+                var previous = CarProfiles.ToArray();
+                _profileWritable = false;
+                try
                 {
-                    string json = File.ReadAllText(_profilesFilePath);
-                    ObservableCollection<CarProfile> loadedProfiles = null;
-                    int? schemaVersion = null;
+                    _profilesFilePath = PluginStorage.GetPluginFilePath("CarProfiles.json");
+                    _legacyProfilesFilePath = PluginStorage.GetCommonFilePath("LalaLaunch_CarProfiles.json");
+                    var primary = ReadProfilesBytes(_profilesFilePath);
+                    if (primary == null && (previous.Length != 0 || _profileWarned)) throw new InvalidDataException();
+                    var legacy = primary == null ? ReadProfilesBytes(_legacyProfilesFilePath) : null;
+                    var bytes = primary ?? legacy;
+                    var candidate = bytes == null ? new ObservableCollection<CarProfile>() : DecodeProfiles(bytes);
+                    var seeded = SeedProfiles(candidate);
                     try
                     {
-                        var store = Newtonsoft.Json.JsonConvert.DeserializeObject<CarProfilesStore>(json);
-                        loadedProfiles = store?.Profiles;
-                        schemaVersion = store?.SchemaVersion;
+                        CarProfiles.Clear();
+                        foreach (var item in candidate) CarProfiles.Add(item);
                     }
                     catch
                     {
-                        loadedProfiles = null;
-                    }
-
-                    if (loadedProfiles == null)
-                    {
-                        loadedProfiles = Newtonsoft.Json.JsonConvert.DeserializeObject<ObservableCollection<CarProfile>>(json);
-                    }
-                    if (loadedProfiles != null)
-                    {
-                        foreach (var profile in loadedProfiles)
-                        {
-                            if (profile.ShiftAssistStacks == null)
-                            {
-                                profile.ShiftAssistStacks = new Dictionary<string, ShiftStackData>(StringComparer.OrdinalIgnoreCase);
-                            }
-                            foreach (var stack in profile.ShiftAssistStacks.Values)
-                            {
-                                stack?.EnsureValidShape();
-                            }
-
-                            if (profile.BaseTankLitres.HasValue)
-                            {
-                                var value = profile.BaseTankLitres.Value;
-                                if (double.IsNaN(value) || double.IsInfinity(value) || value <= 0)
-                                {
-                                    profile.BaseTankLitres = null;
-                                }
-                            }
-
-                            profile.NecRefuelRatePercent = PitServiceTimeModel.NormalizeNecRefuelRatePercent(profile.NecRefuelRatePercent);
-                        }
-                        // Clear the existing collection and add the loaded items
-                        // This ensures the SortedCarProfiles view is updated correctly.
                         CarProfiles.Clear();
-                        foreach (var profile in loadedProfiles)
-                        {
-                            CarProfiles.Add(profile);
-                        }
+                        foreach (var item in previous) CarProfiles.Add(item);
+                        throw;
                     }
+                    _profileGeneration = primary;
+                    _profileLegacy = legacy;
+                    _profileWritable = true;
+                    if (_profileWarned) SimHub.Logging.Current.Info("[LalaPlugin:Profiles] CarProfiles.json recovered.");
+                    _profileWarned = false;
+                    OnPropertyChanged(nameof(ProfileSaveWarning));
+                    if (seeded || primary == null) SaveProfiles();
+                }
+                catch (Exception ex)
+                {
+                    ProtectProfiles(ex);
+                    // Keep startup consumers usable. Never seed or persist a failed store.
+                    if (CarProfiles.Count == 0) SeedProfiles(CarProfiles);
                 }
             }
-            catch (Exception ex)
-            {
-                SimHub.Logging.Current.Error($"[LalaPlugin:Profile] Failed to load car profiles: {ex.Message}");
-            }
-            
-            // After attempting to load, check if a "Default Settings" profile exists.
-            // If not, create one from scratch. This makes the plugin self-healing.
+        }
+
+        private bool SeedProfiles(ObservableCollection<CarProfile> profiles)
+        {
             bool createdDefault = false;
-            if (!CarProfiles.Any(p => p.ProfileName.Equals("Default Settings", StringComparison.OrdinalIgnoreCase)))
+            if (!profiles.Any(p => p.ProfileName.Equals("Default Settings", StringComparison.OrdinalIgnoreCase)))
             {
                 SimHub.Logging.Current.Info("[LalaPlugin:Profiles] Default Settings profile not found, creating baseline profile.");
 
@@ -2077,45 +2196,49 @@ namespace LaunchPlugin
                 };
                 defaultProfile.TrackStats.Add(defaultTrack.Key, defaultTrack);
 
-                // Add the newly created profile to our collection.
-                CarProfiles.Add(defaultProfile);
+                // Add the baseline before publishing the collection.
+                profiles.Add(defaultProfile);
                 createdDefault = true;
             }
 
             // Seed any missing pit entry defaults on load for backward compatibility.
             bool seededAny = false;
-            foreach (var profile in CarProfiles)
+            foreach (var profile in profiles)
             {
                 seededAny |= EnsurePitEntryDefaults(profile, profile.ProfileName);
                 seededAny |= EnsureTrackPlannerSettings(profile);
             }
 
-            if (seededAny || createdDefault)
-            {
-                SaveProfiles();
-            }
+            return seededAny || createdDefault;
         }
 
-        public void SaveProfiles()
+        public string ProfileSaveWarning => _profileWarned
+            ? "Profile changes are in memory only. Stop SimHub, preserve all copies, repair CarProfiles.json or its permissions and restart."
+            : string.Empty;
+
+        // Keep the Action callback contract. Callers promising a save must check the result.
+        public void SaveProfiles() => TrySaveProfiles();
+
+        internal bool TrySaveProfiles(CarProfile target = null)
         {
-            try
+            lock (_profileGate)
             {
-                // First, save all profiles to the file as before.
-                var store = new CarProfilesStore
+                if (!_profileWritable || (target != null && !CarProfiles.Contains(target))) return false;
+                if (_savingProfiles) { _profileSaveRequested = true; return false; }
+                try
                 {
-                    SchemaVersion = 2,
-                    Profiles = CarProfiles
-                };
-                string json = Newtonsoft.Json.JsonConvert.SerializeObject(store, Newtonsoft.Json.Formatting.Indented);
-                var folder = Path.GetDirectoryName(_profilesFilePath);
-                if (!string.IsNullOrWhiteSpace(folder))
-                    Directory.CreateDirectory(folder);
-                File.WriteAllText(_profilesFilePath, json);
-                SimHub.Logging.Current.Debug("[LalaPlugin:Profiles] Profiles saved to JSON.");
-            }
-            catch (Exception ex)
-            {
-                SimHub.Logging.Current.Error($"[LalaPlugin:Profiles] Save failed: {ex.Message}");
+                    _savingProfiles = true;
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        _profileSaveRequested = false;
+                        var store = new CarProfilesStore { SchemaVersion = 2, Profiles = CarProfiles };
+                        CommitProfiles(_profilesFilePath, _legacyProfilesFilePath, JsonConvert.SerializeObject(store, Formatting.Indented));
+                        if (!_profileSaveRequested) return true;
+                    }
+                    return false;
+                }
+                catch (Exception ex) { ProtectProfiles(ex); return false; }
+                finally { _savingProfiles = false; }
             }
         }
 

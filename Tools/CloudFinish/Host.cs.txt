@@ -1,0 +1,153 @@
+// Synthetic host for isolated timing methods. Generated only in disposable storage.
+using System;
+using System.Globalization;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace SimHub
+{
+    static class Logging
+    {
+        public static class Current
+        {
+            internal static readonly List<string> Messages = new List<string>();
+            internal static void Info(string s) => Messages.Add(s);
+        }
+    }
+}
+
+namespace LaunchPlugin
+{
+    public class FuelCalcs
+    {
+        public bool IsLiveDetectRace => false;
+#if EPOCH
+        internal bool IsPlanningModeLive => !IsPlanningModeManual;
+        internal bool IsPlanningModeManual {get;set;}
+        internal string Car, Track;
+        internal double Length=20;
+        internal FuelCalcs StandardScenario => this;
+        internal int Laps => 12;
+        internal FuelCalcs SelectedPreset => this;
+        internal string Name => "preset";
+        internal PlannerLiveSessionMatchSnapshot GetPlannerSessionMatchSnapshot() =>
+            new PlannerLiveSessionMatchSnapshot { PlannerCar=Car, PlannerTrack=Track, HasPlannerBasis=true,
+                PlannerBasisIsTimeLimited=true, HasPlannerRaceLength=true, PlannerRaceLengthValue=Length };
+#endif
+        public bool IsWet => false;
+        public double FuelPerLap => 3;
+        public double TotalFuelNeeded => 36;
+        public int RequiredPitStops => 1;
+        public int? LastLapsLappedExpected { get; set; }
+        public double StrategyDriverExtraSecondsAfterZero => 44;
+        public double FirstStopTimeLoss => 10;
+        public double? TryGetProfileAvgLapTimeSec(string a,string b,bool c) => null;
+        public double? TryGetProfileFuelAvgPerLap(string a,string b,bool c) => null;
+        public double? TryGetProfileBestLapTimeSec(string a,string b) => null;
+    }
+
+    class PluginManager
+    {
+        public Func<string,object> Read;
+        public object GetPropertyValue(string name) => Read(name);
+    }
+    class GameData
+    {
+        public GameData NewData => this;
+        public double Fuel = 2;
+#if EPOCH
+        public TimeSpan LastLapTime => TimeSpan.FromSeconds(100);
+#endif
+    }
+    partial class Probe
+    {
+        bool OverallLeaderHasFinished {get => _overallLeaderHasFinished; set => _overallLeaderHasFinished=value;}
+        bool ClassLeaderHasFinished {get => _classLeaderHasFinished; set => _classLeaderHasFinished=value;}
+        bool OverallLeaderHasFinishedValid {get => _overallLeaderHasFinishedValid; set => _overallLeaderHasFinishedValid=value;}
+        bool ClassLeaderHasFinishedValid {get => _classLeaderHasFinishedValid; set => _classLeaderHasFinishedValid=value;}
+        bool RaceLastLapLikely, LeaderHasFinished;
+        int RaceEndPhase, RaceEndPhaseConfidence;
+        string RaceEndPhaseText, _currentSessionToken = "A";
+        double _afterZeroUsedSeconds = 44, _lastProjectedLapsRemaining = 1;
+        FuelCalcs FuelCalculator = new FuelCalcs();
+        readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        bool permitted=true;
+        enum MonitorSeverity { Caution }
+        object timed=true, lapLimited=false;
+        readonly GameData data = new GameData();
+        bool multi=false, alias=false;
+        int classIdx=0, classFlags=0;
+        long _lastSubSessionId;
+#if EPOCH
+        int _summaryPitStopIndex;
+        string car, track, CurrentTrackName="track";
+        bool go,rolling;
+        int winner=-1;
+        bool TryReadIsWetTyres(PluginManager pm,out int raw,out string extra,out string source)
+        {
+            raw=0; extra=""; source="PlayerTireCompound"; return false;
+        }
+#endif
+        const string Remain="DataCorePlugin.GameRawData.Telemetry.SessionTimeRemain";
+        object Property(string name,int state,bool flag,object remaining)
+        {
+            const string t="DataCorePlugin.GameRawData.Telemetry.";
+            switch(name)
+            {
+                case "DataCorePlugin.GameData.IsReplay": return true;
+                case "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedTime": return timed;
+                case "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedSessionLaps": return lapLimited;
+#if EPOCH
+                case "DataCorePlugin.GameData.CarModel": return car;
+                case "DataCorePlugin.GameData.TrackCode": return track;
+                case "DataCorePlugin.GameRawData.CurrentSessionInfo._SessionTime": return 1200;
+                case "DataCorePlugin.GameRawData.CurrentSessionInfo._SessionLaps": return 12;
+                case t+"SessionFlagsDetails.IsStartGo": return go && !rolling;
+                case t+"SessionFlagsDetails.IsGreen": return go && rolling;
+                case t+"CarIdxLapCompleted": return new[]{winner,0};
+#endif
+                case Remain: return remaining;
+                case t+"PlayerCarIdx": return 0;
+                case t+"SessionState": return state;
+                case t+"SessionFlagsDetails.IsCheckeredFlag": return alias ? null : (object)flag;
+                case t+"SessionFlagsDetails.IsCheckered": return flag;
+                case t+"CarIdxSessionFlags": return new[]{0,classFlags};
+                case t+"CarIdxPosition":
+                case t+"CarIdxClassPosition": return new[]{1,2};
+                case t+"CarIdxLap":
+                case t+"CarIdxTrackSurface": return new[]{0,0};
+                case t+"CarIdxLapDistPct": return new[]{.5,.25};
+                default: throw new Exception(name);
+            }
+        }
+        bool IsMultiClassSession(PluginManager pm) => multi;
+        int FindResolvedClassLeaderCarIdx(PluginManager pm,int i,bool isMulti,int[] surfaces) => classIdx;
+        int FindOverallLeaderCarIdx(int[] positions,int[] surfaces) => -1;
+        void UpdateLiveFuelCalcs(GameData data,PluginManager pm) => throw new Exception("unexpected");
+        void ResetRaceFinishSnapshot(string reason) =>
+            _raceFinishClassSnapshotActive = _raceFinishPlayerSnapshotActive = false;
+
+        // SOURCE
+
+        string lastType = "";
+        void Tick(double now,object remaining,int lap,int phase=4,bool checkered=false,long id=1,
+                  string type="Race", string token=null)
+        {
+            _driverAuthority.Observe(new EngineerFrame { TeamRace=false, Spectating=!permitted, SessionState=phase });
+            if (_driverAuthority.Revoked) _lastCompletedLapForFinish=-1;
+            var manager=new PluginManager { Read=name=>Property(name,phase,checkered,remaining) };
+            string next = token ?? (id + ":1");
+            bool changed = next != _currentSessionToken;
+            _currentSessionToken = next;
+            _lastSubSessionId = long.Parse(_currentSessionToken.Split(':')[1]);
+            if (changed) RecoveryTimingReset();
+#if EPOCH
+            if (car!=null) UpdateSummaryFrame(manager,data,id>=0 && IsRaceSession(type),phase,now,lap);
+#endif
+            UpdateFinishTiming(manager,data,now,SafeReadDouble(manager,Remain,double.NaN),lap,id,type);
+            if (lastType != "" && lastType != type) RecoveryTimingReset();
+            lastType=type;
+        }
+
+    }
+}

@@ -88,7 +88,19 @@ internal static class EngineerViewRegression
                     Property(slot,"StatusShort",i==2?"OUTLP":"");
                 }
             }
-            Call(session,"Publish",frame,read,traffic,null,null,null,true);
+            // Package 2 extends Publish with optional league and head-to-head inputs.
+            var publish = session.GetType().GetMethod("Publish", all);
+            switch (publish.GetParameters().Length)
+            {
+                case 7:
+                    publish.Invoke(session, new object[] { frame, read, traffic, null, null, null, true });
+                    break;
+                case 9:
+                    publish.Invoke(session, new object[] { frame, read, traffic, null, null, null, true, Type.Missing, Type.Missing });
+                    break;
+                default:
+                    throw new InvalidOperationException("Unsupported EngineerSession.Publish signature.");
+            }
             Call(session,"Confirm","1/1",41.0,3.15,false,null,null);
             Call(session,"Act","Select");
             var control=(UserControl)Activator.CreateInstance(dll.GetType("LaunchPlugin.EngineerView"),all,null,new object[]{session,null},null);

@@ -1,0 +1,171 @@
+using System;
+using System.Linq;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        void State(string label, int phase, double? zero, bool overall, bool cls, double? driver, int calls)
+        {
+            Expect(label,phase,zero);
+            Check(OverallLeaderHasFinished==overall && ClassLeaderHasFinished==cls &&
+                  LeaderHasFinished==(multi ? cls && classIdx>=0 : overall),label+" leaders");
+            Check(driver.HasValue ? _driverCheckeredSessionTime==driver : double.IsNaN(_driverCheckeredSessionTime),
+                  label+" driver "+_driverCheckeredSessionTime);
+            Check(Calls.Count==calls && Messages.Count(s=>s.Contains("After0Result]"))==calls,
+                  label+" notifications");
+        }
+
+        static void Lifecycle()
+        {
+            foreach(object absent in new object[]{null,"missing"})
+            {
+                var raw=NewRace();
+                raw.Tick(99,1,2);
+                raw.Tick(100,absent,2);
+                raw.State("missing property",1,null,false,false,null,0);
+                raw.timed=absent;
+                raw.Tick(101,1,2);
+                raw.Tick(102,0,2);
+                raw.State("missing format",1,null,false,false,null,0);
+                raw.timed="true";
+                raw.lapLimited=absent;
+                raw.Tick(103,1,2);
+                raw.Tick(104,0,2);
+                raw.State("unknown lap limit",1,null,false,false,null,0);
+                raw.lapLimited=0;
+                raw.alias=true;
+                raw.Tick(105,"1",2);
+                raw.Tick(106,"0",3,5,true);
+                raw.State("alternate checkered property",3,106,true,true,106,1);
+            }
+            int n=0;
+            foreach(double bad in new[]{-1d,double.NaN,double.NegativeInfinity,double.PositiveInfinity,0d})
+            foreach(double edge in new[]{.01,.4,1})
+            foreach(int lap in new[]{0,1,30,900})
+            foreach(bool multiClass in new[]{false,true})
+            foreach(bool snapshot in new[]{false,true})
+            foreach(bool delayed in new[]{false,true})
+            {
+                ++n;
+                var p=NewRace();
+                p.multi=multiClass;
+                p.classIdx=multiClass ? 1 : 0;
+                double t=lap*100+80;
+                p.Tick(0,bad,lap);
+                p.State("start",1,null,false,false,null,0);
+                p.Tick(t-40,40,lap);
+                // Paused/repeated frame, including a caution with no finish flags.
+                p.Tick(t-40,40,lap);
+                p.State("running",1,null,false,false,null,0);
+                p.Tick(t-edge,edge,lap);
+                p.Tick(t,0,lap);
+                p.State("expiry",2,t,false,false,null,0);
+                p.Tick(t+2,bad,lap,5,true);
+                p.State("leader only",3,t,true,!multiClass,null,0);
+                p.classFlags=1;
+                p.Tick(t+3,0,lap,5,true);
+                p.State("class",3,t,true,true,null,0);
+                p.Tick(t+5,0,lap+1,5,true);
+                p.State("line",3,t,true,true,t+5,1);
+                p._raceFinishPlayerSnapshotActive=snapshot;
+                p.Tick(t+6,0,lap+1,5,true,2);
+                p.State("defer",3,t,true,true,t+5,1);
+                Check(p._raceFinishPlayerSnapshotActive==snapshot,"preserve position owner");
+                if (!delayed) p.ResetRaceFinishSnapshot("test");
+                p.Tick(t+7,0,lap+1,5,true);
+                p.Tick(t+8,0,lap+1,5,true,-1);
+                p.Tick(t+9,0,lap+1,5,true,1,"Race","1:-1");
+                p.Tick(t+100,0,lap+2,6,true);
+                p.State("cooldown",4,t,true,true,t+5,1);
+                p.Tick(2,200,0,4,false,1,"Race","1:2");
+                p.State("subsession change",1,null,false,false,null,1);
+                Check(!p._raceFinishPlayerSnapshotActive,"clear old position");
+                p.Tick(3,199,0,4,false,1,"Race","1:2");
+                p.Tick(4,198,1,5,true,1,"Race","1:2");
+                p.State("next race",3,null,true,true,4,2);
+            }
+            Console.WriteLine("lifecycle variations: "+n);
+            var r=NewRace();
+            r.Tick(19,1,4);
+            r.Tick(20,0,5,5,true);
+            for(int i=0;i<6;i++) r.Tick(21+i,0,5,5,true,1,"");
+            r.State("missing type",3,20,true,true,20,1);
+            r.Tick(27,0,5,5,true,1,"Practice");
+            r.Tick(28,0,5,5,true,1,"Practice");
+            r.State("brief nonrace",3,20,true,true,20,1);
+            r.Tick(29,0,5,5,true,1,"Practice");
+            r.State("sustained nonrace",0,null,false,false,null,1);
+            r.Tick(19,1,4);
+            r.Tick(20,0,5,5,true);
+            r.State("race again",3,20,true,true,20,2);
+            r.Tick(10,10,3);
+            r.Tick(19,1,4);
+            r.Tick(20,0,5,5,true);
+            r.State("same race replay",3,20,true,true,20,2);
+            r.Tick(1,10,0,2);
+            r.State("grid",0,null,false,false,null,2);
+            r.Tick(9,1,0);
+            r.Tick(10,0,1,4,true);
+            r.State("flag before state change",2,10,false,false,10,3);
+            r.Tick(10.5,0,1,4,true,2);
+            r.Tick(10.6,0,1,4,true);
+            r.State("brief running token churn after driver",2,10,false,false,10,3);
+            r.Tick(11,0,1,5,true);
+            r.State("after driver",3,10,true,true,10,3);
+            r.Tick(12,0,1,4,false,2);
+            r.Tick(13,0,1,5,true);
+            r.State("running identity blip",3,10,true,true,10,3);
+            r.Tick(90,90,2,4,false,3);
+            r.Tick(91,89,2,4,false,3);
+            r.State("confirmed new mid-race key",1,null,false,false,null,3);
+
+            foreach(double bad in new[]{0d,double.NaN,double.PositiveInfinity,-1,9,10})
+            {
+                r=NewRace();
+                r.Tick(10,1,2);
+                r.Tick(bad,0,3,5,true);
+                r.State("invalid line clock",3,null,true,true,null,0);
+                r.Tick(110,0,4,6,true);
+                r.State("invalid then cooldown",4,null,true,true,null,0);
+            }
+            r=NewRace();
+            r.lapLimited=true;
+            r.timed=false;
+            r.Tick(990,-1,9);
+            r.Tick(999,-1,9,5,true);
+            r.Tick(1000,-1,10,5,true);
+            r.State("laps",3,null,true,true,1000,1);
+            r=NewRace();
+            r.Tick(19,1,4);
+            r.Tick(20,0,5,6,true);
+            r.State("cooldown join",4,null,true,true,null,0);
+            r=NewRace();
+            r.Tick(19,1,4);
+            r.Tick(20,0,4,5);
+            r.Tick(21,0,5,5,true,1,"Race","1:-1");
+            r.Tick(120,0,6,5,true);
+            r.State("identity absent at crossing",3,20,true,true,null,0);
+
+            r=NewRace();
+            r.multi=true;
+            r.classIdx=1;
+            r.Tick(99,1,4);
+            r.classFlags=1;
+            r.Tick(100,0,4,5);
+            r.classIdx=-1;
+            r.Tick(101,0,4,5);
+            r.classIdx=1;
+            r.Tick(102,0,5,5,true);
+            r.State("validity recovery",3,100,true,true,102,1);
+            Check(r._leaderCheckeredSessionTime==100,"derived leader retained original crossing");
+        }
+
+        static void Suite(string name,Action run)
+        {
+            int passedBefore=tests, failedBefore=failures;
+            run();
+            Console.WriteLine($"{name}: {tests-passedBefore} assertions, {failures-failedBefore} failed");
+        }
+    }
+}

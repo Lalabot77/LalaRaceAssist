@@ -1,14 +1,12 @@
 # Trace Logging
 
-Validated against commit: HEAD
-Last updated: 2026-04-09
-Branch: work
+TASK 010 reviewed main at 57be68e. See the [lifecycle, evidence and proposed completion criteria](../../Internal/Audits/Race_Summaries_010/README.md) for #919.
 
 ## Purpose
 Trace Logging captures **post-race forensic data** for:
 - Fuel usage
 - Pace evolution
-- Pit loss
+- Pit phase and completed cycle index
 - Strategy validation
 - Session summary and per-lap trace exports
 
@@ -30,21 +28,20 @@ This subsystem documents **session summary / per-lap race traces**. Launch trace
 
 ## Internal State
 
-- Active trace file handle
+- Static trace path, opened for each append
 - Session summary model (v2 schema)
 - Session metadata
-- Trace validity flags
+- Entry and emission latches, last lap and aggregate counters
 
 ---
 
 ## Logic Blocks
 
 ### 1) File Lifecycle
-- Open on race start and create a per-session trace filename once car/track identity is available.
-- Append one row per completed lap for the trace output.
-- Append a summary row when the Race-entry latch and driver checkered are both set. The internal `GreenSeen` flag is set at Race entry, including startup in Race.
-- Optionally embed the summary line into the trace file (wrapped by `#[SessionSummary]` markers) for full context.
-- Discard invalid traces (e.g., missing identity, replay gating).
+- Race entry (including startup in Race) sets GreenSeen before confirmed green. The runtime selects a path when identity permits. The first actual append creates the file.
+- Matching increasing lap callbacks append until emission. A missing path skips output. An existing path can persist across races.
+- A matching driver checkered callback computes totals and calls the writer. The logger requires GreenSeen and CheckeredSeen. Timing runs before ordinary lap processing, so a later final crossing can be missing.
+- No Summary-specific replay exclusion was found at these callbacks or in the writer. Treat replay as capable of writing and isolate test storage.
 
 ---
 
@@ -59,9 +56,9 @@ One row per lap crossing:
 
 ## Outputs
 
-- Summary file: `SessionSummary.csv` under `Logs/LalaPluginData/LalaSessionSummaries` (or configured path). Rows require the Race-entry latch and checkered and include planner, profile, and actual race stats in schema version `v2`.
+- Summary file: `SessionSummary.csv` under `Logs/LalaPluginData/LalaSessionSummaries` (runtime passes an empty override). Rows require the Race-entry latch and checkered and include planner, profile, and actual race stats in schema version `v2`.
 - Per-lap trace files: `SessionTrace_<car>_<track>_<timestamp>.csv` under `.../LalaSessionSummaries/Traces`. Trace rows include `PitStopIndex` and `PitStopPhase` alongside lap/fuel snapshots.
-- Summary embedded in trace: the summary row can be appended inside the trace file between `#[SessionSummary]` markers for later parsing.
+- Summary embedded in trace: AppendSummaryToTrace is unused. Current runtime writes no marker block.
 
 ---
 
@@ -107,30 +104,18 @@ The values above map directly to `SessionSummaryModel` fields, and the `SchemaVe
 
 ## Reset Rules
 
-- New session identity → new trace + summary context reset.
-- Invalid trace → discard.
-
----
+A new accepted start replaces totals and snapshots. Same-key starts before emission may repair blank identity. After emission the same key can reopen. A token-only change does not guarantee a start. Session exit does not discard incomplete traces.
 
 ## Failure Modes
 
-- Replay sessions → summary and trace rows are suppressed when flagged as replay.
-- Missing lap events → partial trace.
-- File IO errors → logged.
-
----
+- GameData.IsReplay is stored on the model and absent from v2. Other feature replay policies do not guarantee suppression here.
+- Missed callbacks leave partial traces. A retained filename can mix races.
+- The invocation log precedes file IO. Existing headers are not validated and append errors can propagate.
 
 ## Test Checklist
 
-- Trace opens on race.
-- One row per lap (with pit stop index/phase fields populated as expected).
-- Confirm one row after Race entry and checkered. Change the plan after capture and verify column 12 retains the original value.
-
----
+Use the [protected Windows procedure](../../Internal/Audits/Race_Summaries_010/Windows.md). Compare entry and green separately. Parse actual files for one completed result, column 12 retention, independent counts and missing or mixed laps.
 
 ## Pit stop index semantics
-- `PitStopIndex` is **1-based** and increments once per completed pit cycle (first stop => 1). The maximum index seen is used as the session’s `Actual_PitStops` value in the summary output.
 
-## TODO / VERIFY
-
-- TODO/VERIFY: Confirm exact discard conditions for replay sessions.
+The external index starts at 0 and increments on a distinct saved lap when PitLite supplies a completed candidate. The first completed cycle is 1. Actual_PitStops takes the largest sampled index, otherwise the current finish caller supplies null. A pending cycle may be absent.
