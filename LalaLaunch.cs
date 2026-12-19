@@ -10971,7 +10971,7 @@ namespace LaunchPlugin
             _conditionPace.Reset();
             _isWetMode = false;
             _carSaBestLapFallbackInfoLogged = false;
-            // Completed service belongs to the green epoch, not the learning reset.
+            // Completed box visits belong to the green epoch, not the learning reset.
 
             _refuelLearnCooldownEnd = 0.0;
             _isRefuelling = false;
@@ -11909,23 +11909,11 @@ namespace LaunchPlugin
 
         private bool CompletedSummaryPitVisit(PluginManager manager, bool wasInLane, bool inLane, bool inBox)
         {
-            SessionSummaryRuntime.PitBoxSample? box = null;
-            if (inLane && inBox)
-            {
-                const string telemetry = "DataCorePlugin.GameRawData.Telemetry.";
-                box = new SessionSummaryRuntime.PitBoxSample
-                {
-                    Fuel = SafeReadDouble(manager, "DataCorePlugin.GameData.Fuel", double.NaN),
-                    Mandatory = SafeReadDouble(manager, telemetry + "PitRepairLeft", double.NaN),
-                    Optional = SafeReadDouble(manager, telemetry + "PitOptRepairLeft", double.NaN),
-                    FastRepairs = SafeReadInt(manager, telemetry + "FastRepairUsed", -1),
-                    Compound = SafeReadInt(manager, telemetry + "PlayerTireCompound", -1),
-                    Status = SafeReadInt(manager, telemetry + "PlayerCarPitSvStatus", -1),
-                    TearOff = SafeReadInt(manager, telemetry + "dpWindshieldTearoff", -1),
-                    Tyres = _liveTireChangeCountHasEvidence ? _liveTireChangeCount : -1
-                };
-            }
-            return SessionSummaryRuntime.CompletedService(_currentSessionToken, wasInLane, inLane, box, StartRiseLiters);
+            // A missing stall flag can also move the phase to LeavingBox.
+            // Require an explicit negative observation or wait for the lane exit.
+            bool leftBox = inLane && _pit.CurrentPitPhase == PitPhase.LeavingBox &&
+                SafeReadInt(manager, "DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall", -1) == 0;
+            return SessionSummaryRuntime.CompletedBoxVisit(_currentSessionToken, wasInLane, inLane, inBox, leftBox);
         }
 
         private double _pitMeasurementClock = double.NaN;
