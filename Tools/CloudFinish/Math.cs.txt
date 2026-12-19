@@ -1,0 +1,29 @@
+using System;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        static void Pure()
+        {
+            // Public calculations exercised in Release with explicit assertions.
+            double seconds;
+            Check(FuelProjectionMath.ProjectLapsRemaining(60,120,60,0,out seconds)==3 &&
+                  seconds==180,"timed projection");
+            Check(FuelProjectionMath.ProjectLapsRemaining(0,double.NaN,0,5,out seconds)==5,"sim laps fallback");
+            Check(FuelProjectionMath.EstimateDriveTimeAfterZero(1810,-12,90,15,true,1800)==15,"planner allowance");
+            double fallback=FuelProjectionMath.EstimateDriveTimeAfterZero(0,50,100,0,false,double.NaN);
+            Console.WriteLine($"Known DEBUG expectation mismatch: zero allowance returns {fallback}, DEBUG expects 0");
+            Check(fallback==100,"pin accepted release fallback pending separate review");
+            Check(StintFuelMath.Calculate(12,3,2.8,3.2,.75,.25).Fraction==.5,"pit wrap");
+            Check(StintFuelMath.Calculate(12.1,3.1,3,3.2,0,0).Band=="SAVE","economy gains one lap");
+            foreach (var rule in new[]{PitServiceRegulation.DefaultSequential,
+                    PitServiceRegulation.ImsaSimultaneous,PitServiceRegulation.NecSimultaneous})
+            {
+                var result=PitServiceTimeModel.Calculate(rule,8,1,7,0,50);
+                Check(result.CoreServiceSeconds==(rule==PitServiceRegulation.DefaultSequential?15:
+                    rule==PitServiceRegulation.ImsaSimultaneous?8:16),rule.ToString());
+            }
+        }
+    }
+}

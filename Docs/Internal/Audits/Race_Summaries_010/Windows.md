@@ -1,0 +1,34 @@
+# TASK 010 — Windows and SimHub acceptance for #919
+
+Execute as a separate protected verification task. Follow AGENTS.md, [contract §8](../../CODEX_CONTRACT.txt), [replay standard](../../SimHub_Replay_Testing.md) and [matrix](../../Replay_Matrix_2026-12-14.md). Compare pinned main 57be68e with the exact owner-selected candidate (research used #971 e03221f). Establish which policies were accepted. Report observations separately from proposed criteria. No code edits, production data access, unrestricted replay writes or merge.
+
+## Preflight and isolation
+
+1. Use a disposable Windows installation or isolated test machine with dedicated SimHub storage, synthetic settings/profiles and approved test recordings only. Verify all plugin data, profile, logs, backup and AppDomain output paths are isolated before playback. Stop if uncertain. Record branch, SHA, full git status, plugin/host versions, active roles, settings and file inventory with hashes. Preserve private evidence locally. Use separate fresh baselines per build/run.
+2. Locate Visual Studio MSBuild.exe with vswhere as in §8a. Rebuild LaunchPlugin.sln Release Any CPU, C# 7.3, Framework 4.8. Capture command, warnings/errors, DLL location, version and SHA-256. Run Tools/Test-Strategy.ps1 and applicable Task 008 and Engineer suites per repository guides. Reproduce [source checks](Evidence.md) separately. Stop on build or deployment failure.
+3. Close SimHub and confirm process exit. Record target DLL version/hash, make timestamped verified backup, replace only authorized DLL, verify installed hash, restart, confirm loaded build in startup logs. Restore verified backup on deployment/load failure. No changes to original recordings or dashboards. Keep learning confined to disposable profiles.
+4. Confirm recording metadata, index, car and track. In Replay Manager start only the matched recording. Check Replay Controls frame movement twice, pause/hold and resume before the measured run. Verify Use record timestamps and 1×. Restart clean for measurement. Run continuously from before grid through green, all service, out-lap, expiry if timed, leader, player, cooldown and next line. No seeking, pauses or acceleration in evidence runs. Seek tests use separate copies/runs.
+
+## Recording selection
+
+| Candidate from matrix | Required checks |
+|---|---|
+|20261005_104221 Zandvoort Caterham|Standing start and no-service control. Reconcile missing countdown at start, lap 12 driver versus 13 cooldown. Prior +38 leader, +44.2 driver and +156 later are comparison clues only.|
+|20260312_203911 Imola GT3|Full race candidate, pit road and service, states 1–6. Check actual rolling evidence, out-lap and finish. Do not assume valid league roster.|
+|20260122_144613 Algarve GT3|Wet change and service, states 1–5. Check wet profile/tyres and green. Obtain separate cooldown evidence if missing.|
+
+Confirm format and coverage from raw frames before credit. Add authorized test recordings or dedicated connected sessions for missing rolling/standing, prescribed laps, timed, multiple stops, genuine zero, winner lapping, caution/restart and driver swap. Record missing cases as PARTIAL.
+
+## Evidence and acceptance
+
+- For each event record private run ID, build, replay position, SessionTime, session/subsession and number, state, flags including StartGo/Green/Checkered, remaining time and limits, player index, CompletedLaps, LastLapTime, tank, lane/box, unique P1 slot and CarIdxLapCompleted, position and surface arrays. Record local/active authority and GameData.IsReplay, ReplayMode and simulator playback separately, including absent readings.
+- Before entry, at entry and at go capture selected and applied preset, LIVE/MANUAL basis, combo, length, condition, tyre evidence, Standard player/P1 laps, crossing times, funded cover, formation/reserve, fuel, stops, allowance, expected deficit and dry/wet profile averages and PB. Change an input pre-green and again after capture without interrupting playback. Include 1, 0 and unavailable forecasts in separate runs. Check duplicate go and caution cannot overwrite the accepted snapshot. Main should show entry behavior where observable.
+- Correlate Reset.ThisSession, Race.LastLapLikely, Fuel.After0.Source, Fuel.After0.PlannerSeconds, Fuel.LiveFuelPerLap, RaceFinish.PlayerSnapshotActive and RaceFinish.PlayerFuelLeft with session, Pace, Fuel Burn, Pit Cycle, Pit Debrief, Finish and SessionSummary logs. Check each pit entry, service rise, exit, candidate and next crossing. Independently tally accepted pace and fuel samples through the last racing lap. Flag stale time, lagging count, fallback zero or missing evidence.
+- Compare actual files before/after using a CSV parser and [field register](Fields.md). Require exactly one new 30-field v2 row per eligible completed writable race, one header, columns 11–13 intact, 12 frozen, 28 independently sourced or blank. Verify all nine trace cells per crossing, one final lap, no mixed files, embedded duplicate or cooldown. Compare driver minus green seconds, driver minus verified zero, winner minus driver laps, green L plus finalized fills minus finish L, averages and independent counts. Record raw precision and discrepancies. Never equate writer log with success.
+- Negative runs separately cover late attach, absent/changing ID, same-key retry, Race→Race without type change, abort, reconnect, replay rewind/restart, authority loss, shutdown and next load. Compare counts before/after each. Require no false completion, stale totals or accidental reopening under approved policy. Capture main failures explicitly.
+- If replay writes are suppressed, confirm files unchanged. Do not bypass gates. Use an isolated development process with synthetic callbacks and the unchanged writer as in Tools/Summary010, or the pinned candidate harness. This proves serialization only. Require a protected connected test through actual append. If replay unexpectedly writes, preserve isolated files and report separately.
+- Connected iRacing on a test account is required for actual role/driver transitions, telemetry validity and timing, live planner matching, formation use, fill accuracy, delayed P1/player updates and real persistence. Verify both race formats through next session, compare official results and prove no cross-race contamination. No verdict from replay alone.
+
+## Closeout
+
+Stop playback, close test dashboards, restore filters and test configuration as authorized, compare profile/config changes and preserve legitimate test learning privately. Retain verified backups and evidence. Report each case as PASS, FAIL, PARTIAL or UNCERTAIN with expected versus observed event/time, row and file counts, side effects and blockers. Update #919 and #881 with sanitized findings, exact SHAs and the four verification levels. No raw traces or identifying evidence on GitHub.

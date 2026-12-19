@@ -66,3 +66,11 @@ The same track key can span simulator revisions. Check the recorded build, layou
 ## Reuse guidance
 - Treat stored markers as canonical input for pit-related features; use live telemetry only to **propose** changes.
 - Reuse the **auto-learn + lock + MSGV1 notify** pattern for other per-track artefacts to keep UX consistent (capture, allow lock, notify on drift).
+
+## TrackMarkers.json recovery
+
+Failed loads block lock changes, reset, length refresh and both capture edges. Failed Reload retains the last records, session flags and pending triggers. After repair, Reload must validate the entire dictionary before editing resumes. Missing edges on locked tracks still accept their first valid capture.
+
+If the log reports protection, stop SimHub and preserve the primary and all side files. Repair access or restore a verified copy, then restart. Never edit during a save. A new file requires confirmed absence. A changed or unreadable file, unsupported shape or version, or failed write blocks further saves. Each changed save validates a flushed stage and compares the original bytes before replacement. The reserved .previous.bak holds the displaced version. Inspect any leftover stages separately. There is no automatic restore.
+
+The read-only state is reported in the SimHub log only. After a transient access failure clears, **Refresh markers from file** retries validation. Editing resumes only after the whole store loads successfully. Stop SimHub before replacing or repairing a damaged file.

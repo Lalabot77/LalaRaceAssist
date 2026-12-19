@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="292" viewBox="0 0 960 292" font-family="Noto Sans, sans-serif"><title>DETAIL PAGES    ·    Training values    |    RETURN → Overview</title>
+<rect x="0" y="0" width="960" height="292" rx="5" fill="#092332"/>
+<text x="22" y="32" font-size="21" font-weight="bold" fill="#66e1ee">DETAIL PAGES    ·    Training values    |    RETURN → Overview</text>
+<rect x="16" y="49" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="30" y="77" font-size="20" font-weight="bold" fill="#ffffff">Our car   ·   #77   Alex</text>
+<text x="30" y="104" font-size="18" font-weight="bold" fill="#66e1ee">Not driving   /   off lane</text>
+<rect x="480" y="49" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="494" y="77" font-size="20" font-weight="bold" fill="#ffffff">Current Stint   ·   run 5</text>
+<text x="494" y="104" font-size="18" font-weight="bold" fill="#66e1ee">Best 99.90 s   /   average 100.00 s</text>
+<rect x="16" y="127" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="30" y="155" font-size="20" font-weight="bold" fill="#ffffff">Race   ·   4 observed trips</text>
+<text x="30" y="182" font-size="18" font-weight="bold" fill="#66e1ee">Class Window   /   Race Plan</text>
+<rect x="480" y="127" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="494" y="155" font-size="20" font-weight="bold" fill="#ffffff">Weather   ·   air 24°C   /   track 31°C</text>
+<text x="494" y="182" font-size="18" font-weight="bold" fill="#66e1ee">Dry surface   /   check grip by radio</text>
+<rect x="16" y="205" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="30" y="233" font-size="20" font-weight="bold" fill="#ffffff">Fuel   ·   41 L   /   3.15 L per lap</text>
+<text x="30" y="260" font-size="18" font-weight="bold" fill="#66e1ee">Push   /   Normal   /   Save</text>
+<rect x="480" y="205" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="494" y="233" font-size="20" font-weight="bold" fill="#ffffff">H2H   ·   driving station only</text>
+<text x="494" y="260" font-size="18" font-weight="bold" fill="#66e1ee">Racing   →   Track   →   Delta</text>
+</svg>

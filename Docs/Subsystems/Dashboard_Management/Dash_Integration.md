@@ -46,7 +46,7 @@ This document is the canonical dash-facing contract layer. It does **not** redef
 ## Plugin idle/control-centre status contract
 The Strategy Dash idle/control-centre top row should use plugin-owned status exports instead of rebuilding priority in dashboard formulas:
 - `LalaLaunch.Plugin.VersionNumberText` — version number only, with no leading `v`.
-- `LalaLaunch.Plugin.StatusText` — one of `UPDATE AVAILABLE`, `DEBUG ACTIVE`, `NO PROFILES`, or `READY`. Priority is update-available state first, then Soft Debug, then zero loaded profiles, then READY. The current plugin-owned state does not expose a reliable release-check flag, so `UPDATE AVAILABLE` is reserved and not currently emitted; the Overview tab's GitHub check remains UI-local.
+- `LalaLaunch.Plugin.StatusText` — shows `STARTING` while the messaging engine initializes, then `MESSAGING DEGRADED` for any [catalogue warning](Message_System_V1.md#messagesjson-recovery). Otherwise priority is `UPDATE AVAILABLE`, `DEBUG ACTIVE`, `NO PROFILES`, then `READY`. The current plugin-owned state does not expose a reliable release-check flag, so `UPDATE AVAILABLE` is reserved and not currently emitted; the Overview tab's GitHub check remains UI-local.
 - `LalaLaunch.Plugin.StatusLineText` — composed as `LALA RACE ASSIST v<VersionNumberText>    <StatusText>`.
 
 League Class missing/unloaded state is intentionally not part of `Plugin.StatusText`, because League Class is optional for many users and must not make the plugin appear unhealthy.

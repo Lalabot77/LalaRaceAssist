@@ -1,0 +1,123 @@
+using System;
+using System.Globalization;
+using S = LaunchPlugin.SessionSummaryRuntime;
+
+namespace SimHub
+{
+    static class Logging
+    {
+        internal static readonly Sink Current = new Sink();
+        internal class Sink { public void Info(string message) { } }
+    }
+}
+
+namespace LaunchPlugin
+{
+    // Inputs only. No race planner, profile storage, telemetry or finish model.
+    internal class FuelCalcs
+    {
+#if SUMMARY_971
+        // Synthetic planner inputs. Production code decides whether they match.
+        public bool IsPlanningModeLive = true, IsPlanningModeManual, IsLiveDetectRace;
+        public string Track = "Track";
+        public sealed class Scenario { public int Laps = 4; }
+        public sealed class Preset { public string Name = "Green plan"; }
+        public Scenario StandardScenario = new Scenario();
+        public Preset SelectedPreset = new Preset();
+
+        public PlannerLiveSessionMatchSnapshot GetPlannerSessionMatchSnapshot()
+        {
+            return new PlannerLiveSessionMatchSnapshot
+            {
+                PlannerCar = "Car", PlannerTrack = Track, HasPlannerBasis = true,
+                PlannerBasisIsTimeLimited = true, HasPlannerRaceLength = true,
+                PlannerRaceLengthValue = 20
+            };
+        }
+#endif
+        public bool IsWet = true;
+        public double TotalFuelNeeded = 22.5, StrategyDriverExtraSecondsAfterZero = 9.5,
+                      FirstStopTimeLoss = 24.5, FuelPerLap = 3;
+        public int RequiredPitStops = 2;
+        public int? LastLapsLappedExpected = 1;
+        public double? TryGetProfileAvgLapTimeSec(string key, string name, bool wet) => wet ? 91.5 : 90;
+        public double? TryGetProfileFuelAvgPerLap(string key, string name, bool wet) => wet ? 3.25 : 3;
+        public double? TryGetProfileBestLapTimeSec(string key, string name) => 85.5;
+    }
+
+    static class Fixture
+    {
+        static void Lap(string key, int lap, int stops)
+        {
+            S.OnLapCrossed(key, lap, TimeSpan.FromMilliseconds(90250), 8.5, 3.25, 85,
+                2.5, stops, "Out,lap", 7.25, "Car", "Track", "Fallback");
+        }
+
+#if SUMMARY_971
+        static void Green(string key, FuelCalcs planner)
+        {
+            S.Interrupt();
+            if (S.ObserveFrame(key, "Car", "Track", false, 3, 4, 0, false, 0, 0) ||
+                !S.ObserveFrame(key, "Car", "Track", false, 4, 5, 0, true, 0, 0) ||
+                !S.CaptureGreen(key, "Name", planner, 10, true, 20, true))
+                throw new InvalidOperationException("Missing initial green: " + key);
+
+            planner.SelectedPreset.Name = "Late edit";
+            planner.TotalFuelNeeded = 99;
+            S.OnDriverCheckered(key, 4, 1, 0, null, false, 405, TimeSpan.FromSeconds(100));
+        }
+#endif
+
+        static void Main()
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            var p = new FuelCalcs();
+            const string preset = "A, \"wet\"\r\nB";
+            S.OnRaceSessionStart("a", "Race", "Car", "Track", "Name", preset, p, false, 10, 5);
+            p.LastLapsLappedExpected = 0;
+            p.TotalFuelNeeded = 40;
+            S.OnRaceSessionStart("a", "Race", "Car", "Track", "Name", "Edit", p, false, 9, 10);
+            p.LastLapsLappedExpected = null;
+            S.OnFuelAdded("a", 4.5);
+            S.OnFuelAdded("a", 2.5);
+            S.OnFuelAdded("other", 50);
+            S.OnValidPaceLap("a", 89);
+            S.OnValidPaceLap("a", 92);
+            S.OnValidFuelLap("a", 3.5);
+            S.OnValidFuelLap("a", 0);
+            Lap("a", 1, 0);
+            Lap("a", 2, 1);
+            Lap("a", 3, 2);
+            Lap("a", 3, 3);
+            S.OnDriverCheckered("a", 4, 1, 11.5, null, false, 405);
+            Lap("a", 4, 2);
+            S.OnDriverCheckered("a", 5, 0, 111, null, false, 505);
+
+            // Characterise a missing weekend identity and replay rewind.
+            const string b = "-1:-1";
+            p.LastLapsLappedExpected = 0;
+            p.RequiredPitStops = 0;
+            p.FirstStopTimeLoss = 0;
+            S.OnRaceSessionStart(b, "Race", "Other", "Road", "", "B", p, true, 3, 100);
+            Lap(b, 2, 0);
+            Lap(b, 1, 0);
+            S.OnDriverCheckered(b, 2, 0, 0, null, true, 300);
+            S.OnRaceSessionStart(b, "Race", "Other", "Road", "", "", null, true, double.NaN, double.NaN);
+            S.OnDriverCheckered(b, 2, double.NaN, 0, null, true, 300);
+
+            S.OnRaceSessionStart("quit", "Race", "X", "Y", "", "", null, false, 30, 0);
+            S.OnFuelAdded("quit", 8);
+            Lap("quit", 1, 1);
+            S.OnRaceSessionStart("late", "Race", "C", "T", "", "", null, false, 6, 500);
+            S.OnDriverCheckered("quit", 2, 5, 0, null, false, 600);
+            S.OnDriverCheckered("late", 8, 2, 0, null, false, 700);
+#if SUMMARY_971
+            Green("live", new FuelCalcs());
+            Green("manual", new FuelCalcs { IsPlanningModeLive = false, IsPlanningModeManual = true });
+            Green("wrong-track", new FuelCalcs { Track = "Elsewhere" });
+            Green("auto", new FuelCalcs { IsPlanningModeLive = false, IsPlanningModeManual = true, IsLiveDetectRace = true });
+            Green("no-result", new FuelCalcs { StandardScenario = null });
+#endif
+        }
+    }
+}

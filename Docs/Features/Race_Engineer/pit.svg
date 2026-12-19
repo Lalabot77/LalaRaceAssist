@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" font-family="Noto Sans, sans-serif"><title>ADJUST PIT PLAN    ·    Training example    |    RETURN → Overview</title>
+<rect x="0" y="0" width="960" height="340" rx="5" fill="#092332"/>
+<text x="22" y="32" font-size="21" font-weight="bold" fill="#66e1ee">ADJUST PIT PLAN    ·    Training example    |    RETURN → Overview</text>
+<rect x="16" y="49" width="458" height="41" rx="5" fill="#13394b"/>
+<text x="30" y="77" font-size="20" font-weight="bold" fill="#ffffff">1    Fuel   ·   36 L  →  MAX  →  0 L</text>
+<rect x="480" y="49" width="458" height="41" rx="5" fill="#13394b"/>
+<text x="494" y="77" font-size="20" font-weight="bold" fill="#ffffff">Tyres   ·   OFF  →  DRY  →  WET</text>
+<rect x="16" y="96" width="458" height="41" rx="5" fill="#13394b"/>
+<text x="30" y="124" font-size="20" font-weight="bold" fill="#ffffff">2    −1 L</text>
+<rect x="480" y="96" width="458" height="41" rx="5" fill="#13394b"/>
+<text x="494" y="124" font-size="20" font-weight="bold" fill="#ffffff">+1 L</text>
+<rect x="16" y="143" width="458" height="41" rx="5" fill="#13394b"/>
+<text x="30" y="171" font-size="20" font-weight="bold" fill="#ffffff">3    Tear-off   ·   ON</text>
+<rect x="480" y="143" width="458" height="41" rx="5" fill="#13394b"/>
+<text x="494" y="171" font-size="20" font-weight="bold" fill="#ffffff">Fast repair   ·   OFF</text>
+<rect x="16" y="190" width="458" height="41" rx="5" fill="#13394b"/>
+<text x="30" y="218" font-size="20" font-weight="bold" fill="#ffffff">4    Box est   ·   19 s</text>
+<rect x="480" y="190" width="458" height="41" rx="5" fill="#13394b"/>
+<text x="494" y="218" font-size="20" font-weight="bold" fill="#ffffff">Total loss est   ·   46 s</text>
+<rect x="16" y="237" width="922" height="41" rx="5" fill="#13394b"/>
+<text x="30" y="265" font-size="20" font-weight="bold" fill="#ffffff">5    Clear all   /   Select all</text>
+<rect x="16" y="284" width="922" height="41" rx="5" fill="#13394b"/>
+<text x="30" y="312" font-size="20" font-weight="bold" fill="#ffffff">6    Next Pit Stop   →   main pit page</text>
+</svg>

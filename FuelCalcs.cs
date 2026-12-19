@@ -377,6 +377,13 @@ namespace LaunchPlugin
         IsPlannerDirty = true;
     }
 
+    private bool TrySavePlannerProfile(CarProfile target)
+    {
+        if (_plugin.ProfilesViewModel.TrySaveProfiles(target)) return true;
+        IsPlannerDirty = true;
+        return false;
+    }
+
     private void ResetPlannerDirty()
     {
         IsPlannerDirty = false;
@@ -3470,7 +3477,13 @@ namespace LaunchPlugin
         trackRecord.RacePaceDeltaSeconds = GetPersistedRacePaceDeltaSeconds();
 
         // 7) Persist + refresh dependent UI
-        _plugin.ProfilesViewModel.SaveProfiles();
+        if (!TrySavePlannerProfile(targetProfile))
+        {
+            MessageBox.Show(
+                "Planner changes have not been saved to disk. They remain in memory. Stop SimHub, preserve all copies, repair CarProfiles.json or its permissions and restart.",
+                "Planner data unsaved", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         _plugin.ProfilesViewModel.RefreshTracksForSelectedProfile();
         // Saving other settings must not replace unfinished text with the stored average.
         bool invalidFuelEdit = IsFuelPerLapManual && !TryGetEnteredFuel(out _);

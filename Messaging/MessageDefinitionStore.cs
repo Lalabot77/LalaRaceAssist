@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using LaunchPlugin;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System.Linq;
 
 namespace LaunchPlugin.Messaging
 {
@@ -35,60 +37,226 @@ namespace LaunchPlugin.Messaging
 
         private static string GetLegacyFilePath() => PluginStorage.GetCommonFilePath(LegacyFileName);
 
-        public static List<MessageDefinition> LoadOrCreateDefault()
+        private sealed class Row
         {
+            public readonly JObject Fields = new JObject();
+            public readonly HashSet<string> Ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            public bool Ambiguous;
+        }
+
+        // Read each member before JObject can collapse duplicate IDs. Count identities
+        // even on unconvertible rows, so an invalid priority cannot select a winner.
+        private static List<Row> ReadRows(JsonTextReader reader)
+        {
+            if (reader.TokenType != JsonToken.StartArray) throw new InvalidDataException();
+            var rows = new List<Row>();
+            while (reader.Read() && reader.TokenType != JsonToken.EndArray)
+            {
+                var row = new Row();
+                rows.Add(row);
+                if (reader.TokenType != JsonToken.StartObject) { reader.Skip(); continue; }
+                while (reader.Read() && reader.TokenType != JsonToken.EndObject)
+                {
+                    if (reader.TokenType != JsonToken.PropertyName) throw new InvalidDataException();
+                    var key = (string)reader.Value;
+                    if (!reader.Read()) throw new InvalidDataException();
+                    var value = JToken.ReadFrom(reader);
+                    if (key.Equals("MsgId", StringComparison.OrdinalIgnoreCase) && value.Type == JTokenType.String &&
+                        !string.IsNullOrWhiteSpace((string)value)) row.Ids.Add((string)value);
+                    if (row.Fields.GetValue(key, StringComparison.OrdinalIgnoreCase) != null) row.Ambiguous = true;
+                    else row.Fields.Add(key, value);
+                }
+                if (reader.TokenType != JsonToken.EndObject) throw new InvalidDataException();
+            }
+            if (reader.TokenType != JsonToken.EndArray) throw new InvalidDataException();
+            return rows;
+        }
+
+        private static List<Row> ReadCatalogue(byte[] bytes)
+        {
+            using (var stream = new StreamReader(new MemoryStream(bytes), new System.Text.UTF8Encoding(false, true)))
+            using (var reader = new JsonTextReader(stream) { DateParseHandling = DateParseHandling.None })
+            {
+                List<Row> rows = null;
+                if (!reader.Read()) throw new InvalidDataException();
+                if (reader.TokenType == JsonToken.StartArray) rows = ReadRows(reader);
+                else if (reader.TokenType == JsonToken.StartObject)
+                {
+                    var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    while (reader.Read() && reader.TokenType != JsonToken.EndObject)
+                    {
+                        if (reader.TokenType != JsonToken.PropertyName) throw new InvalidDataException();
+                        var key = (string)reader.Value;
+                        if (!keys.Add(key) || !reader.Read()) throw new InvalidDataException();
+                        if (key.Equals("Messages", StringComparison.OrdinalIgnoreCase)) rows = ReadRows(reader);
+                        else if (key.Equals("SchemaVersion", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (reader.TokenType != JsonToken.Integer || !object.Equals(reader.Value, 1L))
+                                throw new InvalidDataException();
+                        }
+                        else reader.Skip();
+                    }
+                    if (reader.TokenType != JsonToken.EndObject) throw new InvalidDataException();
+                }
+                if (rows == null || reader.Read()) throw new InvalidDataException();
+                return rows;
+            }
+        }
+
+        private static MessageDefinition ConvertRow(JObject fields)
+        {
+            foreach (var field in fields.Properties())
+            {
+                var type = field.Value.Type;
+                if (field.Name.Equals("RequiredSignals", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (type != JTokenType.Null && (!(field.Value is JArray signals) || signals.Any(t => t.Type != JTokenType.String)))
+                        return null;
+                }
+                else if (type == JTokenType.Array || type == JTokenType.Object || type == JTokenType.Constructor)
+                    return null;
+            }
+            try
+            {
+                var def = fields.ToObject<MessageDefinition>();
+                if (def == null || string.IsNullOrWhiteSpace(def.MsgId) ||
+                    (fields.GetValue("Priority", StringComparison.OrdinalIgnoreCase) != null && !Enum.IsDefined(typeof(MessagePriority), def.Priority)) ||
+                    !Enum.IsDefined(typeof(MessageActiveUntil), def.ActiveUntil) ||
+                    !Enum.IsDefined(typeof(MessageCancelAction), def.MsgCxAction)) return null;
+                ApplyDefaults(def);
+                return def;
+            }
+            catch (Exception ex) when (ex is JsonException || ex is FormatException || ex is OverflowException || ex is ArgumentException)
+            {
+                return null;
+            }
+        }
+
+        private static List<MessageDefinition> Admit(List<Row> rows, out int rejected, out string examples)
+        {
+            var counts = rows.SelectMany(row => row.Ids).GroupBy(id => id, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
+            var result = new List<MessageDefinition>();
+            var reasons = new List<string>();
+            var flags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            rejected = 0;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var row = rows[i];
+                var id = row.Ids.FirstOrDefault();
+                string reason = row.Ambiguous ? "duplicate member" : id == null ? "invalid ID" :
+                    counts[id] > 1 ? "conflict" : null;
+                if (reason == null)
+                {
+                    if (ExcludedMsgIds.Contains(id)) continue;
+                    var def = ConvertRow(row.Fields);
+                    if (def != null) { result.Add(def); continue; }
+                    reason = "invalid fields";
+                }
+                rejected++;
+                foreach (var key in row.Ids)
+                    if (flags.Count < 5 && key.StartsWith("flag.", StringComparison.OrdinalIgnoreCase))
+                        flags.Add(key);
+                if (reasons.Count < 5)
+                {
+                    var label = id == null ? "-" : JsonConvert.ToString(id.Substring(0, Math.Min(id.Length, 48)));
+                    reasons.Add($"[{i}] {reason} {label}");
+                }
+            }
+            var unavailable = string.Join(", ", flags.Select(key => JsonConvert.ToString(key.Substring(0, Math.Min(key.Length, 48)))));
+            examples = (flags.Count == 0 ? "" : $"Unavailable flags include {unavailable}. ") + string.Join(", ", reasons);
+            return result;
+        }
+
+        private static List<MessageDefinition> ValidDefaults()
+        {
+            var defaults = BuildDefaultDefinitions();
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (defaults.Count == 0 || defaults.Any(d => d == null || string.IsNullOrWhiteSpace(d.MsgId) ||
+                !ids.Add(d.MsgId) || !Enum.IsDefined(typeof(MessagePriority), d.Priority) ||
+                !Enum.IsDefined(typeof(MessageActiveUntil), d.ActiveUntil) ||
+                !Enum.IsDefined(typeof(MessageCancelAction), d.MsgCxAction)))
+                return new List<MessageDefinition>();
+            return defaults;
+        }
+
+        private static byte[] ReadSource(string path)
+        {
+            try { return File.ReadAllBytes(path); }
+            catch (FileNotFoundException)
+            {
+                if (Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(path), Path.GetFileName(path) + ".*").Any())
+                    throw new InvalidDataException();
+                return null;
+            }
+        }
+
+        private static void CreateCatalogue(string path, string legacy, byte[] source, List<MessageDefinition> definitions)
+        {
+            var bytes = source ?? System.Text.Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(
+                new MessageDefinitionStoreRoot { Messages = definitions }, Formatting.Indented));
+            var stage = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            using (var file = new FileStream(stage, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                file.Write(bytes, 0, bytes.Length);
+                file.Flush(true);
+            }
+            if (!bytes.SequenceEqual(File.ReadAllBytes(stage))) throw new IOException();
+            var current = ReadSource(legacy);
+            if (source == null ? current != null : current == null || !source.SequenceEqual(current))
+                throw new InvalidDataException();
+            File.Move(stage, path);
+        }
+
+        public static List<MessageDefinition> LoadOrCreateDefault() => LoadOrCreateDefault(out _);
+
+        internal static List<MessageDefinition> LoadOrCreateDefault(out string notice)
+        {
+            notice = string.Empty;
+            List<MessageDefinition> result = null;
+            string warning = null;
             try
             {
                 var path = GetFilePath();
-                var legacyPath = GetLegacyFilePath();
-                PluginStorage.TryMigrate(legacyPath, path);
-
-                if (!File.Exists(path))
+                var primary = ReadSource(path);
+                var legacy = primary == null ? GetLegacyFilePath() : null;
+                var bytes = primary ?? ReadSource(legacy);
+                if (bytes == null) result = ValidDefaults();
+                else
                 {
-                    var defaults = BuildDefaultDefinitions();
-                    SaveAll(defaults);
-                    return defaults;
+                    result = Admit(ReadCatalogue(bytes), out int rejected, out string examples);
+                    if (rejected > 0)
+                    {
+                        warning = $"rejected {rejected}, kept {result.Count}. {examples}";
+                        notice = $"{rejected} definitions rejected. {result.Count} retained.";
+                    }
+                    else if (result.Count == 0)
+                    {
+                        warning = "empty or excluded catalogue";
+                        notice = "No enabled catalogue entries remain.";
+                    }
                 }
-
-                var json = File.ReadAllText(path);
-                List<MessageDefinition> list = null;
-                try
-                {
-                    var store = JsonConvert.DeserializeObject<MessageDefinitionStoreRoot>(json);
-                    list = store?.Messages;
-                }
-                catch
-                {
-                    list = null;
-                }
-
-                if (list == null)
-                {
-                    list = JsonConvert.DeserializeObject<List<MessageDefinition>>(json);
-                }
-
-                if (list == null) list = new List<MessageDefinition>();
-
-                foreach (var def in list)
-                {
-                    ApplyDefaults(def);
-                }
-                RemoveExcludedMessages(list);
-                if (list.Count == 0)
-                {
-                    list = BuildDefaultDefinitions();
-                    SaveAll(list);
-                }
-
-                return list;
+                if (primary == null && warning == null && result.Count != 0)
+                    CreateCatalogue(path, legacy, bytes, result);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException ||
+                ex is InvalidDataException || ex is ArgumentException || ex is System.Security.SecurityException || ex is NotSupportedException)
             {
-                SimHub.Logging.Current.Warn($"[LalaPlugin:MSGV1] Failed to load message definitions, using defaults. {ex.Message}");
-                var defaults = BuildDefaultDefinitions();
-                SafeTry(() => SaveAll(defaults));
-                return defaults;
+                notice = result == null
+                    ? "Catalogue unreadable. Using stock definitions in memory."
+                    : "Catalogue creation failed. Using definitions in memory.";
+                warning = result == null ? "unreadable catalogue, using built-ins in memory" : "creation failed, using memory only";
+                warning += " (" + ex.GetType().Name + ")";
+                result = result ?? ValidDefaults();
             }
+            if (result.Count == 0)
+            {
+                warning = (warning == null ? "" : warning + ". ") + "No MSGV1 alerts available";
+                notice = "No MSGV1 alerts available.";
+            }
+            if (warning != null)
+                SimHub.Logging.Current.Warn($"[LalaPlugin:MSGV1] Messages.json degraded: {warning}. Driver warnings may be unavailable. Preserve files, repair while stopped and restart.");
+            return result;
         }
 
         public static void SaveAll(List<MessageDefinition> definitions)
@@ -102,17 +270,18 @@ namespace LaunchPlugin.Messaging
                 Messages = definitions
             };
             var json = JsonConvert.SerializeObject(store, Formatting.Indented);
-            var tmp = path + ".tmp";
+            // Explicit saves must never turn a failed read into a replacement.
+            var original = ReadSource(path);
+            if (original != null) ReadCatalogue(original);
+            var tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             File.WriteAllText(tmp, json);
-            if (File.Exists(path))
-                File.Replace(tmp, path, path + ".bak", ignoreMetadataErrors: true);
-            else
+            if (original == null)
+            {
                 File.Move(tmp, path);
-        }
-
-        private static void SafeTry(Action action)
-        {
-            try { action(); } catch { /* ignore */ }
+                return;
+            }
+            if (!original.SequenceEqual(File.ReadAllBytes(path))) throw new InvalidDataException();
+            File.Replace(tmp, path, path + ".bak", ignoreMetadataErrors: true);
         }
 
         private static void ApplyDefaults(MessageDefinition def)
