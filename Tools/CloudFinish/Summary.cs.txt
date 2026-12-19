@@ -1,0 +1,168 @@
+using System;
+using Writer = LaunchPlugin.SessionSummaryRuntime;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        static void Start(string key,FuelCalcs plan,double fuel=30,double time=0) =>
+            Writer.OnRaceSessionStart(key,"Race","car"+key,"track"+key,"track","preset",plan,true,fuel,time);
+
+        static void Trace(string key,int lap) =>
+            Writer.OnLapCrossed(key,lap,TimeSpan.FromSeconds(100),5,3,100,1,1,"out",44,"car"+key,"track"+key,"preset");
+
+#if !EPOCH
+        static void Summary()
+        {
+            var p=NewRace();
+            var plan=new FuelCalcs { LastLapsLappedExpected=1 };
+            Start("1:1",plan); // entry
+            plan.LastLapsLappedExpected=0;
+            Start("1:1",plan,28,10); // synthetic true green, same key
+            p.Tick(1199,1,11);
+            p.Tick(1200,0,11);
+            Trace("1:1",11);
+            Writer.OnFuelAdded("1:1",4);
+            p.Tick(1238,0,11,5);
+            p.Tick(1244.2,0,12,5,true);
+            Trace("1:1",12);
+            p.Tick(1356,0,13,6,true);
+            Console.WriteLine("first race notifications: "+string.Join(", ",Calls));
+
+            // Same type, new token without a fresh start callback.
+            Writer.OnDriverCheckered("2:1",99,0,0,null,true,400);
+            Start("2:1",plan);
+            Trace("2:1",1);
+            Writer.OnDriverCheckered("wrong",90,0,0,null,true,200);
+            Writer.OnDriverCheckered("2:1",1,1,0,null,true,100);
+            Writer.OnDriverCheckered("2:1",2,0,101,null,true,201);
+
+            Start("2:1",plan,1,100); // duplicate start after emission
+            Writer.OnDriverCheckered("2:1",2,0,101,null,true,201);
+            Start("incomplete",null);
+            Trace("incomplete",3);
+            Start("late",null,12,500); // already five laps into a race
+            Writer.OnDriverCheckered("incomplete",4,1,0,null,true,400);
+            Writer.OnDriverCheckered("late",7,6,0,null,true,700);
+
+        }
+#else
+        void Entry(string name,bool green=true,double start=28)
+        {
+            car="car"+name; track="track"+name;
+            if (FuelCalculator!=null)
+            {
+                FuelCalculator.Car=car;
+                FuelCalculator.Track=track;
+            }
+            go=false;
+            data.Fuel=30;
+            Tick(1,1200,0,rolling?3:2);
+            data.Fuel=start;
+            go=green;
+            Tick(10,1200,0);
+            go=false;
+        }
+
+        static void Summary()
+        {
+            var p=NewRace();
+            var plan=p.FuelCalculator;
+            p.car=plan.Car="car1:1";
+            p.track=plan.Track="track1:1";
+            plan.LastLapsLappedExpected=1;
+            p.data.Fuel=30;
+            p.Tick(1,1200,0,2);
+            plan.LastLapsLappedExpected=0;
+            p.data.Fuel=28;
+            p.go=true;
+            p.Tick(10,1200,0);
+            plan.LastLapsLappedExpected=3;
+            p.data.Fuel=20;
+            p.Tick(11,1199,0); // repeated go
+            p.Tick(100,1110,1,3);
+            p.Tick(101,1109,1); // caution restart
+            p.go=false;
+            p.winner=12;
+            p.Tick(1199,1,11);
+            p.Tick(1200,0,11);
+            Trace("1:1",11);
+            Writer.OnFuelAdded("1:1",4);
+            p.winner=13;
+            p.Tick(1238,0,11,5);
+            p.data.Fuel=2;
+            p.Tick(1244.2,0,12,5,true);
+            Trace("1:1",12);
+            p.Tick(1356,0,13,6,true);
+            Console.WriteLine("first race notifications: "+string.Join(", ",Calls));
+
+            plan.LastLapsLappedExpected=0;
+            p.car=plan.Car="car2:1"; p.track=plan.Track="track2:1";
+            p.rolling=true;
+            p.Tick(1,100,0,3,false,2);
+            p.go=true;
+            p.winner=0;
+            p.Tick(10,1,0,4,false,2);
+            p.winner=1;
+            p.Tick(11,0,1,5,true,2);
+            Writer.OnDriverCheckered("wrong",90,0,0,null,true,200);
+            Writer.OnDriverCheckered("2:1",2,0,101,null,true,201);
+            Start("2:1",plan,1,100);
+            Writer.OnDriverCheckered("2:1",2,0,101,null,true,201);
+
+            p.FuelCalculator=null;
+            p.Entry("incomplete");
+            Trace("1:1",3);
+            p.car="carlate";
+            p.Tick(500,700,5,4,false,3);
+            p.Tick(700,500,7,5,true,3);
+            Writer.OnDriverCheckered("3:1",7,6,0,null,true,700);
+            p.Entry("missing",false);
+            p.Tick(12,1198,0,3);
+            p.go=true;
+            p.Tick(14,1196,0); // caution restart cannot replace absent initial proof
+            p.Tick(110,0,1,5,true);
+            p.Entry("rewind");
+            p.Tick(90,1110,0);
+            p.Tick(30,1170,0);
+            p.Tick(110,1090,1,5,true);
+            p.Entry("changed");
+            p.car="another";
+            p.Tick(110,1090,1,5,true);
+            p.Entry("interrupted");
+            Writer.Interrupt();
+            p.Tick(110,1090,1,5,true);
+            p.winner=-1;
+            for(int i=0;i<2;i++)
+            {
+                p.Entry("Restart",true,i==0?12:0);
+                p.data.Fuel=0;
+                p.Tick(100,-1,1,5,true);
+            }
+            p.FuelCalculator=plan;
+            plan.IsPlanningModeManual=true;
+            plan.LastLapsLappedExpected=1;
+            p.Entry("Manual");
+            p.Tick(111,0,1,5,true);
+            plan.Length=21;
+            p.Entry("WrongPlan");
+            p.Tick(111,0,1,5,true);
+
+            p.timed=false; p.lapLimited=true;
+            p.Entry("Lap",true,double.NaN);
+            p.winner=11;
+            p.Tick(1010,-1,10);
+            p.winner=12;
+            p.Tick(1110,-1,11,5,true);
+
+            var logger=new SessionSummaryLogger(new SessionFileManager());
+            var stamp=new DateTime(2030,1,1);
+            string a=logger.ReserveTraceFile("Same","Same",stamp);
+            System.IO.File.AppendAllText(a,"sentinel");
+            string b=logger.ReserveTraceFile("Same","Same",stamp);
+            if (a==b || !System.IO.File.ReadAllText(a).EndsWith("sentinel") ||
+                System.IO.File.ReadAllLines(b).Length!=1) throw new Exception("trace collision");
+        }
+#endif
+    }
+}

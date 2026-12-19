@@ -1,0 +1,144 @@
+using System;
+using System.Globalization;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        static int tests, failures;
+        static void Check(bool ok, string name)
+        {
+            tests++;
+            if (ok) return;
+            failures++;
+            Console.Error.WriteLine("FAIL " + tests + " " + name);
+        }
+
+        void Expect(string label, int phase, double? origin = null)
+        {
+            bool expectedLikely = phase == 2 || phase == 3;
+            Check(RaceEndPhase == phase && RaceLastLapLikely == expectedLikely &&
+                  RaceEndPhaseConfidence == (phase == 0 ? 0 : 3),
+                  $"{label} phase={RaceEndPhase} likely={RaceLastLapLikely}");
+            Check(_timerZeroSeen == origin.HasValue &&
+                  (origin.HasValue ? _timerZeroSessionTime == origin.Value : double.IsNaN(_timerZeroSessionTime)),
+                  $"{label} origin={_timerZeroSessionTime}");
+            foreach (var warning in new[]{"REFUEL OFF","MFD FUEL LOW","BASELINE SHORT"})
+                Check(ShouldSuppressMonitorRaceEndingFuelGuidance(warning,MonitorSeverity.Caution,true)
+                      == (phase >= 2), label + " " + warning);
+        }
+
+        static void Countdown()
+        {
+            foreach (var bad in new[]{-1d, double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0})
+            {
+                var start = new Probe();
+                start.Tick(0,bad,0);
+                start.Expect("start " + bad,1);
+                start.Tick(2.7,1197.3,0);
+                start.Expect("recovery",1);
+            }
+            foreach (var bad in new[]{-1d, double.NaN, double.PositiveInfinity, double.NegativeInfinity})
+            {
+                var gap = new Probe();
+                gap.Tick(90,10,2);
+                gap.Tick(91,bad,2);
+                gap.Expect("gap " + bad,1);
+                gap.Tick(100,0,2);
+                gap.Expect("unconfirmed zero",1);
+                gap.Tick(101,1,2);
+                gap.Tick(102,0,2);
+                gap.Expect("verified",2,102);
+                gap.Tick(103,bad,2);
+                gap.Expect("after zero gap",2,102);
+            }
+            var p = new Probe();
+            p.Tick(90,10,1);
+            p.Tick(99.6,.4,1);
+            p.Expect("positive fraction",1);
+            p.Tick(100,0,1);
+            p.Expect("zero",2,100);
+            p.Tick(120,0,1,5);
+            p.Expect("leader",3,100);
+            p.Tick(140,0,2,6);
+            p.Expect("cooldown",4,100);
+            p.Tick(1,100,0,2);
+            p.Expect("return to grid",0);
+            p.Tick(100,1,0);
+            p.Tick(101,0,0);
+            p.Expect("first lap",2,101);
+            p.Tick(80,21,0);
+            p.Expect("rewind",1);
+            p.Tick(81,0,0,4,false,2);
+            p.Expect("new session",1);
+            p = new Probe();
+            p.Tick(1,4,0,3);
+            p.Tick(5,0,0);
+            p.Expect("formation cannot seed",1);
+            p.Tick(9,1,1);
+            p.Tick(10,0,1,5);
+            p.Expect("simultaneous expiry and flag",3,10);
+            foreach (var now in new[]{ double.NaN, double.PositiveInfinity, 0, 1, 1.1, 100 })
+            {
+                var jump = new Probe();
+                jump.Tick(1,10,1);
+                jump.Tick(now,0,1);
+                jump.Expect("untrusted edge " + now,1);
+            }
+            var unknown = new Probe { timed=false };
+            unknown.Tick(1,1,1);
+            unknown.Tick(2,0,1);
+            unknown.Expect("unknown format",1);
+            foreach (bool timed in new[]{false,true})
+            {
+                var lap = new Probe { timed=timed, lapLimited=true };
+                lap.Tick(1,1,1);
+                lap.Tick(2,0,1);
+                lap.Expect("lap limit",1);
+                lap.Tick(3,-1,1,5);
+                lap.Expect("lap flag",3);
+                Check(lap.OverallLeaderHasFinished,"lap leader");
+                lap.Tick(4,0,1,6);
+                lap.Expect("lap complete",4);
+            }
+        }
+
+        static int Main(string[] args)
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            if (Array.IndexOf(args,"--release") >= 0)
+            {
+#if SHADOW
+                Suite("release",ReleaseStudy);
+                return failures==0 ? 0 : 1;
+#else
+                throw new InvalidOperationException("requires #911 source");
+#endif
+            }
+#if PARITY
+            if (Array.IndexOf(args,"--parity") >= 0) { Suite("parent parity",Parity); return failures==0 ? 0 : 1; }
+#endif
+            if (Array.IndexOf(args,"--live") >= 0)
+            {
+                Check(typeof(FuelProjectionMath).GetMethod("TryShadow",
+                    System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!=null,
+                    "missing private shadow calculation");
+#if SHADOW
+                Suite("live",Live);
+#endif
+                return failures==0 ? 0 : 1;
+            }
+            if (Array.IndexOf(args,"--pure") >= 0) { Suite("pure",Pure); return failures==0 ? 0 : 1; }
+            if (Array.IndexOf(args,"--shadow") >= 0) { Suite("shadow",Shadow); return failures==0 ? 0 : 1; }
+            if (Array.IndexOf(args,"--summary") >= 0) { Summary(); return 0; }
+            Suite("countdown",Countdown);
+            if (Array.IndexOf(args,"--clock-only") < 0)
+            {
+                Suite("driver",Driver);
+                Suite("lifecycle",Lifecycle);
+            }
+            Console.WriteLine($"{tests} assertions, {failures} failed");
+            return failures == 0 ? 0 : 1;
+        }
+    }
+}

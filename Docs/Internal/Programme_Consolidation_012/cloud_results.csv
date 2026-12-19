@@ -1,0 +1,140 @@
+stage,suite,exit,result,detail
+A,driver,0,KNOWN,"20 source passes, one static pass, six #942 KNOWN"
+A,common,0,PASS,"manifest, nine package audits, 14 dashboard tests"
+A,archive,0,PASS,PowerShell 17 screens / 528 items / 5 widgets
+A,contract,1,KNOWN,#943 #944 #950 six error groups / 23 warnings / 16 information
+A,perf,0,PASS,source sentinels + 36 envelopes
+A,compare,0,PASS,comparator controls
+A,persistence,0,PASS,six synthetic models + one static control
+A,summary,0,KNOWN,"legacy writer characterization including replay, late join and shared trace"
+A,allowance,0,PASS,36 controls
+A,CloudFinish/timing,1,KNOWN,"39905 assertions, 7857 failed"
+A,CloudFinish/engineer,0,PASS,PASS 51 Engineer checks
+A,CloudFinish/pure,0,PASS,"pure: 9 assertions, 0 failed"
+A,CloudFinish/shadow,0,PASS,"shadow: 12171 assertions, 0 failed"
+A,CloudFinish/strict,1,KNOWN,FAIL no re-emission after duplicate start
+A,CloudFinish/debug-probe,1,KNOWN,FAIL Zero strategy projection should return zero
+A,CloudFinish/legacy,0,PASS,"Reproduced current Summary behaviour, including unresolved defects"
+B,driver,0,KNOWN,"20 source passes, one static pass, six #942 KNOWN"
+B,common,0,PASS,"manifest, nine package audits, 14 dashboard tests"
+B,archive,0,PASS,PowerShell 17 screens / 528 items / 5 widgets
+B,contract,1,KNOWN,#943 #944 #950 six error groups / 23 warnings / 16 information
+B,perf,0,PASS,source sentinels + 36 envelopes
+B,compare,0,PASS,comparator controls
+B,persistence,0,PASS,six synthetic models + one static control
+B,summary,0,KNOWN,"legacy writer characterization including replay, late join and shared trace"
+B,allowance,0,PASS,36 controls
+B,CloudFinish/timing,1,KNOWN,"39905 assertions, 5113 failed"
+B,CloudFinish/engineer,0,PASS,PASS 51 Engineer checks
+B,CloudFinish/pure,0,PASS,"pure: 9 assertions, 0 failed"
+B,CloudFinish/shadow,0,PASS,"shadow: 12171 assertions, 0 failed"
+B,CloudFinish/strict,1,KNOWN,FAIL no re-emission after duplicate start
+B,CloudFinish/debug-probe,1,KNOWN,FAIL Zero strategy projection should return zero
+B,CloudFinish/legacy,0,PASS,"Reproduced current Summary behaviour, including unresolved defects"
+C,driver,0,KNOWN,"20 source passes, one static pass, six #942 KNOWN"
+C,common,0,PASS,"manifest, nine package audits, 14 dashboard tests"
+C,archive,0,PASS,PowerShell 17 screens / 528 items / 5 widgets
+C,contract,1,KNOWN,#943 #944 #950 six error groups / 23 warnings / 16 information
+C,perf,0,PASS,source sentinels + 36 envelopes
+C,compare,0,PASS,comparator controls
+C,persistence,0,PASS,six synthetic models + one static control
+C,summary,0,KNOWN,"legacy writer characterization including replay, late join and shared trace"
+C,allowance,0,PASS,36 controls
+C,CloudFinish/timing,0,PASS,"39905 assertions, 0 failed"
+C,CloudFinish/engineer,0,PASS,PASS 51 Engineer checks
+C,CloudFinish/pure,0,PASS,"pure: 9 assertions, 0 failed"
+C,CloudFinish/shadow,0,PASS,"shadow: 12171 assertions, 0 failed"
+C,CloudFinish/strict,1,KNOWN,FAIL no re-emission after duplicate start
+C,CloudFinish/debug-probe,1,KNOWN,FAIL Zero strategy projection should return zero
+C,CloudFinish/legacy,0,PASS,"Reproduced current Summary behaviour, including unresolved defects"
+D,driver,0,KNOWN,"20 source passes, one static pass, six #942 KNOWN"
+D,common,0,PASS,"manifest, nine package audits, 14 dashboard tests"
+D,archive,0,PASS,PowerShell 17 screens / 528 items / 5 widgets
+D,contract,1,KNOWN,#943 #944 #950 six error groups / 23 warnings / 16 information
+D,perf,0,PASS,source sentinels + 36 envelopes
+D,compare,0,PASS,comparator controls
+D,persistence,0,PASS,six synthetic models + one static control
+D,summary,1,FAIL,"legacy stub lacks #971 planner API, CS1061 and CS0103 (8 errors)"
+D,allowance,0,PASS,36 controls
+D,CloudFinish/timing,0,PASS,"39905 assertions, 0 failed"
+D,CloudFinish/engineer,0,PASS,PASS 51 Engineer checks
+D,CloudFinish/pure,0,PASS,"pure: 9 assertions, 0 failed"
+D,CloudFinish/shadow,0,PASS,"shadow: 12171 assertions, 0 failed"
+D,CloudFinish/strict,0,PASS,"PASS exact v2 rows, elapsed, mass balance, nullable fields, plan and trace isolation"
+D,CloudFinish/debug-probe,1,KNOWN,FAIL Zero strategy projection should return zero
+E,driver,0,KNOWN,"20 source passes, one static pass, six #942 KNOWN"
+E,common,0,PASS,"manifest, nine package audits, 14 dashboard tests"
+E,archive,0,PASS,PowerShell 17 screens / 528 items / 5 widgets
+E,contract,1,KNOWN,#943 #944 #950 six error groups / 23 warnings / 16 information
+E,perf,0,PASS,source sentinels + 36 envelopes
+E,compare,0,PASS,comparator controls
+E,persistence,0,PASS,six synthetic models + one static control
+E,summary,1,FAIL,"legacy stub lacks #971 planner API, CS1061 and CS0103 (8 errors)"
+E,allowance,0,PASS,36 controls
+E,CloudFinish/timing,0,PASS,"39905 assertions, 0 failed"
+E,CloudFinish/engineer,0,PASS,PASS 51 Engineer checks
+E,CloudFinish/pure,0,PASS,"pure: 9 assertions, 0 failed"
+E,CloudFinish/shadow,0,PASS,"shadow: 24321 assertions, 0 failed"
+E,CloudFinish/strict,0,PASS,"PASS exact v2 rows, elapsed, mass balance, nullable fields, plan and trace isolation"
+E,CloudFinish/debug-probe,1,KNOWN,FAIL Zero strategy projection should return zero
+E,CloudFinish/live,0,PASS,"live: 47 assertions, 0 failed"
+E,CloudFinish/release,0,PASS,"release: 46696 assertions, 0 failed"
+E,CloudFinish/parity,0,PASS,"parent parity: 4620 assertions, 0 failed"
+F,driver,0,KNOWN,"20 source passes, one static pass, six #942 KNOWN"
+F,common,0,PASS,"manifest, nine package audits, 14 dashboard tests"
+F,archive,0,PASS,PowerShell 17 screens / 528 items / 5 widgets
+F,contract,1,KNOWN,#943 #944 #950 six error groups / 23 warnings / 16 information
+F,perf,0,PASS,source sentinels + 36 envelopes
+F,compare,0,PASS,comparator controls
+F,persistence,0,PASS,six synthetic models + one static control
+F,engineer,0,PASS,"209 checks, five CS0649 fixture warnings"
+F,scenarios,0,PASS,eight independent proposal tests
+F,summary,0,KNOWN,"legacy writer characterization including replay, late join and shared trace"
+F,allowance,0,PASS,36 controls
+F,CloudFinish/timing,1,KNOWN,"39905 assertions, 7857 failed"
+F,CloudFinish/engineer,0,PASS,PASS 51 Engineer checks
+F,CloudFinish/pure,0,PASS,"pure: 9 assertions, 0 failed"
+F,CloudFinish/shadow,0,PASS,"shadow: 12171 assertions, 0 failed"
+F,CloudFinish/strict,1,KNOWN,FAIL no re-emission after duplicate start
+F,CloudFinish/debug-probe,1,KNOWN,FAIL Zero strategy projection should return zero
+F,CloudFinish/legacy,0,PASS,"Reproduced current Summary behaviour, including unresolved defects"
+G,driver,0,KNOWN,"20 source passes, one static pass, six #942 KNOWN"
+G,common,0,PASS,"manifest, nine package audits, 14 dashboard tests"
+G,archive,0,PASS,PowerShell 17 screens / 528 items / 5 widgets
+G,contract,1,KNOWN,#943 #944 #950 six error groups / 23 warnings / 16 information
+G,perf,0,PASS,source sentinels + 36 envelopes
+G,compare,0,PASS,comparator controls
+G,persistence,0,PASS,six synthetic models + one static control
+G,engineer,0,PASS,246 Engineer + 64 CarSA + 29 messaging characterizations
+G,scenarios,0,PASS,eight independent proposal tests
+G,integrity,0,PASS,18 reviewed ZIP values
+G,summary,0,KNOWN,"legacy writer characterization including replay, late join and shared trace"
+G,allowance,0,PASS,36 controls
+G,CloudFinish/timing,1,KNOWN,"39905 assertions, 7857 failed"
+G,CloudFinish/engineer,0,PASS,PASS 51 Engineer checks
+G,CloudFinish/pure,0,PASS,"pure: 9 assertions, 0 failed"
+G,CloudFinish/shadow,0,PASS,"shadow: 12171 assertions, 0 failed"
+G,CloudFinish/strict,1,KNOWN,FAIL no re-emission after duplicate start
+G,CloudFinish/debug-probe,1,KNOWN,FAIL Zero strategy projection should return zero
+G,CloudFinish/legacy,0,PASS,"Reproduced current Summary behaviour, including unresolved defects"
+H,driver,0,KNOWN,"20 source passes, one static pass, six #942 KNOWN"
+H,common,0,PASS,"manifest, nine package audits, 14 dashboard tests"
+H,archive,0,PASS,PowerShell 17 screens / 528 items / 5 widgets
+H,contract,1,KNOWN,#943 #944 #950 six error groups / 23 warnings / 16 information
+H,perf,0,PASS,source sentinels + 36 envelopes
+H,compare,0,PASS,comparator controls
+H,persistence,0,PASS,six synthetic models + one static control
+H,engineer,0,PASS,246 Engineer + 64 CarSA + 29 messaging characterizations
+H,scenarios,0,PASS,eight independent proposal tests
+H,integrity,0,PASS,18 reviewed ZIP values
+H,summary,1,FAIL,"legacy stub lacks #971 planner API, CS1061 and CS0103 (8 errors)"
+H,allowance,0,PASS,36 controls
+H,CloudFinish/timing,0,PASS,"39905 assertions, 0 failed"
+H,CloudFinish/engineer,0,PASS,PASS 51 Engineer checks
+H,CloudFinish/pure,0,PASS,"pure: 9 assertions, 0 failed"
+H,CloudFinish/shadow,0,PASS,"shadow: 24321 assertions, 0 failed"
+H,CloudFinish/strict,0,PASS,"PASS exact v2 rows, elapsed, mass balance, nullable fields, plan and trace isolation"
+H,CloudFinish/debug-probe,1,KNOWN,FAIL Zero strategy projection should return zero
+H,CloudFinish/live,0,PASS,"live: 47 assertions, 0 failed"
+H,CloudFinish/release,0,PASS,"release: 46696 assertions, 0 failed"
+H,CloudFinish/parity,0,PASS,"parent parity: 4620 assertions, 0 failed"

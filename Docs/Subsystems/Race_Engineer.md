@@ -1,5 +1,7 @@
 # Race Engineer
 
+For operating procedures see the [Race Engineer team guide](../Features/Race_Engineer_Guide.md).
+
 ## Overview v0.3 · #904
 
 The [ten-page Overview brief](../Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) replaces only the Overview portion of the v0.2 baseline. Use the matching candidate plugin and dashboard together. See the [source matrix](../Reviews/2026-12-17_Race_Engineer_Overview/Matrix.md) and [editing guide](../Features/Race_Engineer_Dash_Studio.md).

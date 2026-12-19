@@ -1,10 +1,6 @@
 # User Guide
 
-On the [Engineer Overview candidate](Features/Dashboards.md), read race rivals on the left and physical traffic on the right. Tap the traffic title to change range. Tap the banner to acknowledge it before using the headers again. Estimate and plan values are local. A missing quantity needs confirmation in Fuel. The dash does not issue pit commands.
-
-The #927 milestone adds [local Race Engineer planning](Subsystems/Race_Engineer.md). Start with Driver Rotation, then build a Race Plan. Save Original explicitly before experimenting. Open What If in Race Plan to preview a trial. For a shorter final stint select All future and enter the desired tank level at the last pit exit in Final tank L. This is the total on board. Enter capacity to restore a full fill. Applying it changes future Engineer rows only. Reload the latest original to return to the saved schedule. The schedule shows projected times for the selected number of runs. It cannot establish race finish feasibility.
-
-Select a completed row in Stint History to inspect pit lane time and add a private note. A dash means that observation is unavailable. Partial runs and mixed driver intervals are excluded from driver totals. Treat competitor stop ranges as estimates based on observed runs. Replay history is temporary.
+Engineering a team car? Use the [illustrated Race Engineer guide](Features/Race_Engineer_Guide.md) for the plugin and dashboard, from roster setup to [engineer handover](Features/Race_Engineer_Guide.md#hand-over-the-shift). Find [What If under Engineer Strategy](Features/Race_Engineer_Guide.md#what-if), [spectator fuel reporting](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard) and the [printable edition](Features/Race_Engineer_Guide.pdf).
 
 Lala Race Assist is a SimHub plugin for iRacing that helps a driver prepare for a session, drive with better situational awareness, manage race strategy, execute pit stops, and review what happened afterward. It is not meant to replace driving judgment. It is meant to put the most useful information in the right place at the right moment, then keep enough memory between sessions that you do not have to rebuild the same decisions every race weekend.
 
@@ -298,6 +294,8 @@ Treat Rejoin Assist as a safety layer, not permission. If it warns, slow the pro
 
 ## 11. Dashboard Management
 
+Before driving, check for **MESSAGING DEGRADED** above the plugin tabs. The notice identifies fallback or missing warnings. Some alerts may be unavailable on both dashboards. Stop SimHub, preserve the original Messages.json and any side files, check the log, repair or restore a verified copy and restart. Check that the notice clears. See [catalogue recovery](Subsystems/Dashboard_Management/Message_System_V1.md#messagesjson-recovery).
+
 Dashboard Management controls how the product appears in SimHub: which dashboards are installed, which screens they use, how visibility behaves, and how display comfort options such as dark mode and brightness are applied.
 
 ### Dashboard package
@@ -447,3 +445,9 @@ Use [System Documentation](Systems/README.md) when you want to understand the pr
 Use [Subsystem Documentation](Subsystems/README.md) when you need technical ownership, contracts, inputs, outputs, persistence, or implementation boundaries. Subsystem pages are the source of truth for internal behaviour when user-facing language and implementation details need to meet.
 
 Use [Internal Documentation](Internal/CODEX_CONTRACT.txt) only when you are maintaining the repo, preparing support work, auditing contracts, or running Codex tasks. Internal docs are not the normal path for learning how to drive with the plugin.
+
+## If GlobalSettings.json cannot load
+
+Sparse settings and version 2 still load. A failed read leaves preferences in memory only. Startup, ordinary saves, the 500 ms custom message debounce and shutdown cannot overwrite the file. Hard debug enforcement still applies. A failed migration retains the validated legacy preferences in memory.
+
+If the log reports protection, stop SimHub and preserve the primary and all side files. Repair access or restore a verified copy, then restart. Never edit during a save. A new file requires confirmed absence. A changed or unreadable file, unsupported shape or version, or failed write blocks further saves. Each changed save validates a flushed stage and compares the original bytes before replacement. The reserved .previous.bak holds the displaced version. Inspect any leftover stages separately. There is no automatic restore.

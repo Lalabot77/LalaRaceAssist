@@ -8,6 +8,7 @@ Do not rename SimHub exports, SimHub actions, persisted setting names, dashboard
 
 | Product/core system | Technical subsystem docs | Ownership note |
 |---|---|---|
+| Race Engineer | [Race Engineer](Race_Engineer.md) · [Team guide](../Features/Race_Engineer_Guide.md) | Local schedule, observations and dashboard operation. |
 | Strategy | [Fuel Model](Strategy/Fuel_Model_Subsystem.md), [Fuel Planner Tab](Strategy/Fuel_Planner_Tab.md), [Pace and Projection](Strategy/Pace_And_Projection.md) | Strategy owns planning; Fuel Model owns runtime fuel logic. |
 | Profiles | [Profiles](Profiles/Profiles.md) | Profiles own persistence; PB/reference values are stored profile data. |
 | Pit System | [Pit Timing and Pit Loss](Pit_System/Pit_Timing_And_PitLoss.md), [Pit Entry Assist](Pit_System/Pit_Entry_Assist.md), [Pit Commands and Fuel/Tyre Control](Pit_System/Pit_Commands_And_Fuel_Control.md), [Fuel modes CSV](Pit_System/FuelModesLogicCSV.csv), [Tyre modes CSV](Pit_System/TyreModesLogicCSV.csv), [Track Markers](Pit_System/Track_Markers.md) | Pit System owns pit timing, entry, box, command, fuel/tyre, debrief, and marker flows. |

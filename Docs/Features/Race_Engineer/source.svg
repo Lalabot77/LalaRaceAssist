@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="214" viewBox="0 0 960 214" font-family="Noto Sans, sans-serif"><title>FUEL ABOARD    /    Four possible readings at different moments</title>
+<rect x="0" y="0" width="960" height="214" rx="5" fill="#092332"/>
+<text x="22" y="32" font-size="21" font-weight="bold" fill="#66e1ee">FUEL ABOARD    /    Four possible readings at different moments</text>
+<rect x="16" y="49" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="30" y="77" font-size="20" font-weight="bold" fill="#ffffff">MEASURED     41.00 L</text>
+<text x="30" y="104" font-size="18" font-weight="bold" fill="#66e1ee">Current driving sensor</text>
+<rect x="480" y="49" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="494" y="77" font-size="20" font-weight="bold" fill="#ffffff">EST     33.44 L</text>
+<text x="494" y="104" font-size="18" font-weight="bold" fill="#66e1ee">41.00 L reported, then 2.40 laps</text>
+<rect x="16" y="127" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="30" y="155" font-size="20" font-weight="bold" fill="#ffffff">ASSUMED EST     80.00 L</text>
+<text x="30" y="182" font-size="18" font-weight="bold" fill="#66e1ee">Full at exit, before any travel</text>
+<rect x="480" y="127" width="458" height="72" rx="5" fill="#13394b"/>
+<text x="494" y="155" font-size="20" font-weight="bold" fill="#ffffff">UNKNOWN     —</text>
+<text x="494" y="182" font-size="18" font-weight="bold" fill="#66e1ee">Balance missing, even if burn is known</text>
+</svg>
