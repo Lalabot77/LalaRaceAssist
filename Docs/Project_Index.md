@@ -1,5 +1,7 @@
 # Project Index
 
+[Task 018 pit-cycle review and local acceptance](Reviews/2026-12-18_Pit_Integrity_018/README.md)
+
 For every dashboard, overlay and widget task read the [Dash Studio development standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md).
 
 [Advisory dashboard contract checks](Internal/Dashboard_Contracts.md) cover manifest packages, plugin registrations and embedded bindings.
