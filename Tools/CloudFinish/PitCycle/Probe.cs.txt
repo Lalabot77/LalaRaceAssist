@@ -31,11 +31,13 @@ namespace LaunchPlugin
     class PluginManager
     {
         internal double? Fuel, Repair, Optional;
+        internal bool? Stall;
         internal int? Status, Used, Compound, Tear;
         internal object GetPropertyValue(string name)
         {
             switch (name.Substring(name.LastIndexOf('.')+1))
             {
+                case "PlayerCarInPitStall": return Stall;
                 case "Fuel": return Fuel;
                 case "PitRepairLeft": return Repair;
                 case "PitOptRepairLeft": return Optional;
@@ -90,10 +92,10 @@ namespace LaunchPlugin
             return confirmed;
         }
 #endif
-        void Visit(bool lane,PluginManager box=null)
+        void Visit(bool lane,PluginManager box=null,PitPhase? phase=null)
         {
 #if SERVICE
-            _pit.CurrentPitPhase=box!=null?PitPhase.InBox:PitPhase.None;
+            _pit.CurrentPitPhase=phase ?? (box!=null?PitPhase.InBox:PitPhase.None);
             DispatchVisit(box,trusted,observedLane,lane);
 #endif
             observedLane=lane;
@@ -233,7 +235,7 @@ namespace LaunchPlugin
             else if (test=="longRepair") Enter(0,0,1800);
             else if (new[]{"lateRepair","unknownCompound","penalty","repair","optional","fastRepair","missingRepair","repairCleared","unknown","noise","compound","tear"}.Contains(test)) Enter(0,0);
             else if (test=="wet" || test=="combined") Enter(27,4);
-            else if (test=="drive" || test=="sameLap") Enter(0,0,0);
+            else if (test=="drive" || test=="sameLap" || test=="orderTransit" || test=="missedBox" || test=="leavingOnly") Enter(0,0,0);
             else if (test=="noService") Enter(0,0,2);
             else if (test=="invalid") Enter(travel:0);
             else if (test=="wrap") Enter(stop:680.44,travel:509.12);
@@ -250,7 +252,20 @@ namespace LaunchPlugin
                 return;
             }
             if (test=="interrupt") { _pitLite.ResetCycle(); Tick(time:111); return; }
-            if (test=="inLaneFinish") Finish();
+            // Keep service requests and stationary evidence separate from physical box phases.
+            if (test=="orderTransit") {
+                _liveTireChangeCount=4;
+                Visit(true,new PluginManager { Status=1 },PitPhase.ApproachingBox);
+            }
+            if (test=="missedBox") Visit(true,null,PitPhase.MissedBoxLong);
+            if (test=="leavingOnly" || test=="missedBox" || test=="boxBeforeFlag" || test=="repeatedBox")
+                Visit(true,new PluginManager { Stall=false },PitPhase.LeavingBox);
+            if (test=="repeatedBox") {
+                Visit(true,new PluginManager { Stall=true });
+                Visit(true,new PluginManager { Stall=false },PitPhase.LeavingBox);
+            }
+            if (test=="gapBeforeFlag") Visit(true,new PluginManager(),PitPhase.LeavingBox);
+            if (test=="boxBeforeFlag" || test=="gapBeforeFlag" || test=="inLaneFinish") Finish();
             if (test=="wrap") clock=1;
             Exit();
             if (test=="duplicateExit") { Visit(false); Visit(false); }
@@ -395,6 +410,9 @@ namespace LaunchPlugin
             CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
             if (args.Length==0)
             {
+#if BOX_VISITS
+                Console.WriteLine("orderTransit missedBox leavingOnly boxBeforeFlag gapBeforeFlag repeatedBox");
+#endif
 #if EXTENDED
                 Console.WriteLine("lateRepair earlyCancel unknownCompound unknownTyre repair optional fastRepair longRepair penalty missingRepair repairCleared unknown noise cancel compound tear duplicateExit lineExit inLaneFinish afterFinish");
 #endif
