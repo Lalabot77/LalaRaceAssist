@@ -22,6 +22,10 @@ Internal only. [Laptop verification closeout](CORE_Task_014_Laptop_Verification.
 
 Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
 
+## TASK 016D — CORE — Isolate conflicting message definitions at startup (#961)
+
+User-facing and internal. Both arrays and version 1 wrappers retain valid independent rows in order. Missing, blank or ambiguous IDs and every member of a case-insensitive collision are excluded. Affected alerts, including local yellow, can be unavailable on both lanes. Check the startup warning before driving. Repair the original while stopped, then restart and verify the warning clears. See Tools/Core016-961.cs and Test-Core016.ps1. No public API, property group or schema changes.
+
 ## TASK 015A — CORE — Development Workflow and Administration · #881
 
 [CORE 015 closeout](Programme_Consolidation_012/Programme_Status.md) records accepted #999 at `a9a82659`, rollback #997 at `435a1930` and #989, #990 and #991 closed with source refs retained. All nine production holds stand. CORE 016 covers persistence and startup protection. The replay audit is CORE 017.

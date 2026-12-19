@@ -298,6 +298,8 @@ Treat Rejoin Assist as a safety layer, not permission. If it warns, slow the pro
 
 ## 11. Dashboard Management
 
+Before driving, check the SimHub log for a degraded Messages.json warning. Some alerts can be unavailable on both dashboards. See [catalogue recovery](Subsystems/Dashboard_Management/Message_System_V1.md#messagesjson-recovery).
+
 Dashboard Management controls how the product appears in SimHub: which dashboards are installed, which screens they use, how visibility behaves, and how display comfort options such as dark mode and brightness are applied.
 
 ### Dashboard package

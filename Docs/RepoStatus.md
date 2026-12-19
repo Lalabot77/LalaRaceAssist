@@ -24,6 +24,10 @@ Internal only. [Single and dual host plans](Internal/Programme_Consolidation_012
 
 Internal only. [Codex permissions](Internal/Codex_Permissions.md) covers narrow host grants, owner decisions and routine closeout through #881. No configuration was applied. [Workflow and verification policy](Internal/CODEX_CONTRACT.txt) covers task routing, standing authority, archive decisions and proportionate installed-host testing. Machine and replay records reflect prior evidence. No product change, new runtime credit or change to production gates.
 
+## TASK 016D — CORE — Isolate conflicting message definitions at startup (#961)
+
+Draft from 82e4871. Both arrays and version 1 wrappers retain valid independent rows in order. Missing, blank or ambiguous IDs and every member of a case-insensitive collision are excluded. Affected alerts, including local yellow, can be unavailable on both lanes. Check the startup warning before driving. Repair the original while stopped, then restart and verify the warning clears. Release build and isolated compiled checks passed. SimHub runtime pending. Existing acceptance holds remain.
+
 ## CORE TASK 012B — Optimised Local Verification Campaign · #881
 
 Internal only. [Desktop acceptance plan](Internal/Programme_Consolidation_012/11_Desktop_Campaign_012B.md) retains 135 criteria, identifies three comparison reserves and supplies a private worksheet tool. Verify the individual Daytona recording on the desktop before awarding any coverage. No production, dashboard or runtime changes. Physical verification and owner decisions remain pending.

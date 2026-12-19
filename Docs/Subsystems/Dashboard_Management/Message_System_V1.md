@@ -24,8 +24,8 @@ Evaluate message definitions against telemetry and plugin signals, maintain an a
 
 ## Storage (definitions JSON)
 - **Current file:** `PluginsData/Common/LalaPlugin/Messages.json` (managed by `MessageDefinitionStore`).
-- **Legacy file:** `LalaLaunch.Messages.json` in the common storage root; migrated on load if the new file is missing.
-- Definitions are saved as a schema root wrapper (schema version 1) with `Messages[]` and defaulted properties for missing values.
+- **Legacy file:** `LalaLaunch.Messages.json` in the common storage root; copied unchanged only when fully valid and the new file is missing. Partial catalogues run in memory.
+- New definitions are saved as a schema root wrapper (schema version 1) with `Messages[]` and defaulted properties for missing values.
 
 ---
 
@@ -71,3 +71,9 @@ Evaluate message definitions against telemetry and plugin signals, maintain an a
 
 ## Log hygiene note
 - MSGV1 no longer emits obsolete legacy ExtraProperties fallback-removal warnings for unavailable legacy signal IDs. The optional session marker is gated by master `Enable debugging mode` plus child `Enable Debug Logging` and uses current debug-logging terminology.
+
+## Messages.json recovery
+
+Both arrays and version 1 wrappers retain valid independent rows in order. Missing, blank or ambiguous IDs and every member of a case-insensitive collision are excluded. Affected alerts, including local yellow, can be unavailable on both lanes. Check the startup warning before driving. Repair the original while stopped, then restart and verify the warning clears.
+
+A missing catalogue can be created once. Malformed or unreadable documents use validated built-ins in memory. A catalogue containing only rejected rows runs without those alerts. No filtered catalogue is saved over user data.

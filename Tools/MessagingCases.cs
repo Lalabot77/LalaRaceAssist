@@ -79,11 +79,14 @@ namespace LaunchPlugin
             catch (Exception ex) { failures++; status = "FAIL " + ex; }
             Console.WriteLine("SOURCE-BASED EXECUTION\t" + id + "\t" + status);
         }
-        static void Reject<T>(params MessageDefinition[] rows) where T : Exception
+        static void Quarantine(params MessageDefinition[] rows)
         {
-            try { Load(rows); }
-            catch (T ex) when (ex.GetType() == typeof(T)) { return; }
-            throw new Exception("expected " + typeof(T));
+            var engine = Load(rows);
+            var path = MessageDefinitionStore.GetFilePath();
+            var original = File.ReadAllText(path);
+            engine.Tick(null);
+            Expect(engine.Outputs.ActiveCount == 0 && MessageDefinitionStore.LoadOrCreateDefault().Count == 0);
+            Expect(File.ReadAllText(path) == original);
         }
         static int Main()
         {
@@ -211,14 +214,28 @@ namespace LaunchPlugin
                 e.OnMsgCxPressed(); e.ResetSession(); e.OnMsgCxPressed(); e.Tick(null);
                 Expect(e.Outputs.ClearAllPulse && e.Outputs.MissingEvaluatorsCsv == "");
             }, true);
-            Check("duplicate", () => Reject<ArgumentException>(Row("A"),Row("a")), true);
-            Check("null id", () => Reject<ArgumentNullException>(Row(null)), true);
-            Check("null row", () => Reject<NullReferenceException>((MessageDefinition)null), true);
+            Check("duplicate and local warning coverage", () => {
+                Quarantine(Row("A"), Row("a"));
+                host.Flags = 8;
+                var yellow = Row("flag.yellow.local", "Eval_FlagYellowLocal");
+                var engine = Load(yellow, Row("FLAG.YELLOW.LOCAL"), Row("blue"));
+                engine.Tick(null);
+                Expect(engine.Outputs.ActiveMsgIdMsg == "" && engine.Outputs.ActiveMsgIdLala == "");
+                host.Flags = 32;
+                engine.Tick(null);
+                Expect(engine.Outputs.ActiveMsgIdMsg == "blue" && engine.Outputs.ActiveMsgIdLala == "blue");
+                host.Flags = 8;
+                engine = Load(yellow, Row("blue"));
+                engine.Tick(null);
+                Expect(engine.Outputs.ActiveMsgIdMsg == yellow.MsgId && engine.Outputs.ActiveMsgIdLala == yellow.MsgId);
+            });
+            Check("null id", () => Quarantine(Row(null)));
+            Check("null row", () => Quarantine((MessageDefinition)null));
             Check("malformed fallback", () => {
                 File.WriteAllText(file,"{");
                 Expect(MessageDefinitionStore.LoadOrCreateDefault().Count == 28);
-                Expect(File.ReadAllText(file) == defaults);
-            }, true);
+                Expect(File.ReadAllText(file) == "{");
+            });
             File.WriteAllText(file, defaults);
             return failures == 0 ? 0 : 1;
         }

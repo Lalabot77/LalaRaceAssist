@@ -65,3 +65,9 @@ It decides which message is currently visible on each dash lane and exposes styl
 
 ## Diagnostics
 - Missing evaluators are surfaced via stub handling (one-time log) and exported in `MSGV1.MissingEvaluatorsCsv` (e.g. `Eval_X|msg1,msg2`) so unresolved definitions are visible instead of silently skipped.
+
+## If Messages.json cannot load
+
+Both arrays and version 1 wrappers retain valid independent rows in order. Missing, blank or ambiguous IDs and every member of a case-insensitive collision are excluded. Affected alerts, including local yellow, can be unavailable on both lanes. Check the startup warning before driving. Repair the original while stopped, then restart and verify the warning clears.
+
+A missing catalogue can be created once. Malformed or unreadable documents use validated built-ins in memory. A catalogue containing only rejected rows runs without those alerts. No filtered catalogue is saved over user data.

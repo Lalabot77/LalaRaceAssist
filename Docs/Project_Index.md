@@ -129,7 +129,7 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Shift Assist](Subsystems/Shift_Assist/Shift_Assist.md)
 - [Rejoin Assist](Subsystems/Rejoin_Assist/Rejoin_Assist.md)
 - [Dashboard Integration](Subsystems/Dashboard_Management/Dash_Integration.md)
-- [Message System V1](Subsystems/Dashboard_Management/Message_System_V1.md)
+- [Message System V1](Subsystems/Dashboard_Management/Message_System_V1.md) · Messages.json recovery
 - [Message Engine V1 Notes](Subsystems/Dashboard_Management/MessageEngineV1_Notes.md)
 - [Trace Logging](Subsystems/Developer_Tools/Trace_Logging.md)
 

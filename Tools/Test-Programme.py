@@ -38,9 +38,9 @@ def classify(name, code, output):
             return "FAIL"
     if name == "messaging":
         rows = [line.split("\t")[-1] for line in lines if line.startswith("SOURCE-BASED EXECUTION\t")]
-        if rows.count("PASS") > 10 and len(rows) == 20:
+        if rows.count("PASS") > 14 and len(rows) == 20:
             return "XPASS"
-        if len(rows) != 20 or rows.count("KNOWN") != 10 or rows.count("PASS") != 10:
+        if len(rows) != 20 or rows.count("KNOWN") != 6 or rows.count("PASS") != 14:
             return "FAIL"
     if name == "summary-971" and sum(line.startswith("PASS #971 ") for line in lines) != 1:
         return "FAIL"
