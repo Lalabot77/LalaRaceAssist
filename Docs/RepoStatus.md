@@ -1,6 +1,18 @@
+## CORE 015 · Evidence consolidation and housekeeping · #881
+
+[Accepted main #997](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) retains the production baseline of #988. The [evidence register](Internal/Programme_Consolidation_012/22_Evidence_015.md) brings together the two Windows reports and Task 017 research, records the isolated fixture checks and accounts for 15 retired remote branches. The [144 dispositions](Internal/Programme_Consolidation_012/acceptance_015.csv) are unchanged. All nine production reviews remain on hold. The next local campaign is desktop only.
+
 ## CORE TASK 015 — Programme reconciliation · #881 · 19 December 2026
 
 [Current status](Internal/Programme_Consolidation_012/Programme_Status.md) and [Windows register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) reconcile #989, #990 and #991 against accepted #988 at a1ac0782. CORE 014 is formally closed and approved for archiving at #989 abbbe9c. All subsequent local checks run on desktop only until further notice. Four original build gates pass. Strategy Tasks 017 and 018 are development complete. Strategy development is on HOLD. The approved order is #965 → #967 → #971 → #994 → #995 → #996, then reconciliation of #972. [Desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) is outstanding. No further Strategy implementation or production merges are authorised. #985 is acceptance only and has no installed result. No runtime change, new test run, release or Daytona approval.
+
+## Task 017 — Pit-cycle investigation · #919 / #901
+
+Internal only. [Review and isolated regression evidence](Reviews/2026-12-18_Pit_Cycle_017/README.md) reproduce repeated pit-loss publication and distinguish physical visits from Summary indices. Includes separate #965/#967 gate review. No production change.
+
+## CORE TASK 013 — Desktop Overnight Race Engineer Acceptance · #881
+
+Internal only. [Desktop campaign evidence](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) records the verified Release assemblies, Windows regression results, qualified team and solo Daytona recordings, and protected SimHub baseline evidence. Candidate runtime and owner gates remain open.
 
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
