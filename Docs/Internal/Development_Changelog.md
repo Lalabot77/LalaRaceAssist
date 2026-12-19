@@ -1,3 +1,7 @@
+## 2026-12-17 — Race countdown validity (#887)
+
+Internal and user-facing fix. Finish timing now requires coherent positive-to-zero timed evidence before entering phase 2 or marking a running race as likely on its last lap. Retain proven expiry through unavailable countdowns. Flag gates and Monitor policy remain unchanged. Cloud subset only, see RepoStatus.
+
 ## TASK 016C — CORE — Persistence Production Integration
 
 Integrated the reviewed persistence changes in order from `39e8b5e`. The original implementation entries below describe each store. The [programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) retains the merge and rollback record.

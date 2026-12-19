@@ -1,3 +1,7 @@
+## 2026-12-17 — Countdown candidate (#887)
+
+[Finish verification](Reviews/2026-12-17_Runtime_Finish/README.md) · Rollback 82e5581. Isolated C# controls pass for the sentinel and genuine expiry, including Monitor suppression. Windows build, replay and connected confirmation remain required.
+
 ## TASK 016C — CORE — Persistence Production Integration
 
 **Production integration approved from 39e8b5e.** The four independent corrections preserve the existing file formats, lock and learning rules. Recovery requires a validated read. Preserve originals and side files before repairing a store.

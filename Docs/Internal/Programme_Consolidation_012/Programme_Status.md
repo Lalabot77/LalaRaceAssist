@@ -12,7 +12,7 @@ The accepted tree matches reviewed head [036397a](https://github.com/Lalabot77/L
 
 [The laptop report](https://github.com/Lalabot77/LalaRaceAssist/pull/989#issuecomment-7867948971), [desktop evidence](https://github.com/Lalabot77/LalaRaceAssist/pull/990#issuecomment-7867950052) and [Strategy research](https://github.com/Lalabot77/LalaRaceAssist/pull/991#issuecomment-7867951204) are preserved in #999. All three PRs closed as consolidated without separate merges. Keep their branches, intermediate commits and discussions. The [TASK 015A handoff](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867945045) records the new baseline.
 
-**Strategy development is on HOLD.** Tasks 017 and 018 are development complete. The research and regression tools from #991 are preserved in #999. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. No further Strategy implementation or production merges are authorised. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
+**[Strategy 019](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7873855878) is RUNNING on UKSIM. All production decisions remain on HOLD.** Tasks 017 and 018 are development complete. The research and regression tools from #991 are preserved in #999. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. 019 authorises scoped reconciliation, corrections and local acceptance work. Production merges require individual approval. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
 
 **Desktop only until further notice.** The owner formally closed CORE 014 and approved it for archiving. [#989 at abbbe9c](https://github.com/Lalabot77/LalaRaceAssist/blob/abbbe9c18200f3cd6ff16b0c1b6e164b6c863c80/Docs/Internal/CORE_Task_014_Laptop_Verification.md) is the final laptop evidence. Desktop R05 replaces the original assignment. Use the [CORE 013 desktop comparison](https://github.com/Lalabot77/LalaRaceAssist/blob/c6ce101b8b59029a4e1cb7d7241139ebb538be59/Docs/Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md#vertical-traffic-bar-comparison) for vertical traffic under #904.
 
@@ -39,7 +39,7 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 |Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
 |CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · OWNER REVIEW [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004).|018|
-|STRATEGY|018 development complete. 019 reserved · HOLD.|020|
+|STRATEGY|018 development complete. 019 · Daytona Acceptance and Candidate Reconciliation · RUNNING.|020|
 |RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 
 Preserve historical Cloud Package and PR identifiers independently of task numbering. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Replay inventory](../Replay_Matrix_2026-12-14.md#host-inventory)
