@@ -41,6 +41,8 @@ namespace LaunchPlugin
 
         // Cycle state
         private bool _armed = false;
+        // Display measurements outlive the single publication opportunity.
+        private bool _mayPublish;
 
         // ---- Public, latched outputs ----
         public double InLapSec { get; private set; } = 0.0; // lap which had ENTRY
@@ -77,6 +79,7 @@ namespace LaunchPlugin
         public void ResetCycle()
         {
             _armed = false;
+            _mayPublish = false;
             _entrySeenThisLap = false;
             _exitSeenThisLap = false;
             // keep latched numbers visible until next entry
@@ -136,27 +139,33 @@ namespace LaunchPlugin
             // ---- 1) Edge detection FIRST (for the current, in-progress lap) ----
             if (isInPitLane && !_wasInLane)
             {
-                if (isInPitStall || speedKph <= 5.0)
+                // Never carry a pending take or an unfinished lap pair into another visit.
+                _candidateReady = false;
+                _mayPublish = false;
+                _entrySeenThisLap = false;
+                _exitSeenThisLap = false;
+                if (isInPitStall || !(speedKph > 5.0))
                 {
                     SimHub.Logging.Current.Debug($"[LalaPlugin:Pit Lite] block entry arm pitStall={isInPitStall} speed={speedKph:F1}kph");
                 }
                 else
                 {
-                // Pit ENTRY this lap
-                _entrySeenThisLap = true;
-                SimHub.Logging.Current.Debug("[LalaPlugin:Pit Lite] Entry detected. Arming cycle and clearing previous pit figures.");
+                    // Pit ENTRY this lap
+                    _entrySeenThisLap = true;
+                    SimHub.Logging.Current.Debug("[LalaPlugin:Pit Lite] Entry detected. Arming cycle and clearing previous pit figures.");
 
-                _armed = true;
+                    _armed = true;
+                    _mayPublish = true;
 
-                // New cycle: clear previous latched values so we start fresh
-                InLapSec = 0.0;
-                OutLapSec = 0.0;
-                TimePitLaneSec = 0.0;
-                TimePitBoxSec = 0.0;
-                DirectSec = 0.0;
-                DTLSec = 0.0;
+                    // New cycle: clear previous latched values so we start fresh
+                    InLapSec = 0.0;
+                    OutLapSec = 0.0;
+                    TimePitLaneSec = 0.0;
+                    TimePitBoxSec = 0.0;
+                    DirectSec = 0.0;
+                    DTLSec = 0.0;
 
-                Status = StatusKind.Armed;
+                    Status = StatusKind.Armed;
                 }
             }
             if (!isInPitLane && _wasInLane)
@@ -205,8 +214,8 @@ namespace LaunchPlugin
                     LastLapType = LapKind.Normal;
                 }
 
-                // Simple DTL as soon as both laps + baseline exist
-                if (InLapSec > 0.0 && OutLapSec > 0.0 && avgLapSec > 0.0)
+                // Spend eligibility on publication. Repeated updates must also leave a pending result unchanged.
+                if (_mayPublish && InLapSec > 0.0 && OutLapSec > 0.0 && avgLapSec > 0.0)
                 {
                     DTLSec = (InLapSec + OutLapSec) - (2.0 * avgLapSec) - TimePitBoxSec;
 
@@ -214,10 +223,10 @@ namespace LaunchPlugin
                     _totalLossSec = Math.Max(0.0, useDtl ? DTLSec : DirectSec);
                     _totalLossSource = useDtl ? "dtl" : "direct";
 
-                    bool wasReady = _candidateReady;
+                    _mayPublish = false;
                     _candidateReady = true;
 
-                    if (!wasReady && !useDtl)
+                    if (!useDtl)
                     {
                         string inStr = TimeSpan.FromSeconds(InLapSec).ToString(@"m\:ss\.ff");
                         string outStr = TimeSpan.FromSeconds(OutLapSec).ToString(@"m\:ss\.ff");
@@ -230,25 +239,21 @@ namespace LaunchPlugin
                             $"lane={TimePitLaneSec:F2}s, box={TimePitBoxSec:F2}s");
                     }
                 }
-                else if (InLapSec > 0.0 && OutLapSec > 0.0 && TimePitLaneSec > 0.0)
+                else if (_mayPublish && InLapSec > 0.0 && OutLapSec > 0.0 && TimePitLaneSec > 0.0)
                 {
                     // Baseline pace missing → fall back to direct lane loss
                     _totalLossSec = DirectSec;
                     _totalLossSource = "direct";
 
-                    bool wasReady = _candidateReady;
+                    _mayPublish = false;
                     _candidateReady = true;
 
-                    if (!wasReady)
-                    {
-                        string inStr = TimeSpan.FromSeconds(InLapSec).ToString(@"m\:ss\.ff");
-                        string outStr = TimeSpan.FromSeconds(OutLapSec).ToString(@"m\:ss\.ff");
-
-                        SimHub.Logging.Current.Info(
-                            $"[LalaPlugin:Pit Lite] COMPLETE DIRECT (avg missing): " +
-                            $"in={inStr}, out={outStr} → " +
-                            $"direct={DirectSec:F2}s (used) = lane={TimePitLaneSec:F2}s − box={TimePitBoxSec:F2}s");
-                    }
+                    string inStr = TimeSpan.FromSeconds(InLapSec).ToString(@"m\:ss\.ff");
+                    string outStr = TimeSpan.FromSeconds(OutLapSec).ToString(@"m\:ss\.ff");
+                    SimHub.Logging.Current.Info(
+                        $"[LalaPlugin:Pit Lite] COMPLETE DIRECT (avg missing): " +
+                        $"in={inStr}, out={outStr} → " +
+                        $"direct={DirectSec:F2}s (used) = lane={TimePitLaneSec:F2}s − box={TimePitBoxSec:F2}s");
                 }
 
                 // New lap begins: clear per-lap flags and reset current-lap type
