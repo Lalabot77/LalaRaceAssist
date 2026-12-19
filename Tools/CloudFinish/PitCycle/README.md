@@ -17,4 +17,8 @@ The script builds selected Git sources in temporary storage. Each case gets its 
 * reset/restart/rewind directly invalidate Lite and debrief, reset the index and supply retained, zero or reduced lap counts. newEpoch repeats the candidate lap number for a real new visit. No new writer epoch is inferred in these method-level interruption probes. handover tests the disputed lane and suppression at seat loss. finishFirst closes the writer before the last dispatch, cooldown after it. wrap injects the observed invalid aggregate times, without simulating replay transport. Manual and token routes force an available candidate, without assuming a real user or session invokes that ordering.
 * Synthetic prequalified writer start, dummy planner, logs and profile. No full DataUpdate, real timers, transport detection, pit commands, WPF, driver finish detection, actual user JSON writes or vehicle simulation. No new production compilation inputs.
 
-[Interpretation and replay gates](../../../Docs/Reviews/2026-12-18_Pit_Cycle_017/README.md)
+Historical [Task 017 review](https://github.com/Lalabot77/LalaRaceAssist/pull/991).
+
+## Task 018 A
+
+Use `python3 -B Tools/CloudFinish/PitCycle/run.py e03221f` for the historical comparison. Add `--strict` to reproduce the producer failures. Run the corrected revision with `--stage A` and separately `--strict`. WORK reads local source. Stage A adds six standalone checks including pending-value stability. Fixture host comes from the identical FinishRegression host on #971. In adjacent, the first incomplete pair is discarded and the second can now supply 40 − 15 = 25 s. The expected table initially retained the untouched 20 s seed despite expecting a write. That inconsistency was corrected. A still allows the first bad wrap write and counts learning dispatches.

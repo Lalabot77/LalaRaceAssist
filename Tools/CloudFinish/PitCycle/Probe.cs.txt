@@ -206,6 +206,41 @@ namespace LaunchPlugin
             if (!finished && test!="wrap") Finish();
         }
 
+        static void Producer()
+        {
+            var engine = new PitEngine { TimeOnPitRoad=TimeSpan.FromSeconds(40), PitStopElapsedSec=15 };
+            var cycle = new PitCycleLite(engine);
+            int failures=0;
+            void Expect(bool condition,string name)
+            {
+                if (!condition) { failures++; Console.Error.WriteLine("FAIL " + name); }
+            }
+            void Pair(bool stall=false, double speed=60)
+            {
+                cycle.Update(false,1,90,90,false,60);
+                cycle.Update(true,1,90,90,stall,speed);
+                cycle.Update(true,2,115,90,true,0);
+                cycle.Update(false,2,115,90,false,60);
+                cycle.Update(false,3,110,90,false,60);
+            }
+            Pair();
+            cycle.Update(false,4,111,96,false,60);
+            Expect(cycle.TryGetFinishedOutlap(out var loss,out var src) && loss==30 && src=="dtl","held result");
+            Expect(!cycle.ConsumeCandidate(out _,out _),"alias retake");
+            Expect(cycle.InLapSec==115 && cycle.OutLapSec==110 && cycle.DirectSec==25,"retained display");
+            Pair();
+            cycle.ResetCycle();
+            cycle.Update(false,4,111,96,false,60);
+            Expect(!cycle.CandidateReady,"pending reset");
+            Pair(true);
+            Expect(!cycle.CandidateReady,"stall entry");
+            Pair(false,5);
+            Expect(!cycle.CandidateReady,"slow entry");
+            Pair();
+            Expect(cycle.ConsumeCandidate(out loss,out src) && loss==30 && src=="dtl","fresh rearm");
+            if (failures!=0) throw new Exception("Producer failures: "+failures);
+        }
+
         static void Main(string[] args)
         {
             CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
@@ -214,6 +249,7 @@ namespace LaunchPlugin
                 Console.WriteLine("ordinary fuel repeated two adjacent invalid noProfile locked tyres combined drive sameLap noService wet handover interrupt missing delayed equal reset restart rewind zero cooldown finishFirst fixedDTL sameDTL debounce manual token pending wrap lateIn missingIn resample newEpoch");
                 return;
             }
+            if (args[0]=="producer") { Producer(); return; }
             var p=new Probe(args[0]);
             p.Run();
             int Count(string key) => Log.Messages.Count(m=>m.Contains(key));

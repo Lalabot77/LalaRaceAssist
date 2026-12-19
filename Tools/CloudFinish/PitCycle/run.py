@@ -12,6 +12,8 @@ ROOT = HERE.parents[2]
 
 
 def git(*args):
+    if args[0] == "show" and args[1].startswith("WORK:"):
+        return (ROOT/args[1][5:]).read_text(encoding="utf-8-sig")
     return subprocess.check_output(["git", *args], cwd=ROOT).decode("utf-8-sig")
 
 
@@ -65,6 +67,8 @@ def run(rev, root):
         (root/name).write_text(content, encoding="utf-8")
     subprocess.run(["dotnet", "build", "-c", "Release", "-v:q", "-clp:ErrorsOnly"], cwd=root, check=True)
     binary = root/"bin/Release/net8.0"
+    if args.stage:
+        subprocess.run(["dotnet", binary/"Probe.dll", "producer"], cwd=root, check=True)
     cases = subprocess.check_output(["dotnet", binary/"Probe.dll"], cwd=root, text=True).split()
     rows = ["case\tvisits\tready\tconsumed\trequests\twrites\tblocked\tsaves\treloads\tfinal\tindex\tloss\trow\ttrace"]
     for case in cases:
@@ -88,13 +92,20 @@ if __name__ == "__main__":
     parser.add_argument("revision")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--strict", action="store_true", help="require no extra releases, including after reset")
+    modes.add_argument("--stage", choices=["A"], help="check the separate corrected matrix")
     modes.add_argument("--observe", action="store_true", help="print observations only")
     args = parser.parse_args()
-    revision = git("rev-parse", "--verify", "--end-of-options", args.revision+"^{commit}").strip()
+    revision = "WORK" if args.revision == "WORK" else git("rev-parse", "--verify", "--end-of-options", args.revision+"^{commit}").strip()
     with tempfile.TemporaryDirectory() as tmp:
         rows = run(revision, Path(tmp))
     print("\n".join(rows))
-    if args.strict:
+    if args.stage:
+        expected = (HERE/("stage" + args.stage + ".tsv")).read_text(encoding="utf-8").splitlines()
+        if rows != expected:
+            import difflib
+            raise SystemExit("\n".join(difflib.unified_diff(expected, rows, lineterm="")))
+        print(f"PASS stage {args.stage}: {len(rows)-1} scenarios")
+    elif args.strict:
         observations = {r["case"]: r for r in csv.DictReader(rows, delimiter="\t")}
         failed = []
         for case, r in observations.items():
