@@ -33,3 +33,39 @@ The [probe](Probes/RankProbe.cs) replayed the native rank and session clock for 
 |89870|89884|1557.8570872|1558.0904002|
 
 At 0, 83 and 166 ms initial phases, 93,602 frames per pass included 2,535 unavailable. There were zero stale Ahead.CarIdx reads in the pre-projection loss window or after projection during loss. Five confirmed returns per pass and 5,982 / 5,982 / 5,981 positive publications. The old code failed a directed read between callbacks on 8c9fdc2. This distinguishes a real vulnerable interval from a pure sampling explanation. It cannot resolve which callback a historical CSV cell read. The paired renderer, native rivals and actual device latency are separate gates.
+
+### Flags-G · offline
+
+Same R06 frame evidence and [method](Runtime.md) as the A and F controls. G matched incident count and supplied limit at 18,920 callbacks. The raw value remained unlimited. The presentation showed the observed count over -- as specified, including 15 / --. No invented threshold. Shared decoder FAILED independently with exit 2, 32 repair and zero furled results for 32 bit-positive calls. No change to CarSA or Messaging. Flags-G remains open for the full stimulus.
+
+### Spot-G · initial host observations
+
+20260117_205753, session 2, slot 5 observing. Licensed SimHub 9.13.11, 15 profiles loaded, monitor ready. Matched all 12 installed files to the G package. Same ON seed and capture configuration as F.
+
+* WPF showed P10, 24 / --, unknown fuel, no adopted quantity, 3.15 L/lap. Competitors showed P1, P9, P11 and separate physical traffic. Nearest ±3 limited the rival list to 7, 8, 9 and 11. After clearing the filter and clicking Dash Studio the old Competitors view remained visible at 15:44:48 race time across several reads while transport, status FPS and snapshots advanced. Reselecting the plugin refreshed the page and a second navigation succeeded. No logged exception found around the transition. Attribution unresolved. Check this sequence under load before accepting responsiveness.
+* Windowed renderer, 800 × 534 observed. Acknowledged FUEL UPDATE REQUIRED. Applying with no fuel left revision 1, UNKNOWN and no confirmation at frame 9582 / 165.364 s. At 10523 / 181.399 preview burn 3.25. RETURN cleared it by 10770 / 185.700. Reopening loaded 3.15 and no quantity. Incrementing from unknown made a draft of 1 L. At 12391 / 213.393 it had 3.05 L/lap. WIDGETS opened physical traffic and cleared both by 12835 / 221.054. No change to the adopted burn or revision. Header and detail controls changed both displays between ±5 and ±25 and restored ±5. Out-of-scale rows remained labelled. Dense labels overlapped the centre at ±25.
+* P9 Ahead detail showed +03:12 while the same entry was physically +3.1 s and +2 laps. P11 Behind was −02:53 while nearest behind was another class at −1.4 s and −22 laps. P1 pinned, P10 highlighted with OUR CAR. Our Car showed no driving and offered Current Stint, with no H2H. Observed 300 seconds, three laps, no estimated remaining. RETURN went directly home. Race Remaining opened a blank local schedule with no forecast, Race Overview then Class Window and RETURN worked. Header presses during traffic did not reliably navigate. Do not assume touch access under alerts.
+* Next Pit Stop → Adjust → +1 L → dry → tear-off → Next Pit Stop showed the same selections on detail, Overview where applicable and WPF Strategy within Race Engineer. Disabled repair showed OFF in WPF and -- on detail. WPF Clear All returned the tyres and tear-off to off with revision 5 by the matched frame 27713 / 482.983 and no observed command. This is local editing evidence only. It does not replace a seeded Plan-G attempt.
+
+#### Timed renderer observations
+
+These are UTC capture request and completion windows on 19 December, independent of raw frame timing. They are not the actual paint timestamps. No skipped frames filled in. Synchronise to the source using uniquely matched property columns below. Do not publish named screenshots.
+
+* At the short 1295 s event, P10 and class targets were present at 23:31:32.454–.620, absent at 33.244–.331 and still absent at 34.095–.179. They recovered on a subsequent read. Traffic and observed points remained available.
+* Six reads around the longer 1431.914 s loss. P10, P9, P11 and P1 visible at 23:33:49.166–.343. Team rank and class targets gone on the next read at .429–.573 and the next four through 23:33:50.217. The team number and driver remained. The class label beside the team number outlasted the rank briefly. At matched frame 83125 / 1439.531 s the camera was 3 with Held rank, no rival indices and physical Ahead1 index 36.
+* Across the two closely spaced returns near 1460 s, four reads from 23:34:17.873 through 18.606 remained withdrawn. P10 and rivals were present at 18.882–.966 and 19.285–.376. This sample cannot establish behaviour during every native frame of the brief intermediate return. The per-frame assembly control above remains necessary.
+
+* At frame 89123 / 1544.774 camera 3 had Held, class targets withdrawn and physical Ahead1 index 34. Reads at 23:35:54.759–.902, 55.564–.662 and 56.402–.493 all showed P10 with a new P9. The middle read is close to a 0.23 s raw loss. No joined column proves an invalid publication there. A subsecond visible hold cannot be ruled out. Do not assign renderer reads to an interpolated frame.
+
+#### Spot-G · measured coverage
+
+Uninterrupted recorded-time 1× playback from 23:09:57 to 23:36:54 UTC, stopped before rollover. Dashboard cleared on stop. Settings the only changed plugin file. Each file had 2,366 property rows. Same [join method](Runtime.md) as F.
+
+|Private file|UTC first to last|Columns / matches|Matched frames and offsets (s)|Median / max interval (s)|
+|---|---|---|---|---|
+|SpotG-open.csv|23:09:57.802–23:23:15.000|948 / 884|48–45864 · 0.9625–797.4623|0.848 / 1.826|
+|Spot-G/capture.csv|23:23:31.565–23:36:53.567|939 / 823|46825–93166 · 814.0465–1614.8621|0.835 / 1.965|
+
+Of 1,887 columns, 1,886 had UNKNOWN fuel, one blank. No H2H name or populated raw pit command. All 40 Held columns had no Ahead, Behind or Leader indices or names, first board driver or Overview rival identities. 39 had unique joins with 390 physical slots. At frame 82684, the first frame of the long loss, a joined Held column already withdrew those rivals. At 84397 / 1461.250, index 9 returned. At 55538 / 964.276 and 61188 / 1061.550 camera changed 5 to 1 while team P10 and target indices 9, 1, 12 held. At 90450 / 1567.825 camera was 5 and Ahead was index 3.
+
+Across 1,707 joins including 39 away, no team, active driver, player, camera, rank or roster-number mismatches. 5,004 race targets in class and 17,009 physical slots. No duplicated physical index, wrong signed physical gap or self slot. Physical slot order differed from absolute gap order 849 times, 17 below the 90% threshold. Of 13 current-side differences, 12 valid crossings had the displayed side 0.0170–0.2337 s earlier and gap magnitudes ≤0.042 s. One used unavailable progress. Four physical observations (5063, 30760, 32380, 33297), Leader 20494 and Behind 57201 showed a target whose progress was now absent. Last valid raw progress 0.0326–0.1328 s earlier. Compatible with the publication interval, with no proof of continued display through another projection. No instantaneous withdrawal claim. Retain the latency, threat and overlap decisions under #904.
