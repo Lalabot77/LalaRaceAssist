@@ -1,0 +1,24 @@
+using System;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        static bool Bits(double a,double b) => BitConverter.DoubleToInt64Bits(a)==BitConverter.DoubleToInt64Bits(b);
+        static void Parity()
+        {
+            foreach(double pace in new[]{0,1,60,95.1,100,600,double.NaN})
+            foreach(double clock in new[]{double.NaN,double.NegativeInfinity,-1,0,.01,1,60,1199.4,1200,1200.6,86400})
+            foreach(double planned in new[]{double.NaN,-1,0,.1,44.2,199.98})
+            foreach(bool seen in new[]{false,true})
+            foreach(double fallback in new[]{0,1,1.1,500,double.NaN})
+            {
+                double oldExtra=ParentProjection.EstimateDriveTimeAfterZero(1000,clock,pace,planned,seen,999);
+                double extra=FuelProjectionMath.EstimateDriveTimeAfterZero(1000,clock,pace,planned,seen,999);
+                double oldLaps=ParentProjection.ProjectLapsRemaining(pace,clock,oldExtra,fallback,out double oldTime);
+                double laps=FuelProjectionMath.ProjectLapsRemaining(pace,clock,extra,fallback,out double time);
+                Check(Bits(oldExtra,extra) && Bits(oldLaps,laps) && Bits(oldTime,time),"authoritative projection");
+            }
+        }
+    }
+}

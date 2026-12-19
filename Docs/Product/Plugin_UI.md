@@ -1,6 +1,6 @@
 # Plugin UI
 
-The candidate Race Engineer tab includes Race Plan, Strategy, Stint History, Driver Rotation and Competitors. See [local scheduling](../Subsystems/Race_Engineer.md).
+The candidate Race Engineer tab includes Race Plan, Strategy, Stint History, Driver Rotation and Competitors. See the [illustrated workspace instructions](../Features/Race_Engineer_Guide.md).
 
 Plugin UI is the setup, configuration, and review surface for Lala Race Assist. It covers overview/status, Strategy planning, Profiles, Standing Start Assist setup/review, bindings, settings, Driver Tagging, debug options, and debrief workflows.
 

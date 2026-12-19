@@ -1,0 +1,47 @@
+stem,car_track,duration_index,states,start,green,formation,format,multiclass,full_stint,pit_entry,refuel,pit_exit,timer_zero,leader_finish,driver_finish,cooldown,driver_change,spectator,discontinuity,long_operation,desktop,notes
+20241114_221942,McLaren 720S GT3 EVO / watkinsglen 2021 fullcourse,463,3 4,C,C,C,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,pit road
+20241115_174404,McLaren 720S GT3 EVO / watkinsglen 2021 fullcourse,504,1 2 3 4,C,C,C,?,?,?,C,C,C,?,?,?,?,?,?,?,?,UNVERIFIED,"pit road, service"
+20241124_004444,McLaren 720S GT3 EVO / watkinsglen 2021 fullcourse,146,1 3 4,C,C,C,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,pit road
+20241203_211322,Ferrari 296 GT3 / spa 2024 up,6093,1 2 3 4 5 6,C,C,C,?,?,?,C,C,C,?,C,C,C,?,?,?,C,UNVERIFIED,"session changes, finish candidate, pit road, service"
+20241227_230039,BMW M2 CS Racing / virginia 2022 north,6057,1 2 3 4 5 6,C,C,C,?,?,?,C,C,C,?,C,C,C,?,?,segment,C,UNVERIFIED,"session changes, finish candidate, pit road, service. Starts at Sebring, then Virginia around 4068 s."
+20250119_134620,McLaren 720S GT3 EVO / daytona 2011 road,3807,1 3 4 5 6,C,C,C,?,C,?,H,C,H,?,C,C,C,?,?,?,C,UNVERIFIED,"session changes, multiclass, finish candidate, pit road, service. Older Daytona entry reference."
+20250205_222725,McLaren 720S GT3 EVO / roadamerica full,4141,1 2 3 4 5 6,C,C,C,?,?,?,C,C,C,?,C,C,C,?,?,segment,C,UNVERIFIED,"session changes, finish candidate, pit road, service. Starts at Road Atlanta, then Road America around 3007 s."
+20250529_193726,Porsche 911 GT3 Cup (992) / Watkins Glen Classic,"31,244 frames",1 2 4,C,C,?,?,?,?,?,?,?,?,?,?,?,?,?,clock,?,UNVERIFIED,"Standing starts and rejoins. Index timestamps −1, use alternate timing. Deliberate launch and off-track tests. Early discontinuities expected."
+20250602_223556,Dallara F312 F3 / sebring international,243,4,?,?,?,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,pit road. Dedicated F3 standing starts. Manual prime outside pits.
+20250723_233929,Ferrari 296 GT3 / roadamerica full,395,1 2 3 4,C,C,C,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,pit road
+20250723_234847,Ferrari 296 GT3 / roadamerica full,441,3 4,C,C,C,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,pit road
+20250728_221037,McLaren 720S GT3 EVO / misano gp,2632,1 2 3 4 5 6,C,C,C,?,?,?,C,?,C,?,C,C,C,?,?,?,?,UNVERIFIED,"session changes, finish candidate, pit road"
+20250825_210222,McLaren 720S GT3 EVO / zandvoort 2023 gp,4643,1 2 3 4 5 6,C,C,C,?,?,?,C,C,C,?,C,C,C,?,?,segment,C,UNVERIFIED,"session changes, finish candidate, pit road, service. Starts at Silverstone, then Zandvoort around 3802 s."
+20250908_204522,McLaren 720S GT3 EVO / zandvoort 2023 gp,1260,1 2 4 5 6,C,C,?,?,?,?,C,?,C,?,C,C,C,?,?,?,?,UNVERIFIED,"finish candidate, pit road"
+20250910_213646,McLaren 720S GT3 EVO / hungaroring,2022,4,?,?,?,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,pit road
+20251124_214759,McLaren 720S GT3 EVO / zolder gp,2130,1 2 3 4 5 6,C,C,C,?,?,?,C,?,C,?,C,C,C,?,?,?,?,UNVERIFIED,"session changes, finish candidate, pit road"
+20251202_221329,McLaren 720S GT3 EVO / mugello gp,2864,1 3 4 5 6,C,C,C,?,?,?,C,C,C,?,C,C,C,?,?,?,?,UNVERIFIED,"finish candidate, pit road, service"
+20260117_152731,Porsche 963 GTP / daytona 2011 road,2690,4,X,X,X,timed24,C,?,H,H,C,X,X,X,X,H,C,?,?,UNVERIFIED,"multiclass, pit road, service, Early Stint. Newer Daytona entry reference."
+20260117_205753,Porsche 963 GTP / daytona 2011 road,1622,4,X,X,X,timed24,C,?,?,?,?,X,X,X,X,?,H,?,?,UNVERIFIED,"multiclass, As Spotter"
+20260120_215234,McLaren 720S GT3 EVO / algarve gp,1486,4 5 6,X,X,X,?,?,?,?,?,?,?,C,C,C,?,?,?,?,UNVERIFIED,"finish candidate, wet, 2nd half of wet race"
+20260122_144613,McLaren 720S GT3 EVO / algarve gp,1749,1 2 3 4 5,H,C,C,timed,?,C,H,H,H,H,C,H,?,?,?,?,?,UNVERIFIED,"finish candidate, wet, pit road, service, dry to wet at start"
+20260202_205836,McLaren 720S GT3 EVO / monza full,926,1 3 4,C,C,C,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,pit road
+20260203_202418,McLaren 720S GT3 EVO / monza combinedchicanes,299,4,?,?,?,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,"pit road, Open Qualify"
+20260205_003643,McLaren 720S GT3 EVO / monza full,1118,4,?,?,?,?,?,?,C,C,C,?,?,?,?,?,?,?,?,UNVERIFIED,"pit road, service"
+20260209_215340,McLaren 720S GT3 EVO / virginia 2022 full,32,4,?,?,?,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,pit road
+20260209_234300,McLaren 720S GT3 EVO / virginia 2022 full,818,4,?,?,?,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,pit road
+20260210_145602,McLaren 720S GT3 EVO / monza full,760,2 3 4,C,C,C,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,pit road
+20260214_174111,McLaren 720S GT3 EVO / bathurst,1277,3 4,C,C,C,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UNVERIFIED,pace / shifts
+20260217_075148,McLaren 720S GT3 EVO / indianapolis ovalindypit,819,4,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UNVERIFIED,Accels Full and Individual
+20260228_121626,McLaren 720S GT3 EVO / monza gpsecondchicane,530,4,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UNVERIFIED,Monza Accels
+20260228_130755,McLaren 720S GT3 EVO / monza gpsecondchicane,823,4,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UNVERIFIED,Different RPM Shifts
+20260312_203911,McLaren 720S GT3 EVO / imola gp,4062,1 2 3 4 5 6,H,C,C,timed,?,C,H,H,H,H,C,H,C,?,?,?,C,UNVERIFIED,"finish candidate, pit road, service, SRi Full Race. League race. Requires verified event roster for league tests."
+20260421_223458,Porsche 911 GT3 R (992) / fuji gp,42,1 3,?,?,C,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UNVERIFIED,wet
+20260421_224249,Porsche 911 GT3 R (992) / fuji gp,66,1 2 3,?,?,C,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UNVERIFIED,wet
+20260512_200156,Porsche 911 GT3 R (992) / suzuka grandprix,4357,1 2 3 4 5 6,C,C,C,?,?,?,C,C,C,?,C,C,C,?,?,?,C,UNVERIFIED,"session changes, finish candidate, pit road, service"
+20260519_221649,Porsche 911 GT3 R (992) / magnycours gp,2318,1 2 3 4 5 6,C,C,C,?,?,?,C,?,C,?,C,C,C,?,?,?,?,UNVERIFIED,"session changes, finish candidate, pit road"
+20260602_200359,Porsche 911 GT3 R (992) / donington gp,4181,1 3 4 5 6,C,C,C,?,?,?,C,C,C,?,C,C,C,?,?,?,C,UNVERIFIED,"session changes, finish candidate, pit road, service"
+20260611_204604,Porsche 911 GT3 R (992) / sebring international,2574,3 4,C,C,C,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UNVERIFIED,pace / shifts
+20260616_133857,McLaren 720S GT3 EVO / spielberg gp,158,4,?,?,?,?,?,?,C,?,C,?,?,?,?,?,?,?,?,UNVERIFIED,"pit road, Pit Entries"
+20261004_194419,Caterham 420R / zandvoort 2023 gp,1387,1 4 5 6,C,C,?,?,?,?,?,?,?,?,C,C,C,?,?,?,?,UNVERIFIED,"finish candidate, wet"
+20261005_101106,Caterham 420R / zandvoort 2023 gp,1845,1 4 5 6,C,C,?,?,?,?,C,C,C,?,C,C,C,?,?,?,?,UNVERIFIED,"session changes, finish candidate, pit road, service"
+20261005_104221,Caterham 420R / zandvoort 2023 gp,1409,1 4 5 6,H,C,?,timed,?,C,C,X,C,H,C,H,H,X,X,?,?,UNVERIFIED,"finish candidate, pit road"
+20261202_215623,Dallara P217 LMP2 / daytona 2011 road,6133,1 2 3 4 5 6,C,C,C,?,?,?,C,C,H,?,C,C,C,?,?,segment,C,UNVERIFIED,"session changes, finish candidate, pit road, service. Starts at Suzuka. Daytona offline segment around 4131 s."
+20261209_002845,Dallara P217 LMP2 / daytona 2011 road,4907,4,X,X,X,24?,H,C,H,H,H,X,X,X,X,?,?,?,C,UNVERIFIED,"multiclass, pit road, service. Simulated 24-hour excerpt. Check marker history below."
+OWNER-DAYTONA,individual Daytona,?,?,?,?,?,owner24,?,O,O,?,?,?,?,?,?,X,X,?,?,UNVERIFIED,"Verify against directory, sidecars and raw events. No assigned credit."
+DESKTOP-NEW,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UNVERIFIED,"Verify against directory, sidecars and raw events. No assigned credit."

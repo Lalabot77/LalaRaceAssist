@@ -20,6 +20,8 @@ Confirm Lala Race Assist appears in the SimHub plugin list, then open the plugin
 2. Confirm the Driver Dash and Strategy Dash are available in SimHub.
 3. Use the dashboard package that matches the plugin release whenever possible.
 
+For a team shift, pair **Lala-Race Engineer** with the same development build. [Open the plugin and dashboard](Features/Race_Engineer_Guide.md#open-both-displays), verify the team car and use the [pre-race rehearsal sheet](Features/Race_Engineer_Guide.md#pre-race-rehearsal).
+
 Dashboards present plugin-owned outputs. They do not own strategy math, fuel learning, pit timing, race-awareness selection, Shift Assist learning, Standing Start Assist recording, or persistence.
 
 ## 4. Bind core controls

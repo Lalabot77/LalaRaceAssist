@@ -9,6 +9,7 @@ namespace LaunchPlugin
         public LaunchPluginCombinedSettingsControl(LalaLaunch mainPluginInstance, TelemetryTraceLogger telemetryTraceLoggerService)
         {
             InitializeComponent();
+            MessagingBanner.DataContext = mainPluginInstance;
 
             var overviewTab = new SHTabItem
             {
