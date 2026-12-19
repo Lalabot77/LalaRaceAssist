@@ -53,6 +53,20 @@ PASS requires evidence for the row at its assigned scope. FAIL preserves an expl
 
 [Task 017 #991](https://github.com/Lalabot77/LalaRaceAssist/blob/fcb481750464481e1197dfe25d5e6e2261afcfb9/Docs/Reviews/2026-12-18_Pit_Cycle_017/README.md) contributes isolated source and real-writer evidence across main and A–H. Its 324 scenario runs matched the historical baseline. Strict main remains red for 13 excess publications and one stale pending case. Its synthetic profile sink cannot prove file persistence. Task 017 added no Windows rows and tested no correction. [Task 018](18_Decisions_015.md) adds separate isolated correction results on #994–996. None of those identities is a frozen A–H build. Retain original failures until corrected installed evidence is recorded in a separate follow-up.
 
+## Strategy integration amendment
+
+Tasks 017 and 018 are development complete. **Strategy development is on HOLD.** The owner approved the sequence #965 → #967 → #971 → #994 → #995 → #996, then reconciliation of #972. No further Strategy implementation or production merges are authorised. The following entries supplement the frozen register. They add no Windows credit and leave all 135 original criteria, three reserves and six controls unchanged.
+
+|Review|Disposition|Remaining acceptance|
+|---|---|---|
+|#991 · `fcb4817`|Research accepted for documentation and regression-tool consolidation|Preserve historical fixtures and diagnostics. No independent merge.|
+|#994 · `f2f1b38`|Single-publication pit cycle on #971|NOT RUN on Windows. One invalid write remained possible at wrap.|
+|#995 · `84d7a84`|Required replay-discontinuity protection on #994|NOT RUN on Windows. Verify the first write is prevented under both lock states.|
+|#996 · `bad0466`|Completed pit-box counting on #995|NOT RUN on Windows. Verify the 30-column Summary v2 contract and nine-field trace.|
+|#972 · `3db6318`|Existing shadow still based on #971|BLOCKED for reconciliation and corrected-parent parity. Retain existing E evidence separately.|
+
+Apply the [targeted desktop requirements](21_Strategy_Desktop_015.md) alongside the [full campaign](18_Decisions_015.md). No gate is waived or transferred between candidates.
+
 ## Verification of this register
 
 CORE 015 changed documentation only. Compilation and manual SimHub testing were not performed because no executable input changed. Automated worksheet testing passed all ten cases in `test_desktop012b.py` and `test_parallel012b.py`. Static checks covered scope, identity, frozen criteria, dispositions and repository coverage. These checks do not validate private host measurements. Property Snapshot list reviewed: no, registration and routing are unchanged. No inventory, tooltip, feature guide or public release note changes are needed.

@@ -25,6 +25,8 @@ The 37 reachable tips include main. No branch is scheduled for deletion. The [01
 |[#990](https://github.com/Lalabot77/LalaRaceAssist/pull/990) · c6ce101b|Archive the completed desktop batch with the Gap-A handoff, remaining work in #881. Its opening description predates the later results. The diff includes `Tools/EngineerViewRegression.cs` for both Publish signatures. Review fixture defaults and unchanged assertions before integration. Keep original failure visible.|
 |[#991](https://github.com/Lalabot77/LalaRaceAssist/pull/991) · fcb48175|[Task 017 accepted and formally closed](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7866450193). Archive the research. Preserve the pinned findings, fixture and failure fingerprint through the [consolidated regression register](18_Decisions_015.md). No independent merge. #994–996 carry the extended fixture.|
 
+Strategy Tasks 017 and 018 are development complete. Preserve all three Task 018 heads through [desktop verification](21_Strategy_Desktop_015.md). Development is on hold, with no authorisation for further Strategy implementation or production merges. Keep the candidate reviews and their acceptance issues open.
+
 CORE 012/012A/012B planning can be archived at #988 with its tools, initial checks and commitments intact. Retain the closed host manifests, failed attempts, backups and evidence privately. Archiving a conversation does not close a review, satisfy an issue or grant release authority. Historical Package 3 in #927 is distinct from a later cloud proposal. No additional active package was found.
 
 ## Open issue review
