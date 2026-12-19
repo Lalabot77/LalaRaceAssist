@@ -8,10 +8,13 @@ namespace LaunchPlugin
         private static readonly SessionSummaryLogger Logger = new SessionSummaryLogger(new SessionFileManager());
 
         private static bool _greenSeen;
+        // The finish is consumed even if its one append attempt fails.
         private static bool _summaryEmitted;
+        private static bool _traceIncomplete;
+        private static long? _traceLength;
         private static string _activeSessionKey = string.Empty;
         private static string _activeTraceFile = string.Empty;
-        private static int _lastLapWritten;
+        private static int _lastLapObserved;
         private static SessionSummaryModel _summary = new SessionSummaryModel();
         private static double? _raceStartSessionTimeSec;
         private static double? _raceCheckeredSessionTimeSec;
@@ -145,11 +148,13 @@ namespace LaunchPlugin
                 if (IsBlankOrUnknown(key) || (_greenSeen && key == _activeSessionKey)) return;
 
                 _activeTraceFile = string.Empty;
+                _traceIncomplete = false;
+                _traceLength = null;
                 _winningLaps = null;
                 _activeSessionKey = sessionKey ?? string.Empty;
                 _greenSeen = true;
                 _summaryEmitted = false;
-                _lastLapWritten = 0;
+                _lastLapObserved = 0;
                 _raceStartSessionTimeSec = double.IsNaN(sessionTimeSec) ? (double?)null : sessionTimeSec;
                 _raceCheckeredSessionTimeSec = null;
                 _fuelAtGreenLiters = Measured(fuelAtGreen) ? (double?)fuelAtGreen : null;
@@ -219,7 +224,7 @@ namespace LaunchPlugin
                     return;
                 }
 
-                if (lapNumber <= _lastLapWritten)
+                if (lapNumber <= _lastLapObserved)
                 {
                     return;
                 }
@@ -229,12 +234,9 @@ namespace LaunchPlugin
                     _maxPitStopIndexSeen = pitStopIndex.Value;
                 }
 
-                if (string.IsNullOrEmpty(_activeTraceFile))
-                {
-                    _activeTraceFile = Logger.ReserveTraceFile(_summary.CarIdentifier, _summary.TrackKey);
-                }
-
-                _lastLapWritten = lapNumber;
+                // Counting and stop evidence are independent of trace availability.
+                _lastLapObserved = lapNumber;
+                if (_traceIncomplete) return;
 
                 var lapRow = new SessionTraceLapRow
                 {
@@ -249,8 +251,8 @@ namespace LaunchPlugin
                     AfterZeroUsageSeconds = afterZeroUsedSeconds
                 };
 
-                // Logger has a circuit breaker: if _activeTraceFile is blank, it returns (no per-lap file spam).
-                Logger.AppendLapTraceRows(new[] { lapRow }, string.Empty, _activeTraceFile);
+                _traceIncomplete = !Logger.TryAppendRaceLap(_summary.CarIdentifier, _summary.TrackKey,
+                    lapRow, ref _activeTraceFile, ref _traceLength);
             }
         }
 
@@ -268,7 +270,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
-                if (!_greenSeen || completedLaps <= 0 || completedLaps < _lastLapWritten ||
+                if (!_greenSeen || completedLaps <= 0 || completedLaps < _lastLapObserved ||
                     !Measured(sessionTimeSec) || !(sessionTimeSec > _raceStartSessionTimeSec) ||
                     isReplay != _summary.IsReplay || _summaryEmitted || !string.Equals(sessionKey ?? string.Empty, _activeSessionKey, StringComparison.Ordinal))
                 {
@@ -341,8 +343,8 @@ namespace LaunchPlugin
                 _summary.ActualLapsLapped = _winningLaps >= completedLaps ? _winningLaps - completedLaps : null;
                 SimHub.Logging.Current.Info($"[LalaPlugin:SessionSummary] finish timed={_timed} length={_length} planned={_plannedLaps} actual={completedLaps} winner={_winningLaps}");
 
-                Logger.AppendSummaryRow(_summary, string.Empty);
                 _summaryEmitted = true;
+                Logger.AppendSummaryRow(_summary, string.Empty);
             }
         }
 

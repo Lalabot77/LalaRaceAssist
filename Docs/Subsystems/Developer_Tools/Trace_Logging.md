@@ -113,7 +113,10 @@ The values above map directly to `SessionSummaryModel` fields, and the `SchemaVe
 
 - Eligible replay runs can write rows. Use a protected test directory and retain the private evidence.
 - Missing lap events → partial trace.
-- The invocation log precedes file IO. Existing headers are not validated and append errors can propagate. Verify the closed files using the [protected Windows procedure](../../Internal/Audits/Race_Summaries_010/Windows.md).
+- The invocation log precedes file IO. Verify the closed files using the [protected Windows procedure](../../Internal/Audits/Race_Summaries_010/Windows.md).
+- **Strategy 019 · #971.** Existing files require the exact 30-column Summary or nine-column trace header in UTF-8 (optional BOM, LF or CRLF) and a trailing newline. A missing Summary can be created. Empty, incompatible or unterminated files are left alone. The writer checks the prefix and last byte under the same handle as the append. It does not audit or repair historical rows.
+- Each eligible race owns one reserved trace. If it disappears, its recorded length changes or a write fails, the log marks the trace incomplete once with the affected lap. The remaining trace writes for that race stop. Lap observations, pit counts, fuel and pace accounting and the independent Summary continue. A valid Summary does not certify trace completeness. Compare actual rows and lap numbers.
+- The finish consumes one Summary attempt, even if storage rejects it. A failure is logged once for that output. A fresh eligible race starts with a new trace and may attempt its own Summary. No replay of failed writes, changes to prior bytes or automatic repair. A storage failure during append can leave a partial tail. Preserve it for review.
 
 ---
 

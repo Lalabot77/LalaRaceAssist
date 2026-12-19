@@ -2,6 +2,10 @@
 
 Internal and user-facing correction. PitCycleLite publishes once per qualified measurement. Timer discontinuities and service counting require separate changes. Cloud only. Windows and runtime acceptance pending.
 
+## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
+
+[Summary storage safeguards](../Subsystems/Developer_Tools/Trace_Logging.md#failure-modes) on #971 preserve existing headers and bytes. Failed trace output stops and logs once. Lap and stop accounting continue and the Summary gets its own single attempt. Fresh eligible races can write again. No automatic repair or backfill. The [isolated file tests](../../Tools/CloudFinish/storage019.py) exercise header rejection, contention, incomplete output and recovery. No schema or property changes. Production HOLD.
+
 ## 2026-12-17 — Session Summary candidate (#919)
 
 Internal and user-facing CSV correction. Freeze eligible green evidence, isolate traces and include the first driver finish once. Same v2 layout. [Cloud evidence and outstanding host checks](../Reviews/2026-12-17_Summary_Shadow/README.md).
