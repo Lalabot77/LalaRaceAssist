@@ -175,10 +175,11 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Debug("[LalaPlugin:Pit Lite] Exit detected. Latching lane and box timers from PitEngine.");
 
                 // Latch timers immediately from PitEngine
-                double tPit = Math.Max(0.0, _pit?.TimeOnPitRoad.TotalSeconds ?? 0.0);
-                double tStop = Math.Max(0.0, _pit?.PitStopElapsedSec ?? 0.0);
-                TimePitLaneSec = tPit;
-                TimePitBoxSec = tStop;
+                double tPit = _pit?.TimeOnPitRoad.TotalSeconds ?? 0.0;
+                double tStop = _pit?.PitStopElapsedSec ?? 0.0;
+                if (!PitEngine.ValidTravel(tPit, tStop)) _mayPublish = false;
+                TimePitLaneSec = Math.Max(0, tPit);
+                TimePitBoxSec = Math.Max(0, tStop);
                 DirectSec = Math.Max(0.0, tPit - tStop);
                 const double stopDetectionThresholdSec = 1.0; // avoid classifying tiny hesitations as stops
                 Status = (tStop > stopDetectionThresholdSec) ? StatusKind.StopValid : StatusKind.DriveThrough;
@@ -191,7 +192,9 @@ namespace LaunchPlugin
                             : LapKind.Normal;
 
             // ---- 2) LastLapTime changed => the previous lap just finished: latch now ----
-            bool lastLapUpdated = (lastLapSec > 0.0) && (lastLapSec != _lastLapCached);
+            bool lastLapUpdated = lastLapSec > 0.0 && lastLapSec < TimeSpan.MaxValue.TotalSeconds &&
+                lastLapSec != _lastLapCached;
+            if (avgLapSec >= TimeSpan.MaxValue.TotalSeconds) avgLapSec = 0;
             if (lastLapUpdated)
             {
                 // Prefer OutLap over InLap if both happened in the same lap (drive-through)

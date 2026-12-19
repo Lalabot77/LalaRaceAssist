@@ -146,6 +146,7 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:MSGV1] Session active (routine details suppressed; enable Debug Logging for message diagnostics).`** — `Enable Debug Logging`-gated MSGV1 session marker for message-development diagnostics. Obsolete per-signal legacy ExtraProperties fallback-removal warnings are no longer emitted.
 
 ## Pit, refuel, and PitLite
+- `[LalaPlugin:Pit Cycle] SessionChange: skipPitLossSave=true` reports the transition. Discard any pending prior-session estimate. A repeated request is not proof of a profile write.
 - **`[LalaPlugin:Pit Cycle] Saved PitLaneLoss = Xs (src).`** — Persisted pit lane loss from PitLite/DTL (debounced).【F:LalaLaunch.cs†L2950-L3004】
 - **`[LalaPlugin:Pit Cycle] Persist decision: action=SKIP reason=...`** — Pit-loss candidate rejected (NaN/invalid or non-positive) before any write attempt.【F:LalaLaunch.cs†L3251-L3332】
 - **`[LalaPlugin:Pit Cycle] PitLoss locked, blocked candidate Xs source=...`** — Pit lane loss candidate was blocked due to a locked profile value; candidate details saved for UI display.【F:LalaLaunch.cs†L3201-L3212】

@@ -120,6 +120,23 @@ namespace LaunchPlugin
             EnsureTrackMarkerStoreLoaded();
         }
 
+        // Cancel only timing. Keep phase detection, marker history and the last good display.
+        internal void InterruptMeasurement()
+        {
+            _pitRoadTimer.Reset();
+            _pitStopTimer.Reset();
+            _lastPitStopDuration = TimeSpan.Zero;
+            _wasInPitStall = false;
+            _paceDeltaState = PaceDeltaState.Idle;
+        }
+
+        internal static bool ValidTravel(double lane, double box)
+        {
+            // Existing travel bound excludes stationary service, including long repairs.
+            double travel = lane - box;
+            return lane > 0 && box >= 0 && travel >= 0 && travel <= 300;
+        }
+
         public void Reset()
         {
             CurrentPitPhase = PitPhase.None;
@@ -338,7 +355,8 @@ namespace LaunchPlugin
 
             double trackLenM = sessionState.SessionTrackLengthM;
 
-            bool justExitedPits = _wasInPitLane && !isInPitLane;
+            // A transport reset cancels the stopwatch before an apparent lane exit.
+            bool justExitedPits = _wasInPitLane && !isInPitLane && _pitRoadTimer.IsRunning;
             if (justExitedPits)
             {
                 _pitExitTimer.Restart();
@@ -352,8 +370,10 @@ namespace LaunchPlugin
                     double direct = _pitRoadTimer.Elapsed.TotalSeconds - _lastPitStopDuration.TotalSeconds;
 
                     // Discard impossible values (e.g., sitting in pits, resets, telemetry oddities)
-                    if (direct < 0 || direct > 300)
+                    if (!ValidTravel(_lastTimeOnPitRoad.TotalSeconds, _lastPitStopDuration.TotalSeconds))
                     {
+                        _paceDeltaState = PaceDeltaState.Idle;
+                        allowLearning = false;
                         SimHub.Logging.Current.Warn($"[LalaPlugin:Pit Cycle] Ignoring invalid Direct Travel Time ({direct:F2}s)");
                     }
                     else
@@ -449,10 +469,9 @@ namespace LaunchPlugin
 
                 // --- NEW: Add validation check for our internal tStop timer ---
                 object stopTimeProp = pluginManager.GetPropertyValue("DataCorePlugin.GameData.LastPitStopDuration");
-                TimeSpan simhubStopTime = (stopTimeProp is TimeSpan span)
-                    ? span
-                    : TimeSpan.FromSeconds(Convert.ToDouble(stopTimeProp ?? 0.0));
-                SimHub.Logging.Current.Debug($"[LalaPlugin:Pit Cycle] Stop Time Validation -> Internal: {_lastPitStopDuration.TotalSeconds:F2}s, SimHub: {simhubStopTime.TotalSeconds:F2}s");
+                double simhubStopSeconds = stopTimeProp is TimeSpan span
+                    ? span.TotalSeconds : Convert.ToDouble(stopTimeProp ?? 0.0);
+                SimHub.Logging.Current.Debug($"[LalaPlugin:Pit Cycle] Stop Time Validation -> Internal: {_lastPitStopDuration.TotalSeconds:F2}s, SimHub: {simhubStopSeconds:F2}s");
 
                 _pitStopTimer.Reset();
             }

@@ -16,7 +16,7 @@ namespace LaunchPlugin
         enum PaceDeltaState { Idle, AwaitingOutLap }
         PaceDeltaState _paceDeltaState;
         public void Seed() { _wasInPitLane=_wasInPitStall=true; _pitRoadTimer.Start(); _pitStopTimer.Start(); _paceDeltaState=PaceDeltaState.AwaitingOutLap; }
-        public bool Cleared => !_wasInPitLane && !_wasInPitStall && !_pitRoadTimer.IsRunning &&
+        public bool Cleared => _wasInPitLane && !_wasInPitStall && !_pitRoadTimer.IsRunning &&
             !_pitStopTimer.IsRunning && _paceDeltaState==PaceDeltaState.Idle;
         public TimeSpan TimeOnPitRoad, PitStopDuration;
         public double PitStopElapsedSec, LastDirectTravelTime;
@@ -265,6 +265,20 @@ namespace LaunchPlugin
         static void Continuity()
         {
             int failures=0;
+#if CONTINUITY
+            if (PitEngine.ValidTravel(double.NaN,1) || PitEngine.ValidTravel(0,0) ||
+                PitEngine.ValidTravel(1,2) || PitEngine.ValidTravel(double.PositiveInfinity,0) ||
+                PitEngine.ValidTravel(1189.56,680.44) || PitEngine.ValidTravel(1189.50,680.34) ||
+                PitEngine.ValidTravel(1189.6,680) || !PitEngine.ValidTravel(3700,3600))
+                throw new Exception("Measured travel");
+            var fresh=new Probe("fresh");
+            fresh.Tick(); fresh.Enter(); fresh.Tick(true,115); fresh.Exit(); fresh.Tick(time:110);
+            fresh.boundary=true; fresh.Tick();
+            fresh.laps=0; fresh.Tick(); fresh.Enter(); fresh.Tick(true,115); fresh.Exit(); fresh.Tick(time:110);
+            if (fresh.ready!=2 || fresh.finalized!=2 || fresh.ActiveProfile.Saves!=2)
+                throw new Exception("Two epochs same lap number");
+            Log.Messages.Clear();
+#endif
             foreach (var name in new[]{"wrap","smallRewind","restart","token","seat","invalid","timers","locked","long","pause","recovery"})
             {
                 var p=new Probe(name);
