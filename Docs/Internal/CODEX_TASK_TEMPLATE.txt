@@ -5,7 +5,7 @@ Environment <desktop / laptop / Cloud and any exclusive runtime slot>
 Codex conversation <new / existing with reference>
 Origin and technical reviewer <per contract §1d>
 Return destination <exact conversation for this review, per §13>
-Execution permissions <host, required paths and operations, existing grants and remaining restrictions per local handover>
+Execution permissions <host, required paths and operations, existing grants, one-time prompts and remaining restrictions per local handover>
 Confirm current and next numbers in the programme register. Carry this title into Codex where supported, PR, updates, checkpoints and returns.
 
 Use Docs/Internal/CODEX_CONTRACT.txt as mandatory policy.
@@ -181,7 +181,7 @@ Output
 
 Lead with the numbered title and state. Return changes, files, behaviour impact, four verification results and reasons, defects and risks, branch and disposition, PR, commit, installed candidate identity if applicable, evidence, owner decisions, next action and RETAIN or ARCHIVE recommendation.
 
-Checkpoint on the issue per §1c including tree state. Return technical results to the origin, then send the reviewed programme handover per §1d to Lala Dev Control Centre.
+Checkpoint on the issue per §1c including tree state. Flag recurring permission prompts by host and operation. Report manual clicks only when observed. Return technical results to the origin, then send the reviewed programme handover per §1d to Lala Dev Control Centre.
 
 End every Codex progress report, checkpoint, owner-review request and final return with one separate destination line. Use Lala Dev Control Centre for CORE, escalations and programme decisions, Strategy Dev for Strategy technical review or Race Eng Module Dev for Engineer technical review. Replace the placeholder. Close any fences first. Put the line after archive advice with nothing following it.
 
