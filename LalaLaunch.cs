@@ -2,6 +2,7 @@
 using GameReaderCommon;
 using LaunchPlugin.Messaging;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using SimHub.Plugins;
 using System;
 using System.Collections.Generic;
@@ -2619,7 +2620,7 @@ namespace LaunchPlugin
         }
         private void SaveActiveProfile()
         {
-            ProfilesViewModel.SaveProfiles();
+            if (ActiveProfile == null || !ProfilesViewModel.TrySaveProfiles(ActiveProfile)) return;
             IsActiveProfileDirty = false; // Reset the dirty flag after saving
             SimHub.Logging.Current.Info($"[LalaPlugin:Profiles] Changes to '{ActiveProfile?.ProfileName}' saved.");
         }
@@ -5126,7 +5127,7 @@ namespace LaunchPlugin
                                         if (!_wetFuelPersistLogged)
                                         {
                                             SimHub.Logging.Current.Info(
-                                                $"[LalaPlugin:Profile/Fuel] Persisted Wet fuel stats: " +
+                                                $"[LalaPlugin:Profile/Fuel] Updated Wet fuel stats in memory: " +
                                                 $"samples={_validWetLaps} avg={_avgWetFuelPerLap:F3} min={_minWetFuelPerLap:F3} max={_maxWetFuelPerLap:F3} " +
                                                 $"locked={trackRecord.WetConditionsLocked}");
                                             _wetFuelPersistLogged = true;
@@ -5147,7 +5148,7 @@ namespace LaunchPlugin
                                         if (!_dryFuelPersistLogged)
                                         {
                                             SimHub.Logging.Current.Info(
-                                                $"[LalaPlugin:Profile/Fuel] Persisted Dry fuel stats: " +
+                                                $"[LalaPlugin:Profile/Fuel] Updated Dry fuel stats in memory: " +
                                                 $"samples={_validDryLaps} avg={_avgDryFuelPerLap:F3} min={_minDryFuelPerLap:F3} max={_maxDryFuelPerLap:F3} " +
                                                 $"locked={trackRecord.DryConditionsLocked}");
                                             _dryFuelPersistLogged = true;
@@ -5194,7 +5195,7 @@ namespace LaunchPlugin
                                     trackRecord.AvgLapTimeDry = persistedMs;
                                     trackRecord.MarkAvgLapUpdatedDry("Telemetry");
                                 }
-                                ProfilesViewModel?.SaveProfiles();
+                                bool paceSaved = ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true;
                                 string trackLabel = !string.IsNullOrWhiteSpace(trackRecord.DisplayName)
                                     ? trackRecord.DisplayName
                                     : (!string.IsNullOrWhiteSpace(CurrentTrackName) ? CurrentTrackName : trackRecord.Key ?? "(unknown track)");
@@ -5202,7 +5203,7 @@ namespace LaunchPlugin
                                 string modeLabel = lapConditionWet ? "Wet" : "Dry";
                                 string lapText = trackRecord.MillisecondsToLapTimeString(persistedMs);
                                 SimHub.Logging.Current.Info(
-                                    $"[LalaPlugin:Profile/Pace] Persisted AvgLapTime{modeLabel} for {carLabel} @ {trackLabel}: " +
+                                    $"[LalaPlugin:Profile/Pace] {(paceSaved ? "Persisted" : "In-memory")} AvgLapTime{modeLabel} for {carLabel} @ {trackLabel}: " +
                                     $"{lapText} ({persistedMs} ms), samples={paceSamples}, locked={locked}");
                             }
                         }
@@ -6135,7 +6136,8 @@ namespace LaunchPlugin
         {
             Invalid = 0,
             Saved = 1,
-            BlockedLocked = 2
+            BlockedLocked = 2,
+            InMemoryOnly = 3
         }
 
         private bool IsUsableStoredRefuelRate(double rateLps)
@@ -6174,8 +6176,9 @@ namespace LaunchPlugin
                     }
 
                     ActiveProfile.RefuelRate = rateLps;   // property already exists on CarProfile
-                    ProfilesViewModel?.SaveProfiles();    // persist immediately
                     runtimeRateLps = ActiveProfile.RefuelRate;
+                    if (ProfilesViewModel?.TrySaveProfiles(ActiveProfile) != true)
+                        return RefuelRateSaveOutcome.InMemoryOnly;
                     if (IsVerboseDebugLoggingOn)
                     {
                         SimHub.Logging.Current.Info($"[LalaPlugin:Profiles] Refuel rate saved for '{ActiveProfile.ProfileName}': {rateLps:F3}L/s");
@@ -6202,7 +6205,8 @@ namespace LaunchPlugin
         {
             Invalid = 0,
             Saved = 1,
-            BlockedLocked = 2
+            BlockedLocked = 2,
+            InMemoryOnly = 3
         }
 
         private bool IsUsableStoredTireChangeTime(double seconds)
@@ -6236,9 +6240,9 @@ namespace LaunchPlugin
                     }
 
                     ActiveProfile.TireChangeTime = seconds;
-                    ProfilesViewModel?.SaveProfiles();
                     runtimeSeconds = ActiveProfile.TireChangeTime;
-                    return TireChangeTimeSaveOutcome.Saved;
+                    return ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true
+                        ? TireChangeTimeSaveOutcome.Saved : TireChangeTimeSaveOutcome.InMemoryOnly;
                 }
             }
             catch (Exception ex)
@@ -7362,7 +7366,7 @@ namespace LaunchPlugin
 
         private ObservableCollection<LaunchPluginFriendEntry> _friendsCollection;
         private ObservableCollection<CustomMessageSlot> _customMessagesCollection;
-        private bool _customMessageSavePending;
+        private volatile bool _customMessageSavePending;
         private DateTime _customMessageSaveDueUtc = DateTime.MinValue;
         private bool _friendsDirty = true;
         private LaunchPluginSettings _subscribedLeagueClassSettings;
@@ -8090,8 +8094,13 @@ namespace LaunchPlugin
             return version.ToString();
         }
 
+        public string MessagingNotice => _msgV1Engine?.StartupNotice ?? "Checking message definitions…";
+
         private string ResolvePluginStatusText()
         {
+            if (_msgV1Engine == null) return "STARTING";
+            if (_msgV1Engine.StartupNotice.Length != 0) return "MESSAGING DEGRADED";
+
             // UPDATE AVAILABLE is reserved for an existing plugin-owned release-check state.
             // The current release check is UI-local in OverviewTabView and is not a reliable plugin-owned state.
             if (SoftDebugEnabled)
@@ -9054,6 +9063,7 @@ namespace LaunchPlugin
             AttachCore("MSG.MsgCxActionPulse", () => _msgSystem.MsgCxActionPulse);
 
             _msgV1Engine = new MessageEngine(pluginManager, this);
+            OnPropertyChanged(nameof(MessagingNotice));
             AttachCore("MSGV1.ActiveText_Lala", () => _msgV1Engine?.Outputs.ActiveTextLala ?? string.Empty);
             AttachCore("MSGV1.ActivePriority_Lala", () => _msgV1Engine?.Outputs.ActivePriorityLala ?? string.Empty);
             AttachCore("MSGV1.ActiveMsgId_Lala", () => _msgV1Engine?.Outputs.ActiveMsgIdLala ?? string.Empty);
@@ -9633,12 +9643,17 @@ namespace LaunchPlugin
 
         private void Pit_OnValidPitStopTimeLossCalculated(double timeLossSeconds, string sourceFromPublisher)
         {
-            if (!_driverAuthority.Samples || !_pitObservation.Learn) return;
+            TrySavePitLaneLoss(timeLossSeconds, sourceFromPublisher);
+        }
+
+        private bool TrySavePitLaneLoss(double timeLossSeconds, string sourceFromPublisher)
+        {
+            if (!_driverAuthority.Samples || !_pitObservation.Learn) return false;
             // Guards
             if (ActiveProfile == null || string.IsNullOrEmpty(CurrentTrackKey))
             {
                 SimHub.Logging.Current.Warn("[LalaPlugin:Pit Cycle] Cannot save pit time loss – no active profile or track.");
-                return;
+                return false;
             }
 
             var trackStatsForLog = ActiveProfile.ResolveTrackByNameOrKey(CurrentTrackKey);
@@ -9657,7 +9672,7 @@ namespace LaunchPlugin
                 && sourceFromPublisher.Equals("dtl", StringComparison.OrdinalIgnoreCase)
                 && Math.Abs(timeLossSeconds - _lastPitLossSaved) < 0.01)
             {
-                return;
+                return false;
             }
 
             // 1) Prefer the number passed in (PitLite’s one-shot). If zero/invalid, skip persist.
@@ -9668,14 +9683,14 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info(
                     $"[LalaPlugin:Pit Cycle] Persist decision: action=SKIP reason=nan_candidate " +
                     $"timeLoss={timeLossSeconds:F2} src={src}");
-                return;
+                return false;
             }
             if (loss <= 0.0)
             {
                 SimHub.Logging.Current.Info(
                     $"[LalaPlugin:Pit Cycle] Persist decision: action=SKIP reason=invalid_candidate " +
                     $"timeLoss={timeLossSeconds:F2} src={src}");
-                return;
+                return false;
             }
 
             // Debounce / override rules (keep your current behavior)
@@ -9686,7 +9701,7 @@ namespace LaunchPlugin
             if (!allowOverride)
             {
                 if (justSaved && Math.Abs(loss - _lastPitLossSaved) < 0.01)
-                    return;
+                    return false;
             }
 
             // Round & persist
@@ -9702,18 +9717,19 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info(
                     $"[LalaPlugin:Pit Cycle] Persist decision: action=SKIP reason=candidate_invalid " +
                     $"seconds={rounded:0.00} src={src}");
-                return;
+                return false;
             }
 
+            bool committed;
             if (!existingValid)
             {
                 trackRecord.PitLaneLossSeconds = rounded;
                 trackRecord.PitLaneLossSource = src;                  // "dtl" or "direct"
                 trackRecord.PitLaneLossLearningMode = ResolvePitLossLearningMode(_pitLite);
                 trackRecord.PitLaneLossUpdatedUtc = now;              // DateTime.UtcNow above
-                ProfilesViewModel?.SaveProfiles();
+                committed = ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true;
                 SimHub.Logging.Current.Info(
-                    $"[LalaPlugin:Pit Cycle] Persist decision: action=WRITE " +
+                    $"[LalaPlugin:Pit Cycle] Persist decision: action={(committed ? "WRITE" : "IN_MEMORY")} " +
                     $"seconds={rounded:0.00} src={src} locked={trackRecord.PitLaneLossLocked}");
             }
             else if (existingValid && trackRecord.PitLaneLossLocked)
@@ -9723,7 +9739,7 @@ namespace LaunchPlugin
                 trackRecord.PitLaneLossBlockedCandidateSource = src;
                 trackRecord.PitLaneLossBlockedCandidateUpdatedUtc = now;
 
-                ProfilesViewModel?.SaveProfiles();
+                if (ProfilesViewModel?.TrySaveProfiles(ActiveProfile) != true) return false;
                 SimHub.Logging.Current.Info(
                     $"[LalaPlugin:Pit Cycle] Persist decision: action=BLOCKED_CANDIDATE " +
                     $"seconds={rounded:0.00} src={src} locked={trackRecord.PitLaneLossLocked}");
@@ -9731,7 +9747,7 @@ namespace LaunchPlugin
                 _lastPitLossSavedAtUtc = now;
                 _lastPitLossSource = src;
 
-                return;
+                return false;
             }
             else
             {
@@ -9739,9 +9755,9 @@ namespace LaunchPlugin
                 trackRecord.PitLaneLossSource = src;                  // "dtl" or "direct"
                 trackRecord.PitLaneLossLearningMode = ResolvePitLossLearningMode(_pitLite);
                 trackRecord.PitLaneLossUpdatedUtc = now;              // DateTime.UtcNow above
-                ProfilesViewModel?.SaveProfiles();
+                committed = ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true;
                 SimHub.Logging.Current.Info(
-                    $"[LalaPlugin:Pit Cycle] Persist decision: action=WRITE " +
+                    $"[LalaPlugin:Pit Cycle] Persist decision: action={(committed ? "WRITE" : "IN_MEMORY")} " +
                     $"seconds={rounded:0.00} src={src} locked={trackRecord.PitLaneLossLocked}");
             }
 
@@ -9749,12 +9765,15 @@ namespace LaunchPlugin
             FuelCalculator?.SetLastPitDriveThroughSeconds(rounded);
             FuelCalculator?.ForceProfileDataReload();
 
+            if (!committed) return false;
+
             // Remember last save
             _lastPitLossSaved = rounded;
             _lastPitLossSavedAtUtc = now;
             _lastPitLossSource = src;
 
             SimHub.Logging.Current.Info($"[LalaPlugin:Pit Cycle] Saved PitLaneLoss = {rounded:0.00}s ({src}).");
+            return true;
         }
 
         private void ProcessTrackMarkerTriggers()
@@ -9829,7 +9848,7 @@ namespace LaunchPlugin
             if (_pitLite.TryGetFinishedOutlap(out var loss, out var src))
             {
                 // Mirrors your existing per-tick consume+save path:
-                Pit_OnValidPitStopTimeLossCalculated(loss, src);
+                if (!TrySavePitLaneLoss(loss, src)) return false;
                 source = src;
                 seconds = loss;
                 SimHub.Logging.Current.Info($"[LalaPlugin:Pit Cycle] Pit Lite Data used for DTL.");
@@ -9860,48 +9879,152 @@ namespace LaunchPlugin
 
         }
 
-        private LaunchPluginSettings LoadSettings()
+        // Only a successful load can establish write authority. Null generation means create-only.
+        private byte[] _settingsGeneration;
+        private byte[] _settingsLegacy;
+        private bool _settingsWritable;
+        private bool _settingsWarned;
+
+        private static byte[] ReadSettingsBytes(string path)
         {
-            var newPath = PluginStorage.GetPluginFilePath(GlobalSettingsFileName);
-            var legacyPath = PluginStorage.GetCommonFilePath(GlobalSettingsLegacyFileName);
-
-            try
+            try { return File.ReadAllBytes(path); }
+            catch (FileNotFoundException)
             {
-                if (File.Exists(newPath))
-                {
-                    var settings = ReadSettingsFromPath(newPath);
-                    EnforceHardDebugSettings(settings);
-                    return settings;
-                }
-
-                if (File.Exists(legacyPath))
-                {
-                    var settings = ReadSettingsFromPath(legacyPath);
-                    EnforceHardDebugSettings(settings);
-                    SaveSettingsToPath(newPath, settings);
-                    SimHub.Logging.Current.Info($"[LalaPlugin:Storage] migrated {legacyPath} -> {newPath}");
-                    return settings;
-                }
-
-                var defaults = new LaunchPluginSettings();
-                EnforceHardDebugSettings(defaults);
-                SaveSettingsToPath(newPath, defaults);
-                return defaults;
-            }
-            catch (Exception ex)
-            {
-                SimHub.Logging.Current.Warn($"[LalaPlugin:Storage] settings load failed; using defaults. {ex.Message}");
-                var defaults = new LaunchPluginSettings();
-                EnforceHardDebugSettings(defaults);
-                SafeTry(() => SaveSettingsToPath(newPath, defaults));
-                return defaults;
+                // Missing leaf only. Ambiguous absence and interrupted writes require inspection.
+                if (Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(path), Path.GetFileName(path) + ".*").Any())
+                    throw new InvalidDataException();
+                return null;
             }
         }
 
-        private LaunchPluginSettings ReadSettingsFromPath(string path)
+        private static void CheckSettingsMembers(JToken token)
         {
-            var json = File.ReadAllText(path);
-            var settings = JsonConvert.DeserializeObject<LaunchPluginSettings>(json) ?? new LaunchPluginSettings();
+            if (token is JObject obj)
+            {
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var property in obj.Properties())
+                    if (!names.Add(property.Name)) throw new InvalidDataException();
+            }
+            foreach (var child in token.Children()) CheckSettingsMembers(child);
+        }
+
+        private static JToken ParseSettingsJson(byte[] bytes)
+        {
+            using (var stream = new StreamReader(new MemoryStream(bytes), new System.Text.UTF8Encoding(false, true)))
+            using (var reader = new JsonTextReader(stream) { DateParseHandling = DateParseHandling.None })
+            {
+                var root = JToken.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+                if (reader.Read()) throw new InvalidDataException();
+                CheckSettingsMembers(root);
+                return root;
+            }
+        }
+
+        private void ProtectSettings(Exception error)
+        {
+            _settingsWritable = false;
+            if (!_settingsWarned)
+                SimHub.Logging.Current.Warn($"[LalaPlugin:Settings] GlobalSettings.json protected ({error.GetType().Name}). Changes unsaved. Preserve copies, repair and restart.");
+            _settingsWarned = true;
+        }
+
+        private void CommitSettings(string path, string legacy, string json)
+        {
+            if (!_settingsWritable) return;
+            var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+            if (_settingsGeneration != null && bytes.SequenceEqual(_settingsGeneration) && bytes.SequenceEqual(File.ReadAllBytes(path)))
+                return;
+            var stage = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            var backup = stage + ".bak";
+            using (var file = new FileStream(stage, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                file.Write(bytes, 0, bytes.Length);
+                file.Flush(true);
+            }
+            var staged = File.ReadAllBytes(stage);
+            if (!bytes.SequenceEqual(staged)) throw new IOException();
+            DecodeSettings(staged);
+
+            if (_settingsGeneration == null)
+            {
+                var source = ReadSettingsBytes(legacy);
+                if (source == null ? _settingsLegacy != null : _settingsLegacy == null || !source.SequenceEqual(_settingsLegacy))
+                    throw new InvalidDataException();
+                File.Move(stage, path);
+            }
+            else
+            {
+                // Deny in-place writers. A racing rename is detectable in the displaced copy.
+                using (var current = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                {
+                    if (!_settingsGeneration.SequenceEqual(File.ReadAllBytes(path))) throw new InvalidDataException();
+                    File.Replace(stage, path, backup);
+                }
+                if (!_settingsGeneration.SequenceEqual(File.ReadAllBytes(backup))) throw new InvalidDataException();
+            }
+            if (!bytes.SequenceEqual(File.ReadAllBytes(path))) throw new InvalidDataException();
+            if (_settingsGeneration != null)
+            {
+                // Rotate the reserved backup only after verifying both generations.
+                var previous = path + ".previous.bak";
+                if (File.Exists(previous)) File.Replace(backup, previous, null);
+                else File.Move(backup, previous);
+            }
+            _settingsGeneration = bytes;
+            _settingsLegacy = null;
+        }
+
+        private readonly object _settingsGate = new object();
+        private bool _settingsSaveRequested;
+        private long _customMessageRevision;
+
+        private LaunchPluginSettings LoadSettings()
+        {
+            lock (_settingsGate)
+            {
+                _settingsWritable = false;
+                CancelPendingCustomMessageSaveDebounce();
+                try
+                {
+                    var path = PluginStorage.GetPluginFilePath(GlobalSettingsFileName);
+                    var primary = ReadSettingsBytes(path);
+                    if (primary == null && (_settingsWarned || _settingsGeneration != null))
+                        throw new InvalidDataException();
+                    var legacy = primary == null ? ReadSettingsBytes(PluginStorage.GetCommonFilePath(GlobalSettingsLegacyFileName)) : null;
+                    var bytes = primary ?? legacy;
+                    var settings = bytes == null ? new LaunchPluginSettings() : DecodeSettings(bytes);
+                    EnforceHardDebugSettings(settings);
+                    _settingsGeneration = primary;
+                    _settingsLegacy = legacy;
+                    _settingsWritable = true;
+                    if (_settingsWarned) SimHub.Logging.Current.Info("[LalaPlugin:Settings] GlobalSettings.json recovered.");
+                    _settingsWarned = false;
+                    if (primary == null) SaveSettingsToPath(path, settings);
+                    return settings;
+                }
+                catch (Exception ex)
+                {
+                    ProtectSettings(ex);
+                    var fallback = Settings ?? new LaunchPluginSettings();
+                    EnforceHardDebugSettings(fallback);
+                    return fallback;
+                }
+            }
+        }
+
+        private LaunchPluginSettings DecodeSettings(byte[] bytes)
+        {
+            var root = ParseSettingsJson(bytes) as JObject ?? throw new InvalidDataException();
+            var version = root.GetValue("SchemaVersion", StringComparison.OrdinalIgnoreCase);
+            if (version != null && (version.Type != JTokenType.Integer || (int)version != 2))
+                throw new InvalidDataException();
+            var settings = root.ToObject<LaunchPluginSettings>(
+                JsonSerializer.Create(new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error }));
+            if (settings.Friends?.Any(row => row == null) == true ||
+                settings.CustomMessages?.Any(row => row == null) == true ||
+                settings.LeagueClassDefinitions?.Any(row => row == null) == true ||
+                settings.LeagueClassFallbackRules?.Any(row => row == null) == true)
+                throw new InvalidDataException();
             NormalizeCarSaStyleSettings(settings);
             NormalizeShiftAssistSettings(settings);
             NormalizeDarkModeSettings(settings);
@@ -9913,40 +10036,43 @@ namespace LaunchPlugin
 
         private void SaveSettings()
         {
-            if (_isSavingSettings)
+            lock (_settingsGate)
             {
-                return;
-            }
-
-            CancelPendingCustomMessageSaveDebounce();
-
-            var path = PluginStorage.GetPluginFilePath(GlobalSettingsFileName);
-            try
-            {
-                _isSavingSettings = true;
-                SaveSettingsToPath(path, Settings);
-            }
-            finally
-            {
-                _isSavingSettings = false;
+                if (!_settingsWritable || Settings == null) return;
+                if (_isSavingSettings) { _settingsSaveRequested = true; return; }
+                try
+                {
+                    _isSavingSettings = true;
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        _settingsSaveRequested = false;
+                        var revision = _customMessageRevision;
+                        SaveSettingsToPath(PluginStorage.GetPluginFilePath(GlobalSettingsFileName), Settings);
+                        if (_settingsWritable && revision == _customMessageRevision)
+                            CancelPendingCustomMessageSaveDebounce();
+                        if (!_settingsWritable || !_settingsSaveRequested) break;
+                    }
+                }
+                catch (Exception ex) { ProtectSettings(ex); }
+                finally { _isSavingSettings = false; }
             }
         }
 
         private void SaveSettingsToPath(string path, LaunchPluginSettings settings)
         {
-            var folder = Path.GetDirectoryName(path);
-            if (!string.IsNullOrWhiteSpace(folder))
-                Directory.CreateDirectory(folder);
-
-            var effectiveSettings = settings ?? new LaunchPluginSettings();
-            EnforceHardDebugSettings(effectiveSettings);
-            NormalizeCarSaStyleSettings(effectiveSettings);
-            NormalizeShiftAssistSettings(effectiveSettings);
-            NormalizeDarkModeSettings(effectiveSettings);
-            NormalizePitCommandSettings(effectiveSettings);
-            NormalizeCarTrackingProbeSettings(effectiveSettings);
-            var json = JsonConvert.SerializeObject(effectiveSettings, Formatting.Indented);
-            File.WriteAllText(path, json);
+            if (!_settingsWritable || settings == null) return;
+            try
+            {
+                EnforceHardDebugSettings(settings);
+                NormalizeCarSaStyleSettings(settings);
+                NormalizeShiftAssistSettings(settings);
+                NormalizeDarkModeSettings(settings);
+                NormalizePitCommandSettings(settings);
+                NormalizeCarTrackingProbeSettings(settings);
+                var json = JsonConvert.SerializeObject(settings, Formatting.Indented);
+                CommitSettings(path, PluginStorage.GetCommonFilePath(GlobalSettingsLegacyFileName), json);
+            }
+            catch (Exception ex) { ProtectSettings(ex); }
         }
 
         private void EnforceHardDebugSettings(LaunchPluginSettings settings)
@@ -12846,13 +12972,14 @@ namespace LaunchPlugin
                             {
                                 double runtimeTyreTimeSec;
                                 TireChangeTimeSaveOutcome saveOutcome = SaveTireChangeTimeToActiveProfile(correctedCandidateSec, out runtimeTyreTimeSec);
-                                if (saveOutcome == TireChangeTimeSaveOutcome.Saved)
+                                if (saveOutcome == TireChangeTimeSaveOutcome.Saved || saveOutcome == TireChangeTimeSaveOutcome.InMemoryOnly)
                                 {
                                     if (FuelCalculator != null)
                                     {
                                         FuelCalculator.TireChangeTime = runtimeTyreTimeSec;
                                     }
-                                    SimHub.Logging.Current.Info($"[LalaPlugin:Tyre Learn] accepted/persisted corrected tyre change time {runtimeTyreTimeSec:F1}s (raw {rawSec:F1}s, method={method}).");
+                                    if (saveOutcome == TireChangeTimeSaveOutcome.Saved)
+                                        SimHub.Logging.Current.Info($"[LalaPlugin:Tyre Learn] accepted/persisted corrected tyre change time {runtimeTyreTimeSec:F1}s (raw {rawSec:F1}s, method={method}).");
                                 }
                             }
                         }
@@ -13671,8 +13798,8 @@ namespace LaunchPlugin
                     if (!stack.ShiftLocked[idx] && stack.ShiftRPM[idx] != learnedRpm)
                     {
                         stack.ShiftRPM[idx] = learnedRpm;
-                        _shiftAssistLearnSavedPulseUntilUtc = nowUtc.AddMilliseconds(ShiftAssistLearnSavePulseMs);
-                        ProfilesViewModel?.SaveProfiles();
+                        if (ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true)
+                            _shiftAssistLearnSavedPulseUntilUtc = nowUtc.AddMilliseconds(ShiftAssistLearnSavePulseMs);
                         ProfilesViewModel?.RefreshShiftAssistTargetTextsFromStack(activeStackId);
                         RequestShiftAssistRuntimeStatsRefresh();
                     }
@@ -19313,26 +19440,24 @@ namespace LaunchPlugin
 
         private void ScheduleCustomMessageSaveDebounce()
         {
-            _customMessageSavePending = true;
-            _customMessageSaveDueUtc = DateTime.UtcNow.AddMilliseconds(CustomMessageSaveDebounceMs);
+            lock (_settingsGate)
+            {
+                ++_customMessageRevision;
+                _customMessageSavePending = true;
+                _customMessageSaveDueUtc = DateTime.UtcNow.AddMilliseconds(CustomMessageSaveDebounceMs);
+            }
         }
 
         private bool TryFlushPendingCustomMessageSaveDebounce(bool force)
         {
-            if (!_customMessageSavePending)
+            if (!_customMessageSavePending) return false;
+            lock (_settingsGate)
             {
-                return false;
+                if (!_settingsWritable || !_customMessageSavePending ||
+                    (!force && DateTime.UtcNow < _customMessageSaveDueUtc)) return false;
+                SaveSettings();
+                return true;
             }
-
-            if (!force && DateTime.UtcNow < _customMessageSaveDueUtc)
-            {
-                return false;
-            }
-
-            _customMessageSavePending = false;
-            _customMessageSaveDueUtc = DateTime.MinValue;
-            SaveSettings();
-            return true;
         }
 
         private void CancelPendingCustomMessageSaveDebounce()

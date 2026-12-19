@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="285" viewBox="0 0 960 285" font-family="Noto Sans, sans-serif"><title>SERVICE TIME    /    36 L at 2 L/s with a 20 s tyre change</title>
+<rect x="0" y="0" width="960" height="285" rx="5" fill="#092332"/>
+<text x="22" y="32" font-size="21" font-weight="bold" fill="#66e1ee">SERVICE TIME    /    36 L at 2 L/s with a 20 s tyre change</text>
+<text x="23" y="84" font-size="20" font-weight="bold" fill="#ffffff">Together</text>
+<rect x="200" y="56" width="306" height="40" rx="5" fill="#66e1ee"/>
+<text x="216" y="83" font-size="20" font-weight="bold" fill="#092332">Fuel   18 s</text>
+<rect x="200" y="100" width="340" height="40" rx="5" fill="#ffc247"/>
+<text x="216" y="127" font-size="20" font-weight="bold" fill="#092332">Tyres   20 s</text>
+<text x="865" y="107" font-size="24" font-weight="bold" fill="#ffffff">20 s</text>
+<text x="23" y="199" font-size="20" font-weight="bold" fill="#ffffff">In sequence</text>
+<rect x="200" y="171" width="306" height="40" rx="5" fill="#66e1ee"/>
+<text x="216" y="198" font-size="20" font-weight="bold" fill="#092332">Fuel   18 s</text>
+<rect x="506" y="215" width="340" height="40" rx="5" fill="#ffc247"/>
+<text x="522" y="242" font-size="20" font-weight="bold" fill="#092332">Tyres   20 s</text>
+<text x="865" y="222" font-size="24" font-weight="bold" fill="#ffffff">38 s</text>
+</svg>
