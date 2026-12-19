@@ -1,4 +1,10 @@
-CODEX TASK - <short task name>
+TASK <NNN plus optional suffix> — <CORE / STRATEGY / RACE ENGINEER> — <Descriptive Title>
+
+State <PLANNED / RUNNING / BLOCKED / OWNER REVIEW / HOLD / CLOSED>
+Environment <desktop / laptop / Cloud and any exclusive runtime slot>
+Codex conversation <new / existing with reference>
+Origin and technical reviewer <per contract §1d>
+Confirm current and next numbers in the programme register. Carry this title into Codex where supported, PR, updates, checkpoints and returns.
 
 Use Docs/Internal/CODEX_CONTRACT.txt as mandatory policy.
 Use Docs/Project_Index.md as canonical entry point.
@@ -32,7 +38,7 @@ Before editing:
 * Check `Docs/RepoStatus.md`
 * Review relevant `Docs/Internal/Development_Changelog.md` entries
 
-Before editing, inspect the complete Git status, including staged, unstaged, untracked, and deleted paths. If any pre-existing changes are present, stop and report each affected path and status; do not begin implementation. Do not stash, discard, reset, overwrite, or incorporate pre-existing changes. Proceed only after the user explicitly resolves them or authorizes a specific safe approach. Once this preflight is resolved or explicitly authorized, fetch `origin`, confirm `origin/main` is available, and create a dedicated feature branch from the latest `origin/main`. Never develop directly on `main`. Follow CODEX_CONTRACT §1a for standing authority and record rollback references. Obtain explicit approval for each merge to `main`.
+Follow contract §1a. Check full status, protect existing work and isolate concurrent tasks. Fetch current main and identify the new branch or existing candidate, worktree, PR, baseline and rollback point. Proceed under standing authority. Escalate scope changes, major blockers and cross-subsystem conflicts immediately while continuing independent work.
 
 ---
 
@@ -136,23 +142,20 @@ Confirm:
 * No unintended behaviour changes
 * Edge cases handled
 * Docs match final state
-* RepoStatus updated
+* RepoStatus aligned where applicable
 * GitHub docs reviewed
 * Changelog classification included
-* Build with located Visual Studio MSBuild for this classic WPF/.NET Framework solution; report engine, configuration, warnings, and errors. Treat `dotnet build` as non-authoritative unless it independently generates WPF code and passes.
+* For required builds use located Visual Studio MSBuild for this classic WPF/.NET Framework solution; report engine, configuration, warnings, and errors. Treat `dotnet build` as non-authoritative unless it independently generates WPF code and passes.
 
 Verification levels (state each as completed, failed, or not performed):
 
 1. Compilation verification — Visual Studio MSBuild command/configuration and result.
-2. Automated logic testing — tests run, or state that no test project/tests exist.
+2. Automated logic testing — tests run or reason skipped.
 3. Static and integration checks — checks performed and scope/results.
 4. Manual SimHub runtime verification — claim completed only after actually loading and testing the plugin in SimHub; otherwise state not performed.
 
-Optional runtime integration testing (risk-based; after build/static verification):
+Choose scope per §8b and preserve all acceptance gates. Document valid reused evidence and any missing checks. For runtime work reserve the host, consult the machine register and follow the replay guide.
 
-* Decide whether runtime testing is required for this task. It is optional and must not become a universal completion requirement.
-* Runtime testing is likely appropriate for changes involving telemetry interpretation or session lifecycle, Strategy/fuel calculations, learning or persistence, pit timing/refuelling, dashboard expressions/exports, live-telemetry UI workflows, or interactions between subsystems.
-* It may not be necessary for documentation-only changes, isolated visual polish with no behavioral impact, or simple internal refactoring when existing verification is sufficient.
 * Record:
   * Is runtime testing required? Why or why not?
   * Which replay or other test scenario is appropriate?
@@ -186,11 +189,6 @@ Use exactly:
 <entire response>
 ```
 
-Inside that single block include:
+Lead with the numbered title and state. Return changes, files, behaviour impact, four verification results and reasons, defects and risks, branch and disposition, PR, commit, installed candidate identity if applicable, evidence, owner decisions, next action and RETAIN or ARCHIVE recommendation.
 
-1. Summary of change
-2. Files changed
-3. Behaviour impact (explicit)
-4. Verification result
-5. Docs reviewed/updated
-6. Any follow-up risks or improvements
+Checkpoint on the issue per §1c including tree state. Return technical results to the origin, then send the reviewed programme handover per §1d to Lala Dev Control Centre.

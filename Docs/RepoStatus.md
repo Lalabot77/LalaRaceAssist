@@ -2,6 +2,10 @@
 
 Internal only. [Single and dual host plans](Internal/Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Internal/Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
 
+## TASK 015A — CORE — Development Workflow and Administration · #881
+
+Internal only. [Workflow and verification policy](Internal/CODEX_CONTRACT.txt) covers task routing, standing authority, archive decisions and proportionate installed-host testing. Machine and replay records reflect prior evidence. No product change, new runtime credit or change to production gates.
+
 ## CORE TASK 012B — Optimised Local Verification Campaign · #881
 
 Internal only. [Desktop acceptance plan](Internal/Programme_Consolidation_012/11_Desktop_Campaign_012B.md) retains 135 criteria, identifies three comparison reserves and supplies a private worksheet tool. Verify the individual Daytona recording on the desktop before awarding any coverage. No production, dashboard or runtime changes. Physical verification and owner decisions remain pending.

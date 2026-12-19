@@ -3,7 +3,7 @@
 Use the [CORE 012 acceptance matrix](Programme_Consolidation_012/05_Consolidated_Verification_Matrix.md) for the frozen candidate builds and continuous 1× campaign. The procedure below remains the general host reference.
 
 Validated against commit: HEAD
-Last updated: 2026-12-14
+Last updated: 2026-12-19
 
 ## Purpose and scope
 
@@ -11,7 +11,7 @@ Use the [driver coverage register](Driver_Regression_Coverage.md) to choose repl
 
 This guide describes an optional, risk-based way to exercise the installed plugin with an existing SimHub telemetry replay. Use it when a task changes behavior that benefits from direct runtime evidence. It complements compilation, automated tests, static checks, and release validation; it is not required for every task and does not replace live-session verification when live behavior is material.
 
-Standing authority in [the contract](CODEX_CONTRACT.txt) §1a covers local deployment for in-scope testing. Profile and configuration changes still require specific task authorisation.
+Standing authority in [the contract](CODEX_CONTRACT.txt) §1a covers local deployment for in-scope testing. Reasonable temporary test changes are covered. Preserve unrelated data. Use the original installed licensed SimHub and retain settings, bindings, dashboards and licensing. Additional disposable installations require specific need and owner approval.
 
 ## Known demonstrated environment
 
@@ -23,7 +23,7 @@ The workflow has been demonstrated on a Windows development PC with:
 - Visual Studio 2022 MSBuild 17.14.60 for the classic WPF/.NET Framework solution.
 - A multi-monitor desktop with three main displays and one display above them.
 
-These are observed test conditions, not a supported-environment matrix. Verify actual installed versions, paths, replay availability, and display arrangement before each task.
+These are observed test conditions, not a supported-environment matrix. Consult the [machine register](Laptop_Development_Handover.md#machine-register), verify relevant inputs and update changed facts without recommissioning.
 
 For the single-display laptop, see the [commissioning notes](Laptop_Development_Handover.md#o-single-screen-runtime-check). Use the procedure below across machines.
 
@@ -36,17 +36,17 @@ For the single-display laptop, see the [commissioning notes](Laptop_Development_
 3. Confirm local deployment is within the approved scope before replacing an installed plugin. Do not change Windows display configuration or modify the original replay.
 4. Identify the expected car/track profile or configuration and capture a pre-test baseline before playback if learning or persistence may occur.
 
-Record whether the host is open and which renderers belong to the user. With SimHub fully closed, hash and copy the installed DLL, plugin data including backups, mappings, settings, snapshots, summaries and traces to private timestamped storage. Resolve custom log and trace paths first. Verify each copy and retain relative names, sizes, modification times and SHA-256 values. Close offline replay readers before starting the host.
+Reserve exclusive access on this machine. Record host and renderer state. Close offline readers before launch. With SimHub closed, identify actual write paths, including custom histories. Before potentially destructive tests privately back up at-risk settings, bindings, profiles, learned values and unique histories. Check recoverability. Use matching GitHub dashboard exports for recovery and protect unique unexported edits separately. Preserve original replay families. Avoid routine duplication, full installation backups, browser cache or temporary file copies and hashes. Retain gate-specific integrity checks.
 
 ### 2. Build and deploy, when authorized
 
-1. Use the repository's Visual Studio MSBuild process and task-selected configuration. Record the build result, output DLL path, assembly version, and SHA-256.
+1. Reuse a verified matching build or use the repository's Visual Studio MSBuild process and task-selected configuration. Record the build result, output DLL path, assembly version, and SHA-256.
 2. Verify the intended SimHub installation and record the existing plugin DLL version/hash.
-3. Close SimHub completely and confirm it has exited. Make a timestamped DLL backup and verify its hash against the installed original.
+3. Confirm a known good repository build can recover the prior DLL. Preserve a unique unreproducible binary privately before replacement. Close SimHub completely and confirm exit.
 4. Replace only the authorized plugin DLL. Verify the installed hash matches the build output, restart SimHub, and confirm the expected plugin version loads. Check startup logs for relevant load errors.
-5. If deployment or plugin loading fails, restore the verified backup, verify the restored hash, and stop runtime testing.
+5. On deployment or load failure stop runtime checks, close the host, recover the known good DLL or original absence and verify recovery. If unsafe, preserve evidence and escalate.
 
-Follow `CODEX_CONTRACT.txt` for deployment safeguards and verification levels. Do not commit, merge, or push without explicit authorization.
+Follow contract §1a for authorised commits and pushes and explicit production merge approval.
 
 For a runtime-only follow-up on an already verified build, compare the installed assembly version and hash with the recorded local Release artifact. Investigate any mismatch before playback. Skip replacement when they match.
 
@@ -92,8 +92,8 @@ For an authorised temporary overlay check, use **Overlays → New layout** on th
 ### 6. Compare profile and configuration data
 
 1. Use the captured baseline to compare plugin data before and after playback. Identify changed files and the affected profile/configuration entries and values.
-2. Preserve legitimate test-generated learning when authorized. Do not deliberately change unrelated profiles.
-3. Do not automatically restore test-generated profile/configuration changes. Restore only when explicitly requested or when needed to recover from an unintended destructive change.
+2. Keep relevant test learning privately as evidence. Leave unrelated profiles alone.
+3. Restore protected user settings, profiles, histories and learned values changed by testing under section 8.
 
 ### 7. Capture evidence and report results
 
@@ -118,10 +118,16 @@ Use these outcome labels:
 ### 8. Cleanup
 
 1. Close the test renderer and temporary overlay. Return to the plugin, select **Live** in the host and verify Replay Controls closes. In Strategy LIVE, check that session identity, countdown, detected race and tank clear. Confirm an invalid plan clears totals and the stop estimate. Profile fallbacks may remain.
-2. Save the completed log after shutdown and before another launch rotates it. Store window captures, traces and logs outside the checkout in a private run folder. Label captures by sequence and event, verify their hashes and record capture times. Avoid desktop-wide captures when a separate window image is available.
+2. Save the completed log after shutdown and before another launch rotates it. Store window captures, traces and logs outside the checkout in a private run folder. Label captures by sequence and event, record capture times and verify integrity as required by the gate. Avoid desktop-wide captures when a separate window image is available.
 3. For a shutdown comparison, close the main window normally. Check for a tray process and wait for the final shutdown log and process exit before comparing files. Preserve the post-run state separately.
-4. Where restoration is authorised, compare hashes and changed fields against the immediate pre-test snapshot. Restore only established test changes. Archive new test-only files outside active histories. Check for concurrent edits before restoring any file and verify the resulting file list and hashes. Leave unrelated host changes alone.
-5. Return the host to its initial or requested state. If relaunching, check the new log and plugin status. Preserve backups and private evidence. If deployment failed, follow the rollback procedure in section 2.
+4. With the host closed compare affected fields against the immediate baseline. Restore only test changes and verify protected values. Preserve unrelated edits and genuine new data. If changes cannot be separated safely, retain both versions and escalate.
+5. Leave the successful candidate installed unless directed otherwise. Record candidate, source commit, version and installed SHA-256. Return the host to the requested running state, verify any relaunch and release exclusive access. Keep backups and private evidence.
+
+## Recording requests
+
+Consult the [inventory](Replay_Matrix_2026-12-14.md#host-inventory) first. If coverage is missing, request a specific SimHub recording from the owner. Give session configuration (car, track, format, conditions and role), scenario, driver actions, recording start and end, expected observable events and the acceptance criteria each covers.
+
+Prefer AI racing, private tests or unranked sessions. The owner controls all driving. Protect iRating and safety rating. Official ranked sessions allow normal driving and passive evidence collection only. Never request deliberate incidents or unsafe test manoeuvres there.
 
 ## Known limitations
 

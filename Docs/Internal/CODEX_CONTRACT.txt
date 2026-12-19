@@ -23,11 +23,13 @@ If something appears wrong but is outside scope:
 ## 1a. Local Repository and Git Discipline
 
 * Work against the local repository in the user's workspace.
-* Before implementation, inspect the complete Git status, including staged, unstaged, untracked, and deleted paths. If any pre-existing changes are present, stop and report each affected path and status; do not begin implementation.
-* Do not stash, discard, reset, overwrite, or incorporate pre-existing changes. Proceed only after the user explicitly resolves them or authorizes a specific safe approach.
-* Once this preflight is resolved or explicitly authorized, fetch `origin`, confirm `origin/main` is available, and create a dedicated feature branch from the latest `origin/main`.
+* Inspect full Git status including staged, unstaged, deleted and untracked files. Report unexpected paths and leave that checkout untouched. Never stash, reset, discard, overwrite or incorporate others' work. Isolate work in a clean checkout or worktree. Resolve ambiguity with the owner if isolation cannot protect changes.
+* Fetch origin. Start new work from current origin/main, the sole accepted production baseline. Use independent worktrees for concurrent tasks and one branch and PR per logical change. For continuations verify the checkpoint, existing candidate, dependencies and current main first. Prefer updating that candidate over starting a competing implementation.
+* Record each branch disposition and reason (retain, hold or propose deletion). Check unique commits, dependencies, open PR bases, worktrees and evidence before recommending removal of verified redundant branches. Destructive operations including deletion require explicit owner approval. Merge production PRs sequentially, checking the new baseline and remaining gates each time.
+
 * Never make development changes directly on `main`.
 * Standing project authority covers creating task branches, editing files within the approved scope, committing and pushing those branches, creating and updating pull requests, managing GitHub issues, building, deploying locally and conducting tests. Work autonomously within that scope unless the current task sets narrower limits.
+* Proceed without repeated approval for authorised operations. Use narrow persistent permissions where supported. Never bypass OS, application or repository controls. Continue independent authorised work when blocked. Ask only for genuine scope, requirements, security, destructive or acceptance decisions.
 * Obtain explicit user approval for each merge to `main`. Never force-push or rewrite main history. Respect application security and approval controls. Record the baseline, implementation commits and PR on the owning issue for rollback.
 
 ---
@@ -55,6 +57,22 @@ Before the usage allowance runs out, leave the environment safe to resume. Finis
 An interruption leaves the task open. Resume automatically after reset where the environment supports it. Otherwise give the user the checkpoint for immediate continuation on prompt. Recheck the issue and repository state against the checkpoint, keep existing approval limits and repeat completed work only where new evidence or changed inputs require it.
 
 ---
+
+## 1d. Programme and task records
+
+Use TASK NNN — WORKSTREAM — Descriptive Title for every new instruction, Codex title where supported, PR title, progress report, checkpoint and return. Keep the number on follow-ups. Append a letter for a bounded package (015A). Allocate sequentially within each stream and update current and next together in the programme register (Programme_Consolidation_012/00_Executive_Summary.md, Task allocation). Check #881 for in-flight reservations. Each instruction names the execution environment and a new or existing Codex conversation.
+
+Permanent ChatGPT conversations:
+
+* Lala Dev Control Centre owns priorities, CORE drafting and review, cross-subsystem decisions, production acceptance and merge approval, repository housekeeping, release and Daytona readiness.
+* Strategy Dev owns Strategy requirements, task drafting and technical review.
+* Race Eng Module Dev owns Race Engineer requirements, task drafting and technical review.
+
+Return full technical results to the origin. After technical review send the Control Centre a concise handover covering findings and verification, confirmed defects and risks, branch/PR/commit, acceptance recommendation, dependencies and owner decisions. Escalate cross-subsystem conflicts, significant blockers and scope changes immediately.
+
+Track PLANNED (allocated), RUNNING (executing), BLOCKED (dependency prevents progress), OWNER REVIEW (decision pending), HOLD (deliberately paused) or CLOSED (accepted and preserved). Record transitions on the issue and keep one concise Programme_Status.md for programme decisions. Store detail once in the relevant repository document or private evidence store. Use §1c checkpoints at handoff as well as interruption.
+
+Codex conversations are temporary. Keep as few active as practical. Recommend RETAIN or ARCHIVE with a reason on every return. Archive completed work after owner acceptance and durable evidence preservation, even with a pending production PR if no further execution context is needed. Archiving never removes branches, worktrees or evidence.
 
 ## 2. Documentation Is Mandatory
 
@@ -206,37 +224,21 @@ Use the configuration and platform selected for the task. `dotnet build` invokes
 Every task's verification report must state its status at each level:
 
 1. **Compilation verification:** solution/project and build engine/configuration, with actual warnings and errors.
-2. **Automated logic testing:** applicable automated tests run, or state that no test project/tests exist.
+2. **Automated logic testing:** applicable tests run or a reason for skipping.
 3. **Static and integration checks:** checks performed and their scope/results (for example static validation, packaging, or integration boundaries).
 4. **Manual SimHub runtime verification:** state verified only when the plugin has actually been loaded and exercised in SimHub; otherwise explicitly state not performed.
 
-## 8b. Optional Runtime Integration Testing and SimHub Deployment
+## 8b. Verification scope and local deployment
 
-Select runtime integration testing according to task risk and behavior. It is optional and not a universal completion requirement. Record the decision and rationale in the task plan using `CODEX_TASK_TEMPLATE.txt`. When a replay is suitable, follow `Docs/Internal/SimHub_Replay_Testing.md`; replay evidence alone does not establish live-session behavior.
+Plan against risk and the applicable acceptance criteria. Documentation needs static checks. Isolated corrections need targeted regression. Subsystem changes need relevant regression and replay. Cross-subsystem changes need integration verification. Release candidates need the full acceptance campaign. Preserve stricter gates, repetitions, host provenance and live checks. Never award a pass for missing evidence.
 
-Local deployment for in-scope testing is covered by §1a. Use normal application permissions and respect Windows security controls. Keep the deployment and data protection checks below.
+Reuse verified builds and evidence within matching inputs, identity and scope. Combine compatible observations. Avoid unrelated suites and repeated analysis, builds, copies and hashing. Use acceleration for scouting only. Authoritative timing requires continuous recorded 1× playback. Replay alone cannot prove live behaviour.
 
-Before building or deploying:
+Follow Docs/Internal/SimHub_Replay_Testing.md for deployment, protection and cleanup. Reserve exclusive SimHub runtime access per machine. Use the original installed licensed host with existing settings, dashboards, bindings and licensing. Candidate installation and reasonable temporary test changes are authorised in scope. Never intentionally destroy user data. Create a disposable installation only for a specific necessity with explicit approval. Avoid new permission prompts, licence setup and repeat commissioning.
 
-* Verify and record the branch, commit, and complete working-tree state as required by §1a. Preserve existing user changes; do not clean, stash, reset, overwrite, or silently incorporate them.
-* Use the established Visual Studio MSBuild process in §8a. Record build configuration, output DLL path, assembly version, and SHA-256.
+Verify source commit, working tree, configuration, DLL path, version and SHA-256. Confirm recovery before replacement. Close the host fully, replace only the authorised DLL, match installed identity and verify actual load and startup logs. On deployment or load failure stop runtime work and recover the known good build safely. Report the candidate left installed, commit and DLL identity. No routine DLL rollback.
 
-Before replacing the installed plugin DLL:
-
-* Verify the target SimHub installation and record the existing DLL version and SHA-256.
-* Close SimHub completely and confirm its processes have exited.
-* Create a timestamped backup of the installed DLL and verify its hash matches the original.
-* Replace only the authorized plugin DLL, then verify the installed hash matches the intended build.
-* Restart SimHub and confirm the plugin loads at the expected version; inspect relevant startup logs.
-* If deployment or plugin loading fails, restore the hash-verified backup, verify the restored hash, and stop runtime testing.
-
-During runtime testing:
-
-* Do not change unrelated settings, profiles, replay recordings, or dashboard definitions. Edit or save a dashboard definition only when explicitly authorized.
-* Identify expected profile/configuration changes and capture a pre-test baseline. Compare changed files and relevant values after testing. Record authorized learning/persistence changes and preserve legitimate test-generated data; do not automatically restore it.
-* Capture relevant screenshots and logs. Compare observed behavior with expected behavior, separate confirmed results from assumptions, and state incomplete checks and reasons.
-* Use PASS, FAIL, PARTIAL, or UNCERTAIN for runtime outcomes. Never report an uncertain observation as PASS.
-* Stop replay playback and close test dashboard windows during cleanup. Keep backups and evidence. Follow §1a for commits, pushes and merge approval.
+Keep private evidence of expected and observed behaviour, data changes and restoration. Use PASS, FAIL, PARTIAL or UNCERTAIN for runtime observations and preserve campaign-specific verdicts. Never promote uncertainty to PASS.
 
 ---
 
@@ -259,15 +261,14 @@ During runtime testing:
 
 A task is complete ONLY when:
 
-* Code compiles
-* The solution build and applicable tests were run; any blocked or unavailable validation is explicitly reported
+* Required verification under §8b is satisfied, including successful compilation for code changes. Report skipped, blocked or unavailable checks with reasons and keep unmet gates open.
 * Verification levels 1–4 are individually reported, and runtime verification is claimed only with direct SimHub execution evidence
 * The task's risk-based runtime-testing decision is documented; runtime testing is not a universal completion prerequisite
 * Scope respected
 * No unintended behaviour changes
 * Regression risks evaluated
 * Documentation updated
-* RepoStatus updated correctly
+* RepoStatus reflects validated changes where applicable
 * GitHub docs reviewed
 * Changelog classification included
 
@@ -287,6 +288,8 @@ If no edge cases apply:
 - Codex must explicitly state why
 
 ## 13. Conversation Presentation
+
+Keep routine returns concise. Lead with the numbered title and state. Include changes and behaviour impact, four verification levels, defects and risks, branch disposition, PR and commit, installed DLL where applicable, evidence links, owner decisions, next action and archive recommendation. Apply §1d routing.
 
 The final-response format is mandatory:
 

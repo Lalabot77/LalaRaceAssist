@@ -13,10 +13,10 @@ This project uses strict engineering discipline.
 
 ## Git and validation
 
-* Make implementation changes on a dedicated feature branch based on the latest `origin/main`; never develop directly on `main`.
-* Do not commit or push without explicit user approval.
+* Start new branches from current `origin/main`. Continue verified candidates on their own branches. Use independent worktrees for concurrent tasks. Never develop on main.
+* Contract §1a authorises in-scope task commits, pushes and PRs. Obtain explicit owner approval for each production merge and destructive operation.
 * Keep the plugin target at .NET Framework 4.8 and use C# 7.3 as enforced by the project file.
-* Build the solution and run applicable tests before reporting implementation work complete; explain any validation that could not run.
+* Follow contract §8b. Check documentation statically. Build and test code changes. Explain any unavailable validation.
 
 ---
 
@@ -38,7 +38,7 @@ This project uses strict engineering discipline.
 
 ## Pull Requests
 
-Each PR must include:
+Use TASK NNN — WORKSTREAM — Title per contract §1d. Each PR must include:
 
 * Clear description of change
 * Behaviour impact (yes/no)

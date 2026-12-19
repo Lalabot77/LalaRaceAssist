@@ -1,5 +1,7 @@
 # CORE TASK 012B — Final Closeout and Parallel Testing Plan
 
+> Historical CORE 012B assignment. Do not issue these blocks unchanged. Use the current #881 campaign, [task template](../CODEX_TASK_TEMPLATE.txt) and [installed-host procedure](../SimHub_Replay_Testing.md). These supersede old host commissioning, dual scheduling, blanket backups and routine DLL rollback. Preserve isolation of test data, evidence, timings, repetitions and acceptance criteria.
+
 [Single desktop task](06_Windows_Acceptance_Task.md) · [desktop and laptop commissioning](15_Host_Commissioning.md) · [campaign](11_Desktop_Campaign_012B.md) · [recordings](12_Recording_Capabilities.md) · [evidence](13_Evidence_Collection.md) · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
 **Default to one machine until both installations pass commissioning.** Cloud has no evidence of concurrent local Codex sessions, Windows focus, SimHub permissions, licences, recording availability or host isolation. One operator and one SimHub process per physical PC. Never run two tasks on the same host. Keep connected iRacing, hardware and owner attention serial. No production merge or operational deployment authority.
