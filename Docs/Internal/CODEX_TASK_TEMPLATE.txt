@@ -8,6 +8,7 @@ Return destination <exact conversation for this review, per §13>
 Existing authority <task scope, approved targets and revisions, issue links and limits>
 Owner decisions needed <batch related items with separate choices or write none>
 Execution permissions <host, required paths and operations, existing grants, one-time prompts and remaining restrictions per local handover>
+Issue or reissue the complete instruction in one self-contained copyable text block. Fill all placeholders and incorporate every applicable amendment. Do not require the recipient to reconstruct the task from earlier messages.
 Confirm current and next numbers in the programme register. Carry this title into Codex where supported, PR, updates, checkpoints and returns.
 
 Use Docs/Internal/CODEX_CONTRACT.txt as mandatory policy.
@@ -189,6 +190,6 @@ Lead with the numbered title and state. Return changes, files, behaviour impact,
 
 Checkpoint on the issue per §1c including tree state. Flag recurring permission prompts by host and operation. Report manual clicks only when observed. Return technical results to the origin, then send the reviewed programme handover per §1d to Lala Dev Control Centre.
 
-End every Codex progress report, checkpoint, owner-review request and final return with one separate destination line. Use Lala Dev Control Centre for CORE, escalations and programme decisions, Strategy Dev for Strategy technical review or Race Eng Module Dev for Engineer technical review. Replace the placeholder. Close any fences first. Put the line after archive advice with nothing following it.
+End every Codex progress report, checkpoint, owner-review request and final return with one separate destination line. Use Lala Dev Control Centre for CORE, escalations and programme decisions, Strategy Dev for Strategy technical review or Race Eng Module Dev for Engineer technical review. Replace the placeholder. Put the complete task return in one copy/paste-ready text block with no surrounding commentary. Place the destination after archive advice as the final content line inside the block. Only the closing delimiter may follow.
 
 RETURN TO: <exact ChatGPT conversation name>

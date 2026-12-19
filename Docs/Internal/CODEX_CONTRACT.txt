@@ -312,4 +312,6 @@ RETURN TO: Lala Dev Control Centre
 RETURN TO: Strategy Dev
 RETURN TO: Race Eng Module Dev
 
-Put the destination after any archive recommendation. Close any code block before it. Nothing follows the destination, including punctuation, signatures or a closing fence.
+Supply each task instruction to Codex in one complete, self-contained copyable text block. Incorporate all applicable amendments when issuing or revising it. Include the numbered title, environment, conversation choice, scope, authority, references, verification, deliverables and destination so execution does not depend on earlier chat messages.
+
+Put the entire Codex task return in one copy/paste-ready text block. Include all evidence references, decisions and any archive recommendation inside it. Use the destination as the final content line inside the block. Only the closing delimiter may follow it. Include no commentary outside the block.

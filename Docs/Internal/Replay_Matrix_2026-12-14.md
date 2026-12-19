@@ -115,7 +115,7 @@ Update that inventory and machine register. For each host record identity, compa
 
 No deletion, sync, copying recordings, deployment, playback or product edits. Keep raw files and paths private. Verify counts by host against source records, unique IDs, sizes, exceptions, links and docs-only diff. Report all four verification levels, limitations, branch/PR/commit, decisions, next action and archive advice. Update #881. No merge.
 
-End every progress report, review request and return with the following separate line after any archive advice.
+End every progress report, review request and return with the following separate line after any archive advice. Put the entire task return in one copyable text block with the destination as its final content line.
 
 RETURN TO: Lala Dev Control Centre
 ~~~

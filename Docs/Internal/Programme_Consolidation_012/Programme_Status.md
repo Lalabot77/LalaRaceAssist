@@ -36,8 +36,8 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 
 |Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
-|CORE|015A · OWNER REVIEW. 016 · Persistence and Startup Protection · PLANNED. 017 · Replay Library Audit · PLANNED.|018|
+|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · PLANNED. 017 · Replay Library Audit · PLANNED.|018|
 |STRATEGY|018 development complete. 019 reserved · HOLD.|020|
-|RACE ENGINEER|Confirm current allocation through Race Eng Module Dev.|Confirm through Race Eng Module Dev before issue.|
+|RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 
-Keep legacy package and PR identifiers intact. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Inventory and proposed audit](../Replay_Matrix_2026-12-14.md#host-inventory)
+Preserve historical Cloud Package and PR identifiers independently of task numbering. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Inventory and proposed audit](../Replay_Matrix_2026-12-14.md#host-inventory)
