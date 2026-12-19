@@ -67,7 +67,7 @@ partial class Probe {
 def run(rev, root):
     files = sources(rev)
     print(rev, "subset", hashlib.sha256("".join(files.values()).encode()).hexdigest(), flush=True)
-    host = (HERE.parent.parent/"FinishRegression/Host.cs.txt").read_text(encoding="utf-8-sig")
+    host = (HERE.parent/"Host.cs.txt").read_text(encoding="utf-8-sig")
     files["Host.cs"] = between(host, "using System;", "    class PluginManager").replace(
         "internal static void Info", "internal static void Debug(string s) {}\n"
         "        internal static void Warn(string s) => Messages.Add(s);\n        internal static void Info").replace(

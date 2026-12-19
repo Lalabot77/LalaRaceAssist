@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="214" viewBox="0 0 960 214" font-family="Noto Sans, sans-serif"><title>ENGINEER STRATEGY    /    Record the report on the host PC</title>
+<rect x="0" y="0" width="960" height="214" rx="5" fill="#092332"/>
+<text x="22" y="32" font-size="21" font-weight="bold" fill="#66e1ee">ENGINEER STRATEGY    /    Record the report on the host PC</text>
+<rect x="16" y="49" width="303" height="72" rx="5" fill="#13394b"/>
+<text x="30" y="77" font-size="20" font-weight="bold" fill="#ffffff">Litres     41.00</text>
+<rect x="325" y="49" width="303" height="72" rx="5" fill="#13394b"/>
+<text x="339" y="77" font-size="20" font-weight="bold" fill="#ffffff">L/lap     3.15</text>
+<rect x="634" y="49" width="303" height="72" rx="5" fill="#13394b"/>
+<text x="648" y="77" font-size="20" font-weight="bold" fill="#ffffff">APPLY   /   RESET</text>
+<rect x="16" y="127" width="303" height="72" rx="5" fill="#13394b"/>
+<text x="30" y="155" font-size="20" font-weight="bold" fill="#ffffff">At confirmation</text>
+<text x="30" y="182" font-size="18" font-weight="bold" fill="#66e1ee">EST    41.00 L</text>
+<rect x="325" y="127" width="303" height="72" rx="5" fill="#13394b"/>
+<text x="339" y="155" font-size="20" font-weight="bold" fill="#ffffff">After 2.40 laps</text>
+<text x="339" y="182" font-size="18" font-weight="bold" fill="#66e1ee">EST    33.44 L</text>
+<rect x="634" y="127" width="303" height="72" rx="5" fill="#13394b"/>
+<text x="648" y="155" font-size="20" font-weight="bold" fill="#ffffff">Report stays visible</text>
+<text x="648" y="182" font-size="18" font-weight="bold" fill="#66e1ee">41.00 L   +   age</text>
+</svg>

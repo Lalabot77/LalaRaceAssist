@@ -1,8 +1,8 @@
 # Dashboards
 
-[Race Engineer candidate · Dash Studio maintenance](Race_Engineer_Dash_Studio.md) · [Overview comparison](../Reviews/2026-12-17_Race_Engineer_Overview/README.md)
+For the team display, see the [Race Engineer dashboard map](Race_Engineer_Guide.md#dashboard-map), [message priorities](Race_Engineer_Guide.md#message-priority-and-colour) and [local pit plan](Race_Engineer_Guide.md#prepare-the-stop).
 
-Use the matched development build. Tap a card for detail and RETURN to go home. Physical traffic moves by signed time. Change ±5/25 seconds at the top of the strip. Overlap is intentional. A positive rival delta means a slower opponent. Violet indicates an estimate, cyan identifies controls or manual choices. BOX THIS LAP and FUEL UPDATE REQUIRED cover the headers. Tap once to acknowledge the active notice. A second notice can follow immediately. Check the fuel source and local pit choices before acting. Dashes mean unavailable, including an unresolved incident penalty threshold.
+[Dash Studio maintenance](Race_Engineer_Dash_Studio.md) · [Overview comparison](../Reviews/2026-12-17_Race_Engineer_Overview/README.md)
 
 > **Ownership reminder:** dashboards own presentation. Plugin/subsystems own logic, exports, and race calculations.
 

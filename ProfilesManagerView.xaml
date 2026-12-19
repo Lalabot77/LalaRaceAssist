@@ -48,6 +48,18 @@
                                         ToolTip="Saves all profiles to the JSON file."/>
             </StackPanel>
 
+            <TextBlock DockPanel.Dock="Top" Foreground="#FFFFBC69" FontWeight="SemiBold"
+                       TextWrapping="Wrap" Text="{Binding ProfileSaveWarning}" Margin="0,0,0,6">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
             <TabControl>
                 <styles:SHTabItem Header="SETTINGS">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
