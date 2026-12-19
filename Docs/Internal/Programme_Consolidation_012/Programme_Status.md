@@ -2,7 +2,7 @@
 
 [Master tracker #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Acceptance](17_Acceptance_015.md) · [PR gates and campaign](18_Decisions_015.md) · [Defects and assignments](19_Corrections_015.md) · [Branches, issues and archives](20_Repository_015.md)
 
-**Hold all nine production candidates. Daytona is not ready for operational use.** Accepted main is [#988 at a1ac0782](https://github.com/Lalabot77/LalaRaceAssist/commit/a1ac0782bbf4a80f410369f8bd2973b8a2037901). It has the same production inputs as frozen A `fca4620f`. Keep the accepted Strategy, Race Engineer #927, Overview #935 and readability #936 behaviour. The following changes remain unmerged.
+**Hold all nine production candidates. Daytona is not ready for operational use.** Accepted main is [#997 at 435a1930](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d). Its production baseline and rollback reference remain [#988 at a1ac0782](https://github.com/Lalabot77/LalaRaceAssist/commit/a1ac0782bbf4a80f410369f8bd2973b8a2037901). It has the same production inputs as frozen A `fca4620f`. Keep the accepted Strategy, Race Engineer #927, Overview #935 and readability #936 behaviour. The following changes remain unmerged.
 
 **Strategy development is on HOLD.** Tasks 017 and 018 are development complete. #991 is accepted for documentation and regression-tool consolidation. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. No further Strategy implementation or production merges are authorised. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
 
@@ -12,11 +12,11 @@
 
 |Assignment|PR sequence and evidence|Next decision|
 |---|---|---|
-|CORE|Evidence #989, #990 and #991 separately. #985 acceptance only, never merge.|Verify #995 replay protection under #992. Retain independent startup safeguards #940, #941, #945 and #961.|
+|CORE|Preserve #989, #990 and #991 in [one evidence review](22_Evidence_015.md). #985 acceptance only, never merge.|Verify #995 replay protection under #992. Retain independent startup safeguards #940, #941, #945 and #961.|
 |STRATEGY|[#994](https://github.com/Lalabot77/LalaRaceAssist/pull/994) `f2f1b38` single publication · [#995](https://github.com/Lalabot77/LalaRaceAssist/pull/995) `84d7a84` replay protection · [#996](https://github.com/Lalabot77/LalaRaceAssist/pull/996) `bad0466` box visits|#965 retains independent gates. #967 needs accepted #965 and official flag order. #995 is required to prevent the first corrupt write. Hold #971 for combined evidence under #919. Track opening burn #993 and finish-panel capture #886 separately. Explain parity differences #911 before #972 acceptance.|
 |RACE ENGINEER|#956 reliability → #968 identity and paired dashboard. Guide #983 stays separate.|Close interruption, storage and authority gaps. Resolve #917 rank boundary and #904 obscured traffic labels. Owner selects label policy and spacing semantics.|
 
-[Active branch names, exact tips and bases](branches_015.csv) · [Historical plan and frozen controls](00_Executive_Summary.md)
+[Evidence, archive and branch decisions](22_Evidence_015.md) · [Pre-#997 branch names, tips and bases](branches_015.csv) · [Historical plan and frozen controls](00_Executive_Summary.md)
 
 **[Owner decision on #919](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7866534914).** Count genuine completed pit-box visits independently of services, learning eligibility, profile locks and lap timing validity. Drive-throughs count zero. Preserve the 30-column Summary v2 contract. This is the #996 candidate rule. Accepted main still uses learning dispatches. Keep #991 as evidence without an independent merge.
 
