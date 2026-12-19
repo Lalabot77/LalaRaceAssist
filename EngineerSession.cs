@@ -271,6 +271,20 @@ namespace LaunchPlugin
                     return;
                 }
                 Available = true;
+                // A substitution can arrive between two display publications.
+                if (_published != null && (_published.Active != f.Active || _published.Player != f.Player))
+                    _published = null;
+                else if (_published != null)
+                {
+                    if (_published.Rank != f.Rank) WithdrawClass(f);
+                    if (_published.Driving == true && f.Driving != true)
+                    {
+                        _display.Remove("H2HRace.Ahead.Name");
+                        _display.Remove("H2HRace.Behind.Name");
+                        _display.Remove("H2HTrack.Ahead.Name");
+                        _display.Remove("H2HTrack.Behind.Name");
+                    }
+                }
                 if (_gap || (_lane != true && lane)) BreakAnchor();
                 bool dirty = _gap || points != e.Total;
                 bool changed = f.Active > 0 && _driver != f.Active;

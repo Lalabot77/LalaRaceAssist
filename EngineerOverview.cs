@@ -72,13 +72,12 @@ namespace LaunchPlugin
                 .OrderBy(Conflict).ThenByDescending(c => Math.Abs(c.GapTrackSec));
 
         private void Overview(Dictionary<string, object> v, EngineerFrame f, Func<string, object> read,
-            CarSAOutputs traffic, bool race, int? rank, Dictionary<int, int?> users, int? wetness)
+            CarSAOutputs traffic, bool race, int? rank, Dictionary<int, OpponentsEngine.NativeCarRow> rows, int? wetness)
         {
             const string prefix = "Overview.";
             string cls = v.TryGetValue("TeamClass", out var name) ? ShortLabel(name as string, 11) : "--";
             v[prefix + "Race"] = race ? v["RaceRemaining"] : "--";
             v[prefix + "Rank"] = rank;
-            v[prefix + "Driver"] = f.Active > 0 ? ShortLabel(f.Driver, 19) : "--";
             v[prefix + "TeamTitle"] = "OUR CAR · #" + f.Number.TrimStart('#') + " " + cls;
             var stint = Record.Current;
             v[prefix + "Stint"] = stint == null ? "--" : (Record.FromStart ? "STINT " : "OBS. STINT ") +
@@ -103,16 +102,12 @@ namespace LaunchPlugin
                     bool ahead = traffic.AheadSlots.Contains(car);
                     string original = "Track." + (ahead ? "Ahead" : "Behind") +
                         (Array.IndexOf(ahead ? traffic.AheadSlots : traffic.BehindSlots, car) + 1) + ".CarIdx";
-                    if (!v.ContainsKey(original) || car.CarIdx == f.Player ||
-                        !users.TryGetValue(car.CarIdx, out var user) || user != car.UserID ||
-                        car.UserID <= 0) continue;
-                    var pct = EngineerContext.Numeric(Indexed(read, "CarIdxLapDistPct", car.CarIdx));
-                    if (!(pct >= 0 && pct < 1)) continue;
+                    if (!v.ContainsKey(original)) continue;
                     slots.Add(car);
                     string key = "Bar" + (++z) + ".";
                     var raw = EngineerContext.Integer(Indexed(read, "CarIdxClassPosition", car.CarIdx));
-                    bool same = rank.HasValue && _currentRows.ContainsKey(car.CarIdx);
-                    int pos = same ? _currentRows[car.CarIdx].EffectivePositionInClass : car.PositionInClass;
+                    bool same = rank.HasValue && rows.ContainsKey(car.CarIdx);
+                    int pos = same ? rows[car.CarIdx].EffectivePositionInClass : car.PositionInClass;
                     bool validRank = raw > 0 && pos > 0 && (same || raw == pos);
                     bool racing = validRank && race && same && car.LapDelta == 0 &&
                         (Equals(v.TryGetValue("Ahead.CarIdx", out var a) ? a : null, car.CarIdx) ||
@@ -130,8 +125,7 @@ namespace LaunchPlugin
             foreach (string side in new[] { "Ahead", "Behind", "Leader" })
             {
                 if (!v.TryGetValue(side + ".CarIdx", out var id)) continue;
-                var row = _currentRows[(int)id];
-                if (!users.TryGetValue(row.CarIdx, out var currentUser) || !(currentUser > 0) || row.UserID != currentUser) continue;
+                var row = rows[(int)id];
                 string key = prefix + side + ".";
                 bool self = row.CarIdx == f.Player;
                 var slot = slots.FirstOrDefault(c => c.CarIdx == row.CarIdx && c.UserID == row.UserID);
@@ -139,7 +133,7 @@ namespace LaunchPlugin
                     slot?.StatusE == (int)CarSAStatusE.CompromisedOffTrack ?
                     (slot.SuspectPulseActive ? "OFF TRACK" : "LAP INVALID") : "";
                 v[key + "Identity"] = self ? "OUR CAR" :
-                    ShortLabel("#" + row.CarNumber.TrimStart('#') + " " + ShortLabel(row.Name, 22), 23);
+                    ShortLabel("#" + row.CarNumber.TrimStart('#') + " " + ShortLabel(v[side + ".Name"] as string, 22), 23);
                 v[key + "Context"] = context;
                 double? gap = v[side + ".GapSec"] as double?;
                 if (!self && gap.HasValue)
@@ -148,7 +142,7 @@ namespace LaunchPlugin
                         SignedGap(gap.Value, side != "Behind");
                 if (side == "Leader")
                 {
-                    var us = _currentRows[f.Player.Value];
+                    var us = rows[f.Player.Value];
                     if (!self && row.BlendedPaceSec > 0 && us.BlendedPaceSec > 0)
                         v[key + "Delta"] = EngineerContext.Numeric(row.BlendedPaceSec - us.BlendedPaceSec);
                     var history = ClassField.FirstOrDefault(c => c.Position == 1 && c.Car == "#" + row.CarNumber);
@@ -175,8 +169,9 @@ namespace LaunchPlugin
             v[prefix + "FuelDetail"] = Ready && !measured && Balance.HasValue && age >= 0 && (Clock.Value % 20 < 4 || !target.HasValue) ?
                 (Ops.Assumed ? "ASSUMED " : "CONFIRMED ") + ShortClock(age) + " AGO" :
                 (target.HasValue ? Ops.Mode + " TARGET · " + target.Value.ToString("0.00", CultureInfo.InvariantCulture) + " L/lap" : "TARGET  --");
-            bool box = race && _lane == false && reach >= 0 && reach < 1 && !_skewSince.HasValue;
-            bool due = race && _lane == false && Ready &&
+            bool offLane = Equals(v["Lane"], false);
+            bool box = race && offLane && reach >= 0 && reach < 1 && !_skewSince.HasValue;
+            bool due = race && offLane && Ready &&
                 (!Balance.HasValue || Operation("Reminder") as bool? == true);
             v[prefix + "Box"] = box;
             v[prefix + "FuelDue"] = due;

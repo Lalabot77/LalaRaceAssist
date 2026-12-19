@@ -1,7 +1,6 @@
 """Run the synthetic Engineer regression body without the Windows host.
 
-Compile temporary copies only. Omit the Opponents adapter (all synthetic
-Publish calls supply null), WPF, package bindings and private recording runner.
+Compile temporary copies only. Omit the live Opponents adapter, WPF, package bindings and private recording runner.
 No simulator assemblies, substitute implementations or NuGet downloads.
 """
 import os
@@ -36,6 +35,12 @@ def check_bindings(out):
         if 'AddAction("RE.' + name + '"' in launch:
             actions.add(name)
 
+    if 'if (propertyName.StartsWith("RE.", StringComparison.Ordinal)) return "CarOppH2H";' not in launch:
+        raise ValueError("Review RE Property Snapshot grouping")
+    for prefix in ("Ahead", "Behind", "Leader"):
+        if "RE." + prefix + ".LastLap" not in fields:
+            raise ValueError("Missing lap presentation property")
+
     refs, used = set(), set()
 
     def visit(value):
@@ -60,39 +65,93 @@ def check_bindings(out):
     print(f"PASS {len(refs)} RE properties (including JS), {len(used)} RE actions in Engineer archive")
 
 
+def owner_probes(out):
+    """Characterize shared defects separately. No simulator types or duplicate selectors."""
+    def block(s, first, following):
+        assert s.count(first) == 1, first
+        start = s.index(first)
+        return s[start:s.index(following, start)]
+
+    c, m = source("CarSAEngine"), source("MessagingSystem")
+    # H2H needs only the two real sector declarations from CarSA.
+    sector = block(c, "public struct FixedSectorValue", "private sealed class FixedSectorCacheEntry")
+    (out / "Sectors.cs").write_text("namespace LaunchPlugin { public class CarSAEngine {" + sector + "} }")
+    (out / "H2HEngine.cs").write_text(source("H2HEngine"))
+    pieces = [
+        """using System;
+using System.Collections.Generic;
+using System.Globalization;
+using LaunchPlugin;
+internal partial class OwnerCases {""",
+        block(source("LalaLaunch"), "private static bool TryReadTelemetryIntArray(", "private static string ResolveRawTelemetryReadMode(")
+        .replace("PluginManager pluginManager", "Func<string, object> pluginManager")
+        .replace("pluginManager.GetPropertyValue(", "pluginManager("),
+        block(source("LalaLaunch"), "private static bool TryConvertToIntArray(", "private static bool ReadFlagBool("),
+        block(c, "private const int TrackSurfaceUnknown", "private static bool IsOnTrackSurface("),
+        block(c, "private sealed class CarSA_CarState", "public struct CheckpointTruthDiagnosticSnapshot"),
+        block(c, "internal static void GetCompromisedFlagBits(", "private static bool IsRacingFromOpponents"),
+        block(c, "private static void UpdateStatusEText(", "// === CSV"),
+        # Only the flag update, NIW grace and lap reset. No sector cache.
+        "void Sample(int[] carIdxSessionFlags, int[] carIdxLap, double sessionTimeSec) {",
+        block(c, "const double niwGraceSec", "bool prevWasPitArea"),
+        block(c, "state.Lap = (carIdxLap", "state.LapDistPct ="),
+        block(c, "bool inWorldNow = state.TrackSurfaceRaw", "bool pitAreaNow"),
+        block(c, "if (inWorldNow)\n                {\n                    state.LastInWorldSessionTimeSec",
+              "if (!hasLapPct)").replace("ClearFixedSectorCacheForCar(carIdx);", ""),
+        block(c, "bool lapAdvanced = prevLap != int.MinValue", "if (state.HasStartLap"),
+        block(c, "state.LastLapSeen = state.Lap;", "\n"),
+        "}}",
+        # Include real slot selection, pit/penalty priority, mirrors and text.
+        # End before class status and bypass session/hot-cool policy.
+        "void Display(CarSASlot slot, bool isAhead = true) {",
+        block(c, "CarSA_CarState carState = null;", "else if (IsSameClass(slot, playerClassColor))"),
+        block(c, "if (carState != null)\n            {\n                slot.OutLapActive", "if (allowHotCool)"),
+        block(c, "slot.StatusE = statusE;\n            slot.StatusEReason = statusEReason;", "private bool IsHotCoolSessionActive"),
+        block(m, "public double WarnSeconds", "// --- MsgCx placeholders"),
+        block(m, "private DateTime _lastHitUtc", "public void Update("),
+        # Supply plain observations and a property reader at the host boundary.
+        # Display label lookup, host gate and unrelated MsgCx timers are excluded.
+        """void Select(DateTime now, Func<string, object> pm, string myClass, List<Observation> behind) {""",
+        block(m, "var gate = WarnSeconds", "// SimHub OpponentsBehindOnTrack"),
+        block(m, "if (behind != null", "// --- MsgCx helpers")
+            .replace("ResolveOpponentDisplayClassName(opp, effectiveClassNameResolver)", "oppClass")
+            .replace("MaintainMsgCxTimers();", "").replace("DateTime.UtcNow", "now")
+            .replace("ClearWithTinyHold();", "ClearWithTinyHold(now);")
+            .replace("void ClearWithTinyHold()", "void ClearWithTinyHold(DateTime now)"),
+        (block(m, "private static bool StringEqualsCI(", "private static string ResolveOpponentDisplayClassName")
+         + block(m, "private static bool[] GetBoolArray(", "\n    }"))
+        .replace("PluginManager pm", "Func<string, object> pm")
+        .replace("pm?.GetPropertyValue(path)", "pm?.Invoke(path)"),
+        "}"
+    ]
+    (out / "OwnerSlices.cs").write_text("\n".join(pieces))
+    (out / "OwnerCases.cs").write_text(source("Tools/EngineerOwnerCases"))
+
+
 def run(out):
+    owner_probes(out)
     for name in ("EngineerSession", "EngineerContext", "EngineerOperations", "EngineerTrial",
                  "EngineerPlan", "EngineerOverview", "CarSASlot", "CarSAStyleResolver", "StintFuelMath",
                  "PitObservation", "DriverAuthority", "PitServiceTimeModel"):
         (out / (name + ".cs")).write_text(source(name))
 
-    # Retain the actual row definition used in Overview. No engine is instantiated.
+    # Retain the actual row and target declarations. No engine is instantiated.
     owner = source("Opponents")
     row = omit(owner[owner.index("namespace LaunchPlugin"):], "public enum NativeClassState", "public class NativeCarRow")
-    (out / "Row.cs").write_text(row[:row.index("public class OpponentOutputs")] + "} }")
-    competitors = source("EngineerCompetitors")
-    (out / "EngineerCompetitors.cs").write_text(competitors[:competitors.index("private void ObserveClass")] + "} }")
-    display = omit(source("EngineerDisplay"), "if (opponents?.CurrentNativePlayerCarIdx", "foreach (var item in _series.Values)")
-    display = omit(display, "private void Board(", "private readonly HashSet<string> _dismissed")
-    display = display[:display.index("private void Race(")] + "} }"
-    assert display.count("OpponentsEngine opponents,") == 1
-    (out / "EngineerDisplay.cs").write_text(display.replace("OpponentsEngine opponents,", ""))
+    target = row[row.index("public class OpponentTargetOutput"):row.index("public class PitExitSnapshot")]
+    (out / "Row.cs").write_text(row[:row.index("public class OpponentOutputs")] + target + "} }")
+    (out / "EngineerCompetitors.cs").write_text(source("EngineerCompetitors"))
+    display = omit(source("EngineerDisplay"), "internal void Publish(", "internal void Project(")
+    (out / "EngineerDisplay.cs").write_text(display)
     tests = omit(source("Tools/EngineerRegression"), "EngineerBindings.Check();", "return 0;")
     tests = tests.replace("            Run();", """            Run();
+            OwnerCases.Run();
             var fields = new Dictionary<string, Func<object>>();
             new EngineerContext().Register(fields.Add);
             new EngineerSession().Register(fields.Add);
             System.IO.File.WriteAllLines("fields", fields.Keys);
             System.IO.File.WriteAllLines("actions", EngineerSession.LocalActions);""")
-    lines = []
-    for line in tests.splitlines():
-        if ".Publish(" in line:
-            # All calls are single-line with a null owner. Fail on other signatures.
-            args = line.split(".Publish(", 1)[1].split(", ")
-            assert args[3] == "null", line
-            line = line.split(".Publish(", 1)[0] + ".Publish(" + ", ".join(args[:3] + args[4:])
-        lines.append(line)
-    (out / "Tests.cs").write_text("\n".join(lines))
+    (out / "Tests.cs").write_text(tests)
     (out / "Regression.csproj").write_text("""<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>

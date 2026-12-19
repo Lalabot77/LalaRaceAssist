@@ -1,5 +1,18 @@
 # SimHub Parameter Inventory
 
+RE.ClassRank is per callback. When official rank changes or disappears, the next Engineer session update clears dependent Board, Ahead, Behind, Leader, Overview and H2HRace names until a coherent projection. RE.Bar1–10 retain verified spatial gaps without racing emphasis. Loss of driving clears both Engineer H2H name families. Invalid player progress or repeated physical indexes withdraw affected Track and Bar entries on projection. RE.* remains in CarOppH2H.
+
+### Race Engineer display integrity · #899 / #904
+
+All seven new strings are nullable presentation fields under LalaLaunch.RE and the existing CarOppH2H prefix rule. No removals, new settings or new actions.
+
+|Suffix|Meaning|
+|---|---|
+|Ahead.LastLap, Behind.LastLap, Leader.LastLap|Current car lap clock m:ss.fff, -- when the sample is invalid. LastLapSec remains numeric.|
+|H2HRace.Ahead.Name, H2HRace.Behind.Name, H2HTrack.Ahead.Name, H2HTrack.Behind.Name|Driving-only name from the matched roster for the same valid selected H2H subject and side. Unavailable without a coherent Engineer projection. Shared H2H fields retain their own contract.|
+
+Overview.Driver, Board cells, class targets and physical rows withdraw on identity disagreement. Active League Class captions apply to race rows. RE.Driver needs a fresh positive active identity. RE.Points formats team count / --, distinct from raw IncidentLimit. RE.Lane can be null for a team observer without evidence for OFF. Overview.Box and FuelDue require known OFF. Surface omits NA. RaceRemaining requires race context. Signed gaps carry to mm:ss at a rounded minute. Cancel can discard a local draft during suspension.
+
 RE.StintElapsedSec and RE.StintPoints return null after a tracking gap within the stint. Previously qualified laps and the current team total can remain available. RE.Stops retains an observed entry even if lane duration becomes unknown.
 
 For the owned class leader, RE.Leader.GapSec, PaceDeltaSec and FightLaps return null. RE.Leader.Line identifies OUR CAR. A real rival can have a measured zero. All RE.* properties remain in CarOppH2H.

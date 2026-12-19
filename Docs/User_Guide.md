@@ -1,5 +1,9 @@
 # User Guide
 
+When class rank changes, race comparisons can go blank until fresh order arrives. The traffic strip can still show nearby cars. A blank slot does not establish clear track.
+
+In the [Race Engineer candidate](Features/Race_Engineer_Dash_Studio.md), a driver name can disappear during a swap while the roster catches up. A double dash means information is unavailable. A positive rival pace delta means the rival is slower. Team incident points show the known count followed by / -- until the applicable limit is verified. On Confirm, use Apply to keep changes. RETURN and Traffic discard the draft. The local schedule can include a partial final fill.
+
 Engineering a team car? Use the [illustrated Race Engineer guide](Features/Race_Engineer_Guide.md) for the plugin and dashboard, from roster setup to [engineer handover](Features/Race_Engineer_Guide.md#hand-over-the-shift). Find [What If under Engineer Strategy](Features/Race_Engineer_Guide.md#what-if), [spectator fuel reporting](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard) and the [printable edition](Features/Race_Engineer_Guide.pdf).
 OUR CAR identifies the team as class leader without a gap to itself. An interrupted stint or lane visit may have no duration. After a tracking interruption wait for fresh observations before editing. If Storage shows Recovery required, close SimHub and preserve the event files. See [history recovery](Subsystems/Race_Engineer.md#interrupted-observation-and-recovery--899).
 

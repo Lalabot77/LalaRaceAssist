@@ -107,7 +107,7 @@ namespace LaunchPlugin
                     if (!ready) _edit = null;
                 }
                 var record = _state.Record;
-                Identity.Text = ready ? Read("Team") + "    " + record.Drivers.LastOrDefault()?.Name : "RACE ENGINEER";
+                Identity.Text = ready ? Read("Team") + "    " + Read("Overview.Driver") : "RACE ENGINEER";
                 Clock.Text = ready ? Read("RaceRemaining") : "—";
                 Status.Text = ready ? _state.Storage.ToUpperInvariant() + "     /     " + Op("FuelSource") +
                     "     /     TEAM POINTS   " + Read("Points") : "WAITING FOR A VERIFIED RACE ENTRY";

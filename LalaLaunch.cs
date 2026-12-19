@@ -13101,7 +13101,10 @@ namespace LaunchPlugin
                         Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject));
                     Engineer.Publish(pitSubject, key => pluginManager.GetPropertyValue(key), _carSaEngine?.Outputs,
                         _opponentsEngine, Settings.EngineerTraffic && _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel,
-                        SessionType >= 400 && SessionType <= 430);
+                        SessionType >= 400 && SessionType <= 430,
+                        Settings.EngineerTracking && pitSubject.Fresh && Settings.LeagueClassEnabled &&
+                        IsLeagueRaceContextClassPresentationActive() ? ResolvePlayerClassPresentationName(pitSubject.Player.Value) : null,
+                        _h2hEngine?.Outputs);
                 }
                 catch (Exception) { Engineer.Suspend(); }
             }

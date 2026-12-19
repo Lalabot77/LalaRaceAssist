@@ -1,5 +1,17 @@
 # Race Engineer
 
+The 250 ms projection consumes the latest confirmed class order. A change or loss of team rank withdraws the previous class rows, racing labels and comparisons at the Engineer session update. A brief recovery waits for a new projection. Physical evidence remains usable without class order. Both cars need current indexed progress. An on-track slot repeated within the ten physical inputs is ambiguous and disappears until unique. Loss of driving immediately removes Engineer H2H names, even if the occupant is unchanged. Consumers refresh on their own schedules.
+
+## Current driver and display validity · #899 / #904
+
+[Cloud package 2 evidence](../Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) · [Candidate checks](../Reviews/2026-12-17_Race_Engineer_Cloud_2/Laptop.md)
+
+Use the same verified roster for current names on the dashboard, competitor grid and desktop heading. Require unique indexed and active user identity, car number and, for teams, team ID. Reject duplicate entries and ambiguous effective positions. A changed player index or active user withdraws the prior publication between updates. Do not use a history name to fill a current blank. Keep entry history through a swap, reset the rival three-lap sample on a new user and omit that crossing. Car laps and blended paces remain entry observations.
+
+Opponents owns the current class set, effective order and gaps. Verify positive official rank against the indexed array separately from effective order. A valid active League Class supplies the class caption for the team and race rivals. Keep physical traffic with CarSA and match the slot user, number, team, index, valid progress and finite gap before showing it. A rankless physical car cannot become a class rival. Ahead and Behind require a matching target user. The leader selection omits IDs, so verify the indexed effective P1 row. H2H names in this package additionally require driving, owner validity and the same verified subject on the same side. Unavailable observations clear rather than borrow a name from a nearby car.
+
+A non-driving team member needs indexed evidence for OFF. Preserve a held lane visit. Unknown lane suppresses the off-lane reminders. Both Confirm exits discard the local preview. Signed gaps use tenths below a rounded minute and whole seconds above it. Rival lap clocks carry milliseconds across minute boundaries. Team incident displays use the observed count over --. IncidentLimit remains raw. The shared flag lifetime and approach investigations are [separate](../Reviews/2026-12-17_Race_Engineer_Cloud_2/Flags.md).
+
 At class P1 the team retains leader identity and observed timing. The Engineer comparison line reads OUR CAR. Self has no gap, relative pace or fight projection and cannot be Ahead or Behind.
 
 ## Interrupted observation and recovery · #899

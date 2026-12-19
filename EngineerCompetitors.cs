@@ -26,6 +26,7 @@ namespace LaunchPlugin
         private bool _pit;
         private bool _clean;
         internal string Key;
+        internal int User;
         public int Position { get; internal set; }
         public string Car { get; internal set; }
         public string Driver { get; internal set; }
@@ -38,7 +39,12 @@ namespace LaunchPlugin
         public string Estimate { get; private set; }
         internal int Offset;
         private readonly Queue<double> _times = new Queue<double>();
-        internal string Three => _times.Count == 3 ? EngineerSession.RacingTime(_times.Average()) : "—";
+        internal string Three => _times.Count == 3 ? EngineerSession.RacingTime(_times.Average()) : "--";
+        internal void ResetPace(int user)
+        {
+            User = user;
+            _times.Clear();
+        }
         internal void SampleLap(int lap, double last, bool pit)
         {
             if (!_last.HasValue || pit || _pit || lap < _lap || lap > _lap + 1) _times.Clear();
@@ -124,14 +130,16 @@ namespace LaunchPlugin
         private readonly Dictionary<string, EngineerRival> _series = new Dictionary<string, EngineerRival>();
         internal readonly List<EngineerRival> ClassField = new List<EngineerRival>();
 
-        private void ObserveClass(EngineerFrame f, Func<string, object> read, OpponentsEngine owner, int position, string conditions)
+        private void ObserveClass(EngineerFrame f, Func<string, object> read, Dictionary<int, OpponentsEngine.NativeCarRow> rows,
+            ClassFeed field, Dictionary<int, string> names, string conditions)
         {
+            int position = field.Position;
             int? flags = EngineerContext.Integer(read(EngineerContext.T + "SessionFlags"));
             // Green session, no yellow, caution, red or white/checkered finish.
             bool green = EngineerContext.Integer(read(EngineerContext.T + "SessionState")) == 4 &&
                 flags.HasValue && (flags.Value & 0xC71B) == 0;
-            var us = _currentRows[f.Player.Value];
-            foreach (var row in _currentRows.Values.OrderBy(r => r.EffectivePositionInClass))
+            var us = rows[f.Player.Value];
+            foreach (var row in rows.Values.OrderBy(r => r.EffectivePositionInClass))
             {
                 int rank = row.EffectivePositionInClass;
                 int id = f.TeamRace == true ? row.TeamID : row.UserID;
@@ -143,14 +151,20 @@ namespace LaunchPlugin
                 r.Position = rank;
                 r.Offset = rank - position;
                 r.Car = "#" + row.CarNumber;
-                r.Driver = row.Name;
+                bool changed = r.User != row.UserID;
+                if (changed)
+                {
+                    // Visits belong to the entry. A rolling pace sample cannot span occupants.
+                    r.ResetPace(row.UserID);
+                }
+                r.Driver = string.IsNullOrWhiteSpace(names[row.CarIdx]) ? "—" : names[row.CarIdx];
                 r.Rating = row.IRating > 0 ? row.IRating.ToString() : "—";
                 r.Last = row.LastLapSec > 0 ? row.LastLapSec.ToString("0.00") : "—";
                 r.Pace = row.BlendedPaceSec > 0 ? row.BlendedPaceSec.ToString("0.00") : "—";
                 r.PaceDelta = row.BlendedPaceSec > 0 && us.BlendedPaceSec > 0 ?
-                    (row.BlendedPaceSec - us.BlendedPaceSec).ToString("+0.00;-0.00;0.00") : "—";
-                var gap = owner.ClassGap(row);
-                r.SampleLap(row.Lap, row.LastLapSec, row.IsInPit);
+                    (row.BlendedPaceSec - us.BlendedPaceSec).ToString("+0.00;-0.00;0.00", System.Globalization.CultureInfo.InvariantCulture) : "--";
+                var gap = field.Gap(row);
+                if (!changed) r.SampleLap(row.Lap, row.LastLapSec, row.IsInPit);
                 r.Observe(f.Time.Value, row.Lap, row.IsInPit, conditions, green,
                     rank == position || !gap.HasValue ? "—" : SignedGap(gap.Value, rank < position));
                 ClassField.Add(r);

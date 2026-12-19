@@ -1,5 +1,7 @@
 # Quick Start
 
+In Race Engineer, use current class rivals for order and the traffic strip for physical proximity. Wait for a new class comparison after rank loss.
+
 In Race Engineer, wait for a fresh update after tracking resumes. Treat missing durations as unobserved. OUR CAR on the leader line has no comparison gap.
 
 This install-first path gets Lala Race Assist running, verifies the plugin and dashboards, and points you to the v1.1 documentation structure.
