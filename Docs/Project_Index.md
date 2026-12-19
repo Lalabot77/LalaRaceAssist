@@ -10,6 +10,8 @@ For every dashboard, overlay and widget task read the [Dash Studio development s
 
 [Advisory dashboard contract checks](Internal/Dashboard_Contracts.md) cover manifest packages, plugin registrations and embedded bindings.
 
+[Race Engineer team guide](Features/Race_Engineer_Guide.md) · [Printable PDF](Features/Race_Engineer_Guide.pdf) · [Guide verification and desktop capture list](Reviews/2026-12-17_Race_Engineer_Guide/README.md)
+
 [Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
 
 Use the [HMI Design Standard](Product/Lala_HMI_Design_Standard.pdf) for shared presentation. [Overview v0.3](Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) supersedes only the Race Engineer Overview. The [v0.2 briefing](Product/Race_Engineer_Technical_Briefing_v0.2.pdf) remains authoritative for all other pages. See [#904 visual review](Reviews/2026-12-17_Race_Engineer_Overview/README.md).

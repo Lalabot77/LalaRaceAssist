@@ -1,5 +1,7 @@
 # Race Engineer in Dash Studio
 
+For day-to-day operation see the [Race Engineer team guide](Race_Engineer_Guide.md).
+
 Read the [technical construction standard](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md) and [baseline assessment](../Reviews/2026-12-17_Dash_Studio_Development/Engineer.md) before editing.
 
 [Screen IDs, diagram and every button rectangle](../Reviews/2026-12-17_Race_Engineer_Overview/Navigation.md) · [Field ownership](../Subsystems/Race_Engineer.md) · [Property inventory](../Internal/SimHubParameterInventory.md)

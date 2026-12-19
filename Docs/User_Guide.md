@@ -1,10 +1,6 @@
 # User Guide
 
-On the [Engineer Overview candidate](Features/Dashboards.md), read race rivals on the left and physical traffic on the right. Tap the traffic title to change range. Tap the banner to acknowledge it before using the headers again. Estimate and plan values are local. A missing quantity needs confirmation in Fuel. The dash does not issue pit commands.
-
-The #927 milestone adds [local Race Engineer planning](Subsystems/Race_Engineer.md). Start with Driver Rotation, then build a Race Plan. Save Original explicitly before experimenting. Open What If in Race Plan to preview a trial. For a shorter final stint select All future and enter the desired tank level at the last pit exit in Final tank L. This is the total on board. Enter capacity to restore a full fill. Applying it changes future Engineer rows only. Reload the latest original to return to the saved schedule. The schedule shows projected times for the selected number of runs. It cannot establish race finish feasibility.
-
-Select a completed row in Stint History to inspect pit lane time and add a private note. A dash means that observation is unavailable. Partial runs and mixed driver intervals are excluded from driver totals. Treat competitor stop ranges as estimates based on observed runs. Replay history is temporary.
+Engineering a team car? Use the [illustrated Race Engineer guide](Features/Race_Engineer_Guide.md) for the plugin and dashboard, from roster setup to [engineer handover](Features/Race_Engineer_Guide.md#hand-over-the-shift). Find [What If under Engineer Strategy](Features/Race_Engineer_Guide.md#what-if), [spectator fuel reporting](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard) and the [printable edition](Features/Race_Engineer_Guide.pdf).
 
 Lala Race Assist is a SimHub plugin for iRacing that helps a driver prepare for a session, drive with better situational awareness, manage race strategy, execute pit stops, and review what happened afterward. It is not meant to replace driving judgment. It is meant to put the most useful information in the right place at the right moment, then keep enough memory between sessions that you do not have to rebuild the same decisions every race weekend.
 

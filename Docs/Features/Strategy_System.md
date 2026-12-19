@@ -8,7 +8,7 @@ For a full post-install SimHub walkthrough of the plugin tabs and setup flow, se
 
 ## 1. What Strategy is
 
-**Strategy** is the main planning tab and the single user-facing entry point for race planning.
+**Strategy** is the main race planner. For team duties, [copy the assumptions into Race Engineer](Race_Engineer_Guide.md#race-plan-inputs). Its local schedule uses a fixed number of stops.
 
 The Strategy planner uses two columns of inputs. The green LIVE banner shows detected car and track, session type and direct time remaining. MANUAL uses a blue banner.
 
