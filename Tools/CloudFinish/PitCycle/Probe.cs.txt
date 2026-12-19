@@ -27,6 +27,25 @@ namespace LaunchPlugin
         internal void SetLastPitDriveThroughSeconds(double value) {}
         internal void ForceProfileDataReload() => Reloads++;
     }
+    class PluginManager
+    {
+        internal double? Fuel, Repair, Optional;
+        internal int? Status, Used, Compound, Tear;
+        internal object GetPropertyValue(string name)
+        {
+            switch (name.Substring(name.LastIndexOf('.')+1))
+            {
+                case "Fuel": return Fuel;
+                case "PitRepairLeft": return Repair;
+                case "PitOptRepairLeft": return Optional;
+                case "PlayerCarPitSvStatus": return Status;
+                case "FastRepairUsed": return Used;
+                case "PlayerTireCompound": return Compound;
+                case "dpWindshieldTearoff": return Tear;
+                default: throw new Exception(name);
+            }
+        }
+    }
     class Profile
     {
         internal double? PitLaneLossSeconds = 20;
@@ -58,6 +77,42 @@ namespace LaunchPlugin
         double last = 90, avg;
         bool finished, _pitExitEntrySeenLast, _pitExitExitSeenLast, _pitDebriefWasInBox;
         double clock=100;
+        const double StartRiseLiters=0.4, FuelNoiseEps=0.02;
+        readonly string _currentSessionToken="1:1";
+        bool _liveTireChangeCountHasEvidence=true, observedLane;
+        int _liveTireChangeCount, serviced;
+        void Visit(bool lane,PluginManager box=null)
+        {
+#if SERVICE
+            int before=_summaryPitStopIndex;
+            UpdateSummaryPitVisit(box,observedLane,lane,box!=null);
+            serviced+=_summaryPitStopIndex-before;
+#endif
+            observedLane=lane;
+        }
+        void Work(double fuel,int tyres)
+        {
+            var m=new PluginManager { Fuel=10, Status=1, Compound=0, Repair=10, Optional=5, Used=0, Tear=0 };
+            if (test=="penalty") m.Status=0;
+            if (test=="tear") m.Tear=1;
+            if (test=="unknown") { m.Fuel=null; m.Repair=null; m.Used=null; m.Status=null; }
+            if (test=="cancel") m.Status=0;
+            _liveTireChangeCount=tyres;
+            Visit(true,m);
+            m.Fuel=10+fuel;
+            m.Status=test=="cancel"?0:2;
+            if (test=="repair" || test=="longRepair") m.Repair=8;
+            if (test=="optional") m.Optional=4;
+            if (test=="fastRepair") m.Used=1;
+            if (test=="missingRepair") m.Repair=null;
+            if (test=="repairCleared") m.Repair=0;
+            if (test=="compound") m.Compound=1;
+            if (test=="noise") m.Fuel=10.01;
+            if (test=="tear") m.Tear=0;
+            _liveTireChangeCount=0;
+            Visit(true,m);
+            Visit(true,m);
+        }
         int state=4;
         bool boundary;
         readonly string test;
@@ -120,6 +175,8 @@ namespace LaunchPlugin
         {
             visits++;
             Tick(true);
+            Visit(true);
+            if (stop>0) Work(fuel,tyres);
             _pitDebrief.StartPitEntry(40,2,"normal",0,0,0,1);
             if (stop>0)
             {
@@ -134,6 +191,7 @@ namespace LaunchPlugin
         void Exit()
         {
             Tick();
+            Visit(false);
             _pitDebrief.LatchPitLaneExit(2);
         }
         void Finish()
@@ -156,7 +214,10 @@ namespace LaunchPlugin
             if (test=="locked") ActiveProfile.PitLaneLossLocked=true;
             if (test=="noProfile") CurrentTrackKey=null;
             if (test=="sameDTL" || test=="wet" || test=="fixedDTL") avg=90;
-            if (test=="tyres") Enter(0,4);
+            if (test=="afterFinish") Finish();
+            if (test=="tyres" || test=="cancel") Enter(0,4);
+            else if (test=="longRepair") Enter(0,0,1800);
+            else if (new[]{"penalty","repair","optional","fastRepair","missingRepair","repairCleared","unknown","noise","compound","tear"}.Contains(test)) Enter(0,0);
             else if (test=="wet" || test=="combined") Enter(27,4);
             else if (test=="drive" || test=="sameLap") Enter(0,0,0);
             else if (test=="noService") Enter(0,0,2);
@@ -175,7 +236,11 @@ namespace LaunchPlugin
                 return;
             }
             if (test=="interrupt") { _pitLite.ResetCycle(); Tick(time:111); return; }
+            if (test=="inLaneFinish") Finish();
+            if (test=="wrap") clock=1;
             Exit();
+            if (test=="duplicateExit") { Visit(false); Visit(false); }
+            if (test=="lineExit") { laps++; Finish(); return; }
             if (test=="adjacent") { Enter(0,4); Tick(true,108); Exit(); }
             if (test=="missing") { Tick(); Finish(); return; }
             if (test=="finishFirst") Finish();
@@ -316,6 +381,9 @@ namespace LaunchPlugin
             CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
             if (args.Length==0)
             {
+#if EXTENDED
+                Console.WriteLine("repair optional fastRepair longRepair penalty missingRepair repairCleared unknown noise cancel compound tear duplicateExit lineExit inLaneFinish afterFinish");
+#endif
                 Console.WriteLine("ordinary fuel repeated two adjacent invalid noProfile locked tyres combined drive sameLap noService wet handover interrupt missing delayed equal reset restart rewind zero cooldown finishFirst fixedDTL sameDTL debounce manual token pending wrap lateIn missingIn resample newEpoch");
                 return;
             }
@@ -326,7 +394,11 @@ namespace LaunchPlugin
             int Count(string key) => Log.Messages.Count(m=>m.Contains(key));
             Console.WriteLine(string.Join("\t",new object[]{p.visits,p.ready,p.consumed,Count("Persist request:"),
                 Count("action=WRITE"),Count("action=BLOCKED_CANDIDATE"),p.ActiveProfile.Saves,p.FuelCalculator.Reloads,
-                p.finalized,p._summaryPitStopIndex,p.ActiveProfile.PitLaneLossSeconds.Value.ToString("F2")}));
+                p.finalized,p._summaryPitStopIndex,p.ActiveProfile.PitLaneLossSeconds.Value.ToString("F2")
+#if EXTENDED
+                ,p.serviced
+#endif
+            }));
         }
     }
 }
