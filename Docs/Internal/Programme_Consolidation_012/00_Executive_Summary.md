@@ -1,6 +1,6 @@
 # CORE TASK 012 — Programme Consolidation
 
-**Current decisions are in [CORE 015 programme status](Programme_Status.md) and the [reconciled Windows register](17_Acceptance_015.md).** The sections below preserve the pre-campaign plan and historical assumptions. Keep the original criteria and build references.
+**Current decisions are in [CORE 015 programme status](Programme_Status.md) and the [reconciled Windows register](17_Acceptance_015.md).** Use the [desktop-only campaign](18_Decisions_015.md#desktop-only-verification-campaign) until further notice. The host choices below preserve the historical plan. Keep the original criteria and build references.
 
 ## Command centre · 17 December 2026 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
