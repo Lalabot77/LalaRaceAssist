@@ -127,7 +127,11 @@ The values above map directly to `SessionSummaryModel` fields, and the `SchemaVe
 
 ## Pit stop index semantics
 
-The external index starts at 0 and increments on a distinct saved lap when PitLite supplies a completed candidate. The first completed cycle is 1. Actual_PitStops takes the largest sampled index, otherwise the finish argument is used. A pending cycle may be absent.
+Task 018 corrects the meaning of column 17, `Actual_PitStops`, and the trace field `PitStopIndex`. The v2 schema stays at 30 columns and the trace stays at nine. Historical files retain their original values. Earlier builds counted learning dispatches, which could multiply on ordinary laps or omit real stops.
+
+The trace starts at zero. Within the eligible racing epoch, require lane entry and an observed PitEngine `InBox` for the same car. Count once on `LeavingBox` with a confirmed clear stall flag, or at a continuous lane exit if the earlier departure was unavailable. `LeavingBox` alone can reflect track position during a drive-through. A missing stall sample alone cannot complete a stop. After completion, ignore repeated phases until a new lane entry.
+
+The command centre chose physical box visits as the measure. A confirmed visit counts with empty orders, cancelled requests, a penalty only or missing service telemetry. Requested services, stationary time and learning outcomes cannot establish a visit. Ignore drive-throughs, missed boxes without a later valid stop, disputed handovers, interrupted visits, open boxes at the finish and cooldown. A verified box departure before the driver finish counts even if the car is still in pit lane. Process the departure before the finish and final trace callback. Include it in the final total even without another lap sample. No dependency on pace, profile lock, out-lap eligibility or persistence.
 
 ## TODO / VERIFY
 

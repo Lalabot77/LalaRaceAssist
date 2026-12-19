@@ -91,6 +91,7 @@ When a PB update includes real sector values, condition-specific PB sector field
 ### 4) Condition locks
 - `DryConditionsLocked` / `WetConditionsLocked` prevent automatic telemetry persistence for that condition.
 - Locks persist immediately on toggle.
+- Lock a validated clean-stop value for the current car and track. A valid locked value resists automatic replacement, but a missing or invalid value can still receive its first valid sample. Manual edits remain possible. Timing validation precedes either lock decision. [Practice workflow](../../User_Guide.md#establish-and-lock-pit-lane-loss).
 - Pit loss locking uses a separate `PitLaneLossLocked` flag and stores a blocked candidate record when auto-updates are rejected.
 - The `TrackLearning.Condition.Locked` export maps to the active condition lock (`DryConditionsLocked` when dry, `WetConditionsLocked` when wet) and therefore gates both condition avg-lap and fuel persistence.
 

@@ -1,5 +1,7 @@
 # Project Index
 
+[Task 018 pit-cycle review and local acceptance](Reviews/2026-12-18_Pit_Integrity_018/README.md)
+
 [Strategy 019 · first driver line and finish panel](Subsystems/Strategy/Pace_And_Projection.md#race-end--finish-lifecycle) · [Verification status](RepoStatus.md)
 
 [CORE 015 evidence and housekeeping](Internal/Programme_Consolidation_012/22_Evidence_015.md) · [Desktop results](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) · [Laptop closeout](Internal/CORE_Task_014_Laptop_Verification.md) · [Pit-cycle research](Reviews/2026-12-18_Pit_Cycle_017/README.md)

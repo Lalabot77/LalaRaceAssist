@@ -38,6 +38,17 @@ def sources(rev):
             + between(launch, "private double _pitMeasurementClock", "private readonly PitObservation")
             + "} public partial class PitEngine {"
             + between(src("PitEngine"), "internal void InterruptMeasurement(", "public void Reset()") + "}}")
+    if "private bool CompletedSummaryPitVisit(" in launch:
+        # Run the exact handoff conditional, counting true service results independently of its index update.
+        dispatch = between(launch, "if (pitVisitContinuous && (wasInLane || inLane)", "UpdateFinishTiming(")
+        if dispatch.count("CompletedSummaryPitVisit(") != 1:
+            raise ValueError("Review Summary visit dispatch")
+        dispatch = dispatch.replace("CompletedSummaryPitVisit(", "CountService(")
+        files["Service.cs"] = ("using System; namespace LaunchPlugin { partial class Probe {"
+            + between(launch, "private bool CompletedSummaryPitVisit(", "private double _pitMeasurementClock")
+            + between(launch, "private static double SafeReadDouble(", "private static long SafeReadLong(")
+            + "void DispatchVisit(PluginManager pluginManager,bool pitVisitContinuous,bool wasInLane,bool inLane){"
+            + dispatch + "}}}")
     files["Seams.cs"] = """using System;
 namespace LaunchPlugin {
 partial class Probe {
@@ -65,6 +76,12 @@ def run(rev, root):
     define = "EPOCH" if "private void UpdateSummaryFrame(" in git("show", rev + ":LalaLaunch.cs") else ""
     if "Continuity.cs" in files:
         define += ";CONTINUITY"
+    if "Service.cs" in files:
+        define += ";SERVICE"
+    if args.stage in ("C", "C-service"):
+        define += ";EXTENDED"
+    if args.stage == "C":
+        define += ";BOX_VISITS"
     files["Probe.csproj"] = f"""<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType>
     <LangVersion>7.3</LangVersion><DefineConstants>{define}</DefineConstants>
@@ -77,23 +94,31 @@ def run(rev, root):
     binary = root/"bin/Release/net8.0"
     if args.stage:
         subprocess.run(["dotnet", binary/"Probe.dll", "producer"], cwd=root, check=True)
-    if args.stage == "B":
+    if args.stage in ("B", "C", "C-service"):
         subprocess.run(["dotnet", binary/"Probe.dll", "continuity"], cwd=root, check=True)
     cases = subprocess.check_output(["dotnet", binary/"Probe.dll"], cwd=root, text=True).split()
     rows = ["case\tvisits\tready\tconsumed\trequests\twrites\tblocked\tsaves\treloads\tfinal\tindex\tloss\trow\ttrace"]
+    if args.stage in ("C", "C-service"):
+        rows[0] += "\tcompletedBox" if args.stage == "C" else "\tserviced"
     for case in cases:
         work = root/case
         shutil.copytree(binary, work)
         data = subprocess.check_output(["dotnet", "Probe.dll", case], cwd=work, text=True).strip()
+        if args.stage in ("C", "C-service"):
+            data, serviced = data.rsplit("\t", 1)
         actual, trace = [], []
         for path in work.rglob("*.csv"):
             with path.open(encoding="utf-8-sig", newline="") as f:
                 reader = csv.DictReader(f)
                 if "Actual_PitStops" in reader.fieldnames:
+                    if len(reader.fieldnames) != 30: raise ValueError("Summary schema")
                     actual.extend(r["Actual_PitStops"] for r in reader)
                 else:
+                    if len(reader.fieldnames) != 9: raise ValueError("Trace schema")
                     trace.extend(r["PitStopIndex"] for r in reader)
         rows.append("\t".join([case, data, ",".join(actual) or "-", ",".join(trace) or "-"]))
+        if args.stage in ("C", "C-service"):
+            rows[-1] += "\t" + serviced
     return rows
 
 
@@ -102,7 +127,7 @@ if __name__ == "__main__":
     parser.add_argument("revision")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--strict", action="store_true", help="require no extra releases, including after reset")
-    modes.add_argument("--stage", choices=["A","B"], help="check the separate corrected matrix")
+    modes.add_argument("--stage", choices=["A","B","C","C-service"], help="check the separate corrected matrix")
     modes.add_argument("--observe", action="store_true", help="print observations only")
     args = parser.parse_args()
     revision = "WORK" if args.revision == "WORK" else git("rev-parse", "--verify", "--end-of-options", args.revision+"^{commit}").strip()
@@ -110,7 +135,8 @@ if __name__ == "__main__":
         rows = run(revision, Path(tmp))
     print("\n".join(rows))
     if args.stage:
-        expected = (HERE/("stage" + args.stage + ".tsv")).read_text(encoding="utf-8").splitlines()
+        matrix = {"C": "stageC-box", "C-service": "stageC"}.get(args.stage, "stage" + args.stage)
+        expected = (HERE/(matrix + ".tsv")).read_text(encoding="utf-8").splitlines()
         if rows != expected:
             import difflib
             raise SystemExit("\n".join(difflib.unified_diff(expected, rows, lineterm="")))

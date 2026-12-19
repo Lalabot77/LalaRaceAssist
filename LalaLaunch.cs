@@ -11083,7 +11083,7 @@ namespace LaunchPlugin
             _conditionPace.Reset();
             _isWetMode = false;
             _carSaBestLapFallbackInfoLogged = false;
-            _summaryPitStopIndex = 0;
+            // Completed box visits belong to the green epoch, not the learning reset.
 
             _refuelLearnCooldownEnd = 0.0;
             _isRefuelling = false;
@@ -12019,6 +12019,15 @@ namespace LaunchPlugin
             _pitTyreControlHasIsOnTrackCarSample = true;
         }
 
+        private bool CompletedSummaryPitVisit(PluginManager manager, bool wasInLane, bool inLane, bool inBox)
+        {
+            // A missing stall flag can also move the phase to LeavingBox.
+            // Require an explicit negative observation or wait for the lane exit.
+            bool leftBox = inLane && _pit.CurrentPitPhase == PitPhase.LeavingBox &&
+                SafeReadInt(manager, "DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall", -1) == 0;
+            return SessionSummaryRuntime.CompletedBoxVisit(_currentSessionToken, wasInLane, inLane, inBox, leftBox);
+        }
+
         private double _pitMeasurementClock = double.NaN;
         private int _pitMeasurementState;
         private int _pitMeasurementLaps = -1;
@@ -12029,6 +12038,7 @@ namespace LaunchPlugin
             _pit?.InterruptMeasurement();
             _pitLite?.ResetCycle();
             _pitDebrief?.DiscardPendingVisit();
+            SessionSummaryRuntime.DiscardPitVisit();
             _pitDebriefWasInBox = false;
             _pitExitEntrySeenLast = _pitExitExitSeenLast = false;
             _lastSavedLap = -1;
@@ -12315,16 +12325,21 @@ namespace LaunchPlugin
             }
             catch (Exception) { Engineer.Suspend(); }
             int completedLaps = Convert.ToInt32(data.NewData?.CompletedLaps ?? 0);
-            bool pitMeasurementContinuous = ObservePitMeasurement(
+            bool pitVisitContinuous = ObservePitMeasurement(
                 pitSubject.Time ?? double.NaN, snapshotSessionState, completedLaps, _pitObservation.Lane,
                 _driverAuthority.Revoked || !_driverAuthority.Samples || !_pitObservation.Learn ||
                 replayTransition || sessionTypeChanged || !hasUsableSessionToken);
+            bool wasInLane = _pit.IsOnPitRoad;
             _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---
             bool inLane = _pit?.IsOnPitRoad ?? (data.NewData.IsInPitLane != 0);
             UpdateSummaryFrame(pluginManager, data, hasUsableSessionToken && _driverAuthority.Controls &&
                 IsRaceSession(currentSessionTypeForConfidence), snapshotSessionState, sessionTime, completedLaps);
+            // The exit can coincide with the driver line. Sample before the final trace is sealed.
+            if (pitVisitContinuous && (wasInLane || inLane) &&
+                CompletedSummaryPitVisit(pluginManager, wasInLane, inLane, _pit.CurrentPitPhase == PitPhase.InBox))
+                _summaryPitStopIndex++;
             UpdateFinishTiming(
                 pluginManager,
                 data,
@@ -12359,7 +12374,7 @@ namespace LaunchPlugin
             bool isInPitStall = Convert.ToBoolean(
                 pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall") ?? false);
             double speedKph = data.NewData?.SpeedKmh ?? 0.0;
-            if (!pitMeasurementContinuous) _pitLite?.ResetCycle();
+            if (!pitVisitContinuous) _pitLite?.ResetCycle();
             else _pitLite?.Update(inLane, completedLaps, lastLapSec, avgUsed, isInPitStall, speedKph);
 
             bool pitEntryEdge = false;
@@ -13082,9 +13097,6 @@ namespace LaunchPlugin
                 {
                     _pitDbg_CandidateSavedSec = lossSec;
                     _pitDbg_CandidateSource = (src ?? "direct").ToLowerInvariant();
-
-                    // PitStopIndex is 1-based: increment once per completed pit cycle (first stop => 1).
-                    _summaryPitStopIndex++;
 
                     Pit_OnValidPitStopTimeLossCalculated(lossSec, src);
                     FinalizePitDebriefIfReady(lossSec, src);
