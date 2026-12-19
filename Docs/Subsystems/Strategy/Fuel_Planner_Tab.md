@@ -473,3 +473,9 @@ Reset semantics are shared with the Fuel Model and documented centrally in:
 
 ## Dash Control contingency actions
 `LalaLaunch.StrategyContingencyAdd1L` and `LalaLaunch.StrategyContingencyRemove1L` are SimHub/dashboard binding actions for the Strategy contingency input. They are litre controls: if the planner is currently in lap-based contingency mode, they first switch to `Extra Litres` through the existing `IsContingencyLitres`/`IsContingencyInLaps` property path, keep the current numeric `ContingencyValue`, then apply the +/- `1.0` litre adjustment. Add increases `FuelCalcs.ContingencyValue` by `1.0`, Remove decreases it by `1.0`, and both clamp to the existing Strategy UI litres range (`0..20`, with Remove clamped at zero). The actions use the existing `ContingencyValue` property path, so property notifications, strategy recalculation, preset modified state, and planner dirty state follow the same path as manual UI edits. They do not change fuel formulas or runtime fuel math.
+
+## GlobalSettings.json recovery
+
+Sparse settings and version 2 still load. A failed read leaves preferences in memory only. Startup, ordinary saves, the 500 ms custom message debounce and shutdown cannot overwrite the file. Hard debug enforcement still applies. A failed migration retains the validated legacy preferences in memory.
+
+If the log reports protection, stop SimHub and preserve the primary and all side files. Repair access or restore a verified copy, then restart. Never edit during a save. A new file requires confirmed absence. A changed or unreadable file, unsupported shape or version, or failed write blocks further saves. Each changed save validates a flushed stage and compares the original bytes before replacement. The reserved .previous.bak holds the displaced version. Inspect any leftover stages separately. There is no automatic restore.

@@ -6,6 +6,10 @@
 
 [Current status](Internal/Programme_Consolidation_012/Programme_Status.md) and [Windows register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) reconcile #989, #990 and #991 against accepted #988 at a1ac0782. CORE 014 is formally closed and approved for archiving at #989 abbbe9c. All subsequent local checks run on desktop only until further notice. Four original build gates pass. Strategy Tasks 017 and 018 are development complete. Strategy development is on HOLD. The approved order is #965 → #967 → #971 → #994 → #995 → #996, then reconciliation of #972. [Desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) is outstanding. No further Strategy implementation or production merges are authorised. #985 is acceptance only and has no installed result. No runtime change, new test run, release or Daytona approval.
 
+## TASK 016B — CORE — Guard global settings saves and migration (#941)
+
+Draft from 82e4871. Sparse settings and version 2 still load. A failed read leaves preferences in memory only. Startup, ordinary saves, the 500 ms custom message debounce and shutdown cannot overwrite the file. Hard debug enforcement still applies. A failed migration retains the validated legacy preferences in memory. Release build and isolated compiled checks passed. SimHub runtime pending. Existing acceptance holds remain.
+
 ## Task 017 — Pit-cycle investigation · #919 / #901
 
 Internal only. [Review and isolated regression evidence](Reviews/2026-12-18_Pit_Cycle_017/README.md) reproduce repeated pit-loss publication and distinguish physical visits from Summary indices. Includes separate #965/#967 gate review. No production change.
