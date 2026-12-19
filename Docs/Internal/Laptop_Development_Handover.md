@@ -18,20 +18,56 @@ Use [host inventory and evidence](Replay_Matrix_2026-12-14.md#host-inventory). R
 
 ## Execution permissions
 
-See [Codex permissions](Codex_Permissions.md) for Windows profiles, Cloud environments and testing narrow command rules before use.
+See [Codex permissions](Codex_Permissions.md) for Windows profiles, Cloud environments and testing narrow command rules. If permission profiles are active, keep that scheme and skip the older sandbox settings below.
 
-The [CORE 015 approval packet](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867376709) separated the exact merge decision from the checked deletion list. The [housekeeping record](https://github.com/Lalabot77/LalaRaceAssist/blob/a9a8265981b5f96027840fcf6bdadf137b57b7b1/Docs/Internal/Programme_Consolidation_012/22_Evidence_015.md#remote-branches) records the outcome. Both approvals were specific to those operations. The following are recommended local settings, not verified grants.
+The owner supplied the CORE 015 in-chat approval audit from Lala Dev Control Centre. It identifies **11 request types**. Some recurred. The number of manual clicks is unknown. Most work already had standing authority or specific approval. A Codex permission prompt can still occur when the sandbox, application or credential store controls access.
+
+### Windows setup on each machine
+
+1. Start in the trusted task worktree with the normal Windows account. In Codex settings choose workspace-write with approval on request where available. Respect managed policy. Keep Windows sandboxing, UAC and branch protections enabled. Avoid full access and globally disabling prompts.
+2. For clients using [Codex configuration](https://developers.openai.com/codex/config-reference/), open the user configuration from settings (normally `%USERPROFILE%\.codex\config.toml`). Reconcile these top-level keys with existing settings before any section headings. Avoid duplicate keys. Apply user-wide defaults only if suitable for all projects. Otherwise use the session option below.
+
+```toml
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+```
+
+3. Create one private task evidence folder outside Git and sync services. When the CLI supports it, start from the worktree in PowerShell with the following example, replacing the path with that existing folder. The extra directory is writable. Omit it for tasks that only need workspace access.
+
+```powershell
+codex --sandbox workspace-write --ask-for-approval on-request --add-dir 'C:\LalaPrivate\CORE-016'
+```
+
+4. In the app, use an additional writable folder only where supported. Otherwise approve the specific checkpoint write when prompted. Keep credentials, personal folders, protected Git metadata, replay originals and the SimHub installation outside broad writable grants. No machine settings were changed by this documentation task.
 
 |Machine|Routine access to configure where supported|Keep limited to the active task|
 |---|---|---|
-|Desktop · primary|Use the normal Windows account. Allow the dedicated checkout, its Git metadata, build outputs and a private evidence directory. Read installed SimHub references and selected replay families. Locate Visual Studio MSBuild with vswhere.|CORE 016 needs only its authorised build, test and recovery paths. CORE 017 needs read-only inventory access and report writes. Reserve the licensed host exclusively for assigned runtime work.|
+|Desktop · primary|Use the normal Windows account. Work in the dedicated checkout with build outputs and a private evidence directory. Let Codex mediate protected Git writes. Read installed SimHub references and selected replay families. Locate Visual Studio MSBuild with vswhere.|CORE 016 needs only its authorised build, test and recovery paths. CORE 017 needs read-only inventory access and report writes. Reserve the licensed host exclusively for assigned runtime work.|
 |Laptop · reserve|Reuse its own checkout, MSBuild and private evidence directory when assigned. Check local grants independently. Keep SimHub and replay access idle by default.|For CORE 017 consult #989 and existing manifests first. If insufficient, request only the missing read-only metadata. No sync, launch or installation for inventory work. Confirm normal input access on the single display before a later authorised runtime run.|
 
-1. Check the selected repository, worktree, account and required paths once per change. Use Git status and a read of the intended input to verify access. Use the GitHub connector or normal authenticated Git for the named repository. Keep credentials in the supported credential store.
-2. Where the client offers remembered approvals, prefer exact read-only commands such as `git status` and `git diff --check` in the trusted checkout. Scope writes to task files, selected outputs and private evidence. Run reviewed builds and tests only against trusted inputs. Avoid blanket grants to PowerShell, command shells, arbitrary scripts, Git writes, entire drives or Program Files.
-3. Use existing authority for commits, pushes to the named task branch, PR updates and tracker comments. If the client cannot constrain a grant to the intended target, use the individual operation prompt. Never persist merge, deletion, force-push or security override permissions.
-4. For authorised deployment, request only the required operation on the installed `LaunchPlugin.dll` if Windows blocks replacement. Use the [deployment and restoration procedure](SimHub_Replay_Testing.md). Keep UAC, application checks and normal host privileges intact. Do not run the whole session elevated.
-5. On denial, record the host, exact blocked operation, reason, minimum missing access and independent work completed. Distinguish an OS prompt from an owner decision. Reuse valid grants and avoid retry loops. Update the machine register when access changes and remove temporary grants when their scope ends.
+### Apply the CORE 015 audit
+
+|Observed requests|Practical permission choice|
+|---|---|
+|1. Fetch origin. 2. List and verify remote branches.|Verify the repository and origin first. Reuse one `git fetch --no-prune origin` result for local comparisons. Use `git branch -r` for the cached view and `git ls-remote --heads origin` for live checks when required. Prefer repository-scoped read access. Keep network prompts if the client cannot restrict the operation.|
+|3. Push reconciliation. 8. Push evidence consolidation. 10. Commit and push evidence closeout.|Use the existing authenticated account. Inspect staged paths and destination. Group related changes into coherent commits and push the named task branch at handoff or a required checkpoint. Use a repository and branch constrained non-destructive operation if supported, otherwise approve individual Git writes in the client. No new owner decision for routine in-scope work.|
+|4. Read repository and branch protection. 5. Use existing authentication to check automatic branch deletion.|Prefer the GitHub connection scoped to this repository or an existing Git Credential Manager / GitHub CLI session appropriate to the operation. Read repository metadata including `delete_branch_on_merge` and applicable branch protections through supported APIs. If access is insufficient, request the missing read capability only. Never extract tokens, persist credential-store access or change protection settings to perform a check.|
+|6. Preview 15 deletions. 7. Execute the 15 approved deletions.|Keep preview and execution separate and individually scoped. A preview cannot authorise execution. Follow the [specific approval packet](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867376709). Recheck exact tips, dependencies, worktrees, protections and approved list before action. Stop on drift. The completed approval cannot be reused. Never persist destructive permissions.|
+|9. Save final programme status. 11. Save local continuity checkpoint.|Write tracked documentation inside the worktree and private continuity records in the designated evidence folder. Reuse the same paths across resumptions. Confirm the checkpoint is readable before closing. Keep private material out of commits.|
+
+For example, with an already authenticated GitHub CLI, read just the automatic deletion flag. A missing value or denied request leaves the setting unverified.
+
+```powershell
+gh api --method GET repos/Lalabot77/LalaRaceAssist --jq '.delete_branch_on_merge'
+```
+
+### Remembered approvals and checks
+
+- If the installed client offers automatic approval review and local policy permits it, consider it for routine sandbox escalations on the desktop. Check `codex --help` for `--approve-for-me` before using that CLI alternative. Keep owner decisions separate. Leave the reserve laptop on request until assigned.
+- When offered, inspect the actual remembered rule, account, scope and duration. Prefer a narrowly scoped read operation or a task directory over a shell command prefix. Use direct, consistent commands so the client can recognise them. Avoid blanket permissions for Git, GitHub CLI, PowerShell, interpreters, arbitrary scripts or network access.
+- A [Codex prefix rule](https://developers.openai.com/codex/rules/) can match additional arguments. Even a push prefix naming a branch can match a deletion flag appended later. Do not persist a push prefix, merge, force-push, deletion, credential access or security override. If the client offers only a broader rule, use a one-time approval. Where available, use `codex execpolicy check --rules <file> -- <command>` to inspect matching without running the command.
+- Verify with `git status --short --branch`, a repository read and a private checkpoint save at the next authorised handoff. Confirm the expected scope in a later session. Review stored rules in the client or its active rules file and retire obsolete grants. Record recurring prompts by host and operation, including whether a manual click was observed. Do not infer click counts from requests.
+- For authorised deployment, request only the required operation on installed `LaunchPlugin.dll` if blocked. Follow the [deployment and restoration procedure](SimHub_Replay_Testing.md). Keep normal host privileges. On denial record the exact operation, reason and minimum missing access. Continue independent work and update the machine register when access changes.
 
 ## A. Project orientation
 
