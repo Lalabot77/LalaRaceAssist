@@ -13,9 +13,13 @@ For Dash Studio dashboards, overlays and widgets, read Docs/Subsystems/Dashboard
 4. Check `Docs/RepoStatus.md`.
 5. Review relevant entries in `Docs/Internal/Development_Changelog.md`.
 
+## Task administration
+
+Use contract §§1a–1d and `Docs/Internal/CODEX_TASK_TEMPLATE.txt`. Start with TASK NNN — WORKSTREAM — Title. Specify environment, new or existing conversation and state. Check #881 and the programme register before allocation. Apply standing authority without repeating approved decisions. Use [Codex permissions](Docs/Internal/Codex_Permissions.md) for host guidance. Record routine closeout on #881. Return verification, disposition and archive advice to the originating conversation. End every progress report, checkpoint, owner-review request and return with the standalone `RETURN TO: <exact ChatGPT conversation name>` line per contract §13. Supply each self-contained Codex instruction with all applicable amendments in one copyable text block. Put each complete task return in one copyable text block with the destination as its final content line.
+
 ## Git and build rules
 
-* Work in the local repository on a dedicated feature branch created from the latest `origin/main`; never develop directly on `main`.
+* Start new branches from current `origin/main`. Continue verified candidates on their own branches. Use independent worktrees for concurrent tasks. Never develop on main.
 * Follow standing project authority in `Docs/Internal/CODEX_CONTRACT.txt` §1a. Task branch commits and pushes are authorised within scope. Merging to `main` requires explicit user approval.
 * Keep the target framework at .NET Framework 4.8 and use the explicitly configured C# 7.3 language version.
 * For builds, locate the installed Visual Studio `MSBuild.exe` (for example with `vswhere`) and use it as the authoritative engine for this classic WPF/.NET Framework solution. Do not treat `dotnet build` as authoritative unless it independently produces the WPF-generated code and passes.
