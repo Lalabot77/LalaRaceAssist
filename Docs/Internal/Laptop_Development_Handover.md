@@ -2,19 +2,36 @@
 
 14 December 2026 · Windows · accepted overnight work · v1.1 development
 
-**For repeat runs, start with [the single-screen workflow](#o-single-screen-runtime-check).** Keep [the first laptop task](#m-first-laptop-task) for a fresh setup. You can reproduce the planner boundary cases without recordings, a running SimHub instance, the desktop's files or the PDF password. A compatible SimHub installation supplies build references. Do not apply the original offline patch over main.
+**For repeat runs, start with [the single-screen workflow](#o-single-screen-runtime-check).** The [first laptop task](#m-first-laptop-task) is historical. You can reproduce the planner boundary cases without recordings, a running SimHub instance, the desktop's files or the PDF password. A compatible SimHub installation supplies build references. Do not apply the original offline patch over main.
 
 ## Machine register
 
-Accepted main #997 (`435a193`, frozen comparison A `fca4620`). Windows observations remain at #988. Refresh the accepted baseline after merges. Update only changed fields at handoff, including active worktree branch/commit and installed DLL source, version and hash. Check local status before reuse. Unknown means unverified, never idle by implication. Keep paths private.
+Accepted main #999 (`a9a82659`, frozen comparison A `fca4620`). Windows observations remain at #988. Refresh the accepted baseline after merges. Update only changed fields at handoff, including active worktree branch/commit and installed DLL source, version and hash. Check local status before reuse. Unknown means unverified, never idle by implication. Keep paths private.
 
 |Host and role|Worktrees last reported|Installed plugin and SimHub|Environment, inventory and limits|
 |---|---|---|---|
 |Desktop · primary|CORE 015 `codex/881-core-015-programme-reconciliation` at `37d4040` merged via #997. Confirm active trees locally.|9.13.11. Original installed DLL identity unconfirmed. Lab runs do not establish it.|Windows 26300.10253, MSBuild 17.14.60, .NET Framework 4.8. CORE 013 found 44/44. Serial runtime queue.|
 |Laptop · reserve|CORE 014 closed. Worktree retention unknown.|9.13.11, original 1.1.0.0 restored, SHA-256 `D56C5EDE4140F71ECAD859C60E9F6F7005E11371CB6493060E86F87C3654B1AC`, source unknown.|Windows 26300.10251, MSBuild 18.12.3, .NET Framework 4.8. R02 archived, R05 missing at inspection. No active campaign.|
-|Cloud · development and docs|CORE 015A `codex/881-core-015a-workflow` from #988 reconciled with #997, current tip on #881|No Windows host or candidate|Linux Git checkout. Inventory by records only. No installed runtime credit.|
+|Cloud · development and docs|CORE 015A `codex/881-core-015a-workflow` from #988 checked against #999, current tip on #881|No Windows host or candidate|Linux Git checkout. Inventory by records only. No installed runtime credit.|
 
 Use [host inventory and evidence](Replay_Matrix_2026-12-14.md#host-inventory). Reserve independent worktrees and one exclusive SimHub session per machine. For repeat work apply [contract §8b](CODEX_CONTRACT.txt) and [replay safeguards](SimHub_Replay_Testing.md). Historical observations and the original commissioning example below confer no new assignment.
+
+## Execution permissions
+
+See [Codex permissions](Codex_Permissions.md) for Windows profiles, Cloud environments and testing narrow command rules before use.
+
+The [CORE 015 approval packet](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867376709) separated the exact merge decision from the checked deletion list. The [housekeeping record](https://github.com/Lalabot77/LalaRaceAssist/blob/a9a8265981b5f96027840fcf6bdadf137b57b7b1/Docs/Internal/Programme_Consolidation_012/22_Evidence_015.md#remote-branches) records the outcome. Both approvals were specific to those operations. The following are recommended local settings, not verified grants.
+
+|Machine|Routine access to configure where supported|Keep limited to the active task|
+|---|---|---|
+|Desktop · primary|Use the normal Windows account. Allow the dedicated checkout, its Git metadata, build outputs and a private evidence directory. Read installed SimHub references and selected replay families. Locate Visual Studio MSBuild with vswhere.|CORE 016 needs only its authorised build, test and recovery paths. CORE 017 needs read-only inventory access and report writes. Reserve the licensed host exclusively for assigned runtime work.|
+|Laptop · reserve|Reuse its own checkout, MSBuild and private evidence directory when assigned. Check local grants independently. Keep SimHub and replay access idle by default.|For CORE 017 consult #989 and existing manifests first. If insufficient, request only the missing read-only metadata. No sync, launch or installation for inventory work. Confirm normal input access on the single display before a later authorised runtime run.|
+
+1. Check the selected repository, worktree, account and required paths once per change. Use Git status and a read of the intended input to verify access. Use the GitHub connector or normal authenticated Git for the named repository. Keep credentials in the supported credential store.
+2. Where the client offers remembered approvals, prefer exact read-only commands such as `git status` and `git diff --check` in the trusted checkout. Scope writes to task files, selected outputs and private evidence. Run reviewed builds and tests only against trusted inputs. Avoid blanket grants to PowerShell, command shells, arbitrary scripts, Git writes, entire drives or Program Files.
+3. Use existing authority for commits, pushes to the named task branch, PR updates and tracker comments. If the client cannot constrain a grant to the intended target, use the individual operation prompt. Never persist merge, deletion, force-push or security override permissions.
+4. For authorised deployment, request only the required operation on the installed `LaunchPlugin.dll` if Windows blocks replacement. Use the [deployment and restoration procedure](SimHub_Replay_Testing.md). Keep UAC, application checks and normal host privileges intact. Do not run the whole session elevated.
+5. On denial, record the host, exact blocked operation, reason, minimum missing access and independent work completed. Distinguish an OS prompt from an owner decision. Reuse valid grants and avoid retry loops. Update the machine register when access changes and remove temporary grants when their scope ends.
 
 ## A. Project orientation
 

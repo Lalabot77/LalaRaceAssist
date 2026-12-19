@@ -33,7 +33,7 @@ If something appears wrong but is outside scope:
 
 1. Owner programme decisions. Obtain explicit approval for each merge into main, remote branch deletion, destructive operation, material change outside the approved scope, production acceptance and release decision. Approval of a review, test result or implementation does not imply any of the others. Batch related decisions into one request when possible. List independently selectable actions, exact targets and revisions, conditions, risks and rollback. Record the answer and limits on #881 or the owning issue. An unanswered item remains pending.
 2. Standing project authority. Within the assigned scope proceed without asking again for Git fetch and remote inspection, read-only GitHub API and branch protection checks, task branch creation and publication, documentation edits and commits, PR and issue maintenance, builds, regression tests, authorised local deployment, result verification and local checkpoints. Respect narrower task limits and all runtime safeguards. Reuse valid evidence. Do not treat technical access as scope.
-3. Application-level execution permissions. The sandbox, operating system, connector, organisation and repository can still require permission. Use the supported prompt for the minimum necessary access. Do not repeat the owner question in chat. Never bypass a control. If access is unavailable, record the specific blocked step and continue independent authorised work. Consult Docs/Internal/Codex_Permissions.md for scoped Windows and Cloud options. Do not silently change security settings.
+3. Application-level execution permissions. The sandbox, operating system, connector, organisation and repository can still require permission. Use the supported prompt for the minimum necessary access. Do not repeat the owner question in chat. Never bypass a control. If access is unavailable, record the specific blocked step and continue independent authorised work. Consult Docs/Internal/Codex_Permissions.md for scoped Windows and Cloud options and Docs/Internal/Laptop_Development_Handover.md under Execution permissions for machine-specific guidance. Do not silently change security settings.
 
 Apply recorded approvals once to their stated targets. Before a merge recheck the approved head, target baseline, effective diff, required checks, protections and branch retention. Stop on material drift. Before deleting remote branches verify the repository, approved names and exact tips, ancestry, unique work, protections, open PR heads and bases, worktrees and retained evidence. Skip uncertain or changed refs. Use exact old-tip checks at execution. A previously approved and still safe deletion needs no second conversational approval. Verify the result before retrying any interrupted action.
 
@@ -302,12 +302,14 @@ If no edge cases apply:
 
 Keep routine returns concise. Lead with the numbered title and state. Include changes and behaviour impact, four verification levels, defects and risks, branch disposition, PR and commit, installed DLL where applicable, evidence links, owner decisions, next action and archive recommendation. Apply §1d routing.
 
-Every Codex progress report, owner-review request and final return must end with one standalone destination line. Choose the exact ChatGPT conversation name by origin and required review authority (§1d). Use Lala Dev Control Centre for CORE, cross-stream decisions, merge or release approval. Use Strategy Dev or Race Eng Module Dev for their respective technical reviews.
+Every Codex progress report, checkpoint, owner-review request and final return must end with a separate literal line:
 
-Use one of these lines verbatim:
+RETURN TO: <exact ChatGPT conversation name>
+
+Replace the placeholder with the destination for this review. Route CORE, escalations, programme handovers and production decisions to Lala Dev Control Centre. Route technical Strategy and Race Engineer returns to Strategy Dev and Race Eng Module Dev respectively. Use exactly one of these endings:
 
 RETURN TO: Lala Dev Control Centre
 RETURN TO: Strategy Dev
 RETURN TO: Race Eng Module Dev
 
-Place the chosen line after any archive recommendation. Nothing follows it. Keep final returns copyable with indented text or close the response fence before the destination.
+Put the destination after any archive recommendation. Close any code block before it. Nothing follows the destination, including punctuation, signatures or a closing fence.

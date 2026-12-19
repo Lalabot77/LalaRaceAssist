@@ -4,10 +4,10 @@ State <PLANNED / RUNNING / BLOCKED / OWNER REVIEW / HOLD / CLOSED>
 Environment <desktop / laptop / Cloud and any exclusive runtime slot>
 Codex conversation <new / existing with reference>
 Origin and technical reviewer <exact conversation per contract §1d>
-Review destination <exact ChatGPT conversation name for this decision>
+Return destination <exact conversation for this review, per §13>
 Existing authority <task scope, approved targets and revisions, issue links and limits>
 Owner decisions needed <batch related items with separate choices or write none>
-Application constraints <active workspace, host and any required app permissions>
+Execution permissions <host, required paths and operations, existing grants and remaining restrictions per local handover>
 Confirm current and next numbers in the programme register. Carry this title into Codex where supported, PR, updates, checkpoints and returns.
 
 Use Docs/Internal/CODEX_CONTRACT.txt as mandatory policy.
@@ -189,8 +189,6 @@ Lead with the numbered title and state. Return changes, files, behaviour impact,
 
 Checkpoint on the issue per §1c including tree state. Return technical results to the origin, then send the reviewed programme handover per §1d to Lala Dev Control Centre.
 
-End every progress report, owner-review request and final return with exactly one of the following lines, chosen by origin and required authority. Place it after any archive recommendation and after any closing fence. No text follows the selected line.
+End every Codex progress report, checkpoint, owner-review request and final return with one separate destination line. Use Lala Dev Control Centre for CORE, escalations and programme decisions, Strategy Dev for Strategy technical review or Race Eng Module Dev for Engineer technical review. Replace the placeholder. Close any fences first. Put the line after archive advice with nothing following it.
 
-RETURN TO: Lala Dev Control Centre
-RETURN TO: Strategy Dev
-RETURN TO: Race Eng Module Dev
+RETURN TO: <exact ChatGPT conversation name>

@@ -24,6 +24,8 @@ Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Paral
 
 ## TASK 015A — CORE — Development Workflow and Administration · #881
 
+[CORE 015 closeout](Programme_Consolidation_012/Programme_Status.md) records accepted #999 at `a9a82659`, rollback #997 at `435a1930` and #989, #990 and #991 closed with source refs retained. All nine production holds stand. CORE 016 covers persistence and startup protection. The replay audit is CORE 017.
+
 Internal only. [Approval guidance](Codex_Permissions.md) separates owner decisions, standing authority and application permissions. Batch decisions, record routine closeout on #881 and end reports with the exact review destination. No host settings changed. [Workflow and verification policy](CODEX_CONTRACT.txt) covers task routing, standing authority, archive decisions and proportionate installed-host testing. Machine and replay records reflect prior evidence. No product change, new runtime credit or change to production gates.
 
 ## CORE TASK 012B — Optimised Local Verification Campaign · #881
