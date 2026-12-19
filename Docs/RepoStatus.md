@@ -1,3 +1,7 @@
+## CORE TASK 015 — Programme reconciliation · #881 · 19 December 2026
+
+[Current status](Internal/Programme_Consolidation_012/Programme_Status.md) and [Windows register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) reconcile #989, #990 and #991 against accepted #988 at a1ac0782. CORE 014 is formally closed and approved for archiving at #989 abbbe9c. All subsequent local checks run on desktop only until further notice. Four original build gates pass. Strategy Tasks 017 and 018 are development complete. Strategy development is on HOLD. The approved order is #965 → #967 → #971 → #994 → #995 → #996, then reconciliation of #972. [Desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) is outstanding. No further Strategy implementation or production merges are authorised. #985 is acceptance only and has no installed result. No runtime change, new test run, release or Daytona approval.
+
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
 Internal only. [Single and dual host plans](Internal/Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Internal/Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.

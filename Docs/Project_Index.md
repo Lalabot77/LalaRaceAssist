@@ -1,5 +1,7 @@
 # Project Index
 
+[Current programme status · CORE 015 / #881](Internal/Programme_Consolidation_012/Programme_Status.md) · [Windows acceptance register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) · [Candidate decisions and desktop-only campaign](Internal/Programme_Consolidation_012/18_Decisions_015.md) · [Task 018 desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) · [Correction packages](Internal/Programme_Consolidation_012/19_Corrections_015.md) · [Repository audit](Internal/Programme_Consolidation_012/20_Repository_015.md)
+
 [TASK 011 — MSG V2 Development Recovery](Internal/Audits/Messaging_Recovery_011/README.md) · [Isolated messaging checks](Internal/Audits/Messaging_Recovery_011/Evidence.md)
 
 For every dashboard, overlay and widget task read the [Dash Studio development standard](Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md).
@@ -13,7 +15,7 @@ Use the [HMI Design Standard](Product/Lala_HMI_Design_Standard.pdf) for shared p
 See [Fuel per Lap validation](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-per-lap-validation) for incomplete edits, recovery and Save All. See [Strategy condition sources](Subsystems/Strategy/Fuel_Planner_Tab.md#condition-sources-885) for wet pace and fuel settings, live eligibility and profile saving.
 
 Validated against commit: HEAD
-Last updated: 2026-12-17
+Last updated: 2026-12-19
 
 See [Race Engineer](Subsystems/Race_Engineer.md) for the candidate team context, tablet, local pit plan and verification limits.
 
