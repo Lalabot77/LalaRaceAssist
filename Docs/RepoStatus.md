@@ -1,3 +1,7 @@
+## CORE TASK 015 — Programme reconciliation · #881 · 19 December 2026
+
+[Current status](Internal/Programme_Consolidation_012/Programme_Status.md) and [Windows register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) reconcile #989, #990 and #991 against accepted #988 at a1ac0782. Four original build gates pass. The original six and the new #994–996 pit corrections remain on hold. #985 is acceptance only and has no installed result. No runtime change, new test run, release or Daytona approval.
+
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
 Internal only. [Single and dual host plans](Internal/Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Internal/Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.

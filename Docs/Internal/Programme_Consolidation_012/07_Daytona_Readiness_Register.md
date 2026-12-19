@@ -1,5 +1,7 @@
 # CORE TASK 012 — Programme Consolidation
 
+**19 December update.** [CORE 015](Programme_Status.md) retains the event hold. The P cells below are the original planning snapshot. Use the [two-host register](17_Acceptance_015.md) for new Windows, partial replay and failed controls. No connected, physical, endurance or event approval follows.
+
 ## Daytona 2027 · operational acceptance outstanding
 
 Each row concerns the proposed end state, not earlier milestone credit. A = implementation on accepted main. F/G = unmerged changes. Cloud entries identify limited evidence only. P = pending for these exact builds. Prior partial Daytona replay and owner acceptance of #927, #934 and #935 remain valid within their recorded scope.

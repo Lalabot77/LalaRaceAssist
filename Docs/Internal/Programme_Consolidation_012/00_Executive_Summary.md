@@ -1,5 +1,7 @@
 # CORE TASK 012 — Programme Consolidation
 
+**Current decisions are in [CORE 015 programme status](Programme_Status.md) and the [reconciled Windows register](17_Acceptance_015.md).** The sections below preserve the pre-campaign plan and historical assumptions. Keep the original criteria and build references.
+
 ## Command centre · 17 December 2026 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
 **Choose the host arrangement first.** [Single or dual plan and elapsed estimates](14_Parallel_Testing.md) · [paste-ready commissioning per PC](15_Host_Commissioning.md). Default to one desktop until separate installations and a supervised overlap trial are verified.
