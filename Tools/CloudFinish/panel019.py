@@ -24,7 +24,56 @@ fields = section("        private int _raceFinishClassCaptureSessionState;",
                  "        private int _playerCarIdxLastTick")
 fuel = section("        private double ResolveRaceFinishLiveFuelLeft(",
                "        private double ResolveBestLapLiveSeconds(")
+# Exercise the production call sites as well as both snapshot methods. The
+# portable timing fixture supplies the role and token. Field sizes are stubs.
+panel += section("        private void TryCaptureRaceFinishClassSnapshot(",
+                 "        private void TryRefreshRaceFinishPlayerClassFieldSizeWhilePending(")
+sites = [line.strip() for line in launch.splitlines()
+         if "bool raceFinishEligible =" in line or
+         "TryCaptureRaceFinishClassSnapshot(sessionState," in line or
+         "TryCaptureRaceFinishPlayerSnapshot(pluginManager, sessionState," in line]
+assert len(sites) in (2, 3)
 fixture = """
+        PluginManager PluginManager = new PluginManager();
+        bool ClassLeaderValid => false;
+        int ClassLeaderCarIdx => -1;
+        string ClassLeaderName => "";
+        string ClassLeaderAbbrevName => "";
+        string ClassLeaderCarNumber => "";
+        int ResolveLiveOverallFieldSize(PluginManager manager) => 10;
+        int ResolveCanonicalPlayerClassRaceDenominator(PluginManager manager) => 10;
+        void FinishFrame(string type, double sessionTimeSec, int sessionState)
+        {
+            Tick(sessionTimeSec,0,12,sessionState,true,1,type);
+            string currentSessionTypeForConfidence=type;
+            int playerCarIdx=0;
+            var pluginManager=PluginManager;
+            SITES
+        }
+        static void NonRacePanel()
+        {
+            foreach(string type in new[]{"Practice","Lone Qualify","Unknown",""})
+            {
+                var x=NewRace();
+                for(int i=0;i<5;i++)
+                {
+                    x.FinishFrame(type,150+i,6);
+                    Check(!x._raceFinishClassSnapshotActive && !x._raceFinishPlayerSnapshotActive &&
+                        Calls.Count==0,"no non-race cooldown snapshot "+type);
+                }
+            }
+            var p=NewRace();
+            p.FinishFrame("Race",170,6);
+            Check(p._raceFinishPlayerSnapshotActive && p._raceFinishClassSnapshotActive,"race fallback");
+            p.FinishFrame("",171,6);
+            Check(p._raceFinishPlayerSnapshotActive,"transient blank preserves snapshot");
+            for(int i=0;i<3;i++)
+            {
+                p.FinishFrame("Practice",172+i,6);
+                Check(p._raceFinishClassSnapshotActive==(i<2) &&
+                    p._raceFinishPlayerSnapshotActive==(i<2),"three confirmed non-race frames");
+            }
+        }
         int rank = 4;
         int ResolveRaceFinishLiveOverallPosition(PluginManager manager) => 9;
         int ResolveRaceFinishLiveClassPosition(PluginManager manager, int idx) => rank;
@@ -43,6 +92,7 @@ fixture = """
         }
         static void Panel()
         {
+            NonRacePanel();
             var noLine=NewRace();
             noLine.PanelTick(260,30,6,true,3);
             Check(noLine._raceFinishPlayerSnapshotActive && noLine._raceFinishPlayerFuelLeft==0 && Calls.Count==0,"cooldown rank fallback without garage fuel");
@@ -73,7 +123,7 @@ fixture = """
                 Check(!x._raceFinishPlayerSnapshotActive && double.IsNaN(x._driverCheckeredSessionTime),"new grid");
             }
         }
-""".replace("FLAG_ARGS", ",flag,flag,now" if "bool playerFinishedByFlags" in panel else "")
+""".replace("SITES", "\n            ".join(sites)).replace("FLAG_ARGS", ",flag,flag,now" if "bool playerFinishedByFlags" in panel else "")
 with TemporaryDirectory() as d:
     finish.HERE = Path(d)
     for file in folder.glob("*.cs.txt"):
