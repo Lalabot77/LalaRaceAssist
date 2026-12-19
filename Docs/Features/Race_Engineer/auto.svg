@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="202" viewBox="0 0 960 202" font-family="Noto Sans, sans-serif"><title>AUTOMATIC PIT    /    Optional lane overlay</title>
+<rect x="0" y="0" width="960" height="202" rx="5" fill="#092332"/>
+<text x="22" y="32" font-size="21" font-weight="bold" fill="#66e1ee">AUTOMATIC PIT    /    Optional lane overlay</text>
+<rect x="16" y="49" width="458" height="42" rx="5" fill="#13394b"/>
+<text x="30" y="77" font-size="20" font-weight="bold" fill="#ffffff">Fuel   ·   36 L</text>
+<rect x="480" y="49" width="458" height="42" rx="5" fill="#13394b"/>
+<text x="494" y="77" font-size="20" font-weight="bold" fill="#ffffff">Tyres   ·   OFF</text>
+<rect x="16" y="97" width="458" height="42" rx="5" fill="#13394b"/>
+<text x="30" y="125" font-size="20" font-weight="bold" fill="#ffffff">Tear-off   ·   ON   /   Fast repair   ·   OFF</text>
+<rect x="480" y="97" width="458" height="42" rx="5" fill="#13394b"/>
+<text x="494" y="125" font-size="20" font-weight="bold" fill="#ffffff">Box   ·   19 s   /   Total loss   ·   46 s</text>
+<rect x="16" y="145" width="458" height="42" rx="5" fill="#13394b"/>
+<text x="30" y="173" font-size="20" font-weight="bold" fill="#ffffff">Clear all   /   Select all</text>
+<rect x="480" y="145" width="458" height="42" rx="5" fill="#13394b"/>
+<text x="494" y="173" font-size="20" font-weight="bold" fill="#ffffff">Dismiss   →   underlying page</text>
+</svg>

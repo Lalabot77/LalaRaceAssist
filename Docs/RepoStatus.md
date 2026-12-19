@@ -24,7 +24,7 @@ Internal only. [Desktop acceptance plan](Internal/Programme_Consolidation_012/11
 
 ## 2026-12-17 — Race Engineer team guide (#900, #881)
 
-User-facing documentation only. The [team guide](Features/Race_Engineer_Guide.md) and its PDF describe main at 8950204. Drafts #956 and #968 remain separate. [Verification and capture plan](Reviews/2026-12-17_Race_Engineer_Guide/README.md) covers the static review and outstanding Windows, SimHub and tablet checks.
+User-facing documentation only. The [team guide](Features/Race_Engineer_Guide.md) and its PDF now cover accepted main at 82e48718 after #998. Drafts #956 and #968 remain separate. [Verification and capture plan](Reviews/2026-12-17_Race_Engineer_Guide/README.md) covers the static review and outstanding Windows, SimHub and tablet checks.
 
 ## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
 

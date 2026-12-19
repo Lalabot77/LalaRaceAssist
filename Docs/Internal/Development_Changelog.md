@@ -26,6 +26,10 @@ Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Paral
 
 Internal only. [Desktop acceptance plan](Programme_Consolidation_012/11_Desktop_Campaign_012B.md) retains 135 criteria, identifies three comparison reserves and supplies a private worksheet tool. Verify the individual Daytona recording on the desktop before awarding any coverage. No production, dashboard or runtime changes. Physical verification and owner decisions remain pending.
 
+## TASK 001 — Race Engineer handbook revision (#900, #881, draft #983)
+
+User-facing documentation only. Expanded the [canonical handbook](../Features/Race_Engineer_Guide.md) and regenerated the print edition against 82e48718. Added training diagrams, timing and authority checks, history and rival comparisons, handover and rehearsal sheets. The [review](../Reviews/2026-12-17_Race_Engineer_Guide/README.md) distinguishes CORE 013–015 evidence from remaining desktop and connected checks. No changes to production, exports, policy or candidate status.
+
 ## 2026-12-17 — Race Engineer team guide (#900, #881)
 
 User-facing documentation only. Consolidated the five plugin workspaces, dashboard routes and endurance examples in the [team guide](../Features/Race_Engineer_Guide.md). Corrected the What If route in the user docs. Added a generated print edition and [capture checklist](../Reviews/2026-12-17_Race_Engineer_Guide/README.md). No runtime, package or property changes.

@@ -2,12 +2,12 @@
 
 [Canonical team guide](../../Features/Race_Engineer_Guide.md) · [Derived PDF](../../Features/Race_Engineer_Guide.pdf) · [Print styles](../../Features/Race_Engineer_Guide.css) · [#900](https://github.com/Lalabot77/LalaRaceAssist/issues/900) · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
-**Documentation only · 17 December 2026.** The branch started at 5d7b9a3 and advanced to [8950204](https://github.com/Lalabot77/LalaRaceAssist/commit/89502046aac9e9455e3cd572bcfbdca781adb497) before committing. The intervening change concerned Race Summary. The accepted Engineer package has SHA-256 `6050168a196e16475a12efdaf312127f8bfa2f0154cb9126a60003b27694a347`. This review records static evidence. It grants no deployment or race approval.
+**TASK 001 · [draft #983](https://github.com/Lalabot77/LalaRaceAssist/pull/983)** covers accepted [#998 at 82e48718](https://github.com/Lalabot77/LalaRaceAssist/commit/82e4871808550c8d37bb229f655bc98813ada845). Branch codex/900-race-engineer-illustrated-guide retains the [pre-revision reconciliation](https://github.com/Lalabot77/LalaRaceAssist/commit/149171a2d57c36719e37692ce7836685c145b8dd). To undo this revision revert the subsequent handbook commit. To withdraw the entire draft before integration leave main unchanged. The accepted Engineer package has SHA-256 `6050168a196e16475a12efdaf312127f8bfa2f0154cb9126a60003b27694a347`. This review records static evidence. It grants no deployment or race approval.
 
 ### Baseline decisions
 
 - [Package 3](../2026-12-16_Race_Engineer_Package_3/README.md) and [Overview](../2026-12-17_Race_Engineer_Overview/README.md) supply the approved illustrations. [Strategy readability](../2026-12-17_Strategy_Readability/README.md) supplies the separate planner example. The [HMI standard](../../Product/HMI_Design_Standard.md), [v0.2](../../Product/Race_Engineer_Technical_Briefing_v0.2.pdf) and [v0.3](../../Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) describe design intent. v0.3 supersedes the Overview only. No future artwork used.
-- [Cloud #956](https://github.com/Lalabot77/LalaRaceAssist/tree/5575937347bf88490e4b579d8d591f9fbec125e7/Docs/Reviews/2026-12-17_Race_Engineer_Cloud) and [dependent #968](https://github.com/Lalabot77/LalaRaceAssist/tree/6bf6f0da8a0db309f7eabd094b1be53124f97705/Docs/Reviews/2026-12-17_Race_Engineer_Cloud_2) supply research, missing evidence and known limitations. Neither supplies new installed screenshots. Revisit interruptions, storage, identity, lane state, temperatures, signed comparisons, incident labels, schedule caption, preview cancellation and resource case after acceptance. #918 and #925 are research. The adjacent #957 work does not resolve #929 for Engineer.
+- [Cloud #956](https://github.com/Lalabot77/LalaRaceAssist/tree/5575937347bf88490e4b579d8d591f9fbec125e7/Docs/Reviews/2026-12-17_Race_Engineer_Cloud) and [dependent #968](https://github.com/Lalabot77/LalaRaceAssist/tree/6bf6f0da8a0db309f7eabd094b1be53124f97705/Docs/Reviews/2026-12-17_Race_Engineer_Cloud_2) supply research, missing evidence and known limitations. Candidate runs supply no new accepted screenshots. Revisit interruptions, storage, identity, lane state, temperatures, signed comparisons, incident labels, schedule caption, preview cancellation and resource case after acceptance. #918 and #925 are research. The adjacent #957 work does not resolve #929 for Engineer.
 - One operational source replaces the stale instruction in User Guide to look for What If on Race Plan. Keep [engineering contracts](../../Subsystems/Race_Engineer.md) and [Dash Studio maintenance](../../Features/Race_Engineer_Dash_Studio.md) separate. The roster, practice date, **80 L / 100 s** example and radio script are teaching choices. They establish no event settings or recommended race strategy.
 
 ### Checks against implementation
@@ -21,20 +21,30 @@
 |Fuel and local service|LalaLaunch.CaptureEngineerInputs, EngineerOperations.cs, EngineerView.xaml.cs|Measured zero, missing progress, report time, timing-line disagreement, assumed exit, capacity, reserve and repair|
 |Screens and alerts|EngineerDisplay.cs, EngineerOverview.cs, packed root and child definitions, [navigation map](../2026-12-17_Race_Engineer_Overview/Navigation.md)|16 user surfaces plus the shared foreground. Confirm RETURN cancels, Traffic shortcut lacks cancellation, popup dismisses locally, H2H entry requires driving.|
 
-Checked the arithmetic independently. The 34-run schedule has 850 laps, one 63.5 s and 32 × 62.5 s stops, totalling 87,063.5 s. A 23-lap second run changes the schedule by −203 s. A 41 L exit after arriving with 5 L adds 36 L and permits 12 laps. The report, burn-only and prefilled touch examples yield 33.44, 31.84 and 39.45 L. These are arithmetic checks, not runtime observations.
+Checked the arithmetic independently. The 34-run schedule has 850 laps, one 63.5 s and 32 × 62.5 s stops, totalling 87,063.5 s. A 23-lap second run changes the schedule by −203 s. A 41 L exit after arriving with 5 L adds 36 L and permits 12 laps. The report, burn-only and prefilled touch examples yield 33.44, 31.84 and 39.425 L. These are arithmetic checks, not runtime observations.
+
+The partial final run removes 1,300 s driving and 19.5 s refuelling. It ends at 85,744 s, 656 s short. At 3.15 L/lap twelve laps from 41 L leave 3.20 L. The service diagram separates core time (18 / 20 / 38 s), live box overhead (1 s), normalised lane time (25 s) and exit allowance (2 s). See EngineerPlan, EngineerOperations, LalaLaunch.CaptureEngineerInputs and PitServiceTimeModel.
+
+### Scope and evidence
+
+- [CORE 013](../../Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) supplies directed replay evidence. Retain traffic obstruction, incomplete coverage, role and rank caveats. The paired G result for leaving Confirm via WIDGETS does not apply to main. Confirm → RETURN dispatches Cancel. The gallery shortcut dispatches no Cancel.
+- [CORE 014](../../Internal/CORE_Task_014_Laptop_Verification.md) closed laptop activity. [CORE 015](../../Internal/Programme_Consolidation_012/17_Acceptance_015.md) preserves historical assignments, transferred R05 results and failed Safety-A. Continue desktop only when authorised. No new runtime evidence, production approval or changed policy.
+- Pages 3–15 cover roles, setup and the fixed rota. Pages 16–19 distinguish coverage, stint and rival evidence. Pages 20–28 cover the page map, alert priority, traffic and HMI. Pages 29–38 cover fuel, service and a printable handover. Pages 39–44 cover recovery, storage, status and a printable rehearsal. The proposed automatic full draft and burn are outside this change.
+- 19 existing illustrations retain their source categories. 14 new SVG diagrams use fictional training data. No connected captures. Existing replay masks remain where private originals are unavailable. No attempt was made to infer hidden values. Keep linked review assets and diagrams in Git while referenced. Exclude private evidence and review packs from releases.
+- **Capture gaps.** Replace legacy offline Plan, Class, Confirm and Pit and earlier Stint with populated accepted captures. Obtain Ahead, Behind, Our car, all H2H modes, Fuel, Adjust, automatic pit, Race, Weather and expanded Traffic. Capture both scales at the same instant and the shared message foreground. The training drawings are explanatory substitutes only. Keep both issues open for owner review.
 
 ### Verification levels
 
 1. **Compilation — NOT APPLICABLE.** Documentation change only. No Windows or WPF build.
 2. **Automated logic — NOT APPLICABLE.** No runtime logic changed or executed.
-3. **Static and documentation integration — PASS.** Dashboard ZIP integrity, Python audit and PowerShell package checks passed. Compared 17 root IDs and 71 button records including multi-action routes to the navigation table. Reviewed XAML labels and handlers, local links, heading targets and image metadata. Checked rendered pages, all 28 contents targets, 68 bookmarks, 23 embedded illustrations, 17 pairs of reading markers and 107 PDF link annotations. No filesystem URLs or attachments. External references require normal repository access.
+3. **Static and documentation integration — PASS.** Dashboard ZIP integrity and Python dashboard audit passed. Compared 17 root IDs and 71 button records with the navigation table, including multi-action routes. Checked local links, heading targets, 42 contents destinations, 102 PDF bookmarks and 152 link annotations. All 44 pages rendered identically on regeneration. PowerShell package checks from the earlier review were not rerun. No change to the accepted package. External links require repository access.
 4. **Manual SimHub runtime — NOT RUN.** No installed integration, WPF host, connected simulator, new replay or tablet test. Reused evidence predates this task.
 
 Property Snapshot list reviewed: yes, with reason. `LalaLaunch.ResolvePropertySnapshotGroup` routes RE.* to CarOppH2H. No properties, commands, profiles, learning, packages or inventory changed.
 
-### Laptop capture order
+### Desktop capture order for a separately authorised campaign
 
-Record the installed plugin commit and package hash, SimHub version, renderer, resolution, scaling and role. Use a backed-up rehearsal configuration. Review settings, plans and event files before and after testing. Preserve legitimate changes. Use private snapshots around transitions. **CarOppH2H** covers Engineer. Add **FuelStrategy**, **PitPitExit**, **LeagueClass**, **MessageSystem** or **RawDebug** only as needed. Keep snapshots, original replays, team names, identifiers, telemetry, private notes, devices, browser addresses, QR codes and paths out of Git. Use consented generic fixtures or irreversibly masked crops, inspect metadata and obtain review before replacing any figure.
+Record the installed plugin commit and package hash, SimHub version, renderer, resolution, scaling and role. Use a backed-up rehearsal configuration. Review settings, plans and event files before and after testing. Preserve legitimate changes. Use private snapshots around transitions. **CarOppH2H** covers Engineer. Add **FuelStrategy**, **PitPitExit**, **LeagueClass**, **MessageSystem** or **RawDebug** only as needed. Retain useful car information, positions, timing, pace and fuel. Substitute fictional names. Keep raw recordings, snapshots, identifiers, credentials, private notes, browser addresses, QR codes and paths out of Git. Inspect metadata and remove unnecessary masks only from approved originals.
 
 |Priority and window|Capture together|Success or limitation to record|
 |---|---|---|
@@ -52,7 +62,7 @@ Retain the original review links while the guide uses them. Review retention aga
 
 ### Regenerate the PDF
 
-Run from the checkout root with Pandoc 3.1.11.1, WeasyPrint 66.0, Noto Sans and DejaVu Sans. Update the footer revision in the stylesheet when the documented baseline changes. Only the Markdown holds the procedures. The HTML step drops unused default styles and the PDF self-link and resolves two external documentation links. Keep intermediates outside the repository.
+Run from the checkout root with Pandoc 3.1.11.1, WeasyPrint 66.0, Noto Sans and DejaVu Sans. Update the footer revision in the stylesheet when the documented baseline changes. Only the Markdown holds the procedures. The HTML step drops unused default styles and the PDF self-link and resolves three external documentation links. Keep intermediates outside the repository.
 
 ```sh
 cd Docs/Features
@@ -63,10 +73,11 @@ pandoc -f gfm -t html5 --section-divs --standalone -M lang=en \
   sed -e '/<style>/,/<\/style>/d' \
       -e 's|href="../Quick_Start.md"|href="https://github.com/Lalabot77/LalaRaceAssist/blob/main/Docs/Quick_Start.md"|' \
       -e 's|href="Strategy_System.md"|href="https://github.com/Lalabot77/LalaRaceAssist/blob/main/Docs/Features/Strategy_System.md"|' \
+      -e 's|href="../Internal/Programme_Consolidation_012/17_Acceptance_015.md"|href="https://github.com/Lalabot77/LalaRaceAssist/blob/82e4871808550c8d37bb229f655bc98813ada845/Docs/Internal/Programme_Consolidation_012/17_Acceptance_015.md"|' \
       -e 's| · <a href="Race_Engineer_Guide.pdf">Printable field guide</a>||' > "$tmp/book.html"
 python3 -m weasyprint --base-url "$PWD/" "$tmp/book.html" Race_Engineer_Guide.pdf
 pdfinfo Race_Engineer_Guide.pdf
 pdftoppm -scale-to 900 -png Race_Engineer_Guide.pdf "$tmp/page"
 ```
 
-Inspect every page for overflow, displaced arrows and links. Expect one A4 page per primary heading including the cover, currently 30. Confirm contents destinations after edits. For the unchanged dashboard run `python3 Tools/Audit-Dashboard.py 'Dash Files/Lala-Race Engineer.simhubdash'` and `pwsh -NoProfile -File Tools/Test-EngineerDashboard.ps1` from the checkout root.
+Inspect every page for overflow, displaced arrows and links. Expect one A4 page per primary heading including the cover, currently 44. Confirm contents destinations after edits. For the unchanged dashboard run `python3 Tools/Audit-Dashboard.py 'Dash Files/Lala-Race Engineer.simhubdash'` and `pwsh -NoProfile -File Tools/Test-EngineerDashboard.ps1` from the checkout root.

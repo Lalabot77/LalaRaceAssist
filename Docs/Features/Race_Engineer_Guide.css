@@ -4,7 +4,7 @@
   margin: 19mm 17mm 18mm;
   @top-left { content: "LALA   /   RACE ENGINEER"; }
   @top-right { content: "DAYTONA    24 H     •     TEAM GUIDE"; }
-  @bottom-left { content: "DEVELOPMENT     /     8950204"; }
+  @bottom-left { content: "SOURCE          /     82e48718"; }
   @bottom-right { content: counter(page, decimal-leading-zero) "     /     " counter(pages); }
   font: bold 8pt "Noto Sans";
   color: #216375;
@@ -57,7 +57,6 @@ p:has(> img) + p { font-size: 9pt; color: #405b6c; margin: 0 0 4mm; }
 #set-up-the-main-strategy-planner img { max-height: 54mm; }
 /* Reading keys in the margins point to the relevant row without altering the original. */
 #find-your-workspace { --left: 10%; --right: 29%; }
-#verify-the-team-car { --left: 45%; --right: 45%; }
 #driver-rotation { --left: 35%; --right: 47%; }
 #build-and-save-the-schedule { --left: 34%; --right: 90%; }
 #follow-the-race { --left: 24%; --right: 87%; }
@@ -71,7 +70,6 @@ p:has(> img) + p { font-size: 9pt; color: #405b6c; margin: 0 0 4mm; }
 #race-stint-and-weather { --left: 3%; --right: 2%; }
 #strategy-and-fuel-sources { --left: 38%; --right: 32%; }
 #confirm-fuel-by-touch { --left: 36%; --right: 73%; }
-#choose-a-fuel-target { --left: 2%; --right: 44%; }
 #prepare-the-stop { --left: 14%; --right: 87%; }
 .level2:has(p > strong:first-child) p:has(> img)::before,
 .level2:has(p > strong:first-child) p:has(> img)::after {
@@ -82,3 +80,8 @@ p:has(> img) + p { font-size: 9pt; color: #405b6c; margin: 0 0 4mm; }
 :is(#set-up-the-main-strategy-planner, #confirm-fuel-by-keyboard, #entry-to-exit, #troubleshooting, #fallback-procedures) p:has(> img)::before,
 :is(#set-up-the-main-strategy-planner, #confirm-fuel-by-keyboard, #entry-to-exit, #troubleshooting, #fallback-procedures) p:has(> img)::after { content: none; }
 #traffic-and-warnings p:has(> img)::before { content: "← 1"; left: auto; right: 0; }
+/* Fit the extended index and keep diagram labels unobstructed. */
+#contents td { padding: 1.2mm 2mm; font-size: 9.4pt; }
+.level2 p:has(img[src$=".svg"])::before, .level2 p:has(img[src$=".svg"])::after { content: none; }
+.level2 p img[src$=".svg"] { width: 100%; max-height: none; }
+#stationary-time-and-total-loss td { min-width: 0; }

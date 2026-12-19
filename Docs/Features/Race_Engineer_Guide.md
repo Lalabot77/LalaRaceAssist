@@ -4,44 +4,51 @@
 
 Race Engineer helps your crew plan who drives next, monitor the team car, estimate fuel and prepare the next stop. Use the **Lala Race Assist** plugin in SimHub for planning and detailed edits. Keep **Lala-Race Engineer** open alongside it for the live picture and quick touch controls.
 
-![Race Engineer in driving replay with team car, race rivals, next stop and physical traffic](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Driving.png)
+![Illustrative Overview with class gaps, local stop and traffic](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Editor.png)
 
-*SimHub replay · Driving, 5-second scale. Dark rectangles mask private data. In the actual display, dashes mean information is unavailable.*
+*Dash Studio preview · Fictional entries and fixed values. Use the class gap for position and the right strip for proximity.*
 
 **Your first radio check** — “Confirm car number, driver, lap, litres aboard and planned stop.” Compare the answers with your screen before giving advice.
 
-> **The driver owns the stop.** Race Engineer records a local plan. A tap cannot request fuel, tyres, a tear-off or a repair in iRacing. Get a read-back of the actual simulator selections.
+> **Agree who sets the stop.** The driver or authorised iRacing Crew Chief confirms simulator selections. Race Engineer records a local plan. Always request a read-back.
 
 [Contents](#contents) · [On-shift checklist](#quick-reference) · [Printable field guide](Race_Engineer_Guide.pdf)
 
-Development baseline **8950204** · 17 December 2026 · [What is still pending](#version-notes)
+Accepted source **82e48718** · Training edition · Operational approval pending · [What is still pending](#version-notes)
 
 ## Contents
 
-**First time here?** Work down the left column, then practise the right column during a team rehearsal. In the PDF the section links and bookmarks take you straight to each task.
+Read down the left column, then the right. Print the handover and rehearsal sheets separately.
 
-|Setup and planning|Working a shift|
+|Preparation and observation|Dashboard and operations|
 |---|---|
-|[Quick reference](#quick-reference)|[Rivals and class order](#rivals-and-class-order)|
-|[Open both displays](#open-both-displays)|[Traffic and warnings](#traffic-and-warnings)|
-|[Find your workspace](#find-your-workspace)|[Message priority and colour](#message-priority-and-colour)|
+|[Quick reference](#quick-reference)|[Reading the two traffic scales](#reading-the-two-traffic-scales)|
+|[Who controls the stop](#who-controls-the-stop)|[Traffic and warnings](#traffic-and-warnings)|
+|[Open both displays](#open-both-displays)|[Message priority and colour](#message-priority-and-colour)|
+|[Find your workspace](#find-your-workspace)|[HMI field reference](#hmi-field-reference)|
 |[Verify the team car](#verify-the-team-car)|[Race, stint and weather](#race-stint-and-weather)|
-|[Set up the main Strategy planner](#set-up-the-main-strategy-planner)|[Strategy and fuel sources](#strategy-and-fuel-sources)|
+|[Planning from start to finish](#planning-from-start-to-finish)|[Strategy and fuel sources](#strategy-and-fuel-sources)|
+|[Set up the main Strategy planner](#set-up-the-main-strategy-planner)|[Fuel checks during a shift](#fuel-checks-during-a-shift)|
 |[Driver Rotation](#driver-rotation)|[Confirm fuel by keyboard](#confirm-fuel-by-keyboard)|
 |[Race Plan inputs](#race-plan-inputs)|[Confirm fuel by touch](#confirm-fuel-by-touch)|
 |[Build and save the schedule](#build-and-save-the-schedule)|[Choose a fuel target](#choose-a-fuel-target)|
 |[Follow the race](#follow-the-race)|[Prepare the stop](#prepare-the-stop)|
-|[What If](#what-if)|[Entry to exit](#entry-to-exit)|
-|[Change the final fill](#change-the-final-fill)|[Hand over the shift](#hand-over-the-shift)|
-|[Stint History](#stint-history)|[Troubleshooting](#troubleshooting)|
-|[Competitors](#competitors)|[Fallback procedures](#fallback-procedures)|
-|[Dashboard map](#dashboard-map)|[Version notes](#version-notes)|
+|[What If](#what-if)|[Adjust the local pit plan](#adjust-the-local-pit-plan)|
+|[Change the final fill](#change-the-final-fill)|[Stationary time and total loss](#stationary-time-and-total-loss)|
+|[Stint History](#stint-history)|[Entry to exit](#entry-to-exit)|
+|[Compare a stint](#compare-a-stint)|[Hand over the shift](#hand-over-the-shift)|
+|[Competitors](#competitors)|[Symptom and action](#symptom-and-action)|
+|[Watch a rival through a stop](#watch-a-rival-through-a-stop)|[Troubleshooting](#troubleshooting)|
+|[Overview touch guide](#overview-touch-guide)|[Fallback procedures](#fallback-procedures)|
+|[Dashboard map](#dashboard-map)|[Maintainer appendix](#maintainer-appendix)|
+|[Detail pages at a glance](#detail-pages-at-a-glance)|[Version notes](#version-notes)|
+|[Rivals and class order](#rivals-and-class-order)|[Pre-race rehearsal](#pre-race-rehearsal)|
 
 ### How to read the pictures
 
-**SimHub replay** shows the dashboard during recorded playback. **Offline** shows real controls without a race. **Synthetic WPF** shows the compiled Windows plugin with invented practice data. **Dash Studio preview** shows fixed editor examples. None of these pictures demonstrates a connected Daytona race.
+**Training diagrams** are explanatory drawings. Dark masks in older replay images cover private fields. The original recordings remain private. Dashes in the interface mean unavailable. **SimHub replay** shows the dashboard during recorded playback. **Offline** shows real controls without a race. **Synthetic WPF** shows the compiled Windows plugin with invented practice data. **Dash Studio preview** shows fixed editor examples. None of these pictures demonstrates a connected Daytona race.
 
-Numbered notes point out controls in the pictures. The PDF adds markers beside the images. The example numbers in the instructions form a separate exercise. Match the labels on your screen, even when your values differ.
+Use the numbered notes beside the screenshots. Values in earlier images may differ from the training exercise.
 
 ## Quick reference
 
@@ -52,7 +59,7 @@ Numbered notes point out controls in the pictures. The PDF adds markers beside t
 |Start of shift|Open **Our Car**. Check the number and driver with the team. Watch time and laps.|The team stays the same when the camera moves. The clock advances.|
 |Fuel unknown|Ask for litres now, burn and lap. Use **Race Engineer → Strategy**.|The driver reports a number. Your screen shows a plausible estimate and a recent report.|
 |Planning a pass|Check **Racing Ahead** or **Racing Behind**. Cross-check **Traffic**.|You know who matters for position and who is physically near.|
-|Preparing a stop|Check reach, loss, fuel amount, tyres and next driver. Read the plan aloud.|Driver repeats the actual iRacing selections and pit lap.|
+|Preparing a stop|Check reach, loss, fuel amount, tyres and next driver. Read the plan aloud.|Driver or Crew Chief repeats the actual iRacing selections and pit lap.|
 |After exit|Verify the new driver and get a fresh quantity. Review **Stint History**.|One observed stop, sensible progress and an updated fuel source.|
 |End of shift|Use the [handover card](#hand-over-the-shift).|Incoming engineer repeats the call from their own station.|
 
@@ -63,6 +70,28 @@ Numbered notes point out controls in the pictures. The PDF adds markers beside t
 A **stint** is one run between stops. A driver can do several. A **trip** is an observed visit to pit lane. A trip alone proves nothing about the work done in the box.
 
 > **If the evidence conflicts, pause the call.** Switch to the driver’s fuel display, official timing and your written plan. Record the lap and time. Never treat a blank as zero.
+
+## Who controls the stop
+
+At the briefing name one person to make simulator selections and one to check them. Say who is speaking when a teammate covers two roles.
+
+|Role|Responsibility|
+|---|---|
+|Driver|Drives safely, reports the instruments and grip, confirms pit entry and verifies the actual work. Can set services in iRacing.|
+|Authorised iRacing Crew Chief|Can make the selections iRacing permits for that role in this session. Check permissions and controls in the simulator. Agree with the driver who will make each change.|
+|Lala Race Engineer|Uses the plugin and dashboard to record observations, plan duties and calculate a local stop. Gives advice over voice. A spectator gains no simulator command authority from these controls.|
+
+### Close the loop
+
+1. **Engineer** — “Car 77, Alex driving. Add 36 litres, tyres off, tear-off on, fast repair off. Crew Chief, set and confirm.”
+2. **Crew Chief** — “iRacing checked. Add 36, no tyres, tear-off on, fast repair off.”
+3. **Driver** — “Confirmed. Boxing this lap.” If anything differs, settle the discrepancy in iRacing before relying on the stop.
+
+### One local record per PC
+
+The tablet and keyboard on the same host share live operations. Two PCs can show the same car and different fuel reports, pit plans, notes and forecasts. Assign one editor per host. Share the written rota, repeat changed quantities and check each screen independently.
+
+> **No read-back?** Treat the service as unconfirmed. Keep the last verified instruction clear and let the driver decide whether entry is safe. Never infer a dispatch from a changed tile.
 
 ## Open both displays
 
@@ -111,9 +140,9 @@ Open **SETTINGS → Dashboards → Race Engineer**.
 
 ## Verify the team car
 
-![SimHub replay during handover with the new observed stint and fuel prompt](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Handover.png)
+![Team car 77 and the camera on car 44 at the second stop](Race_Engineer/identity.svg)
 
-*SimHub replay · Earlier Overview build after a seat change. Private fields masked. The amber prompt asks the observer for fresh information.*
+*Training diagram · At the second scheduled stop Alex hands over to Morgan. The observer watches a different car.*
 
 **1 · Our Car** — Tap the middle-left card. Check **ENTRY**, **DRIVER** and **ROLE**. Compare the car number with the race entry and ask who has the wheel. **Driving** and **Not driving** describe this station. **Role unknown** means wait.
 
@@ -128,6 +157,26 @@ The plugin header shows the entry, driver, race clock and storage status when re
 The driver may see measured fuel and a driver reference. The engineer can watch team progress, record fuel reports, plan duties and estimate service. Each teammate runs independently. A note, dismissal, copied roster or correction on one PC does not update another.
 
 > **Stop if the number is wrong.** Check the session and team registration with the driver. Wait for the roster to settle. A familiar name, camera view or held position is insufficient. On this build a previous name can linger after a swap.
+
+## Planning from start to finish
+
+![Main Strategy to one-time snapshot, rotation, saved reference, observations and working forecast](Race_Engineer/plan.svg)
+
+*Training diagram · Read left to right across each row. All steps after the copy belong to Race Engineer.*
+
+### A · Pre-race planning
+
+In the **main Strategy** tab choose the car, track and conditions. Copy once into Race Plan. Build the roster and verify the rows, then save the original. A later change in Strategy will not update this copy. A local change cannot write back to Strategy.
+
+The practice race lasts **24 hours**. Alex, Morgan and Sam share an **80 L** car at **3.00 L/lap** and **100 s/lap**. Change tyres every second stop while refuelling. These fictional values teach the controls and carry no Daytona recommendation.
+
+### B · Live race operation
+
+[Follow the race](#follow-the-race) from continuous observations. Compare actual stops with the saved reference. Keep current readings separate from forecast assumptions. A new fuel report changes your local estimate without rewriting scheduled runs.
+
+### C · Strategy changes
+
+Use [What If](#what-if) in **Engineer Strategy**. A preview leaves the working forecast alone. Applying changes future rows while the saved reference and observed history remain separate. Tell the next engineer which revision to use.
 
 ## Set up the main Strategy planner
 
@@ -158,6 +207,8 @@ Start in **STRATEGY** on the main plugin tab bar. You need a credible tank, pace
 **2 · Availability** — Enter both **Away from** and **Away until** in local date and time or leave both empty. Use the date format your Windows setup accepts. Include tomorrow’s date for an overnight absence. Finish the cell edit before changing pages.
 
 **Try it** — Enter Alex for 2 stints, Morgan for 1 and Sam for 1. The cycle is Alex → Alex → Morgan → Sam. The next different driver normally engineers the current stint. One person alone triggers **Dual duty**.
+
+**Individual override** — Try 101 in Morgan’s Lap s. At 25 laps that adds 25 seconds to each of Morgan’s full runs. A row-specific trial takes precedence over a driver value, which takes precedence over the team default. Clear the override for the exercise.
 
 Mark Morgan away from 13:00 to 13:30 on the practice date. At a 13:00 start the first row should flag **Engineer away**. Availability flags conflicts without rearranging duties. Correct the row in Race Plan. The totals below the roster count only complete, single-driver observations.
 
@@ -262,7 +313,7 @@ For one stop, select the preceding run in **Race Plan**, choose **OFF**, **DRY**
 
 Copy your current table first. **LOAD ORIGINAL** retrieves the latest local original and detaches the schedule. Check the date, roster, duties and revised rows before following again. A rebuild can carry row overrides forward by number. Changing the run count clears the final tank choice.
 
-**Limit #929** — The full exercise covers 850 laps in about 24:11:04 including 33 stops. The fixed schedule cannot decide the finish lap, optimise the stop count or solve the rest of a race from an arbitrary mid-stint state.
+**Finish check · #929** — The full exercise takes 85,000 s driving plus 63.5 s and 32 × 62.5 s in stops, or 24:11:03.5. Removing 13 laps and 19.5 s of service gives **23:49:04**. This trial falls short by 10:56. Discard or reverse it unless the actual race supports a shorter run. No automatic finish, stop-count or optimum fuel solution is available.
 
 ## Stint History
 
@@ -280,6 +331,30 @@ Copy your current table first. **LOAD ORIGINAL** retrieves the latest local orig
 - **Δ plan** compares observed driving time with scheduled driving time while following with full coverage. Below the grid a negative pace difference means the current average is faster than the indicated previous, same-driver or best team reference.
 - Treat partial or mixed-driver runs as team context. Check complete single-driver totals in Driver Rotation. **Team pts** records a team change during the interval. It cannot establish fault.
 
+## Compare a stint
+
+![Run five versus Sam, previous Alex and team best](Race_Engineer/history.svg)
+
+*Training diagram · Complete runs with fictitious eligible averages. Each reference answers a different question.*
+
+### Select the right baseline
+
+Type **Alex** to inspect runs 1 and 2. Clear the filter to find Sam’s run 4. Selecting a row changes the detail and note. The comparison below the table always uses the **current** run, even while the previous driver is filtered out.
+
+|Comparison|How to read the example|
+|---|---|
+|Previous|100.00 − 100.40 = −0.40 s. Alex is faster than the immediately preceding run. A partial previous run leaves a blank.|
+|Same driver|100.00 − 100.50 = −0.50 s. The latest qualifying Alex run is 2. Both identities must be clear. Mixed crews cannot supply this comparison.|
+|Best team|100.00 − 99.60 = +0.40 s. The reference is the lowest complete stint average, even if another run contains a faster single lap.|
+
+### Reconcile time and points
+
+For a planned 41:40 and observed 42:10, **Δ plan = +30 s**. Check traffic, pit approach and cautions before blaming pace. Eligible averages exclude some laps. A full interval can include them.
+
+If the team counter moves from 8 to 10 during run 4, record **+2 for the interval, 10 total**. A counter gap can leave the change unknown. Never allocate fault from the driver column. Check official instructions independently.
+
+> A seat change can split responsibility inside one run. Keep a mixed run in team context. Record the observed times and who confirmed each fact. A lane visit alone establishes neither a completed pit-box stop nor a service.
+
 ## Competitors
 
 ![Selected class rival, observed stint lengths, recent gaps and physical traffic](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Plugin_Workspaces/After-Competitors.png)
@@ -296,11 +371,45 @@ A car behind changes from −4.0 s to −3.0 s. It has gained a second over thos
 
 **When to trust the range** — Look for two consecutive comparable observed runs of at least four laps, within 15% in length, matching known wetness, no observed caution and lane visits within 15–120 seconds. The range allows an extra lap either side. A gap in coverage can force a new wait. Even an ordinary visit can hide repairs. Never infer the competitor’s compound, penalty or fuel load.
 
+## Watch a rival through a stop
+
+![Class leader and near rivals with a closer prototype behind](Race_Engineer/rivals.svg)
+
+*Training diagram · The class order answers who is racing you. Physical traffic answers who is nearby.*
+
+### Choose the radio message
+
+First call the prototype. Then check the class leader against official timing. A leader in the pits can alter the apparent gap without changing your pace. If #44 stays behind on the same lap, a **negative gap** locates it behind you and **negative pace** means it is faster. With a steady 0.18 s gain a 3.8 s gap would close in about 21 laps. Recheck before every call.
+
+### Work through an estimated window
+
+1. Select #44. Suppose you saw an exit on lap 12, entries on 36 and 61, and exits on 36 and 61. That gives 24 and 25 laps. Confirm both lane durations, for example 64 and 65 seconds.
+2. Check green running, comparable conditions and continuous coverage. From the lap 61 exit the early edge is 61 + 24 − 1 = **84**. The late edge is 61 + 25 + 1 = **87**. The lower edge advances with the current lap.
+3. Say “Watch #44 from lap 84 through 87.” Once past the upper bound, abandon the estimate. Check for a new trip. A change of conditions or a break can also withdraw it.
+
+**Keep the evidence separate.** PIT shows a lane observation. OUT marks the exit lap. Neither identifies refuelling, tyres, repairs or a penalty. Preserve your own notes across shifts. Competitor observations are local to this event in memory. Full-day continuity, reconnects and repeated swaps still need verification.
+
+## Overview touch guide
+
+![Four top headers, two columns of three cards and the traffic controls](Race_Engineer/route.svg)
+
+*Training diagram · Positions follow the accepted Overview. Arrows show destinations. Our marker is a reference, not a control.*
+
+### Common controls
+
+**Spectator access** — With a verified team entry, use every route below except H2H. Observation quality varies. Fuel and service controls are local and can be unavailable without valid state. An observer cannot use these pages to dispatch simulator commands or verify a safe rejoin. A blank or misleading OFF indication cannot confirm that the lane is clear.
+
+**Detail navigation** — This shared foreground supplies the title area and banner on ordinary details. Tap an alert to acknowledge it locally. Tap **RETURN** at top right to go home. On the automatic pit overlay use **DISMISS** instead.
+
+**Strip shortcuts** — Where the narrow strip appears, tap its title to change scale. Its WIDGETS footer opens Traffic. Class and H2H use the full body. Traffic has its own selector. The automatic pit overlay does not offer the WIDGETS shortcut.
+
+> The following older screenshots may say TRAFFIC DETAIL. Use **WIDGETS** on this edition. The control opens traffic only. No graphical gallery or native track map is available.
+
 ## Dashboard map
 
-![Dash Studio preview with headers, team and rival cards, service plan and right-hand traffic strip](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Editor.png)
+![Overview in driving replay with physical traffic at five seconds](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Driving.png)
 
-*Dash Studio preview · Fixed editor examples. Use this as a map. The cars, weather, coloured tags and targets are illustrative.*
+*SimHub replay · Earlier driving capture. Legacy privacy masks hide some fields. See the populated editor example on the cover.*
 
 **1 · Top row** — From left to right, tap **Race Remaining** for Race Plan, **Est. Stint Remaining** for Current Stint, and either **Track / Air Temps** or **Track Conditions** for Weather and Track. Tap an active banner to acknowledge it before using the hidden headers.
 
@@ -318,6 +427,23 @@ A car behind changes from −4.0 s to −3.0 s. It has gained a second over thos
 
 **Try a safe route** — Race Remaining → RACE OVERVIEW → CLASS WINDOW → RETURN. You should be back at the six cards. Try the traffic scale and restore it before handing over.
 
+## Detail pages at a glance
+
+![Training readings for Our car, Stint, Race, Weather, Fuel and H2H](Race_Engineer/details.svg)
+
+*Training diagram · A page directory with sample fields. Each pair of boxes represents separate destinations.*
+
+|From Overview|What to do next|
+|---|---|
+|Our Car|Check entry, driver, team points, station role and lane state. Choose CURRENT STINT or the eligible driving reference.|
+|Our Car → Head to Head|Tap the widget to switch views. As an observer use Class instead.|
+|Est. Stint Remaining|Compare observed duration with estimated time left. Read only.|
+|Race Remaining → Race Overview|Check trips and pit lap. Choose CLASS WINDOW or RACE PLAN.|
+|Track / Air Temps or Track Conditions|Read the current surface and temperatures. Check grip with the driver.|
+|Fuel & Stint|Read quantity, burn and reserve. Select a mode or open UPDATE FUEL AND BURN.|
+
+Use **RETURN** from any of these pages. If a banner hides the title, read it before acknowledging. A fresh message may take its place.
+
 ## Rivals and class order
 
 ![Class page with eight slots, pace comparison label and Return button](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Dashboard_Pages/Class.jpg)
@@ -326,7 +452,7 @@ A car behind changes from −4.0 s to −3.0 s. It has gained a second over thos
 
 **1 · Class Leader** — Tap to open up to eight rows. Look for pinned P1 and your highlighted entry. Compare **LAST**, recent **AVG 3**, **Δ / LAP** and state. The comparison can use blended reference pace. It need not equal the difference between two last laps. Self-comparisons can be blank.
 
-**2 · RETURN**, then **Racing Ahead** or **Racing Behind** — The upper class race is for position. The **TRACK NEAREST** row is physical proximity. Check who is in the pits before quoting a fight estimate.
+**2 · RETURN**, then **Racing Ahead** or **Racing Behind** — The upper class race is for position. The **TRACK NEAREST** row is physical proximity. Read driver, class, last lap, pace delta and fight estimate. Check pit state first.
 
 |Example|Read it aloud|
 |---|---|
@@ -339,6 +465,20 @@ A car behind changes from −4.0 s to −3.0 s. It has gained a second over thos
 ### Our Car and Head to Head
 
 When this station is driving, tap **Our Car → HEAD TO HEAD**. Tap inside the widget to cycle **Racing**, **Track** and **Delta** for race, physical and driver lap references. Delta uses existing session and profile references. A missing reference can leave gaps. The link hides for spectators. A seat change on H2H can show an unavailable notice. Use class cards instead.
+
+## Reading the two traffic scales
+
+![Close and wide physical time scales with the same nearby cars](Race_Engineer/scales.svg)
+
+*Training diagram · Simplified ladder. The +19 s marker appears only on the wide scale. The close pair moves towards the centre at ±25 s.*
+
+### Separate track position from scored laps
+
+A faster-class car at **−3 s** is physically behind. A **+1L** tag can mean it has completed one more lap than us and is approaching to lap us again. **−1L** means one fewer lap. Neither gives a side or a safe passing line. The strip uses lap-distance separation scaled by lap time. Heavy braking, a timing-line crossing or stale identity can distort a prediction.
+
+Use **WIDGETS** to inspect both directions on **Physical Traffic / All Classes**. Use the centre scale control and **RETURN**. Read class and position together. Class colours follow the matched car’s class, so the same colour can recur on several cars.
+
+> **Known obstruction · CORE 013** — Nearby badges overlap and the fixed OUR CAR badge can hide markers. This occurred on desktop replay, including the accepted baseline at ±5 s. Candidate observations also show crowding at ±25 s. Changing scale may help but cannot prove a clear track. Use mirrors, spotter and official timing.
 
 ## Traffic and warnings
 
@@ -379,6 +519,25 @@ When this station is driving, tap **Our Car → HEAD TO HEAD**. Tap inside the w
 
 White is neutral or actual, grey secondary or unavailable. Green favours our team. Red text can mean slower performance. **Filled red** is a warning, **amber** a caution. Cyan often marks controls or manual choices. Violet marks calculated guidance. Reserve a fastest-lap interpretation for explicitly labelled best performance, normally magenta. A class badge is identity only. Older details vary.
 
+## HMI field reference
+
+![Warning and caution backgrounds and eight examples of text colour](Race_Engineer/hmi.svg)
+
+*Training diagram · Design standard. Compare the labelled examples with the actual message and card on your build.*
+
+### What action does the colour require?
+
+- **Background** — A red warning needs an immediate check. Amber calls for attention or confirmation. A red number alone may simply show a disadvantage.
+- **Performance** — Green is favourable from our perspective. A rival’s positive pace delta favours us, but a positive last-lap difference from our own best means we were slower. Magenta identifies a fastest lap only when the field says so.
+- **Source** — Cyan can mark a manual choice or a touch target. Violet marks calculated guidance. A target is not a sensor reading. Grey labels can accompany missing values. Read dashes as unavailable.
+- **Identity** — A coloured class badge, outline or highlighted position identifies a car. Never infer urgency or a fastest lap from it.
+
+### Acknowledge, cancel or change
+
+Tap a banner to clear that notice locally. It can temporarily cover navigation. Recheck the next message and the card. **RETURN** on Confirm cancels an uncommitted draft. On Pit it leaves changes in place. Reopen Pit and correct any mistaken selection.
+
+Older detail pages differ in colour, labels and signs. Use the field name, source and units whenever styling is ambiguous.
+
 ## Race, stint and weather
 
 ![Current Stint in playback showing 30 seconds observed and no completed laps](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Stint.jpg)
@@ -418,11 +577,31 @@ Either weather header opens **WEATHER AND TRACK**. Overview gives **track then a
 
 > **Spectating?** Never call those litres measured. “Last report 41, estimate 33.4” is useful. “We have 41” can put the car at risk. The clock beside the report ages in session time. A recent report can still be obsolete after a stop.
 
+## Fuel checks during a shift
+
+![Measured, estimated, assumed full and missing fuel examples](Race_Engineer/source.svg)
+
+*Training diagram · At 3.15 L/lap, 2.40 laps use 7.56 L. An assumed balance starts from capacity at eligible exit and falls with distance.*
+
+|When|Action|
+|---|---|
+|New stint|Confirm exit, capacity, actual fill and driver. Discard pre-stop arithmetic. Request litres and current burn as soon as safe.|
+|Driver changes|Verify the entry and seat. Read the source again. A loss of driving authority can remove measured fuel while leaving inherited burn.|
+|Missing fuel|Ask for a fresh report. Never substitute maximum capacity. Use official instruments and withhold reach until progress agrees.|
+|Consumption changes|Ask for an updated average. Correct adopted burn. Compare the new range with the agreed stop and separately review future forecast rows.|
+|Interrupted telemetry|Pause estimates and abandon stale drafts. Wait for continuous off-lane progress. Reconfirm litres and burn even if a value reappears.|
+
+### One report, two input methods
+
+On one host a keyboard confirmation and dashboard adjustment feed the same local operation. Make only one edit at a time. Check the source, quantity and age on both displays. On an independent PC relay the report by voice and verify its time again.
+
+> The starting plan used 3.00 L/lap. Alex now reports **41 L and 3.15 L/lap**. Use 3.15 for the live estimate. Confirm any change to future planning separately.
+
 ## Confirm fuel by keyboard
 
-![Spotter replay with low estimated fuel after a deliberately entered practice amount](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Manual.png)
+![Keyboard fields and the estimate after 2.40 laps](Race_Engineer/report.svg)
 
-*SimHub replay · Earlier spotter trial with a synthetic 3 L report. The falling estimate triggered a warning. This is a test input, never a recommended race quantity.*
+*Training diagram · Enter the driver’s figures in Engineer Strategy. RESET reloads current values. APPLY records the report.*
 
 ### Example at the end of a long green run
 
@@ -448,17 +627,17 @@ Changing the litres text makes it a report **at Apply**. Ask again if the driver
 
 ### Why did the value change on Apply?
 
-A prefilled touch draft stays tied to the instant you opened it, even if you tap quantity. Suppose it opens at 40 L. You correct that opening figure to 41 L and burn to 3.10. Half a lap passes. Expect **39.45 L** on applying. With no starting estimate a new quantity is taken at Apply. Confirm both values. Never tap up from unknown to guess a balance.
+A prefilled touch draft stays tied to the instant you opened it, even if you tap quantity. Suppose it opens at 40 L with 3.15 L/lap already set. Correct the opening figure to 41 L. Half a lap passes. Expect **39.425 L** before display rounding. The report age includes the edit interval. A new quantity entered by keyboard instead starts at Apply. With no starting estimate a new quantity is taken at Apply. Confirm both values. Never tap up from unknown to guess a balance.
 
 > **Use RETURN to cancel.** In this build leaving through the traffic shortcut can leave a preview outstanding. Reopen from Fuel and reload before editing again. After a pit entry, another local change, a gap or a session switch, discard old figures and request fresh ones.
 
 ## Choose a fuel target
 
-![Replay in observer mode with the fuel update banner above the fuel card and wide traffic strip](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Spotter.png)
+![Fuel page sources, modes, reserve and confirmation route](Race_Engineer/guidance.svg)
 
-*SimHub replay · Observer with insufficient fuel information. A visible race gap does not establish fuel range.*
+*Training diagram · This observer has entered a report. Check the source before changing guidance.*
 
-**1 · FUEL UPDATE REQUIRED** — Without measurement, expect a reminder when a manual report has no age or reaches **20 minutes** of session time. An unknown quantity also needs attention. Acknowledging the message leaves the fuel problem unresolved.
+**1 · FUEL UPDATE REQUIRED** — During a race, off lane without measurement, expect a reminder when a manual report has no age or reaches the default **20 minutes** of session time. An unknown quantity also needs attention. Acknowledging the message leaves the fuel problem unresolved.
 
 **2 · Fuel & Stint** — After confirmation, choose **Push** for higher consumption, **Normal** for adopted burn or **Save** for lower consumption. Ask whether the driver can achieve that pace and burn. These buttons change guidance. The running estimate continues to use adopted burn. Update it separately if actual consumption changes.
 
@@ -484,20 +663,60 @@ A prefilled touch draft stays tied to the instant you opened it, even if you tap
 
 Expecting 5 L at arrival and needing 41 L on exit? Plan **36 L to add**. If the expected arrival changes to 7 L, revise to **34 L**. Check the actual simulator’s units with the driver.
 
+**Recheck consumption.** At the exercise pace and 3.00 L/lap, 12 laps leave 5 L. At the reported 3.15 they leave just 3.20 L. At 3.20 L/lap only 11 whole laps fit above the 3 L planning reserve. Revise the fill or the stop before promising 12.
+
 **BOX EST** models service using available tank space, rate, tyres and service rules. **TOTAL LOSS EST** includes lane loss and transition allowance. Do not add these twice. Repair or missing inputs can suppress estimates. Leave class exit unknown until independently verified.
+
+## Adjust the local pit plan
+
+![Six rows of pit adjustments with a 36 L addition](Race_Engineer/pit.svg)
+
+*Training diagram · Control layout based on the accepted buttons. A populated desktop capture is still required. Times use the allowances on the next page.*
+
+1. **Choose a starting point.** From Next Pit Stop tap ADJUST PIT PLAN. Check fuel and cycle to OFF for tyres on this odd-numbered stop.
+2. **Set the addition.** From zero use +1 L until the display says 36 L. If you overshoot, subtract one. A tap on the fuel label changes the selection again.
+3. **Read the switches.** Confirm tear-off on. Check remaining fast repairs in iRacing before selecting one. Leave repair off for this exercise.
+4. **Recheck both times.** Repair or an unknown rate can leave a blank. Compare the available space with the amount requested.
+5. **Check the all-services control.** With any service selected it clears everything. With none selected it restores MAX, the previous active compound and tear-off, leaving fast repair off. This will change your partial fill.
+6. **Return to Pit.** NEXT PIT STOP shows the revised plan. RETURN goes to Overview. Neither reverses your edits. Read back the actual iRacing selection separately.
+
+## Stationary time and total loss
+
+![Concurrent fuel and tyres finish in 20 seconds. Sequential service takes 38 seconds.](Race_Engineer/service.svg)
+
+*Training diagram · Both rows use the same 36 L and 20 s tyre job. Bar length shows core work only.*
+
+### Compare like with like
+
+For the same fuel addition, compare the scheduled stop with an optional tyre change. The exercise uses concurrent service. The sequential row shows what changes if the rule differs.
+
+|Work|Core work|Race Plan loss|Live BOX EST|Live TOTAL LOSS EST|
+|---|---|---|---|---|
+|Fuel only|18 s|43 s|19 s|46 s|
+|Together|20 s|45 s|21 s|48 s|
+|Sequential|38 s|63 s|39 s|66 s|
+
+**Race Plan** adds a 25 s lane loss to the longer concurrent task or the sum of sequential tasks. In this exercise stop 33 has no tyres. The 36 L addition at 2 L/s takes 18 s.
+
+**Live estimate** adds 1 s of box overhead, then 25 s normalised lane loss and 2 s transition allowance. For the partial stop, 19 + 25 + 2 = **46 s**. Do not add allowances again. The live calculation uses expected space and the selected service rule. The numbers above assume matching inputs and no repairs.
+
+> Verify actual timing with the crew. Delays finding the box, a substitution, damage or traffic can change the loss. Use official timing and the spotter for rejoining.
 
 ## Entry to exit
 
-![Replay after acknowledgment with another message over the same local no-service plan](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/AfterBox.png)
+![Automatic pit controls and dismissal](Race_Engineer/auto.svg)
 
-*SimHub replay · Earlier Overview after acknowledgment. Traffic is now visible. The service warning remains.*
+*Training diagram · Read-only tear-off and repair states on the overlay. Adjust those separately on Adjust Pit Plan.*
 
 ### One call, from preparation to exit
 
-1. **Before the lane** — “Box this lap. Aim 41 aboard, expect five on arrival, add 36. No tyres. Sam stays in. Read back fuel and tyres.” Require the driver or authorised crew member to set and verify iRacing. Include tear-off, repairs and any substitution explicitly.
-2. **Entry** — Note the lap and time. If enabled, **Automatic Engineer pit screen** shows the local plan. It offers fuel, tyres and all-service toggles. A banner tap acknowledges a message. **DISMISS** dismisses the overlay for this visit and reveals the underlying page.
-3. **In the box** — Check official service progress. Compare the intended and actual work over voice. Do not treat a lane duration as proof of fuel or tyres. Check the outgoing interval in Stint History.
-4. **Exit** — Verify the car, driver and new stint. Recheck lane duration, any measured rise and schedule drift. Entry invalidates the old fuel estimate. Ask for litres aboard after exit and confirm again off lane. Check the new source.
+1. **In advance** — Review the forecast and weather, wake the next driver, confirm who controls iRacing and compare the planned addition with the expected tank space.
+2. **Final lap before entry** — “Box this lap. Aim 41 aboard, expect five on arrival, add 36. Tyres off. Alex stays in. Read back fuel and tyres.” Require the driver or authorised crew member to set and verify iRacing. Include tear-off, repairs and any substitution explicitly.
+3. **Entry** — Note the lap and time. If enabled, **Automatic Engineer pit screen** shows the local plan. It offers fuel, tyres and all-service toggles. A banner tap acknowledges a message. **DISMISS** dismisses the overlay for this visit and reveals the underlying page.
+4. **In the box** — Check official service progress. Compare the intended and actual work over voice. Do not treat a lane duration as proof of fuel or tyres. Check the outgoing interval in Stint History.
+5. **Substitution** — If changing drivers, get the outgoing driver’s report, confirm the incoming driver has control in iRacing and check the same team entry. A visit alone cannot confirm a swap.
+6. **Exit** — Verify the car, driver and new stint. Recheck lane duration, any measured rise and schedule drift.
+7. **New stint** — Entry invalidates the old fuel estimate. Ask for litres aboard after exit and confirm again off lane. Check the new source.
 
 ### When ASSUME FULL is appropriate
 
@@ -505,15 +724,17 @@ Only use the plugin’s **ASSUME FULL** if the crew confirms a full fill. It nee
 
 ## Hand over the shift
 
+Event / car ____________________   Lap / time __________   From / to ____________________
+
 **Start ten minutes early.** Keep one person responsible for calls until the incoming engineer explicitly accepts. Switching engineers has no automatic effect on either PC. A driver change is a separate event.
 
 ### Outgoing engineer
 
 - [ ] Read back event, car number, class, driver, race time left and current lap. Point out any gap in observations.
-- [ ] Give last reported litres, lap, age, current estimate, burn, mode, reserve and pit lap. Say which items are assumptions.
+- [ ] Give source, current stint time and laps remaining, last reported litres, lap, age, current estimate, burn, mode, reserve and pit lap. Say which items are assumptions.
 - [ ] Read the next service, tyre compound, amount **to add**, expected loss, weather and actual simulator confirmation status.
 - [ ] Give current duty row, drift, next two drivers and engineers, absences and agreed revision. Share a dated table through the crew’s normal channel.
-- [ ] Review recent trips, notes, rivals, race control instructions, unresolved warnings and dismissed messages.
+- [ ] Give stint and team incident totals, outstanding penalties, race-control instructions and unresolved alerts. Identify the leader, relevant rivals, traffic, recent visits and gaps in telemetry.
 
 ### Incoming engineer
 
@@ -522,9 +743,30 @@ Only use the plugin’s **ASSUME FULL** if the crew confirms a full fill. It nee
 - [ ] Request a fresh fuel reading. Enter it on your station if spectating. Confirm the local service choices separately. Verify the actual stop with the driver.
 - [ ] Agree who watches traffic, who calls the box and when to wake the next driver. Save any new note against the correct completed run.
 
-> **Read-back** — “Car 77, Sam driving. Estimate five on arrival, add 36 for 41 aboard, dry tyres stay on. Driver still to confirm. I have the radio from lap 814.” Wait for the outgoing engineer to acknowledge the transfer.
+> **Read-back** — “Car 77, Alex driving. Estimate five on arrival, add 36 for 41 aboard, dry tyres stay on. Driver still to confirm. I have the radio from lap 814.” Wait for the outgoing engineer to acknowledge the transfer.
 
 [Quick reference](#quick-reference) · [Fuel report](#confirm-fuel-by-keyboard) · [Pit checklist](#entry-to-exit)
+
+## Symptom and action
+
+|Symptom|Immediate action|
+|---|---|
+|Telemetry absent|Check session, connection, moving clock and tracking. Use official timing until fresh values agree.|
+|Replay paused|Resume and wait for progress. Do not trust held values after a seek.|
+|Wrong car|Stop calls. Check registration, entry number and active driver. Moving the camera cannot repair identity.|
+|Rank missing or P0|Withhold class calls. Check native scoring. Physical slots alone cannot confirm rank.|
+|No fuel or pace|Verify the source and profile. Request litres and burn. Allow three eligible laps for averages.|
+|New driver, old name|Confirm control by voice and roster. Verify entry and lane exit, then obtain a new fuel reading.|
+|Tracking interrupted|Mark the gap. Check the last complete interval before using comparisons.|
+|Forecast detached|Use the written schedule. Reconnect only if FOLLOW FROM START accepts continuous coverage.|
+|History missing or unsaved|Record event and time separately. Stop edits on a recovery warning and contact the maintainer.|
+|Widget missing or font wrong|Compare windowed and tablet views. Check eligibility, package case and bundled Roboto fonts.|
+
+### Choose the recovery path
+
+1. [Temporary information interruption](#troubleshooting) — Restore identity and fresh evidence before resuming individual calls.
+2. [Interrupted planning or history](#fallback-procedures) — Protect the written record and distinguish a plan from observations.
+3. [Application or storage failure](#maintainer-appendix) — Transfer calls to a working station. Let a maintainer preserve the files.
 
 ## Troubleshooting
 
@@ -532,7 +774,7 @@ Only use the plugin’s **ASSUME FULL** if the crew confirms a full fill. It nee
 
 *SimHub replay · Earlier build during a change of camera. Class rank and comparison data have withdrawn. Physical traffic is still populated.*
 
-### The display stopped or the car looks wrong
+### 1 · Temporary information interruption
 
 1. Check SimHub game connection or replay playback, session, advancing time and the **Track Engineer race history and operations** setting. After roughly two seconds without advancing session time, live values can disappear. This also applies to paused replay. There is no confirmed frozen replay mode.
 2. Resume and wait for fresh progress. Following a seek, disconnect, session change or identity loss, confirm the entry and active driver again. Recheck the plan state and get a fresh fuel report. Avoid relying on the previous estimate or interval across the gap.
@@ -554,37 +796,79 @@ Wait for a consistent entry, driver and lane state. A familiar name can lag behi
 
 The class window follows the effective order, which can include **League Class** rules. Compare like with like before disputing a native simulator rank. Wait for a current leader, unique entry and valid lap progress. Positions, names and pace can return separately. If a name is stale, duplicated or inconsistent after a slot change, verify the number against official scoring and withhold driver-specific advice.
 
-### Missing or unsaved history
+### 2 · Interrupted planning or history
 
 **Loading** means wait. **Local** uses this computer. **Replay** keeps event data in memory. **Unsaved** or **Recovery required** means preserve a written record now. Avoid overwriting another event or promising recovery. Tell the team lead.
 
-With SimHub stopped, the maintainer should preserve the whole plugin storage **RaceEngineer** directory, including **Plans**, event JSON, backups and temporary files. Only restore a checked matching backup with the originals protected. Never promote an interrupted temporary save by guesswork. Treat restored history as partial. A saved plan does not recover missing telemetry.
+Check the event, last saved revision and whether the forecast is detached. Preserve an editable table with COPY if available. A gap may make following unsafe even if the control is offered. Use LOAD ORIGINAL only for a verified rota. Resume monitoring from fresh observations and mark uncertain intervals explicitly.
 
 ### Blank widget or broken layout
 
 Check driver eligibility first for H2H. Compare the windowed dashboard with the tablet. Confirm the paired plugin and complete dashboard package, embedded widgets, file-name case and Roboto availability. Back up any owner edits before reimporting a known matching package. Use plugin and timing screens if the problem persists.
 
+## Maintainer appendix
+
+### 3 · Application or storage failure
+
+1. Move radio responsibility to a working station. If none is available, use official scoring, driver fuel reports and the printed rota. Note the event, time, station role, last successful save and exact warning privately.
+2. Stop further edits. A failed application can leave a newer temporary file beside a valid earlier save. Keep those versions separate.
+
+With SimHub stopped, the maintainer should preserve the whole plugin storage **RaceEngineer** directory, including **Plans**, event JSON, backups and temporary files. Only restore a checked matching backup with the originals protected. Never promote an interrupted temporary save by guesswork. Treat restored history as partial. A saved plan does not recover missing telemetry.
+
+### Protect the originals
+
+- Make an untouched private copy before investigation. Keep event JSON, backup and temporary files together with their timestamps. Do not share private paths or raw records in public reports.
+- Compare the session, team and event identity, plan revision and last known good times on a separate copy. A readable file can still belong to the wrong event. Leave ambiguous records untouched and escalate.
+- If recovery is authorised, check a known-good matching copy away from the live station. Retain the pre-recovery copy. Never delete the original, splice intervals or rename a temporary file into service on the basis of age.
+- Before accepting the station back, verify the correct event, storage status, saved plan and last observed interval. Reconfirm identity, fuel and simulator choices independently.
+
+> **Coverage stays partial.** Recovered observations describe only what the station recorded. CORE 013 candidate interruption tests do not guarantee recovery on this accepted build.
+
 ## Version notes
 
-This guide describes the **17 December 2026** development baseline [8950204](https://github.com/Lalabot77/LalaRaceAssist/commit/89502046aac9e9455e3cd572bcfbdca781adb497). Confirm the paired build before rehearsal. It carries no race-readiness approval.
+The operational instructions follow [accepted main 82e48718](https://github.com/Lalabot77/LalaRaceAssist/commit/82e4871808550c8d37bb229f655bc98813ada845) after #998. Evidence from #999 is unchanged. Match the plugin and dashboard before rehearsal. See the [programme acceptance register](../Internal/Programme_Consolidation_012/17_Acceptance_015.md).
 
-### What is still pending?
-
-|Reference|How it affects a shift|
+|Status|What it means for the crew|
 |---|---|
-|[Draft #956](https://github.com/Lalabot77/LalaRaceAssist/pull/956)|Reliability changes around gaps and saved state remain under review. Use fresh reports after interruptions.|
-|[Draft #968](https://github.com/Lalabot77/LalaRaceAssist/pull/968)|Depends on #956. Display validity, signs, temperatures, labels, resources and cancellation improvements are outside this baseline.|
-|[#929](https://github.com/Lalabot77/LalaRaceAssist/issues/929)|Verify the remaining race and final fuel separately from the fixed schedule.|
-|[#931](https://github.com/Lalabot77/LalaRaceAssist/issues/931) and [#938](https://github.com/Lalabot77/LalaRaceAssist/issues/938)|Team incidents cannot tell you the next penalty, the offender or whether a penalty remains.|
-|[#932](https://github.com/Lalabot77/LalaRaceAssist/issues/932)|Paused replay can lose live values. Resume and recheck before using them.|
-|[#939](https://github.com/Lalabot77/LalaRaceAssist/issues/939)|Traffic message identity and fallback timing need further validation.|
+|Accepted implementation · #927 and #935|Local workspaces, observed history, fixed schedule, fuel estimates, local service and Overview. Operational sign-off remains outstanding.|
+|Implemented candidates · HOLD|[#956](https://github.com/Lalabot77/LalaRaceAssist/pull/956) addresses interruptions and storage. Dependent [#968](https://github.com/Lalabot77/LalaRaceAssist/pull/968) changes identity, display validity, resources and preview cancellation. Use RETURN on accepted main.|
+|Planned or investigated|[#929](https://github.com/Lalabot77/LalaRaceAssist/issues/929) covers remaining-race forecasts. Automatic post-stop capacity and burn defaults are a proposal only. No full spectator H2H, map or weather gallery.|
+|Unresolved observations|[#917](https://github.com/Lalabot77/LalaRaceAssist/issues/917) rank dropout, [#932](https://github.com/Lalabot77/LalaRaceAssist/issues/932) paused replay and [#939](https://github.com/Lalabot77/LalaRaceAssist/issues/939) traffic identity and timing require independent checks.|
+|Race control|[#931](https://github.com/Lalabot77/LalaRaceAssist/issues/931) incident limits and [#938](https://github.com/Lalabot77/LalaRaceAssist/issues/938) penalty indicators remain under investigation. Use official instructions.|
 
-[Draft #918](https://github.com/Lalabot77/LalaRaceAssist/pull/918) and [draft #925](https://github.com/Lalabot77/LalaRaceAssist/pull/925) cover telemetry research and architecture. Neither adds controls.
+### What has actually been verified
 
-### Before the first race shift
+**Static** inspection checks routes and calculations. **Synthetic** examples demonstrate controls with invented inputs. **Replay** shows recorded conditions. CORE 013 observed an owned entry through driver relief and reproduced obscured traffic. The candidate G WIDGETS cancellation observation does not apply to accepted main.
 
-Practise a seat change, a partial fill and an interrupted report with the crew. Use windowed SimHub and the intended tablet. Make each engineer demonstrate which fuel number is measured, which is estimated and who actually confirms the simulator settings.
+**CORE 014** closed laptop testing. CORE 015 assigns further checks to desktop only. The three transferred wet R05 failures belong to desktop Strategy testing. Safety-A failed on orphan temporary data. Candidate probes do not establish cold-restart safety. The four passes among 135 original checks are build gates. The solo 24-hour definition provided only 81:47 of playback.
 
-**About this edition** — The illustrations reuse reviewed examples. Earlier builds can differ in text fit and footer captions. Future design artwork is excluded. The editable Markdown guide is the source for the PDF. Keep the same edition on every station.
+**Connected** operation still needs authority and reconnect tests, repeated swaps, real services, physical tablet use, crew rehearsal and endurance evidence. All production candidates remain on HOLD. No Daytona or release approval.
 
-[Contents](#contents) · [Radio handover](#hand-over-the-shift) · [Quick reference](#quick-reference)
+## Pre-race rehearsal
+
+Event ____________________   Date __________   Station __________   Engineer ____________________
+
+### Before joining
+
+- [ ] Confirm approved plugin and matching dashboard, screen scale, fonts, widgets and settings. Check tablet access when authorised.
+- [ ] Identify the driver, authorised Crew Chief, radio engineer and backup. Agree who changes iRacing settings and who checks them.
+- [ ] Verify event duration, class rules, car, capacity, conditions, service regulations, fuel rate and each reserve. Replace training values.
+- [ ] Check local time zones, first two duties and absence conflicts. Build, save and print the agreed original. Share its revision.
+
+### At the station
+
+- [ ] Verify team number, driver, role, moving race clock and tracking before green. Check identity through a camera change.
+- [ ] Demonstrate headers, all six cards, both traffic scales and RETURN. Practise a hidden marker, rank dropout and message acknowledgement.
+- [ ] Rehearse a fresh fuel report by keyboard and touch. Check source, age, adopted burn, reserve and reach. Cancel an edit with RETURN.
+- [ ] Follow from start when eligible. Rehearse drift, a discarded trial and an approved change on a practice plan. Check the finish independently.
+
+### Crew read-back
+
+- [ ] Call a partial fill in litres to add. Confirm tyres, tear-off and repair in iRacing. Verify exit, driver substitution and new fuel.
+- [ ] Compare a completed stint and a rival’s visits. Confirm team incidents, outstanding penalties and control messages.
+- [ ] Practise a connection loss and handover using official timing, radio reports and the printed rota. Record any missed observations.
+- [ ] Record unresolved checks and assign owners. Escalate any unsafe discrepancy before using the station.
+
+**Open items / owner** ___________________________________________________________
+
+**Rehearsal record only.** This checklist grants no operational or release approval.

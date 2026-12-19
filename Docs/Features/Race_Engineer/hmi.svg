@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="351" viewBox="0 0 960 351" font-family="Noto Sans, sans-serif"><title>HMI    /    Read the label first. Colour gives context.</title>
+<rect x="0" y="0" width="960" height="351" rx="5" fill="#092332"/>
+<text x="22" y="32" font-size="21" font-weight="bold" fill="#66e1ee">HMI    /    Read the label first. Colour gives context.</text>
+<rect x="18" y="50" width="457" height="52" rx="5" fill="#ff4545"/>
+<text x="32" y="83" font-size="20" font-weight="bold" fill="#092332">WARNING    /    Box this lap</text>
+<rect x="484" y="50" width="457" height="52" rx="5" fill="#ffc247"/>
+<text x="498" y="83" font-size="20" font-weight="bold" fill="#092332">CAUTION    /    Confirm fuel</text>
+<rect x="18" y="109" width="457" height="52" rx="5" fill="#071a25"/>
+<text x="32" y="142" font-size="20" font-weight="bold" fill="#35e879">Favourable    +0.32 rival pace</text>
+<rect x="484" y="109" width="457" height="52" rx="5" fill="#071a25"/>
+<text x="498" y="142" font-size="20" font-weight="bold" fill="#ff4545">Unfavourable    −0.18 rival pace</text>
+<rect x="18" y="168" width="457" height="52" rx="5" fill="#071a25"/>
+<text x="32" y="201" font-size="20" font-weight="bold" fill="#39d9f5">Manual    36 L to add</text>
+<rect x="484" y="168" width="457" height="52" rx="5" fill="#071a25"/>
+<text x="498" y="201" font-size="20" font-weight="bold" fill="#a99aff">Calculated    TARGET CALC</text>
+<rect x="18" y="227" width="457" height="52" rx="5" fill="#071a25"/>
+<text x="32" y="260" font-size="20" font-weight="bold" fill="#f05bea">Fastest    session best</text>
+<rect x="484" y="227" width="457" height="52" rx="5" fill="#071a25"/>
+<text x="498" y="260" font-size="20" font-weight="bold" fill="#929ca8">Unavailable    —</text>
+<rect x="18" y="286" width="457" height="52" rx="5" fill="#071a25"/>
+<text x="32" y="319" font-size="20" font-weight="bold" fill="#ffffff">Actual    41 L measured</text>
+<rect x="484" y="286" width="457" height="52" rx="5" fill="#071a25"/>
+<text x="498" y="319" font-size="20" font-weight="bold" fill="#ffc247">Class badge    GT   •   identity</text>
+</svg>
