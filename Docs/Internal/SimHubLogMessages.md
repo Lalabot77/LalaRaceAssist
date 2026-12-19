@@ -161,6 +161,10 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Pit Lite] ...`** — See PitCycleLite section below for entry/exit/out-lap/publish logs.
 - **`[LalaPlugin:Pit Cycle] ...`** — See PitEngine section below for DTL/direct computations and pit-lap captures.
 
+## CarProfiles.json protection
+
+[LalaPlugin:Profiles] warns once on entering protection. Changes remain unsaved. Preserve copies and repair before restart.
+
 ## Profiles, PBs, and fuel seeds
 - **`[LalaPlugin:Profiles] Changes to '<profile>' saved.`** — Save action from Profiles tab command.【F:LalaLaunch.cs†L560-L580】
 - **`[LalaPlugin:Profiles] Applied profile to live and refreshed Fuel.`** — Profile applied via view-model callback during init.【F:LalaLaunch.cs†L2585-L2633】

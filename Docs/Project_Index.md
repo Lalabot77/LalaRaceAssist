@@ -115,7 +115,7 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Strategy / Fuel Model](Subsystems/Strategy/Fuel_Model_Subsystem.md)
 - [Strategy / Fuel Planner Tab](Subsystems/Strategy/Fuel_Planner_Tab.md)
 - [Strategy / Pace and Projection](Subsystems/Strategy/Pace_And_Projection.md)
-- [Profiles](Subsystems/Profiles/Profiles.md)
+- [Profiles](Subsystems/Profiles/Profiles.md) · CarProfiles.json recovery
 - [Pit Timing and Pit Loss](Subsystems/Pit_System/Pit_Timing_And_PitLoss.md)
 - [Pit Entry Assist](Subsystems/Pit_System/Pit_Entry_Assist.md)
 - [Pit Commands and Fuel/Tyre Control](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md)

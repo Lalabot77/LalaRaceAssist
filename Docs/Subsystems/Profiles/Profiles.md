@@ -136,3 +136,9 @@ Profiles UI exposes buttons to reset and relearn track data:
 - PB text is visible but non-editable in Profiles UI (dry and wet).
 - Fuel and avg lap updates persist after sample thresholds are met.
 - Relearn buttons clear the intended fields and reset locks/track markers.
+
+## CarProfiles.json recovery
+
+Legacy arrays and schema 2 wrappers with an explicit Profiles array remain supported. A valid empty list still seeds Default Settings. A failed read retains the last collection or a session-only baseline. Save All, learned refuel and shift data, edits and shutdown cannot write it back. Restoring the file discards session-only changes.
+
+If the log reports protection, stop SimHub and preserve the primary and all side files. Repair access or restore a verified copy, then restart. Never edit during a save. A new file requires confirmed absence. A changed or unreadable file, unsupported shape or version, or failed write blocks further saves. Each changed save validates a flushed stage and compares the original bytes before replacement. The reserved .previous.bak holds the displaced version. Inspect any leftover stages separately. There is no automatic restore.
