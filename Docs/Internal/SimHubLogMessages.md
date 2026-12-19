@@ -288,6 +288,8 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Launch Trace] Skip discard for finalized trace: <path>`** — Verbose-debug guard rail: discard was requested but the current trace had already been finalized/kept, so no deletion occurred.【F:LalaLaunch.cs†L14647-L14653】
 - **`[LalaPlugin:Launch Trace] Removed empty launch trace on shutdown: <path>`** — Verbose-debug housekeeping removed an obviously empty launch trace (no telemetry rows and no usable summary) during plugin end-service closeout.【F:LalaLaunch.cs†L15109-L15118】
 - **`[LalaPlugin:Launch Trace] Removed empty launch trace file: <path>`** — Verbose-debug housekeeping removed an obviously empty historical launch trace during Standing Start Review file-list discovery so it is not shown as selectable.【F:LalaLaunch.cs†L15159-L15169】
+- **[LalaPlugin:SessionSummary] trace incomplete lap=… reason=… retry=false** — Stop trace output for this race. The Summary remains independent. Inspect the last intact lap.
+- **[LalaPlugin:SessionSummary] summary not saved reason=… retry=false** — No repeated attempt for this finish. Check access, canonical header and tail before a subsequent eligible race. Preserve the existing file.
 - **`[LalaPlugin:SessionSummary] AppendSummaryRow called green=... checkered=...`** — The writer requires verified green and driver checkered. Inspect the actual CSV to confirm persistence.
 - **`[LalaPlugin:SessionSummary] finish timed=... length=... planned=... actual=... winner=...`** — Frozen length in minutes or laps and nominal planned, actual player and supported overall counts. Unavailable counts are blank.
 
