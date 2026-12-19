@@ -1,6 +1,6 @@
 ## CORE 015 · Evidence consolidation and housekeeping · #881
 
-Preserved the final #989 and #990 reports, the #990 test adapter and the #991 research, diagnostic and regression fixture. Reconciled the source entries below with #997. The [provenance and verification record](Programme_Consolidation_012/22_Evidence_015.md) distinguishes the historical strict failure from production acceptance and records remote cleanup. No production, dashboard, persistence or public contract changes.
+The owner approved [#999](https://github.com/Lalabot77/LalaRaceAssist/commit/a9a8265981b5f96027840fcf6bdadf137b57b7b1). #989, #990 and #991 closed as consolidated with their source branches retained. Preserved the final #989 and #990 reports, the #990 test adapter and the #991 research, diagnostic and regression fixture. Reconciled the source entries below with #997. The [provenance and verification record](Programme_Consolidation_012/22_Evidence_015.md) distinguishes the historical strict failure from production acceptance and records remote cleanup. No production, dashboard, persistence or public contract changes.
 
 ## CORE TASK 015 — Programme reconciliation · #881 · 19 December 2026
 

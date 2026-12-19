@@ -1,6 +1,6 @@
 ## CORE 015 · Evidence consolidation and housekeeping · #881
 
-[Accepted main #997](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) retains the production baseline of #988. The [evidence register](Internal/Programme_Consolidation_012/22_Evidence_015.md) brings together the two Windows reports and Task 017 research, records the isolated fixture checks and accounts for 15 retired remote branches. The [144 dispositions](Internal/Programme_Consolidation_012/acceptance_015.csv) are unchanged. All nine production reviews remain on hold. The next local campaign is desktop only.
+[Accepted main #999](https://github.com/Lalabot77/LalaRaceAssist/commit/a9a8265981b5f96027840fcf6bdadf137b57b7b1) has [#997](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) as its rollback reference and retains the production baseline of #988. The [evidence register](Internal/Programme_Consolidation_012/22_Evidence_015.md) brings together the two Windows reports and Task 017 research, records the isolated fixture checks and accounts for 15 retired remote branches. The [144 dispositions](Internal/Programme_Consolidation_012/acceptance_015.csv) are unchanged. All nine production reviews remain on hold. The next local campaign is desktop only.
 
 ## CORE TASK 015 — Programme reconciliation · #881 · 19 December 2026
 

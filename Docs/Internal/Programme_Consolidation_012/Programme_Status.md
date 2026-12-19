@@ -4,7 +4,9 @@
 
 **Hold all nine production candidates. Daytona is not ready for operational use.** Accepted main advanced to [#997 at 435a193](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) with documentation only. The reviewed baseline was [#988 at a1ac0782](https://github.com/Lalabot77/LalaRaceAssist/commit/a1ac0782bbf4a80f410369f8bd2973b8a2037901). It has the same production inputs as frozen A `fca4620f`. Keep the accepted Strategy, Race Engineer #927, Overview #935 and readability #936 behaviour. The following changes remain unmerged.
 
-**Strategy development is on HOLD.** Tasks 017 and 018 are development complete. #991 is accepted for documentation and regression-tool consolidation. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. No further Strategy implementation or production merges are authorised. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
+**Accepted evidence baseline.** [#999](https://github.com/Lalabot77/LalaRaceAssist/pull/999) merged at [a9a82659](https://github.com/Lalabot77/LalaRaceAssist/commit/a9a8265981b5f96027840fcf6bdadf137b57b7b1) with [#997 at 435a1930](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) as rollback. [All 144 records](acceptance_015.csv) and the production baseline are unchanged. #989, #990 and #991 closed as consolidated. Retain all three source branches for provenance.
+
+**Strategy development is on HOLD.** Tasks 017 and 018 are development complete. The research and regression tools from #991 are preserved in #999. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. No further Strategy implementation or production merges are authorised. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
 
 **Desktop only until further notice.** The owner formally closed CORE 014 and approved it for archiving. [#989 at abbbe9c](https://github.com/Lalabot77/LalaRaceAssist/blob/abbbe9c18200f3cd6ff16b0c1b6e164b6c863c80/Docs/Internal/CORE_Task_014_Laptop_Verification.md) is the final laptop evidence. Desktop R05 replaces the original assignment. Use the [CORE 013 desktop comparison](https://github.com/Lalabot77/LalaRaceAssist/blob/c6ce101b8b59029a4e1cb7d7241139ebb538be59/Docs/Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md#vertical-traffic-bar-comparison) for vertical traffic under #904.
 
@@ -12,7 +14,7 @@
 
 |Assignment|PR sequence and evidence|Next decision|
 |---|---|---|
-|CORE|Preserve #989, #990 and #991 in [one evidence review](22_Evidence_015.md). #985 acceptance only, never merge.|Verify #995 replay protection under #992. Retain independent startup safeguards #940, #941, #945 and #961.|
+|CORE|[Consolidated evidence and source decisions](22_Evidence_015.md) are archived under #999. #985 acceptance only, never merge.|Verify #995 replay protection under #992. Retain independent startup safeguards #940, #941, #945 and #961.|
 |STRATEGY|[#994](https://github.com/Lalabot77/LalaRaceAssist/pull/994) `f2f1b38` single publication · [#995](https://github.com/Lalabot77/LalaRaceAssist/pull/995) `84d7a84` replay protection · [#996](https://github.com/Lalabot77/LalaRaceAssist/pull/996) `bad0466` box visits|#965 retains independent gates. #967 needs accepted #965 and official flag order. #995 is required to prevent the first corrupt write. Hold #971 for combined evidence under #919. Track opening burn #993 and finish-panel capture #886 separately. Explain parity differences #911 before #972 acceptance.|
 |RACE ENGINEER|#956 reliability → #968 identity and paired dashboard. Guide #983 stays separate.|Close interruption, storage and authority gaps. Resolve #917 rank boundary and #904 obscured traffic labels. Owner selects label policy and spacing semantics.|
 
