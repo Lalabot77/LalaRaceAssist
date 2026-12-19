@@ -20,6 +20,8 @@ Internal and user-facing CSV correction. Freeze eligible green evidence, isolate
 
 ## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
 
+Practice and qualifying can enter cooldown. Restrict new class and player finish captures to race sessions. Keep the existing race position fallback and sustained non-race reset. No change to ranking or driver authority.
+
 Internal and driver-visible #886 correction. On R05, #967 at 859193e froze 6.210 L at the flag while the first driver latch reported about 5.93 L. Use that verified crossing for fuel and elapsed gap, including when rank arrives later. Preserve class and overall rank sources, position fallback, notification count and property groups. No change to flag-order adjudication, Summary eligibility, learning, persistence or shadow activation.
 
 ## 2026-12-17 — Driver finish timing (#886)
