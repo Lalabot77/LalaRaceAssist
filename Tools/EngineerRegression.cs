@@ -752,6 +752,14 @@ internal static class EngineerRegression
             "round before gap boundary");
         Check(EngineerSession.RacingTime(59.9994)=="0:59.999" && EngineerSession.RacingTime(119.9996)=="2:00.000",
             "millisecond carry");
+        var comparisons = new Dictionary<string, object>();
+        Check(EngineerSession.Comparison(comparisons, "Leader", false, 1, 0.4, 3) == "+1.0s" &&
+            Equals(comparisons["Leader.GapSec"], 1d) && Equals(comparisons["Leader.FightLaps"], 3d), "real leader comparison");
+        Check(EngineerSession.Comparison(comparisons, "Leader", true, 0, 0, 0) == "OUR CAR" &&
+            comparisons["Leader.GapSec"] == null && comparisons["Leader.PaceDeltaSec"] == null &&
+            comparisons["Leader.FightLaps"] == null, "self leader clears numeric comparisons");
+        Check(EngineerSession.Comparison(comparisons, "Behind", false, 2, 0.4, 999) == "-2.0s" &&
+            Equals(comparisons["Behind.PaceDeltaSec"], -0.4) && comparisons["Behind.FightLaps"] == null, "rival after self");
         Check(EngineerSession.SignedGap(60, false) == "-01:00", "gap minute");
         Check(EngineerSession.TrackStatus(-24,240,"- 9L")=="-24L" && EngineerSession.TrackStatus(12,230,"+ 9L")=="+12L", "uncapped lap relationship");
         Check(EngineerSession.TrackStatus(-3,100,"OUT")=="-3L OUT" && EngineerSession.TrackStatus(0,100,"OUT")=="OUT", "preserve out lap");

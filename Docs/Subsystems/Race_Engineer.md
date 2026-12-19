@@ -10,6 +10,8 @@ Opponents owns the current class set, effective order and gaps. Verify positive 
 
 A non-driving team member needs indexed evidence for OFF. Preserve a held lane visit. Unknown lane suppresses the off-lane reminders. Both Confirm exits discard the local preview. Signed gaps use tenths below a rounded minute and whole seconds above it. Rival lap clocks carry milliseconds across minute boundaries. Team incident displays use the observed count over --. IncidentLimit remains raw. The shared flag lifetime and approach investigations are [separate](../Reviews/2026-12-17_Race_Engineer_Cloud_2/Flags.md).
 
+At class P1 the team retains leader identity and observed timing. The Engineer comparison line reads OUR CAR. Self has no gap, relative pace or fight projection and cannot be Ahead or Behind.
+
 ## Interrupted observation and recovery · #899
 
 Suspend withdraws the last publication even if the session clock resumes within two seconds in the same generation. Wait for Publish before reading live cells or accepting operational edits. An interrupted stint has no attributable point delta, including when the first observation back is in lane. The current team total can still be known. A dismissed pit overlay stays dismissed through a gap without evidence of a new visit. A new observed trip clears dismissal even when exit and re-entry both precede the next display update.
@@ -17,6 +19,8 @@ Suspend withdraws the last publication even if the session clock resumes within 
 An event file needs both quantity and report time or neither. The report cannot postdate the saved observation. A missing primary with a lone temporary save also requires recovery. Stop the host, preserve the primary, .tmp and .bak privately and validate event key, schema, history and time before restoring a known good copy. A temporary file alone may be incomplete. No automatic promotion. Existing files are not migrated.
 
 Run `python3 Tools/Test-EngineerCloud.py` with .NET SDK 8 for isolated synthetic checks. The runner compiles temporary C# 7.3 copies without the Opponents adapter, WPF, host expressions or recording reader. It uses the SDK copy of Newtonsoft.Json. Follow the Windows procedure below for product verification.
+
+For operating procedures see the [Race Engineer team guide](../Features/Race_Engineer_Guide.md).
 
 ## Overview v0.3 · #904
 

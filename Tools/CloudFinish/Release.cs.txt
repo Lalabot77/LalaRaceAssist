@@ -1,0 +1,157 @@
+#if SHADOW
+// #912 research. Compiled only in the temporary harness. No configuration writes.
+using System;
+using Car = LaunchPlugin.FuelProjectionMath.ShadowCar;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        struct Advice
+        {
+            internal bool Released, Mandatory;
+            internal string Action;
+            internal double Essential, Desired, SavePerLap, Add, Short;
+        }
+
+        // Two consecutive distinct fresh samples in the current race. An invalid
+        // or adverse revision immediately withdraws permission.
+        sealed class Window
+        {
+            string key;
+            double last;
+            bool prior;
+            internal bool Pending { get; private set; }
+
+            internal bool Enter(string epoch,double elapsed,double left,bool eligible)
+            {
+                bool inside=eligible && !string.IsNullOrEmpty(epoch) && elapsed>=0 && elapsed<=1e7 &&
+                    left>0 && left<=Math.Min(600,(elapsed+left)*.2);
+                bool confirmed=inside && prior && key==epoch && elapsed>last && elapsed-last<=2;
+                Pending=inside && !confirmed;
+                prior=inside;
+                last=elapsed;
+                key=epoch;
+                return confirmed;
+            }
+        }
+
+        static double Sustainable(double[] samples,double eco)
+        {
+            if (samples.Length<3 || !IsFinitePositive(eco)) return double.NaN;
+            var copy=(double[])samples.Clone();
+            foreach(double value in copy) if (!IsFinitePositive(value)) return double.NaN;
+            Array.Sort(copy);
+            return Math.Max(copy[1],eco);
+        }
+
+        static Advice Decide(double distance,double burn,double fuel,double reserve,double save,
+                             bool released,bool mandatory=false,double extra=0,double noise=0,
+                             double tank=100,bool credible=true,bool inBox=false,bool running=true,bool pending=false)
+        {
+            var a=new Advice { Mandatory=mandatory, Action=running?"unknown":"inactive" };
+            if (!running || !credible || !(distance>0 && distance<=1e6 && burn>0 && burn<=1e4 &&
+                tank>0 && tank<=1e6 && fuel>=0 && fuel<=tank && reserve>=0 && reserve<=1e6 &&
+                extra>=0 && extra<=1e6 && noise>=0 && noise<=tank)) return a;
+
+            a.Released=released;
+            a.Essential=distance*burn;
+            double upper=distance+extra;
+            double protectedLitres=released ? 0 : reserve;
+            double aboard=Math.Max(0,fuel-noise);
+            a.Desired=upper*burn+reserve;
+            a.SavePerLap=Math.Max(0,burn-(aboard-protectedLitres)/upper);
+            const double eps=1e-9;
+            bool proven=save>0 && save<=burn;
+            if (inBox) a.Action="service";
+            else if (aboard+eps>=upper*burn+protectedLitres)
+                a.Action=aboard+eps>=a.Desired ? "normal" : "reserve";
+            else if (proven && aboard+eps>=upper*save+protectedLitres) a.Action="save";
+            else if (fuel+eps>=distance*(proven?save:burn)+protectedLitres) a.Action="uncertain";
+            else if (!proven) a.Action="unproven";
+            else a.Action="refuel";
+
+            // Defer a reserve-only stop during corroboration. Urgent physical
+            // shortfalls and mandatory service still take precedence.
+            if (pending && !inBox && !released && a.Action!="normal" &&
+                aboard+eps>=upper*(proven?save:burn)) a.Action="pending";
+            if (mandatory || inBox || a.Action=="refuel")
+            {
+                a.Add=Math.Min(tank-fuel,Math.Max(0,a.Desired-fuel));
+                a.Short=Math.Max(0,a.Desired-fuel-a.Add);
+            }
+            return a;
+        }
+
+        static void ReleaseStudy()
+        {
+            foreach(double total in new[]{1200d,2400,3600,86400})
+            {
+                var w=new Window();
+                double edge=total==1200?240:total==2400?480:600;
+                double now=total-edge;
+                Check(!w.Enter("a",now-.1,edge+.1,true),"before");
+                Check(!w.Enter("a",now,edge,true) && w.Enter("a",now+.1,edge-.1,true),"confirm inside");
+                Check(!w.Enter("a",now+.2,edge+1,true),"exit on longer forecast");
+                Check(!w.Enter("a",now+.3,edge-1,true) && !w.Enter("a",now+.4,edge-1,false),"withdraw gap");
+                Check(!w.Enter("a",now+.5,edge-1,true) && !w.Enter("b",now+.6,edge-1,true),"new race");
+                Check(!w.Enter("b",now+.6,edge-1,true) && !w.Enter("b",now,edge,true),"freeze and rewind");
+            }
+            Check(Sustainable(new[]{2.60,2.85,3.00},2.8)==2.85 && double.IsNaN(Sustainable(new[]{2.6},2.8)),
+                "reject isolated minimum");
+            Check(Decide(4,3,14,2,2.8,true).Action=="normal","normal");
+            Check(Decide(4,3,12,2,2.8,true).Action=="reserve","essential equality");
+            Check(Decide(4,3,11.2,2,2.8,true).Action=="save","save equality");
+            Check(Decide(4,3,11.2,2,2.8,true,noise:.02).Action=="uncertain","measurement overlap");
+            Check(Decide(4,3,11.6,2,2.8,true,extra:1).Action=="uncertain","possible extra lap");
+            Check(Decide(5,3,11.6,2,2.8,true).Action=="refuel","confirmed extra lap");
+            Check(Decide(4,3,11.6,2,double.NaN,true).Action=="unproven","no repeatable save");
+            Check(Decide(4,3,11.6,2,2.95,true).Action=="refuel","worse save pace");
+            Check(Decide(4,3,11.6,2,2.8,true,inBox:true).Action=="service","box");
+            Check(Decide(4,3,15,2,2.8,true).Action=="normal","observed refuel");
+            Check(Decide(4,3,11.6,2,2.8,true,true,credible:false).Mandatory,"unknown but mandatory");
+            Check(Decide(4,3,11.6,2,2.8,true,running:false).Action=="inactive","cooldown");
+            var sequence=new Window();
+            bool provisional=sequence.Enter("a",960,240,true);
+            Check(Decide(4,3,12,2,2.8,provisional,pending:sequence.Pending).Action=="pending","no optional stop on entry");
+            Check(Decide(4,3,10,2,2.8,provisional,pending:sequence.Pending).Action=="refuel","urgent even on entry");
+            Check(sequence.Enter("a",961,239,true) && !sequence.Enter("a",962,245,true),"dynamic vs latch");
+            int cases=0, saveCount=0, reserveCount=0, uncertain=0, stops=0;
+            foreach(double leaderPace in new[]{88d,90,95})
+            foreach(double pace in new[]{98d,100,102})
+            foreach(double delay in new[]{0d,70})
+            foreach(double burn in new[]{2.9,3,3.1})
+            foreach(double stock in new[]{9.0,10.5,11.19,11.2,11.21,11.6,12,13.5,14})
+            foreach(double reserve in new[]{0d,2})
+            foreach(double bound in new[]{0d,.02})
+            foreach(double extra in new[]{0d,1})
+            foreach(bool mandatory in new[]{false,true})
+            foreach(double capacity in new[]{14d,30})
+            foreach(double elapsed in new[]{600d,2000,3600})
+            {
+                var front=new Car(35,.6,leaderPace,delay);
+                var own=new Car(34,.5,pace,0,35,20);
+                if (!FuelProjectionMath.TryShadow(front,own,300,0,out var f)) throw new Exception("unsupported");
+                var window=new Window();
+                window.Enter("race",elapsed-1,f.PlayerSeconds+1,true);
+                bool release=window.Enter("race",elapsed,f.PlayerSeconds,true);
+                var a=Decide(f.Distance,burn,stock,reserve,2.8,release,mandatory,extra,bound,capacity,pending:window.Pending);
+                double need=(f.Distance+extra)*burn+reserve;
+                bool visit=mandatory || a.Action=="refuel";
+                Check(a.Mandatory==mandatory && (!release || (4*f.PlayerSeconds<=elapsed && f.PlayerSeconds<=600)) &&
+                    a.Add>=0 && stock+a.Add<=capacity+1e-9 &&
+                    (!visit || Math.Abs(a.Add+a.Short-Math.Max(0,need-stock))<1e-8) &&
+                    (a.Action!="reserve" || (release && stock-bound+1e-9>=(f.Distance+extra)*burn)) &&
+                    (a.Action!="save" || stock-bound+1e-9>=(f.Distance+extra)*2.8+(release?0:reserve)) &&
+                    !(release && stock>=a.Essential && a.Action=="refuel"),"fuel/window invariant");
+                cases++;
+                if(a.Action=="save") saveCount++;
+                if(a.Action=="reserve") reserveCount++;
+                if(a.Action=="uncertain") uncertain++;
+                if(a.Action=="refuel") stops++;
+            }
+            Console.WriteLine($"release scenarios={cases} reserve={reserveCount} save={saveCount} uncertain={uncertain} refuel={stops}");
+        }
+    }
+}
+#endif

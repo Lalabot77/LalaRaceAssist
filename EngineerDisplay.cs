@@ -129,6 +129,17 @@ namespace LaunchPlugin
                 (ms % 1000).ToString("000", CultureInfo.InvariantCulture);
         }
 
+        internal static string Comparison(Dictionary<string, object> view, string side, bool self,
+            double gap, double closing, double fight)
+        {
+            string p = side + ".";
+            view[p + "GapSec"] = self ? null : EngineerContext.Numeric(gap);
+            view[p + "PaceDeltaSec"] = self ? null : RivalDelta(closing, side == "Behind");
+            // Opponents caps longer projections at 999.
+            view[p + "FightLaps"] = !self && fight >= 0 && fight < 999 ? EngineerContext.Numeric(fight) : null;
+            return self ? "OUR CAR" : SignedGap(gap, side != "Behind");
+        }
+
         internal static string SignedGap(double seconds, bool ahead)
         {
             seconds = Math.Abs(seconds);
@@ -484,16 +495,13 @@ namespace LaunchPlugin
             view[p + "Number"] = car.CarNumber;
             view[p + "Class"] = field.League ?? (string.IsNullOrWhiteSpace(row.ClassName) ? "--" : row.ClassName);
             view[p + "Position"] = car.PositionInClass;
-            view[p + "GapSec"] = car.CarIdx == field.Player ? null : EngineerContext.Numeric(car.GapToPlayerSec);
-            view[p + "PaceDeltaSec"] = RivalDelta(car.PaceDeltaSecPerLap, side == "Behind");
-            // Opponents caps longer projections at 999. Never show that ceiling as a prediction.
-            view[p + "FightLaps"] = car.LapsToFight >= 0 && car.LapsToFight < 999 ?
-                EngineerContext.Numeric(car.LapsToFight) : null;
+            string distance = Comparison(view, side, car.CarIdx == field.Player, car.GapToPlayerSec,
+                car.PaceDeltaSecPerLap, car.LapsToFight);
             view[p + "LastLapSec"] = row.LastLapSec > 0 ? EngineerContext.Numeric(row.LastLapSec) : null;
             view[p + "LastLap"] = RacingTime(row.LastLapSec);
             view[p + "InPit"] = car.IsOnPitRoad;
             view[p + "Line"] = "P" + car.PositionInClass + "  #" + car.CarNumber + "   " +
-                (car.CarIdx == field.Player ? "OUR CAR" : SignedGap(car.GapToPlayerSec, side != "Behind")) + (car.IsOnPitRoad ? "  PIT" : "");
+                distance + (car.IsOnPitRoad ? "  PIT" : "");
         }
     }
 }

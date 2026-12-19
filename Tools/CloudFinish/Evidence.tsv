@@ -1,0 +1,41 @@
+SOURCE-BASED EXECUTION	main	57be68e52dbc933f1247dcebae12f4109bfcb6cd
+timing	KNOWN	raw exit 1	39905 assertions, 7857 failed
+engineer	PASS	raw exit 0	PASS 51 Engineer checks
+pure	PASS	raw exit 0	pure: 9 assertions, 0 failed
+shadow	PASS	raw exit 0	shadow: 12171 assertions, 0 failed
+strict	KNOWN	raw exit 1	FAIL no re-emission after duplicate start
+debug-probe	KNOWN	raw exit 1	FAIL Zero strategy projection should return zero
+legacy	PASS	raw exit 0	Reproduced current Summary behaviour, including unresolved defects
+SOURCE-BASED EXECUTION	countdown	849ba809e1ab6401d9a522792fc2290aaa4d4d71
+timing	KNOWN	raw exit 1	39905 assertions, 5113 failed
+engineer	PASS	raw exit 0	PASS 51 Engineer checks
+pure	PASS	raw exit 0	pure: 9 assertions, 0 failed
+shadow	PASS	raw exit 0	shadow: 12171 assertions, 0 failed
+strict	KNOWN	raw exit 1	FAIL no re-emission after duplicate start
+debug-probe	KNOWN	raw exit 1	FAIL Zero strategy projection should return zero
+legacy	PASS	raw exit 0	Reproduced current Summary behaviour, including unresolved defects
+SOURCE-BASED EXECUTION	driver	79646ba161f37271d5e270af04f625314eb28be3
+timing	PASS	raw exit 0	39905 assertions, 0 failed
+engineer	PASS	raw exit 0	PASS 51 Engineer checks
+pure	PASS	raw exit 0	pure: 9 assertions, 0 failed
+shadow	PASS	raw exit 0	shadow: 12171 assertions, 0 failed
+strict	KNOWN	raw exit 1	FAIL no re-emission after duplicate start
+debug-probe	KNOWN	raw exit 1	FAIL Zero strategy projection should return zero
+legacy	PASS	raw exit 0	Reproduced current Summary behaviour, including unresolved defects
+SOURCE-BASED EXECUTION	summary	e03221f645eca8de0283c80b2d1b7d7178769400
+timing	PASS	raw exit 0	39905 assertions, 0 failed
+engineer	PASS	raw exit 0	PASS 51 Engineer checks
+pure	PASS	raw exit 0	pure: 9 assertions, 0 failed
+shadow	PASS	raw exit 0	shadow: 12171 assertions, 0 failed
+strict	PASS	raw exit 0	PASS exact v2 rows, elapsed, mass balance, nullable fields, plan and trace isolation
+debug-probe	KNOWN	raw exit 1	FAIL Zero strategy projection should return zero
+SOURCE-BASED EXECUTION	shadow	3db63184903f79e65a805428cbb8272d032ce0a1	e03221f645eca8de0283c80b2d1b7d7178769400
+timing	PASS	raw exit 0	39905 assertions, 0 failed
+engineer	PASS	raw exit 0	PASS 51 Engineer checks
+pure	PASS	raw exit 0	pure: 9 assertions, 0 failed
+shadow	PASS	raw exit 0	shadow: 24321 assertions, 0 failed
+strict	PASS	raw exit 0	PASS exact v2 rows, elapsed, mass balance, nullable fields, plan and trace isolation
+debug-probe	KNOWN	raw exit 1	FAIL Zero strategy projection should return zero
+live	PASS	raw exit 0	live: 47 assertions, 0 failed
+release	PASS	raw exit 0	release: 46696 assertions, 0 failed
+parity	PASS	raw exit 0	parent parity: 4620 assertions, 0 failed

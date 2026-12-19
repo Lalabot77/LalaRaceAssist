@@ -2,6 +2,8 @@
 
 Race Engineer display review (#904). The existing Car/Opp/H2H Property Snapshot description includes the new RE lap clocks and verified H2H names. No changes to the selector, tooltips or capture rate. Confirm uses the same Cancel action on RETURN and Traffic.
 
+The Engineer leader line uses OUR CAR at self P1. A blank comparison is intentional. No tooltip or command change.
+
 Expand Planning Inputs to edit assumptions. Strategy → What If remains available offline. Race Plan snapshots the available Strategy basis. Build updates the working schedule. Save Original adds a version. Follow locks observed rows. What If accepts optional future overrides and requires Preview before Apply. Toggle Services clears the local plan or restores maximum fuel, the remembered compound and tear-off. Fast repair stays off on restore.
 
 Track Engineer race history and operations defaults on. Turning it off suspends local history and projections. Identity diagnostics and driver protections remain active. Re-enabling tracking requires a new display publication before local operation edits resume.

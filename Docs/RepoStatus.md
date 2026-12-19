@@ -2,11 +2,110 @@
 
 [Dependent cloud package 2](Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) on draft #956 at 5575937. Implementation e9162a5 aligns current roster evidence, lap and gap formatting, incident display and preview exits. Isolated C# 7.3 passed 246 Engineer checks plus 64 CarSA and 29 Messaging characterizations. Eight proposal cases passed. Verified 274 RE bindings, 20 actions and 18 semantic values changed. Shared findings #938 and #939 reproduced in isolation. Windows production build, installed integration, WPF and manual SimHub NOT RUN. Pending owner review.
 
+## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
+
+[Independent F review](Reviews/2026-12-19_Race_Engineer_002/README.md) on accepted CORE 017. Hold #956 and dependent #968 pending verification. Historical results below retain their original build identities.
+
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 
 [Cloud findings, evidence and laptop checks](Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
 
 Development branch from 82e5581. Isolated C# 7.3 on SDK 8 passed 209 synthetic checks including a 24-hour sequence. Checked same-visit dismissal and rapid pit re-entry. Matched 270 Engineer property references and 20 actions. Package audits passed. Visual Studio solution build, installed bindings, WPF and manual SimHub NOT RUN in Linux. #931 and #932 remain investigations.
+
+## TASK 016C — CORE — Persistence Production Integration
+
+**Production integration approved from 39e8b5e.** The four independent corrections preserve the existing file formats, lock and learning rules. Recovery requires a validated read. Preserve originals and side files before repairing a store.
+
+| Review | Accepted behaviour | Evidence and follow-up |
+| --- | --- | --- |
+| [Profiles](Subsystems/Profiles/Profiles.md#carprofilesjson-recovery) · #1001 / #940 | Protected edits remain in memory. Save results and Strategy confirmation require successful persistence. | Blocked planner feedback, retained edits and recovery verified. |
+| [Settings](Subsystems/Strategy/Fuel_Planner_Tab.md#globalsettingsjson-recovery) · #1002 / #941 | Protection covers migration, ordinary saves, debounce and shutdown. Restart after repair. | Preference round trip verified. Unsaved state remains log-only. |
+| [Markers](Subsystems/Pit_System/Track_Markers.md#trackmarkersjson-recovery) · #1003 / #945 | Failed reads block changes across tracks. Reload validates the complete store. | Lock round trip verified. Read-only status remains log-only. |
+| [Messages](Subsystems/Dashboard_Management/Message_System_V1.md#messagesjson-recovery) · #1005 / #961 | Independent definitions survive conflicts. An unreadable catalogue uses stock definitions in memory. Degraded status replaces READY. | Verify local yellow, full-course yellow and safety car delivery on track separately. |
+
+[Combined acceptance](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7872411381) includes 179 compiled checks and licensed SimHub evidence. [Programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) records integration, rollback parents and installed identity. All nine unrelated holds remain. Release and Daytona readiness require separate decisions.
+
+## CORE 015 · Evidence consolidation and housekeeping · #881
+
+[Accepted main #997](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) retains the production baseline of #988. The [evidence register](Internal/Programme_Consolidation_012/22_Evidence_015.md) brings together the two Windows reports and Task 017 research, records the isolated fixture checks and accounts for 15 retired remote branches. The [144 dispositions](Internal/Programme_Consolidation_012/acceptance_015.csv) are unchanged. All nine production reviews remain on hold. The next local campaign is desktop only.
+
+## CORE TASK 015 — Programme reconciliation · #881 · 19 December 2026
+
+[Current status](Internal/Programme_Consolidation_012/Programme_Status.md) and [Windows register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) reconcile #989, #990 and #991 against accepted #988 at a1ac0782. CORE 014 is formally closed and approved for archiving at #989 abbbe9c. All subsequent local checks run on desktop only until further notice. Four original build gates pass. Strategy Tasks 017 and 018 are development complete. Strategy development is on HOLD. The approved order is #965 → #967 → #971 → #994 → #995 → #996, then reconciliation of #972. [Desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) is outstanding. No further Strategy implementation or production merges are authorised. #985 is acceptance only and has no installed result. No runtime change, new test run, release or Daytona approval.
+
+## Task 017 — Pit-cycle investigation · #919 / #901
+
+Internal only. [Review and isolated regression evidence](Reviews/2026-12-18_Pit_Cycle_017/README.md) reproduce repeated pit-loss publication and distinguish physical visits from Summary indices. Includes separate #965/#967 gate review. No production change.
+
+## CORE TASK 013 — Desktop Overnight Race Engineer Acceptance · #881
+
+Internal only. [Desktop campaign evidence](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) records the verified Release assemblies, Windows regression results, qualified team and solo Daytona recordings, and protected SimHub baseline evidence. Candidate runtime and owner gates remain open.
+
+## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
+
+Internal only. [Single and dual host plans](Internal/Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Internal/Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
+
+## TASK 015A — CORE — Development Workflow and Administration · #881
+
+[CORE 015 closeout](Internal/Programme_Consolidation_012/Programme_Status.md) records accepted #999 at `a9a82659`, rollback #997 at `435a1930` and #989, #990 and #991 closed with source refs retained. All nine production holds stand. CORE 016 covers persistence and startup protection. The replay audit is CORE 017.
+
+Internal only. [Codex permissions](Internal/Codex_Permissions.md) covers narrow host grants, owner decisions and routine closeout through #881. No configuration was applied. [Workflow and verification policy](Internal/CODEX_CONTRACT.txt) covers task routing, standing authority, archive decisions and proportionate installed-host testing. Machine and replay records reflect prior evidence. No product change, new runtime credit or change to production gates.
+
+## CORE TASK 012B — Optimised Local Verification Campaign · #881
+
+Internal only. [Desktop acceptance plan](Internal/Programme_Consolidation_012/11_Desktop_Campaign_012B.md) retains 135 criteria, identifies three comparison reserves and supplies a private worksheet tool. Verify the individual Daytona recording on the desktop before awarding any coverage. No production, dashboard or runtime changes. Physical verification and owner decisions remain pending.
+
+## 2026-12-17 — Race Engineer team guide (#900, #881)
+
+User-facing documentation only. The [team guide](Features/Race_Engineer_Guide.md) and its PDF now cover accepted main at 82e48718 after #998. Drafts #956 and #968 remain separate. [Verification and capture plan](Reviews/2026-12-17_Race_Engineer_Guide/README.md) covers the static review and outstanding Windows, SimHub and tablet checks.
+
+## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
+
+Internal only. [Telemetry evidence and architecture decisions](Internal/Race_Engineer_History.md) preserve the original #918 and #925 reports separately from the accepted #927 and #935 milestones. Historical replay limits still apply. No runtime or package change.
+
+## CORE TASK 012A — Final Cloud Consolidation Closeout · #881
+
+Internal only. [Closeout and evidence](Internal/Programme_Consolidation_012/10_Cloud_Closeout_012A.md) record the #981 merge, verified historical recovery, #983 review and test-only CORE 010 planner adapter. All eight production inputs remain frozen for [staged Windows acceptance](Internal/Programme_Consolidation_012/05_Consolidated_Verification_Matrix.md). No production, package or contract change. No Daytona sign-off.
+
+## CORE TASK 012 — Programme Consolidation · #881
+
+Internal only. [Integration register](Internal/Programme_Consolidation_012/00_Executive_Summary.md) records approved research, historical recovery and the advisory Cloud runner. Eight [acceptance stages](Internal/Programme_Consolidation_012/03_Production_Candidate_Chains.md) preserve separate owner gates. #985 is for testing only. At that checkpoint CORE #981 and illustrated guide #983 were outside main. Windows, connected and Daytona acceptance pending. No production change.
+
+## TASK 011 — MSG V2 Development Recovery (#973)
+
+Internal only. [TASK 011 — MSG V2 Development Recovery](Internal/Audits/Messaging_Recovery_011/README.md) records catalogue drift, cancellation and package coverage at 57be68e. Isolated source checks returned 10 passes and 10 known outcomes. Windows and connected acceptance remain open. No production changes.
+
+## TASK 010 — Race Summary Completion Preparation
+
+Internal only. TASK 010A accepted the research and regression fixture in [#978](https://github.com/Lalabot77/LalaRaceAssist/pull/978). [#919 audit](Internal/Audits/Race_Summaries_010/README.md) reproduced five strict failures on 57be68e. Separate draft #971 passed those synthetic checks. Actual main writer can persist replay callbacks and reuse trace paths. No runtime change. Windows and connected acceptance pending.
+
+## TASK 009 — Performance Investigation and Measurement Tooling
+
+Internal only. [Performance measurement](Internal/Audits/Performance_Measurement_009/00_Executive_Summary.md) adds source counts, synthetic CSV and store benchmarks, equivalence controls and a Windows probe for #891, #948, #949 and #962. Cloud controls passed. C# compilation and SimHub measurements remain pending. Production behaviour unchanged.
+
+## TASK 008 — Automated Regression Infrastructure · 2026-12-17
+
+Internal only. The owner accepted the advisory infrastructure in TASK 008A. Cloud passed 20 source cases and one static catalogue check. All six #942 demotions remain visible. Windows DLL, SimHub and connected checks remain open. [Guide](Internal/Automated_Regression_Testing.md) · [Evidence and gaps](Internal/Driver_Regression_Coverage.md) · [PR #969](https://github.com/Lalabot77/LalaRaceAssist/pull/969). No production changes or release gate.
+
+## Task 016 · Independent finish regression (#901)
+
+Internal only. [Isolated finish campaign](../Tools/CloudFinish/README.md) separates known baseline failures from changed outcomes. No runtime or project changes.
+
+## 2026-12-17 — Advisory dashboard audit (#950)
+
+[Cloud controls and limitations](Internal/Dashboard_Contracts.md). Fourteen isolated tests passed. Six official packages still produce six confirmed groups across eight sites on e752b84. The owner accepted the advisory tooling in [#966](https://github.com/Lalabot77/LalaRaceAssist/pull/966). Windows verification and package corrections remain open. No production or SimHub runtime changes.
+
+## Task 016 · Strategic pit windows (#921)
+
+Internal only. [Planner research and tests](Reviews/2026-12-17_Strategic_Pit_Windows/README.md) demonstrate conditional and disjoint windows. The timed tie rejection is tracked separately in #979. No UI or decision change.
+
+## Task 006 · Persistence and startup research (#937, #881)
+
+Internal only. [Failure traces, synthetic fixtures and proposed tasks](Internal/Audits/Persistence_Startup_006/README.md) cover #940, #941, #945 and #961 at 82e5581. Research accepted in [#964](https://github.com/Lalabot77/LalaRaceAssist/pull/964) following #963. Recovery recommendations and four separate implementation PRs await approval. Six independent Python model checks and one static control passed. Production C# remains unchanged and untested by these checks.
+
+## Task 016 · Task 015 acceptance register (#901, #881)
+
+Internal only. [Replay register](Internal/Task_015_Acceptance.md)
 
 ## 2026-12-17 — Strategy readability (#914, owner accepted)
 
@@ -20,6 +119,10 @@ Development branch from 82e5581. Isolated C# 7.3 on SDK 8 passed 209 synthetic c
 - **Automated logic passed.** All 856 existing Strategy assertions and nine new presentation checks passed. Both builds passed 5,040 minimum-stop, 4,608 timed, 3,888 lap-limited and 1,440 simulator comparisons. A separate paired run recorded counts, binary floating-point results, both scenarios and ordered breakdown text, normalising the changed stop labels. Both 14,976-row files had SHA-256 `C817ADE21FC3F073CB38CDFA52BB8806D9C959E77E82919B316A8C868F2D8948`. All 156 Engineer checks passed.
 - **Static and integration checks passed.** Reviewed WPF bindings, invalidation and Property Snapshot grouping. Dashboard expressions, 16 Engineer screens and compiled WPF navigation passed. No export, action, persistence, CSV or package changes.
 - **Manual SimHub checks passed for the tested scope.** SimHub 9.13.11 reproduced the hidden summary on the accepted installation. At 41 minutes and 25 laps the candidate showed both stints, 81 L total, 78 L starting and one 31.2 s stop. Checked the zero-stop conditional case, all five stints and four services over 120 laps, both simulator states and a window reduced to 896 pixels high. The Donington 1× replay held the second service in view through LIVE countdown updates and AVG → MAX → AVG changes. Disconnect cleared the plan. No connected race, profile save or new restart-persistence test. Playback stopped, host closed, all 79 protected hashes matched, accepted DLL restored and exclusive access released.
+
+## 2026-12-17 — Technical health audit (#937, PR #963)
+
+Internal-only. The owner accepted the [37 findings](Internal/Audits/Technical_Health_2026-12/09_Prioritised_Development_Backlog.md) against `82e5581` as a development backlog. The four [P1 scenarios](Internal/Audits/Technical_Health_2026-12/05_Reliability_and_Persistence.md) cover failed reads and startup validation. [Cloud checks and limits](Internal/Audits/Technical_Health_2026-12/11_Verification_and_Evidence.md) leave Windows and SimHub verification open. No production change, implementation approval or release impact.
 
 ## 2026-12-17 — Development acceptance of #934 and #935
 
