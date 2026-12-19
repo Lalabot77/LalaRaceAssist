@@ -195,6 +195,7 @@ Tyre-change time follows the same car-level lock philosophy: `TireChangeTime` re
 MANUAL planner inputs are not reset by session identity changes. LIVE continues the detected profile/track loading path when identity changes.
 
 ### Save All to Profile ownership (Strategy planner)
+- Only confirmed profile persistence clears the modified indicator and permits the saved confirmation. A blocked or failed write shows **Planner data unsaved** and leaves changes in memory. Follow [profile recovery](../Profiles/Profiles.md#carprofilesjson-recovery) before relying on the edits.
 - Save All stores both factors. Only deliberately entered values can replace unlocked condition averages through this action. Automatic telemetry persistence uses its own gates. Estimates, pending carry and generic computed fallbacks cannot overwrite averages.
 - `Save All to Profile` persists planner state to the **currently selected Strategy planner target** only:
   - car target: `FuelCalcs.SelectedCarProfile`,

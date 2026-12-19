@@ -163,7 +163,7 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 
 ## CarProfiles.json protection
 
-[LalaPlugin:Profiles] warns once on entering protection. Changes remain unsaved. Preserve copies and repair before restart.
+[LalaPlugin:Profiles] warns once on entering protection. Changes remain unsaved. Preserve copies and repair before restart. Profile/Fuel reports in-memory updates. Profile/Pace distinguishes In-memory from Persisted. A pit decision of IN_MEMORY can update the calculator. Only a confirmed save produces Saved PitLaneLoss or the corresponding learned refuel, tyre or sector save log.
 
 ## Profiles, PBs, and fuel seeds
 - **`[LalaPlugin:Profiles] Changes to '<profile>' saved.`** — Save action from Profiles tab command.【F:LalaLaunch.cs†L560-L580】

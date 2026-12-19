@@ -154,7 +154,7 @@ namespace LaunchPlugin
                 ts.MarkBestLapUpdatedDry("Telemetry");
                 ts.SetBestLapSectorsForCondition(false, sectorMs);
             }
-            SaveProfiles();
+            bool saved = TrySaveProfiles(car);
 
             // If Profiles tab is on this car, refresh so the new PB shows immediately
             var disp = System.Windows.Application.Current?.Dispatcher;
@@ -163,7 +163,7 @@ namespace LaunchPlugin
 
             var pbText = isWetEffective ? ts.BestLapTimeWetText : ts.BestLapTimeDryText;
             SimHub.Logging.Current.Info($"[LalaPlugin:Pace] PB Updated ({(isWetEffective ? "wet" : "dry")}): {carName} @ '{ts.DisplayName}' -> {pbText}");
-            if (sectorMs != null)
+            if (saved && sectorMs != null)
             {
                 bool hasAnySector = false;
                 int limit = Math.Min(6, sectorMs.Length);
@@ -809,7 +809,7 @@ namespace LaunchPlugin
 
                 if (choice == MessageBoxResult.Yes)
                 {
-                    CommitShiftStackBufferToStored(currentId);
+                    if (!CommitShiftStackBufferToStored(currentId)) return false;
                 }
             }
 
@@ -1590,12 +1590,11 @@ namespace LaunchPlugin
             OnPropertyChanged(nameof(ShiftGearRows));
         }
 
-        private void CommitShiftStackBufferToStored(string stackId)
+        private bool CommitShiftStackBufferToStored(string stackId)
         {
             if (SelectedProfile == null)
             {
-                SetShiftStackDirty(false);
-                return;
+                return false;
             }
 
             var stack = SelectedProfile.EnsureShiftStack(stackId);
@@ -1606,8 +1605,9 @@ namespace LaunchPlugin
                 stack.ShiftLocked[i] = _shiftStackEditLocked[i];
             }
 
+            if (!TrySaveProfiles(SelectedProfile)) return false;
             SetShiftStackDirty(false);
-            SaveProfiles();
+            return true;
         }
 
         private void SetShiftStackDirty(bool value)
@@ -1689,8 +1689,7 @@ namespace LaunchPlugin
 
             SelectedShiftStackId = uniqueName;
 
-            SetShiftStackDirty(false);
-            SaveProfiles();
+            SetShiftStackDirty(!TrySaveProfiles(SelectedProfile));
             OnPropertyChanged(nameof(ShiftStackIds));
             CommandManager.InvalidateRequerySuggested();
         }
@@ -1993,9 +1992,10 @@ namespace LaunchPlugin
         private void ProtectProfiles(Exception error)
         {
             _profileWritable = false;
-            if (!_profileWarned)
-                SimHub.Logging.Current.Warn($"[LalaPlugin:Profiles] CarProfiles.json protected ({error.GetType().Name}). Changes unsaved. Preserve copies, repair and restart.");
+            if (_profileWarned) return;
+            SimHub.Logging.Current.Warn($"[LalaPlugin:Profiles] CarProfiles.json protected ({error.GetType().Name}). Changes unsaved. Preserve copies, repair and restart.");
             _profileWarned = true;
+            OnPropertyChanged(nameof(ProfileSaveWarning));
         }
 
         private void CommitProfiles(string path, string legacy, string json)
@@ -2119,6 +2119,7 @@ namespace LaunchPlugin
                     _profileWritable = true;
                     if (_profileWarned) SimHub.Logging.Current.Info("[LalaPlugin:Profiles] CarProfiles.json recovered.");
                     _profileWarned = false;
+                    OnPropertyChanged(nameof(ProfileSaveWarning));
                     if (seeded || primary == null) SaveProfiles();
                 }
                 catch (Exception ex)
@@ -2211,12 +2212,19 @@ namespace LaunchPlugin
             return seededAny || createdDefault;
         }
 
-        public void SaveProfiles()
+        public string ProfileSaveWarning => _profileWarned
+            ? "Profile changes are in memory only. Stop SimHub, preserve all copies, repair CarProfiles.json or its permissions and restart."
+            : string.Empty;
+
+        // Keep the Action callback contract. Callers promising a save must check the result.
+        public void SaveProfiles() => TrySaveProfiles();
+
+        internal bool TrySaveProfiles(CarProfile target = null)
         {
             lock (_profileGate)
             {
-                if (!_profileWritable) return;
-                if (_savingProfiles) { _profileSaveRequested = true; return; }
+                if (!_profileWritable || (target != null && !CarProfiles.Contains(target))) return false;
+                if (_savingProfiles) { _profileSaveRequested = true; return false; }
                 try
                 {
                     _savingProfiles = true;
@@ -2225,10 +2233,11 @@ namespace LaunchPlugin
                         _profileSaveRequested = false;
                         var store = new CarProfilesStore { SchemaVersion = 2, Profiles = CarProfiles };
                         CommitProfiles(_profilesFilePath, _legacyProfilesFilePath, JsonConvert.SerializeObject(store, Formatting.Indented));
-                        if (!_profileSaveRequested) break;
+                        if (!_profileSaveRequested) return true;
                     }
+                    return false;
                 }
-                catch (Exception ex) { ProtectProfiles(ex); }
+                catch (Exception ex) { ProtectProfiles(ex); return false; }
                 finally { _savingProfiles = false; }
             }
         }

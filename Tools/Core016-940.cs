@@ -16,8 +16,53 @@ internal static partial class Fixture
         return vm;
     }
 
+    static void CheckResults()
+    {
+        Fresh(Valid);
+        var vm = Load();
+        var owner = new LalaLaunch();
+        var planner = (FuelCalcs)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(FuelCalcs));
+        typeof(FuelCalcs).GetField("_plugin", Private).SetValue(planner, owner);
+        typeof(LalaLaunch).GetProperty("ProfilesViewModel").SetValue(owner, vm);
+        void Bind() => typeof(LalaLaunch).GetField("_activeProfile", Private).SetValue(owner, vm.GetProfileForCar("Car"));
+        Bind();
+        Check(owner.SaveRefuelRateToActiveProfile(3.15) && Load().GetProfileForCar("Car").RefuelRate == 3.15,
+            "refuel persisted");
+        Check((bool)Call(planner, "TrySavePlannerProfile", owner.ActiveProfile), "verified unchanged save");
+        var original = Digest(path);
+        using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Check(!owner.SaveRefuelRateToActiveProfile(3.31), "denied replacement");
+        Check(!owner.SaveRefuelRateToActiveProfile(3.32) && owner.ActiveProfile.RefuelRate == 3.32,
+            "blocked refuel stays in memory");
+        Check(vm.ProfileSaveWarning.Contains("CarProfiles.json"), "visible repair guidance");
+        Check(!(bool)Call(planner, "TrySavePlannerProfile", owner.ActiveProfile) && planner.IsPlannerDirty,
+            "planner failure keeps pending edits");
+        typeof(LalaLaunch).GetField("_isActiveProfileDirty", Private).SetValue(owner, true);
+        Call(owner, "SaveActiveProfile");
+        Check(owner.IsActiveProfileDirty, "active profile unsaved");
+        Check(Call(owner, "SaveTireChangeTimeToActiveProfile", 18.5, 0d).ToString() == "InMemoryOnly",
+            "tyre result distinguishes memory");
+        Check(original == Digest(path), "no blocked write");
+        vm.LoadProfiles();
+        Bind();
+        Check(vm.ProfileSaveWarning == "" && owner.ActiveProfile.RefuelRate == 3.15, "validated recovery");
+        owner.ActiveProfile.RefuelRate = 3.45;
+        Call(owner, "SaveActiveProfile");
+        Check(!owner.IsActiveProfileDirty && Load().GetProfileForCar("Car").RefuelRate == 3.45, "confirmed active save");
+        owner.ActiveProfile.RefuelRateLocked = true;
+        Check(!owner.SaveRefuelRateToActiveProfile(3.7) && owner.ActiveProfile.RefuelRate == 3.45, "lock retained");
+        Check((bool)Call(planner, "TrySavePlannerProfile", owner.ActiveProfile) &&
+            Load().GetProfileForCar("Car").RefuelRateLocked, "planner success verified on disk");
+        Check(!(bool)Call(planner, "TrySavePlannerProfile", new CarProfile()), "detached target cannot be saved");
+        owner.ActiveProfile.RefuelRateLocked = false;
+        File.WriteAllText(path, "{");
+        vm.LoadProfiles();
+        Check(!owner.SaveRefuelRateToActiveProfile(3.8) && File.ReadAllText(path) == "{", "failed reload");
+    }
+
     static void Run()
     {
+        CheckResults();
         Fresh(Sample);
         var sample = Load();
         Check(sample.CarProfiles.Count > 1 && (bool)sample.GetType().GetField("_profileWritable", Private).GetValue(sample), "repository profiles");

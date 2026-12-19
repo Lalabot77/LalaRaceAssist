@@ -1,6 +1,8 @@
 ## TASK 016A — CORE — Protect learned profiles and locks (#940)
 
-Draft from 82e4871. Legacy arrays and schema 2 wrappers with an explicit Profiles array remain supported. A valid empty list still seeds Default Settings. A failed read retains the last collection or a session-only baseline. Save All, learned refuel and shift data, edits and shutdown cannot write it back. Restoring the file discards session-only changes. Release build and isolated compiled checks passed. SimHub runtime pending. Existing acceptance holds remain.
+Draft from 82e4871. Legacy arrays and schema 2 wrappers with an explicit Profiles array remain supported. A valid empty list still seeds Default Settings. A failed read retains the last collection or a session-only baseline. Save All, learned refuel and shift data, edits and shutdown cannot write it back. Restoring the file discards session-only changes.
+
+**TASK 016B · Acceptance corrections.** Strategy keeps modified edits and warns on failure. Profiles shows recovery instructions. Refuel, tyre, pit loss, pace, sector and shift save signals distinguish session updates from confirmed persistence. Learning gates, locks, schema and the public SaveProfiles callback are unchanged. Release and 48 compiled checks passed (Tools/Core016-940.cs). In licensed SimHub the combined build showed the blocked planner warning, retained modified state and recovered after restart.
 
 ## CORE 015 · Evidence consolidation and housekeeping · #881
 

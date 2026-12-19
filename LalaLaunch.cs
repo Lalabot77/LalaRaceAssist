@@ -2618,7 +2618,7 @@ namespace LaunchPlugin
         }
         private void SaveActiveProfile()
         {
-            ProfilesViewModel.SaveProfiles();
+            if (ActiveProfile == null || !ProfilesViewModel.TrySaveProfiles(ActiveProfile)) return;
             IsActiveProfileDirty = false; // Reset the dirty flag after saving
             SimHub.Logging.Current.Info($"[LalaPlugin:Profiles] Changes to '{ActiveProfile?.ProfileName}' saved.");
         }
@@ -5125,7 +5125,7 @@ namespace LaunchPlugin
                                         if (!_wetFuelPersistLogged)
                                         {
                                             SimHub.Logging.Current.Info(
-                                                $"[LalaPlugin:Profile/Fuel] Persisted Wet fuel stats: " +
+                                                $"[LalaPlugin:Profile/Fuel] Updated Wet fuel stats in memory: " +
                                                 $"samples={_validWetLaps} avg={_avgWetFuelPerLap:F3} min={_minWetFuelPerLap:F3} max={_maxWetFuelPerLap:F3} " +
                                                 $"locked={trackRecord.WetConditionsLocked}");
                                             _wetFuelPersistLogged = true;
@@ -5146,7 +5146,7 @@ namespace LaunchPlugin
                                         if (!_dryFuelPersistLogged)
                                         {
                                             SimHub.Logging.Current.Info(
-                                                $"[LalaPlugin:Profile/Fuel] Persisted Dry fuel stats: " +
+                                                $"[LalaPlugin:Profile/Fuel] Updated Dry fuel stats in memory: " +
                                                 $"samples={_validDryLaps} avg={_avgDryFuelPerLap:F3} min={_minDryFuelPerLap:F3} max={_maxDryFuelPerLap:F3} " +
                                                 $"locked={trackRecord.DryConditionsLocked}");
                                             _dryFuelPersistLogged = true;
@@ -5193,7 +5193,7 @@ namespace LaunchPlugin
                                     trackRecord.AvgLapTimeDry = persistedMs;
                                     trackRecord.MarkAvgLapUpdatedDry("Telemetry");
                                 }
-                                ProfilesViewModel?.SaveProfiles();
+                                bool paceSaved = ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true;
                                 string trackLabel = !string.IsNullOrWhiteSpace(trackRecord.DisplayName)
                                     ? trackRecord.DisplayName
                                     : (!string.IsNullOrWhiteSpace(CurrentTrackName) ? CurrentTrackName : trackRecord.Key ?? "(unknown track)");
@@ -5201,7 +5201,7 @@ namespace LaunchPlugin
                                 string modeLabel = lapConditionWet ? "Wet" : "Dry";
                                 string lapText = trackRecord.MillisecondsToLapTimeString(persistedMs);
                                 SimHub.Logging.Current.Info(
-                                    $"[LalaPlugin:Profile/Pace] Persisted AvgLapTime{modeLabel} for {carLabel} @ {trackLabel}: " +
+                                    $"[LalaPlugin:Profile/Pace] {(paceSaved ? "Persisted" : "In-memory")} AvgLapTime{modeLabel} for {carLabel} @ {trackLabel}: " +
                                     $"{lapText} ({persistedMs} ms), samples={paceSamples}, locked={locked}");
                             }
                         }
@@ -6134,7 +6134,8 @@ namespace LaunchPlugin
         {
             Invalid = 0,
             Saved = 1,
-            BlockedLocked = 2
+            BlockedLocked = 2,
+            InMemoryOnly = 3
         }
 
         private bool IsUsableStoredRefuelRate(double rateLps)
@@ -6173,8 +6174,9 @@ namespace LaunchPlugin
                     }
 
                     ActiveProfile.RefuelRate = rateLps;   // property already exists on CarProfile
-                    ProfilesViewModel?.SaveProfiles();    // persist immediately
                     runtimeRateLps = ActiveProfile.RefuelRate;
+                    if (ProfilesViewModel?.TrySaveProfiles(ActiveProfile) != true)
+                        return RefuelRateSaveOutcome.InMemoryOnly;
                     if (IsVerboseDebugLoggingOn)
                     {
                         SimHub.Logging.Current.Info($"[LalaPlugin:Profiles] Refuel rate saved for '{ActiveProfile.ProfileName}': {rateLps:F3}L/s");
@@ -6201,7 +6203,8 @@ namespace LaunchPlugin
         {
             Invalid = 0,
             Saved = 1,
-            BlockedLocked = 2
+            BlockedLocked = 2,
+            InMemoryOnly = 3
         }
 
         private bool IsUsableStoredTireChangeTime(double seconds)
@@ -6235,9 +6238,9 @@ namespace LaunchPlugin
                     }
 
                     ActiveProfile.TireChangeTime = seconds;
-                    ProfilesViewModel?.SaveProfiles();
                     runtimeSeconds = ActiveProfile.TireChangeTime;
-                    return TireChangeTimeSaveOutcome.Saved;
+                    return ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true
+                        ? TireChangeTimeSaveOutcome.Saved : TireChangeTimeSaveOutcome.InMemoryOnly;
                 }
             }
             catch (Exception ex)
@@ -9632,12 +9635,17 @@ namespace LaunchPlugin
 
         private void Pit_OnValidPitStopTimeLossCalculated(double timeLossSeconds, string sourceFromPublisher)
         {
-            if (!_driverAuthority.Samples || !_pitObservation.Learn) return;
+            TrySavePitLaneLoss(timeLossSeconds, sourceFromPublisher);
+        }
+
+        private bool TrySavePitLaneLoss(double timeLossSeconds, string sourceFromPublisher)
+        {
+            if (!_driverAuthority.Samples || !_pitObservation.Learn) return false;
             // Guards
             if (ActiveProfile == null || string.IsNullOrEmpty(CurrentTrackKey))
             {
                 SimHub.Logging.Current.Warn("[LalaPlugin:Pit Cycle] Cannot save pit time loss – no active profile or track.");
-                return;
+                return false;
             }
 
             var trackStatsForLog = ActiveProfile.ResolveTrackByNameOrKey(CurrentTrackKey);
@@ -9656,7 +9664,7 @@ namespace LaunchPlugin
                 && sourceFromPublisher.Equals("dtl", StringComparison.OrdinalIgnoreCase)
                 && Math.Abs(timeLossSeconds - _lastPitLossSaved) < 0.01)
             {
-                return;
+                return false;
             }
 
             // 1) Prefer the number passed in (PitLite’s one-shot). If zero/invalid, skip persist.
@@ -9667,14 +9675,14 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info(
                     $"[LalaPlugin:Pit Cycle] Persist decision: action=SKIP reason=nan_candidate " +
                     $"timeLoss={timeLossSeconds:F2} src={src}");
-                return;
+                return false;
             }
             if (loss <= 0.0)
             {
                 SimHub.Logging.Current.Info(
                     $"[LalaPlugin:Pit Cycle] Persist decision: action=SKIP reason=invalid_candidate " +
                     $"timeLoss={timeLossSeconds:F2} src={src}");
-                return;
+                return false;
             }
 
             // Debounce / override rules (keep your current behavior)
@@ -9685,7 +9693,7 @@ namespace LaunchPlugin
             if (!allowOverride)
             {
                 if (justSaved && Math.Abs(loss - _lastPitLossSaved) < 0.01)
-                    return;
+                    return false;
             }
 
             // Round & persist
@@ -9701,18 +9709,19 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info(
                     $"[LalaPlugin:Pit Cycle] Persist decision: action=SKIP reason=candidate_invalid " +
                     $"seconds={rounded:0.00} src={src}");
-                return;
+                return false;
             }
 
+            bool committed;
             if (!existingValid)
             {
                 trackRecord.PitLaneLossSeconds = rounded;
                 trackRecord.PitLaneLossSource = src;                  // "dtl" or "direct"
                 trackRecord.PitLaneLossLearningMode = ResolvePitLossLearningMode(_pitLite);
                 trackRecord.PitLaneLossUpdatedUtc = now;              // DateTime.UtcNow above
-                ProfilesViewModel?.SaveProfiles();
+                committed = ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true;
                 SimHub.Logging.Current.Info(
-                    $"[LalaPlugin:Pit Cycle] Persist decision: action=WRITE " +
+                    $"[LalaPlugin:Pit Cycle] Persist decision: action={(committed ? "WRITE" : "IN_MEMORY")} " +
                     $"seconds={rounded:0.00} src={src} locked={trackRecord.PitLaneLossLocked}");
             }
             else if (existingValid && trackRecord.PitLaneLossLocked)
@@ -9722,7 +9731,7 @@ namespace LaunchPlugin
                 trackRecord.PitLaneLossBlockedCandidateSource = src;
                 trackRecord.PitLaneLossBlockedCandidateUpdatedUtc = now;
 
-                ProfilesViewModel?.SaveProfiles();
+                if (ProfilesViewModel?.TrySaveProfiles(ActiveProfile) != true) return false;
                 SimHub.Logging.Current.Info(
                     $"[LalaPlugin:Pit Cycle] Persist decision: action=BLOCKED_CANDIDATE " +
                     $"seconds={rounded:0.00} src={src} locked={trackRecord.PitLaneLossLocked}");
@@ -9730,7 +9739,7 @@ namespace LaunchPlugin
                 _lastPitLossSavedAtUtc = now;
                 _lastPitLossSource = src;
 
-                return;
+                return false;
             }
             else
             {
@@ -9738,9 +9747,9 @@ namespace LaunchPlugin
                 trackRecord.PitLaneLossSource = src;                  // "dtl" or "direct"
                 trackRecord.PitLaneLossLearningMode = ResolvePitLossLearningMode(_pitLite);
                 trackRecord.PitLaneLossUpdatedUtc = now;              // DateTime.UtcNow above
-                ProfilesViewModel?.SaveProfiles();
+                committed = ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true;
                 SimHub.Logging.Current.Info(
-                    $"[LalaPlugin:Pit Cycle] Persist decision: action=WRITE " +
+                    $"[LalaPlugin:Pit Cycle] Persist decision: action={(committed ? "WRITE" : "IN_MEMORY")} " +
                     $"seconds={rounded:0.00} src={src} locked={trackRecord.PitLaneLossLocked}");
             }
 
@@ -9748,12 +9757,15 @@ namespace LaunchPlugin
             FuelCalculator?.SetLastPitDriveThroughSeconds(rounded);
             FuelCalculator?.ForceProfileDataReload();
 
+            if (!committed) return false;
+
             // Remember last save
             _lastPitLossSaved = rounded;
             _lastPitLossSavedAtUtc = now;
             _lastPitLossSource = src;
 
             SimHub.Logging.Current.Info($"[LalaPlugin:Pit Cycle] Saved PitLaneLoss = {rounded:0.00}s ({src}).");
+            return true;
         }
 
         private void ProcessTrackMarkerTriggers()
@@ -9828,7 +9840,7 @@ namespace LaunchPlugin
             if (_pitLite.TryGetFinishedOutlap(out var loss, out var src))
             {
                 // Mirrors your existing per-tick consume+save path:
-                Pit_OnValidPitStopTimeLossCalculated(loss, src);
+                if (!TrySavePitLaneLoss(loss, src)) return false;
                 source = src;
                 seconds = loss;
                 SimHub.Logging.Current.Info($"[LalaPlugin:Pit Cycle] Pit Lite Data used for DTL.");
@@ -12787,13 +12799,14 @@ namespace LaunchPlugin
                             {
                                 double runtimeTyreTimeSec;
                                 TireChangeTimeSaveOutcome saveOutcome = SaveTireChangeTimeToActiveProfile(correctedCandidateSec, out runtimeTyreTimeSec);
-                                if (saveOutcome == TireChangeTimeSaveOutcome.Saved)
+                                if (saveOutcome == TireChangeTimeSaveOutcome.Saved || saveOutcome == TireChangeTimeSaveOutcome.InMemoryOnly)
                                 {
                                     if (FuelCalculator != null)
                                     {
                                         FuelCalculator.TireChangeTime = runtimeTyreTimeSec;
                                     }
-                                    SimHub.Logging.Current.Info($"[LalaPlugin:Tyre Learn] accepted/persisted corrected tyre change time {runtimeTyreTimeSec:F1}s (raw {rawSec:F1}s, method={method}).");
+                                    if (saveOutcome == TireChangeTimeSaveOutcome.Saved)
+                                        SimHub.Logging.Current.Info($"[LalaPlugin:Tyre Learn] accepted/persisted corrected tyre change time {runtimeTyreTimeSec:F1}s (raw {rawSec:F1}s, method={method}).");
                                 }
                             }
                         }
@@ -13647,8 +13660,8 @@ namespace LaunchPlugin
                     if (!stack.ShiftLocked[idx] && stack.ShiftRPM[idx] != learnedRpm)
                     {
                         stack.ShiftRPM[idx] = learnedRpm;
-                        _shiftAssistLearnSavedPulseUntilUtc = nowUtc.AddMilliseconds(ShiftAssistLearnSavePulseMs);
-                        ProfilesViewModel?.SaveProfiles();
+                        if (ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true)
+                            _shiftAssistLearnSavedPulseUntilUtc = nowUtc.AddMilliseconds(ShiftAssistLearnSavePulseMs);
                         ProfilesViewModel?.RefreshShiftAssistTargetTextsFromStack(activeStackId);
                         RequestShiftAssistRuntimeStatsRefresh();
                     }
