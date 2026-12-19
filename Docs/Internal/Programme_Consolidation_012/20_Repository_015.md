@@ -1,5 +1,7 @@
 # Repository and archive review · 19 December 2026
 
+**After #997.** The [housekeeping record](22_Evidence_015.md#remote-branches) supersedes the proposed deletions below. All 15 approved remote refs were removed. The original inventory and issue review remain dated snapshots.
+
 [Programme](Programme_Status.md) · [Full remote branch register](branches_015.csv) · [Candidate decisions](18_Decisions_015.md) · [Assignments](19_Corrections_015.md)
 
 ## Branches and pull requests

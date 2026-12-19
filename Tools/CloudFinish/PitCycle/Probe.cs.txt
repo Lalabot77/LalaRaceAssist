@@ -1,0 +1,224 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using Writer = LaunchPlugin.SessionSummaryRuntime;
+using Log = SimHub.Logging.Current;
+
+namespace LaunchPlugin
+{
+    // Boundary doubles. No SimHub, production profile store or timing engine.
+    public class PitEngine
+    {
+        public TimeSpan TimeOnPitRoad, PitStopDuration;
+        public double PitStopElapsedSec, LastDirectTravelTime;
+    }
+    public partial class FuelCalcs
+    {
+        internal int Reloads;
+        internal void SetLastPitDriveThroughSeconds(double value) {}
+        internal void ForceProfileDataReload() => Reloads++;
+    }
+    class Profile
+    {
+        internal double? PitLaneLossSeconds = 20;
+        internal double PitLaneLossBlockedCandidateSeconds;
+        internal bool PitLaneLossLocked;
+        internal string PitLaneLossSource, PitLaneLossLearningMode, PitLaneLossBlockedCandidateSource;
+        internal DateTime PitLaneLossUpdatedUtc, PitLaneLossBlockedCandidateUpdatedUtc;
+        internal Profile ResolveTrackByNameOrKey(string key) => this;
+        internal Profile EnsureTrack(string key,string name) => this;
+        internal int Saves;
+        internal void SaveProfiles() => Saves++;
+    }
+    partial class Probe
+    {
+        readonly PitEngine _pit = new PitEngine();
+        readonly PitCycleLite _pitLite;
+        readonly PitDebriefEngine _pitDebrief = new PitDebriefEngine();
+        readonly PitObservation _pitObservation = new PitObservation();
+        readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        readonly FuelCalcs FuelCalculator = new FuelCalcs();
+        Profile ActiveProfile = new Profile();
+        Profile ProfilesViewModel => ActiveProfile;
+        string CurrentTrackName = "track", CurrentTrackKey = "track";
+        double _lastPitLossSaved, _pitDbg_CandidateSavedSec;
+        string _lastPitLossSource, _pitDbg_CandidateSource;
+        DateTime _lastPitLossSavedAtUtc;
+        int _lastSavedLap = -1, _summaryPitStopIndex;
+        int ready, consumed, visits, finalized, laps;
+        double last = 90, avg;
+        bool finished;
+        readonly string test;
+        Probe(string name) { test=name; _pitLite = new PitCycleLite(_pit); }
+
+        void FinalizePitDebriefIfReady(double loss,string source)
+        {
+            if (_pitDebrief.FinalizeDebrief(NormalizePitDebriefActualTotalLossSeconds(loss, source),
+                    source, DateTime.UtcNow) && _pitDebrief.TryConsumeFinalLogLine(out var line))
+                finalized++;
+        }
+
+        void Dispatch(string route)
+        {
+            bool pending = _pitLite.CandidateReady;
+            if (route == "manual") SavePendingPitLaneLossIfAny(out _,out _);
+            else if (route == "token") Transition();
+            else if (route == "auto") Auto(laps);
+            if (pending && !_pitLite.CandidateReady) consumed++;
+            if (route != "hold" && _pitLite.ConsumeCandidate(out _,out _))
+                throw new Exception("Second take");
+        }
+
+        void Tick(bool lane=false, double? time=null, string route="auto", bool seat=true, bool? indexed=null)
+        {
+            var f = new EngineerFrame { Entry="1", TeamRace=test=="handover", Generation=1, Status="Driver",
+                Received=Stopwatch.GetTimestamp(), SessionState=4, Spectating=false, Local=1, Active=seat?1:2, Driving=seat };
+            _driverAuthority.Observe(f);
+            if (_driverAuthority.Revoked) _pitLite.ResetCycle();
+            _pitObservation.Update(f, lane, indexed ?? lane, 60);
+            if (!_driverAuthority.Samples || !_pitObservation.Learn) { _pitLite.ResetCycle(); return; }
+            if (time.HasValue)
+            {
+                laps++;
+                last=time.Value;
+                if (test!="debounce") _lastPitLossSavedAtUtc=DateTime.UtcNow.AddSeconds(-100);
+            }
+            bool before = _pitLite.CandidateReady;
+            _pitLite.Update(_pitObservation.Lane,laps,last,avg,false,60);
+            if (!before && _pitLite.CandidateReady) ready++;
+            Dispatch(route);
+            if (time.HasValue && !finished)
+                Writer.OnLapCrossed("1:1",laps,TimeSpan.FromSeconds(100),5,3,100,1,
+                    _summaryPitStopIndex,"out",44,"car","track","preset");
+        }
+
+        // Physical ground truth and box observations are scripted separately from publication.
+        void Enter(double fuel=20, int tyres=0, double stop=15, double travel=25)
+        {
+            visits++;
+            Tick(true);
+            _pitDebrief.StartPitEntry(40,2,"normal",0,0,0,1);
+            if (stop>0)
+            {
+                _pitDebrief.LatchBoxEntry(fuel,tyres,stop);
+                _pitDebrief.LatchBoxExit(stop,fuel,2,fuel/2,0,PitPhase.None);
+            }
+            _pit.TimeOnPitRoad=TimeSpan.FromSeconds(stop+travel);
+            _pit.PitStopDuration=TimeSpan.FromSeconds(stop);
+            _pit.PitStopElapsedSec=stop;
+            _pit.LastDirectTravelTime=travel>300?0:travel;
+        }
+        void Exit()
+        {
+            Tick();
+            _pitDebrief.LatchPitLaneExit(2);
+        }
+        void Finish()
+        {
+            Writer.OnDriverCheckered("1:1",laps,2,0,
+#if EPOCH
+                _summaryPitStopIndex,
+#else
+                null,
+#endif
+                true,laps*100);
+            finished=true;
+        }
+        void Run()
+        {
+            Writer.OnRaceSessionStart("1:1","Race","car","track","track","preset",FuelCalculator,true,40,0);
+            Tick();
+            Tick(time:91);
+            if (test=="zero") { Tick(time:93); Finish(); return; }
+            if (test=="locked") ActiveProfile.PitLaneLossLocked=true;
+            if (test=="noProfile") CurrentTrackKey=null;
+            if (test=="sameDTL" || test=="wet" || test=="fixedDTL") avg=90;
+            if (test=="tyres") Enter(0,4);
+            else if (test=="wet" || test=="combined") Enter(27,4);
+            else if (test=="drive" || test=="sameLap") Enter(0,0,0);
+            else if (test=="noService") Enter(0,0,2);
+            else if (test=="invalid") Enter(travel:0);
+            else if (test=="wrap") Enter(stop:680.44,travel:509.12);
+            else Enter();
+            if (test=="lateIn") Tick(true,0);
+            if (test=="missingIn") Tick(true,0);
+            else if (test!="sameLap") Tick(true,115);
+            if (test=="handover")
+            {
+                Tick(seat:false,indexed:true);
+                if (!_pitObservation.Lane || _pitObservation.Learn) throw new Exception("Seat dropout");
+                Tick(seat:false,indexed:false);
+                Tick(time:109);
+                return;
+            }
+            if (test=="interrupt") { _pitLite.ResetCycle(); Tick(time:111); return; }
+            Exit();
+            if (test=="adjacent") { Enter(0,4); Tick(true,108); Exit(); }
+            if (test=="missing") { Tick(); Finish(); return; }
+            if (test=="finishFirst") Finish();
+            if (test=="equal") Tick(time:115);
+            if (test=="delayed") Tick(time:0);
+            Tick(time:110,route:test=="manual" || test=="token"?test:test=="pending"?"hold":"auto");
+            if (test=="pending")
+            {
+                Enter();
+                return;
+            }
+            if (test=="repeated") for(int i=0;i<100;i++) { Tick(); Dispatch("manual"); }
+            if (test=="two" || test=="sameDTL")
+            {
+                Enter(0,4);
+                Tick(true,115);
+                Exit();
+                Tick(time:110);
+            }
+            if (test=="cooldown") Finish();
+            if (test=="reset" || test=="restart" || test=="rewind")
+            {
+                _pitLite.ResetCycle();
+                _pitDebrief.ResetAll();
+                _summaryPitStopIndex=0;
+                if (test=="restart") laps=0;
+                if (test=="rewind") laps=1;
+                Tick();
+                Tick(time:92);
+                return;
+            }
+            if (test=="wet") avg=96;
+            if (test=="resample") { laps--; Tick(time:113); }
+            if (test=="newEpoch")
+            {
+                _pitLite.ResetCycle();
+                _pitDebrief.ResetAll();
+                _summaryPitStopIndex=0;
+                laps=1;
+                Enter();
+                Tick(true,115);
+                Exit();
+                Tick(time:110);
+                return;
+            }
+            int extra=test=="ordinary"?10:test=="wet"?7:
+                new[]{"fixedDTL","debounce","locked","wrap","cooldown","manual","token"}.Contains(test)?2:0;
+            for(int i=0;i<extra;i++) Tick(time:92+i);
+            if (!finished && test!="wrap") Finish();
+        }
+
+        static void Main(string[] args)
+        {
+            CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+            if (args.Length==0)
+            {
+                Console.WriteLine("ordinary fuel repeated two adjacent invalid noProfile locked tyres combined drive sameLap noService wet handover interrupt missing delayed equal reset restart rewind zero cooldown finishFirst fixedDTL sameDTL debounce manual token pending wrap lateIn missingIn resample newEpoch");
+                return;
+            }
+            var p=new Probe(args[0]);
+            p.Run();
+            int Count(string key) => Log.Messages.Count(m=>m.Contains(key));
+            Console.WriteLine(string.Join("\t",new object[]{p.visits,p.ready,p.consumed,Count("Persist request:"),
+                Count("action=WRITE"),Count("action=BLOCKED_CANDIDATE"),p.ActiveProfile.Saves,p.FuelCalculator.Reloads,
+                p.finalized,p._summaryPitStopIndex,p.ActiveProfile.PitLaneLossSeconds.Value.ToString("F2")}));
+        }
+    }
+}

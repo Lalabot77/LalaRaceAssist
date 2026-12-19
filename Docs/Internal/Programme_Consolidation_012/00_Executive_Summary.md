@@ -2,6 +2,10 @@
 
 **Current decisions are in [CORE 015 programme status](Programme_Status.md) and the [reconciled Windows register](17_Acceptance_015.md).** Use the [desktop-only campaign](18_Decisions_015.md#desktop-only-verification-campaign) until further notice. The host choices below preserve the historical plan. Keep the original criteria and build references.
 
+**Desktop execution.** [CORE TASK 013 desktop results and outstanding gates](16_Desktop_Acceptance_013.md) record the Windows builds, replay qualification and first protected SimHub evidence against the frozen worksheet.
+
+[Consolidated evidence and historical decisions](22_Evidence_015.md) · [Laptop closeout](../CORE_Task_014_Laptop_Verification.md) · [Task 017 research](../../Reviews/2026-12-18_Pit_Cycle_017/README.md)
+
 ## Command centre · 17 December 2026 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
 **Choose the host arrangement first.** [Single or dual plan and elapsed estimates](14_Parallel_Testing.md) · [paste-ready commissioning per PC](15_Host_Commissioning.md). Default to one desktop until separate installations and a supervised overlap trial are verified.

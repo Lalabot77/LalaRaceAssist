@@ -1,5 +1,7 @@
 # CORE TASK 012 — Programme Consolidation
 
+**Consolidated Task 017 fixture.** [Run the historical comparison](../../../Tools/CloudFinish/PitCycle/README.md) and retain its expected strict failure. See [verified results and limits](22_Evidence_015.md#fixture-verification) before using the later Task 018 matrices. The supplemental [flag-order probe](../../Reviews/2026-12-18_Pit_Cycle_017/flag_order.py) is pinned to frozen C. Neither fixture replaces the existing gates.
+
 **CORE 015 amendment.** Use the [Strategy regression register](18_Decisions_015.md#task-018-handoff-and-regression-register) for the accepted #991 research, historical 36 and 56 case tables and revised 62 box-visit cases. The [desktop acceptance card](21_Strategy_Desktop_015.md) adds the #994–996 gates. All earlier regression requirements remain in force.
 
 ## Advisory regression commands

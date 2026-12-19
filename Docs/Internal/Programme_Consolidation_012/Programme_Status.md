@@ -12,11 +12,11 @@
 
 |Assignment|PR sequence and evidence|Next decision|
 |---|---|---|
-|CORE|Evidence #989, #990 and #991 separately. #985 acceptance only, never merge.|Verify #995 replay protection under #992. Retain independent startup safeguards #940, #941, #945 and #961.|
+|CORE|Preserve #989, #990 and #991 in [one evidence review](22_Evidence_015.md). #985 acceptance only, never merge.|Verify #995 replay protection under #992. Retain independent startup safeguards #940, #941, #945 and #961.|
 |STRATEGY|[#994](https://github.com/Lalabot77/LalaRaceAssist/pull/994) `f2f1b38` single publication · [#995](https://github.com/Lalabot77/LalaRaceAssist/pull/995) `84d7a84` replay protection · [#996](https://github.com/Lalabot77/LalaRaceAssist/pull/996) `bad0466` box visits|#965 retains independent gates. #967 needs accepted #965 and official flag order. #995 is required to prevent the first corrupt write. Hold #971 for combined evidence under #919. Track opening burn #993 and finish-panel capture #886 separately. Explain parity differences #911 before #972 acceptance.|
 |RACE ENGINEER|#956 reliability → #968 identity and paired dashboard. Guide #983 stays separate.|Close interruption, storage and authority gaps. Resolve #917 rank boundary and #904 obscured traffic labels. Owner selects label policy and spacing semantics.|
 
-[Active branch names, exact tips and bases](branches_015.csv) · [Historical plan and frozen controls](00_Executive_Summary.md)
+[Evidence, archive and branch decisions](22_Evidence_015.md) · [Pre-#997 branch names, tips and bases](branches_015.csv) · [Historical plan and frozen controls](00_Executive_Summary.md)
 
 **[Owner decision on #919](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7866534914).** Count genuine completed pit-box visits independently of services, learning eligibility, profile locks and lap timing validity. Drive-throughs count zero. Preserve the 30-column Summary v2 contract. This is the #996 candidate rule. Accepted main still uses learning dispatches. Keep #991 as evidence without an independent merge.
 

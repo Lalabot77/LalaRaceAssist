@@ -1,6 +1,22 @@
+## CORE 015 · Evidence consolidation and housekeeping · #881
+
+Preserved the final #989 and #990 reports, the #990 test adapter and the #991 research, diagnostic and regression fixture. Reconciled the source entries below with #997. The [provenance and verification record](Programme_Consolidation_012/22_Evidence_015.md) distinguishes the historical strict failure from production acceptance and records remote cleanup. No production, dashboard, persistence or public contract changes.
+
 ## CORE TASK 015 — Programme reconciliation · #881 · 19 December 2026
 
 Internal only. [Programme status](Programme_Consolidation_012/Programme_Status.md) links the two-host acceptance register, desktop R05 transfer, independent PR gates, correction ownership, repository audit and second campaign. Recorded formal CORE 014 closure at #989 abbbe9c, replaced the R05 assignment with desktop evidence and moved remaining local work to desktop only. CORE 013 supplies the #904 traffic comparison. Preserved the 135 original criteria, reserves, local controls and existing failures. Recorded the Strategy development hold after Tasks 017 and 018, the approved order through #996 ahead of #972 reconciliation, and the [desktop checks for pit integrity](Programme_Consolidation_012/21_Strategy_Desktop_015.md). No production, public contract, package, persistence or user workflow changes.
+
+## Task 017 — Pit-cycle investigation · #919 / #901
+
+Internal only. [Review and isolated regression evidence](../Reviews/2026-12-18_Pit_Cycle_017/README.md) reproduce repeated pit-loss publication and distinguish physical visits from Summary indices. Includes separate #965/#967 gate review. No production change.
+
+## CORE TASK 013 — Desktop Overnight Race Engineer Acceptance · #881
+
+Internal only. [Desktop verification](Programme_Consolidation_012/16_Desktop_Acceptance_013.md) adds machine-specific Release, regression, package and replay observations to the programme register. Frozen stage identities and individual acceptance criteria remain in force.
+
+## CORE TASK 014 — Laptop Campaign Closeout · #881
+
+Internal only. [Laptop verification closeout](CORE_Task_014_Laptop_Verification.md#final-closeout-and-production-decision-gates) records the accepted laptop execution, confirmed restoration, desktop R05 disposition and the separate production decision gates for B–E. No runtime or product changes.
 
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
