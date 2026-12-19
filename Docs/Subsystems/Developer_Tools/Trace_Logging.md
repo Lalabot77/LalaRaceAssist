@@ -38,10 +38,10 @@ This subsystem documents **session summary / per-lap race traces**. Launch trace
 ## Logic Blocks
 
 ### 1) File Lifecycle
-- Race entry (including startup in Race) sets GreenSeen before confirmed green. The runtime selects a path when identity permits. The first actual append creates the file.
-- Matching increasing lap callbacks append until emission. A missing path skips output. An existing path can persist across races.
-- A matching driver checkered callback computes totals and calls the writer. The logger requires GreenSeen and CheckeredSeen. Timing runs before ordinary lap processing, so a later final crossing can be missing.
-- No Summary-specific replay exclusion was found at these callbacks or in the writer. Treat replay as capable of writing and isolate test storage.
+- Require a coherent Race token, car, track, role and pre-start with zero completed laps. The first advancing state 4 sample must carry StartGo or Green without checkered. Read exactly one current race limit. Missing start proof, a late join or an interrupted race cannot produce a complete comparison.
+- At that green freeze time, fuel, format and length. Copy the matching plan and profile values once. A LIVE plan or deliberately selected MANUAL non-LiveDetect basis must match car, canonical track, format, length (0.01 minute or 0.001 lap tolerance), known tyre condition and a valid Standard result. Otherwise leave these fields blank. Never use passive saving results.
+- Reserve a new path on the first written lap with exclusive file creation and numeric suffix on collision. Retain incomplete traces. Accept increasing racing laps only. At the #886 driver line include the final lap once even if ordinary lap learning runs later. Missing final trace metrics stay blank.
+- Emit one v2 row at that first verified driver line. Ignore repeats and cooldown. The private finish log includes nominal Standard laps when available.
 
 ---
 
@@ -56,14 +56,14 @@ One row per lap crossing:
 
 ## Outputs
 
-- Summary file: `SessionSummary.csv` under `Logs/LalaPluginData/LalaSessionSummaries` (runtime passes an empty override). Rows require the Race-entry latch and checkered and include planner, profile, and actual race stats in schema version `v2`.
+- Summary file: `SessionSummary.csv` under `Logs/LalaPluginData/LalaSessionSummaries` (runtime passes an empty override). Rows require verified green and driver checkered and include planner, profile, and actual race stats in schema version `v2`.
 - Per-lap trace files: `SessionTrace_<car>_<track>_<timestamp>.csv` under `.../LalaSessionSummaries/Traces`. Trace rows include `PitStopIndex` and `PitStopPhase` alongside lap/fuel snapshots.
 - Summary embedded in trace: AppendSummaryToTrace is unused. Current runtime writes no marker block.
 
 ---
 
 ## Session summary CSV v2 column map
-Column 12 copies the [final base forecast for either race format](../Strategy/Fuel_Planner_Tab.md#expected-laps-down) at Race entry. A valid same-lap prediction writes `0`. Invalid or absent predictions leave the field empty. Repeated starts for the same active key and subsequent recalculations leave this copy intact. Capture can precede green. [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) covers timing, eligibility and the separate unpopulated `Actual_LapsLapped` field.
+Column 12 freezes [predicted laps down](../Strategy/Fuel_Planner_Tab.md#expected-laps-down) at green. Column 28 requires a unique in-world overall P1 with the same slot and one completed-lap advance on state 4 → 5. A lap race must also match its prescribed count. Subtract the verified player count once. Missing or contradictory observations stay blank. Numeric zero is meaningful, including after-zero seconds. Planned racing distance remains diagnostic because v2 has no column for it.
 
 Columns are emitted in the exact order below (see `SessionSummaryLogger.BuildSummaryHeaderLine`).
 
@@ -104,18 +104,31 @@ The values above map directly to `SessionSummaryModel` fields, and the `SchemaVe
 
 ## Reset Rules
 
-A new accepted start replaces totals and snapshots. Same-key starts before emission may repair blank identity. After emission the same key can reopen. A token-only change does not guarantee a start. Session exit does not discard incomplete traces.
+- New session identity → new trace + summary context reset.
+- Identity, replay mode, role interruption, disconnect, rewind or regressed count invalidates comparison. A witnessed fresh grid and green can start another race with the same key. Caution restarts cannot refresh the plan.
+
+---
 
 ## Failure Modes
 
-- GameData.IsReplay is stored on the model and absent from v2. Other feature replay policies do not guarantee suppression here.
-- Missed callbacks leave partial traces. A retained filename can mix races.
-- The invocation log precedes file IO. Existing headers are not validated and append errors can propagate.
+- Eligible replay runs can write rows. Use a protected test directory and retain the private evidence.
+- Missing lap events → partial trace.
+- The invocation log precedes file IO. Existing headers are not validated and append errors can propagate. Verify the closed files using the [protected Windows procedure](../../Internal/Audits/Race_Summaries_010/Windows.md).
+
+---
 
 ## Test Checklist
 
-Use the [protected Windows procedure](../../Internal/Audits/Race_Summaries_010/Windows.md). Compare entry and green separately. Parse actual files for one completed result, column 12 retention, independent counts and missing or mixed laps.
+- Trace opens at the first accepted lap after green.
+- One row per lap (with pit stop index/phase fields populated as expected).
+- Confirm one row after verified green and checkered. Change the plan after capture and verify column 12 retains the original value.
+
+---
 
 ## Pit stop index semantics
 
-The external index starts at 0 and increments on a distinct saved lap when PitLite supplies a completed candidate. The first completed cycle is 1. Actual_PitStops takes the largest sampled index, otherwise the current finish caller supplies null. A pending cycle may be absent.
+The external index starts at 0 and increments on a distinct saved lap when PitLite supplies a completed candidate. The first completed cycle is 1. Actual_PitStops takes the largest sampled index, otherwise the finish argument is used. A pending cycle may be absent.
+
+## TODO / VERIFY
+
+- TODO/VERIFY: Confirm pre-start and StartGo/Green ordering, flag timing and lap evidence on standing and rolling replays and connected starts.

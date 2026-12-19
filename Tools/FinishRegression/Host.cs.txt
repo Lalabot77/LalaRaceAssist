@@ -21,6 +21,19 @@ namespace LaunchPlugin
     public class FuelCalcs
     {
         public bool IsLiveDetectRace => false;
+#if EPOCH
+        internal bool IsPlanningModeLive => !IsPlanningModeManual;
+        internal bool IsPlanningModeManual {get;set;}
+        internal string Car, Track;
+        internal double Length=20;
+        internal FuelCalcs StandardScenario => this;
+        internal int Laps => 12;
+        internal FuelCalcs SelectedPreset => this;
+        internal string Name => "preset";
+        internal PlannerLiveSessionMatchSnapshot GetPlannerSessionMatchSnapshot() =>
+            new PlannerLiveSessionMatchSnapshot { PlannerCar=Car, PlannerTrack=Track, HasPlannerBasis=true,
+                PlannerBasisIsTimeLimited=true, HasPlannerRaceLength=true, PlannerRaceLengthValue=Length };
+#endif
         public bool IsWet => false;
         public double FuelPerLap => 3;
         public double TotalFuelNeeded => 36;
@@ -42,6 +55,9 @@ namespace LaunchPlugin
     {
         public GameData NewData => this;
         public double Fuel = 2;
+#if EPOCH
+        public TimeSpan LastLapTime => TimeSpan.FromSeconds(100);
+#endif
     }
     partial class Probe
     {
@@ -62,6 +78,16 @@ namespace LaunchPlugin
         bool multi=false, alias=false;
         int classIdx=0, classFlags=0;
         long _lastSubSessionId;
+#if EPOCH
+        int _summaryPitStopIndex;
+        string car, track, CurrentTrackName="track";
+        bool go,rolling;
+        int winner=-1;
+        bool TryReadIsWetTyres(PluginManager pm,out int raw,out string extra,out string source)
+        {
+            raw=0; extra=""; source="PlayerTireCompound"; return false;
+        }
+#endif
         const string Remain="DataCorePlugin.GameRawData.Telemetry.SessionTimeRemain";
         object Property(string name,int state,bool flag,object remaining)
         {
@@ -71,6 +97,15 @@ namespace LaunchPlugin
                 case "DataCorePlugin.GameData.IsReplay": return true;
                 case "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedTime": return timed;
                 case "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedSessionLaps": return lapLimited;
+#if EPOCH
+                case "DataCorePlugin.GameData.CarModel": return car;
+                case "DataCorePlugin.GameData.TrackCode": return track;
+                case "DataCorePlugin.GameRawData.CurrentSessionInfo._SessionTime": return 1200;
+                case "DataCorePlugin.GameRawData.CurrentSessionInfo._SessionLaps": return 12;
+                case t+"SessionFlagsDetails.IsStartGo": return go && !rolling;
+                case t+"SessionFlagsDetails.IsGreen": return go && rolling;
+                case t+"CarIdxLapCompleted": return new[]{winner,0};
+#endif
                 case Remain: return remaining;
                 case t+"PlayerCarIdx": return 0;
                 case t+"SessionState": return state;
@@ -106,6 +141,9 @@ namespace LaunchPlugin
             _currentSessionToken = next;
             _lastSubSessionId = long.Parse(_currentSessionToken.Split(':')[1]);
             if (changed) RecoveryTimingReset();
+#if EPOCH
+            if (car!=null) UpdateSummaryFrame(manager,data,id>=0 && IsRaceSession(type),phase,now,lap);
+#endif
             UpdateFinishTiming(manager,data,now,SafeReadDouble(manager,Remain,double.NaN),lap,id,type);
             if (lastType != "" && lastType != type) RecoveryTimingReset();
             lastType=type;

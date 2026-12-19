@@ -25,7 +25,7 @@ Last updated: 2026-12-19
 
 See [Race Engineer](Subsystems/Race_Engineer.md) for the candidate team context, tablet, local pit plan and verification limits.
 
-See [expected laps down](Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-down) for both base forecasts, sustained losses and the [Race-entry CSV snapshot](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map).
+See [expected laps down](Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-down) for both base forecasts, sustained losses and the [green-flag CSV snapshot](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map).
 
 See [Fuel Planner calculation boundaries](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries) for whole-lap stints, prescribed and timed finishes, tie coverage and reserve. The [Strategy fixture](../Tools/StrategyRegression.cs) checks both formats and three service rules.
 

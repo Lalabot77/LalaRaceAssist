@@ -1,3 +1,7 @@
+## 2026-12-17 — Session Summary candidate (#919)
+
+Internal and user-facing CSV correction. Freeze eligible green evidence, isolate traces and include the first driver finish once. Same v2 layout. [Cloud evidence and outstanding host checks](Reviews/2026-12-17_Summary_Shadow/README.md).
+
 ## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
 
 [Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) remains on HOLD after [the Windows reconciliation](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7874159923). Parent #965 at 30d084e. R05 on 859193e froze the player panel 6.63 s before the driver's verified crossing. The correction holds line fuel and gap through rank delay. The [panel probe](../Tools/CloudFinish/panel019.py) covers provisional flags, rank delay, missing and measured zero fuel, cooldown and reset. Require corrected replay and official line evidence. Earlier entries below document the original candidates.

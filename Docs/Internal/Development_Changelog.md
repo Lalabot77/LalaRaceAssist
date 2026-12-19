@@ -1,3 +1,7 @@
+## 2026-12-17 — Session Summary candidate (#919)
+
+Internal and user-facing CSV correction. Freeze eligible green evidence, isolate traces and include the first driver finish once. Same v2 layout. [Cloud evidence and outstanding host checks](../Reviews/2026-12-17_Summary_Shadow/README.md).
+
 ## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
 
 Internal and driver-visible #886 correction. On R05, #967 at 859193e froze 6.210 L at the flag while the first driver latch reported about 5.93 L. Use that verified crossing for fuel and elapsed gap, including when rank arrives later. Preserve class and overall rank sources, position fallback, notification count and property groups. No change to flag-order adjudication, Summary eligibility, learning, persistence or shadow activation.

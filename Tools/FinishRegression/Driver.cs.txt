@@ -9,12 +9,25 @@ namespace LaunchPlugin
         // Count calls even if the real writer rejects the key or already emitted.
         static class SessionSummaryRuntime
         {
+#if EPOCH
+            public static void Interrupt() => global::LaunchPlugin.SessionSummaryRuntime.Interrupt();
+            public static bool ObserveFrame(string key,string car,string track,bool replay,int state,
+                double now,int laps,bool go,int slot,int count) =>
+                global::LaunchPlugin.SessionSummaryRuntime.ObserveFrame(key,car,track,replay,state,now,laps,go,slot,count);
+            public static bool CaptureGreen(string key,string name,FuelCalcs planner,double fuel,bool timed,
+                double length,bool? wet) =>
+                global::LaunchPlugin.SessionSummaryRuntime.CaptureGreen(key,name,planner,fuel,timed,length,wet);
+#endif
             public static readonly List<string> Calls = new List<string>();
             public static void OnDriverCheckered(string key, int laps, double fuel, double extra,
-                                                 int? stops, bool replay, double now)
+                                                 int? stops, bool replay, double now, TimeSpan? lap=null, bool known=true)
             {
                 Calls.Add($"{key}/{laps}/{fuel}/{extra:F1}/{now:F1}");
+#if EPOCH
+                global::LaunchPlugin.SessionSummaryRuntime.OnDriverCheckered(key,laps,fuel,extra,stops,replay,now,lap,known);
+#else
                 global::LaunchPlugin.SessionSummaryRuntime.OnDriverCheckered(key,laps,fuel,extra,stops,replay,now);
+#endif
             }
         }
 
