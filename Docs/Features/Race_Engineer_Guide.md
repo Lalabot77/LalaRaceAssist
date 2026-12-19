@@ -6,7 +6,7 @@ Race Engineer helps your crew plan who drives next, monitor the team car, estima
 
 ![Illustrative Overview with class gaps, local stop and traffic](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Editor.png)
 
-*Dash Studio preview · Fictional entries and fixed values. Use the class gap for position and the right strip for proximity.*
+*Dash Studio preview · Separate GTP example with fixed fictional values. Use the class gap for position and the right strip for proximity.*
 
 **Your first radio check** — “Confirm car number, driver, lap, litres aboard and planned stop.” Compare the answers with your screen before giving advice.
 
@@ -46,9 +46,9 @@ Read down the left column, then the right. Print the handover and rehearsal shee
 
 ### How to read the pictures
 
-**Training diagrams** are explanatory drawings. Dark masks in older replay images cover private fields. The original recordings remain private. Dashes in the interface mean unavailable. **SimHub replay** shows the dashboard during recorded playback. **Offline** shows real controls without a race. **Synthetic WPF** shows the compiled Windows plugin with invented practice data. **Dash Studio preview** shows fixed editor examples. None of these pictures demonstrates a connected Daytona race.
+**Training mock-ups** recreate the controls with fictional data. **Training diagrams** explain a relationship or procedure. Neither provides runtime evidence. The **Dash Studio preview** on the cover and **offline** planner use separate examples.
 
-Use the numbered notes beside the screenshots. Values in earlier images may differ from the training exercise.
+Follow Harbour Racing’s GT3 **#77** through the exercise. Alex, Morgan and Sam share the car. Dashes mean information is unavailable. An empty optional field keeps a default or leaves a setting unchanged. Use the numbered notes to locate controls.
 
 ## Quick reference
 
@@ -120,9 +120,9 @@ Open **SETTINGS → Dashboards → Race Engineer**.
 
 ## Find your workspace
 
-![SimHub window with top-level Race Engineer selected and the inner Strategy workspace open](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Plugin_Workspaces/HostTrial.jpg)
+![Main Strategy and Race Engineer tabs above the five workspaces](Race_Engineer/Training/workspace.png)
 
-*SimHub offline · Earlier Windows host view. The plugin appears as Lala Plugin here. What If is expanded manually. Fuel is unavailable while waiting for a verified entry.*
+*Training mock-up · Select RACE ENGINEER in the top row, then STRATEGY below the team entry. The live fields show Alex’s report.*
 
 **1 · Top tabs** — Choose **STRATEGY** here for the main planner. Then select **RACE ENGINEER** alongside it. You have entered the engineering area when you see a second row of five tabs below the team information.
 
@@ -143,6 +143,10 @@ Open **SETTINGS → Dashboards → Race Engineer**.
 ![Team car 77 and the camera on car 44 at the second stop](Race_Engineer/identity.svg)
 
 *Training diagram · At the second scheduled stop Alex hands over to Morgan. The observer watches a different car.*
+
+![Our Car panel for driver Alex with H2H available](Race_Engineer/Training/ourcar.png)
+
+*Training mock-up · Our Car detail on the driving station. The observer does not get the H2H link.*
 
 **1 · Our Car** — Tap the middle-left card. Check **ENTRY**, **DRIVER** and **ROLE**. Compare the car number with the race entry and ask who has the wheel. **Driving** and **Not driving** describe this station. **Role unknown** means wait.
 
@@ -198,9 +202,9 @@ Start in **STRATEGY** on the main plugin tab bar. You need a credible tank, pace
 
 **RACE ENGINEER → DRIVER ROTATION** sets the order. Build it before the forecast. Use one agreed time zone in the crew notes and convert start and absence times to each PC’s local clock.
 
-![Synthetic Driver Rotation with ordered roster, overrides and away period](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Plugin_Workspaces/After-Rotation.png)
+![Rotation for Alex, Morgan and Sam with Morgan away from 13:00 to 13:30](Race_Engineer/Training/rotation.png)
 
-*Synthetic WPF · The roster is editable offline. The driver names and dates are examples.*
+*Training mock-up · Morgan’s trial pace and absence are highlighted. Blank overrides inherit team values. Clear the trial pace before building.*
 
 **1 · Roster** — Press **+ DRIVER** for each person. Enter a unique name and **Stints** for consecutive runs. Leave **Lap s** and **L/lap** blank for team defaults. Use **UP**, **DOWN** or **REMOVE** on the selected row.
 
@@ -239,9 +243,9 @@ If the source is unavailable, the old fields can remain. Check the snapshot mess
 
 ## Build and save the schedule
 
-![Synthetic Race Plan with revision message, schedule and selected stint controls](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Plugin_Workspaces/After-RacePlan.png)
+![First eight rows of the 34-run schedule with Sam covering the first duty](Race_Engineer/Training/forecast.png)
 
-*Synthetic WPF · Eight visible rows of a separate overnight example. Collapse Planning Inputs to see more rows.*
+*Training mock-up · Sam covers Morgan’s absence on row 1. The first tyre change comes after row 2.*
 
 **1 · BUILD FORECAST** — Check the revision, planned runs and duty flags. Read **Duration** as driving time, **Elapsed** as race time at the start of that row and **Local** as the corresponding clock time. **Fill L / tyres** and **Pit** describe the stop after that run. The last row has no stop.
 
@@ -257,9 +261,9 @@ While detached, click **SAVE ORIGINAL**. Look for **Saved a new original**. This
 
 ## Follow the race
 
-![Four schedule rows with Race Overview below and Return at top right](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Dashboard_Pages/Plan.jpg)
+![Race Plan estimates for stints five to eight and the Race Overview control](Race_Engineer/Training/planrows.png)
 
-*SimHub offline · Earlier Race Plan layout. Empty rows show where the local schedule goes. The older TRAFFIC DETAIL footer is now WIDGETS.*
+*Training mock-up · Following run 5. Alex drives twice before Morgan takes over. Read the engineer after the slash.*
 
 **1 · Race Remaining** opens this read-only schedule on the dashboard. Expect up to four **PLAN** rows starting at row one while detached. When following, look for **EST** and the first unfinished run. Read the current and upcoming duties to the crew.
 
@@ -276,9 +280,9 @@ While detached, click **SAVE ORIGINAL**. Look for **Saved a new original**. This
 
 ## What If
 
-![Expanded What If controls with a local pace, lap count, dry tyres and preview](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Plugin_Workspaces/After-Preview.png)
+![Preview changing the second run to 23 laps](Race_Engineer/Training/whatif.png)
 
-*Synthetic WPF · A 22-lap trial. The yellow summary compares the proposal with the working schedule.*
+*Training mock-up · Only Laps changes. The amber preview shows three seconds saved in service and 203 seconds off the schedule.*
 
 **1 · Scope** — Open **RACE ENGINEER → STRATEGY → WHAT IF**. **Next future** means the first unlocked row. Offline that is row one. **All future** repeats the override on every unlocked run. Check which run is first.
 
@@ -317,9 +321,9 @@ Copy your current table first. **LOAD ORIGINAL** retrieves the latest local orig
 
 ## Stint History
 
-![Completed stints with coverage, note, comparisons and driver changes](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Plugin_Workspaces/After-History.png)
+![Four completed runs, note for run two and current comparisons](Race_Engineer/Training/history.png)
 
-*Synthetic WPF · Alex and Morgan alternate in this separate example. The highlighted row owns the note.*
+*Training mock-up · Row 2 holds the pit note. The comparisons below it use Alex’s current run 5.*
 
 **1 · Completed stints** — Type part of a name in **Filter driver**. Select the run ending at pit entry. Inspect its session times, laps, pace, team points and **Coverage**. Clear the filter to see the whole sequence. Look below the grid again at exit for observed lane time and any measured rise in fuel.
 
@@ -357,9 +361,9 @@ If the team counter moves from 8 to 10 during run 4, record **+2 for the interva
 
 ## Competitors
 
-![Selected class rival, observed stint lengths, recent gaps and physical traffic](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Plugin_Workspaces/After-Competitors.png)
+![Drew Jones in car 44 with two observed runs and a projected stop on laps 84 to 87](Race_Engineer/Training/competitors.png)
 
-*Synthetic WPF · One selected rival and a separate physical list. The stop range is an estimate.*
+*Training mock-up · At lap 80, select #44. Read the 24- and 25-lap runs beneath the table. The physical list continues below the crop.*
 
 **1 · Class order** — Open **COMPETITORS** and tick **Nearest ±3** to focus on up to three places each side. Untick for a wider view. Find the rival by position and car number. Read driver, gap, reference pace, iRating, state, observed laps, trips and **Est. stop lap**. This table is for inspection.
 
@@ -376,6 +380,10 @@ A car behind changes from −4.0 s to −3.0 s. It has gained a second over thos
 ![Class leader and near rivals with a closer prototype behind](Race_Engineer/rivals.svg)
 
 *Training diagram · The class order answers who is racing you. Physical traffic answers who is nearby.*
+
+![Racing Ahead and Racing Behind detail panels for 23 and 44](Race_Engineer/Training/racing.png)
+
+*Training mock-up · Ahead and Behind panels. #44 is the class rival behind, but #8 is physically closer.*
 
 ### Choose the radio message
 
@@ -395,6 +403,10 @@ First call the prototype. Then check the class leader against official timing. A
 
 *Training diagram · Positions follow the accepted Overview. Arrows show destinations. Our marker is a reference, not a control.*
 
+![Race Overview with four trips and pit lap 125](Race_Engineer/Training/race.png)
+
+*Training mock-up · Race Remaining → Race Plan → RACE OVERVIEW. Check the four observed trips before opening Class.*
+
 ### Common controls
 
 **Spectator access** — With a verified team entry, use every route below except H2H. Observation quality varies. Fuel and service controls are local and can be unavailable without valid state. An observer cannot use these pages to dispatch simulator commands or verify a safe rejoin. A blank or misleading OFF indication cannot confirm that the lane is clear.
@@ -403,13 +415,13 @@ First call the prototype. Then check the class leader against official timing. A
 
 **Strip shortcuts** — Where the narrow strip appears, tap its title to change scale. Its WIDGETS footer opens Traffic. Class and H2H use the full body. Traffic has its own selector. The automatic pit overlay does not offer the WIDGETS shortcut.
 
-> The following older screenshots may say TRAFFIC DETAIL. Use **WIDGETS** on this edition. The control opens traffic only. No graphical gallery or native track map is available.
+> Use **WIDGETS** at the foot of the strip. The control opens traffic only. No graphical gallery or native track map is available.
 
 ## Dashboard map
 
-![Overview in driving replay with physical traffic at five seconds](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Driving.png)
+![Overview for GT3 number 77 in sixth with 41 litres estimated and 12.6 laps of reach](Race_Engineer/Training/overview.png)
 
-*SimHub replay · Earlier driving capture. Legacy privacy masks hide some fields. See the populated editor example on the cover.*
+*Training mock-up · Alex is sixth. The estimate starts at 41 L. Class exit stays unavailable. The right strip is on ±5 s.*
 
 **1 · Top row** — From left to right, tap **Race Remaining** for Race Plan, **Est. Stint Remaining** for Current Stint, and either **Track / Air Temps** or **Track Conditions** for Weather and Track. Tap an active banner to acknowledge it before using the hidden headers.
 
@@ -433,6 +445,10 @@ First call the prototype. Then check the class leader against official timing. A
 
 *Training diagram · A page directory with sample fields. Each pair of boxes represents separate destinations.*
 
+![H2H racing widget showing Wilson, Alex and Jones](Race_Engineer/Training/h2h.png)
+
+*Training mock-up · Driver-only Racing widget. Alex sits between the same two GT3 rivals as on Overview.*
+
 |From Overview|What to do next|
 |---|---|
 |Our Car|Check entry, driver, team points, station role and lane state. Choose CURRENT STINT or the eligible driving reference.|
@@ -446,9 +462,9 @@ Use **RETURN** from any of these pages. If a banner hides the title, read it bef
 
 ## Rivals and class order
 
-![Class page with eight slots, pace comparison label and Return button](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Dashboard_Pages/Class.jpg)
+![Eight class rows with pinned leader 12 and highlighted car 77](Race_Engineer/Training/class.png)
 
-*SimHub offline · Earlier Class layout. This shows the columns. A connected car list is required for positions.*
+*Training mock-up · The highlighted row is our car. Its self-comparison is unavailable. OUT marks an exit lap.*
 
 **1 · Class Leader** — Tap to open up to eight rows. Look for pinned P1 and your highlighted entry. Compare **LAST**, recent **AVG 3**, **Δ / LAP** and state. The comparison can use blended reference pace. It need not equal the difference between two last laps. Self-comparisons can be blank.
 
@@ -482,9 +498,9 @@ Use **WIDGETS** to inspect both directions on **Physical Traffic / All Classes**
 
 ## Traffic and warnings
 
-![SimHub replay showing a traffic approach banner and physical traffic at the wide scale](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Traffic.png)
+![Expanded physical traffic across classes on the 25-second scale](Race_Engineer/Training/expanded.png)
 
-*SimHub replay · A brief traffic message covers the headers. Private fields masked.*
+*Training mock-up · WIDGETS opens this view. Compare #8 with #44 below our row. Closely spaced strip markers can be obscured.*
 
 **1 · TRACK TRAFFIC** — Tap the strip title for **±5 s** in close company or **±25 s** for a wider picture. The scale carries across pages. Read above the white **OUR CAR** row for cars ahead, below for cars behind. This is physical traffic across all classes, up to five each side. Close bars can overlap.
 
@@ -500,9 +516,9 @@ Use **WIDGETS** to inspect both directions on **Physical Traffic / All Classes**
 
 ## Message priority and colour
 
-![Red Box This Lap over the overview with a caution on the service card](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Box.png)
+![Box This Lap warning above a local plan with no services](Race_Engineer/Training/warning.png)
 
-*SimHub replay · Earlier Overview revision. The urgent banner and the amber no-service cue answer different questions.*
+*Training mock-up · A red warning replaces the headers. The amber card asks you to check the empty service plan.*
 
 **1 · Read the banner first.** During a race the first eligible, undismissed message wins.
 
@@ -540,9 +556,9 @@ Older detail pages differ in colour, labels and signs. Use the field name, sourc
 
 ## Race, stint and weather
 
-![Current Stint in playback showing 30 seconds observed and no completed laps](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Stint.jpg)
+![Current Stint with 12 laps and Weather showing air 24 and track 31 degrees](Race_Engineer/Training/conditions.png)
 
-*SimHub replay · Earlier detail capture. With zero observed laps, points can be zero while pace is still unavailable.*
+*Training mock-up · Detail panels. The last lap of 100.140 s was 0.240 s slower than the 99.900 s best. Weather lists air first.*
 
 **1 · CURRENT STINT** — Open from the second header or **Our Car → CURRENT STINT**. **REMAINING EST** uses supported fuel and pace. **OBSERVED** is time seen in this run. Read completed laps, recent three, average, best and points gained separately.
 
@@ -560,9 +576,9 @@ Either weather header opens **WEATHER AND TRACK**. Overview gives **track then a
 
 ## Strategy and fuel sources
 
-![Strategy showing a local report, source and age, guidance and next pit stop](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Plugin_Workspaces/After-Strategy-900.png)
+![Local fuel report with 41 litres at 3.15 litres per lap and the local pit plan](Race_Engineer/Training/strategy.png)
 
-*Synthetic WPF · Practice report of 41 L and 3.15 L/lap. The REPLAY label is part of this example.*
+*Training mock-up · The keyboard report is fresh. NORMAL uses the adopted burn. The service plan below still calls for MAX.*
 
 **1 · Read the source** in **RACE ENGINEER → STRATEGY** before repeating **FUEL ABOARD**. Check the last report and age as well as the current value.
 
@@ -615,11 +631,15 @@ Focusing a fuel field starts the edit. If the prefilled litres text stays identi
 
 Changing the litres text makes it a report **at Apply**. Ask again if the driver’s report has aged. Even reformatting the same number can change the interpretation. RESET reloads current values. It cannot undo a confirmation already applied.
 
+![Fuel page sources, modes, reserve and confirmation route](Race_Engineer/guidance.svg)
+
+*Training diagram · This observer has entered a report. Check the source before changing guidance.*
+
 ## Confirm fuel by touch
 
-![Confirmation screen with paired adjustments, Discard Reload, Apply Adjustments and Current](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Dashboard_Pages/Confirm.jpg)
+![Fuel draft of 41 litres and current balance of 40 litres](Race_Engineer/Training/confirm.png)
 
-*SimHub offline · Earlier confirmation layout. Real controls, no usable live values in this picture.*
+*Training mock-up · The draft is one litre above CURRENT. The earlier report and its age remain visible until you apply.*
 
 **1 · Open and adjust** — Tap **Fuel & Stint → UPDATE FUEL AND BURN**. Compare **LAST MANUAL**, the draft **QUANTITY** and **BURN**, and the **CURRENT** line. Tap in steps of **±1 L** and **±0.1 L/lap**. Use the keyboard for precise radio reports.
 
@@ -633,9 +653,9 @@ A prefilled touch draft stays tied to the instant you opened it, even if you tap
 
 ## Choose a fuel target
 
-![Fuel page sources, modes, reserve and confirmation route](Race_Engineer/guidance.svg)
+![Fuel and Stint with Push, Normal and Save bands and 0.315 litre reserve](Race_Engineer/Training/fuel.png)
 
-*Training diagram · This observer has entered a report. Check the source before changing guidance.*
+*Training mock-up · At progress 112.0, 12.6 laps of reach gives pit lap 125. NORMAL is selected.*
 
 **1 · FUEL UPDATE REQUIRED** — During a race, off lane without measurement, expect a reminder when a manual report has no age or reaches the default **20 minutes** of session time. An unknown quantity also needs attention. Acknowledging the message leaves the fuel problem unresolved.
 
@@ -649,9 +669,9 @@ A prefilled touch draft stays tied to the instant you opened it, even if you tap
 
 ## Prepare the stop
 
-![Next Pit Stop local plan showing fuel, tyres, tear-off, repair and time estimates](../Reviews/2026-12-16_Race_Engineer_Package_3/Screenshots/Dashboard_Pages/Pit.jpg)
+![Local plan showing 36 litres to add, tyres off and a 46 second loss](Race_Engineer/Training/pit.png)
 
-*SimHub offline · Earlier Pit page. Wait for valid values before touching a service.*
+*Training mock-up · The crew plans to add 36 L. Tear-off is on and fast repair is off.*
 
 **1 · Open Next Pit Stop** — Fuel toggles between zero and **MAX**. Tapping a partial quantity jumps to MAX. Tyres cycle **OFF → DRY → WET → OFF**. Check the resulting label after every tap. The plugin’s Engineer Strategy workspace offers the same local plan.
 
@@ -671,7 +691,11 @@ Expecting 5 L at arrival and needing 41 L on exit? Plan **36 L to add**. If the 
 
 ![Six rows of pit adjustments with a 36 L addition](Race_Engineer/pit.svg)
 
-*Training diagram · Control layout based on the accepted buttons. A populated desktop capture is still required. Times use the allowances on the next page.*
+*Training diagram · Read the controls in row order. Times include the allowances on the next page.*
+
+![Adjust Pit Plan with individual litre controls and service switches](Race_Engineer/Training/adjust.png)
+
+*Training mock-up · Use the second row to change the addition by one litre at a time.*
 
 1. **Choose a starting point.** From Next Pit Stop tap ADJUST PIT PLAN. Check fuel and cycle to OFF for tyres on this odd-numbered stop.
 2. **Set the addition.** From zero use +1 L until the display says 36 L. If you overshoot, subtract one. A tap on the fuel label changes the selection again.
@@ -702,11 +726,15 @@ For the same fuel addition, compare the scheduled stop with an optional tyre cha
 
 > Verify actual timing with the crew. Delays finding the box, a substitution, damage or traffic can change the loss. Use official timing and the spotter for rejoining.
 
-## Entry to exit
-
 ![Automatic pit controls and dismissal](Race_Engineer/auto.svg)
 
 *Training diagram · Read-only tear-off and repair states on the overlay. Adjust those separately on Adjust Pit Plan.*
+
+## Entry to exit
+
+![Optional automatic pit overlay with Dismiss](Race_Engineer/Training/auto.png)
+
+*Training mock-up · DISMISS reveals the underlying page. This overlay has no ±1 L buttons.*
 
 ### One call, from preparation to exit
 
@@ -770,9 +798,9 @@ Event / car ____________________   Lap / time __________   From / to ___________
 
 ## Troubleshooting
 
-![Spotter replay with missing race ranks while physical traffic is still visible](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Withdrawn.png)
+![Missing ranks and race gaps with physical traffic still available](Race_Engineer/Training/withdrawn.png)
 
-*SimHub replay · Earlier build during a change of camera. Class rank and comparison data have withdrawn. Physical traffic is still populated.*
+*Training mock-up · Rank and class comparisons have dropped out. The physical strip still shows traffic. Withhold position calls.*
 
 ### 1 · Temporary information interruption
 
@@ -788,9 +816,9 @@ Wait for a consistent entry, driver and lane state. A familiar name can lag behi
 
 ## Fallback procedures
 
-![Class information visible again with a local fuel update still required](../Reviews/2026-12-17_Race_Engineer_Overview/Screenshots/Recovery.png)
+![Recovered race positions with a fuel update reminder](Race_Engineer/Training/recovery.png)
 
-*SimHub replay · Earlier Overview after rank recovery. Fuel still needs separate attention.*
+*Training mock-up · Class order has returned. Fuel remains unknown. Ask for a fresh report.*
 
 ### Missing or surprising positions
 

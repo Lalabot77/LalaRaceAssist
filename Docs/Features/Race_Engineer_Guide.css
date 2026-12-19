@@ -56,19 +56,19 @@ p:has(> img) + p { font-size: 9pt; color: #405b6c; margin: 0 0 4mm; }
 #competitors img, #strategy-and-fuel-sources img { max-height: 108mm; max-width: 87%; }
 #set-up-the-main-strategy-planner img { max-height: 54mm; }
 /* Reading keys in the margins point to the relevant row without altering the original. */
-#find-your-workspace { --left: 10%; --right: 29%; }
-#driver-rotation { --left: 35%; --right: 47%; }
-#build-and-save-the-schedule { --left: 34%; --right: 90%; }
+#find-your-workspace { --left: 13%; --right: 43%; }
+#driver-rotation { --left: 49%; --right: 59%; }
+#build-and-save-the-schedule { --left: 38%; --right: 94%; }
 #follow-the-race { --left: 24%; --right: 87%; }
-#what-if { --left: 29%; --right: 44%; }
-#stint-history { --left: 32%; --right: 64%; }
-#competitors { --left: 27%; --right: 53%; }
+#what-if { --left: 37%; --right: 51%; }
+#stint-history { --left: 33%; --right: 63%; }
+#competitors { --left: 43%; --right: 58%; }
 #dashboard-map { --left: 2%; --right: 90%; }
 #rivals-and-class-order { --left: 13%; --right: 2%; }
-#traffic-and-warnings { --left: 12%; --right: 90%; }
+#traffic-and-warnings { --left: 15%; --right: 54%; }
 #message-priority-and-colour { --left: 2%; --right: 84%; }
 #race-stint-and-weather { --left: 3%; --right: 2%; }
-#strategy-and-fuel-sources { --left: 38%; --right: 32%; }
+#strategy-and-fuel-sources { --left: 39%; --right: 33%; }
 #confirm-fuel-by-touch { --left: 36%; --right: 73%; }
 #prepare-the-stop { --left: 14%; --right: 87%; }
 .level2:has(p > strong:first-child) p:has(> img)::before,
@@ -85,3 +85,15 @@ p:has(> img) + p { font-size: 9pt; color: #405b6c; margin: 0 0 4mm; }
 .level2 p:has(img[src$=".svg"])::before, .level2 p:has(img[src$=".svg"])::after { content: none; }
 .level2 p img[src$=".svg"] { width: 100%; max-height: none; }
 #stationary-time-and-total-loss td { min-width: 0; }
+
+/* Distinguish embedded detail panels from full dashboard views. */
+:is(#verify-the-team-car, #overview-touch-guide, #watch-a-rival-through-a-stop, #detail-pages-at-a-glance, #race-stint-and-weather, #choose-a-fuel-target, #adjust-the-local-pit-plan)
+p:has(> img)::before,
+:is(#verify-the-team-car, #overview-touch-guide, #watch-a-rival-through-a-stop, #detail-pages-at-a-glance, #race-stint-and-weather, #choose-a-fuel-target, #adjust-the-local-pit-plan)
+p:has(> img)::after { content: none; }
+img[src$="/ourcar.png"], img[src$="/race.png"] { max-height: 50mm; }
+img[src$="/h2h.png"] { max-height: 57mm; }
+img[src$="/racing.png"] { max-height: 51mm; }
+img[src$="/auto.png"] { max-height: 78mm; }
+img[src$="/adjust.png"] { max-height: 68mm; }
+img[src$="/fuel.png"] { max-height: 85mm; }

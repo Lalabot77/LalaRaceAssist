@@ -34,7 +34,7 @@ Internal only. [Desktop acceptance plan](Programme_Consolidation_012/11_Desktop_
 
 ## TASK 001 — Race Engineer handbook revision (#900, #881, draft #983)
 
-User-facing documentation only. Expanded the [canonical handbook](../Features/Race_Engineer_Guide.md) and regenerated the print edition against 82e48718. Added training diagrams, timing and authority checks, history and rival comparisons, handover and rehearsal sheets. The [review](../Reviews/2026-12-17_Race_Engineer_Guide/README.md) distinguishes CORE 013–015 evidence from remaining desktop and connected checks. No changes to production, exports, policy or candidate status.
+User-facing documentation only. Expanded the [canonical handbook](../Features/Race_Engineer_Guide.md) and regenerated the print edition against 82e48718. The illustration pass replaces masked and sparse examples and adds detail views with 24 labelled fictional mock-ups across the 44-page guide. Added training diagrams, timing and authority checks, history and rival comparisons, handover and rehearsal sheets. The [review](../Reviews/2026-12-17_Race_Engineer_Guide/README.md) distinguishes CORE 013–015 evidence from remaining desktop and connected checks. No changes to production, exports, policy or candidate status.
 
 ## 2026-12-17 — Race Engineer team guide (#900, #881)
 
