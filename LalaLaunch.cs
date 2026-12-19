@@ -12542,7 +12542,9 @@ namespace LaunchPlugin
                     _raceFinishLastValidClassLeaderAbbrevName = ClassLeaderAbbrevName ?? string.Empty;
                     _raceFinishLastValidClassLeaderCarNumber = ClassLeaderCarNumber ?? string.Empty;
                 }
-                TryCaptureRaceFinishClassSnapshot(sessionState, sessionTimeSec, ClassLeaderHasFinished);
+                // Practice and qualifying also reach state 6. Only race timing owns finish snapshots.
+                bool raceFinishEligible = IsRaceSession(currentSessionTypeForConfidence);
+                if (raceFinishEligible) TryCaptureRaceFinishClassSnapshot(sessionState, sessionTimeSec, ClassLeaderHasFinished);
                 TryRefreshRaceFinishPlayerClassFieldSizeWhilePending();
                 if (_raceFinishClassSnapshotActive && !_raceFinishPlayerSnapshotActive && !double.IsNaN(_raceFinishClassFinishSessionTimeSec))
                 {
@@ -12550,7 +12552,7 @@ namespace LaunchPlugin
                     _raceFinishPlayerFinishGapSec = Math.Max(0.0, end - _raceFinishClassFinishSessionTimeSec);
                     _raceFinishClassWinnerGapSec = _raceFinishPlayerFinishGapSec;
                 }
-                if (_driverAuthority.Samples) TryCaptureRaceFinishPlayerSnapshot(pluginManager, sessionState, playerCarIdx);
+                if (raceFinishEligible && _driverAuthority.Samples) TryCaptureRaceFinishPlayerSnapshot(pluginManager, sessionState, playerCarIdx);
                 if (_h2hEngine != null)
                 {
                     var previousRaceAhead = _h2hEngine.Outputs?.Race?.Ahead;
