@@ -10,6 +10,8 @@ For every dashboard, overlay and widget task read the [Dash Studio development s
 
 [Advisory dashboard contract checks](Internal/Dashboard_Contracts.md) cover manifest packages, plugin registrations and embedded bindings.
 
+[Race Engineer team guide](Features/Race_Engineer_Guide.md) · [Printable PDF](Features/Race_Engineer_Guide.pdf) · [Guide verification and desktop capture list](Reviews/2026-12-17_Race_Engineer_Guide/README.md)
+
 [Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
 
 Use the [HMI Design Standard](Product/Lala_HMI_Design_Standard.pdf) for shared presentation. [Overview v0.3](Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) supersedes only the Race Engineer Overview. The [v0.2 briefing](Product/Race_Engineer_Technical_Briefing_v0.2.pdf) remains authoritative for all other pages. See [#904 visual review](Reviews/2026-12-17_Race_Engineer_Overview/README.md).
@@ -25,7 +27,7 @@ See [expected laps down](Subsystems/Strategy/Fuel_Planner_Tab.md#expected-laps-d
 
 See [Fuel Planner calculation boundaries](Subsystems/Strategy/Fuel_Planner_Tab.md#calculation-boundaries) for whole-lap stints, prescribed and timed finishes, tie coverage and reserve. The [Strategy fixture](../Tools/StrategyRegression.cs) checks both formats and three service rules.
 
-Strategy shows green effective live source indicators. Validation clears the previous stop estimate when a plan becomes invalid. See [Fuel Planner](Subsystems/Strategy/Fuel_Planner_Tab.md).
+Strategy shows green effective live source indicators. Validation clears the previous stop estimate when a plan becomes invalid. See [Fuel Planner](Subsystems/Strategy/Fuel_Planner_Tab.md) · GlobalSettings.json recovery.
 
 Start laptop work with the [development handover](Internal/Laptop_Development_Handover.md). See the [14 December runtime review](Internal/Overnight_Review_2026-12-14.md), [replay matrix](Internal/Replay_Matrix_2026-12-14.md) and [isolated strategy checks](../Tools/Test-Strategy.ps1) for results and reproduction instructions.
 
@@ -115,11 +117,11 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Strategy / Fuel Model](Subsystems/Strategy/Fuel_Model_Subsystem.md)
 - [Strategy / Fuel Planner Tab](Subsystems/Strategy/Fuel_Planner_Tab.md)
 - [Strategy / Pace and Projection](Subsystems/Strategy/Pace_And_Projection.md)
-- [Profiles](Subsystems/Profiles/Profiles.md)
+- [Profiles](Subsystems/Profiles/Profiles.md) · CarProfiles.json recovery and unsaved edits
 - [Pit Timing and Pit Loss](Subsystems/Pit_System/Pit_Timing_And_PitLoss.md)
 - [Pit Entry Assist](Subsystems/Pit_System/Pit_Entry_Assist.md)
 - [Pit Commands and Fuel/Tyre Control](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md)
-- [Track Markers](Subsystems/Pit_System/Track_Markers.md)
+- [Track Markers](Subsystems/Pit_System/Track_Markers.md) · TrackMarkers.json recovery
 - [Traffic Awareness / CarSA](Subsystems/Traffic_Awareness/CarSA.md)
 - [Race Awareness / Opponents](Subsystems/Race_Awareness/Opponents.md)
 - [Race Awareness / H2H](Subsystems/Race_Awareness/H2H.md)
@@ -129,7 +131,7 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Shift Assist](Subsystems/Shift_Assist/Shift_Assist.md)
 - [Rejoin Assist](Subsystems/Rejoin_Assist/Rejoin_Assist.md)
 - [Dashboard Integration](Subsystems/Dashboard_Management/Dash_Integration.md)
-- [Message System V1](Subsystems/Dashboard_Management/Message_System_V1.md)
+- [Message System V1](Subsystems/Dashboard_Management/Message_System_V1.md) · Messages.json recovery and essential flag coverage
 - [Message Engine V1 Notes](Subsystems/Dashboard_Management/MessageEngineV1_Notes.md)
 - [Trace Logging](Subsystems/Developer_Tools/Trace_Logging.md)
 

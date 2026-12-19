@@ -2,6 +2,8 @@
 
 [Master tracker #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Acceptance](17_Acceptance_015.md) · [PR gates and campaign](18_Decisions_015.md) · [Defects and assignments](19_Corrections_015.md) · [Branches, issues and archives](20_Repository_015.md)
 
+**[TASK 016C · Persistence integration](../../RepoStatus.md#task-016c--core--persistence-production-integration).** #1001, #1002, #1003 and #1005 were approved in order from `39e8b5e`. Retain follow-ups for visible settings and marker protection and live essential warning delivery. The following CORE 015 evidence describes the earlier baseline.
+
 **Hold all nine production candidates. Daytona is not ready for operational use.** Accepted main advanced to [#997 at 435a193](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) with documentation only. The reviewed baseline was [#988 at a1ac0782](https://github.com/Lalabot77/LalaRaceAssist/commit/a1ac0782bbf4a80f410369f8bd2973b8a2037901). It has the same production inputs as frozen A `fca4620f`. Keep the accepted Strategy, Race Engineer #927, Overview #935 and readability #936 behaviour. The following changes remain unmerged.
 
 **Accepted evidence baseline.** [#999](https://github.com/Lalabot77/LalaRaceAssist/pull/999) merged at [a9a82659](https://github.com/Lalabot77/LalaRaceAssist/commit/a9a8265981b5f96027840fcf6bdadf137b57b7b1) with [#997 at 435a1930](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) as rollback. [All 144 records](acceptance_015.csv) and the production baseline are unchanged. #989, #990 and #991 closed as consolidated. Retain all three source branches for provenance.
@@ -36,7 +38,7 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 
 |Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
-|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · PLANNED. 017 · Replay Library Audit · PLANNED.|018|
+|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · PLANNED.|018|
 |STRATEGY|018 development complete. 019 reserved · HOLD.|020|
 |RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 

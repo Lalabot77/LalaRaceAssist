@@ -6,7 +6,20 @@
              xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
              mc:Ignorable="d" 
              d:DesignHeight="600" d:DesignWidth="800">
-    <Grid>
+    <DockPanel>
+        <TextBlock x:Name="MessagingBanner" DockPanel.Dock="Top" TextWrapping="Wrap"
+                   Background="#FF602B0D" Foreground="#FFFFF1CD" FontWeight="SemiBold"
+                   Padding="12,8" Margin="0,0,0,6" Text="{Binding MessagingNotice}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
         <styles:SHTabControl x:Name="MainTabControl" />
-    </Grid>
+    </DockPanel>
 </UserControl>

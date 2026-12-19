@@ -1,3 +1,16 @@
+## TASK 016C — CORE — Persistence Production Integration
+
+**Production integration approved from 39e8b5e.** The four independent corrections preserve the existing file formats, lock and learning rules. Recovery requires a validated read. Preserve originals and side files before repairing a store.
+
+| Review | Accepted behaviour | Evidence and follow-up |
+| --- | --- | --- |
+| [Profiles](Subsystems/Profiles/Profiles.md#carprofilesjson-recovery) · #1001 / #940 | Protected edits remain in memory. Save results and Strategy confirmation require successful persistence. | Blocked planner feedback, retained edits and recovery verified. |
+| [Settings](Subsystems/Strategy/Fuel_Planner_Tab.md#globalsettingsjson-recovery) · #1002 / #941 | Protection covers migration, ordinary saves, debounce and shutdown. Restart after repair. | Preference round trip verified. Unsaved state remains log-only. |
+| [Markers](Subsystems/Pit_System/Track_Markers.md#trackmarkersjson-recovery) · #1003 / #945 | Failed reads block changes across tracks. Reload validates the complete store. | Lock round trip verified. Read-only status remains log-only. |
+| [Messages](Subsystems/Dashboard_Management/Message_System_V1.md#messagesjson-recovery) · #1005 / #961 | Independent definitions survive conflicts. An unreadable catalogue uses stock definitions in memory. Degraded status replaces READY. | Verify local yellow, full-course yellow and safety car delivery on track separately. |
+
+[Combined acceptance](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7872411381) includes 179 compiled checks and licensed SimHub evidence. [Programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) records integration, rollback parents and installed identity. All nine unrelated holds remain. Release and Daytona readiness require separate decisions.
+
 ## CORE 015 · Evidence consolidation and housekeeping · #881
 
 [Accepted main #997](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) retains the production baseline of #988. The [evidence register](Internal/Programme_Consolidation_012/22_Evidence_015.md) brings together the two Windows reports and Task 017 research, records the isolated fixture checks and accounts for 15 retired remote branches. The [144 dispositions](Internal/Programme_Consolidation_012/acceptance_015.csv) are unchanged. All nine production reviews remain on hold. The next local campaign is desktop only.
@@ -27,6 +40,10 @@ Internal only. [Codex permissions](Internal/Codex_Permissions.md) covers narrow 
 ## CORE TASK 012B — Optimised Local Verification Campaign · #881
 
 Internal only. [Desktop acceptance plan](Internal/Programme_Consolidation_012/11_Desktop_Campaign_012B.md) retains 135 criteria, identifies three comparison reserves and supplies a private worksheet tool. Verify the individual Daytona recording on the desktop before awarding any coverage. No production, dashboard or runtime changes. Physical verification and owner decisions remain pending.
+
+## 2026-12-17 — Race Engineer team guide (#900, #881)
+
+User-facing documentation only. The [team guide](Features/Race_Engineer_Guide.md) and its PDF now cover accepted main at 82e48718 after #998. Drafts #956 and #968 remain separate. [Verification and capture plan](Reviews/2026-12-17_Race_Engineer_Guide/README.md) covers the static review and outstanding Windows, SimHub and tablet checks.
 
 ## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
 

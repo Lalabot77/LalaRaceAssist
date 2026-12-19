@@ -1,3 +1,20 @@
+## TASK 016C — CORE — Persistence Production Integration
+
+Integrated the reviewed persistence changes in order from `39e8b5e`. The original implementation entries below describe each store. The [programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) retains the merge and rollback record.
+
+- #1001 (`dff6e78`) protects profile data and distinguishes persisted edits from in-memory changes.
+- #1002 (`38ff907`) protects settings during startup, migration and shutdown.
+- #1003 (`5f685ea`) preserves marker records on failure and permits validated reload.
+- #1005 (`da98e71`) isolates conflicting definitions and identifies degraded warning coverage.
+
+Settings and marker protection still rely on log notices. Essential warning delivery on track remains open. No new schema, learning policy or message arbitration changes.
+
+## TASK 016A — CORE — Protect learned profiles and locks (#940)
+
+User-facing and internal. Legacy arrays and schema 2 wrappers with an explicit Profiles array remain supported. A valid empty list still seeds Default Settings. A failed read retains the last collection or a session-only baseline. Save All, learned refuel and shift data, edits and shutdown cannot write it back. Restoring the file discards session-only changes.
+
+**TASK 016B · Acceptance corrections.** Strategy keeps modified edits and warns on failure. Profiles shows recovery instructions. Refuel, tyre, pit loss, pace, sector and shift save signals distinguish session updates from confirmed persistence. Learning gates, locks, schema and the public SaveProfiles callback are unchanged. Release and 48 compiled checks passed (Tools/Core016-940.cs). In licensed SimHub the combined build showed the blocked planner warning, retained modified state and recovered after restart.
+
 ## CORE 015 · Evidence consolidation and housekeeping · #881
 
 Preserved the final #989 and #990 reports, the #990 test adapter and the #991 research, diagnostic and regression fixture. Reconciled the source entries below with #997. The [provenance and verification record](Programme_Consolidation_012/22_Evidence_015.md) distinguishes the historical strict failure from production acceptance and records remote cleanup. No production, dashboard, persistence or public contract changes.
@@ -5,6 +22,10 @@ Preserved the final #989 and #990 reports, the #990 test adapter and the #991 re
 ## CORE TASK 015 — Programme reconciliation · #881 · 19 December 2026
 
 Internal only. [Programme status](Programme_Consolidation_012/Programme_Status.md) links the two-host acceptance register, desktop R05 transfer, independent PR gates, correction ownership, repository audit and second campaign. Recorded formal CORE 014 closure at #989 abbbe9c, replaced the R05 assignment with desktop evidence and moved remaining local work to desktop only. CORE 013 supplies the #904 traffic comparison. Preserved the 135 original criteria, reserves, local controls and existing failures. Recorded the Strategy development hold after Tasks 017 and 018, the approved order through #996 ahead of #972 reconciliation, and the [desktop checks for pit integrity](Programme_Consolidation_012/21_Strategy_Desktop_015.md). No production, public contract, package, persistence or user workflow changes.
+
+## TASK 016B — CORE — Guard global settings saves and migration (#941)
+
+User-facing and internal. Sparse settings and version 2 still load. A failed read leaves preferences in memory only. Startup, ordinary saves, the 500 ms custom message debounce and shutdown cannot overwrite the file. Hard debug enforcement still applies. A failed migration retains the validated legacy preferences in memory. See Tools/Core016-941.cs and Test-Core016.ps1. No public API, property group or schema changes.
 
 ## Task 017 — Pit-cycle investigation · #919 / #901
 
@@ -14,6 +35,10 @@ Internal only. [Review and isolated regression evidence](../Reviews/2026-12-18_P
 
 Internal only. [Desktop verification](Programme_Consolidation_012/16_Desktop_Acceptance_013.md) adds machine-specific Release, regression, package and replay observations to the programme register. Frozen stage identities and individual acceptance criteria remain in force.
 
+## TASK 016C — CORE — Preserve track markers through failed reads (#945)
+
+User-facing and internal. Failed loads block lock changes, reset, length refresh and both capture edges. Failed Reload retains the last records, session flags and pending triggers. After repair, Reload must validate the entire dictionary before editing resumes. Missing edges on locked tracks still accept their first valid capture. See Tools/Core016-945.cs and Test-Core016.ps1. No public API, property group or schema changes.
+
 ## CORE TASK 014 — Laptop Campaign Closeout · #881
 
 Internal only. [Laptop verification closeout](CORE_Task_014_Laptop_Verification.md#final-closeout-and-production-decision-gates) records the accepted laptop execution, confirmed restoration, desktop R05 disposition and the separate production decision gates for B–E. No runtime or product changes.
@@ -21,6 +46,12 @@ Internal only. [Laptop verification closeout](CORE_Task_014_Laptop_Verification.
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
 Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
+
+## TASK 016D — CORE — Isolate conflicting message definitions at startup (#961)
+
+User-facing and internal. Both arrays and version 1 wrappers retain valid independent rows in order. Missing, blank or ambiguous IDs and every member of a case-insensitive collision are excluded. Affected alerts, including local yellow, can be unavailable on both lanes. Check the startup warning before driving. Repair the original while stopped, then restart and verify the warning clears.
+
+**TASK 016B · Acceptance corrections.** A persistent plugin banner and status exports show MESSAGING DEGRADED for fallback, rejected rows or missing essential flag coverage. Unreadable catalogues use stock definitions in memory. Readable empty or conflicting catalogues receive no replacements. Explicit saves check for unreadable originals. Release and 60 compiled checks passed (Tools/Core016-961.cs). Licensed SimHub showed the fallback banner across tabs, followed by normal startup after access returned. Warning delivery on track remains outside this check.
 
 ## TASK 015A — CORE — Development Workflow and Administration · #881
 
@@ -31,6 +62,14 @@ Internal only. [Approval guidance](Codex_Permissions.md) separates owner decisio
 ## CORE TASK 012B — Optimised Local Verification Campaign · #881
 
 Internal only. [Desktop acceptance plan](Programme_Consolidation_012/11_Desktop_Campaign_012B.md) retains 135 criteria, identifies three comparison reserves and supplies a private worksheet tool. Verify the individual Daytona recording on the desktop before awarding any coverage. No production, dashboard or runtime changes. Physical verification and owner decisions remain pending.
+
+## TASK 001 — Race Engineer handbook revision (#900, #881, draft #983)
+
+User-facing documentation only. Expanded the [canonical handbook](../Features/Race_Engineer_Guide.md) and regenerated the print edition against 82e48718. The illustration pass replaces masked and sparse examples and adds detail views with 24 labelled fictional mock-ups across the 44-page guide. Added training diagrams, timing and authority checks, history and rival comparisons, handover and rehearsal sheets. The [review](../Reviews/2026-12-17_Race_Engineer_Guide/README.md) distinguishes CORE 013–015 evidence from remaining desktop and connected checks. No changes to production, exports, policy or candidate status.
+
+## 2026-12-17 — Race Engineer team guide (#900, #881)
+
+User-facing documentation only. Consolidated the five plugin workspaces, dashboard routes and endurance examples in the [team guide](../Features/Race_Engineer_Guide.md). Corrected the What If route in the user docs. Added a generated print edition and [capture checklist](../Reviews/2026-12-17_Race_Engineer_Guide/README.md). No runtime, package or property changes.
 
 ## CORE TASK 012 — Programme Consolidation · RACE ENGINEER history
 

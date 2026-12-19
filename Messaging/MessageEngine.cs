@@ -29,10 +29,40 @@ namespace LaunchPlugin.Messaging
         {
             _pluginManager = pluginManager;
             _plugin = plugin;
-            _definitions = MessageDefinitionStore.LoadOrCreateDefault().ToDictionary(d => d.MsgId, d => d, StringComparer.OrdinalIgnoreCase);
+            _definitions = MessageDefinitionStore.LoadOrCreateDefault(out var notice).ToDictionary(d => d.MsgId, d => d, StringComparer.OrdinalIgnoreCase);
             _evaluators = BuildEvaluators();
+            // Check real evaluators before missing references receive placeholders.
+            StartupNotice = DescribeCoverage(notice);
             RegisterMissingEvaluators();
             _outputs.MissingEvaluatorsCsv = _missingEvaluatorsCsv;
+        }
+
+        internal string StartupNotice { get; }
+
+        private string DescribeCoverage(string notice)
+        {
+            var unavailable = new List<string>();
+            void Check(string id, string evaluator, string label)
+            {
+                if (!_definitions.TryGetValue(id, out var row) ||
+                    !string.Equals(row.EvaluatorId, evaluator, StringComparison.OrdinalIgnoreCase) ||
+                    !_evaluators.ContainsKey(evaluator) || string.IsNullOrWhiteSpace(row.TextTemplate) ||
+                    !(row.EnableOnLalaDash || row.EnableOnMsgDash))
+                    unavailable.Add(label);
+            }
+
+            Check("flag.yellow.local", "Eval_FlagYellowLocal", "local yellow");
+            Check("flag.yellow.fcy", "Eval_FlagFCY", "full-course yellow");
+            Check("flag.safetycar", "Eval_SafetyCar", "safety car");
+            if (unavailable.Count > 0)
+            {
+                var missing = "Warning coverage unavailable for " + string.Join(", ", unavailable) + ".";
+                if (notice.Length == 0)
+                    SimHub.Logging.Current.Warn("[LalaPlugin:MSGV1] " + missing + " Check Messages.json and restart.");
+                notice = (notice + " " + missing).Trim();
+            }
+            return notice.Length == 0 ? string.Empty :
+                "MESSAGING DEGRADED  •  " + notice + " Check Messages.json and the SimHub log. Repair while stopped and restart.";
         }
 
         public MessageEngineOutputs Outputs => _outputs;
