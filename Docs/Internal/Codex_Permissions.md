@@ -4,16 +4,43 @@
 
 ## What the CORE 015 audit showed
 
-The owner had already decided which PRs could merge and which 15 remote refs could be removed. The application could still prompt during fetch, protection checks, publication, local writes and cleanup. The history shows the operations but cannot reliably count manual clicks. Record the operation, host and actual restriction when a prompt recurs. Do not count every command as a new owner decision.
+The owner supplied eleven examples of in-chat requests, grouped below by the ten operations involved. Some requests recurred. The manual click count is unknown. Record the operation, host and restriction when a prompt recurs.
+
+**Conversational standing authority** tells Codex which routine actions to take without asking the owner again. **Persistent execution permissions** are settings actually saved and enforced by the client, operating system or integration. Their scope and lifetime vary. An approved task cannot unlock a blocked operation. A saved permission cannot authorise a new task or destructive decision.
+
+### Execution permission evidence
+
+|CORE 015 example|Authority within the assigned task|Narrowest practical execution access|
+|---|---|---|
+|Git fetch|Routine. Verify origin and reuse the result while current.|Use the trusted checkout and authenticated Git transport. Fetch updates local Git metadata. Prefer a bounded repository grant if available. Otherwise allow the specific fetch when prompted.|
+|Remote branch inspection|Routine. Compare cached refs and refresh live tips before consequential actions.|Use `git branch -r` locally. Prefer a repository-scoped remote read. For recurring live checks see [persistent exceptions](#persistent-exceptions).|
+|Task branch pushes|Routine for the named candidate branch after checking destination and diff.|Use authenticated publication limited to that branch where supported. Otherwise retain individual execution review. Never remember a push prefix.|
+|Read-only GitHub repository and protection checks|Routine for repository settings, branch protections and automatic branch deletion status.|Use the GitHub integration with the required repository read permissions. Report unavailable fields as unknown. Do not change settings to inspect them.|
+|Existing authenticated GitHub access|Reuse the intended account for the authorised operation.|Use the supported connector, Git credential manager or signed-in GitHub CLI as applicable. The owner handles first sign-in or renewal. Never expose tokens or grant general access to the credential store.|
+|Branch deletion previews|Verify the proposed list without changing remote refs. A preview grants no deletion authority.|Prefer read-only ref comparisons. If an authorised dry run needs push access, review that exact invocation once. No persistent push grant.|
+|Previously approved branch deletion execution|Apply only the recorded decision for the exact refs and tips after fresh §1a checks. The [15 completed deletions](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867376709) confer no future authority.|Keep execution permission one-time. Stop on material drift, respect batch conditions and verify the remote result before any retry.|
+|Documentation writes|Routine for approved paths. CORE 015 saved programme status.|Use workspace editing in the dedicated worktree. No write access to sibling repositories or the whole user profile.|
+|Task branch commits|Routine after inspecting staged paths and branch identity.|Use normal Git in the worktree. Protected Git metadata may still prompt. Avoid blanket Git or shell allowances.|
+|Local checkpoint writes|Routine for private continuity records.|Reuse a dedicated writable task folder outside Git. A session directory grant expires with the session. Verify the saved record is readable.|
 
 |Situation|Action|
 |---|---|
 |The task covers a normal operation and the application permits it|Proceed and verify. Reuse the result until inputs change.|
 |The task covers it but the application asks for access|Use the ordinary permission dialog for that operation. Explain the resource and purpose once. If denied, respect the denial, continue independent work and report the specific gap.|
 |The application permits a merge, deletion, destructive action, material scope change, production acceptance or release|Check for explicit owner authority for that exact action first. A saved permission cannot supply it.|
-|The owner already approved specific deletions|Refresh the live safety checks in §1a. Execute only the unchanged approved subset. Skip uncertain refs, record why and request a decision only on material changes.|
+|The owner already approved specific deletions|Refresh the live safety checks in §1a. Respect all-or-nothing conditions. Only execute a safe subset if the approval allows splitting the batch. Record skipped refs and escalate material changes.|
 
 ## Windows desktop and laptop
+
+### Owner setup for unattended routine work
+
+|When|Owner action|What persists|
+|---|---|---|
+|Desktop before unattended work|Open the trusted task worktree, select workspace editing and on-request approvals, verify Git and GitHub sign-in for this repository, and create a private checkpoint folder. Check the [Windows launch example](Laptop_Development_Handover.md#execution-permissions).|Saved project settings and supported account sessions can survive restart. Select only the paths needed by this task. Reapply session-only paths on launch.|
+|Laptop when assigned|Repeat the checks on its own worktree and account. Keep inspection read-only where possible. For a replay inventory grant only required metadata reads and report writes. Leave runtime access idle unless assigned.|Verify local settings independently. Do not assume desktop grants apply or copy credentials.|
+|Either host if prompts recur|Review only the recurring restriction. Where permitted, enable automatic review for eligible requests in a trusted session or evaluate a narrowly scoped saved read rule. Review effective settings after restart.|Automatic review evaluates each request and can decline it. A saved rule lasts only in its configured scope. Neither removes UAC, sign-in or protection checks.|
+
+Before leaving a task unattended, verify its normal read and write paths and checkpoint access. Use the next legitimate Git operation to check protected access. If a required prompt cannot be resolved unattended, checkpoint the blocked step and continue other authorised work. Do not disable safeguards to guarantee a prompt-free run.
 
 Configure each machine independently. The desktop is the active verification host. Apply the laptop guidance only when that host returns to service. Never copy credentials, trust databases or blanket allowlists between machines.
 

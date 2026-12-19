@@ -20,19 +20,19 @@ Use [host inventory and evidence](Replay_Matrix_2026-12-14.md#host-inventory). R
 
 See [Codex permissions](Codex_Permissions.md) for Windows profiles, Cloud environments and testing narrow command rules. If permission profiles are active, keep that scheme and skip the older sandbox settings below.
 
-The owner supplied the CORE 015 in-chat approval audit from Lala Dev Control Centre. It identifies **11 request types**. Some recurred. The number of manual clicks is unknown. Most work already had standing authority or specific approval. A Codex permission prompt can still occur when the sandbox, application or credential store controls access.
+Use the [ten CORE 015 examples](Codex_Permissions.md#execution-permission-evidence) to distinguish standing task authority from actual execution access. Follow the [owner setup checklist](Codex_Permissions.md#owner-setup-for-unattended-routine-work) independently on desktop and laptop.
 
 ### Windows setup on each machine
 
 1. Start in the trusted task worktree with the normal Windows account. In Codex settings choose workspace-write with approval on request where available. Respect managed policy. Keep Windows sandboxing, UAC and branch protections enabled. Avoid full access and globally disabling prompts.
-2. For clients using [Codex configuration](https://developers.openai.com/codex/config-reference/), open the user configuration from settings (normally `%USERPROFILE%\.codex\config.toml`). Reconcile these top-level keys with existing settings before any section headings. Avoid duplicate keys. Apply user-wide defaults only if suitable for all projects. Otherwise use the session option below.
+2. For clients using [Codex configuration](https://developers.openai.com/codex/config-reference/), open the user configuration from settings (normally `%USERPROFILE%\.codex\config.toml`). Reconcile these top-level keys with existing settings before any section headings. Avoid duplicate keys. Apply user-wide defaults only if suitable for all projects. Prefer trusted project settings or the session option below for a narrower scope.
 
 ```toml
 sandbox_mode = "workspace-write"
 approval_policy = "on-request"
 ```
 
-3. Create one private task evidence folder outside Git and sync services. When the CLI supports it, start from the worktree in PowerShell with the following example, replacing the path with that existing folder. The extra directory is writable. Omit it for tasks that only need workspace access.
+3. Create one private task evidence folder outside Git and sync services. For clients using the older sandbox settings, start from the worktree in PowerShell with the following example, replacing the path with that existing folder. The extra directory is writable. Omit it for tasks that only need workspace access.
 
 ```powershell
 codex --sandbox workspace-write --ask-for-approval on-request --add-dir 'C:\LalaPrivate\CORE-016'
@@ -45,15 +45,7 @@ codex --sandbox workspace-write --ask-for-approval on-request --add-dir 'C:\Lala
 |Desktop · primary|Use the normal Windows account. Work in the dedicated checkout with build outputs and a private evidence directory. Let Codex mediate protected Git writes. Read installed SimHub references and selected replay families. Locate Visual Studio MSBuild with vswhere.|CORE 016 needs only its authorised build, test and recovery paths. CORE 017 needs read-only inventory access and report writes. Reserve the licensed host exclusively for assigned runtime work.|
 |Laptop · reserve|Reuse its own checkout, MSBuild and private evidence directory when assigned. Check local grants independently. Keep SimHub and replay access idle by default.|For CORE 017 consult #989 and existing manifests first. If insufficient, request only the missing read-only metadata. No sync, launch or installation for inventory work. Confirm normal input access on the single display before a later authorised runtime run.|
 
-### Apply the CORE 015 audit
-
-|Observed requests|Practical permission choice|
-|---|---|
-|1. Fetch origin. 2. List and verify remote branches.|Verify the repository and origin first. Reuse one `git fetch --no-prune origin` result for local comparisons. Use `git branch -r` for the cached view and `git ls-remote --heads origin` for live checks when required. Prefer repository-scoped read access. Keep network prompts if the client cannot restrict the operation.|
-|3. Push reconciliation. 8. Push evidence consolidation. 10. Commit and push evidence closeout.|Use the existing authenticated account. Inspect staged paths and destination. Group related changes into coherent commits and push the named task branch at handoff or a required checkpoint. Use a repository and branch constrained non-destructive operation if supported, otherwise approve individual Git writes in the client. No new owner decision for routine in-scope work.|
-|4. Read repository and branch protection. 5. Use existing authentication to check automatic branch deletion.|Prefer the GitHub connection scoped to this repository or an existing Git Credential Manager / GitHub CLI session appropriate to the operation. Read repository metadata including `delete_branch_on_merge` and applicable branch protections through supported APIs. If access is insufficient, request the missing read capability only. Never extract tokens, persist credential-store access or change protection settings to perform a check.|
-|6. Preview 15 deletions. 7. Execute the 15 approved deletions.|Keep preview and execution separate and individually scoped. A preview cannot authorise execution. Follow the [specific approval packet](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867376709). Recheck exact tips, dependencies, worktrees, protections and approved list before action. Stop on drift. The completed approval cannot be reused. Never persist destructive permissions.|
-|9. Save final programme status. 11. Save local continuity checkpoint.|Write tracked documentation inside the worktree and private continuity records in the designated evidence folder. Reuse the same paths across resumptions. Confirm the checkpoint is readable before closing. Keep private material out of commits.|
+### Read-only GitHub check
 
 For example, with an already authenticated GitHub CLI, read just the automatic deletion flag. A missing value or denied request leaves the setting unverified.
 
