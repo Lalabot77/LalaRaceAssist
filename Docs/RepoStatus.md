@@ -1,8 +1,15 @@
-## TASK 016A — CORE — Protect learned profiles and locks (#940)
+## TASK 016C — CORE — Persistence Production Integration
 
-Draft from 82e4871. Legacy arrays and schema 2 wrappers with an explicit Profiles array remain supported. A valid empty list still seeds Default Settings. A failed read retains the last collection or a session-only baseline. Save All, learned refuel and shift data, edits and shutdown cannot write it back. Restoring the file discards session-only changes.
+**Production integration approved from 39e8b5e.** The four independent corrections preserve the existing file formats, lock and learning rules. Recovery requires a validated read. Preserve originals and side files before repairing a store.
 
-**TASK 016B · Acceptance corrections.** Strategy keeps modified edits and warns on failure. Profiles shows recovery instructions. Refuel, tyre, pit loss, pace, sector and shift save signals distinguish session updates from confirmed persistence. Learning gates, locks, schema and the public SaveProfiles callback are unchanged. Release and 48 compiled checks passed (Tools/Core016-940.cs). In licensed SimHub the combined build showed the blocked planner warning, retained modified state and recovered after restart.
+| Review | Accepted behaviour | Evidence and follow-up |
+| --- | --- | --- |
+| [Profiles](Subsystems/Profiles/Profiles.md#carprofilesjson-recovery) · #1001 / #940 | Protected edits remain in memory. Save results and Strategy confirmation require successful persistence. | Blocked planner feedback, retained edits and recovery verified. |
+| [Settings](Subsystems/Strategy/Fuel_Planner_Tab.md#globalsettingsjson-recovery) · #1002 / #941 | Protection covers migration, ordinary saves, debounce and shutdown. Restart after repair. | Preference round trip verified. Unsaved state remains log-only. |
+| [Markers](Subsystems/Pit_System/Track_Markers.md#trackmarkersjson-recovery) · #1003 / #945 | Failed reads block changes across tracks. Reload validates the complete store. | Lock round trip verified. Read-only status remains log-only. |
+| [Messages](Subsystems/Dashboard_Management/Message_System_V1.md#messagesjson-recovery) · #1005 / #961 | Independent definitions survive conflicts. An unreadable catalogue uses stock definitions in memory. Degraded status replaces READY. | Verify local yellow, full-course yellow and safety car delivery on track separately. |
+
+[Combined acceptance](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7872411381) includes 179 compiled checks and licensed SimHub evidence. [Programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) records integration, rollback parents and installed identity. All nine unrelated holds remain. Release and Daytona readiness require separate decisions.
 
 ## CORE 015 · Evidence consolidation and housekeeping · #881
 
@@ -12,10 +19,6 @@ Draft from 82e4871. Legacy arrays and schema 2 wrappers with an explicit Profile
 
 [Current status](Internal/Programme_Consolidation_012/Programme_Status.md) and [Windows register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) reconcile #989, #990 and #991 against accepted #988 at a1ac0782. CORE 014 is formally closed and approved for archiving at #989 abbbe9c. All subsequent local checks run on desktop only until further notice. Four original build gates pass. Strategy Tasks 017 and 018 are development complete. Strategy development is on HOLD. The approved order is #965 → #967 → #971 → #994 → #995 → #996, then reconciliation of #972. [Desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) is outstanding. No further Strategy implementation or production merges are authorised. #985 is acceptance only and has no installed result. No runtime change, new test run, release or Daytona approval.
 
-## TASK 016B — CORE — Guard global settings saves and migration (#941)
-
-Draft from 82e4871. Sparse settings and version 2 still load. A failed read leaves preferences in memory only. Startup, ordinary saves, the 500 ms custom message debounce and shutdown cannot overwrite the file. Hard debug enforcement still applies. A failed migration retains the validated legacy preferences in memory. Release build and isolated compiled checks passed. SimHub runtime pending. Existing acceptance holds remain.
-
 ## Task 017 — Pit-cycle investigation · #919 / #901
 
 Internal only. [Review and isolated regression evidence](Reviews/2026-12-18_Pit_Cycle_017/README.md) reproduce repeated pit-loss publication and distinguish physical visits from Summary indices. Includes separate #965/#967 gate review. No production change.
@@ -23,10 +26,6 @@ Internal only. [Review and isolated regression evidence](Reviews/2026-12-18_Pit_
 ## CORE TASK 013 — Desktop Overnight Race Engineer Acceptance · #881
 
 Internal only. [Desktop campaign evidence](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) records the verified Release assemblies, Windows regression results, qualified team and solo Daytona recordings, and protected SimHub baseline evidence. Candidate runtime and owner gates remain open.
-
-## TASK 016C — CORE — Preserve track markers through failed reads (#945)
-
-Draft from 82e4871. Failed loads block lock changes, reset, length refresh and both capture edges. Failed Reload retains the last records, session flags and pending triggers. After repair, Reload must validate the entire dictionary before editing resumes. Missing edges on locked tracks still accept their first valid capture. Release build and isolated compiled checks passed. SimHub runtime pending. Existing acceptance holds remain.
 
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 

@@ -1,3 +1,14 @@
+## TASK 016C — CORE — Persistence Production Integration
+
+Integrated the reviewed persistence changes in order from `39e8b5e`. The original implementation entries below describe each store. The [programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) retains the merge and rollback record.
+
+- #1001 (`dff6e78`) protects profile data and distinguishes persisted edits from in-memory changes.
+- #1002 (`38ff907`) protects settings during startup, migration and shutdown.
+- #1003 (`5f685ea`) preserves marker records on failure and permits validated reload.
+- #1005 (`da98e71`) isolates conflicting definitions and identifies degraded warning coverage.
+
+Settings and marker protection still rely on log notices. Essential warning delivery on track remains open. No new schema, learning policy or message arbitration changes.
+
 ## TASK 016A — CORE — Protect learned profiles and locks (#940)
 
 User-facing and internal. Legacy arrays and schema 2 wrappers with an explicit Profiles array remain supported. A valid empty list still seeds Default Settings. A failed read retains the last collection or a session-only baseline. Save All, learned refuel and shift data, edits and shutdown cannot write it back. Restoring the file discards session-only changes.
@@ -35,6 +46,12 @@ Internal only. [Laptop verification closeout](CORE_Task_014_Laptop_Verification.
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
 Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
+
+## TASK 016D — CORE — Isolate conflicting message definitions at startup (#961)
+
+User-facing and internal. Both arrays and version 1 wrappers retain valid independent rows in order. Missing, blank or ambiguous IDs and every member of a case-insensitive collision are excluded. Affected alerts, including local yellow, can be unavailable on both lanes. Check the startup warning before driving. Repair the original while stopped, then restart and verify the warning clears.
+
+**TASK 016B · Acceptance corrections.** A persistent plugin banner and status exports show MESSAGING DEGRADED for fallback, rejected rows or missing essential flag coverage. Unreadable catalogues use stock definitions in memory. Readable empty or conflicting catalogues receive no replacements. Explicit saves check for unreadable originals. Release and 60 compiled checks passed (Tools/Core016-961.cs). Licensed SimHub showed the fallback banner across tabs, followed by normal startup after access returned. Warning delivery on track remains outside this check.
 
 ## TASK 015A — CORE — Development Workflow and Administration · #881
 

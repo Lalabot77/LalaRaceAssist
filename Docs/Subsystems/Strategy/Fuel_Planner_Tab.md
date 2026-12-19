@@ -480,3 +480,5 @@ Reset semantics are shared with the Fuel Model and documented centrally in:
 Sparse settings and version 2 still load. A failed read leaves preferences in memory only. Startup, ordinary saves, the 500 ms custom message debounce and shutdown cannot overwrite the file. Hard debug enforcement still applies. A failed migration retains the validated legacy preferences in memory.
 
 If the log reports protection, stop SimHub and preserve the primary and all side files. Repair access or restore a verified copy, then restart. Never edit during a save. A new file requires confirmed absence. A changed or unreadable file, unsupported shape or version, or failed write blocks further saves. Each changed save validates a flushed stage and compares the original bytes before replacement. The reserved .previous.bak holds the displaced version. Inspect any leftover stages separately. There is no automatic restore.
+
+Settings protection is reported in the SimHub log only. If you see **GlobalSettings.json protected**, record any preferences you want to reapply before stopping. Check that the warning clears after restart.

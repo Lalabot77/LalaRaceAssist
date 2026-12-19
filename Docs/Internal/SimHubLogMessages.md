@@ -145,6 +145,10 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:PitExit] Pit-in snapshot: lap=... t=... posClass=... posOverall=... gapLdr=... pitLoss=... predPosClass=... carsAhead=... srcPitLoss=... laneRef=... boxRef=... directRef=... entryGapLdr=... gapLdrLive=... gapLdrUsed=... pitLossLive=... pitLossUsed=... predGapAfterPit=... lock=...`** — One-time pit entry snapshot logging player positions, pit loss inputs, locked pit-trip gap/pit loss, and prediction summary (see trailing lock/used/live fields).【F:LalaLaunch.cs†L4712-L4747】
 - **`[LalaPlugin:PitExit] Math audit: native progress model active (...)`** — Pit-in audit line confirming native progress/pit-loss-lock model context.
 
+## Messages.json protection
+
+[LalaPlugin:MSGV1] reports a degraded catalogue once at startup with the selected mode or rejection counts and bounded examples. A clean parse with missing essential coverage instead logs the affected warning names. The persistent plugin banner lists unavailable essential warnings in either case. Preserve the original and repair while stopped, then restart.
+
 ## H2H and messaging native-authority diagnostics
 - **`[LalaPlugin:H2H] Native class-best unresolved reason=<reason> playerCarIdx=<idx> nativeClassState=<state> isMultiClass=<bool>`** — Transition-latched info log for class-best resolution misses (logs once per unresolved-reason transition), including the shared native roster state. Single-class `no_valid_best_laps` startup is suppressed to avoid no-op startup spam. Obsolete legacy ExtraProperties fallback-removal warnings are no longer emitted.
 - **`[LalaPlugin:MSGV1] Session active (routine details suppressed; enable Debug Logging for message diagnostics).`** — `Enable Debug Logging`-gated MSGV1 session marker for message-development diagnostics. Obsolete per-signal legacy ExtraProperties fallback-removal warnings are no longer emitted.
