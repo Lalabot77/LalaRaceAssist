@@ -29,7 +29,7 @@ If something appears wrong but is outside scope:
 
 * Never make development changes directly on `main`.
 * Standing project authority covers creating task branches, editing files within the approved scope, committing and pushing those branches, creating and updating pull requests, managing GitHub issues, building, deploying locally and conducting tests. Work autonomously within that scope unless the current task sets narrower limits.
-* Proceed without repeated approval for authorised operations. Use narrow persistent permissions where supported. Never bypass OS, application or repository controls. Continue independent authorised work when blocked. Ask only for genuine scope, requirements, security, destructive or acceptance decisions.
+* Proceed without repeated approval for authorised operations. Use narrow persistent permissions where supported. Follow the per-machine recommendations in Docs/Internal/Laptop_Development_Handover.md under Execution permissions. Task authority does not grant application or OS access. Never bypass OS, application or repository controls. Continue independent authorised work when blocked. Ask only for genuine scope, requirements, security, destructive or acceptance decisions.
 * Obtain explicit user approval for each merge to `main`. Never force-push or rewrite main history. Respect application security and approval controls. Record the baseline, implementation commits and PR on the owning issue for rollback.
 
 ---
@@ -291,14 +291,14 @@ If no edge cases apply:
 
 Keep routine returns concise. Lead with the numbered title and state. Include changes and behaviour impact, four verification levels, defects and risks, branch disposition, PR and commit, installed DLL where applicable, evidence links, owner decisions, next action and archive recommendation. Apply §1d routing.
 
-The final-response format is mandatory:
+Every Codex progress report, checkpoint, owner-review request and final return must end with a separate literal line:
 
-* Return the entire final response inside exactly one fenced text block.
-* The opening line must be three backticks followed immediately by `text`; the closing line must be three backticks.
-* Do not place any response content before or after the fenced text block.
+RETURN TO: <exact ChatGPT conversation name>
 
-Use exactly:
+Replace the placeholder with the destination for this review. Route CORE, escalations, programme handovers and production decisions to Lala Dev Control Centre. Route technical Strategy and Race Engineer returns to Strategy Dev and Race Eng Module Dev respectively. Use exactly one of these endings:
 
-```text
-<entire response>
-```
+RETURN TO: Lala Dev Control Centre
+RETURN TO: Strategy Dev
+RETURN TO: Race Eng Module Dev
+
+Put the destination after any archive recommendation. Close any code block before it. Nothing follows the destination, including punctuation, signatures or a closing fence.

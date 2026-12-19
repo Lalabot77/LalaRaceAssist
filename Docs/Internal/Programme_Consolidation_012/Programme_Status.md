@@ -4,7 +4,13 @@
 
 **Hold all nine production candidates. Daytona is not ready for operational use.** Accepted main advanced to [#997 at 435a193](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) with documentation only. The reviewed baseline was [#988 at a1ac0782](https://github.com/Lalabot77/LalaRaceAssist/commit/a1ac0782bbf4a80f410369f8bd2973b8a2037901). It has the same production inputs as frozen A `fca4620f`. Keep the accepted Strategy, Race Engineer #927, Overview #935 and readability #936 behaviour. The following changes remain unmerged.
 
-**Strategy development is on HOLD.** Tasks 017 and 018 are development complete. #991 is accepted for documentation and regression-tool consolidation. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. No further Strategy implementation or production merges are authorised. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
+**Accepted evidence baseline.** [#999](https://github.com/Lalabot77/LalaRaceAssist/pull/999) merged at [a9a82659](https://github.com/Lalabot77/LalaRaceAssist/commit/a9a8265981b5f96027840fcf6bdadf137b57b7b1) with [#997 at 435a1930](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) as rollback. [All 144 records](acceptance_015.csv) and the production baseline are unchanged. #989, #990 and #991 closed as consolidated. Retain all three source branches for provenance.
+
+The accepted tree matches reviewed head [036397a](https://github.com/Lalabot77/LalaRaceAssist/commit/036397a9cdb71e224211b16442c4f8d5ae97c612), preserving 15 exact source files and six shared additions. This closeout supersedes the pending closure proposal in the [evidence record](https://github.com/Lalabot77/LalaRaceAssist/blob/a9a8265981b5f96027840fcf6bdadf137b57b7b1/Docs/Internal/Programme_Consolidation_012/22_Evidence_015.md).
+
+[The laptop report](https://github.com/Lalabot77/LalaRaceAssist/pull/989#issuecomment-7867948971), [desktop evidence](https://github.com/Lalabot77/LalaRaceAssist/pull/990#issuecomment-7867950052) and [Strategy research](https://github.com/Lalabot77/LalaRaceAssist/pull/991#issuecomment-7867951204) are preserved in #999. All three PRs closed as consolidated without separate merges. Keep their branches, intermediate commits and discussions. The [TASK 015A handoff](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867945045) records the new baseline.
+
+**Strategy development is on HOLD.** Tasks 017 and 018 are development complete. The research and regression tools from #991 are preserved in #999. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. No further Strategy implementation or production merges are authorised. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
 
 **Desktop only until further notice.** The owner formally closed CORE 014 and approved it for archiving. [#989 at abbbe9c](https://github.com/Lalabot77/LalaRaceAssist/blob/abbbe9c18200f3cd6ff16b0c1b6e164b6c863c80/Docs/Internal/CORE_Task_014_Laptop_Verification.md) is the final laptop evidence. Desktop R05 replaces the original assignment. Use the [CORE 013 desktop comparison](https://github.com/Lalabot77/LalaRaceAssist/blob/c6ce101b8b59029a4e1cb7d7241139ebb538be59/Docs/Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md#vertical-traffic-bar-comparison) for vertical traffic under #904.
 
@@ -28,10 +34,10 @@
 
 Update on allocation and closeout against [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881). A draft does not reserve a number or lift a hold.
 
-|Workstream|Current or last issued|Next available|
+|Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
-|CORE|015A · administration alongside 015 reconciliation|016|
-|STRATEGY|018 · development complete, stream on HOLD|019|
-|RACE ENGINEER|No verified TASK number in #881 or #899|001 provisional. Race Eng Module Dev to check prior allocations before issue.|
+|CORE|015A · OWNER REVIEW. 016 · Persistence and Startup Protection · PLANNED. 017 · Replay Library Audit · PLANNED.|018|
+|STRATEGY|018 development complete. 019 reserved · HOLD.|020|
+|RACE ENGINEER|Confirm current allocation through Race Eng Module Dev.|Confirm through Race Eng Module Dev before issue.|
 
 Keep legacy package and PR identifiers intact. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Inventory and proposed audit](../Replay_Matrix_2026-12-14.md#host-inventory)

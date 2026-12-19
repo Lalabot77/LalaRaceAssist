@@ -100,18 +100,22 @@ An entry shift of roughly 0.0075 lap (43 m) is plausible between the sampled 202
 
 ## Proposed audit
 
-Copy on allocation after checking the next CORE number. See the [recording request procedure](SimHub_Replay_Testing.md#recording-requests) for genuine coverage gaps.
+CORE 017 is allocated. Issue separately when scheduled. See the [recording request procedure](SimHub_Replay_Testing.md#recording-requests) for genuine coverage gaps.
 
 ~~~text
-TASK 016 — CORE — Replay Library Audit
+TASK 017 — CORE — Replay Library Audit
 
 PLANNED · Desktop Windows · New Codex conversation · Return to Lala Dev Control Centre under #881.
 
-Read AGENTS.md, Docs/Project_Index.md, contract, guardrails, RepoStatus, development log, #881 and current programme decisions. Check allocation before starting. Use an independent clean worktree from latest origin/main and one documentation branch and PR. Follow standing authority and checkpoint rules.
+Read AGENTS.md, Docs/Project_Index.md, contract, guardrails, RepoStatus, development log, #881 and current programme decisions. Confirm CORE 017 in the register. Use the desktop read-only permissions in the local handover. Use an independent clean worktree from latest origin/main and one documentation branch and PR. Follow standing authority and checkpoint rules.
 
 Read Docs/Internal/Replay_Matrix_2026-12-14.md, SimHub_Replay_Testing.md, recording_capabilities.csv and CORE 013 #990 / 014 #989 inventories and private manifests first. Compare the 44 indexed entries and any extras with read-only desktop metadata. Reuse verified identities. Request laptop access only for specific unresolved fields after exhausting records. Continue other checks if unavailable.
 
 Update that inventory and machine register. For each host record identity, companions, duration, family bytes, track/layout, car, session, telemetry coverage and gaps, test purpose, provenance and availability. Separate unknowns, archives and missing files. Check R02 and R05 explicitly. Identify duplicates using existing hashes or targeted comparisons, preserve unique short and historical cases and justify any deletion recommendations. Provide a manual owner sync list and precise safe recording requests for uncovered criteria.
 
 No deletion, sync, copying recordings, deployment, playback or product edits. Keep raw files and paths private. Verify counts by host against source records, unique IDs, sizes, exceptions, links and docs-only diff. Report all four verification levels, limitations, branch/PR/commit, decisions, next action and archive advice. Update #881. No merge.
+
+End every progress report, review request and return with the following separate line after any archive advice.
+
+RETURN TO: Lala Dev Control Centre
 ~~~
