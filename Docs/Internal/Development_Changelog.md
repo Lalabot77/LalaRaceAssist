@@ -14,6 +14,10 @@ Internal and user-facing correction. PitCycleLite publishes once per qualified m
 
 Internal and user-facing CSV correction. Freeze eligible green evidence, isolate traces and include the first driver finish once. Same v2 layout. [Cloud evidence and outstanding host checks](../Reviews/2026-12-17_Summary_Shadow/README.md).
 
+## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
+
+Internal and driver-visible #886 correction. On R05, #967 at 859193e froze 6.210 L at the flag while the first driver latch reported about 5.93 L. Use that verified crossing for fuel and elapsed gap, including when rank arrives later. Preserve class and overall rank sources, position fallback, notification count and property groups. No change to flag-order adjudication, Summary eligibility, learning, persistence or shadow activation.
+
 ## 2026-12-17 — Driver finish timing (#886)
 
 Internal fix. Withhold the driver diagnostic until the first supported racing crossing. Preserve its timestamp and notify Summary once through repeat flags, cooldown and transient identity changes. Report overall and class evidence separately and distinguish unavailable elapsed time from measured zero. Keep the numeric Summary handoff. Windows and replay confirmation pending.
