@@ -24,7 +24,7 @@ Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Paral
 
 ## TASK 015A — CORE — Development Workflow and Administration · #881
 
-Internal only. [Workflow and verification policy](CODEX_CONTRACT.txt) covers task routing, standing authority, archive decisions and proportionate installed-host testing. Machine and replay records reflect prior evidence. No product change, new runtime credit or change to production gates.
+Internal only. [Approval guidance](Codex_Permissions.md) separates owner decisions, standing authority and application permissions. Batch decisions, record routine closeout on #881 and end reports with the exact review destination. No host settings changed. [Workflow and verification policy](CODEX_CONTRACT.txt) covers task routing, standing authority, archive decisions and proportionate installed-host testing. Machine and replay records reflect prior evidence. No product change, new runtime credit or change to production gates.
 
 ## CORE TASK 012B — Optimised Local Verification Campaign · #881
 

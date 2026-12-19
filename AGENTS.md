@@ -15,7 +15,7 @@ For Dash Studio dashboards, overlays and widgets, read Docs/Subsystems/Dashboard
 
 ## Task administration
 
-Use contract §§1a–1d and `Docs/Internal/CODEX_TASK_TEMPLATE.txt`. Start with TASK NNN — WORKSTREAM — Title. Specify environment, new or existing conversation and state. Check #881 and the programme register before allocation. Return verification, disposition and archive advice to the originating conversation.
+Use contract §§1a–1d and `Docs/Internal/CODEX_TASK_TEMPLATE.txt`. Start with TASK NNN — WORKSTREAM — Title. Specify environment, new or existing conversation and state. Check #881 and the programme register before allocation. Apply §1a without repeating approved decisions. Use [Codex permissions](Docs/Internal/Codex_Permissions.md) for host guidance. Record routine closeout on #881. End progress, owner-review requests and returns with the exact destination line required by §13.
 
 ## Git and build rules
 

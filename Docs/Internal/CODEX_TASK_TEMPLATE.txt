@@ -3,7 +3,11 @@ TASK <NNN plus optional suffix> — <CORE / STRATEGY / RACE ENGINEER> — <Descr
 State <PLANNED / RUNNING / BLOCKED / OWNER REVIEW / HOLD / CLOSED>
 Environment <desktop / laptop / Cloud and any exclusive runtime slot>
 Codex conversation <new / existing with reference>
-Origin and technical reviewer <per contract §1d>
+Origin and technical reviewer <exact conversation per contract §1d>
+Review destination <exact ChatGPT conversation name for this decision>
+Existing authority <task scope, approved targets and revisions, issue links and limits>
+Owner decisions needed <batch related items with separate choices or write none>
+Application constraints <active workspace, host and any required app permissions>
 Confirm current and next numbers in the programme register. Carry this title into Codex where supported, PR, updates, checkpoints and returns.
 
 Use Docs/Internal/CODEX_CONTRACT.txt as mandatory policy.
@@ -38,7 +42,7 @@ Before editing:
 * Check `Docs/RepoStatus.md`
 * Review relevant `Docs/Internal/Development_Changelog.md` entries
 
-Follow contract §1a. Check full status, protect existing work and isolate concurrent tasks. Fetch current main and identify the new branch or existing candidate, worktree, PR, baseline and rollback point. Proceed under standing authority. Escalate scope changes, major blockers and cross-subsystem conflicts immediately while continuing independent work.
+Follow contract §1a. Check full status, protect existing work and isolate concurrent tasks. Fetch current main and identify the new branch or existing candidate, worktree, PR, baseline and rollback point. Proceed under standing authority for routine inspection, task publication, documentation, builds, tests, verification and checkpoints. Use Docs/Internal/Codex_Permissions.md for application prompts. Never bypass controls or repeat a granted owner decision. Revalidate approved destructive targets per §1a and skip unsafe refs. Escalate scope changes, major blockers and cross-subsystem conflicts immediately while continuing independent work.
 
 ---
 
@@ -98,7 +102,7 @@ Before editing:
 
 * confirm invariants
 * confirm boundaries
-* confirm docs impact
+* plan permanent documentation in this PR before final approval. Reserve #881 for the eventual merge SHA, rollback reference, closures and housekeeping.
 
 ---
 
@@ -177,18 +181,16 @@ Public review evidence (when applicable, contract §1b)
 
 Output
 
-Mandatory final-response format:
+Bundle outstanding owner decisions where possible. Give each merge to main, remote deletion, destructive operation, material scope change, production acceptance or release a separate explicit choice with targets, risks and rollback. Preserve all holds and recheck conditions before acting.
 
-* Return the entire final response inside exactly one fenced text block.
-* The opening line must be three backticks followed immediately by `text`; the closing line must be three backticks.
-* Do not place any response content before or after the fenced text block.
-
-Use exactly:
-
-```text
-<entire response>
-```
+Record completed merges, closures and housekeeping on #881. Open another PR only for a substantive change. Never create a recursive closeout PR.
 
 Lead with the numbered title and state. Return changes, files, behaviour impact, four verification results and reasons, defects and risks, branch and disposition, PR, commit, installed candidate identity if applicable, evidence, owner decisions, next action and RETAIN or ARCHIVE recommendation.
 
 Checkpoint on the issue per §1c including tree state. Return technical results to the origin, then send the reviewed programme handover per §1d to Lala Dev Control Centre.
+
+End every progress report, owner-review request and final return with exactly one of the following lines, chosen by origin and required authority. Place it after any archive recommendation and after any closing fence. No text follows the selected line.
+
+RETURN TO: Lala Dev Control Centre
+RETURN TO: Strategy Dev
+RETURN TO: Race Eng Module Dev

@@ -14,7 +14,7 @@ This project uses strict engineering discipline.
 ## Git and validation
 
 * Start new branches from current `origin/main`. Continue verified candidates on their own branches. Use independent worktrees for concurrent tasks. Never develop on main.
-* Contract §1a authorises in-scope task commits, pushes and PRs. Obtain explicit owner approval for each production merge and destructive operation.
+* Contract §1a authorises in-scope task commits, pushes and PRs. Use [the permissions guide](Docs/Internal/Codex_Permissions.md) for app controls. Batch owner decisions where practical. Each merge to main, remote deletion, destructive operation, material scope change, production acceptance and release needs explicit approval.
 * Keep the plugin target at .NET Framework 4.8 and use C# 7.3 as enforced by the project file.
 * Follow contract §8b. Check documentation statically. Build and test code changes. Explain any unavailable validation.
 
@@ -30,7 +30,7 @@ This project uses strict engineering discipline.
 
 ## Documentation
 
-* All changes must update documentation
+* Plan substantive documentation updates in the same PR. Record completed merges, closures and housekeeping on #881 without a follow-up PR for routine status alone.
 * GitHub-facing docs are part of the product
 * Documentation must reflect final behavior
 

@@ -28,9 +28,16 @@ If something appears wrong but is outside scope:
 * Record each branch disposition and reason (retain, hold or propose deletion). Check unique commits, dependencies, open PR bases, worktrees and evidence before recommending removal of verified redundant branches. Destructive operations including deletion require explicit owner approval. Merge production PRs sequentially, checking the new baseline and remaining gates each time.
 
 * Never make development changes directly on `main`.
-* Standing project authority covers creating task branches, editing files within the approved scope, committing and pushing those branches, creating and updating pull requests, managing GitHub issues, building, deploying locally and conducting tests. Work autonomously within that scope unless the current task sets narrower limits.
-* Proceed without repeated approval for authorised operations. Use narrow persistent permissions where supported. Never bypass OS, application or repository controls. Continue independent authorised work when blocked. Ask only for genuine scope, requirements, security, destructive or acceptance decisions.
-* Obtain explicit user approval for each merge to `main`. Never force-push or rewrite main history. Respect application security and approval controls. Record the baseline, implementation commits and PR on the owning issue for rollback.
+
+### Decisions, standing authority and execution permissions
+
+1. Owner programme decisions. Obtain explicit approval for each merge into main, remote branch deletion, destructive operation, material change outside the approved scope, production acceptance and release decision. Approval of a review, test result or implementation does not imply any of the others. Batch related decisions into one request when possible. List independently selectable actions, exact targets and revisions, conditions, risks and rollback. Record the answer and limits on #881 or the owning issue. An unanswered item remains pending.
+2. Standing project authority. Within the assigned scope proceed without asking again for Git fetch and remote inspection, read-only GitHub API and branch protection checks, task branch creation and publication, documentation edits and commits, PR and issue maintenance, builds, regression tests, authorised local deployment, result verification and local checkpoints. Respect narrower task limits and all runtime safeguards. Reuse valid evidence. Do not treat technical access as scope.
+3. Application-level execution permissions. The sandbox, operating system, connector, organisation and repository can still require permission. Use the supported prompt for the minimum necessary access. Do not repeat the owner question in chat. Never bypass a control. If access is unavailable, record the specific blocked step and continue independent authorised work. Consult Docs/Internal/Codex_Permissions.md for scoped Windows and Cloud options. Do not silently change security settings.
+
+Apply recorded approvals once to their stated targets. Before a merge recheck the approved head, target baseline, effective diff, required checks, protections and branch retention. Stop on material drift. Before deleting remote branches verify the repository, approved names and exact tips, ancestry, unique work, protections, open PR heads and bases, worktrees and retained evidence. Skip uncertain or changed refs. Use exact old-tip checks at execution. A previously approved and still safe deletion needs no second conversational approval. Verify the result before retrying any interrupted action.
+
+Never force-push or rewrite main history. Never turn a one-time destructive approval into a persistent command exception.
 
 ---
 
@@ -43,6 +50,10 @@ Use ChatGPT to coordinate requirements and GitHub Issues to track outstanding wo
 * Track newly discovered defects separately without expanding the active task. Close only after the acceptance criteria and required verification are satisfied. Apply the task's authority limits to all writes.
 
 ---
+
+### Documentation and closeout
+
+Plan the necessary documentation before final review and include it in the existing PR. After execution use #881 for completed merges, closures and housekeeping. Record reviewed head, accepted main, rollback parent, retained evidence, removed or skipped refs and remaining decisions as applicable. Link the owning issue and record the baseline, implementation commits and PR there for rollback. Do not open another PR solely to record a merge, closure or tracker update. Require a substantive documentation need for a new PR. Preserve earlier decisions and acceptance gates.
 
 ### Public development reviews
 
@@ -291,14 +302,12 @@ If no edge cases apply:
 
 Keep routine returns concise. Lead with the numbered title and state. Include changes and behaviour impact, four verification levels, defects and risks, branch disposition, PR and commit, installed DLL where applicable, evidence links, owner decisions, next action and archive recommendation. Apply §1d routing.
 
-The final-response format is mandatory:
+Every Codex progress report, owner-review request and final return must end with one standalone destination line. Choose the exact ChatGPT conversation name by origin and required review authority (§1d). Use Lala Dev Control Centre for CORE, cross-stream decisions, merge or release approval. Use Strategy Dev or Race Eng Module Dev for their respective technical reviews.
 
-* Return the entire final response inside exactly one fenced text block.
-* The opening line must be three backticks followed immediately by `text`; the closing line must be three backticks.
-* Do not place any response content before or after the fenced text block.
+Use one of these lines verbatim:
 
-Use exactly:
+RETURN TO: Lala Dev Control Centre
+RETURN TO: Strategy Dev
+RETURN TO: Race Eng Module Dev
 
-```text
-<entire response>
-```
+Place the chosen line after any archive recommendation. Nothing follows it. Keep final returns copyable with indented text or close the response fence before the destination.
