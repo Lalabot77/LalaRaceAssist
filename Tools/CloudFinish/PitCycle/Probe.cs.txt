@@ -30,6 +30,7 @@ namespace LaunchPlugin
         internal Profile EnsureTrack(string key,string name) => this;
         internal int Saves;
         internal void SaveProfiles() => Saves++;
+        internal bool TrySaveProfiles(Profile target) { SaveProfiles(); return true; }
     }
     partial class Probe
     {

@@ -1,3 +1,9 @@
+## TASK 016A — CORE — Protect learned profiles and locks (#940)
+
+Draft from 82e4871. Legacy arrays and schema 2 wrappers with an explicit Profiles array remain supported. A valid empty list still seeds Default Settings. A failed read retains the last collection or a session-only baseline. Save All, learned refuel and shift data, edits and shutdown cannot write it back. Restoring the file discards session-only changes.
+
+**TASK 016B · Acceptance corrections.** Strategy keeps modified edits and warns on failure. Profiles shows recovery instructions. Refuel, tyre, pit loss, pace, sector and shift save signals distinguish session updates from confirmed persistence. Learning gates, locks, schema and the public SaveProfiles callback are unchanged. Release and 48 compiled checks passed (Tools/Core016-940.cs). In licensed SimHub the combined build showed the blocked planner warning, retained modified state and recovered after restart.
+
 ## CORE 015 · Evidence consolidation and housekeeping · #881
 
 [Accepted main #997](https://github.com/Lalabot77/LalaRaceAssist/commit/435a1930f7d9537c07ef938d38d6d0defbaf452d) retains the production baseline of #988. The [evidence register](Internal/Programme_Consolidation_012/22_Evidence_015.md) brings together the two Windows reports and Task 017 research, records the isolated fixture checks and accounts for 15 retired remote branches. The [144 dispositions](Internal/Programme_Consolidation_012/acceptance_015.csv) are unchanged. All nine production reviews remain on hold. The next local campaign is desktop only.
