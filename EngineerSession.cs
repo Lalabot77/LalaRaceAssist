@@ -25,6 +25,10 @@ namespace LaunchPlugin
         public double? End;
         public int? FirstLap, LastLap, InitialPoints, Points;
         public bool Partial, CounterGap;
+        // Keep endpoints for real pit edges, but never time across an unobserved interval.
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool TimingGap;
+        internal double? Elapsed(double? until) => TimingGap ? null : until - Start;
         [JsonRequired] public List<double> Pace = new List<double>();
         [JsonIgnore] public double? Average => Pace.Count >= 3 ? Pace.Average() : (double?)null;
         [JsonIgnore] public double? Best => Pace.Count > 0 ? Pace.Min() : (double?)null;
@@ -75,12 +79,14 @@ namespace LaunchPlugin
         {
             if (!File.Exists(_path))
             {
-                if (File.Exists(_path + ".bak")) throw new InvalidDataException();
+                if (File.Exists(_path + ".bak") || File.Exists(_path + ".tmp")) throw new InvalidDataException();
                 return new EngineerEvent { Key = key };
             }
             var doc = JsonConvert.DeserializeObject<EngineerEvent>(File.ReadAllText(_path));
             if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Operations == null || doc.Actual == null || doc.Drivers == null ||
                 !(doc.Through >= 0 && doc.Through < double.PositiveInfinity) || !doc.Operations.Valid() || doc.Trips < 0 ||
+                doc.Operations.Quantity.HasValue != doc.Operations.ReportedAt.HasValue || doc.Operations.ReportedAt > doc.Through ||
+                (doc.Operations.Quantity.HasValue && !doc.Operations.Burn.HasValue) ||
                 doc.Total < 0 || doc.Trips > doc.Actual.Count ||
                 doc.Drivers.Any(d => d == null || !(d.At >= 0 && d.At <= doc.Through && d.User > 0)) ||
                 doc.Drivers.Zip(doc.Drivers.Skip(1), (a,b) => a.At > b.At).Any(x => x) ||
@@ -94,6 +100,7 @@ namespace LaunchPlugin
         }
 
         private static bool ValidStint(EngineerStint s) =>
+            (!s.TimingGap || (s.Partial && s.CounterGap && !s.Points.HasValue)) &&
             (s.Note == null || s.Note.Length <= 500) && (!s.LaneSeconds.HasValue ||
                 (s.End.HasValue && s.LaneSeconds >= 0 && s.LaneSeconds < double.PositiveInfinity)) &&
             s.Start >= 0 && s.Start < double.PositiveInfinity && (!s.End.HasValue || s.End >= s.Start) &&
@@ -126,7 +133,7 @@ namespace LaunchPlugin
         private double? _skewSince;
         private bool? _lane;
         private int? _eligibleCrossing;
-        private bool _excludeLap, _gap, _greenSeen;
+        private bool _excludeLap, _gap, _greenSeen, _observedEntry;
         internal double? Progress { get; private set; }
         internal double? Clock { get; private set; }
         internal bool Available { get; private set; }
@@ -136,6 +143,8 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 Available = false;
+                // A short interruption can leave the old frame fresh in this generation.
+                _published = null;
                 _gap = true;
                 Progress = Clock = null;
             }
@@ -151,6 +160,7 @@ namespace LaunchPlugin
             Suspend();
             _failed = false;
             _generation = f.Generation;
+            _dismissPit = false;
             string key = f.Event + "/" + f.Entry;
             Detach();
             _series.Clear();
@@ -274,7 +284,7 @@ namespace LaunchPlugin
 
                 double? next = lap.HasValue && pct >= 0 && pct < 1 ? lap + pct : null;
                 // Ignore one-sided wrap updates until both halves agree.
-                if (_gap) { _lane = null; Progress = null; _skewSince = null; }
+                if (_gap) { _observedEntry = false; _lane = null; Progress = null; _skewSince = null; }
                 if (next.HasValue && (!Progress.HasValue || (next >= Progress && next - Progress < 0.5)))
                 {
                     Progress = next;
@@ -299,7 +309,8 @@ namespace LaunchPlugin
                 if (stint != null && (f.Active != stint.User || !(f.Active > 0))) stint.Mixed = true;
                 if (_gap && stint != null)
                 {
-                    stint.Partial = stint.CounterGap = true;
+                    stint.TimingGap = stint.Partial = stint.CounterGap = true;
+                    stint.Points = null;
                     _excludeLap = true;
                 }
                 if (lane)
@@ -313,6 +324,9 @@ namespace LaunchPlugin
                             if (points != e.Total || !points.HasValue) { stint.CounterGap = true; stint.Points = null; }
                             stint.LastLap = lap;
                             e.Trips++;
+                            _observedEntry = true;
+                            // A complete exit and re-entry may fall between publications.
+                            _dismissPit = false;
                         }
                         else stint.Partial = true;
                         e.Actual.Add(stint);
@@ -354,12 +368,13 @@ namespace LaunchPlugin
                 if (_lane == true && !lane)
                 {
                     var previous = e.Actual.LastOrDefault();
-                    if (!_gap && previous?.End != null && !previous.LaneSeconds.HasValue)
+                    if (_observedEntry && previous?.End != null && !previous.LaneSeconds.HasValue)
                     {
                         previous.LaneSeconds = Clock - previous.End;
                         previous.RefuelObserved = _canAssume;
                         dirty = true;
                     }
+                    _observedEntry = false;
                     _exitProgress = _skewSince.HasValue ? null : Progress;
                     if (!_exitProgress.HasValue) _canAssume = false;
                 }

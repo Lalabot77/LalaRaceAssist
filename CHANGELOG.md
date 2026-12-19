@@ -1,5 +1,9 @@
 # Changelog
 
+### Race Engineer candidate · #956
+
+Self leadership now shows OUR CAR without a numeric comparison. Interrupted tracking withdraws old observations. An interrupted interval loses its duration. An orphaned first save or a report missing its manual burn requires recovery.
+
 This changelog is user-facing release history.
 
 For internal between-release development history, see `Docs/Internal/Development_Changelog.md`.

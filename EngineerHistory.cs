@@ -74,7 +74,7 @@ namespace LaunchPlugin
             var rows = record?.Actual.Select((s,i) => new
             {
                 No = i + 1, Driver = s.Mixed ? "Mixed" : s.Driver ?? "—",
-                Time = EngineerSession.Duration(s.End - s.Start),
+                Time = EngineerSession.Duration(s.Elapsed(s.End)),
                 Laps = s.LastLap - s.FirstLap, Average = EngineerSession.RacingTime(s.Average), Best = EngineerSession.RacingTime(s.Best),
                 Last3 = EngineerSession.RacingTime(s.LastThree), Points = s.Points?.ToString() ?? "—",
                 Plan = !s.Partial && record.Key == _state.FollowKey && i < _state.Runs.Count && s.End.HasValue ?

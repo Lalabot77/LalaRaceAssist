@@ -1,5 +1,11 @@
 # SimHub Parameter Inventory
 
+RE.StintElapsedSec and RE.StintPoints return null after a tracking gap within the stint. Previously qualified laps and the current team total can remain available. RE.Stops retains an observed entry even if lane duration becomes unknown.
+
+For the owned class leader, RE.Leader.GapSec, PaceDeltaSec and FightLaps return null. RE.Leader.Line identifies OUR CAR. A real rival can have a measured zero. All RE.* properties remain in CarOppH2H.
+
+Engineer session cells withdraw through suspension until the next publication. RE.StintPoints is unavailable across a coverage gap. RE.Storage reports Recovery required for orphaned first writes and inconsistent fuel report pairs. No new keys. RE.* remains in CarOppH2H.
+
 ### Race Engineer Overview v0.3 (#904)
 
 All names below use the LalaLaunch.RE. prefix, covered by the existing RE.* rule in CarOppH2H. Read-only display outputs from EngineerSession.Publish. Unavailable frames withdraw values. A missing flag is inactive in bindings. With no operational inputs Overview.FuelLine and Overview.FuelDetail show unavailable values and Overview.FuelDue stays false. An empty or absent Message restores the header. Never feed formatted values back into calculations. No new action or logging contract.
@@ -20,7 +26,7 @@ RE.Board1 through RE.Board8 also publish .Rank, .Number, .Driver, .Gap, .Last, .
 
 RE.Board1 through RE.Board8 (CarOppH2H) are the effective class window. P1 is pinned, the team appears once, up to eight slots use current class rows. RE.Board1Us through RE.Board8Us identify the team. RE.TeamClass, RE.Run1 through RE.Run4 (offline plan or following estimates), RE.ServiceAction and local action RE.ToggleServices share this group.
 
-RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit. RE.TrafficScale switches the Engineer-only physical traffic scale.
+RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit through suspension. A new confirmed trip resets dismissal even between display updates. RE.TrafficScale switches the Engineer-only physical traffic scale.
 
 RE.AutoPit (CarOppH2H) follows EngineerAutoPit, default off. EngineerTraffic filters the existing traffic message for the local audience.
 

@@ -1,5 +1,7 @@
 # Project Index
 
+[Race Engineer 002 · reliability and operational review](Reviews/2026-12-19_Race_Engineer_002/README.md)
+
 [CORE 015 evidence and housekeeping](Internal/Programme_Consolidation_012/22_Evidence_015.md) · [Desktop results](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) · [Laptop closeout](Internal/CORE_Task_014_Laptop_Verification.md) · [Pit-cycle research](Reviews/2026-12-18_Pit_Cycle_017/README.md)
 
 [Current programme status · CORE 015 / #881](Internal/Programme_Consolidation_012/Programme_Status.md) · [Windows acceptance register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) · [Candidate decisions and desktop-only campaign](Internal/Programme_Consolidation_012/18_Decisions_015.md) · [Task 018 desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) · [Correction packages](Internal/Programme_Consolidation_012/19_Corrections_015.md) · [Repository audit](Internal/Programme_Consolidation_012/20_Repository_015.md)
@@ -12,7 +14,7 @@ For every dashboard, overlay and widget task read the [Dash Studio development s
 
 [Race Engineer team guide](Features/Race_Engineer_Guide.md) · [Printable PDF](Features/Race_Engineer_Guide.pdf) · [Guide verification and desktop capture list](Reviews/2026-12-17_Race_Engineer_Guide/README.md)
 
-[Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
+[Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Interrupted observations and recovery](Subsystems/Race_Engineer.md#interrupted-observation-and-recovery--899) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
 
 Use the [HMI Design Standard](Product/Lala_HMI_Design_Standard.pdf) for shared presentation. [Overview v0.3](Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) supersedes only the Race Engineer Overview. The [v0.2 briefing](Product/Race_Engineer_Technical_Briefing_v0.2.pdf) remains authoritative for all other pages. See [#904 visual review](Reviews/2026-12-17_Race_Engineer_Overview/README.md).
 

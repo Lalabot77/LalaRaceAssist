@@ -1,3 +1,13 @@
+## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
+
+[Independent F review](Reviews/2026-12-19_Race_Engineer_002/README.md) on accepted CORE 017. Hold #956 and dependent #968 pending verification. An interrupted lane visit retains its observed entry only. A manual report requires its burn. Historical results below retain their original build identities.
+
+## 2026-12-17 — Race Engineer cloud checks (#899)
+
+[Cloud findings, evidence and laptop checks](Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
+
+Development branch from 82e5581. Isolated C# 7.3 on SDK 8 passed 209 synthetic checks including a 24-hour sequence. Checked same-visit dismissal and rapid pit re-entry. Matched 270 Engineer property references and 20 actions. Package audits passed. Visual Studio solution build, installed bindings, WPF and manual SimHub NOT RUN in Linux. #931 and #932 remain investigations.
+
 ## TASK 016C — CORE — Persistence Production Integration
 
 **Production integration approved from 39e8b5e.** The four independent corrections preserve the existing file formats, lock and learning rules. Recovery requires a validated read. Preserve originals and side files before repairing a store.

@@ -1,3 +1,13 @@
+## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
+
+User-facing and internal · #956. Suppress Leader gap, pace and fight against the team car and reject self as Ahead or Behind. Preserve genuine opponent gaps, including zero. Interrupted lane visits no longer receive a duration. An optional TimingGap flag on schema 1 stints prevents elapsed time across missing coverage. Saved reports missing their burn require recovery. No change to Strategy timing, command authority or layout.
+
+## 2026-12-17 — Race Engineer cloud checks (#899)
+
+[Cloud findings, evidence and laptop checks](../Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
+
+User-facing and internal. Engineer suspension invalidates prior publication. A coverage gap ending in lane clears stint points. Pit dismissal survives suspension and resets on an observed new trip, including re-entry between publications. Orphaned first saves and unpaired or future fuel reports require recovery. Added synthetic interruption, confirmation expiry and overlapping alert tests and a host-free regression runner. No change to shared owners, schema, dashboard or production target.
+
 ## TASK 016C — CORE — Persistence Production Integration
 
 Integrated the reviewed persistence changes in order from `39e8b5e`. The original implementation entries below describe each store. The [programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) retains the merge and rollback record.

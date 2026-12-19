@@ -94,7 +94,7 @@ internal static class EngineerRegression
         session.Flush();
         var saved = store.Read(e.Key);
         Check(session.Storage == "Local" && saved.Actual.Count == 36 && saved.Drivers.Count == 37 &&
-            saved.Current.Partial && saved.Through == 86400 && saved.Total == 37, "restart after long history");
+            saved.Current.Partial && saved.Current.TimingGap && saved.Through == 86400 && saved.Total == 37, "restart after long history");
         frame.Replay = true;
         frame.Generation++;
         frame.Time = 10;
@@ -102,6 +102,224 @@ internal static class EngineerRegression
         session.Flush();
         Check(session.Storage == "Replay" && session.Record.Actual.Count == 0 &&
             store.Read(e.Key).Actual.Count == 36, "rewound replay cannot change recovered history");
+    }
+
+    static void ConfirmationAge(string folder)
+    {
+        const string t = EngineerContext.T;
+        const string roster = EngineerContext.Y + "DriverInfo.Drivers03.";
+        var values = new Dictionary<string, object>
+        {
+            [roster + "CarIdx"] = 0, [roster + "CarNumber"] = "07",
+            [t + "CarIdxLapCompleted"] = new[] { 2 }, [t + "CarIdxLapDistPct"] = new[] { 0.1 },
+            [t + "PlayerCarTeamIncidentCount"] = 0, [t + "CarIdxTrackSurface"] = new[] { 3 }
+        };
+        object Read(string key) => values.TryGetValue(key, out var value) ? value : null;
+        var session = new EngineerSession();
+        var cars = new CarSAOutputs(5, 5) { Valid = true };
+        cars.PlayerSlot.CarIdx = 0;
+        cars.PlayerSlot.CarNumber = "07";
+        var inputs = new EngineerInputs { Capacity = 80, Normal = 3, Pace = 90, Pit = 0.6 };
+        string Message(double now, string line = null)
+        {
+            var frame = new EngineerFrame { Event = "age", Entry = "team", Number = "07",
+                Player = 0, TeamRace = true, Active = 1, Replay = true, Time = now, SessionState = 4,
+                Received = System.Diagnostics.Stopwatch.GetTimestamp() };
+            session.Update(frame, folder, Read, false);
+            session.SetInputs(inputs);
+            session.Publish(frame, Read, cars, null, line, null, true);
+            return session.Read("Message") as string;
+        }
+        // Constant progress isolates elapsed session seconds from consumption.
+        Message(0);
+        Check(session.Confirm(session.EditToken, 3, 3), "start confirmation age at zero");
+        for (int second = 1; second < 1200; second++) Message(second);
+        Check(Message(1199.75) == "BOX THIS LAP" && Equals(session.Operation("Reminder"), false),
+            "manual report still in date immediately before 20 minutes");
+        const string traffic = "P4 GT 3.0s";
+        Check(Message(1200, traffic) == "BOX THIS LAP" && Equals(session.Read("Overview.FuelDue"), true),
+            "box outranks exactly due fuel and traffic");
+        session.Acknowledge();
+        Check(Message(1200.25, traffic) == "FUEL UPDATE REQUIRED", "acknowledge box reveals fuel");
+        session.Acknowledge();
+        Check(Message(1200.5, traffic) == traffic && Equals(session.Read("Overview.Box"), true),
+            "traffic after both acknowledgements preserves the box cue");
+        inputs.Measured = 50;
+        Check(Message(1201) == "" && Equals(session.Operation("Reminder"), false),
+            "current measurement resolves both warnings");
+        inputs.Measured = null;
+        Check(Message(1202) == "FUEL UPDATE REQUIRED", "a cleared fuel reminder can recur");
+        Check(session.Confirm(session.EditToken, 3, 3) && Message(1203) == "BOX THIS LAP",
+            "new confirmation clears age and restores box warning");
+    }
+
+    static void Interruptions(string folder)
+    {
+        var session = new EngineerSession();
+        var f = new EngineerFrame { Event = "test", Entry = "team", TeamRace = true, Player = 0,
+            Number = "07", Replay = true, Active = 1, Driver = "A", Time = 10, SessionState = 4 };
+        int? points = 0;
+        const string t = EngineerContext.T;
+        object Read(string name)
+        {
+            switch (name)
+            {
+                case t + "CarIdxLapCompleted": return new[] { 1 };
+                case t + "CarIdxLapDistPct": return new[] { 0.1 };
+                case t + "PlayerCarTeamIncidentCount": return points;
+                case t + "CarIdxTrackSurface": return new[] { 3 };
+                default: return null;
+            }
+        }
+        void Tick(bool lane)
+        {
+            f.Time += 0.25;
+            f.Received = System.Diagnostics.Stopwatch.GetTimestamp();
+            session.Update(f, folder, Read, lane);
+        }
+        void Publish()
+        {
+            session.SetInputs(new EngineerInputs { Capacity = 80, Normal = 3 });
+            session.Publish(f, Read, null, null, null, null, true);
+        }
+        Tick(false);
+        points = 4;
+        Tick(false);
+        Publish();
+        Check(Equals(session.Read("StintPoints"), 4) && session.Confirm(session.EditToken, 30, 3)
+            && session.Act("Preview"), "known stint and open fuel editor before interruption");
+        string token = session.EditToken;
+        session.Suspend();
+        Check(session.Read("Incidents") == null && session.Operation("Fuel") == null &&
+            !session.Act("Apply") && !session.Act("Select"), "disabled tracking blocks presentation and edits");
+        points = 5;
+        f.Active = 2;
+        f.Camera = 35;
+        Tick(true);
+        // A shorter than two second interruption leaves the timestamp fresh.
+        Check(session.Read("Incidents") == null && session.Read("Message") == null,
+            "old display must not revive between resume and publication");
+        var lost = session.Record.Actual.Single();
+        Check(lost.Partial && lost.Mixed && lost.CounterGap && !lost.Points.HasValue &&
+            session.Record.Trips == 0, "gap ending in lane cannot credit the pre-gap delta");
+        Publish();
+        Check(Equals(session.Read("Incidents"), 5) && session.Record.Drivers.Count == 2,
+            "resume retains team total and separate driver transition");
+        Tick(false);
+        Publish();
+        Check(!session.Confirm(token, 30, 3) && !session.Act("Apply") && session.Operation("Fuel") == null,
+            "rejected preview after interruption");
+        points = null;
+        Tick(false);
+        points = 6;
+        Tick(false);
+        Check(!session.Record.Current.Points.HasValue && session.Record.Total == 6, "missing counter breaks delta only");
+        points = 7;
+        Tick(true);
+        Publish();
+        var exports = new Dictionary<string, Func<object>>();
+        session.Register((name, get) => exports.Add(name, get));
+        session.DismissPit();
+        Check(Equals(exports["RE.PitPopup"](), false), "dismiss current visit");
+        session.Suspend();
+        Tick(true);
+        Publish();
+        Check(Equals(exports["RE.PitPopup"](), false), "same visit stays dismissed through suspension");
+        session.DismissPit();
+        Tick(false);
+        Check(session.Record.Actual.Last().LaneSeconds == null && session.Record.Trips == 1,
+            "interrupted lane observation keeps the trip but cannot measure lane duration");
+        // A second lane edge can arrive before the next display update.
+        Tick(true);
+        Publish();
+        Check(Equals(exports["RE.PitPopup"](), true) && session.Record.Trips == 2, "new visit after dismissal");
+        session.DismissPit();
+        Tick(false);
+        Publish();
+        Tick(true);
+        Publish();
+        Check(Equals(exports["RE.PitPopup"](), true), "ordinary re-entry restores pit overlay");
+        var qualified = session.Record.Actual[2];
+        Check(qualified.LaneSeconds == 0.25, "independently observed visit keeps its measured lane time");
+        session.Suspend();
+        Tick(false);
+        Check(session.Record.Actual.Last().LaneSeconds == null && session.Record.Trips == 3 &&
+            session.Record.Current.Partial, "unseen departure cannot time the lane or start a complete stint");
+        session.Suspend();
+        f.Time += 30;
+        Tick(false);
+        Publish();
+        Check(session.Read("StintElapsedSec") == null && session.Read("StintPoints") == null &&
+            qualified.LaneSeconds == 0.25, "off-lane interruption withdraws elapsed and points without losing prior history");
+        Tick(true);
+        var interrupted = session.Record.Actual.Last();
+        Check(interrupted.End.HasValue && interrupted.Elapsed(interrupted.End)==null && session.Record.Trips==4,
+            "observed entry after interrupted stint retains boundary without inventing duration");
+        f.Generation++;
+        f.Event = "replacement";
+        f.Time = 0;
+        points = 0;
+        Tick(false);
+        Publish();
+        Check(session.Record.Actual.Count == 0 && session.Record.Drivers.Count == 1 &&
+            Equals(session.Read("Incidents"), 0) && !session.Confirm(token, 30, 3), "rollover and valid zero");
+        session.Flush();
+        Check(!System.IO.Directory.Exists(folder), "replay did not create storage");
+
+        f.Generation++;
+        f.Replay = false;
+        Tick(false);
+        session.Flush();
+        Tick(false);
+        session.Flush();
+        Publish();
+        Check(session.Confirm(session.EditToken, 0, 3), "measured amount of zero may be reported");
+        session.Flush();
+        var path = System.IO.Directory.GetFiles(folder, "*.json").Single();
+        var recovered = new EngineerStore(folder, session.Record.Key).Read(session.Record.Key);
+        Check(recovered.Operations.Quantity == 0 && recovered.Operations.ReportedAt == recovered.Through,
+            "paired zero quantity and report at last observed time recover");
+        string saved = System.IO.File.ReadAllText(path);
+        var revision = session.EditToken;
+        Check(!session.Confirm(revision, -1, 3) && !session.Confirm(revision, 81, 3) &&
+            !session.Confirm(revision, double.NaN, 3) && !session.Confirm(revision, 1, 0) &&
+            !session.Confirm(revision, 1, double.PositiveInfinity) && session.EditToken == revision &&
+            session.Record.Operations.Quantity == 0 && session.Record.Operations.Burn == 3,
+            "invalid edits preserve confirmed zero, burn and revision");
+        var missingBurn = recovered.Snapshot();
+        missingBurn.Operations.Burn = null;
+        var store = new EngineerStore(folder, recovered.Key);
+        System.IO.File.WriteAllText(path, Newtonsoft.Json.JsonConvert.SerializeObject(missingBurn));
+        bool rejectedPair = false;
+        try { store.Read(recovered.Key); } catch (System.IO.InvalidDataException) { rejectedPair = true; }
+        Check(rejectedPair, "a saved manual quantity cannot silently adopt an inherited burn");
+        foreach (var damage in new[] { new double?[] { 30, 20 }, new double?[] { 0.25, null }, new double?[] { null, 20 } })
+        {
+            var snapshot = session.Record.Snapshot();
+            snapshot.Operations.ReportedAt = damage[0];
+            snapshot.Operations.Quantity = damage[1];
+            var invalid = Newtonsoft.Json.JsonConvert.SerializeObject(snapshot);
+            System.IO.File.WriteAllText(path, invalid);
+            session = new EngineerSession();
+            Tick(false);
+            session.Flush();
+            Tick(false);
+            session.Flush();
+            Check(session.Storage == "Recovery required" && System.IO.File.ReadAllText(path) == invalid,
+                "reject future or incomplete confirmation without overwriting it");
+        }
+        // Isolate a first-write interruption even if the platform scheduled an extra save.
+        folder = System.IO.Path.Combine(folder, "first-write");
+        System.IO.Directory.CreateDirectory(folder);
+        path = System.IO.Path.Combine(folder, System.IO.Path.GetFileName(path));
+        System.IO.File.WriteAllText(path + ".tmp", saved);
+        session = new EngineerSession();
+        Tick(false);
+        session.Flush();
+        Tick(false);
+        session.Flush();
+        Check(session.Storage == "Recovery required" && !System.IO.File.Exists(path) &&
+            System.IO.File.ReadAllText(path + ".tmp") == saved, "interrupted first save preserved");
     }
 
     static void Run()
@@ -303,6 +521,8 @@ internal static class EngineerRegression
             session.Record.Actual[2].FirstLap == session.Record.Actual[2].LastLap,
             "distinct short visits with no observed fuel service");
         Check(!System.IO.Directory.Exists(folder), "scratch only");
+        ConfirmationAge(System.IO.Path.Combine(folder, "age"));
+        Interruptions(System.IO.Path.Combine(folder, "interruptions"));
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
         Feed(8, false, true);
         session.Flush();
@@ -415,6 +635,14 @@ internal static class EngineerRegression
         Check(EngineerSession.BarStatus(near,false)=="" && EngineerSession.BarStatus(near,true)=="RCE","race target required");
         Check(EngineerSession.Duration(86400) == "24:00:00", "24h");
         Check(EngineerSession.Duration(null) == "--", "unknown clock");
+        var comparisons = new Dictionary<string, object>();
+        Check(EngineerSession.Comparison(comparisons, "Leader", false, 1, 0.4, 3) == "+1.0s" &&
+            Equals(comparisons["Leader.GapSec"], 1d) && Equals(comparisons["Leader.FightLaps"], 3d), "real leader comparison");
+        Check(EngineerSession.Comparison(comparisons, "Leader", true, 0, 0, 0) == "OUR CAR" &&
+            comparisons["Leader.GapSec"] == null && comparisons["Leader.PaceDeltaSec"] == null &&
+            comparisons["Leader.FightLaps"] == null, "self leader clears numeric comparisons");
+        Check(EngineerSession.Comparison(comparisons, "Behind", false, 2, 0.4, 999) == "-2.0s" &&
+            Equals(comparisons["Behind.PaceDeltaSec"], -0.4) && comparisons["Behind.FightLaps"] == null, "rival after self");
         Check(EngineerSession.SignedGap(60, false) == "-01:00", "gap minute");
         Check(EngineerSession.TrackStatus(-24,240,"- 9L")=="-24L" && EngineerSession.TrackStatus(12,230,"+ 9L")=="+12L", "uncapped lap relationship");
         Check(EngineerSession.TrackStatus(-3,100,"OUT")=="-3L OUT" && EngineerSession.TrackStatus(0,100,"OUT")=="OUT", "preserve out lap");
