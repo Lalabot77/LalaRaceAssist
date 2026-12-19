@@ -38,10 +38,10 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 
 |Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
-|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · PLANNED.|018|
+|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · OWNER REVIEW [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004).|018|
 |STRATEGY|018 development complete. 019 reserved · HOLD.|020|
 |RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 
 Preserve historical Cloud Package and PR identifiers independently of task numbering. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Replay inventory](../Replay_Matrix_2026-12-14.md#host-inventory)
 
-**CORE 017 · Replay Library Audit · OWNER REVIEW · 19 December 2026.** This update supersedes 017 PLANNED in the allocation row above. CORE 018 remains next. [Inventory and coverage](../Replay_Matrix_2026-12-14.md#host-inventory) account for all 44 installed recordings. [Laptop follow-up and USB list](../Replay_Matrix_2026-12-14.md#manual-usb-list) remain separate from the desktop campaign. No acceptance or production changes.
+**CORE 017 · 19 December 2026.** The Control Centre accepted [017B synchronisation](../Replay_Matrix_2026-12-14.md#synchronisation-evidence) with the external-drive limitation. Both hosts have 44 complete families. [P1 and P2 recordings](../Replay_Matrix_2026-12-14.md#recording-requests) remain deferred. The documentation merge awaits owner approval. No production or acceptance gate changes.
