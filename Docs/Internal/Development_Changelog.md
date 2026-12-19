@@ -1,3 +1,7 @@
+## CORE TASK 015 — Programme reconciliation · #881 · 19 December 2026
+
+Internal only. [Programme status](Programme_Consolidation_012/Programme_Status.md) links the two-host acceptance register, desktop R05 transfer, independent PR gates, correction ownership, repository audit and second campaign. Recorded formal CORE 014 closure at #989 abbbe9c, replaced the R05 assignment with desktop evidence and moved remaining local work to desktop only. CORE 013 supplies the #904 traffic comparison. Preserved the 135 original criteria, reserves, local controls and existing failures. Recorded the Strategy development hold after Tasks 017 and 018, the approved order through #996 ahead of #972 reconciliation, and the [desktop checks for pit integrity](Programme_Consolidation_012/21_Strategy_Desktop_015.md). No production, public contract, package, persistence or user workflow changes.
+
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
 Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.

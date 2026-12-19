@@ -1,5 +1,7 @@
 # CORE TASK 012 — Programme Consolidation
 
+**CORE 015 amendment.** The approved Strategy sequence is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. [Current gates](18_Decisions_015.md) and [Task 018 desktop acceptance](21_Strategy_Desktop_015.md) supplement the frozen stages below. Strategy development is on hold. No further implementation or production merge is authorised.
+
 ## Frozen acceptance stages
 
 [Production equivalence](10_Cloud_Closeout_012A.md) keeps A as the precise comparison checkout through #986 and #981. Use the accepted register separately for test tooling. No candidate head changed in CORE 012A.

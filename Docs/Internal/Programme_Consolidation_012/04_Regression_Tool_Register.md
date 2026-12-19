@@ -1,5 +1,7 @@
 # CORE TASK 012 — Programme Consolidation
 
+**CORE 015 amendment.** Use the [Strategy regression register](18_Decisions_015.md#task-018-handoff-and-regression-register) for the accepted #991 research, historical 36 and 56 case tables and revised 62 box-visit cases. The [desktop acceptance card](21_Strategy_Desktop_015.md) adds the #994–996 gates. All earlier regression requirements remain in force.
+
 ## Advisory regression commands
 
 Run in a clean trusted checkout. Python 3.12 without optimisation, Git history, PowerShell 7 and .NET SDK 8 with the net8 targeting pack and SDK Newtonsoft.Json were used in Cloud. For Windows assembly rows use Windows PowerShell, VS desktop MSBuild, C# 7.3, Framework 4.8 and matching SimHub dependencies. No hosted gate. Source execution includes extracted production methods with synthetic inputs. It cannot verify the compiled plugin. Model results do not count as source execution.
