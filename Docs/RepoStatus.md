@@ -26,7 +26,9 @@ Internal only. [Codex permissions](Internal/Codex_Permissions.md) covers narrow 
 
 ## TASK 016D — CORE — Isolate conflicting message definitions at startup (#961)
 
-Draft from 82e4871. Both arrays and version 1 wrappers retain valid independent rows in order. Missing, blank or ambiguous IDs and every member of a case-insensitive collision are excluded. Affected alerts, including local yellow, can be unavailable on both lanes. Check the startup warning before driving. Repair the original while stopped, then restart and verify the warning clears. Release build and isolated compiled checks passed. SimHub runtime pending. Existing acceptance holds remain.
+Draft from 82e4871. Both arrays and version 1 wrappers retain valid independent rows in order. Missing, blank or ambiguous IDs and every member of a case-insensitive collision are excluded. Affected alerts, including local yellow, can be unavailable on both lanes. Check the startup warning before driving. Repair the original while stopped, then restart and verify the warning clears.
+
+**TASK 016B · Acceptance corrections.** A persistent plugin banner and status exports show MESSAGING DEGRADED for fallback, rejected rows or missing essential flag coverage. Unreadable catalogues use stock definitions in memory. Readable empty or conflicting catalogues receive no replacements. Explicit saves check for unreadable originals. Release and 60 compiled checks passed (Tools/Core016-961.cs). Licensed SimHub showed the fallback banner across tabs, followed by normal startup after access returned. Warning delivery on track remains outside this check.
 
 ## CORE TASK 012B — Optimised Local Verification Campaign · #881
 

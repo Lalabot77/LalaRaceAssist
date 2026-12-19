@@ -208,8 +208,11 @@ namespace LaunchPlugin.Messaging
             File.Move(stage, path);
         }
 
-        public static List<MessageDefinition> LoadOrCreateDefault()
+        public static List<MessageDefinition> LoadOrCreateDefault() => LoadOrCreateDefault(out _);
+
+        internal static List<MessageDefinition> LoadOrCreateDefault(out string notice)
         {
+            notice = string.Empty;
             List<MessageDefinition> result = null;
             string warning = null;
             try
@@ -222,11 +225,15 @@ namespace LaunchPlugin.Messaging
                 else
                 {
                     result = Admit(ReadCatalogue(bytes), out int rejected, out string examples);
-                    if (rejected > 0) warning = $"rejected {rejected}, kept {result.Count}. {examples}";
+                    if (rejected > 0)
+                    {
+                        warning = $"rejected {rejected}, kept {result.Count}. {examples}";
+                        notice = $"{rejected} definitions rejected. {result.Count} retained.";
+                    }
                     else if (result.Count == 0)
                     {
-                        result = ValidDefaults();
-                        warning = "empty or excluded catalogue, using built-ins in memory";
+                        warning = "empty or excluded catalogue";
+                        notice = "No enabled catalogue entries remain.";
                     }
                 }
                 if (primary == null && warning == null && result.Count != 0)
@@ -235,11 +242,18 @@ namespace LaunchPlugin.Messaging
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException ||
                 ex is InvalidDataException || ex is ArgumentException || ex is System.Security.SecurityException || ex is NotSupportedException)
             {
+                notice = result == null
+                    ? "Catalogue unreadable. Using stock definitions in memory."
+                    : "Catalogue creation failed. Using definitions in memory.";
                 warning = result == null ? "unreadable catalogue, using built-ins in memory" : "creation failed, using memory only";
                 warning += " (" + ex.GetType().Name + ")";
                 result = result ?? ValidDefaults();
             }
-            if (result.Count == 0) warning = (warning == null ? "" : warning + ". ") + "No MSGV1 alerts available";
+            if (result.Count == 0)
+            {
+                warning = (warning == null ? "" : warning + ". ") + "No MSGV1 alerts available";
+                notice = "No MSGV1 alerts available.";
+            }
             if (warning != null)
                 SimHub.Logging.Current.Warn($"[LalaPlugin:MSGV1] Messages.json degraded: {warning}. Driver warnings may be unavailable. Preserve files, repair while stopped and restart.");
             return result;
@@ -256,12 +270,18 @@ namespace LaunchPlugin.Messaging
                 Messages = definitions
             };
             var json = JsonConvert.SerializeObject(store, Formatting.Indented);
-            var tmp = path + ".tmp";
+            // Explicit saves must never turn a failed read into a replacement.
+            var original = ReadSource(path);
+            if (original != null) ReadCatalogue(original);
+            var tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             File.WriteAllText(tmp, json);
-            if (File.Exists(path))
-                File.Replace(tmp, path, path + ".bak", ignoreMetadataErrors: true);
-            else
+            if (original == null)
+            {
                 File.Move(tmp, path);
+                return;
+            }
+            if (!original.SequenceEqual(File.ReadAllBytes(path))) throw new InvalidDataException();
+            File.Replace(tmp, path, path + ".bak", ignoreMetadataErrors: true);
         }
 
         private static void ApplyDefaults(MessageDefinition def)

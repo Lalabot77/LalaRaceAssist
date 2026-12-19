@@ -96,6 +96,7 @@ namespace LaunchPlugin
             Check("stock", () => {
                 var engine = new MessageEngine(host, plugin);
                 Expect(MessageDefinitionStore.LoadOrCreateDefault().Count == 28);
+                Expect(engine.StartupNotice == "");
                 Expect(engine.Outputs.MissingEvaluatorsCsv == "Eval_CatchClassAhead|strategy.overtake_soon;Eval_IncidentAhead|racecontrol.ahead_slow");
                 engine.Tick(null);
                 Expect(engine.Outputs.ActiveMsgIdLala == "flag.BlueFlag" && engine.Outputs.ActiveMsgIdMsg == "");
@@ -219,6 +220,7 @@ namespace LaunchPlugin
                 host.Flags = 8;
                 var yellow = Row("flag.yellow.local", "Eval_FlagYellowLocal");
                 var engine = Load(yellow, Row("FLAG.YELLOW.LOCAL"), Row("blue"));
+                Expect(engine.StartupNotice.Contains("local yellow"));
                 engine.Tick(null);
                 Expect(engine.Outputs.ActiveMsgIdMsg == "" && engine.Outputs.ActiveMsgIdLala == "");
                 host.Flags = 32;
@@ -226,6 +228,7 @@ namespace LaunchPlugin
                 Expect(engine.Outputs.ActiveMsgIdMsg == "blue" && engine.Outputs.ActiveMsgIdLala == "blue");
                 host.Flags = 8;
                 engine = Load(yellow, Row("blue"));
+                Expect(!engine.StartupNotice.Contains("local yellow"));
                 engine.Tick(null);
                 Expect(engine.Outputs.ActiveMsgIdMsg == yellow.MsgId && engine.Outputs.ActiveMsgIdLala == yellow.MsgId);
             });

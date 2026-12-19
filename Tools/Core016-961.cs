@@ -14,8 +14,73 @@ internal static partial class Fixture
         "{\"MsgId\":\"flag.yellow.local\"},{\"MsgId\":\"FLAG.YELLOW.LOCAL\"}," +
         "{\"MsgId\":\"rejoin.threat_high\"}," + Good + ",{\"msgID\":\"last\"}]";
 
+    static LalaLaunch Start()
+    {
+        var owner = new LalaLaunch();
+        var engine = new MessageEngine(null, owner);
+        typeof(LalaLaunch).GetField("_msgV1Engine", Private).SetValue(owner, engine);
+        return owner;
+    }
+
+    static void CheckStatus()
+    {
+        Fresh(Sample);
+        var owner = Start();
+        Check(owner.MessagingNotice == "" && (string)Call(owner, "ResolvePluginStatusText") != "MESSAGING DEGRADED",
+            "sample coverage");
+        var rows = MessageDefinitionStore.LoadOrCreateDefault();
+        var yellow = rows.Single(r => r.MsgId == "flag.yellow.local");
+        var collision = yellow.Clone();
+        collision.MsgId = "FLAG.YELLOW.LOCAL";
+        rows.Add(collision);
+        MessageDefinitionStore.SaveAll(rows);
+        var before = Digest(path);
+        owner = Start();
+        Check(owner.MessagingNotice.Contains("local yellow") && !owner.MessagingNotice.Contains("stock") &&
+            !owner.MessagingNotice.Contains("safety car") && !owner.MessagingNotice.Contains("full-course yellow"),
+            "specific local-yellow gap, no substitution");
+        Check((string)Call(owner, "ResolvePluginStatusText") == "MESSAGING DEGRADED" &&
+            Call(owner, "ResolvePluginStatusLineText").ToString().Contains("MESSAGING DEGRADED"), "ready withheld");
+        Check(MessageDefinitionStore.LoadOrCreateDefault().Count == 24 && Digest(path) == before, "independent alerts kept");
+        rows.Remove(collision);
+        foreach (var id in new[]{"flag.yellow.local","flag.yellow.fcy","flag.safetycar"})
+        {
+            var row = rows.Single(r => r.MsgId == id);
+            var original = row.EvaluatorId;
+            row.EvaluatorId = "unregistered";
+            MessageDefinitionStore.SaveAll(rows);
+            Check(Start().MessagingNotice.Contains("unavailable"), "placeholder cannot supply " + id);
+            row.EvaluatorId = original;
+        }
+        yellow.EnableOnLalaDash = yellow.EnableOnMsgDash = false;
+        MessageDefinitionStore.SaveAll(rows);
+        Check(Start().MessagingNotice.Contains("local yellow"), "no enabled lane");
+        yellow.EnableOnMsgDash = true;
+        MessageDefinitionStore.SaveAll(rows);
+        Check(Start().MessagingNotice == "", "one configured lane is enough");
+        File.WriteAllText(path, "{");
+        owner = Start();
+        Check(owner.MessagingNotice.Contains("stock") && !owner.MessagingNotice.Contains("unavailable") &&
+            File.ReadAllText(path) == "{", "whole-document fallback visible");
+        Check((string)Call(owner, "ResolvePluginStatusText") == "MESSAGING DEGRADED", "fallback cannot say ready");
+        bool refused = false;
+        try { MessageDefinitionStore.SaveAll(MessageDefinitionStore.LoadOrCreateDefault()); }
+        catch (InvalidDataException) { refused = true; }
+        catch (Newtonsoft.Json.JsonException) { refused = true; }
+        Check(refused && File.ReadAllText(path) == "{", "explicit save cannot replace unreadable original");
+        foreach (var empty in new[]{"[]", "[{\"MsgId\":\"rejoin.threat_high\"}]", "[{}]"})
+        {
+            File.WriteAllText(path, empty);
+            Check(MessageDefinitionStore.LoadOrCreateDefault().Count == 0 && Start().MessagingNotice.Contains("local yellow") &&
+                File.ReadAllText(path) == empty, "readable zero survivors stay empty");
+        }
+        File.WriteAllText(path, Sample);
+        Check(Start().MessagingNotice == "", "restart after repair");
+    }
+
     static void Run()
     {
+        CheckStatus();
         Fresh();
         var rows = MessageDefinitionStore.LoadOrCreateDefault();
         Check(rows.Count == 28 && File.Exists(path), "first run");
@@ -37,7 +102,7 @@ internal static partial class Fixture
                 Check(Digest(path) == before && Directory.GetFiles(Path.GetDirectoryName(path)).Length == 1, "source unchanged");
             }
         }
-        foreach (var invalid in new[] { "{}", "null", "[]", "{", "{\"SchemaVersion\":2,\"Messages\":[]}",
+        foreach (var invalid in new[] { "{}", "null", "{", "{\"SchemaVersion\":2,\"Messages\":[]}",
             "{\"Messages\":[],\"messages\":[]}", "[] trailing", "{\"Messages\":null}" })
         {
             Fresh(invalid);

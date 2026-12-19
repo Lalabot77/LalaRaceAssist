@@ -8089,8 +8089,13 @@ namespace LaunchPlugin
             return version.ToString();
         }
 
+        public string MessagingNotice => _msgV1Engine?.StartupNotice ?? "Checking message definitions…";
+
         private string ResolvePluginStatusText()
         {
+            if (_msgV1Engine == null) return "STARTING";
+            if (_msgV1Engine.StartupNotice.Length != 0) return "MESSAGING DEGRADED";
+
             // UPDATE AVAILABLE is reserved for an existing plugin-owned release-check state.
             // The current release check is UI-local in OverviewTabView and is not a reliable plugin-owned state.
             if (SoftDebugEnabled)
@@ -9053,6 +9058,7 @@ namespace LaunchPlugin
             AttachCore("MSG.MsgCxActionPulse", () => _msgSystem.MsgCxActionPulse);
 
             _msgV1Engine = new MessageEngine(pluginManager, this);
+            OnPropertyChanged(nameof(MessagingNotice));
             AttachCore("MSGV1.ActiveText_Lala", () => _msgV1Engine?.Outputs.ActiveTextLala ?? string.Empty);
             AttachCore("MSGV1.ActivePriority_Lala", () => _msgV1Engine?.Outputs.ActivePriorityLala ?? string.Empty);
             AttachCore("MSGV1.ActiveMsgId_Lala", () => _msgV1Engine?.Outputs.ActiveMsgIdLala ?? string.Empty);

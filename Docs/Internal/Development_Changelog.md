@@ -24,7 +24,9 @@ Internal only. [Single and dual host plans](Programme_Consolidation_012/14_Paral
 
 ## TASK 016D — CORE — Isolate conflicting message definitions at startup (#961)
 
-User-facing and internal. Both arrays and version 1 wrappers retain valid independent rows in order. Missing, blank or ambiguous IDs and every member of a case-insensitive collision are excluded. Affected alerts, including local yellow, can be unavailable on both lanes. Check the startup warning before driving. Repair the original while stopped, then restart and verify the warning clears. See Tools/Core016-961.cs and Test-Core016.ps1. No public API, property group or schema changes.
+User-facing and internal. Both arrays and version 1 wrappers retain valid independent rows in order. Missing, blank or ambiguous IDs and every member of a case-insensitive collision are excluded. Affected alerts, including local yellow, can be unavailable on both lanes. Check the startup warning before driving. Repair the original while stopped, then restart and verify the warning clears.
+
+**TASK 016B · Acceptance corrections.** A persistent plugin banner and status exports show MESSAGING DEGRADED for fallback, rejected rows or missing essential flag coverage. Unreadable catalogues use stock definitions in memory. Readable empty or conflicting catalogues receive no replacements. Explicit saves check for unreadable originals. Release and 60 compiled checks passed (Tools/Core016-961.cs). Licensed SimHub showed the fallback banner across tabs, followed by normal startup after access returned. Warning delivery on track remains outside this check.
 
 ## TASK 015A — CORE — Development Workflow and Administration · #881
 
