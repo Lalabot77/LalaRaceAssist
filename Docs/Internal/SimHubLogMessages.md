@@ -214,7 +214,7 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Finish] reset trigger=non_race_sustained ticks=3`** — Finish latches reset only after sustained non-race transition guard (anti-blip).
 - **`[LalaPlugin:Finish] session_change deferred in_active_finish_lifecycle state=...`** — Hold the existing result during unconfirmed identity churn. Only the current identity can be adopted on recovery.
 - **`[LalaPlugin:Finish] leader_finish trigger=derived source=...`** — Valid derived leader transition. Recovery reuses the first observed class or overall time even when the origin is unavailable.
-- **`[LalaPlugin:Finish] finish_latch trigger=driver_checkered ...`** — First authorised one-lap increment with checkered, advancing session time and running baseline. Records timer origin, derived leader and player times. Unavailable elapsed evidence gives `n/a`. No repeat on cooldown.
+- **`[LalaPlugin:Finish] finish_latch trigger=driver_checkered ...`** — First authorised one-lap increment with checkered, advancing session time and running baseline. Records timer origin, derived leader and player times. Unavailable elapsed evidence gives `n/a`. No repeat on cooldown. The separate `[LalaPlugin:RaceFinish] player snapshot captured` line can wait for rank or use the state 6 position fallback. Its wall time does not define the driver crossing.
 
 ## Property snapshot debug exports
 - **`[LalaPlugin:Debug] Property snapshot rolling automation START (runtime-only)...`** — Runtime rolling capture started after Soft Debug, Property Snapshot, and rolling-combined-CSV gates pass.
