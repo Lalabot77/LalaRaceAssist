@@ -106,7 +106,15 @@ namespace LaunchPlugin
         static int Main(string[] args)
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-            Countdown();
+            if (Array.IndexOf(args,"--pure") >= 0) { Suite("pure",Pure); return failures==0 ? 0 : 1; }
+            if (Array.IndexOf(args,"--shadow") >= 0) { Suite("shadow",Shadow); return failures==0 ? 0 : 1; }
+            if (Array.IndexOf(args,"--summary") >= 0) { Summary(); return 0; }
+            Suite("countdown",Countdown);
+            if (Array.IndexOf(args,"--clock-only") < 0)
+            {
+                Suite("driver",Driver);
+                Suite("lifecycle",Lifecycle);
+            }
             Console.WriteLine($"{tests} assertions, {failures} failed");
             return failures == 0 ? 0 : 1;
         }

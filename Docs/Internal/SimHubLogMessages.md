@@ -129,7 +129,7 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Drive Time Projection] tRemain=... after0Used=... lapsProj=... simLaps=... lapRef=... lapRefSrc=... after0Observed=... state=... mode=...`** — Per-lap race-only projection snapshot showing after-zero, lap reference, simulation comparison, and active projection phase (`grid-formation` vs `race-running`).【F:LalaLaunch.cs†L3674-L3686】
 - **`[LalaPlugin:Pace] source=... lap=... stint=... last5=... profile=...`** — Projection lap source change (stint/last5/profile/fallback) with lap seconds.【F:LalaLaunch.cs†L4378-L4391】
 - **`[LalaPlugin:Drive Time Projection] projection=drive_time ...`** — Logged when projected laps differ notably from sim laps; shows delta laps, lap ref, after-zero source, remaining seconds.【F:LalaLaunch.cs†L4498-L4516】
-- **`[LalaPlugin:After0Result] driver=... leader=... pred=... lapsPred=...`** — After-zero outcome logged once when session ends or checkered seen.【F:LalaLaunch.cs†L4534-L4560】
+- **`[LalaPlugin:After0Result] driver=... leader=... overall=... class=... pred=... lapsPred=...`** — Once on supported driver capture. Times are observed elapsed seconds after timer zero. Missing evidence gives `n/a`, measured zero gives `0.0s`. Derived leader follows class in multiclass. Predictions are current context, never substitutes for observations.
 
 ## Opponents and pit-exit prediction
 - **`[LalaPlugin:Opponents] Opponents subsystem active (eligible live session).`** — Opponents activation gate opened for the current eligible live session; native same-class neighbor outputs are now live.
@@ -208,13 +208,13 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 
 ## Finish timing and after-zero observation
 - **`[LalaPlugin:Finish] end_phase phase=...`** — End-phase transition log from SessionState authority resolver (`Unknown/Running/AfterZeroLeaderRunning/LeaderFinished/SessionComplete`) with confidence and remaining-time context. For #887, timed means usable positive countdown or retained expiry evidence. A late zero without a supported edge is unknown.
-- **`[LalaPlugin:Finish] overall_finish trigger=state ...`** — Overall leader-finished latch from SessionState authority (`>=5`).
+- **`[LalaPlugin:Finish] overall_finish trigger=state_backup ...`** — Overall leader-finished latch from SessionState authority (`>=5`).
 - **`[LalaPlugin:Finish] class_finish trigger=single_class_mirror source=overall`** — Single-class class-leader-finished mirror latch from overall leader state.
 - **`[LalaPlugin:Finish] last_lap_likely=...`** — Last-lap-likely dash gate transition log (`SessionState==5` any race type, or timed-race state 4 with verified expiry, including later gaps).
 - **`[LalaPlugin:Finish] reset trigger=non_race_sustained ticks=3`** — Finish latches reset only after sustained non-race transition guard (anti-blip).
-- **`[LalaPlugin:Finish] checkered_flag trigger=flag ...`** — Finish detection driven by session flag data; includes leader/class validity and multiclass flag.【F:LalaLaunch.cs†L4566-L4715】
-- **`[LalaPlugin:Finish] leader_finish trigger=derived source=...`** — Derived leader finish (class/overall) once timer zero seen and heuristics trip.【F:LalaLaunch.cs†L4716-L4740】
-- **`[LalaPlugin:Finish] finish_latch trigger=driver_checkered ...`** — Driver checkered lap detected; logs timer0, leader/driver checkered times, after-zero measurements.【F:LalaLaunch.cs†L4729-L4780】
+- **`[LalaPlugin:Finish] session_change deferred in_active_finish_lifecycle state=...`** — Hold the existing result during unconfirmed identity churn. Only the current identity can be adopted on recovery.
+- **`[LalaPlugin:Finish] leader_finish trigger=derived source=...`** — Valid derived leader transition. Recovery reuses the first observed class or overall time even when the origin is unavailable.
+- **`[LalaPlugin:Finish] finish_latch trigger=driver_checkered ...`** — First authorised one-lap increment with checkered, advancing session time and running baseline. Records timer origin, derived leader and player times. Unavailable elapsed evidence gives `n/a`. No repeat on cooldown. The separate `[LalaPlugin:RaceFinish] player snapshot captured` line can wait for rank or use the state 6 position fallback. Its wall time does not define the driver crossing.
 
 ## Property snapshot debug exports
 - **`[LalaPlugin:Debug] Property snapshot rolling automation START (runtime-only)...`** — Runtime rolling capture started after Soft Debug, Property Snapshot, and rolling-combined-CSV gates pass.

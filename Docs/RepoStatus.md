@@ -1,3 +1,11 @@
+## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
+
+[Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) remains on HOLD after [the Windows reconciliation](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7874159923). Parent #965 at 30d084e. R05 on 859193e froze the player panel 6.63 s before the driver's verified crossing. The correction holds line fuel and gap through rank delay. The [panel probe](../Tools/CloudFinish/panel019.py) covers provisional flags, rank delay, missing and measured zero fuel, cooldown and reset. Require corrected replay and official line evidence. Earlier entries below document the original candidates.
+
+## 2026-12-17 — First driver finish candidate (#886)
+
+[Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) depends on [#965](https://github.com/Lalabot77/LalaRaceAssist/pull/965), rollback 3b7a216. First verified driver result and callback retained through cooldown in isolation. [Verification and local gates](Reviews/2026-12-17_Runtime_Finish/Verification.md). #919 writer issues and #911 shadow work remain separate. No Windows or SimHub verification.
+
 ## 2026-12-17 — Countdown candidate (#887)
 
 [Finish verification](Reviews/2026-12-17_Runtime_Finish/README.md) · Rollback 82e5581. Isolated C# controls pass for the sentinel and genuine expiry, including Monitor suppression. Windows build, replay and connected confirmation remain required.
