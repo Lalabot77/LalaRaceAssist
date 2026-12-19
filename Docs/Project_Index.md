@@ -53,10 +53,13 @@ This page is the canonical documentation map for the v1.1 GitHub documentation s
 
 ## Development environment
 
-- Work against this local repository on a dedicated feature branch based on the latest `origin/main`; never develop directly on `main`.
+- [Task allocation](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) · [Machine register](Internal/Laptop_Development_Handover.md#machine-register) · [Replay inventory and audit task](Internal/Replay_Matrix_2026-12-14.md#host-inventory)
+- [Codex permissions on Windows and Cloud](Internal/Codex_Permissions.md) · [Task template](Internal/CODEX_TASK_TEMPLATE.txt). Use contract §§1a–1d and §13 for authority, routing, reporting and archiving. Start from [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) and the current programme decisions. Older commissioning scripts are historical.
+
+- Start new branches from current `origin/main`. Continue verified candidates on their own branches. Use independent worktrees for concurrent tasks. Never develop on main.
 - See [standing project authority](Internal/CODEX_CONTRACT.txt) §1a for task branches, commits, pushes, PRs, issues and local testing. Each merge to `main` requires explicit user approval.
 - `LaunchPlugin.csproj` targets .NET Framework 4.8 and explicitly enforces C# 7.3.
-- Build the solution and run applicable tests before reporting implementation work complete; record any validation that cannot run.
+- Match checks to contract §8b. Check documentation statically. Build and test code changes. Record any unavailable validation.
 
 ## Product surfaces
 

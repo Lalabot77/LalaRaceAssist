@@ -1,5 +1,7 @@
 # CORE TASK 012B — Final Closeout and Parallel Testing Plan
 
+> Historical CORE 012B assignment. Do not issue these blocks unchanged. Use the current #881 campaign, [task template](../CODEX_TASK_TEMPLATE.txt) and [installed-host procedure](../SimHub_Replay_Testing.md). These supersede old host commissioning, dual scheduling, blanket backups and routine DLL rollback. Preserve isolation of test data, evidence, timings, repetitions and acceptance criteria.
+
 For **single-machine operation**, use the [complete desktop assignment](06_Windows_Acceptance_Task.md) unchanged. For **proposed dual operation**, use one block below on each local Windows PC. Use the same new private identifier on both. P01 is an example. The desktop coordinates the handoff. These blocks do not start a second agent, grant simultaneous account access or authorise a production merge.
 
 ## Desktop · coordinator
@@ -26,7 +28,7 @@ Stay serial until both PCs meet section 14, including the permitted five-minute 
 
 After joint GO collect A controls including local R01-A, then F and G matching team, solo, interruption, storage and display gates. Run desktop-local D and E builds and all Daytona R06 controls together with E off before on. Include R01-Eoff-local. Check parent safety and both closed reports before H. H compares to local E and G only. Run A/H profiling on this PC in a quiet window. Follow the original 1× continuous ranges. Never combine Off/Gap or shorten Spot without the documented agreement. Preserve every child and known failure. Require separate owner supervision for real controls, connected roles, crew and visual sign-off.
 
-After each batch close playback, return Live, close test windows, flush evidence, verify protected state, restore the original DLL with host closed, confirm hashes and record host status. Stop affected runtime and restore on failure. Use:
+After each batch close playback, return Live, close test windows, flush evidence, verify protected state, restore affected protected data, report installed DLL identity and record host status. Stop affected runtime and restore on failure. Use:
 python -B Tools/Parallel012B.py report P01 "$private\desktop.csv" --host desktop
 After receipt and SHA-256 verification of a closed private laptop export use:
 python -B Tools/Parallel012B.py reconcile P01 "$private\desktop.csv" --laptop "$private\laptop.csv"
@@ -58,7 +60,7 @@ Commission local A, VS Release and all suites. Verify backups, protected DLL ins
 
 After GO capture A sprint and matching Imola/Algarve controls or verify exact prior evidence. Run B countdown, C first driver, D eligible Summary and E diagnostic shadow in order. Keep D LIVE and matching MANUAL controls and E-off before E-on. Preserve all T variants and negative cases. The desktop owns all R06 rows including D comparison. Do not infer E approval from the laptop alone. Use continuous timestamped 1×, fresh data per run, actual CSV files and measured intervals. Coordinate supervised connected and owner-only cases serially. Keep timing and profiling local and never claim desktop performance from laptop results.
 
-Stop and restore on a failed load, data or authority risk. On batch completion return Live, close test windows, drain writes, verify changes, close the host, restore the original verified DLL, verify hashes and account for legitimate isolated learning. Run:
+Stop and restore on a failed load, data or authority risk. On batch completion return Live, close test windows, drain writes, verify changes, close the host, record the installed candidate and restore affected protected data, verify hashes and account for legitimate isolated learning. Run:
 python -B Tools/Parallel012B.py report P01 "$private\laptop.csv" --host laptop
 
 Exit 1 indicates unresolved rows, 2 invalid input. Investigate every discrepancy. Export only a closed private worksheet and hash manifest via the approved channel. Keep originals. The desktop alone reconciles and posts the programme summary. Before interruption restore safely and write the §1c checkpoint with exact hashes, branch, worktree status, completed and next IDs, failures, unresolved media and owner decisions. No production merge.
