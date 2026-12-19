@@ -145,6 +145,10 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:H2H] Native class-best unresolved reason=<reason> playerCarIdx=<idx> nativeClassState=<state> isMultiClass=<bool>`** — Transition-latched info log for class-best resolution misses (logs once per unresolved-reason transition), including the shared native roster state. Single-class `no_valid_best_laps` startup is suppressed to avoid no-op startup spam. Obsolete legacy ExtraProperties fallback-removal warnings are no longer emitted.
 - **`[LalaPlugin:MSGV1] Session active (routine details suppressed; enable Debug Logging for message diagnostics).`** — `Enable Debug Logging`-gated MSGV1 session marker for message-development diagnostics. Obsolete per-signal legacy ExtraProperties fallback-removal warnings are no longer emitted.
 
+## TrackMarkers.json protection
+
+[LalaPlugin:TrackMarkers] warns once on entering protection. Changes remain unsaved. Preserve copies and repair before Reload or restart.
+
 ## Pit, refuel, and PitLite
 - **`[LalaPlugin:Pit Cycle] Saved PitLaneLoss = Xs (src).`** — Persisted pit lane loss from PitLite/DTL (debounced).【F:LalaLaunch.cs†L2950-L3004】
 - **`[LalaPlugin:Pit Cycle] Persist decision: action=SKIP reason=...`** — Pit-loss candidate rejected (NaN/invalid or non-positive) before any write attempt.【F:LalaLaunch.cs†L3251-L3332】

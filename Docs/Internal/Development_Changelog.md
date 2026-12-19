@@ -14,6 +14,10 @@ Internal only. [Review and isolated regression evidence](../Reviews/2026-12-18_P
 
 Internal only. [Desktop verification](Programme_Consolidation_012/16_Desktop_Acceptance_013.md) adds machine-specific Release, regression, package and replay observations to the programme register. Frozen stage identities and individual acceptance criteria remain in force.
 
+## TASK 016C — CORE — Preserve track markers through failed reads (#945)
+
+User-facing and internal. Failed loads block lock changes, reset, length refresh and both capture edges. Failed Reload retains the last records, session flags and pending triggers. After repair, Reload must validate the entire dictionary before editing resumes. Missing edges on locked tracks still accept their first valid capture. See Tools/Core016-945.cs and Test-Core016.ps1. No public API, property group or schema changes.
+
 ## CORE TASK 014 — Laptop Campaign Closeout · #881
 
 Internal only. [Laptop verification closeout](CORE_Task_014_Laptop_Verification.md#final-closeout-and-production-decision-gates) records the accepted laptop execution, confirmed restoration, desktop R05 disposition and the separate production decision gates for B–E. No runtime or product changes.

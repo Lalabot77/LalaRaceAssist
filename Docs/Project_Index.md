@@ -119,7 +119,7 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Pit Timing and Pit Loss](Subsystems/Pit_System/Pit_Timing_And_PitLoss.md)
 - [Pit Entry Assist](Subsystems/Pit_System/Pit_Entry_Assist.md)
 - [Pit Commands and Fuel/Tyre Control](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md)
-- [Track Markers](Subsystems/Pit_System/Track_Markers.md)
+- [Track Markers](Subsystems/Pit_System/Track_Markers.md) · TrackMarkers.json recovery
 - [Traffic Awareness / CarSA](Subsystems/Traffic_Awareness/CarSA.md)
 - [Race Awareness / Opponents](Subsystems/Race_Awareness/Opponents.md)
 - [Race Awareness / H2H](Subsystems/Race_Awareness/H2H.md)

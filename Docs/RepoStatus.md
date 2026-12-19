@@ -14,6 +14,10 @@ Internal only. [Review and isolated regression evidence](Reviews/2026-12-18_Pit_
 
 Internal only. [Desktop campaign evidence](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) records the verified Release assemblies, Windows regression results, qualified team and solo Daytona recordings, and protected SimHub baseline evidence. Candidate runtime and owner gates remain open.
 
+## TASK 016C — CORE — Preserve track markers through failed reads (#945)
+
+Draft from 82e4871. Failed loads block lock changes, reset, length refresh and both capture edges. Failed Reload retains the last records, session flags and pending triggers. After repair, Reload must validate the entire dictionary before editing resumes. Missing edges on locked tracks still accept their first valid capture. Release build and isolated compiled checks passed. SimHub runtime pending. Existing acceptance holds remain.
+
 ## CORE TASK 012B — Final Closeout and Parallel Testing Plan · #881
 
 Internal only. [Single and dual host plans](Internal/Programme_Consolidation_012/14_Parallel_Testing.md) and [commissioning assignments](Internal/Programme_Consolidation_012/15_Host_Commissioning.md) retain all original gates. The offline worksheet split isolates machine identities. Concurrent runtime remains unverified. No production or dashboard changes.
