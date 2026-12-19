@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+For the owned class leader, RE.Leader.GapSec, PaceDeltaSec and FightLaps return null. RE.Leader.Line identifies OUR CAR. A real rival can have a measured zero. All RE.* properties remain in CarOppH2H.
+
 Engineer session cells withdraw through suspension until the next publication. RE.StintPoints is unavailable across a coverage gap. RE.Storage reports Recovery required for orphaned first writes and inconsistent fuel report pairs. No new keys. RE.* remains in CarOppH2H.
 
 ### Race Engineer Overview v0.3 (#904)

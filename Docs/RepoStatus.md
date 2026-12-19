@@ -1,3 +1,7 @@
+## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
+
+[Independent F review](Reviews/2026-12-19_Race_Engineer_002/README.md) on accepted CORE 017. Hold #956 and dependent #968 pending verification. Historical results below retain their original build identities.
+
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 
 [Cloud findings, evidence and laptop checks](Reviews/2026-12-17_Race_Engineer_Cloud/README.md)

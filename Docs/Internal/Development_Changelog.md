@@ -1,3 +1,7 @@
+## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
+
+User-facing and internal · #956. Suppress Leader gap, pace and fight against the team car and reject self as Ahead or Behind. Preserve genuine opponent gaps, including zero. No Strategy timing, command, persistence schema or layout change.
+
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 
 [Cloud findings, evidence and laptop checks](../Reviews/2026-12-17_Race_Engineer_Cloud/README.md)

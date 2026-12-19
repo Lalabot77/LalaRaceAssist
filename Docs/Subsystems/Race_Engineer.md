@@ -1,5 +1,7 @@
 # Race Engineer
 
+At class P1 the team retains leader identity and observed timing. The Engineer comparison line reads OUR CAR. Self has no gap, relative pace or fight projection and cannot be Ahead or Behind.
+
 ## Interrupted observation and recovery · #899
 
 Suspend withdraws the last publication even if the session clock resumes within two seconds in the same generation. Wait for Publish before reading live cells or accepting operational edits. An interrupted stint has no attributable point delta, including when the first observation back is in lane. The current team total can still be known. A dismissed pit overlay stays dismissed through a gap without evidence of a new visit. A new observed trip clears dismissal even when exit and re-entry both precede the next display update.

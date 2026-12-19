@@ -126,6 +126,17 @@ namespace LaunchPlugin
                 (ms % 1000).ToString("000", CultureInfo.InvariantCulture);
         }
 
+        internal static string Comparison(Dictionary<string, object> view, string side, bool self,
+            double gap, double closing, double fight)
+        {
+            string p = side + ".";
+            view[p + "GapSec"] = self ? null : EngineerContext.Numeric(gap);
+            view[p + "PaceDeltaSec"] = self ? null : RivalDelta(closing, side == "Behind");
+            // Opponents caps longer projections at 999.
+            view[p + "FightLaps"] = !self && fight >= 0 && fight < 999 ? EngineerContext.Numeric(fight) : null;
+            return self ? "OUR CAR" : SignedGap(gap, side != "Behind");
+        }
+
         internal static string SignedGap(double seconds, bool ahead)
         {
             seconds = Math.Abs(seconds);
@@ -205,9 +216,9 @@ namespace LaunchPlugin
                         ObserveClass(f, read, opponents, position, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness"))?.ToString());
                         view["TeamClass"] = _currentRows[f.Player.Value].ClassName;
                         Board(view, f, position, opponents, read);
-                        Race(view, output.Ahead1, "Ahead", read);
-                        Race(view, output.Behind1, "Behind", read);
-                        Race(view, leader, "Leader", read);
+                        Race(view, output.Ahead1, "Ahead", read, f.Player.Value);
+                        Race(view, output.Behind1, "Behind", read, f.Player.Value);
+                        Race(view, leader, "Leader", read, f.Player.Value);
                     }
                 }
                 foreach (var item in _series.Values) if (!ClassField.Contains(item)) item.Break();
@@ -365,24 +376,22 @@ namespace LaunchPlugin
         }
 
         private void Race(Dictionary<string, object> view, OpponentsEngine.OpponentTargetOutput car,
-            string side, Func<string, object> read)
+            string side, Func<string, object> read, int player)
         {
             if (!CurrentTarget(car, read)) return;
+            bool self = car.CarIdx == player;
+            if (self && side != "Leader") return;
             string p = side + ".";
             view[p + "CarIdx"] = car.CarIdx;
             view[p + "Name"] = car.Name;
             view[p + "Number"] = car.CarNumber;
             view[p + "Class"] = car.ClassName;
             view[p + "Position"] = car.PositionInClass;
-            view[p + "GapSec"] = EngineerContext.Numeric(car.GapToPlayerSec);
-            view[p + "PaceDeltaSec"] = RivalDelta(car.PaceDeltaSecPerLap, side == "Behind");
-            // Opponents caps longer projections at 999. Never show that ceiling as a prediction.
-            view[p + "FightLaps"] = car.LapsToFight >= 0 && car.LapsToFight < 999 ?
-                EngineerContext.Numeric(car.LapsToFight) : null;
+            string distance = Comparison(view, side, self, car.GapToPlayerSec, car.PaceDeltaSecPerLap, car.LapsToFight);
             view[p + "LastLapSec"] = EngineerContext.Numeric(car.LastLapTimeSec);
             view[p + "InPit"] = car.IsOnPitRoad;
             view[p + "Line"] = "P" + car.PositionInClass + "  #" + car.CarNumber + "   " +
-                SignedGap(car.GapToPlayerSec, side != "Behind") + (car.IsOnPitRoad ? "  PIT" : "");
+                distance + (car.IsOnPitRoad ? "  PIT" : "");
         }
     }
 }

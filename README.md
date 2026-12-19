@@ -1,5 +1,7 @@
 # Lala Race Assist Plugin
 
+[Race Engineer development limits](Docs/Reviews/2026-12-19_Race_Engineer_002/README.md) include interrupted tracking and self leadership. Operational acceptance remains open.
+
 Lala Race Assist is a SimHub plugin for iRacing that provides driver dashboards, strategy planning, race-awareness context, pit assistance, rejoin support, Standing Start Assist review, Shift Assist cueing, and profile-backed persistence. The plugin owns the learning, calculations, settings, actions, exports, and saved data; dashboards are presentation and control surfaces for those plugin-owned contracts.
 
 [Race Engineer team guide](Docs/Features/Race_Engineer_Guide.md) · [Printable PDF](Docs/Features/Race_Engineer_Guide.pdf) — set up the plugin and dashboard, confirm spectator estimates and hand over a shift.
