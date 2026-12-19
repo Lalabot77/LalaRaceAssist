@@ -358,6 +358,36 @@ internal static class EngineerRegression
         Check(Text("H2HRace.Ahead.Name")==null && Text("H2HTrack.Ahead.Name")==null,"no observer H2H names");
         f.Driving=true; Tick();
         Check(Text("H2HRace.Ahead.Name")=="Second" && Text("H2HTrack.Ahead.Name")=="Second","H2H uses matched roster");
+        // Context ticks between 250 ms class publications. Use a distinct frame, like the host.
+        void Callback(int? official)
+        {
+            f = new EngineerFrame { Entry=f.Entry, Event=f.Event, TeamRace=true, Team=10, Number="01",
+                Driver="First", Active=1, Player=0, Rank=official, LastRank=4, Time=f.Time+1.0/60,
+                Replay=true, Driving=true, SessionState=4, Received=System.Diagnostics.Stopwatch.GetTimestamp() };
+            rank[0]=official ?? 0;
+            session.Update(f, folder, Read, false);
+        }
+        Callback(4);
+        f.Driving=false;
+        session.Update(f, folder, Read, false);
+        Check(Text("H2HRace.Ahead.Name")==null && Text("H2HTrack.Ahead.Name")==null &&
+            Text("Ahead.Name")=="Second", "same occupant role loss revokes H2H without losing team evidence");
+        Callback(4);
+        Check(Text("H2HRace.Ahead.Name")==null, "driving recovery waits for publication");
+        Tick();
+        Callback(null);
+        Check(f.RankState=="Held" && Hidden() && session.Read("Ahead.CarIdx")==null &&
+            session.Read("Overview.Rank")==null && Text("H2HRace.Ahead.Name")==null, "held before next publication");
+        Check(Text("Track.Ahead1.Line")!=null && Equals(session.Read("Bar1.Gap"),2d) &&
+            !Equals(session.Read("Bar1.Racing"),true) && Text("Bar1.Status")!="RCE" &&
+            Text("H2HTrack.Ahead.Name")=="Second", "physical traffic survives without a race claim");
+        Callback(4);
+        Check(Hidden(), "recovery cannot revive prior comparison");
+        Tick();
+        Check(Text("Ahead.Name")=="Second", "verified publication restores rivals");
+        Callback(3);
+        Check(Hidden(), "rank change withdraws previous effective neighbour");
+        Callback(4); Tick();
         h2h.Track.Ahead.Valid=false; h2h.Race.Ahead.UserID=3; Tick();
         Check(Text("H2HRace.Ahead.Name")==null && Text("H2HTrack.Ahead.Name")==null,"invalid or prior occupant H2H");
         h2h.Track.Ahead.Valid=true; h2h.Track.Ahead.CarNumber="99"; h2h.Race.Ahead.UserID=2;
@@ -370,6 +400,17 @@ internal static class EngineerRegression
         slot.GapTrackSec=double.NaN; Tick();
         Check(Text("Track.Ahead1.Line")==null && session.Read("Bar1.Gap")==null, "no missing-gap traffic marker");
         slot.GapTrackSec=2;
+        var duplicate = cars.BehindSlots[0];
+        duplicate.CarIdx=1; duplicate.CarNumber="2"; duplicate.UserID=2; duplicate.TeamID=20;
+        duplicate.IsValid=duplicate.IsOnTrack=true; duplicate.GapTrackSec=-2;
+        Tick();
+        Check(Text("Track.Ahead1.Line")==null && Text("Track.Behind1.Line")==null && session.Read("Bar1.Gap")==null &&
+            Text("Ahead.Name")=="Second", "ambiguous physical side cannot select a marker or change race order");
+        duplicate.IsValid=false;
+        pct[0]=-1; Tick();
+        Check(Text("Track.Ahead1.Line")==null && session.Read("Bar1.Gap")==null, "no spatial reference without player progress");
+        pct[0]=0.1; Tick();
+        Check(Equals(session.Read("Bar1.Gap"),2d) && session.Read("Bar2.Gap")==null, "recover one genuine slot");
         field.League="Pro"; f.Camera=1;
         Tick(false);
         Check(Text("TeamClass")=="Pro" && Text("Ahead.Class")=="Pro" && Equals(session.Read("Overview.Rank"),2) &&

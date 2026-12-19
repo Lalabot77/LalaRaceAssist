@@ -97,6 +97,29 @@ namespace LaunchPlugin
             }
         }
 
+        // Called under Sync between display ticks. Do not revive this order on a brief recovery.
+        private void WithdrawClass(EngineerFrame f)
+        {
+            if (!_display.TryGetValue("Overview.Rank", out var rank) || rank == null) return;
+            ClassField.Clear();
+            foreach (var key in _display.Keys.Where(k =>
+                k.StartsWith("Board", StringComparison.Ordinal) || k.StartsWith("H2HRace.", StringComparison.Ordinal) ||
+                k.StartsWith("Ahead.", StringComparison.Ordinal) || k.StartsWith("Behind.", StringComparison.Ordinal) ||
+                k.StartsWith("Leader.", StringComparison.Ordinal) || k.StartsWith("Overview.Ahead.", StringComparison.Ordinal) ||
+                k.StartsWith("Overview.Behind.", StringComparison.Ordinal) || k.StartsWith("Overview.Leader.", StringComparison.Ordinal)).ToArray())
+                _display.Remove(key);
+            _display.Remove("Overview.Rank");
+            _display["Team"] = "#" + f.Number + "   --";
+            for (int i = 1; i <= 10; i++)
+            {
+                string p = "Bar" + i + ".";
+                if (!_display.ContainsKey(p + "Gap")) continue;
+                _display[p + "Rank"] = "--";
+                _display[p + "Racing"] = false;
+                if (Equals(_display[p + "Status"], "RCE")) _display[p + "Status"] = "";
+            }
+        }
+
         internal void Acknowledge()
         {
             lock (Sync)
@@ -263,15 +286,30 @@ namespace LaunchPlugin
                     ? f.Team > 0 && roster[player].Team == f.Team : f.Active > 0 && roster[player].User == f.Active);
                 bool driver = validEntry && f.Active > 0 && roster[player].User == f.Active;
                 view["Overview.Driver"] = driver ? ShortLabel(roster[player].Name, 19) : "--";
+                // An index repeated across the ten incoming slots has no unique placement.
+                ulong seen = 0, ambiguous = 0;
+                void CountSlot(CarSASlot car)
+                {
+                    if (car == null || !car.IsValid || !car.IsOnTrack || car.CarIdx < 0 || car.CarIdx >= 64) return;
+                    ulong bit = 1UL << car.CarIdx;
+                    ambiguous |= seen & bit;
+                    seen |= bit;
+                }
                 void Traffic(CarSASlot car, int i, bool ahead)
                 {
                     if (car != null && car.CarIdx != player && Current(car.CarIdx, car.CarNumber, car.UserID, car.TeamID)
+                        && (ambiguous & (1UL << car.CarIdx)) == 0
                         && ProgressValid(car.CarIdx)) Track(view, car, i, ahead);
                 }
-                if (traffic?.Valid == true && traffic.PlayerSlot.CarIdx == player && validEntry &&
+                if (traffic?.Valid == true && traffic.PlayerSlot.CarIdx == player && validEntry && ProgressValid(player) &&
                     (traffic.PlayerSlot.TeamID <= 0 || traffic.PlayerSlot.TeamID == f.Team) &&
                     (traffic.PlayerSlot.UserID <= 0 || traffic.PlayerSlot.UserID == f.Active))
                 {
+                    for (int i = 0; i < 5; i++)
+                    {
+                        if (i < traffic.AheadSlots.Length) CountSlot(traffic.AheadSlots[i]);
+                        if (i < traffic.BehindSlots.Length) CountSlot(traffic.BehindSlots[i]);
+                    }
                     for (int i = 0; i < 5; i++)
                     {
                         if (i < traffic.AheadSlots.Length) Traffic(traffic.AheadSlots[i], i, true);
