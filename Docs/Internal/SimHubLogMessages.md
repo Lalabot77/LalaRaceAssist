@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+**[LalaPlugin:CrossingShadow]** · Verbose only, active race. One line on changed status or completed player lap, at most once per five wall seconds. Unavailable samples log a reason. A valid sample records session time, P1/player slots, progress, pace, source, timer or cap, box delay, remaining laps, finish offsets in seconds, driving after zero, deficit, nominal and cover lines, legacy comparison and uncertainty. No published property. [Sampling and limits](../Reviews/2026-12-17_Summary_Shadow/Shadow_911.md).
+
 Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
 
 **CANONICAL OBSERVABILITY MAP**

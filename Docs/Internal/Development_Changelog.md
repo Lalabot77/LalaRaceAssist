@@ -1,3 +1,7 @@
+## 2026-12-17 — Private finish comparison (#911)
+
+Internal only. Verbose overall P1 and player line predictions use guarded observations. Guidance, exports and v2 stay unchanged. #912 remains offline. [Cloud matrix and pending Windows gates](../Reviews/2026-12-17_Summary_Shadow/README.md).
+
 ## Task 018 C · #919 · candidate
 
 Both internal and user-facing. Following owner closeout of Task 017, Summary counts witnessed, completed pit-box visits independently of requested services and learning. Confirmed box departure can precede lane exit. Drive-throughs count zero. CSV v2 layout unchanged. Added profile-lock training and tooltip guidance. Cloud only. Windows and runtime acceptance pending.
