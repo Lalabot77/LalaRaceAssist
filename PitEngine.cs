@@ -1,5 +1,6 @@
 ﻿using GameReaderCommon;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using SimHub.Plugins;
 using System;
 using System.Collections.Generic;
@@ -104,7 +105,7 @@ namespace LaunchPlugin
         private bool _wasInPitLane = false;
         private bool _wasInPitStall = false;
         private string _trackMarkersLastKey = "unknown";
-        private readonly Dictionary<string, TrackMarkerRecord> _trackMarkerStore = new Dictionary<string, TrackMarkerRecord>(StringComparer.OrdinalIgnoreCase);
+        private Dictionary<string, TrackMarkerRecord> _trackMarkerStore = new Dictionary<string, TrackMarkerRecord>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, TrackMarkerSessionState> _trackMarkerSessionState = new Dictionary<string, TrackMarkerSessionState>(StringComparer.OrdinalIgnoreCase);
         private readonly Queue<TrackMarkerTriggerEvent> _trackMarkerTriggers = new Queue<TrackMarkerTriggerEvent>();
         private bool _trackMarkersLoaded = false;
@@ -118,6 +119,23 @@ namespace LaunchPlugin
         {
             _getLingerTime = getLingerTime;
             EnsureTrackMarkerStoreLoaded();
+        }
+
+        // Cancel only timing. Keep phase detection, marker history and the last good display.
+        internal void InterruptMeasurement()
+        {
+            _pitRoadTimer.Reset();
+            _pitStopTimer.Reset();
+            _lastPitStopDuration = TimeSpan.Zero;
+            _wasInPitStall = false;
+            _paceDeltaState = PaceDeltaState.Idle;
+        }
+
+        internal static bool ValidTravel(double lane, double box)
+        {
+            // Existing travel bound excludes stationary service, including long repairs.
+            double travel = lane - box;
+            return lane > 0 && box >= 0 && travel >= 0 && travel <= 300;
         }
 
         public void Reset()
@@ -141,8 +159,11 @@ namespace LaunchPlugin
             _avgPaceAtPit = 0.0;
             _lastTimeOnPitRoad = TimeSpan.Zero;
             _trackMarkersLastKey = "unknown";
-            _trackMarkerSessionState.Clear();
-            _trackMarkerTriggers.Clear();
+            lock (_markerGate)
+            {
+                _trackMarkerSessionState.Clear();
+                _trackMarkerTriggers.Clear();
+            }
             _pitEntryLastDistanceRaw_m = double.NaN;
             _pitEntryMissingMarkerWarned = false;
             _pitEntryMissingPitLimitWarned = false;
@@ -338,7 +359,8 @@ namespace LaunchPlugin
 
             double trackLenM = sessionState.SessionTrackLengthM;
 
-            bool justExitedPits = _wasInPitLane && !isInPitLane;
+            // A transport reset cancels the stopwatch before an apparent lane exit.
+            bool justExitedPits = _wasInPitLane && !isInPitLane && _pitRoadTimer.IsRunning;
             if (justExitedPits)
             {
                 _pitExitTimer.Restart();
@@ -352,8 +374,10 @@ namespace LaunchPlugin
                     double direct = _pitRoadTimer.Elapsed.TotalSeconds - _lastPitStopDuration.TotalSeconds;
 
                     // Discard impossible values (e.g., sitting in pits, resets, telemetry oddities)
-                    if (direct < 0 || direct > 300)
+                    if (!ValidTravel(_lastTimeOnPitRoad.TotalSeconds, _lastPitStopDuration.TotalSeconds))
                     {
+                        _paceDeltaState = PaceDeltaState.Idle;
+                        allowLearning = false;
                         SimHub.Logging.Current.Warn($"[LalaPlugin:Pit Cycle] Ignoring invalid Direct Travel Time ({direct:F2}s)");
                     }
                     else
@@ -449,10 +473,9 @@ namespace LaunchPlugin
 
                 // --- NEW: Add validation check for our internal tStop timer ---
                 object stopTimeProp = pluginManager.GetPropertyValue("DataCorePlugin.GameData.LastPitStopDuration");
-                TimeSpan simhubStopTime = (stopTimeProp is TimeSpan span)
-                    ? span
-                    : TimeSpan.FromSeconds(Convert.ToDouble(stopTimeProp ?? 0.0));
-                SimHub.Logging.Current.Debug($"[LalaPlugin:Pit Cycle] Stop Time Validation -> Internal: {_lastPitStopDuration.TotalSeconds:F2}s, SimHub: {simhubStopTime.TotalSeconds:F2}s");
+                double simhubStopSeconds = stopTimeProp is TimeSpan span
+                    ? span.TotalSeconds : Convert.ToDouble(stopTimeProp ?? 0.0);
+                SimHub.Logging.Current.Debug($"[LalaPlugin:Pit Cycle] Stop Time Validation -> Internal: {_lastPitStopDuration.TotalSeconds:F2}s, SimHub: {simhubStopSeconds:F2}s");
 
                 _pitStopTimer.Reset();
             }
@@ -872,119 +895,139 @@ namespace LaunchPlugin
 
         public bool TryGetStoredTrackMarkers(string trackKey, out double entryPct, out double exitPct, out DateTime lastUpdatedUtc, out bool locked)
         {
-            EnsureTrackMarkerStoreLoaded();
-            string key = NormalizeTrackKey(trackKey);
-
-            if (string.IsNullOrWhiteSpace(key) || string.Equals(key, "unknown", StringComparison.OrdinalIgnoreCase))
+            lock (_markerGate)
             {
-                entryPct = double.NaN;
-                exitPct = double.NaN;
-                locked = true;
-                lastUpdatedUtc = DateTime.MinValue;
-                return false;
-            }
+                EnsureTrackMarkerStoreLoaded();
+                string key = NormalizeTrackKey(trackKey);
 
-            var record = GetStoredTrackMarkers(key);
-            if (record == null)
-            {
-                entryPct = double.NaN;
-                exitPct = double.NaN;
-                locked = true;
-                lastUpdatedUtc = DateTime.MinValue;
-                return false;
-            }
+                if (string.IsNullOrWhiteSpace(key) || string.Equals(key, "unknown", StringComparison.OrdinalIgnoreCase))
+                {
+                    entryPct = double.NaN;
+                    exitPct = double.NaN;
+                    locked = true;
+                    lastUpdatedUtc = DateTime.MinValue;
+                    return false;
+                }
 
-            entryPct = record.PitEntryTrkPct;
-            exitPct = record.PitExitTrkPct;
-            locked = record.Locked;
-            lastUpdatedUtc = record.LastUpdatedUtc;
-            return true;
+                var record = GetStoredTrackMarkers(key);
+                if (record == null)
+                {
+                    entryPct = double.NaN;
+                    exitPct = double.NaN;
+                    locked = true;
+                    lastUpdatedUtc = DateTime.MinValue;
+                    return false;
+                }
+
+                entryPct = record.PitEntryTrkPct;
+                exitPct = record.PitExitTrkPct;
+                locked = record.Locked;
+                lastUpdatedUtc = record.LastUpdatedUtc;
+                return true;
+            }
         }
 
         public bool TryDequeueTrackMarkerTrigger(out TrackMarkerTriggerEvent trigger)
         {
-            if (_trackMarkerTriggers.Count > 0)
+            lock (_markerGate)
             {
-                trigger = _trackMarkerTriggers.Dequeue();
-                return true;
-            }
+                if (_trackMarkerTriggers.Count > 0)
+                {
+                    trigger = _trackMarkerTriggers.Dequeue();
+                    return true;
+                }
 
-            trigger = default;
-            return false;
+                trigger = default;
+                return false;
+            }
         }
 
         public void SetTrackMarkersLock(string trackKey, bool locked)
         {
-            EnsureTrackMarkerStoreLoaded();
-            string key = NormalizeTrackKey(trackKey);
-            if (string.Equals(key, "unknown", StringComparison.OrdinalIgnoreCase))
-                return;
-            var record = GetOrCreateTrackMarkerRecord(key);
-            if (record.Locked == locked)
-                return;
-            record.Locked = locked;
-            SaveTrackMarkers();
-            SimHub.Logging.Current.Info($"[LalaPlugin:TrackMarkers] lock trackKey={key} locked={locked}");
+            lock (_markerGate)
+            {
+                EnsureTrackMarkerStoreLoaded();
+                if (!_markerWritable) return;
+                string key = NormalizeTrackKey(trackKey);
+                if (string.Equals(key, "unknown", StringComparison.OrdinalIgnoreCase))
+                    return;
+                var record = GetOrCreateTrackMarkerRecord(key);
+                if (record.Locked == locked)
+                    return;
+                record.Locked = locked;
+                if (!SaveTrackMarkers()) return;
+                SimHub.Logging.Current.Info($"[LalaPlugin:TrackMarkers] lock trackKey={key} locked={locked}");
+            }
         }
 
         public void ResetTrackMarkersForKey(string trackKey)
         {
-            EnsureTrackMarkerStoreLoaded();
-            string key = NormalizeTrackKey(trackKey);
-            if (string.Equals(key, "unknown", StringComparison.OrdinalIgnoreCase))
-                return;
+            lock (_markerGate)
+            {
+                EnsureTrackMarkerStoreLoaded();
+                if (!_markerWritable) return;
+                string key = NormalizeTrackKey(trackKey);
+                if (string.Equals(key, "unknown", StringComparison.OrdinalIgnoreCase))
+                    return;
 
-            var record = GetOrCreateTrackMarkerRecord(key);
-            record.PitEntryTrkPct = double.NaN;
-            record.PitExitTrkPct = double.NaN;
-            record.LastUpdatedUtc = DateTime.MinValue;
-            SaveTrackMarkers();
+                var record = GetOrCreateTrackMarkerRecord(key);
+                record.PitEntryTrkPct = double.NaN;
+                record.PitExitTrkPct = double.NaN;
+                record.LastUpdatedUtc = DateTime.MinValue;
+                SaveTrackMarkers();
+            }
         }
 
         private void UpdateTrackMarkers(string trackKey, double carPct, double trackLenM, bool isInPitLane, bool justExitedPits, bool isInPitStall, double speedKph)
         {
-            EnsureTrackMarkerStoreLoaded();
-
-            string key = NormalizeTrackKey(trackKey);
-            if (string.Equals(key, "unknown", StringComparison.OrdinalIgnoreCase))
-                return;
-
-            var record = GetOrCreateTrackMarkerRecord(key);
-            var session = GetSessionState(key, create: true);
-
-            UpdateSessionTrackLength(session, record, trackLenM, key);
-
-            bool entryEdge = isInPitLane && !_wasInPitLane;
-            bool exitEdge = justExitedPits;
-
-            if (entryEdge)
+            lock (_markerGate)
             {
-                if (!isInPitStall && speedKph > 5.0)
-                {
-                    HandlePitLineEdge(record, session, key, carPct, isEntry: true);
-                }
-                else
-                {
-                    SimHub.Logging.Current.Info(
-                        $"[LalaPlugin:TrackMarkers] block entry capture track='{key}' pitStall={isInPitStall} speed={speedKph:F1}kph");
-                }
-            }
+                EnsureTrackMarkerStoreLoaded();
+                if (!_markerWritable) return;
 
-            if (exitEdge)
-            {
-                if (!isInPitStall && speedKph > 10.0)
-                {
-                    HandlePitLineEdge(record, session, key, carPct, isEntry: false);
-                }
-                else
-                {
-                    SimHub.Logging.Current.Info(
-                        $"[LalaPlugin:TrackMarkers] block exit capture track='{key}' pitStall={isInPitStall} speed={speedKph:F1}kph");
-                }
-            }
+                string key = NormalizeTrackKey(trackKey);
+                if (string.Equals(key, "unknown", StringComparison.OrdinalIgnoreCase))
+                    return;
 
-            TryFireFirstCapture(record, session, key);
-            TryFireLinesRefreshed(session, key);
+                var record = GetOrCreateTrackMarkerRecord(key);
+                var session = GetSessionState(key, create: true);
+
+                UpdateSessionTrackLength(session, record, trackLenM, key);
+                if (!_markerWritable) return;
+
+                bool entryEdge = isInPitLane && !_wasInPitLane;
+                bool exitEdge = justExitedPits;
+
+                if (entryEdge)
+                {
+                    if (!isInPitStall && speedKph > 5.0)
+                    {
+                        HandlePitLineEdge(record, session, key, carPct, isEntry: true);
+                    }
+                    else
+                    {
+                        SimHub.Logging.Current.Info(
+                            $"[LalaPlugin:TrackMarkers] block entry capture track='{key}' pitStall={isInPitStall} speed={speedKph:F1}kph");
+                    }
+                }
+
+                if (exitEdge && _markerWritable)
+                {
+                    if (!isInPitStall && speedKph > 10.0)
+                    {
+                        HandlePitLineEdge(record, session, key, carPct, isEntry: false);
+                    }
+                    else
+                    {
+                        SimHub.Logging.Current.Info(
+                            $"[LalaPlugin:TrackMarkers] block exit capture track='{key}' pitStall={isInPitStall} speed={speedKph:F1}kph");
+                    }
+                }
+
+                if (!_markerWritable) return;
+                TryFireFirstCapture(record, session, key);
+                TryFireLinesRefreshed(session, key);
+            }
         }
 
         private void UpdateSessionTrackLength(TrackMarkerSessionState session, TrackMarkerRecord record, double trackLenM, string key)
@@ -1006,15 +1049,15 @@ namespace LaunchPlugin
                 double delta = Math.Abs(trackLenM - session.SessionStartTrackLengthM);
                 if (delta > TrackLengthChangeThresholdM)
                 {
-                    session.TrackLengthChanged = true;
-                    session.NeedsEntryRefresh = true;
-                    session.NeedsExitRefresh = true;
-
                     if (record.Locked)
                     {
                         record.Locked = false;
-                        SaveTrackMarkers();
+                        if (!SaveTrackMarkers()) return;
                     }
+
+                    session.TrackLengthChanged = true;
+                    session.NeedsEntryRefresh = true;
+                    session.NeedsExitRefresh = true;
 
                     SimHub.Logging.Current.Info(
                         $"[LalaPlugin:TrackMarkers] track length change detected for '{key}' ({session.SessionStartTrackLengthM:F1}m -> {trackLenM:F1}m). Unlocking and forcing refresh.");
@@ -1096,16 +1139,20 @@ namespace LaunchPlugin
             if (isEntry)
             {
                 record.PitEntryTrkPct = pct;
-                session.NeedsEntryRefresh = refreshOverride ? false : session.NeedsEntryRefresh;
             }
             else
             {
                 record.PitExitTrkPct = pct;
-                session.NeedsExitRefresh = refreshOverride ? false : session.NeedsExitRefresh;
             }
 
             record.LastUpdatedUtc = DateTime.UtcNow;
-            SaveTrackMarkers();
+            if (!SaveTrackMarkers()) return;
+
+            if (refreshOverride)
+            {
+                if (isEntry) session.NeedsEntryRefresh = false;
+                else session.NeedsExitRefresh = false;
+            }
 
             string edgeName = isEntry ? "entry" : "exit";
             string reason = missing ? "capture" : refreshOverride ? "refresh" : "update";
@@ -1152,11 +1199,14 @@ namespace LaunchPlugin
 
         private TrackMarkerRecord GetStoredTrackMarkers(string trackKey)
         {
-            string key = NormalizeTrackKey(trackKey);
-            if (string.IsNullOrWhiteSpace(key))
-                return null;
-            _trackMarkerStore.TryGetValue(key, out var rec);
-            return rec;
+            lock (_markerGate)
+            {
+                string key = NormalizeTrackKey(trackKey);
+                if (string.IsNullOrWhiteSpace(key))
+                    return null;
+                _trackMarkerStore.TryGetValue(key, out var rec);
+                return rec;
+            }
         }
 
         private TrackMarkerRecord GetOrCreateTrackMarkerRecord(string trackKey)
@@ -1173,19 +1223,22 @@ namespace LaunchPlugin
 
         private TrackMarkerSessionState GetSessionState(string trackKey, bool create = false)
         {
-            string key = NormalizeTrackKey(trackKey);
-            if (string.IsNullOrWhiteSpace(key))
-                return null;
+            lock (_markerGate)
+            {
+                string key = NormalizeTrackKey(trackKey);
+                if (string.IsNullOrWhiteSpace(key))
+                    return null;
 
-            if (_trackMarkerSessionState.TryGetValue(key, out var state))
+                if (_trackMarkerSessionState.TryGetValue(key, out var state))
+                    return state;
+
+                if (!create)
+                    return null;
+
+                state = new TrackMarkerSessionState();
+                _trackMarkerSessionState[key] = state;
                 return state;
-
-            if (!create)
-                return null;
-
-            state = new TrackMarkerSessionState();
-            _trackMarkerSessionState[key] = state;
-            return state;
+            }
         }
 
         private string GetCanonicalTrackKey(PluginManager pluginManager)
@@ -1353,143 +1406,175 @@ namespace LaunchPlugin
             };
         }
 
-        private bool TryLoadTrackMarkerStore(out Dictionary<string, TrackMarkerRecord> loadedStore)
+        // Only a successful load can establish write authority. Null generation means create-only.
+        private byte[] _markerGeneration;
+        private byte[] _markerLegacy;
+        private bool _markerWritable;
+        private bool _markerWarned;
+
+        private static byte[] ReadTrackMarkersBytes(string path)
         {
-            loadedStore = new Dictionary<string, TrackMarkerRecord>(StringComparer.OrdinalIgnoreCase);
-            var folder = GetTrackMarkersFolderPath();
-            var newPath = GetTrackMarkersFilePath();
-            var legacyPath = GetLegacyTrackMarkersFilePath();
-            var path = newPath;
-            var loadedFromLegacy = false;
-
-            try
+            try { return File.ReadAllBytes(path); }
+            catch (FileNotFoundException)
             {
-                if (!Directory.Exists(folder))
-                    Directory.CreateDirectory(folder);
-
-                if (!File.Exists(newPath) && File.Exists(legacyPath))
-                {
-                    path = legacyPath;
-                    loadedFromLegacy = true;
-                }
-
-                if (!File.Exists(path))
-                {
-                    if (TryLoadEmbeddedTrackMarkerSeed(out var seededStore))
-                    {
-                        loadedStore = seededStore;
-                        var seededJson = JsonConvert.SerializeObject(loadedStore, Formatting.Indented);
-                        File.WriteAllText(newPath, seededJson);
-                        SimHub.Logging.Current.Info($"[LalaPlugin:TrackMarkers] load seeded ({loadedStore.Count} track(s)) path='{path}'");
-                        return true;
-                    }
-
-                    SimHub.Logging.Current.Info($"[LalaPlugin:TrackMarkers] load (new) path='{path}'");
-                    return true;
-                }
-
-                var json = File.ReadAllText(path);
-                var loaded = JsonConvert.DeserializeObject<Dictionary<string, TrackMarkerRecord>>(json)
-                             ?? new Dictionary<string, TrackMarkerRecord>(StringComparer.OrdinalIgnoreCase);
-                foreach (var kvp in loaded)
-                {
-                    if (string.IsNullOrWhiteSpace(kvp.Key)) continue;
-                    loadedStore[kvp.Key] = kvp.Value ?? new TrackMarkerRecord { Locked = true };
-                }
-
-                if (loadedFromLegacy)
-                {
-                    var newJson = JsonConvert.SerializeObject(loadedStore, Formatting.Indented);
-                    File.WriteAllText(newPath, newJson);
-                    SimHub.Logging.Current.Info($"[LalaPlugin:Storage] migrated {legacyPath} -> {newPath}");
-                }
-
-
-                SimHub.Logging.Current.Info($"[LalaPlugin:TrackMarkers] load ok ({loadedStore.Count} track(s)) path='{path}'");
-                return true;
+                // Missing leaf only. Ambiguous absence and interrupted writes require inspection.
+                if (Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(path), Path.GetFileName(path) + ".*").Any())
+                    throw new InvalidDataException();
+                return null;
             }
-            catch (Exception ex)
+        }
+
+        private static void CheckTrackMarkersMembers(JToken token)
+        {
+            if (token is JObject obj)
             {
-                SimHub.Logging.Current.Warn($"[LalaPlugin:TrackMarkers] load fail path='{path}' err='{ex.Message}'");
-                return false;
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var property in obj.Properties())
+                    if (!names.Add(property.Name)) throw new InvalidDataException();
             }
+            foreach (var child in token.Children()) CheckTrackMarkersMembers(child);
+        }
+
+        private static JToken ParseTrackMarkersJson(byte[] bytes)
+        {
+            using (var stream = new StreamReader(new MemoryStream(bytes), new System.Text.UTF8Encoding(false, true)))
+            using (var reader = new JsonTextReader(stream) { DateParseHandling = DateParseHandling.None })
+            {
+                var root = JToken.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+                if (reader.Read()) throw new InvalidDataException();
+                CheckTrackMarkersMembers(root);
+                return root;
+            }
+        }
+
+        private void ProtectTrackMarkers(Exception error)
+        {
+            _markerWritable = false;
+            if (!_markerWarned)
+                SimHub.Logging.Current.Warn($"[LalaPlugin:TrackMarkers] TrackMarkers.json protected ({error.GetType().Name}). Changes unsaved. Preserve copies, repair and Reload.");
+            _markerWarned = true;
+        }
+
+        private void CommitTrackMarkers(string path, string legacy, string json)
+        {
+            if (!_markerWritable) return;
+            var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+            if (_markerGeneration != null && bytes.SequenceEqual(_markerGeneration) && bytes.SequenceEqual(File.ReadAllBytes(path)))
+                return;
+            var stage = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            var backup = stage + ".bak";
+            using (var file = new FileStream(stage, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                file.Write(bytes, 0, bytes.Length);
+                file.Flush(true);
+            }
+            var staged = File.ReadAllBytes(stage);
+            if (!bytes.SequenceEqual(staged)) throw new IOException();
+            DecodeMarkers(staged);
+
+            if (_markerGeneration == null)
+            {
+                var source = ReadTrackMarkersBytes(legacy);
+                if (source == null ? _markerLegacy != null : _markerLegacy == null || !source.SequenceEqual(_markerLegacy))
+                    throw new InvalidDataException();
+                File.Move(stage, path);
+            }
+            else
+            {
+                // Deny in-place writers. A racing rename is detectable in the displaced copy.
+                using (var current = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                {
+                    if (!_markerGeneration.SequenceEqual(File.ReadAllBytes(path))) throw new InvalidDataException();
+                    File.Replace(stage, path, backup);
+                }
+                if (!_markerGeneration.SequenceEqual(File.ReadAllBytes(backup))) throw new InvalidDataException();
+            }
+            if (!bytes.SequenceEqual(File.ReadAllBytes(path))) throw new InvalidDataException();
+            if (_markerGeneration != null)
+            {
+                // Rotate the reserved backup only after verifying both generations.
+                var previous = path + ".previous.bak";
+                if (File.Exists(previous)) File.Replace(backup, previous, null);
+                else File.Move(backup, previous);
+            }
+            _markerGeneration = bytes;
+            _markerLegacy = null;
+        }
+
+        private readonly object _markerGate = new object();
+
+        private static Dictionary<string, TrackMarkerRecord> DecodeMarkers(byte[] bytes)
+        {
+            var root = ParseTrackMarkersJson(bytes) as JObject ?? throw new InvalidDataException();
+            var serializer = JsonSerializer.Create(new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error });
+            var records = new Dictionary<string, TrackMarkerRecord>(StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in root.Properties())
+            {
+                if (string.IsNullOrWhiteSpace(pair.Name) || !(pair.Value is JObject row))
+                    throw new InvalidDataException();
+                var record = row.ToObject<TrackMarkerRecord>(serializer);
+                if (record == null || record.PitEntryTrkPct < 0 || record.PitEntryTrkPct > 1 ||
+                    record.PitExitTrkPct < 0 || record.PitExitTrkPct > 1)
+                    throw new InvalidDataException();
+                records.Add(pair.Name, record);
+            }
+            return records;
         }
 
         private void EnsureTrackMarkerStoreLoaded()
         {
-            if (_trackMarkersLoaded) return;
-
-            if (TryLoadTrackMarkerStore(out var loadedStore))
-            {
-                _trackMarkerStore.Clear();
-                foreach (var kvp in loadedStore)
-                {
-                    _trackMarkerStore[kvp.Key] = kvp.Value;
-                }
-            }
-
-            _trackMarkersLoaded = true;
-        }
-
-        private void SaveTrackMarkers()
-        {
-            var path = GetTrackMarkersFilePath();
-            var folder = GetTrackMarkersFolderPath();
-            try
-            {
-                if (!Directory.Exists(folder))
-                    Directory.CreateDirectory(folder);
-
-                var json = JsonConvert.SerializeObject(_trackMarkerStore, Formatting.Indented);
-                File.WriteAllText(path, json);
-                SimHub.Logging.Current.Info($"[LalaPlugin:TrackMarkers] save ok path='{path}'");
-            }
-            catch (Exception ex)
-            {
-                SimHub.Logging.Current.Warn($"[LalaPlugin:TrackMarkers] save fail path='{path}' err='{ex.Message}'");
-            }
+            if (!_trackMarkersLoaded) ReloadTrackMarkerStore();
         }
 
         public void ReloadTrackMarkerStore()
         {
-            var previousStore = new Dictionary<string, TrackMarkerRecord>(_trackMarkerStore, StringComparer.OrdinalIgnoreCase);
-            var previousSessionState = new Dictionary<string, TrackMarkerSessionState>(_trackMarkerSessionState, StringComparer.OrdinalIgnoreCase);
-            var previousTriggers = _trackMarkerTriggers.ToList();
-
-            _trackMarkerStore.Clear();
-            _trackMarkerSessionState.Clear();
-            _trackMarkerTriggers.Clear();
-            _trackMarkersLoaded = false;
-
-            bool loadOk = TryLoadTrackMarkerStore(out var loadedStore);
-            if (loadOk)
+            lock (_markerGate)
             {
-                foreach (var kvp in loadedStore)
+                _markerWritable = false;
+                try
                 {
-                    _trackMarkerStore[kvp.Key] = kvp.Value;
+                    var path = GetTrackMarkersFilePath();
+                    var legacyPath = GetLegacyTrackMarkersFilePath();
+                    var primary = ReadTrackMarkersBytes(path);
+                    if (primary == null && _trackMarkersLoaded) throw new InvalidDataException();
+                    var legacy = primary == null ? ReadTrackMarkersBytes(legacyPath) : null;
+                    var bytes = primary ?? legacy;
+                    Dictionary<string, TrackMarkerRecord> candidate;
+                    if (bytes != null) candidate = DecodeMarkers(bytes);
+                    else if (!TryLoadEmbeddedTrackMarkerSeed(out candidate)) throw new InvalidDataException();
+
+                    _markerGeneration = primary;
+                    _markerLegacy = legacy;
+                    _markerWritable = true;
+                    if (primary == null)
+                        CommitTrackMarkers(path, legacyPath, JsonConvert.SerializeObject(candidate, Formatting.Indented));
+                    _trackMarkerStore = candidate;
+                    _trackMarkerSessionState.Clear();
+                    _trackMarkerTriggers.Clear();
+                    if (_markerWarned) SimHub.Logging.Current.Info("[LalaPlugin:TrackMarkers] TrackMarkers.json recovered.");
+                    _markerWarned = false;
                 }
+                catch (Exception ex) { ProtectTrackMarkers(ex); }
+                finally { _trackMarkersLoaded = true; }
             }
-            else
+        }
+
+        private bool SaveTrackMarkers()
+        {
+            if (!_markerWritable) return false;
+            try
             {
-                foreach (var kvp in previousStore)
-                {
-                    _trackMarkerStore[kvp.Key] = kvp.Value;
-                }
-
-                foreach (var kvp in previousSessionState)
-                {
-                    _trackMarkerSessionState[kvp.Key] = kvp.Value;
-                }
-
-                foreach (var trig in previousTriggers)
-                {
-                    _trackMarkerTriggers.Enqueue(trig);
-                }
-
-                SimHub.Logging.Current.Warn("[LalaPlugin:TrackMarkers] reload failed; keeping existing in-memory store.");
+                CommitTrackMarkers(GetTrackMarkersFilePath(), GetLegacyTrackMarkersFilePath(),
+                    JsonConvert.SerializeObject(_trackMarkerStore, Formatting.Indented));
+                return true;
             }
-
-            _trackMarkersLoaded = true;
+            catch (Exception ex)
+            {
+                ProtectTrackMarkers(ex);
+                // Revert the uncommitted edge or lock without reading a possibly changed file.
+                _trackMarkerStore = DecodeMarkers(_markerGeneration);
+                return false;
+            }
         }
 
         private class TrackMarkerRecord

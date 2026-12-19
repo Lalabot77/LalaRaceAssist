@@ -1,0 +1,60 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using LaunchPlugin;
+class Fixture
+{
+    double FormationLapFuelLiters;
+    double _conditionRefuelBaseSeconds=1, _conditionRefuelSecondsPerLiter=1;
+    double _conditionRefuelSecondsPerSquare;
+    double GetSelectedCarNecRefuelRatePercent() => 50;
+    double GetEffectiveRefuelRateLps() => 1;
+    double EffectiveStrategyTyreTimeSeconds => 7;
+    PitServiceRegulation SelectedPitServiceRegulation;
+
+    // SOURCE
+
+    void Run(int rule,int tank,int startLoss,int margin,int pace,int curve,int clock)
+    {
+        FormationLapFuelLiters=startLoss;
+        SelectedPitServiceRegulation=(PitServiceRegulation)rule;
+        _conditionRefuelSecondsPerSquare=curve;
+        var leader=clock>0 ? SolveCrossing(clock,pace,1,0,tank,2) :
+            CalculateSingleStrategy(10,1,pace,2,tank,0);
+        if(leader.Error!=null) throw new Exception(leader.Error);
+        var race=new RaceReference { Leader=leader, Clock=clock, Tank=tank, Lane=2, Burn=1 };
+        if(clock>0 && SameInstant(leader.TotalTime,clock))
+            race.LaterLeader=SolveCrossing(clock,pace,1,0,tank,2,true);
+        var plan=SolvePlayer(race,100,1,margin,false);
+        if(plan.Error!=null)
+        {
+            var nominal=SolveCrossing(leader.TotalTime,100,1,margin,tank,2);
+            var extra=SolveCrossing(race.LaterLeader.TotalTime,100,1,margin,tank,2);
+            Console.WriteLine($"ERROR|{rule}|{tank}|{startLoss}|{margin}|{pace}|{curve}|{clock}|{leader.TotalTime}|{plan.Error}|{nominal.PlayerLaps}|{nominal.Visits.Single().AfterLap}|{extra.PlayerLaps}|{extra.Visits.Single().AfterLap}|{race.LaterLeader.TotalTime}");
+            return;
+        }
+        race.Standard=plan;
+        _comparisonRace=race;
+        if(_comparisonRace.Standard!=plan) throw new Exception("fixture");
+        var lines=Enumerable.Range(1,leader.PlayerLaps).Select(i=>i*pace+
+            leader.Visits.Where(v=>v.AfterLap<i).Sum(v=>v.Loss));
+        string service=string.Join(",",plan.Visits.Select(v=>$"{v.AfterLap}:{v.Add}:{v.Loss}"));
+        int gap=Math.Max(0,leader.PlayerLaps-plan.PlayerLaps);
+        Console.WriteLine(string.Join("|",rule,tank,startLoss,margin,curve,clock,
+            plan.PlayerLaps,plan.FundedLaps,plan.FirstStintFuel,string.Join(",",lines),
+            race.LaterLeader?.TotalTime??0,service,DescribeLapLosses(plan,leader,gap),
+            plan.Uncertain?2:plan.Conditional!=null?1:0,plan.TotalTime));
+    }
+    static void Main()
+    {
+        System.Globalization.CultureInfo.CurrentCulture=System.Globalization.CultureInfo.InvariantCulture;
+        foreach(int rule in new[]{0,1,2})
+        foreach(int tank in new[]{4,6,10,12})
+        foreach(int formation in new[]{0,1})
+        foreach(int reserve in new[]{0,1})
+        foreach(int pace in new[]{90,100})
+        foreach(int curve in new[]{0,1})
+        foreach(int clock in new[]{0,899,900,901,1000,1050})
+            new Fixture().Run(rule,tank,formation,reserve,pace,curve,clock);
+    }
+}

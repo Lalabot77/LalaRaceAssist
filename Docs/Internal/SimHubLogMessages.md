@@ -100,6 +100,10 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:DarkMode] Lovely availability changed -> available=<true|false>.`** — Runtime Lovely detection status changed (logged once per transition).
 - **`[LalaPlugin:DarkMode] Auto Active transition -> active=..., Alt=..., Precip=..., S=..., W=..., F=..., on<2.0, off>4.0.`** — Auto hysteresis transition with brightness-factor inputs and thresholds.
 
+## GlobalSettings.json protection
+
+[LalaPlugin:Settings] warns once on entering protection. Changes remain unsaved. Preserve copies and repair before restart.
+
 ## Fuel seeds, session change, and identity
 - **`[LalaPlugin:Fuel Burn] Captured seed from session ... dry=X (n=a), wet=Y (n=b).`** — Saves rolling dry/wet fuel figures before session change for seeding Race.【F:LalaLaunch.cs†L790-L830】
 - **`[LalaPlugin:Fuel Burn] Seeded race model from previous session ... conf=Z%.`** — Applies saved seeds on entering Race with matching car/track.【F:LalaLaunch.cs†L934-L956】
@@ -143,11 +147,20 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:PitExit] Pit-in snapshot: lap=... t=... posClass=... posOverall=... gapLdr=... pitLoss=... predPosClass=... carsAhead=... srcPitLoss=... laneRef=... boxRef=... directRef=... entryGapLdr=... gapLdrLive=... gapLdrUsed=... pitLossLive=... pitLossUsed=... predGapAfterPit=... lock=...`** — One-time pit entry snapshot logging player positions, pit loss inputs, locked pit-trip gap/pit loss, and prediction summary (see trailing lock/used/live fields).【F:LalaLaunch.cs†L4712-L4747】
 - **`[LalaPlugin:PitExit] Math audit: native progress model active (...)`** — Pit-in audit line confirming native progress/pit-loss-lock model context.
 
+## Messages.json protection
+
+[LalaPlugin:MSGV1] reports a degraded catalogue once at startup with the selected mode or rejection counts and bounded examples. A clean parse with missing essential coverage instead logs the affected warning names. The persistent plugin banner lists unavailable essential warnings in either case. Preserve the original and repair while stopped, then restart.
+
 ## H2H and messaging native-authority diagnostics
 - **`[LalaPlugin:H2H] Native class-best unresolved reason=<reason> playerCarIdx=<idx> nativeClassState=<state> isMultiClass=<bool>`** — Transition-latched info log for class-best resolution misses (logs once per unresolved-reason transition), including the shared native roster state. Single-class `no_valid_best_laps` startup is suppressed to avoid no-op startup spam. Obsolete legacy ExtraProperties fallback-removal warnings are no longer emitted.
 - **`[LalaPlugin:MSGV1] Session active (routine details suppressed; enable Debug Logging for message diagnostics).`** — `Enable Debug Logging`-gated MSGV1 session marker for message-development diagnostics. Obsolete per-signal legacy ExtraProperties fallback-removal warnings are no longer emitted.
 
+## TrackMarkers.json protection
+
+[LalaPlugin:TrackMarkers] warns once on entering protection. Changes remain unsaved. Preserve copies and repair before Reload or restart.
+
 ## Pit, refuel, and PitLite
+- `[LalaPlugin:Pit Cycle] SessionChange: skipPitLossSave=true` reports the transition. Discard any pending prior-session estimate. A repeated request is not proof of a profile write.
 - **`[LalaPlugin:Pit Cycle] Saved PitLaneLoss = Xs (src).`** — Persisted pit lane loss from PitLite/DTL (debounced).【F:LalaLaunch.cs†L2950-L3004】
 - **`[LalaPlugin:Pit Cycle] Persist decision: action=SKIP reason=...`** — Pit-loss candidate rejected (NaN/invalid or non-positive) before any write attempt.【F:LalaLaunch.cs†L3251-L3332】
 - **`[LalaPlugin:Pit Cycle] PitLoss locked, blocked candidate Xs source=...`** — Pit lane loss candidate was blocked due to a locked profile value; candidate details saved for UI display.【F:LalaLaunch.cs†L3201-L3212】
@@ -162,6 +175,10 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Tyre Learn] locked overwrite suppressed ...`** / **`locked first-fill allowed ...`** — Lock guard outcome for `TireChangeTimeLocked` using refuel-like semantics.
 - **`[LalaPlugin:Pit Lite] ...`** — See PitCycleLite section below for entry/exit/out-lap/publish logs.
 - **`[LalaPlugin:Pit Cycle] ...`** — See PitEngine section below for DTL/direct computations and pit-lap captures.
+
+## CarProfiles.json protection
+
+[LalaPlugin:Profiles] warns once on entering protection. Changes remain unsaved. Preserve copies and repair before restart. Profile/Fuel reports in-memory updates. Profile/Pace distinguishes In-memory from Persisted. A pit decision of IN_MEMORY can update the calculator. Only a confirmed save produces Saved PitLaneLoss or the corresponding learned refuel, tyre or sector save log.
 
 ## Profiles, PBs, and fuel seeds
 - **`[LalaPlugin:Profiles] Changes to '<profile>' saved.`** — Save action from Profiles tab command.【F:LalaLaunch.cs†L560-L580】

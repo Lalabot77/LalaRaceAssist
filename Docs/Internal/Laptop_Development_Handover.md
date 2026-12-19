@@ -2,7 +2,64 @@
 
 14 December 2026 · Windows · accepted overnight work · v1.1 development
 
-**For repeat runs, start with [the single-screen workflow](#o-single-screen-runtime-check).** Keep [the first laptop task](#m-first-laptop-task) for a fresh setup. You can reproduce the planner boundary cases without recordings, a running SimHub instance, the desktop's files or the PDF password. A compatible SimHub installation supplies build references. Do not apply the original offline patch over main.
+**For repeat runs, start with [the single-screen workflow](#o-single-screen-runtime-check).** The [first laptop task](#m-first-laptop-task) is historical. You can reproduce the planner boundary cases without recordings, a running SimHub instance, the desktop's files or the PDF password. A compatible SimHub installation supplies build references. Do not apply the original offline patch over main.
+
+## Machine register
+
+CORE 017 was reconciled against accepted main #1005 (`1f0b8d54`). See [CORE 016C](../RepoStatus.md#task-016c--core--persistence-production-integration) for persistence integration. Earlier Windows evidence from #999 retains its original build identities. Refresh the accepted baseline after merges. Update only changed fields at handoff, including active worktree branch/commit and installed DLL source, version and hash. Check local status before reuse. Unknown means unverified, never idle by implication. Keep paths private.
+
+|Host and role|Worktrees last reported|Installed plugin and SimHub|Environment, inventory and limits|
+|---|---|---|---|
+|Desktop · primary|CORE 017 · `codex/881-core-017-replay-audit` against `1f0b8d54`, review tip on #881.|9.13.11. Original installed DLL identity unconfirmed. Lab runs do not establish it.|Windows 26300.10253, MSBuild 17.14.60, .NET Framework 4.8. CORE 017 · 19 Dec 2026 · 44/44 installed, 132 core files and six bookmarks, 138 files, 122,366,570,646 bytes. No extra unique ID found. Serial runtime queue unchanged.|
+|Laptop · reserve|CORE 014 closed. Worktree retention unknown.|9.13.11, original 1.1.0.0 restored, SHA-256 `D56C5EDE4140F71ECAD859C60E9F6F7005E11371CB6493060E86F87C3654B1AC`, source unknown.|Windows 26300.10251, MSBuild 18.12.3, .NET Framework 4.8. CORE 017B accepted · 19 Dec 2026 · 44/44 installed, 132 core files and nine bookmarks, 141 files, 122,366,571,064 bytes. R02 recovered locally. No outstanding transfer.|
+|Cloud · development and docs|CORE 015A `codex/881-core-015a-workflow` from #988 checked against #999, current tip on #881|No Windows host or candidate|Linux Git checkout. Inventory by records only. No installed runtime credit.|
+
+Use [host inventory and evidence](Replay_Matrix_2026-12-14.md#host-inventory). Reserve independent worktrees and one exclusive SimHub session per machine. For repeat work apply [contract §8b](CODEX_CONTRACT.txt) and [replay safeguards](SimHub_Replay_Testing.md). Historical observations and the original commissioning example below confer no new assignment.
+
+## Execution permissions
+
+See [Codex permissions](Codex_Permissions.md) for Windows profiles, Cloud environments and testing narrow command rules. If permission profiles are active, keep that scheme and skip the older sandbox settings below.
+
+Use the [ten CORE 015 examples](Codex_Permissions.md#execution-permission-evidence) to distinguish standing task authority from actual execution access. Follow the [owner setup checklist](Codex_Permissions.md#owner-setup-for-unattended-routine-work) independently on desktop and laptop.
+
+### Windows setup on each machine
+
+1. Start in the trusted task worktree with the normal Windows account. In Codex settings choose workspace-write with approval on request where available. Respect managed policy. Keep Windows sandboxing, UAC and branch protections enabled. Avoid full access and globally disabling prompts.
+2. For clients using [Codex configuration](https://developers.openai.com/codex/config-reference/), open the user configuration from settings (normally `%USERPROFILE%\.codex\config.toml`). Reconcile these top-level keys with existing settings before any section headings. Avoid duplicate keys. Apply user-wide defaults only if suitable for all projects. Prefer trusted project settings or the session option below for a narrower scope.
+
+```toml
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+```
+
+3. Create one private task evidence folder outside Git and sync services. For clients using the older sandbox settings, start from the worktree in PowerShell with the following example, replacing the path with that existing folder. The extra directory is writable. Omit it for tasks that only need workspace access.
+
+```powershell
+codex --sandbox workspace-write --ask-for-approval on-request --add-dir 'C:\LalaPrivate\CORE-016'
+```
+
+4. In the app, use an additional writable folder only where supported. Otherwise approve the specific checkpoint write when prompted. Keep credentials, personal folders, protected Git metadata, replay originals and the SimHub installation outside broad writable grants. No machine settings were changed by this documentation task.
+
+|Machine|Routine access to configure where supported|Keep limited to the active task|
+|---|---|---|
+|Desktop · primary|Use the normal Windows account. Work in the dedicated checkout with build outputs and a private evidence directory. Let Codex mediate protected Git writes. Read installed SimHub references and selected replay families. Locate Visual Studio MSBuild with vswhere.|CORE 016 needs only its authorised build, test and recovery paths. CORE 017 needs read-only inventory access and report writes. Reserve the licensed host exclusively for assigned runtime work.|
+|Laptop · reserve|Reuse its own checkout, MSBuild and private evidence directory when assigned. Check local grants independently. Keep SimHub and replay access idle by default.|CORE 017B completed synchronisation. Preserve annotations, archives and private manifests. Confirm normal input access on the single display before a later authorised runtime run.|
+
+### Read-only GitHub check
+
+For example, with an already authenticated GitHub CLI, read just the automatic deletion flag. A missing value or denied request leaves the setting unverified.
+
+```powershell
+gh api --method GET repos/Lalabot77/LalaRaceAssist --jq '.delete_branch_on_merge'
+```
+
+### Remembered approvals and checks
+
+- If the installed client offers automatic approval review and local policy permits it, consider it for routine sandbox escalations on the desktop. Check `codex --help` for `--approve-for-me` before using that CLI alternative. Keep owner decisions separate. Leave the reserve laptop on request until assigned.
+- When offered, inspect the actual remembered rule, account, scope and duration. Prefer a narrowly scoped read operation or a task directory over a shell command prefix. Use direct, consistent commands so the client can recognise them. Avoid blanket permissions for Git, GitHub CLI, PowerShell, interpreters, arbitrary scripts or network access.
+- A [Codex prefix rule](https://developers.openai.com/codex/rules/) can match additional arguments. Even a push prefix naming a branch can match a deletion flag appended later. Do not persist a push prefix, merge, force-push, deletion, credential access or security override. If the client offers only a broader rule, use a one-time approval. Where available, use `codex execpolicy check --rules <file> -- <command>` to inspect matching without running the command.
+- Verify with `git status --short --branch`, a repository read and a private checkpoint save at the next authorised handoff. Confirm the expected scope in a later session. Review stored rules in the client or its active rules file and retire obsolete grants. Record recurring prompts by host and operation, including whether a manual click was observed. Do not infer click counts from requests.
+- For authorised deployment, request only the required operation on installed `LaunchPlugin.dll` if blocked. Follow the [deployment and restoration procedure](SimHub_Replay_Testing.md). Keep normal host privileges. On denial record the exact operation, reason and minimum missing access. Continue independent work and update the machine register when access changes.
 
 ## A. Project orientation
 
@@ -19,7 +76,7 @@ Read [AGENTS](../../AGENTS.md), [Project Index](../Project_Index.md), [engineeri
 | [Launch](../Subsystems/Standing_Start_Assist/Launch_Mode.md), [Shift](../Subsystems/Shift_Assist/Shift_Assist.md), [Rejoin](../Subsystems/Rejoin_Assist/Rejoin_Assist.md) | State, capture, cues and hazards. Separate live logic from WPF review and saved trace readers. |
 | Root XAML and code-behind, Resources, Tools, Docs | Views and bindings, embedded defaults, standalone checks and documentation. Start with product and feature pages for visible workflows. Use [parameter inventory](SimHubParameterInventory.md), [log inventory](SimHubLogMessages.md) and [tooltips](Plugin_UI_Tooltips.md) for integration. |
 
-Before edits report owner, dependencies, consumers, recent changes, invariants, risks, boundaries, behaviour impact, documentation and verification plan. Preserve update cadence, public names, action semantics, JSON compatibility, locks and ownership. No new dependencies, framework changes or global WPF overrides. Review `ResolvePropertySnapshotGroup` for any changed export. Use a clean dedicated branch from freshly fetched origin/main. Stop on unexplained changes. Commit, push, merge, deploy and edit user data only with applicable authority. Closeout approval does not carry into future tasks.
+Before edits report owner, dependencies, consumers, recent changes, invariants, risks, boundaries, behaviour impact, documentation and verification plan. Preserve update cadence, public names, action semantics, JSON compatibility, locks and ownership. No new dependencies, framework changes or global WPF overrides. Review `ResolvePropertySnapshotGroup` for any changed export. Use a clean dedicated branch from freshly fetched origin/main. Isolate unexplained changes. Follow standing authority in contract §1a, including separate approval for production merges and destructive operations.
 
 ## B. Baseline and history
 
@@ -95,15 +152,15 @@ Use Visual Studio MSBuild for WPF markup generation. C# 7.3, .NET Framework 4.8 
 | Relative to the observed SimHub installation | What to verify |
 |---|---|
 | `LaunchPlugin.dll` beside `SimHubWPF.exe` | Record current version and hash, or absence. Only deploy the plugin DLL. |
-| `PluginsData\Common\LalaPlugin` | Back up the whole tree including CarProfiles, RacePresets, GlobalSettings, TrackMarkers, NativeClassNames, messages, shift data and backups. Protect Control Mapper settings separately under Common. |
+| `PluginsData\Common\LalaPlugin` | Protect at-risk data including CarProfiles, RacePresets, GlobalSettings, TrackMarkers, NativeClassNames, messages, shift data and backups. Protect Control Mapper settings separately under Common. |
 | `Replays\IRacing` | Enumerate `*.telemetry.json` and matching `.telemetry.jsonidx` and `.telemetry.json.metadata` where present. Check the Replay Manager list. Do not invent missing metadata. |
 | `Logs`, `Logs\LalaPluginData` and `Logs\LaunchData` | Locate current host logs, snapshots, LalaSessionSummaries, daily summaries and trace folders. Check configured launch paths and write access. |
 
-**4. Deploy only when authorised.** Follow the [deployment procedure](SimHub_Replay_Testing.md). Close SimHub and verify process exit. Preserve a timestamped copy of the installed DLL, validate its hash, and snapshot user data and histories. If the installed hash already matches, skip replacement. Otherwise copy only the Release DLL and compare its SHA-256 with the local build. Start SimHub, verify plugin enabled, startup creation and initialisation of LaunchPlugin.LalaLaunch, Overview version and no load errors. On failure close the host, restore and verify the previous DLL or original absence and stop testing.
+**4. Deploy in scope.** Follow the [deployment procedure](SimHub_Replay_Testing.md). Skip replacement on an identity match. Check startup, plugin initialisation and Overview version. Recover failed deployments before continuing.
 
 **5. Verify interaction.** Check Codex desktop can see and control the intended SimHub window, capture a non-sensitive screenshot and read the active log. Check actual DPI, focus, keyboard mappings and tool availability. Confirm the replay clock advances, Pause holds, Resume advances and Stop returns to Live. If desktop control is unavailable, report the limitation and complete offline checks. See section I for cleanup.
 
-**Transfer separately if absent.** The owner expects most older recordings on the laptop. Check `20261005_101106` and `20261005_104221` (Caterham), `20261209_002845` (simulated Daytona 24-hour excerpt) and `20261202_215623` (mixed Suzuka/Daytona) first. Transfer missing replay families with sidecars privately. For league work obtain the correct Imola CSV, class definitions and event expectations. For matching historical forecasts use authorised copies of the relevant profiles, locks, markers, presets and service assumptions in an isolated baseline. Preserve laptop preferences. Dashboard packages, launch traces for saved-run comparisons and the PDF password are separate optional inputs. No desktop DLL, raw log or offline patch is required to build.
+**Replay synchronisation complete.** [TASK 017B](Replay_Matrix_2026-12-14.md#synchronisation-evidence) accounts for the 418-byte difference and the accepted external-drive limitation. Both hosts have all 44 families, including R02 and R05. For league work obtain the correct Imola CSV, class definitions and event expectations. For matching historical forecasts use authorised copies of the relevant profiles, locks, markers, presets and service assumptions in an isolated baseline. Preserve laptop preferences. Dashboard packages, launch traces for saved-run comparisons and the PDF password are separate optional inputs. No desktop DLL, raw log or offline patch is required to build.
 
 ## D. Overnight evidence
 
@@ -186,10 +243,10 @@ For exit rank record native vs effective cohort, leader gaps and missing samples
 
 The [complete 44-file inventory and 11 test windows](Replay_Matrix_2026-12-14.md) is the maintained test list. Follow the [host procedure](SimHub_Replay_Testing.md) and [snapshot workflow](Property_Snapshot_Debug_Workflow.md). Compare the local library by stem, track, car and actual segment. Missing files are coverage gaps. Record any substitute explicitly.
 
-1. Define expected behaviour, normal and failure paths, available sensors, access and cleanup authority. Record build, host, clock mode, speed, scene and initial locks. With SimHub closed, preserve timestamped private backups, hashes and file lists for the plugin tree, affected mapper settings, CSVs, snapshots and trace folders.
+1. Define expected behaviour, sensors, initial locks, host, build, clock and cleanup. Protect affected data per [preflight](SimHub_Replay_Testing.md#1-plan-and-preflight).
 2. Start normally, confirm Overview and log, then replay. Accelerate only for scouting, long gaps and broad source transitions. Run continuously at 1× across launch, lap learning, pit entry through debrief, timer zero, finish and reset boundaries. Replay speed can alter wall-clock calculations. Daytona at 10× produced 9.47 s lane instead of 94.81. Accelerated data may persist into unlocked profiles. Never use contaminated learning as the next baseline.
 3. Capture the raw clock, surface, lap count, session state, pit flag, fuel, service, source, projections, relevant exports and logs. Record screenshots before and after transitions and separate first crossing from cooldown. Close offline readers before host playback. Keep identifiable evidence outside Git. Label PASS, FAIL, PARTIAL, UNCERTAIN or NOT TESTED with reasons.
-4. Stop playback, restore clock mode, disable temporary captures, close test windows and exit the host before file comparisons. Preserve test-generated evidence separately. When authorised to restore, restore only test changes from the verified backup, retain unrelated new work and compare hashes plus unexpected files. Check histories for appended test rows and preserve genuine entries. Restore the requested host state.
+4. Follow [cleanup](SimHub_Replay_Testing.md#8-cleanup). Restore clock mode, disable temporary captures and preserve test evidence separately.
 
 | Regression group | Procedure and expected evidence |
 |---|---|
@@ -239,6 +296,8 @@ The Standing Start study does not show how to reach every feature. Start the map
 | 8 | Full regression and release preparation | Rebuild, run assertions and agreed replay controls, obtain separate hardware/live evidence where required, review docs, dashboard compatibility and [release checklist](Release_Checklist.md). |
 
 ## M. First laptop task
+
+Historical commissioning transcript only. Do not rerun this block or reuse its authority or backup scope.
 
 Paste the following into a new Codex task opened in the laptop checkout. The scope is a baseline check with reversible deployment and replay testing.
 

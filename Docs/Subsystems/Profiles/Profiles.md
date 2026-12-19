@@ -91,6 +91,7 @@ When a PB update includes real sector values, condition-specific PB sector field
 ### 4) Condition locks
 - `DryConditionsLocked` / `WetConditionsLocked` prevent automatic telemetry persistence for that condition.
 - Locks persist immediately on toggle.
+- Lock a validated clean-stop value for the current car and track. A valid locked value resists automatic replacement, but a missing or invalid value can still receive its first valid sample. Manual edits remain possible. Timing validation precedes either lock decision. [Practice workflow](../../User_Guide.md#establish-and-lock-pit-lane-loss).
 - Pit loss locking uses a separate `PitLaneLossLocked` flag and stores a blocked candidate record when auto-updates are rejected.
 - The `TrackLearning.Condition.Locked` export maps to the active condition lock (`DryConditionsLocked` when dry, `WetConditionsLocked` when wet) and therefore gates both condition avg-lap and fuel persistence.
 
@@ -136,3 +137,13 @@ Profiles UI exposes buttons to reset and relearn track data:
 - PB text is visible but non-editable in Profiles UI (dry and wet).
 - Fuel and avg lap updates persist after sample thresholds are met.
 - Relearn buttons clear the intended fields and reset locks/track markers.
+
+## CarProfiles.json recovery
+
+Legacy arrays and schema 2 wrappers with an explicit Profiles array remain supported. A valid empty list still seeds Default Settings. A failed read retains the last collection or a session-only baseline. Save All, learned refuel and shift data, edits and shutdown cannot write it back. Restoring the file discards session-only changes.
+
+If the log reports protection, stop SimHub and preserve the primary and all side files. Repair access or restore a verified copy, then restart. Never edit during a save. A new file requires confirmed absence. A changed or unreadable file, unsupported shape or version, or failed write blocks further saves. Each changed save validates a flushed stage and compares the original bytes before replacement. The reserved .previous.bak holds the displaced version. Inspect any leftover stages separately. There is no automatic restore.
+
+The Profiles warning means edits and learned values can still affect this session. Record any changes you want to reapply before stopping. After a validated restart check the warning has cleared and re-enter those edits. Strategy keeps its modified indicator and shows **Planner data unsaved** if Save All to Profile fails.
+
+The public SaveProfiles callback remains a void action. Consumers reporting success use TrySaveProfiles, which checks target membership and returns true only for a confirmed matching file or completed save. Protected, failed and queued reentrant requests return false. Active and shift edit flags stay dirty on failure. A learned value can still feed live calculations without a save pulse or saved log. Existing lock and sampling rules apply.

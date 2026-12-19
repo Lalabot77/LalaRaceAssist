@@ -785,7 +785,7 @@
                         <ui:TitledSlider Grid.Column="1" Title="" Height="32" Minimum="0" Maximum="60" StringFormat="0.##" Value="{Binding PitLaneTimeLoss, Mode=TwoWay}">
                             <ui:TitledSlider.ToolTip>
                                 <ToolTip>
-                                    <TextBlock Text="Estimated pit lane loss per stop. Auto selection uses: drive-through loss, then direct pit entry-to-exit time, then the default."
+                                    <TextBlock Text="Lane loss per stop in seconds. Verify it after a clean practice stop and lock the value in Profiles. Stationary service is separate."
                                         TextWrapping="Wrap" Width="260"/>
                                 </ToolTip>
                             </ui:TitledSlider.ToolTip>

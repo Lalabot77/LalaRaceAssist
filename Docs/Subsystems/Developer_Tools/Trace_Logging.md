@@ -1,14 +1,12 @@
 # Trace Logging
 
-Validated against commit: HEAD
-Last updated: 2026-04-09
-Branch: work
+TASK 010 reviewed main at 57be68e. See the [lifecycle, evidence and proposed completion criteria](../../Internal/Audits/Race_Summaries_010/README.md) for #919.
 
 ## Purpose
 Trace Logging captures **post-race forensic data** for:
 - Fuel usage
 - Pace evolution
-- Pit loss
+- Pit phase and completed cycle index
 - Strategy validation
 - Session summary and per-lap trace exports
 
@@ -30,10 +28,10 @@ This subsystem documents **session summary / per-lap race traces**. Launch trace
 
 ## Internal State
 
-- Active trace file handle
+- Static trace path, opened for each append
 - Session summary model (v2 schema)
 - Session metadata
-- Trace validity flags
+- Entry and emission latches, last lap and aggregate counters
 
 ---
 
@@ -58,9 +56,9 @@ One row per lap crossing:
 
 ## Outputs
 
-- Summary file: `SessionSummary.csv` under `Logs/LalaPluginData/LalaSessionSummaries` (or configured path). Rows require verified green and driver checkered and include planner, profile, and actual race stats in schema version `v2`.
+- Summary file: `SessionSummary.csv` under `Logs/LalaPluginData/LalaSessionSummaries` (runtime passes an empty override). Rows require verified green and driver checkered and include planner, profile, and actual race stats in schema version `v2`.
 - Per-lap trace files: `SessionTrace_<car>_<track>_<timestamp>.csv` under `.../LalaSessionSummaries/Traces`. Trace rows include `PitStopIndex` and `PitStopPhase` alongside lap/fuel snapshots.
-- Summary embedded in trace: the summary row can be appended inside the trace file between `#[SessionSummary]` markers for later parsing.
+- Summary embedded in trace: AppendSummaryToTrace is unused. Current runtime writes no marker block.
 
 ---
 
@@ -115,7 +113,7 @@ The values above map directly to `SessionSummaryModel` fields, and the `SchemaVe
 
 - Eligible replay runs can write rows. Use a protected test directory and retain the private evidence.
 - Missing lap events → partial trace.
-- File IO errors → logged.
+- The invocation log precedes file IO. Existing headers are not validated and append errors can propagate. Verify the closed files using the [protected Windows procedure](../../Internal/Audits/Race_Summaries_010/Windows.md).
 
 ---
 
@@ -128,7 +126,12 @@ The values above map directly to `SessionSummaryModel` fields, and the `SchemaVe
 ---
 
 ## Pit stop index semantics
-- `PitStopIndex` is **1-based** and increments once per completed pit cycle (first stop => 1). The maximum index seen is used as the session’s `Actual_PitStops` value in the summary output.
+
+Task 018 corrects the meaning of column 17, `Actual_PitStops`, and the trace field `PitStopIndex`. The v2 schema stays at 30 columns and the trace stays at nine. Historical files retain their original values. Earlier builds counted learning dispatches, which could multiply on ordinary laps or omit real stops.
+
+The trace starts at zero. Within the eligible racing epoch, require lane entry and an observed PitEngine `InBox` for the same car. Count once on `LeavingBox` with a confirmed clear stall flag, or at a continuous lane exit if the earlier departure was unavailable. `LeavingBox` alone can reflect track position during a drive-through. A missing stall sample alone cannot complete a stop. After completion, ignore repeated phases until a new lane entry.
+
+The command centre chose physical box visits as the measure. A confirmed visit counts with empty orders, cancelled requests, a penalty only or missing service telemetry. Requested services, stationary time and learning outcomes cannot establish a visit. Ignore drive-throughs, missed boxes without a later valid stop, disputed handovers, interrupted visits, open boxes at the finish and cooldown. A verified box departure before the driver finish counts even if the car is still in pit lane. Process the departure before the finish and final trace callback. Include it in the final total even without another lap sample. No dependency on pace, profile lock, out-lap eligibility or persistence.
 
 ## TODO / VERIFY
 

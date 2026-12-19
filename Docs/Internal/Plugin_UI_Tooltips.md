@@ -110,7 +110,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 - L558: Number of extra laps of fuel to add.
 - L560: Extra fuel to add as a safety margin (L).
 - L569: Driver-selected mode for the PreRace on-grid info layer only. PreRace total fuel uses planner authority only when planner/live car, track, race basis, race length, and any manually forced wet/dry condition agree; otherwise it falls back to the live/session estimate. Manual modes only affect PreRace outputs and never change planner/live fuel behavior.
-- L580: Estimated pit lane loss per stop. Auto selection uses: drive-through loss, then direct pit entry-to-exit time, then the default.
+- L788: Lane loss per stop in seconds. Verify it after a clean practice stop and lock the value in Profiles. Stationary service is separate.
 - L592: Additional stationary time if tyres are changed. Set to 0s for a drive-through-only stop.
 - L606: Recompute calculated strategy outputs/stints from current selected inputs only; no profile reload, preset reapply, or owner/source reset.
 - L612: Save the current Race and PreRace mode parameters to the selected car/track profile (PreRace mode persistence is independent from planner calculations).
@@ -239,6 +239,8 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 - L817: Track-scoped pace delta used for planning (sec).
 - L826: Edit saved data for the selected track.
 - L833: Pit lane loss and pit entry/exit markers for this track.
+- L938: Complete a clean practice stop and out-lap. Check the learned lane loss in seconds before locking it.
+- L951: Protect a verified pit loss from automatic changes. The lock cannot validate a sample or prevent manual edits.
 - L1028: Best dry lap time is telemetry-owned from validated laps (read-only).
 - L1183: Best wet lap time is telemetry-owned from validated laps (read-only).
 - Profiles and Strategy show Wet Fuel Multiplier (%) and Wet Pace Multiplier (%). The pace tooltip reads “Estimates wet lap time from dry lap time when no matching wet pace is available. 115% makes the estimated lap 15% slower. Does not affect fuel consumption.”

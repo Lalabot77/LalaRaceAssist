@@ -1,0 +1,54 @@
+branch,head,commits_outside_main,classification,open_pr,base,github_mergeable,disposition
+codex/009-performance-measurement-tooling-891,3f0fd9eac7887b4d2e37dcae54941ef8ecdbcdfa,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/013-live-strategy-research,a2f201a735c30b4a47770274b9eab0b51e2c4fc3,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/881-core-012-history,5acf018229238841f7497e1b12dfbaa82e5a4e4e,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/881-core-012-register,d6fca2f544ce381f3b93f2e0185919dccce9e3b8,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/881-core-012a-closeout,c3cd9bbfffc55b8e2ba3c9304ef11a75f6c6d22f,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/881-core-012b-desktop-verification,df3e5d142f5c19dfb762d5480fd736feba3ef042,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/881-core-013-desktop-acceptance,c6ce101b8b59029a4e1cb7d7241139ebb538be59,20,Verification or documentation,990,main,True,Retain desktop evidence and review test adapter.
+codex/881-core-014-laptop-verification,abbbe9c18200f3cd6ff16b0c1b6e164b6c863c80,22,Verification or documentation,989,main,True,Retain laptop report.
+codex/882-stint-conservation,2c7f7c0c9d6bc71760fc2dae83acc04600ec8bce,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/883-timed-strategy,a29da1b71c804ebdcfc9f943f2a608ba0cdc04a6,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/884-fuel-simulator,a0352e3a72637edb1e8b17245d077832b76dec70,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/885-wet-pace,5064522c881f50e30694f1436080c001cb01ca44,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/886-first-driver-finish,79646ba161f37271d5e270af04f625314eb28be3,13,Active production candidate,967,codex/887-countdown-validity,True,Hold. See individual decision in 18.
+codex/887-countdown-validity,849ba809e1ab6401d9a522792fc2290aaa4d4d71,5,Active production candidate,965,main,False,Hold. See individual decision in 18.
+codex/898-daytona-investigation,234fd7152e73d4ab0776be0d3b6e44ebfead5640,1,Superseded,,,,Historical with unique unmerged work. Retain attribution. Report recovered via #984.
+codex/899-engineer-architecture,351ab33c577c62845bc6321a5682e6e6468c1df2,1,Superseded,,,,Historical with unique unmerged work. Retain attribution. Report recovered via #984.
+codex/899-engineer-cloud-931-932,5575937347bf88490e4b579d8d591f9fbec125e7,4,Active production candidate,956,main,False,Hold. See individual decision in 18.
+codex/899-engineer-integrity-904-938-939,6bf6f0da8a0db309f7eabd094b1be53124f97705,6,Active production candidate,968,codex/899-engineer-cloud-931-932,True,Hold. See individual decision in 18.
+codex/899-race-engineer-daytona-mvp,624f923fdd1a04ff4195a0b3a2a74b036501d52d,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/900-race-engineer-illustrated-guide,e5f3243630861ec7ba595694ffa95e34d8094f05,2,Verification or documentation,983,main,False,Retain for owner review.
+codex/901-acceptance-register,35fad6814e7f77007fc6bb9c9966f1d6cc5d2883,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/901-cloud-finish,ef08ec0d35e339c7112e84f4b74cfc4dcaf6cd24,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/904-engineer-overview-v03,cce9079f18d37f407c3595c3cec958f76e2e8798,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/905-runtime-commissioning,8cfbb636af43eb1c12238ed08d2760c86f0bf81e,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/909-sustained-lapping,31b01f382c63a02f1bb9d429433ccc91fad2aae5,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/910-final-acceptance,7d2ca3e9331c356fd65cffe36b175aee3b122eb2,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/910-manual-fuel,d43905506522b5efe62fd4f7dfedd67f778bfad3,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/911-live-crossing-shadow,3db63184903f79e65a805428cbb8272d032ce0a1,23,Active production candidate,972,codex/919-summary-epoch,True,Hold. See individual decision in 18.
+codex/914-strategy-readability,4c9916a8a5668998918027e29600129cf8d16e9a,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/919-pit-continuity,84d7a845fdc7479ca497232a1b9a77d0bf9945f7,21,Active production candidate,995,codex/919-pit-publication-once,True,Hold. See individual decision in 18.
+codex/919-pit-cycle-analysis,fcb481750464481e1197dfe25d5e6e2261afcfb9,2,Verification or documentation,991,main,True,Retain investigation and optional fixture.
+codex/919-pit-publication-once,f2f1b382e0a71d1f16c3ad09ffba59371350bd0d,19,Active production candidate,994,codex/919-summary-epoch,True,Hold. See individual decision in 18.
+codex/919-summary-epoch,e03221f645eca8de0283c80b2d1b7d7178769400,17,Active production candidate,971,codex/886-first-driver-finish,True,Hold. See individual decision in 18.
+codex/919-summary-service-stops,bad0466c2c3c62b424f5d33c572880bd31a9b7dd,27,Active production candidate,996,codex/919-pit-continuity,True,Hold. See individual decision in 18.
+codex/920-lap-finish,7f86b15a33900ffb1ef920c3fda73b3c273b3e67,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/921-planner-windows,d58f045ea9b80534f97a4290f00d3829576c1d32,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/933-dash-studio-standard,824a3581f98878b5219274e03e0a0ef0db81e831,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/937-persistence-startup-research,44717f1191c3be11bf6387366e52584fbdc71df6,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/937-whole-product-technical-health-audit,16c194592cf74749e9c5140e16a176a35a39f0ad,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/950-dashboard-contracts,41566f67d15beb2d85539d6aa98685ba9eee55c3,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/958-driver-regression-infrastructure,5f141dbf11e9f0d2e29dc66a00a8dee414e5895f,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+codex/core-012-combined-acceptance,e59153aa7f8f1de81db6ec324b40d6cdee13f45a,36,Verification or documentation,985,main,False,Retain both stage histories. Never merge.
+codex/dashboard-state-runtime-refinements,4de186aba2c0ff3ca50e039bb8d94dacf2113974,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/head2head-manifest-key,6a3cee35ab5e4f818fd0fad09a4ebcf2fdbe227e,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/native-class-catalogue-diagnostics,c6c6b607f1d2b95b651ab9f258d7f359f6491ceb,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/native-class-name-catalogue,5769a0988cf7279afdd7e27bb585d69a80d54e37,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/native-class-roster,090a61be2e139beaf3c2e9bd59ea5a6c03541864,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/overtake-approach-class-name,b6fc63ace92b6e1b7d3f84afdb532df16ad278e9,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+codex/racefinish-league-denominator-correction,4f9d5bd68cbb57d6534bf5de34a705764bfda9ad,0,Safe deletion candidate,,,,Accepted and merged. Confirm idle and recheck SHA before any future retirement.
+feature/overnight-plugin-review,77c8f5f4013920854db36a13383793b87d37d142,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+main,a1ac0782bbf4a80f410369f8bd2973b8a2037901,0,Accepted and merged,,,,Protected baseline. Retain.
+task-010-919-race-summary-prep,d22c4f0d5d6955239824202daa8f428c320e953e,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.
+task-011-973-msg-recovery,006b9484457501c23fa2464feeadff61753de022,0,Accepted and merged,,,,Retain evidence pointer through linked reviews.

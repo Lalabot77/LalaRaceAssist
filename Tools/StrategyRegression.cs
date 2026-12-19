@@ -1323,13 +1323,14 @@ internal static class StrategyRegression
             typeof(FuelCalcs).GetProperty("FundedRaceLaps", Private).GetValue(stable),
             typeof(FuelCalcs).GetProperty("TimedFuelLaps", Private).GetValue(stable));
         var owner = (LalaLaunch)typeof(FuelCalcs).GetField("_plugin", Private).GetValue(stable);
-        var read = typeof(LalaLaunch).GetMethod("ReadSettingsFromPath", Private);
-        var write = typeof(LalaLaunch).GetMethod("SaveSettingsToPath", Private);
-        string path = Path.GetTempFileName();
+        var read = typeof(LalaLaunch).GetMethod("LoadSettings", Private);
+        var write = typeof(LalaLaunch).GetMethod("SaveSettings", Private);
+        Set(owner, "_settingsGate", new object());
+        string path = PluginStorage.GetPluginFilePath("GlobalSettings.json");
         try
         {
             File.WriteAllText(path, "{\"SchemaVersion\":2}");
-            void Reload() => Set(owner, "<Settings>k__BackingField", read.Invoke(owner, new object[] { path }));
+            void Reload() => Set(owner, "<Settings>k__BackingField", read.Invoke(owner, null));
             Reload();
             Check(!stable.IsSimulatorExpanded, "existing configuration starts collapsed");
             foreach (bool expanded in new[] { true, false })
@@ -1338,7 +1339,7 @@ internal static class StrategyRegression
                 stable.FuelSaveTarget = 0.45;
                 stable.TimeLossPerLapOfFuelSave = "0:01.234";
                 stable.RefreshPlannerView();
-                write.Invoke(owner, new object[] { path, owner.Settings });
+                write.Invoke(owner, null);
                 Reload();
                 var json = File.ReadAllText(path);
                 Check(stable.IsSimulatorExpanded == expanded && !stable.IsPlannerDirty &&

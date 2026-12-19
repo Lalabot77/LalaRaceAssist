@@ -48,6 +48,18 @@
                                         ToolTip="Saves all profiles to the JSON file."/>
             </StackPanel>
 
+            <TextBlock DockPanel.Dock="Top" Foreground="#FFFFBC69" FontWeight="SemiBold"
+                       TextWrapping="Wrap" Text="{Binding ProfileSaveWarning}" Margin="0,0,0,6">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
             <TabControl>
                 <styles:SHTabItem Header="SETTINGS">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -935,7 +947,7 @@
                    Text="Pit Lane Loss (s):"
                    Margin="0,6,10,0"
                    VerticalAlignment="Center"
-                   ToolTip="Estimated pit lane loss per stop (sec). Updates from live pits when unlocked."/>
+                   ToolTip="Complete a clean practice stop and out-lap. Check the learned lane loss in seconds before locking it."/>
 
                                         <TextBox Grid.Row="0" Grid.Column="1"
                  Margin="0,6,0,0"
@@ -948,7 +960,7 @@
                   VerticalAlignment="Center"
                   Content="Locked"
                   IsChecked="{Binding PitLaneLossLocked, Mode=TwoWay}"
-                  ToolTip="Lock to prevent live pit samples from overwriting this value."/>
+                  ToolTip="Protect a verified pit loss from automatic changes. The lock cannot validate a sample or prevent manual edits."/>
 
                                         <!-- Pit loss info lines -->
                                         <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,6,0,0">
