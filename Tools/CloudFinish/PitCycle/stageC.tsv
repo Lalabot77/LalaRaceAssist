@@ -1,4 +1,8 @@
 case	visits	ready	consumed	requests	writes	blocked	saves	reloads	final	index	loss	row	trace	serviced
+lateRepair	1	1	1	1	1	0	1	1	1	1	25.00	1	0,0,1	1
+earlyCancel	1	1	1	1	1	0	1	1	1	0	25.00	0	0,0,0	0
+unknownCompound	1	1	1	1	1	0	1	1	1	0	25.00	0	0,0,0	0
+unknownTyre	1	1	1	1	1	0	1	1	1	0	25.00	0	0,0,0	0
 repair	1	1	1	1	1	0	1	1	1	1	25.00	1	0,0,1	1
 optional	1	1	1	1	1	0	1	1	1	1	25.00	1	0,0,1	1
 fastRepair	1	1	1	1	1	0	1	1	1	1	25.00	1	0,0,1	1

@@ -49,6 +49,8 @@ In LIVE and MANUAL, the first line gives the player's racing laps and required s
 
 ## Inputs (planner-side)
 
+Use a reviewed lane loss for the selected track. Learn it in a clean practice stop and lock it under Profiles. Keep stationary work in the service model. An intentional Save All edit can change the stored value even when automatic updates are locked.
+
 ### Effective source indicators and invalid plans
 
 Formation, contingency, lane and tyre inputs now show up to two decimals on the existing SimHub controls. In LIVE, a generic live AVG carried while the selected condition has no matching window is labelled `Fallback live avg (wet pending)` or `Fallback live avg (dry pending)` in neutral text. The live deadband and session reset still apply. Matching stored burn precedes pending carry. Only fresh matching observations under stable Live authority restore the green helper.

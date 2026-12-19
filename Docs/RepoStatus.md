@@ -1,3 +1,7 @@
+## Task 018 C · #919 · candidate
+
+Both internal and user-facing. Summary counts completed serviced visits at observed lane exit, independently of learning. CSV v2 layout unchanged. Added profile-lock training and tooltip guidance. Cloud only. Windows and runtime acceptance pending.
+
 ## Task 018 B · #919 · candidate
 
 Internal and user-facing protection. Cancel interrupted pit measurements before exit or publication, including replay rollover. The existing direct-travel limit excludes stationary repair time. Cloud only. Windows and runtime acceptance pending.

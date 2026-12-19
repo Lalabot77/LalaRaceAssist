@@ -18,6 +18,7 @@ namespace LaunchPlugin
         public void Seed() { _wasInPitLane=_wasInPitStall=true; _pitRoadTimer.Start(); _pitStopTimer.Start(); _paceDeltaState=PaceDeltaState.AwaitingOutLap; }
         public bool Cleared => _wasInPitLane && !_wasInPitStall && !_pitRoadTimer.IsRunning &&
             !_pitStopTimer.IsRunning && _paceDeltaState==PaceDeltaState.Idle;
+        public PitPhase CurrentPitPhase;
         public TimeSpan TimeOnPitRoad, PitStopDuration;
         public double PitStopElapsedSec, LastDirectTravelTime;
     }
@@ -79,26 +80,38 @@ namespace LaunchPlugin
         double clock=100;
         const double StartRiseLiters=0.4, FuelNoiseEps=0.02;
         readonly string _currentSessionToken="1:1";
-        bool _liveTireChangeCountHasEvidence=true, observedLane;
+        bool _liveTireChangeCountHasEvidence=true, observedLane, trusted;
         int _liveTireChangeCount, serviced;
+#if SERVICE
+        bool CountService(PluginManager manager,bool wasInLane,bool inLane,bool inBox)
+        {
+            bool confirmed=CompletedSummaryPitVisit(manager,wasInLane,inLane,inBox);
+            if (confirmed) serviced++;
+            return confirmed;
+        }
+#endif
         void Visit(bool lane,PluginManager box=null)
         {
 #if SERVICE
-            int before=_summaryPitStopIndex;
-            UpdateSummaryPitVisit(box,observedLane,lane,box!=null);
-            serviced+=_summaryPitStopIndex-before;
+            _pit.CurrentPitPhase=box!=null?PitPhase.InBox:PitPhase.None;
+            DispatchVisit(box,trusted,observedLane,lane);
 #endif
             observedLane=lane;
         }
         void Work(double fuel,int tyres)
         {
             var m=new PluginManager { Fuel=10, Status=1, Compound=0, Repair=10, Optional=5, Used=0, Tear=0 };
-            if (test=="penalty") m.Status=0;
+            if (test=="penalty" || test=="earlyCancel") m.Status=0;
+            if (test=="lateRepair") m.Repair=0;
+            if (test=="unknownTyre") _liveTireChangeCountHasEvidence=false;
             if (test=="tear") m.Tear=1;
             if (test=="unknown") { m.Fuel=null; m.Repair=null; m.Used=null; m.Status=null; }
             if (test=="cancel") m.Status=0;
             _liveTireChangeCount=tyres;
             Visit(true,m);
+            if (test=="lateRepair") { m.Repair=20; Visit(true,m); m.Repair=15; }
+            if (test=="earlyCancel") { m.Status=1; _liveTireChangeCount=0; Visit(true,m); }
+            if (test=="unknownCompound") m.Compound=255;
             m.Fuel=10+fuel;
             m.Status=test=="cancel"?0:2;
             if (test=="repair" || test=="longRepair") m.Repair=8;
@@ -151,6 +164,7 @@ namespace LaunchPlugin
             bool continuous = ObservePitMeasurement(clock,state,laps,_pitObservation.Lane,
                 boundary || _driverAuthority.Revoked || !_driverAuthority.Samples || !_pitObservation.Learn);
             boundary=false;
+            trusted=continuous;
             if (!continuous) return;
 #else
             if (!_driverAuthority.Samples || !_pitObservation.Learn) { _pitLite.ResetCycle(); return; }
@@ -215,9 +229,9 @@ namespace LaunchPlugin
             if (test=="noProfile") CurrentTrackKey=null;
             if (test=="sameDTL" || test=="wet" || test=="fixedDTL") avg=90;
             if (test=="afterFinish") Finish();
-            if (test=="tyres" || test=="cancel") Enter(0,4);
+            if (test=="tyres" || test=="cancel" || test=="earlyCancel" || test=="unknownTyre") Enter(0,4);
             else if (test=="longRepair") Enter(0,0,1800);
-            else if (new[]{"penalty","repair","optional","fastRepair","missingRepair","repairCleared","unknown","noise","compound","tear"}.Contains(test)) Enter(0,0);
+            else if (new[]{"lateRepair","unknownCompound","penalty","repair","optional","fastRepair","missingRepair","repairCleared","unknown","noise","compound","tear"}.Contains(test)) Enter(0,0);
             else if (test=="wet" || test=="combined") Enter(27,4);
             else if (test=="drive" || test=="sameLap") Enter(0,0,0);
             else if (test=="noService") Enter(0,0,2);
@@ -382,7 +396,7 @@ namespace LaunchPlugin
             if (args.Length==0)
             {
 #if EXTENDED
-                Console.WriteLine("repair optional fastRepair longRepair penalty missingRepair repairCleared unknown noise cancel compound tear duplicateExit lineExit inLaneFinish afterFinish");
+                Console.WriteLine("lateRepair earlyCancel unknownCompound unknownTyre repair optional fastRepair longRepair penalty missingRepair repairCleared unknown noise cancel compound tear duplicateExit lineExit inLaneFinish afterFinish");
 #endif
                 Console.WriteLine("ordinary fuel repeated two adjacent invalid noProfile locked tyres combined drive sameLap noService wet handover interrupt missing delayed equal reset restart rewind zero cooldown finishFirst fixedDTL sameDTL debounce manual token pending wrap lateIn missingIn resample newEpoch");
                 return;

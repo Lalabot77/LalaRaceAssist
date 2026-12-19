@@ -33,10 +33,108 @@ namespace LaunchPlugin
 
         private static bool Measured(double value) => value >= 0 && !double.IsInfinity(value);
 
+        // The Pit System supplies the visit edges and confirmed InBox samples.
+        // An order, penalty dwell or learning candidate is not evidence of work.
+        internal struct PitBoxSample
+        {
+            internal double Fuel, Mandatory, Optional;
+            internal int FastRepairs, Compound, Tyres, TearOff, Status;
+        }
+
+        private static bool _visitOpen, _workConfirmed;
+        private static PitBoxSample? _boxStart;
+        private static bool _tyresInProgress, _tearOffInProgress;
+
+        private static void ClearPitVisit()
+        {
+            _visitOpen = _workConfirmed = _tyresInProgress = _tearOffInProgress = false;
+            _boxStart = null;
+        }
+
+        internal static void DiscardPitVisit()
+        {
+            lock (Sync) ClearPitVisit();
+        }
+
+        private static bool RepairProgress(double before, double now)
+        {
+            // A vanished stream or cancellation can look like a jump to zero.
+            return Measured(before) && now > 0 && before - now > 0.001;
+        }
+
+        internal static bool CompletedService(string key, bool wasInLane, bool inLane,
+            PitBoxSample? box, double fuelRise)
+        {
+            lock (Sync)
+            {
+                if (!_greenSeen || _summaryEmitted || key != _activeSessionKey)
+                {
+                    ClearPitVisit();
+                    return false;
+                }
+                if (!wasInLane && inLane)
+                {
+                    ClearPitVisit();
+                    _visitOpen = true;
+                }
+                if (!_visitOpen) return false;
+                if (!inLane)
+                {
+                    bool completed = wasInLane && _workConfirmed;
+                    ClearPitVisit();
+                    return completed;
+                }
+                if (!box.HasValue)
+                {
+                    _boxStart = null;
+                    _tyresInProgress = _tearOffInProgress = false;
+                    return false;
+                }
+                if (_workConfirmed) return false;
+
+                var current = box.Value;
+                if (!_boxStart.HasValue) _boxStart = current;
+                var start = _boxStart.Value;
+                // Native pit service in progress (1) then complete (2) must be
+                // corroborated by actual work. Missing tyre flags never default to four.
+                if (current.Status == 1)
+                {
+                    _tyresInProgress |= current.Tyres > 0;
+                    _tearOffInProgress |= current.TearOff == 1;
+                }
+                else if (current.Status != 2)
+                {
+                    _tyresInProgress = _tearOffInProgress = false;
+                }
+                bool completedOrder = current.Status == 2 &&
+                    ((_tyresInProgress && current.Tyres == 0) || (_tearOffInProgress && current.TearOff == 0));
+                bool changedCompound = (start.Compound == 0 && current.Compound == 1) ||
+                    (start.Compound == 1 && current.Compound == 0);
+                _workConfirmed = completedOrder || changedCompound ||
+                    (Measured(start.Fuel) && Measured(current.Fuel) && current.Fuel - start.Fuel >= fuelRise) ||
+                    (start.FastRepairs >= 0 && current.FastRepairs - start.FastRepairs == 1) ||
+                    RepairProgress(start.Mandatory, current.Mandatory) ||
+                    RepairProgress(start.Optional, current.Optional);
+
+                // Repair estimates can appear after box entry. As in Pit Debrief,
+                // compare the observed peak with a measured remaining value.
+                if (Measured(current.Mandatory) && !(start.Mandatory >= current.Mandatory))
+                    start.Mandatory = current.Mandatory;
+                if (Measured(current.Optional) && !(start.Optional >= current.Optional))
+                    start.Optional = current.Optional;
+                if (!Measured(start.Fuel)) start.Fuel = current.Fuel;
+                if (start.FastRepairs < 0) start.FastRepairs = current.FastRepairs;
+                if (start.Compound != 0 && start.Compound != 1) start.Compound = current.Compound;
+                _boxStart = start;
+                return false;
+            }
+        }
+
         internal static void Interrupt()
         {
             lock (Sync)
             {
+                ClearPitVisit();
                 _runningSeen = _greenEdge = false;
                 _frameKey = null;
                 _activeSessionKey = string.Empty;
@@ -158,6 +256,7 @@ namespace LaunchPlugin
                 _validPaceLapTimeSumSec = 0.0;
                 _validFuelLapCountTotal = 0;
                 _validFuelUsedSumLiters = 0.0;
+                ClearPitVisit();
                 _maxPitStopIndexSeen = null;
 
                 var snapshot = BuildPlannerSnapshot(planner, presetName, carIdentifier, trackKey, sessionType);
@@ -285,7 +384,11 @@ namespace LaunchPlugin
                 _summary.CheckeredSeen = true;
                 _summary.IsReplay = isReplay;
                 _summary.ActualLapsCompleted = completedLaps;
-                _summary.ActualPitStops = _maxPitStopIndexSeen.HasValue ? _maxPitStopIndexSeen.Value : pitStopsDone;
+                // A completed exit can follow the last sampled lap and precede the finish callback.
+                _summary.ActualPitStops = pitStopsDone.HasValue && _maxPitStopIndexSeen.HasValue
+                    ? Math.Max(pitStopsDone.Value, _maxPitStopIndexSeen.Value)
+                    : pitStopsDone ?? _maxPitStopIndexSeen;
+                ClearPitVisit();
                 _summary.ActualAfterZeroSeconds = extraKnown && Measured(observedAfterZeroSeconds) ? (double?)observedAfterZeroSeconds : null;
                 _summary.ActualFuelStartLiters = _fuelAtGreenLiters;
                 _summary.ActualFuelFinishLiters = Measured(fuelRemaining) ? (double?)fuelRemaining : null;

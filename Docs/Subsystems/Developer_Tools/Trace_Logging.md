@@ -128,7 +128,12 @@ The values above map directly to `SessionSummaryModel` fields, and the `SchemaVe
 ---
 
 ## Pit stop index semantics
-- `PitStopIndex` is **1-based** and increments once per completed pit cycle (first stop => 1). The maximum index seen is used as the session’s `Actual_PitStops` value in the summary output.
+
+Task 018 corrects the meaning of column 17, `Actual_PitStops`, and the trace field `PitStopIndex`. The v2 schema stays at 30 columns and the trace stays at nine. Historical files retain their original values. Earlier builds counted learning dispatches, which could multiply on ordinary laps or omit real stops.
+
+The trace starts at zero. Increment once when the same car exits a witnessed, serviced pit visit during the eligible race. Process the exit before the driver finish and final trace callback. Completed visits remain counted without a valid pace or out-lap, and regardless of a profile lock, rejected loss or save. The final count includes a verified exit after the most recent trace sample. Ignore open visits at the finish, cooldown, repeated exit calls and interrupted visits. Never reopen a completed race. No claim of service during a driver authority gap.
+
+Only PitEngine InBox samples can establish work. Evidence is a measured fuel gain of at least the existing 0.4 L rise threshold, a fitted dry/wet compound change, a fast repair increment, or a falling positive mandatory/optional repair stream. A witnessed in-progress to complete service with corresponding tyre or tear-off selection clearing can also qualify. Missing flags do not use the planner's four-tyre default. A vanished repair stream, countdown reset to zero alone, penalty dwell, elapsed time, selections alone and transit are insufficient. Several services in one visit count once. Small or poorly sampled services may remain unconfirmed. Verify the status and flag sequences on connected telemetry.
 
 ## TODO / VERIFY
 

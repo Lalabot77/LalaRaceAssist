@@ -38,10 +38,17 @@ def sources(rev):
             + between(launch, "private double _pitMeasurementClock", "private readonly PitObservation")
             + "} public partial class PitEngine {"
             + between(src("PitEngine"), "internal void InterruptMeasurement(", "public void Reset()") + "}}")
-    if "private void UpdateSummaryPitVisit(" in launch:
+    if "private bool CompletedSummaryPitVisit(" in launch:
+        # Run the exact handoff conditional, counting true service results independently of its index update.
+        dispatch = between(launch, "if (pitVisitContinuous && (wasInLane || inLane)", "UpdateFinishTiming(")
+        if dispatch.count("CompletedSummaryPitVisit(") != 1:
+            raise ValueError("Review Summary visit dispatch")
+        dispatch = dispatch.replace("CompletedSummaryPitVisit(", "CountService(")
         files["Service.cs"] = ("using System; namespace LaunchPlugin { partial class Probe {"
-            + between(launch, "private void UpdateSummaryPitVisit(", "private double _pitMeasurementClock")
-            + between(launch, "private static double SafeReadDouble(", "private static long SafeReadLong(") + "}}")
+            + between(launch, "private bool CompletedSummaryPitVisit(", "private double _pitMeasurementClock")
+            + between(launch, "private static double SafeReadDouble(", "private static long SafeReadLong(")
+            + "void DispatchVisit(PluginManager pluginManager,bool pitVisitContinuous,bool wasInLane,bool inLane){"
+            + dispatch + "}}}")
     files["Seams.cs"] = """using System;
 namespace LaunchPlugin {
 partial class Probe {

@@ -6,6 +6,8 @@ The useful habit with Profiles is simple: let the plugin learn, check whether th
 
 Think about what belongs to the car and what belongs to the track. Refuel rate and some assist settings are car-level ideas. Pit markers, pit loss, and track-specific observations belong to the current venue/layout. When something feels wrong, relearn the affected value rather than wiping good data elsewhere.
 
+A clean practice stop gives you a pit-loss reference. Inspect the result and [lock a representative value](../User_Guide.md#establish-and-lock-pit-lane-loss). Automatic learning still needs valid, continuous measurements when the lock is off or on.
+
 Trust profile-backed guidance when the values were learned from clean evidence and reviewed after the fact. Question it when you changed car, setup, track layout, weather assumptions, pit method, or recently imported/copied profile data.
 
 For user workflow, read [Profiles System](../Features/Profiles_System.md). The technical persistence contract lives in [Profiles](../Subsystems/Profiles/Profiles.md).
