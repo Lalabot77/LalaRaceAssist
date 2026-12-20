@@ -54,3 +54,7 @@ The disposable Release C# 7.3 project compiles selected LalaLaunch methods, actu
 See [zero allowance](Zero_Allowance.md) for the separate --allowance probe and proposed decision.
 
 [Recorded results](Evidence.tsv) use the five pinned source revisions. All campaign statuses matched, including the raw exit-1 failures. An additional clean accepted source export without .git or any candidate objects reproduced the main profile and allowance probes. The #969 runner produced identical output to Task 015, with 20 source passes, one static pass and six KNOWN. Isolated compilation only. No full Windows build, deployment or SimHub test.
+
+## TASK 019 — STRATEGY — Integrated offline verification
+
+Run `python -B Tools/CloudFinish/epochs019.py` on #971 and later. The same probe receives ten green-to-cooldown epochs, five using a reused identity. Check pause, duplicate callbacks, fresh starts, independent fuel balances, ten separate traces and exclusion after rewind, missing data and authority loss. The test supplies lap callbacks and measured quantities. Use [CORE 021](../Lifecycle021/README.md) to exercise callback detection, [CORE 022](../ActualFuel022/README.md) to check measured inputs and `storage019.py` for file failures. Host verification still requires two complete passes in the same process.
