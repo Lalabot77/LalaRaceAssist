@@ -40,6 +40,8 @@ See [Monitor System](Systems/Monitor_System.md).
 
 ## 6. Choose or create Profiles
 
+Run clean laps and a steady pit fill in practice. [Validate and lock](Features/Fuel_Guidance.md#learn-validate-and-lock) fuel use for each track condition and refuel rate for the car before relying on them in a race. Keep the rate locked when checking actual litres after a stop. For replay practice, start before green and drive into the lane without seeking through service.
+
 Profiles store car, track, sound, pit, Shift Assist, and related persisted data. Personal-best/reference data is stored data inside Profiles, not a separate subsystem title.
 
 See [Profiles](Systems/Profiles.md) and [Profiles System](Features/Profiles_System.md).
@@ -71,6 +73,8 @@ Before racing, run a short session and confirm:
 - Shift Assist, Rejoin Assist, Standing Start Assist, and Driver Tagging are configured only where you intend to use them.
 
 ## 9. Next reading
+
+Leave debugging off for normal use. For support captures, review [Property Snapshot limits and recovery](Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery).
 
 - [User Guide](User_Guide.md)
 - [Product surfaces](Product/README.md)

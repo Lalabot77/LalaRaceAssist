@@ -69,7 +69,7 @@ namespace LaunchPlugin
         public double RawBoxDeltaSec { get; private set; }
         public bool BoxDeltaSuppressed { get; private set; }
 
-        public double ServiceFuelAddedLitres { get; private set; }
+        public double ServiceFuelAddedLitres { get; private set; } = double.NaN;
         public double ServiceFuelTargetLitres { get; private set; }
         public double ServiceRefuelDurationSec { get; private set; }
         public double ServiceRefuelRateLps { get; private set; }
@@ -189,7 +189,7 @@ namespace LaunchPlugin
             RefreshProgressiveSummary();
         }
 
-        public void RefreshServiceEvidence(double fuelAddedLitres, double fuelTargetLitres, double refuelRateLps, bool fuelTargetClearedByInBoxCancel = false)
+        public void RefreshServiceEvidence(double fuelTargetLitres, double refuelRateLps, bool fuelTargetClearedByInBoxCancel = false)
         {
             if (!_collecting || Valid)
             {
@@ -205,12 +205,11 @@ namespace LaunchPlugin
                 LatchFuelTarget(fuelTargetLitres);
             }
 
-            LatchFuelAdded(fuelAddedLitres);
             LatchRefuelRate(refuelRateLps);
             RefreshProgressiveSummary();
         }
 
-        public void LatchBoxExit(double stationarySec, double fuelAddedLitres, double refuelRateLps, double refuelDurationSec, double boxDeltaSec, PitPhase finalPitPhase)
+        public void LatchBoxExit(double stationarySec, double refuelRateLps, double refuelDurationSec, double boxDeltaSec, PitPhase finalPitPhase)
         {
             if (!_collecting || Valid)
             {
@@ -225,7 +224,6 @@ namespace LaunchPlugin
                 _hasServiceSec = true;
             }
 
-            LatchFuelAdded(fuelAddedLitres);
             LatchRefuelRate(refuelRateLps);
 
             if (IsFiniteNonNegative(refuelDurationSec))
@@ -362,7 +360,7 @@ namespace LaunchPlugin
             BoxDeltaSec = 0.0;
             RawBoxDeltaSec = 0.0;
             BoxDeltaSuppressed = false;
-            ServiceFuelAddedLitres = 0.0;
+            ServiceFuelAddedLitres = double.NaN;
             ServiceFuelTargetLitres = 0.0;
             ServiceRefuelDurationSec = 0.0;
             ServiceRefuelRateLps = 0.0;
@@ -538,21 +536,12 @@ namespace LaunchPlugin
             _hasFuelTarget = true;
         }
 
-        private void LatchFuelAdded(double fuelAddedLitres)
+        internal void SetActualFuel(double? litres)
         {
-            // Preserve the largest existing Fuel.Pit gauge value observed during service so
-            // a later box-exit reset to 0 cannot erase the completed-stop debrief evidence.
-            if (!IsFiniteNonNegative(fuelAddedLitres))
-            {
-                return;
-            }
-
-            if (!_hasFuelAdded || fuelAddedLitres > ServiceFuelAddedLitres)
-            {
-                ServiceFuelAddedLitres = fuelAddedLitres;
-            }
-
-            _hasFuelAdded = true;
+            if (!_collecting || Valid) return;
+            _hasFuelAdded = litres.HasValue;
+            ServiceFuelAddedLitres = litres ?? double.NaN;
+            RefreshProgressiveSummary();
         }
 
         public void LatchRefuelDuration(double refuelDurationSec)
@@ -729,7 +718,10 @@ namespace LaunchPlugin
             if (tyres < 0) tyres = 0;
             if (tyres > 4) tyres = 4;
 
-            bool hasFuel = fuel > 0.05;
+            if (!_hasFuelAdded && _boxSeen)
+                return tyres > 0 ? "SVC FUEL UNKNOWN & " + tyres + "Ts" : "SVC FUEL UNKNOWN";
+
+            bool hasFuel = fuel > 0.0;
             bool hasTyres = tyres > 0;
             if (hasFuel && hasTyres)
             {

@@ -2,6 +2,10 @@
 
 TASK 010 reviewed main at 57be68e. See the [lifecycle, evidence and proposed completion criteria](../../Internal/Audits/Race_Summaries_010/README.md) for #919.
 
+## Property Snapshot boundary
+
+Developer Tools writes Property Snapshot separately from traces and Summary v2. The [rolling writer](../../Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery) stages the sorted CSV union one row at a time and stops automatic capture on failure. The 8 MiB and 8,192 timestamp limits apply only to rolling snapshots. Settings shows STOPPED on a limit or failure. The existing reset action now archives each rolling file in place. Trace, telemetry, session, learning and pit transitions remain independent. [Fault and replay checks](../../../Tools/Snapshot/README.md)
+
 ## Purpose
 Trace Logging captures **post-race forensic data** for:
 - Fuel usage
@@ -97,6 +101,8 @@ Columns are emitted in the exact order below (see `SessionSummaryLogger.BuildSum
 28. `Actual_LapsLapped`
 29. `Actual_ValidPaceLapCount`
 30. `Actual_ValidFuelLapCount`
+
+Column 21 sums [completed uplifts](../Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) in the active Summary. An observed zero and a session with no observed service contribute zero. An interrupted visit, unavailable measurement or still-open box at sealing leaves 21 empty for that row, even after a later known fill. Leave 23 (start + added − finish) and 24 (used / completed laps) empty too. Column 27 uses independent valid-lap evidence. Parse empty numeric fields as unavailable. Capture column 20 only at witnessed green. A seek into running cannot supply a start. Apply the CORE 022 measurement before sealing on the first verified driver finish. The #996 layer shares one nullable stall observation with CORE 022. Apply the box departure before the final trace and Summary seal even when uplift is unknown.
 
 The values above map directly to `SessionSummaryModel` fields, and the `SchemaVersion` value is hard-coded to `v2`.
 
