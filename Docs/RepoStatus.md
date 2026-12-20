@@ -1,6 +1,6 @@
 ## Race Engineer 002 · G · #968
 
-Hold on updated F. A directed callback reproduced stale race targets before projection. Updated guards retain independent traffic, remove stale comparisons and reject ambiguous placement. See the [G review](Reviews/2026-12-19_Race_Engineer_002/G.md). Use the updated Engineer package for the 20 December embedded timing guards. Keep earlier renderer evidence with its original ZIP.
+Hold on updated F. A directed callback reproduced stale race targets before projection. Updated guards retain independent traffic, remove stale comparisons and reject ambiguous placement. See the [G review](Reviews/2026-12-19_Race_Engineer_002/G.md). Use the updated Engineer package for the 20 December embedded timing guards. Keep earlier renderer evidence with its original ZIP. Later WPF guard withdraws What If results after a forecast revision change. Distinguish the builds in the review.
 
 ## 2026-12-17 — Race Engineer data integrity candidate (#899, #900, #904)
 

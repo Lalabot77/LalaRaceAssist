@@ -2,6 +2,8 @@
 
 User-facing and internal. Withdraw old comparisons on rank change and H2H names on role loss. Reject ambiguous physical slots and missing player progress. No change to CarSA, Opponents, shared H2H, timer cadence, smoothing, scale or layout. 20 December · Both · #968. Guard the embedded Race, Track and Delta timing cells with existing owner evidence. Use the existing row cover for an unverified rival. No change to shared widgets outside this archive.
 
+20 December · Both · #968. Retire What If results from an earlier forecast revision in the Engineer view. Preserve the inputs. No change to planning calculations, stored originals, command authority or telemetry. Compiled WPF regression covers reloading after preview and apply.
+
 ## 2026-12-17 — Race Engineer display integrity (#899, #900, #904, #931)
 
 Both user-facing and internal. The [dependent candidate](../Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) checks current names, roles, rank and class, suppresses unsupported incident denominators, distinguishes unknown lane, retains negative weather, signs pace, carries clock boundaries, cancels both preview exits and corrects schedule wording and H2H resource case. Seven display strings in CarOppH2H. Read-only package comparison and shared-owner characterization for #938, #939, #949 and #958. No shared selection, Strategy, learning, authority, profile, logging or version change. See RepoStatus for verification limits.
