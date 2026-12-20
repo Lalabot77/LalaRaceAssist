@@ -1,3 +1,7 @@
+## TASK 019 — CORE — Shared Fuel and Lifecycle Investigation
+
+Internal only. [Offline investigation and matched fixtures](Audits/Shared_Fuel_019/README.md) reproduce unsupported refuel learning, missed uplift and independent rollover failures across the relevant source revisions. The final three lost finish notifications remain unattributed. No plugin, profile, logging, CSV, dashboard or acceptance change.
+
 ## TASK 016C — CORE — Persistence Production Integration
 
 Integrated the reviewed persistence changes in order from `39e8b5e`. The original implementation entries below describe each store. The [programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) retains the merge and rollback record.

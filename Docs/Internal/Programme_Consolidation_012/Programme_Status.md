@@ -1,4 +1,4 @@
-# Programme status · 19 December 2026
+# Programme status · 20 December 2026
 
 [Master tracker #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Acceptance](17_Acceptance_015.md) · [PR gates and campaign](18_Decisions_015.md) · [Defects and assignments](19_Corrections_015.md) · [Branches, issues and archives](20_Repository_015.md)
 
@@ -38,10 +38,10 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 
 |Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
-|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · OWNER REVIEW [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004).|018|
+|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004) merged. 018 · [Property Snapshot Runtime Protection](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7885870881) · RUNNING on desktop at allocation. 019 · [Shared Fuel and Lifecycle Investigation](../Audits/Shared_Fuel_019/README.md) · OWNER REVIEW, offline laptop evidence only.|020|
 |STRATEGY|018 development complete. 019 reserved · HOLD.|020|
 |RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 
 Preserve historical Cloud Package and PR identifiers independently of task numbering. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Replay inventory](../Replay_Matrix_2026-12-14.md#host-inventory)
 
-**CORE 017 · 19 December 2026.** The Control Centre accepted [017B synchronisation](../Replay_Matrix_2026-12-14.md#synchronisation-evidence) with the external-drive limitation. Both hosts have 44 complete families. [P1 and P2 recordings](../Replay_Matrix_2026-12-14.md#recording-requests) remain deferred. The documentation merge awaits owner approval. No production or acceptance gate changes.
+**CORE 017 · 19 December 2026.** The Control Centre accepted [017B synchronisation](../Replay_Matrix_2026-12-14.md#synchronisation-evidence) with the external-drive limitation. Both hosts have 44 complete families. [P1 and P2 recordings](../Replay_Matrix_2026-12-14.md#recording-requests) remain deferred. The documentation merged at `2eaf6c8f`. No production or acceptance gate changes.
