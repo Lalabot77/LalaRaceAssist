@@ -47,3 +47,11 @@ The default Age test delivers a callback at the frozen clock after 2.1 seconds. 
 ### PlanProbe.exe SebringIndexed.csv
 
 Optional rolling-start replay test. Use 20241227_230039, first Sebring race in session 2. Use the Segments schema with column 7 (zero-based) set to **CarIdxLap for the player**. Include 57328–211318 inclusive. All frames through 57616, then each lane transition and the first frame at least 250 ms after the last selection. The fixture uses one redacted slot with simulated identity and inputs, a five-run fixed plan, the observed clock, race state, incidents, progress, lap fields and pit status. Require no Follow until the first crossing, then a lock and continued attachment through three visits. A lane entry proves neither service nor a driver change. No host scheduler or rendered controls are exercised.
+
+### 002C · Follow002C and Withdrawal002C
+
+Use the assembly instructions above. Run Follow002C.exe without arguments for the synthetic checks. Then pass the private indexed 20241227_230039 CSV as the sole argument, including frame 201325. The zero-based fields are frame 0, offset seconds 1, session time 2, phase 4, indexed lap 7, progress fraction 10, lane 11, points 18, last lap 19, completed 20 and surface 21. Use original frame order. The projection scheduler and plan are controlled inputs. No driver fuel result comes from this probe.
+
+Pass the same private spot.csv as RankProbe to Withdrawal002C.exe. The fixture uses real assembly Update, Publish and Read, with class and physical fields seeded on each scheduled projection. The return counter is seeded, so use the separate RankProbe and installed attempts for recovery evidence. See [results and limits](../002C.md).
+
+Pass the SimHub installation directory to Interval002C.exe only to resolve assembly references. The isolated fixture does not initialise a plugin. It seeds the learning dependency and exercises the two callback intervals. It does not run a full lap or determine the caller cadence.
