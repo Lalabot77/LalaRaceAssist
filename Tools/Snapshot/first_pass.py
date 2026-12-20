@@ -1,4 +1,4 @@
-"""Extract only pre-wrap columns from a private, single-run SimHub capture."""
+"""Extract only first-pass columns from a private, single-run SimHub capture."""
 import argparse
 import csv
 from datetime import datetime, timezone
@@ -13,10 +13,11 @@ def first_pass(log, source, destination):
                     for line in lines if marker in line]
 
     start, = times("] INFO - Replay mode : Replay")
-    wrap, = times("] INFO - Replay restarted")
+    # Prefer an intentional return to Live. Reject multiple or ambiguous boundaries.
+    boundary, = times("] INFO - Replay restarted") + times("] INFO - Replay mode : Live")
     end, = times("] INFO - Final Exit")
-    if not start < wrap < end:
-        raise ValueError("Require one complete guarded playback and exit")
+    if not start < boundary < end:
+        raise ValueError("Require one guarded playback with a single Live or restart boundary and exit")
     if source.stat().st_size > 8 * 1024 * 1024:
         raise ValueError("Use a bounded capture")
     csv.field_size_limit(8 * 1024 * 1024)
@@ -27,7 +28,7 @@ def first_pass(log, source, destination):
             raise ValueError("Expected a wide Property Snapshot CSV")
         stamps = [datetime.strptime(t, "%Y-%m-%d_%H-%M-%S-%f").replace(tzinfo=timezone.utc)
                   for t in header[1:]]
-        selected = [i for i, t in enumerate(stamps, 1) if start <= t < wrap]
+        selected = [i for i, t in enumerate(stamps, 1) if start <= t < boundary]
         if not selected:
             raise ValueError("No first-pass samples")
         with destination.open("x", encoding="utf-8", newline="") as output:
@@ -37,7 +38,7 @@ def first_pass(log, source, destination):
                 if len(row) != len(header):
                     raise ValueError("Bad row width. Discard partial extract.")
                 writer.writerow([row[0]] + [row[i] for i in selected])
-        print(f"{len(selected)} first-pass samples, {sum(t >= wrap for t in stamps)} at or after restart")
+        print(f"{len(selected)} first-pass samples, {sum(t >= boundary for t in stamps)} at or after boundary")
 
 
 if __name__ == "__main__":

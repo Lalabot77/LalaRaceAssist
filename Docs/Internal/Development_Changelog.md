@@ -1,3 +1,10 @@
+## TASK 018A — CORE — Snapshot Technical Acceptance
+
+20 December 2026 · Developer Tools · #891 / #954 · internal support workflow.
+
+- Retained the rolling limits after [measuring synchronous writes through 64 MiB](../../Tools/Snapshot/README.md). Added an amber STOPPED reason and recovery hint without changing the exported states. ARCHIVE & RESET preserves both rolling histories using the existing action. Each move refuses overwrite.
+- Updated guarded replay and extraction for STOP followed by Live, retaining first-wrap protection. Added archive and scale controls. Verified installed PER LAP, limit, restart and graceful Live exit. Immediate wrap exit still carries a GraphicalDash teardown risk. Property Snapshot list reviewed. No group, mode, CSV or telemetry changes.
+
 ## TASK 018 — CORE — Property Snapshot Runtime Protection
 
 20 December 2026 · Internal diagnostic workflow and support guidance. No release notes.

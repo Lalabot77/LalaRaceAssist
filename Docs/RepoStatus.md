@@ -1,3 +1,7 @@
+## TASK 018A — CORE — Snapshot Technical Acceptance
+
+**Candidate #1006 · owner review** · [Measurements and guarded procedure](../Tools/Snapshot/README.md). Desktop product `c4fdc7a9` passed Release and 41 isolated checks. Retain 8 MiB / 8,192 timestamps because synchronous latency grows with file size. Licensed Spielberg verification covered six PER LAP crossings, a 150-column run to the byte limit and 15 fresh samples after archiving both histories. STOP followed by Live exited cleanly. A first-wrap shutdown again produced a GraphicalDash DataUpdate error during teardown. Treat first-wrap closure as emergency protection. No live or endurance acceptance, production decision or change to Strategy holds.
+
 ## TASK 018 — CORE — Property Snapshot Runtime Protection
 
 **Candidate only** · [Desktop evidence and procedure](../Tools/Snapshot/README.md) · #891 / #954. Accepted main `2eaf6c8f` reproduced x86 memory exhaustion. Candidate `e24e5a42` passed Release, isolated capture tests and a licensed one-pass marker and frequency check. First-wrap shutdown succeeded with one excluded column and two GraphicalDash teardown errors. No installed per-lap or long-run verdict. Keep Strategy 019 on hold. No production approval.

@@ -38,7 +38,7 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 
 |Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
-|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · CLOSED [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004). 018 · [Property Snapshot protection](../../../Tools/Snapshot/README.md) · OWNER REVIEW #891 / #954. 019 · [Shared Fuel and Lifecycle Investigation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7886074596) · OWNER REVIEW, offline laptop evidence only.|020|
+|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · CLOSED [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004). 018/018A · [Property Snapshot protection and acceptance](../../../Tools/Snapshot/README.md) · OWNER REVIEW [#1006](https://github.com/Lalabot77/LalaRaceAssist/pull/1006), #891 / #954. 019 · [Shared Fuel and Lifecycle Investigation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7886074596) · accepted evidence. 020 · [Refuel Learning Integrity](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) · OWNER REVIEW #915.|021|
 |STRATEGY|018 development complete. 019 reserved · HOLD.|020|
 |RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 

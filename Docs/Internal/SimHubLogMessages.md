@@ -220,7 +220,7 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Debug] Property snapshot rolling automation START (runtime-only)...`** — Runtime rolling capture started after Soft Debug, Property Snapshot, and rolling-combined-CSV gates pass.
 - **`[LalaPlugin:Debug] Property snapshot rolling automation STOP.`** — Runtime rolling capture stopped.
 - **`[LalaPlugin:Debug] Property snapshot rolling START ignored: <gate>.`** — Debug UI start request was ignored because Soft Debug, Property Snapshot, or rolling combined CSV is off.
-- **`[LalaPlugin:Debug] Property snapshot rolling CSV reset completed.` / `reset failed: <message>`** — Rolling CSV reset action outcome.
+- **`[LalaPlugin:Debug] Property snapshot rolling CSV reset completed.` / `reset failed: <message>`** — A successful move logs `Property snapshot rolling CSV archived: <path>` per file before completion. On failure, check both folders for a partial reset before retrying.
 - **`[LalaPlugin:Debug] Property snapshot paths primary='...' fallback='...' one-shot subfolder='PropertySnapshots'.`** — One-time path discovery log when snapshot writing first runs.
 - **`[LalaPlugin:Debug] Property snapshot summary reason=...`** — Manual/detailed capture summary emitted only through the effective `Enable Debug Logging` gate. Routine auto heartbeat, one-shot write-success, and rolling append-success logs are intentionally suppressed because the CSV output itself proves successful writes.
 - **`[LalaPlugin:Debug] Property snapshot rolling primary append failed; fallback path used: ...`** — Warn once on successful fallback after a storage error. Primary success or START rearms the warning. One-shot primary write failures using fallback still warn individually.
