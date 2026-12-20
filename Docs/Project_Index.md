@@ -1,6 +1,6 @@
 # Project Index
 
-[002C · Follow limits and service evidence](Subsystems/Race_Engineer.md#actual-fuel-for-future-follow-work)
+[002C · Laptop evidence, service decision and remaining gates](Reviews/2026-12-19_Race_Engineer_002/002C.md) · [002C · Follow limits and service evidence](Subsystems/Race_Engineer.md#actual-fuel-for-future-follow-work)
 
 [TASK 002B · Display integrity, verification and remaining host gates](Reviews/2026-12-19_Race_Engineer_002/002B.md)
 
