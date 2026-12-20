@@ -97,10 +97,11 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (FollowKey != null && !Ready) return null;
-                int offset = FollowKey == null ? 0 : Record.Actual.Count;
-                var run = Runs.ElementAtOrDefault(index + offset);
+                bool held = FollowKey != null && Record.Actual.Count > 0;
+                var run = Runs.ElementAtOrDefault(index);
                 if (run == null) return null;
-                return (FollowKey == null ? "PLAN " : "EST ") + run.No + "    " + run.Driver + "    /    " +
+                if (held && index == 0) return run.Status.ToUpperInvariant() + "    " + run.Stop;
+                return (FollowKey == null || held ? "PLAN " : "EST ") + run.No + "    " + run.Driver + "    /    " +
                     run.Engineer + "     " + run.Laps + " LAPS    " + run.Local + "     " + run.Stop;
             }
         }

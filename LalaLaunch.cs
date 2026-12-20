@@ -12566,6 +12566,17 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info($"[LalaPlugin:PitFuel] {fuelVisit} litres={_actualFuel.Litres?.ToString("R") ?? "n/a"} debrief={_pitDebrief?.ServiceFuelAddedLitres:R}");
                 SessionSummaryRuntime.OnFuelAdded(_currentSessionToken, _actualFuel.Litres);
             }
+            if (_actualFuel.Started || fuelVisit != PitFuelMeasurement.Result.None || (wasInLane && !inLane))
+            {
+                try
+                {
+                    bool completed = fuelVisit == PitFuelMeasurement.Result.Completed;
+                    Engineer.ObserveService(pitSubject, _actualFuel.Started, completed ? EngineerFuelResult.Completed :
+                        fuelVisit == PitFuelMeasurement.Result.Interrupted ? EngineerFuelResult.Interrupted :
+                        EngineerFuelResult.Unknown, completed ? _actualFuel.Litres : null);
+                }
+                catch (Exception) { Engineer.Suspend(); }
+            }
             UpdateFinishTiming(
                 pluginManager,
                 data,

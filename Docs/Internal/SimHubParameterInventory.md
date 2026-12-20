@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+002C retains RE.Stops as visits. Under Follow, after entry RE.Run1 shows pending work or an extra visit. RE.Run2–4 are plan scenarios without start times. Receipts are in WPF history only. No new Snapshot key or group.
+
 In 002B, RE.Lane, RE.Stops and stint details withdraw across a witnessed pit boundary until projection. RE.Fuel, RE.Revision and fuel guidance also wait through role or anchor invalidation. An independent current traffic message may survive. A held or changed rank clears class comparisons and racing emphasis while physical gaps can remain. No new public properties.
 
 RE.StintElapsedSec and RE.StintPoints return null after a tracking gap within the stint. Previously qualified laps and the current team total can remain available. RE.Stops retains an observed entry even if lane duration becomes unknown. RE.Run1 through RE.Run4 can briefly be blank at pit entry while Follow remains attached. The next ready publication uses the observed boundary. RE.Fuel, RE.FuelSource, RE.PreviewFuel, RE.PreviewBurn, the Overview fuel and service cues, and RE.Message withdraw between a role change and fresh publication. An occupant or player change withdraws the previous display. Camera alone does neither. The first qualified update after silent expiry breaks observation coverage and revokes drafts. A late projection alone revokes the draft without inventing an observation gap. No new property or group.

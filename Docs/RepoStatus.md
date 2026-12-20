@@ -1,3 +1,7 @@
+## TASK 002C — RACE ENGINEER — Follow Integrity and Runtime Acceptance
+
+Candidate fix on accepted e50bc46. #956 and dependent #968 remain HOLD. Separate qualified CORE 022 net litres and observed substitutions from planned work. Preserve short visits and outstanding targets, hold unsupported timing and invalidate superseded trials. No shared calculation, command, dashboard package or measurement changes. See [Follow limits](Subsystems/Race_Engineer.md#e--schedule-drift-and-trials).
+
 ## TASK 002B — RACE ENGINEER — Display Integrity Corrections
 
 [Cloud correction and retests](Reviews/2026-12-19_Race_Engineer_002/002B.md) on accepted 7c3631b. #956 and dependent #968 remain draft HOLD. The previous laptop evidence below applies only to its recorded builds. No new host, tablet or connected result.

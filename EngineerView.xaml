@@ -272,7 +272,7 @@
                             <DataGridTextColumn Header="Coverage" Width="95" Binding="{Binding Coverage}"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock x:Name="StintDetail"/>
+                    <TextBlock x:Name="StintDetail" TextWrapping="Wrap"/>
                     <WrapPanel>
                         <TextBox x:Name="Note" Width="420" MaxLength="500" ToolTip="Private engineer note for selected stint. Replay is memory only."/>
                         <Button Content="SAVE NOTE" Click="WriteNote"/>

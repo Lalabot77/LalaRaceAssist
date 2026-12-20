@@ -232,11 +232,11 @@ internal static class EngineerViewRegression
             Set(record,"FromStart",true);
             Set(frame,"Received",Stopwatch.GetTimestamp());
             Call(session,"SetPlan",Read(session,"Forecast"),false,true);
-            if((int)Read(session,"LockedRuns")!=5)throw new Exception("actual lock");
+            if((int)Read(session,"LockedRuns")!=1)throw new Exception("actual lock");
             var future=Call(session,"Preview",true,"Normal",null,101d,null,3,null,null,null);
             Call(session,"Apply",future);
             var list=(System.Collections.IList)Read(session,"Runs");
-            if((double)list[4].GetType().GetField("Pace").GetValue(list[4])==101d ||
+            if((double)list[0].GetType().GetField("Pace").GetValue(list[0])==101d ||
                 (double)list[5].GetType().GetField("Pace").GetValue(list[5])!=101d)throw new Exception("live trial scope");
             Tap(control,"FuelTab");
             trials.IsExpanded=true;

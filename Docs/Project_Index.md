@@ -1,5 +1,7 @@
 # Project Index
 
+[002C · Follow limits and service evidence](Subsystems/Race_Engineer.md#actual-fuel-for-future-follow-work)
+
 [TASK 002B · Display integrity, verification and remaining host gates](Reviews/2026-12-19_Race_Engineer_002/002B.md)
 
 [Race Engineer 002 · reliability and operational review](Reviews/2026-12-19_Race_Engineer_002/README.md) · [Follow at pit boundaries](Subsystems/Race_Engineer.md#e--schedule-drift-and-trials) · [Role transitions](Subsystems/Race_Engineer.md) · [Pause evidence](Reviews/2026-12-19_Race_Engineer_002/Probes/README.md)
