@@ -14,6 +14,18 @@ It exists so the driver is not forced to guess fuel burn from one noisy lap or f
 
 ## 2. How fuel use is learned
 
+### Learn, validate and lock
+
+1. Run several representative laps in practice. Compare the fuel used per lap with the track profile for the same conditions. Validate dry and wet separately.
+2. Enter the pit lane from the track and take a steady fill in the box. Compare **Profiles → Settings → Refuel Rate** for the active car with the litres delivered divided by seconds of fuel flow. Exclude repair time. A 10 L fill over five seconds suggests about 2 L/s.
+3. Once the figures are representative, lock the track condition and the car's refuel rate separately. Unlock only the value you want to retrain. Check the profile after restarting if a save warning appeared.
+
+An eligible replay can update an unlocked profile just like a live session. Returning to the car with a different tank level does not qualify. A stop offers at most one rate sample, even if flow resumes after a long pause. A separate visit can qualify within 20 seconds.
+
+A lock protects a saved assumption. Fuel delivered still matters whether or not the stop teaches a rate. The current Summary can misstate additions, especially on split fills or closely spaced stops. Check the tank change when reviewing those stops.
+
+### Fuel use per lap
+
 The plugin learns fuel use gradually from accepted laps. In practical terms, that means it is looking for laps that represent real running instead of obviously misleading ones.
 
 Early on, the model is still learning. Later, once enough clean data exists, the model becomes much more trustworthy.

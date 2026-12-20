@@ -42,7 +42,8 @@ def sentinels():
     assert len(keys) == len(set(keys)) == 26
     assert "new SignalProvider(" in source("Messaging/MessageEngine").split("public void Tick(")[1]
     wide = host.split("private void WriteSnapshotRollingWide(")[1].split("private static string")[0]
-    assert wide.index("File.ReadAllLines") < wide.index("keys.Sort") < wide.index("File.WriteAllText")
+    assert wide.index("history.Length >= RollingMaxBytes") < wide.index("MergeRollingRows(") < wide.index("File.Replace(")
+    assert "File.ReadAllLines" not in wide and "File.WriteAllText" not in wide
     return len(keys)
 
 

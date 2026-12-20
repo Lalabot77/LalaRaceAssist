@@ -109,6 +109,8 @@ A good first session is a calm practice run. Drive several clean laps, enter pit
 
 ## 5. Profiles
 
+Use practice to [learn and validate fuel consumption and refuel rate](Features/Fuel_Guidance.md#learn-validate-and-lock). Lock each track condition and the car rate once checked. Eligible replay service can also update an unlocked rate. A locked car without a usable rate can accept its first valid rate once.
+
 Profiles let Lala Race Assist remember the car and track. Without them, every session would feel like the first session. With them, the plugin can reuse known fuel burn, pit timing, track markers, shift-related information, and other learned values.
 
 ### Car profiles
@@ -422,6 +424,8 @@ Review is where Lala Race Assist becomes better for next time. Look at the final
 A good review does not change everything. It changes the few values that the evidence supports. Over time, this is how the plugin becomes more useful without becoming fragile.
 
 ## 15. Troubleshooting
+
+If Settings shows amber **STOPPED**, read the message and check the SimHub log. Rolling capture stops at 8 MiB or 8,192 samples per file, whichever comes first. Choose **ARCHIVE & RESET** to [keep both histories](Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery), then **START** to begin a fresh automatic capture. For longer runs choose fewer groups or PER LAP.
 
 Troubleshooting should start broad and then narrow down. First, ask whether the plugin is loaded, the dashboard package is current, live iRacing data is available, and Monitor System is healthy. Many apparent feature problems are actually setup, display, or health problems.
 

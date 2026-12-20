@@ -2,6 +2,8 @@
 
 [Race Engineer development limits](Docs/Reviews/2026-12-19_Race_Engineer_002/README.md) include interrupted tracking and self leadership. Follow requires continuous coverage from before green. Reopen fuel drafts after changing roles. After a stale interval, check tracking coverage and reopen fuel edits. Operational acceptance remains open.
 
+[Calibrate fuel in practice](Docs/Features/Fuel_Guidance.md#learn-validate-and-lock). Validate and lock consumption for each track condition and refuel rate for the car. A qualifying replay fill can update an unlocked rate.
+
 Lala Race Assist is a SimHub plugin for iRacing that provides driver dashboards, strategy planning, race-awareness context, pit assistance, rejoin support, Standing Start Assist review, Shift Assist cueing, and profile-backed persistence. The plugin owns the learning, calculations, settings, actions, exports, and saved data; dashboards are presentation and control surfaces for those plugin-owned contracts.
 
 [Race Engineer team guide](Docs/Features/Race_Engineer_Guide.md) · [Printable PDF](Docs/Features/Race_Engineer_Guide.pdf) — set up the plugin and dashboard, confirm spectator estimates and hand over a shift.
@@ -30,7 +32,7 @@ If Strategy clears the plan while you edit fuel consumption, [complete the Fuel 
 - **Dashboard Management**
 - **Monitor System**
 - **Driver Tagging**
-- **Developer Tools**
+- **Developer Tools** · [Property Snapshot limits and recovery](Docs/Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery)
 
 ## Install summary
 
