@@ -25,7 +25,8 @@ class Segments
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
 
         bool flags = args.Length==2 && args[0]=="--r06-flags";
-        foreach(string file in args.Skip(flags ? 1 : 0))
+        bool reset = args.Length==2 && args[0]=="--r02-reset";
+        foreach(string file in args.Skip(flags || reset ? 1 : 0))
         {
             var ctx=New("EngineerContext");var s=New("EngineerSession");var pit=New("PitObservation");
             var inputs=New("EngineerInputs");
@@ -38,7 +39,9 @@ class Segments
             int epochs=0,count=0,withdrawn=0,leaks=0,visits=0,rearm=0,shown=0,passes=0;
             bool lane=false;
             int missing=0, rawFlags=0, asRepair=0, asFurled=0;
-            string lastPoints=null;
+            string lastPoints=null,token=null;
+            int seeded=0,cleared=0;
+            object record=null;
             var bits=typeof(LaunchPlugin.CarSAEngine).GetMethod("GetCompromisedFlagBits",BindingFlags.Static|BindingFlags.NonPublic);
             foreach(var line in File.ReadLines(file).Skip(1))
             {
@@ -46,7 +49,8 @@ class Segments
                 var state=string.Join("|",a[3],a[4],a[5],a[6],a[9],a[11],a[12],a[13],a[14],a[15],a[16],a[18],a[20]);
                 if(flags) state+="|"+a[22]+"|"+a[23];
                 double when=double.Parse(a[1]);
-                if(state==prior && when<next)continue;
+                bool edit=reset && (a[0]=="71344" || a[0]=="102210");
+                if(!edit && state==prior && when<next)continue;
                 count++;
                 prior=state;next=when+0.25;
                 int slot=int.Parse(a[5]);
@@ -84,11 +88,35 @@ class Segments
                 Call(pit,"Update",f,bool.Parse(a[12]),bool.Parse(a[11]),3.6*double.Parse(a[17]));
                 bool current=(bool)Get(pit,"Lane");
                 Call(s,"Update",f,null,read,current);
+                bool changedRecord=reset && record!=null && record!=Get(s,"Record");
+                if(changedRecord)
+                {
+                    var replacement=Get(s,"Record");
+                    if((int)Get(replacement,"Trips")!=0 || (bool)Get(s,"_dismissPit") ||
+                        Get(Get(replacement,"Operations"),"Quantity")!=null)
+                    {
+                        Console.WriteLine("FAIL frame={0} previous dismissal={1} trips={2} quantity={3}",a[0],
+                            Get(s,"_dismissPit"),Get(replacement,"Trips"),Get(Get(replacement,"Operations"),"Quantity"));
+                        leaks++;
+                    }
+                    Console.WriteLine("New record at frame "+a[0]);
+                    record=replacement;
+                }
                 bool change=!Equals(key,Get(f,"Event"));
                 if(change)
                 {
                     key=(string)Get(f,"Event");
                     epochs++;
+                    if(reset && epochs>1)
+                    {
+                        var now=Get(s,"Record");
+                        if(!changedRecord || token==null || (bool)Get(s,"_dismissPit") || (int)Get(now,"Trips")!=0 ||
+                            ((IList)Get(now,"Actual")).Count!=0 || Get(now,"Current")!=null ||
+                            Get(Get(now,"Operations"),"Quantity")!=null || (bool)Call(s,"Act","Apply"))
+                            throw new InvalidDataException("state survived reset");
+                        Console.WriteLine("Fresh history and editor at frame {0}",a[0]);
+                        cleared++;
+                    }
                     if(Call(s,"Read","Stops")!=null || Call(s,"Operation","PreviewFuel")!=null)leaks++;
                 }
                 Set(inputs,"Measured",double.Parse(a[8])); Call(s,"SetInputs",inputs);
@@ -102,6 +130,21 @@ class Segments
                     if(lastPoints!=a[18])
                         Console.WriteLine("Frame {0} displayed {1}",a[0],Call(s,"Read","Points"));
                     lastPoints=a[18];
+                }
+                if(edit)
+                {
+                    record=Get(s,"Record");
+                    if(!(bool)Call(s,"Confirm",Get(s,"EditToken"),12d,3.2d,false,null,null) ||
+                        !(bool)Call(s,"Act","Preview")) throw new InvalidDataException("edit at "+a[0]);
+                    token=(string)Get(s,"EditToken");
+                    seeded++;
+                    Console.WriteLine("Confirmed and previewed at frame {0}",a[0]);
+                }
+                if(reset && token!=null && !edit)
+                {
+                    if(Call(s,"Operation","PreviewFuel")!=null || (bool)Call(s,"Act","Apply") ||
+                        (bool)Call(s,"Confirm",token,12d,3.2d,false,null,null))
+                        throw new InvalidDataException("stale preview or token at "+a[0]);
                 }
                 if(a[4]!="4")
                 {
@@ -130,6 +173,7 @@ class Segments
             Console.WriteLine("{0} callbacks={1} epochs={2} inactive={3} stale={4} drivingP1={5} entries={6} visible={7} dismissed={8} trips={9} lane={10}",
                 Path.GetFileName(file),count,epochs,withdrawn,leaks,shown,visits,rearm,passes,Get(Get(s,"Record"),"Trips"),
                 string.Join("/",history.Cast<object>().Select(row=>Get(row,"LaneSeconds")??"--")));
+            if(reset && (seeded!=2 || cleared!=2 || leaks!=0 || rearm!=6 || passes!=6)) return 2;
         }
         return 0;
     }
