@@ -37,10 +37,15 @@ def run(ref, windows):
     legacy = cut("bool refuelCooldownActive =", "// Consume PitEngine")
     assert src.count("SessionSummaryRuntime.OnFuelAdded(") == 1
     assert "if (completedLapsNow > _lastCompletedFuelLap)" in src
+    if not ref:
+        phase = probe.source("RejoinAssistEngine.cs", None).split("public enum PitPhase")[1].split("}")[0]
+        code += "readonly PitFuelMeasurement actual = new PitFuelMeasurement();"
     host = probe.source("Tools/Refuel020/Cases.cs.txt", ref)
     cases = (HERE / "Cases.cs.txt").read_text(encoding="utf8")
     cases = cases.replace("// LEGACY", legacy).replace("// BURN", cut("double fuelUsed = (", "// 1) Global"))
     host = host.replace("static void Main()", "static void Controls020()").replace("// SOURCE", code + cases)
+    if not ref:
+        host += "\nnamespace LaunchPlugin { public enum PitPhase" + phase + "} }"
     with tempfile.TemporaryDirectory(prefix="lifecycle021-") as work:
         path = Path(work)
         for name, rows in windows.items():
@@ -49,6 +54,7 @@ def run(ref, windows):
         (path / "Probe.cs").write_text(host, encoding="utf-8-sig")
         subprocess.run([csc, "/nologo", "/langversion:7.3", "/optimize+", "/out:Probe.exe",
                         "/define:" + ("BASELINE" if ref else "CANDIDATE"), "Probe.cs",
+                        *([] if ref else [ROOT / "PitFuelMeasurement.cs"]),
                         *(ROOT / (f + ".cs") for f in ("DriverAuthority", "EngineerContext", "PitObservation"))],
                        cwd=path, check=True)
         subprocess.run([path / "Probe.exe"], cwd=path, check=True)

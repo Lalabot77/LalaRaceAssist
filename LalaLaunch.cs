@@ -7678,6 +7678,8 @@ namespace LaunchPlugin
             public bool InPitBox;
         }
 
+        private readonly PitFuelMeasurement _actualFuel = new PitFuelMeasurement();
+
         // Keep the last reliable race evidence through a gap. A seek into running
         // alone cannot distinguish replaying old laps from a new race.
         private bool _fuelRaceProgressed, _fuelGridSeen;
@@ -7775,7 +7777,7 @@ namespace LaunchPlugin
             return true;
         }
 
-        // Legacy flow detector for gauge, debrief and Summary only (CORE 022).
+        // Legacy flow detector for gauge and duration only.
         private bool _isRefuelling = false;
         private double _refuelStartFuel = 0.0;
         private double _refuelStartTime = 0.0;
@@ -9401,7 +9403,7 @@ namespace LaunchPlugin
             AttachCore("Pit.Debrief.Box.QualityText", () => _pitDebrief?.BoxQualityText ?? "UNKNOWN");
             AttachCore("Pit.Debrief.Box.MissedReason", () => _pitDebrief?.BoxMissedReason ?? "unknown");
             AttachCore("Pit.Debrief.Box.StationarySec", () => _pitDebrief?.BoxStationarySec ?? 0.0);
-            AttachCore("Pit.Debrief.Service.FuelAddedLitres", () => _pitDebrief?.ServiceFuelAddedLitres ?? 0.0);
+            AttachCore("Pit.Debrief.Service.FuelAddedLitres", () => _pitDebrief?.ServiceFuelAddedLitres ?? double.NaN);
             AttachCore("Pit.Debrief.Service.FuelTargetLitres", () => _pitDebrief?.ServiceFuelTargetLitres ?? 0.0);
             AttachCore("Pit.Debrief.Service.RefuelDurationSec", () => _pitDebrief?.ServiceRefuelDurationSec ?? 0.0);
             AttachCore("Pit.Debrief.Service.RefuelRateLps", () => _pitDebrief?.ServiceRefuelRateLps ?? 0.0);
@@ -12549,6 +12551,21 @@ namespace LaunchPlugin
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---
             bool inLane = _pit?.IsOnPitRoad ?? (data.NewData.IsInPitLane != 0);
+            object stallSignal = pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall");
+            bool isInPitStall = Convert.ToBoolean(stallSignal ?? false);
+            double speedKph = data.NewData?.SpeedKmh ?? 0.0;
+            bool onPitSurface = isOnTrackCar && (!inLane ||
+                !SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.IsInGarage", true));
+            var fuelVisit = _actualFuel.Observe(flowContinuous, _fuelFrame != null && onPitSurface && pitSubject.Fresh &&
+                pitSubject.Driving == true, wasInLane, inLane, _pit.CurrentPitPhase, TryReadNullableBool(stallSignal),
+                speedKph, currentFuel, LiveCarMaxFuel, MaxDeltaPerTickLit);
+            if (fuelVisit != PitFuelMeasurement.Result.None)
+            {
+                // An interruption withdraws evidence. It must never count as a completed visit.
+                _pitDebrief?.SetActualFuel(_actualFuel.Litres);
+                SimHub.Logging.Current.Info($"[LalaPlugin:PitFuel] {fuelVisit} litres={_actualFuel.Litres?.ToString("R") ?? "n/a"} debrief={_pitDebrief?.ServiceFuelAddedLitres:R}");
+                SessionSummaryRuntime.OnFuelAdded(_currentSessionToken, _actualFuel.Litres);
+            }
             UpdateFinishTiming(
                 pluginManager,
                 data,
@@ -12580,9 +12597,6 @@ namespace LaunchPlugin
                 catch { /* keep avgUsed as 0.0 if anything goes wrong */ }
             }
 
-            object stallSignal = pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall");
-            bool isInPitStall = Convert.ToBoolean(stallSignal ?? false);
-            double speedKph = data.NewData?.SpeedKmh ?? 0.0;
             if (!_driverAuthority.Samples || !_pitObservation.Learn) _pitLite?.ResetCycle();
             else _pitLite?.Update(inLane, completedLaps, lastLapSec, avgUsed, isInPitStall, speedKph);
 
@@ -12619,8 +12633,7 @@ namespace LaunchPlugin
             _pit?.ApplyPitEntryPostLineHold(inLane, _pitBoxDistanceM);
             UpdatePitBoxCountdownValues(inLane, isInPitStall);
 
-            // PR #797: capture Pit.Debrief service evidence before UpdatePitRefuelGaugeValues can
-            // clear Pit_AddedSoFar on the first non-active box tick. This reads existing fuel seams only.
+            // Keep target and cancel handling ahead of gauge reset. Actual litres were sampled above.
             UpdatePitDebriefBoxServiceLatch(inLane, isInPitStall, currentFuel);
             if (flowContinuous) UpdatePitRefuelGaugeValues(currentFuel);
             if (_pitDebrief != null && _pitBoxCountdownActive)
@@ -12628,9 +12641,7 @@ namespace LaunchPlugin
                 double debriefFuelTarget = Pit_Box_WillAddLatched > 0.0 ? Pit_Box_WillAddLatched : Pit_WillAdd;
                 UpdatePitDebriefRefuelCancelState(_pit != null && IsPitDebriefBoxPhase(_pit.CurrentPitPhase), debriefFuelTarget, currentFuel);
                 bool clearFuelTarget = ShouldClearPitDebriefFuelTargetForRefuelDeselect(debriefFuelTarget, currentFuel);
-                double debriefFuelAdded = GetPitDebriefFuelAddedEvidenceLitres(currentFuel);
                 _pitDebrief.RefreshServiceEvidence(
-                    debriefFuelAdded,
                     debriefFuelTarget,
                     GetActivePitServiceRefuelRateLps(),
                     clearFuelTarget);
@@ -12721,7 +12732,8 @@ namespace LaunchPlugin
                 checkpointGapReader = _carSaEngine.TryGetCheckpointGapSec;
             }
             _opponentsEngine?.Update(data, pluginManager, isOpponentsEligibleSessionNow, isRaceSessionNow, completedLaps, myPaceSec, pitLossSec, BuildPitServiceModelKey(), pitTripActive, inLane, trackPct, sessionTimeSec, sessionTimeRemainingSec, verboseLogs, checkpointGapReader, BuildRaceContextLeagueClassMatchDelegate());
-            UpdatePitDebriefLifecycle(pitEntryEdge, pitExitEdge, pitLossSec, playerCarIdx);
+            // A second confirmed approach can precede the next lap reset of PitLite's entry bit.
+            UpdatePitDebriefLifecycle(pitEntryEdge || _actualFuel.Started, pitExitEdge, pitLossSec, playerCarIdx);
             UpdatePitExitTimeToExitSec(pluginManager, inLane, speedKph);
             UpdatePlayerLapInvalidState(pluginManager, sessionTimeSec, playerCarIdx, carIdxLap);
             int[] carIdxSessionFlags = null;
@@ -13278,7 +13290,6 @@ namespace LaunchPlugin
                         if (fuelAdded > 0.0)
                         {
                             _pitDebrief?.LatchRefuelDuration(duration);
-                            SessionSummaryRuntime.OnFuelAdded(_currentSessionToken, fuelAdded);
                         }
 
                         if (fuelAdded >= MinValidAddLiters && duration >= MinValidDurSec)
@@ -13316,7 +13327,7 @@ namespace LaunchPlugin
             UpdateRefuelLearning(pitSubject, wasInLane, inLane, TryReadNullableBool(stallSignal),
                 _pit.CurrentPitPhase == PitPhase.InBox, service, speedKph,
                 hasUsableSessionToken && !sessionTokenChanged && !sessionTypeChanged && !replayTransition &&
-                snapshotSessionValid && isOnTrackCar && (!inLane || !SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.IsInGarage", true)),
+                snapshotSessionValid && onPitSurface,
                 completedLaps, sessionTime, currentFuel, LiveCarMaxFuel);
 
             // Save exactly once at the S/F that ended the OUT-LAP
@@ -24067,34 +24078,6 @@ namespace LaunchPlugin
             return Math.Max(Math.Max(0.0, fuelTargetLitres), Math.Max(Math.Max(0.0, Pit_Box_WillAddLatched), Math.Max(0.0, debriefTarget)));
         }
 
-        private double GetPitDebriefFuelAddedEvidenceLitres()
-        {
-            return GetPitDebriefFuelAddedEvidenceLitres(double.NaN);
-        }
-
-        private double GetPitDebriefFuelAddedEvidenceLitres(double currentFuelLitres)
-        {
-            double debriefAdded = _pitDebrief?.ServiceFuelAddedLitres ?? 0.0;
-            double addedEvidence = Math.Max(Math.Max(0.0, Pit_AddedSoFar), Math.Max(0.0, debriefAdded));
-
-            // UpdatePitDebriefBoxServiceLatch intentionally runs before UpdatePitRefuelGaugeValues
-            // so box-exit resets cannot erase completed-flow evidence. On a refuel-selected reset tick,
-            // include the same tick's current fuel sample so a normal completion is not mislatched as
-            // an explicit cancel before the gauge has refreshed Pit_AddedSoFar.
-            double entryFuelEvidence = _pitRefuelEntryLatched
-                ? Pit_Box_EntryFuel
-                : (_pitRefuelWasBoxed ? _pitRefuelBoxEntryFuelCandidate : double.NaN);
-            if (!double.IsNaN(currentFuelLitres)
-                && !double.IsInfinity(currentFuelLitres)
-                && !double.IsNaN(entryFuelEvidence)
-                && !double.IsInfinity(entryFuelEvidence))
-            {
-                addedEvidence = Math.Max(addedEvidence, Math.Max(0.0, currentFuelLitres - entryFuelEvidence));
-            }
-
-            return addedEvidence;
-        }
-
         private bool HasPitDebriefRefuelCompletedNaturally(double fuelTargetLitres)
         {
             return HasPitDebriefRefuelCompletedNaturally(fuelTargetLitres, double.NaN);
@@ -24108,7 +24091,7 @@ namespace LaunchPlugin
                 return false;
             }
 
-            double addedEvidence = GetPitDebriefFuelAddedEvidenceLitres(currentFuelLitres);
+            double addedEvidence = (_actualFuel.Litres ?? double.NaN);
             if (addedEvidence <= FuelNoiseEps)
             {
                 return false;
@@ -24174,7 +24157,7 @@ namespace LaunchPlugin
 
             // A stop that never added fuel and currently has refuel deselected is a true no-refuel
             // / pre-flow cancel case even if a stale requested-add source was visible earlier.
-            return GetPitDebriefFuelAddedEvidenceLitres(currentFuelLitres) <= FuelNoiseEps;
+            return (_actualFuel.Litres ?? double.NaN) <= FuelNoiseEps;
         }
 
         private static string FormatPitDebriefDiagDouble(double value, string format = "0.000")
@@ -24301,7 +24284,7 @@ namespace LaunchPlugin
                 + " isRefuelling=" + (_isRefuelling ? "true" : "false")
                 + " refuelSelectedWasTrueInBox=" + (_pitDebriefRefuelSelectedWasTrueInBox ? "true" : "false")
                 + " explicitRefuelCancelLatched=" + (_pitDebriefExplicitRefuelCancelLatched ? "true" : "false")
-                + " currentAddedEvidence=" + FormatPitDebriefDiagDouble(GetPitDebriefFuelAddedEvidenceLitres(currentFuel), "0.000")
+                + " currentAddedEvidence=" + FormatPitDebriefDiagDouble((_actualFuel.Litres ?? double.NaN), "0.000")
                 + " naturalCompletion=" + (HasPitDebriefRefuelCompletedNaturally(fuelTargetLitres, currentFuel) ? "true" : "false")
                 + " completionToleranceL=" + FormatPitDebriefDiagDouble(GetPitDebriefFuelCompletionToleranceLitres(), "0.000")
                 + " refuelCancelSent=" + (clearFuelTarget ? "true" : "false")
@@ -24351,9 +24334,7 @@ namespace LaunchPlugin
                 double target = Pit_Box_WillAddLatched > 0.0 ? Pit_Box_WillAddLatched : Pit_WillAdd;
                 UpdatePitDebriefRefuelCancelState(inBoxPhase, target, currentFuel);
                 bool clearFuelTarget = ShouldClearPitDebriefFuelTargetForRefuelDeselect(target, currentFuel);
-                double debriefFuelAdded = GetPitDebriefFuelAddedEvidenceLitres(currentFuel);
                 _pitDebrief.RefreshServiceEvidence(
-                    debriefFuelAdded,
                     target,
                     GetActivePitServiceRefuelRateLps(),
                     clearFuelTarget);
@@ -24369,7 +24350,6 @@ namespace LaunchPlugin
                 LogPitDebriefFuelDiag("box-exit", currentFuel, false, Pit_Box_WillAddLatched > 0.0 ? Pit_Box_WillAddLatched : Pit_WillAdd);
                 _pitDebrief.LatchBoxExit(
                     _pit.PitStopDuration.TotalSeconds,
-                    Pit_AddedSoFar,
                     GetActivePitServiceRefuelRateLps(),
                     double.NaN,
                     debriefBoxDeltaSec,
@@ -24410,7 +24390,7 @@ namespace LaunchPlugin
                 return false;
             }
 
-            bool hasFuelMovement = GetPitDebriefFuelAddedEvidenceLitres(currentFuel) > FuelNoiseEps;
+            bool hasFuelMovement = (_actualFuel.Litres ?? double.NaN) > FuelNoiseEps;
             bool hasRefuelSelected = _isRefuelSelected || Pit_WillAdd > FuelNoiseEps || Pit_Box_WillAddLatched > FuelNoiseEps;
             bool hasTireService = (_pitStopTireChangeCountHasEvidence && _pitStopSelectedTireChangeCount > 0)
                 || (_liveTireChangeCountHasEvidence && _liveTireChangeCount > 0);
@@ -26249,7 +26229,8 @@ namespace LaunchPlugin
                     driverExtra,
                     null,
                     Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.IsReplay") ?? false),
-                    sessionTime);
+                    sessionTime,
+                    _actualFuel.Open);
 
                 MaybeLogAfterZeroResult(sessionTime, sessionEnded);
             }
