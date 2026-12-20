@@ -25,6 +25,9 @@ class Age
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
 
         bool ok=true;
+        bool silent=args.Length>1 && args[1]=="--silent";
+        // Optional clock-only discontinuities. Do not seek a licensed user session.
+        foreach(int offset in silent ? new[]{0,-1,1,-10,10} : new[]{0})
         foreach(string family in new[]{"D","S"})
         {
             var ctx=New("EngineerContext");var s=New("EngineerSession");var pit=New("PitObservation");
@@ -36,6 +39,7 @@ class Age
             var publish=s.GetType().GetMethod("Publish",Flags);
             var lines=File.ReadLines(args[0]).Select(row=>row.Split('\t')).Where(a=>a[0]==family && double.Parse(a[1])>=(family=="D"?2470:960)).Take(2).ToArray();
             object token=null;
+            double start=double.Parse(lines[0][11]);
             foreach(var a in lines)
             {
                 double when=double.Parse(a[1]);
@@ -50,6 +54,7 @@ class Age
                     [t+"CarIdxOnPitRoad"]=Indexed(22),[t+"CarIdxLapCompleted"]=Indexed(23),[t+"CarIdxLapDistPct"]=Indexed(24),
                     [t+"CarIdxLastLapTime"]=Indexed(25),[t+"CarIdxClassPosition"]=Indexed(26),[t+"CarIdxTrackSurface"]=Indexed(27),
                     [g+"ReplayMode"]="Replay",[g+"Spectating"]=false};
+                if(token!=null && offset!=0)v[t+"SessionTime"]=start+offset;
                 Func<string,object> read=k=>v.TryGetValue(k,out object value)?value:null;
                 Call(ctx,"Update",read);
                 var f=Get(ctx,"Current");
@@ -72,22 +77,25 @@ class Age
                     token=Get(s,"EditToken");
                     bool initial=Call(s,"Read","Stops")!=null && Get(f,"Rank")!=null;
                     bool preview=(bool)Call(s,"Act","Preview");
-                    System.Threading.Thread.Sleep(2100);
+                    if(offset==0)System.Threading.Thread.Sleep(2100);
+                    else Set(f,"Received",(long)Get(f,"Received")-3*Stopwatch.Frequency);
                     bool expired=Call(s,"Read","Stops")==null && Call(s,"Operation","Fuel")==null && !(bool)Call(s,"Act","Apply");
-                    Call(ctx,"Update",read); f=Get(ctx,"Current"); Update(); Publish();
+                    if(!silent){ Call(ctx,"Update",read); f=Get(ctx,"Current"); Update(); Publish(); }
                     bool frozen=!(bool)Get(f,"Fresh") && Call(s,"Read","Stops")==null;
                     Console.WriteLine("{0} frame={1} offset={2} role={3} initial={4} preview={5} expired={6} sameClockHidden={7}",
                         family,a[28],when,Get(f,"Status"),initial,preview,expired,frozen);
-                    ok &= initial && expired && frozen;
+                    ok &= initial && preview && expired && frozen;
                 }
                 else
                 {
                     bool stale=Call(s,"Read","Stops")!=null;
                     Publish();
                     bool resumed=Call(s,"Read","Stops")!=null;
+                    bool draft=Call(s,"Operation","PreviewBurn")!=null || (bool)Call(s,"Act","Apply");
                     bool edit=(bool)Call(s,"Confirm",token,10d,3d,false,null,null);
-                    Console.WriteLine("{0} frame={1} offset={2} stale={3} fresh={4} oldEditApplied={5}",family,a[28],when,stale,resumed,edit);
-                    ok &= !stale && resumed && !edit;
+                    Console.WriteLine("{0} frame={1} offset={2} stale={3} fresh={4} oldEditApplied={5} oldDraft={6} override={7}",
+                        family,a[28],when,stale,resumed,edit,draft,offset);
+                    ok &= !stale && resumed && !edit && !draft;
                 }
             }
         }

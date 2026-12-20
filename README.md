@@ -2,7 +2,7 @@
 
 Use the matching dashboard for [Race Engineer display integrity](Docs/Reviews/2026-12-19_Race_Engineer_002/G.md). In its driver reference, dashes can mean the comparison is still waiting for a valid lap or sector.
 
-[Race Engineer development limits](Docs/Reviews/2026-12-19_Race_Engineer_002/README.md) include interrupted tracking and self leadership. Follow requires continuous coverage from before green. Reopen fuel drafts after changing roles. Operational acceptance remains open.
+[Race Engineer development limits](Docs/Reviews/2026-12-19_Race_Engineer_002/README.md) include interrupted tracking and self leadership. Follow requires continuous coverage from before green. Reopen fuel drafts after changing roles. After a stale interval, check tracking coverage and reopen fuel edits. Operational acceptance remains open.
 
 Lala Race Assist is a SimHub plugin for iRacing that provides driver dashboards, strategy planning, race-awareness context, pit assistance, rejoin support, Standing Start Assist review, Shift Assist cueing, and profile-backed persistence. The plugin owns the learning, calculations, settings, actions, exports, and saved data; dashboards are presentation and control surfaces for those plugin-owned contracts.
 

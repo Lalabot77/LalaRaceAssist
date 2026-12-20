@@ -157,6 +157,62 @@ internal static class EngineerRegression
             "new confirmation clears age and restores box warning");
     }
 
+    static void SilentExpiry(string folder)
+    {
+        var session = new EngineerSession();
+        var exports = new Dictionary<string, Func<object>>();
+        session.Register((name, getter) => exports.Add(name, getter));
+        object Read(string name)
+        {
+            if (name == EngineerContext.T + "CarIdxLapCompleted") return new[] { 1 };
+            if (name == EngineerContext.T + "CarIdxLapDistPct") return new[] { 0.2 };
+            if (name == EngineerContext.T + "PlayerCarTeamIncidentCount") return 4;
+            return null;
+        }
+        int tick = 0;
+        EngineerFrame Tick(bool lane, bool publish = true)
+        {
+            var f = new EngineerFrame { Event = "silence", Entry = "team", Player = 0, Number = "07",
+                Active = 1, Replay = true, SessionState = 4, Time = ++tick,
+                Received = System.Diagnostics.Stopwatch.GetTimestamp() };
+            session.Update(f, folder, Read, lane);
+            if (publish)
+            {
+                session.SetInputs(new EngineerInputs { Capacity = 80, Normal = 3 });
+                session.Publish(f, Read, null, null, null, null, true);
+            }
+            return f;
+        }
+        void Expire(EngineerFrame frame) => frame.Received -= 3 * System.Diagnostics.Stopwatch.Frequency;
+        var start = Tick(false);
+        Check(Equals(session.Read("Message"), "FUEL UPDATE REQUIRED") && session.Act("Preview"), "silent fixture");
+        var token = session.EditToken;
+        Expire(start);
+        session.Acknowledge();
+        Check(session.EditToken == "" && !session.Act("Apply"), "expired controls unavailable");
+        Tick(false);
+        Check(!session.Confirm(token, 20, 3) && session.Operation("PreviewBurn") == null,
+            "resumed progress without frozen callback cannot revive a draft");
+        Check(Equals(session.Read("Message"), "FUEL UPDATE REQUIRED"), "withdrawn alert cannot be acknowledged");
+        Check(session.Record.Current.TimingGap && session.Record.Current.Points == null, "silence breaks elapsed and points");
+        var beforeLane = Tick(false);
+        Expire(beforeLane);
+        var inLane = Tick(true);
+        Check(session.Record.Trips == 0 && Equals(exports["RE.PitPopup"](), true), "silent entry cannot invent trip");
+        Expire(inLane);
+        session.DismissPit();
+        Tick(true);
+        Check(Equals(exports["RE.PitPopup"](), true), "withdrawn pit cannot be dismissed");
+        Tick(false);
+        var display = Tick(false);
+        token = session.EditToken;
+        Tick(false, false);
+        Expire(display);
+        Tick(false);
+        Check(!session.Confirm(token, 21, 3) && !session.Record.Current.TimingGap,
+            "expired display invalidates editor without breaking ongoing observation");
+    }
+
     static void RoleBoundary(string folder)
     {
         var session = new EngineerSession();
@@ -805,6 +861,7 @@ internal static class EngineerRegression
         Projection(folder);
         ConfirmationAge(System.IO.Path.Combine(folder, "age"));
         Interruptions(System.IO.Path.Combine(folder, "interruptions"));
+        SilentExpiry(folder);
         RoleBoundary(folder);
         FollowThroughPit(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));

@@ -134,6 +134,7 @@ namespace LaunchPlugin
         private bool? _lane;
         private int? _eligibleCrossing;
         private bool _excludeLap, _gap, _greenSeen, _observedEntry;
+        private EngineerFrame _lastObservation;
         internal double? Progress { get; private set; }
         internal double? Clock { get; private set; }
         internal bool Available { get; private set; }
@@ -145,6 +146,7 @@ namespace LaunchPlugin
                 Available = false;
                 // A short interruption can leave the old frame fresh in this generation.
                 _published = null;
+                _lastObservation = null;
                 _gap = true;
                 Progress = Clock = null;
             }
@@ -261,6 +263,8 @@ namespace LaunchPlugin
                 if (_generation != f.Generation || Record == null || Record.Key != f.Event + "/" + f.Entry)
                     Open(f, folder);
                 if (!Loaded(f)) return;
+                // A silent host can resume with an advancing clock and no stale callback.
+                if (_lastObservation?.Fresh == false) Suspend();
                 var e = Record;
                 Clock = f.Time;
                 e.Limit = Convert.ToString(read(EngineerContext.Y + "WeekendInfo.WeekendOptions.IncidentLimit"));
@@ -270,19 +274,20 @@ namespace LaunchPlugin
                     Available = false;
                     return;
                 }
+                _lastObservation = f;
                 Available = true;
                 bool reset = _gap || (_lane != true && lane);
                 if (_published != null)
                 {
-                    bool substitution = _published.Active != f.Active || _published.Player != f.Player;
+                    bool withdraw = !_published.Fresh || _published.Active != f.Active || _published.Player != f.Player;
                     // Role callbacks can precede the next fuel/display sample. Retain the team anchor.
-                    if (substitution || (_published.Driving != f.Driving &&
+                    if (withdraw || (_published.Driving != f.Driving &&
                         (_inputs != null || _display.ContainsKey("Overview.FuelDetail"))))
                     {
                         _inputs = null;
                         _previewToken = null;
                         if (!reset) Ops.Revision++;
-                        if (substitution) _published = null;
+                        if (withdraw) _published = null;
                         else
                         {
                             // Independent team and traffic observations remain current.

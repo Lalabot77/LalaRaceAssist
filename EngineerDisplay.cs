@@ -27,7 +27,7 @@ namespace LaunchPlugin
         }
         private bool _dismissPit, _wide;
 
-        internal void DismissPit() { lock (Sync) _dismissPit = true; }
+        internal void DismissPit() { lock (Sync) if (_lane == true && Equals(Read("Lane"), true)) _dismissPit = true; }
         internal void TrafficScale() { lock (Sync) _wide = !_wide; }
         private static readonly string[] SummaryFields =
         {
@@ -124,6 +124,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                if (string.IsNullOrEmpty(Read("Message") as string)) return;
                 if (_alertKey != null) _dismissed.Add(_alertKey);
                 _display["Message"] = "";
             }
