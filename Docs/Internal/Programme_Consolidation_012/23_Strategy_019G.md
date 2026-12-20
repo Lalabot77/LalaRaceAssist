@@ -1,0 +1,43 @@
+# TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
+
+## 019G offline checkpoint · UKSIM
+
+All seven production decisions remain on hold. The accepted parent is [CORE 022](https://github.com/Lalabot77/LalaRaceAssist/pull/1009) at `e50bc46bbfd72bb1e08baddd4edad4d9ebf1b7ac`, including CORE 018, 020 and 021. Retain the [historical rows](17_Acceptance_015.md) and [pit card](21_Strategy_Desktop_015.md). The following are local production-source checkpoints before documentation and harness follow-ups. Each row compares with the preceding row, starting at accepted main.
+
+| PR | Source checkpoint | Scope and remaining decision |
+|---|---|---|
+| #965 | 971998af | Countdown. 247 controls and directed Monitor checks pass. The supplemental 20241227_230039 lifecycle sequence loses the finished display on non-race samples one and two, also reproduced at 30d084e7. The three-sample deferral belongs to #967. Preserve both results. Verify expiry, recovery and reset under Clock-B. |
+| #967 | 41cd0e0e | First verified finish and physical class gap. Pass open-service evidence at the sole notification. The same lifecycle sequence passes. Keep Clock-C, Finish-C and the official 144 / 144.1 / 256 question open. |
+| #971 | 489dd41a | Witnessed green replaces both race-entry snapshots. Use CORE 021 lap callbacks and CORE 022 nullable uplift before the first finish. Unknown service leaves added and derived totals empty. Storage faults remain independent of lap counting. Evaluate stop counts with #996. |
+| #994 | a30bf69e | One publication. Still vulnerable to an interrupted first measurement alone. |
+| #995 | 2d87b70c | Cancel interrupted pit measurements before the lane edge. Keep CORE 021 fuel and lap continuity separate. Verify rollover with both lock states. |
+| #996 | 3edc2512 | Share the nullable stall sample with CORE 022. Count physical departures independently before sealing. Use this layer for complete Summary acceptance. |
+| #972 | 0bf17315 | Private diagnostics only. Preserve the corrected parent as the control. |
+
+Each source checkpoint compiled with Visual Studio MSBuild Release Any CPU, C# 7.3, Framework 4.8 and WPF generation. The five Windows runners and CORE 016 passed. Run Test-Driver.py for the two skipped source groups. Keep the six #942 findings, the projection debug assertion, pre-#967 timing findings and pre-#971 writer failures visible. The historical pit sequence retains 36 / 36 / 36 / 56 / 62 observations. Use the #996 PitCycle runner against each revision for cross-layer comparisons. Strict producer checks fail on both pre-A controls and pass from A. Use bad0466 as the historical C-box reference.
+
+## Recording and measurement checks
+
+The private inventory gained Road America 20261220_155847. The earlier 44 families match by filename and size. This eight-lap race is a multiclass control. State 5 occurred at 1203.150002 s, overall P1 crossed at 1208.716668, global checkered appeared at 1311.233335, class P1 crossed at 1317.316668 and player P2 at 1317.783335. Indexed checkered was absent in the inspected class crossing samples. The remapped #967 and #972 panel fixtures returned 0.466667 s. Final class scoring separation was 0.4646 s, within one nominal 60 Hz sample. Keep physical separation distinct from official classification. This case cannot choose between the two crossings in the outstanding delayed-flag case.
+
+The private #996 offline probe supplied recorded green, lap-line fuel levels and stall readings to production measurement and Summary methods. It supplied synthetic approach, phases, lap callbacks and normalized completed laps at green. The raw initial lap can be −1. Confirm the host value. Four successive fixture rows produced 94 trace laps across R01, R03, R04 and R03 again. These are sampling references for host comparison, not pump calibration or licensed runs.
+
+| Recording | Laps / boxes | Green L | Added L | Finish L | Total used L |
+|---|---:|---:|---:|---:|---:|
+| R01 20261005_104221 | 12 / 0 | 15.444508 | 0 | 2.108681 | 13.335826 |
+| R03 20260312_203911 | 35 / 1 | 75.868720 | 43.999624 | 5.864117 | 114.004227 |
+| R04 20260122_144613 | 12 / 1 | 62.987920 | 26.999980 | 55.317600 | 34.670300 |
+
+Check the host sample time, lap series and stall extrema before interpreting any residual. Compare total use with start plus measured added less finish. Keep average valid-lap burn and learning samples separate. Test ten isolated epochs with epochs019.py on the Summary layers and retain the independent CORE 021 interruption controls. No host credit follows from these fixtures.
+
+## Runtime queue after explicit release
+
+Apply the [accepted safeguards](../../../Tools/Snapshot/README.md). Preserve both Snapshot destinations and relevant originals, run the approved preflight, verify workers and deadlines, and stop on protection failure. Same-process races also require formal CORE 018C acceptance. No unattended wrap.
+
+1. Qualify #965 and #967 individually on affected clock and finish windows. On #967 verify R01 / R04 natural zero, R03 6.083333 s, partial R05 20260120_215234 P13 and 118.150 s elapsed, plus Road America. Inspect the Strategy Dash binding directly. It formats ClassWinnerGapSec with 0.0s and has no missing-value branch. Require a dash for active NaN and retain measured zero. If necessary gate the format on finite evidence in a separately tested copy.
+2. Run #996 from frame zero through green, first verified finish, cooldown and first EOF at continuous 1× on R01, R03 and R04. Check columns 12, 17, 20–24 and 28, all nine trace fields, prefix preservation, no duplicate learning and one append. Prefer two R01 passes under the approved same-process procedure, then R03 for measured service. Retain a successive service check for rearmed learning. Use separate disruption attempts.
+3. R06 20261209_002845 needs locked and unlocked controlled seeds, reload and recovery. Verify two recorded rises (72.84230688 and 43.72063 L). Inspect actual phases around frames 251770 / 251866 / 251937. A zero-uplift event alone cannot decide the third departure. Require no spurious 509 s persistence. Keep #992 and #993 separate. Team 20260117_152731 still needs a post-handover lap and connected authority under #915.
+4. Match #996, #972 verbose off and #972 verbose on with identical recording, start, car, settings, profile hashes, authority and sample groups. Include master off. Compare R05 and R06 through first pass only. Join exact session, lap, car and input timestamps. Report unmatched cadence separately. Compare fuel, plan, Summary, learning, pit and public outputs. Compute forecast minus independent crossing time for each eligible leader and player. Withhold error without a witnessed crossing. Retain historical failures until resolved.
+5. Preserve the [#903 supervised gates](https://github.com/Lalabot77/LalaRaceAssist/issues/903) for clock, caution, flags, multiclass, lapped finish, pit, handover, reconnect, authority and shadow. Final combined build and crew readiness require programme decisions.
+
+RETURN TO: Strategy Dev
