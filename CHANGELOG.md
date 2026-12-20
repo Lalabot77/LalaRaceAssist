@@ -2,6 +2,8 @@
 
 ### Race Engineer candidate · #956
 
+A suspended Follow now returns to the offline schedule without waiting for another race update. The plugin hides an expired followed plan and blocks its export while waiting for current observations.
+
 Self leadership now shows OUR CAR without a numeric comparison. Interrupted tracking withdraws old observations. An interrupted interval loses its duration. An orphaned first save or a report missing its manual burn requires recovery. Follow now stays attached through an observed pit visit with continuous coverage from race start. At a rolling green, continuous tracking can qualify when the car reaches the start line. After a role change, reopen the fuel editor to use fresh data. After two seconds without fresh observations, resumed tracking treats the lost coverage as a gap.
 
 This changelog is user-facing release history.

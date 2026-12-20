@@ -111,8 +111,20 @@ namespace LaunchPlugin
                 Clock.Text = ready ? Read("RaceRemaining") : "—";
                 Status.Text = ready ? _state.Storage.ToUpperInvariant() + "     /     " + Op("FuelSource") +
                     "     /     TEAM POINTS   " + Read("Points") : "WAITING FOR A VERIFIED RACE ENTRY";
-                DriftLabel.Text = _state.Drift ?? "Offline schedule";
-                if (Schedule.ItemsSource != _state.Runs && _state.Forecast != null) ShowSchedule();
+                // With no callbacks the view can age out before the session sees the gap.
+                if (_state.FollowExpired)
+                {
+                    DriftLabel.Text = "Follow unavailable · observations expired";
+                    Schedule.ItemsSource = null;
+                    PlanResult.Text = "";
+                    _trial = null;
+                    TrialResult.Text = "";
+                }
+                else
+                {
+                    DriftLabel.Text = _state.Drift ?? "Offline schedule";
+                    if (Schedule.ItemsSource != _state.Runs && _state.Forecast != null) ShowSchedule();
+                }
                 LiveControls.IsEnabled = ready;
                 Amount.Text = Op("Fuel") + " L";
                 Rate.Text = Op("Burn", "0.00") + " L/lap";

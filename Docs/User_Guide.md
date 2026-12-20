@@ -1,5 +1,7 @@
 # User Guide
 
+If Follow shows expired observations, the followed rows are unavailable for display, copy or print. After a tracking interruption, check for the offline schedule before using the plan again. The saved original is unchanged.
+
 At a rolling start, keep Engineer tracking on before green. If FOLLOW FROM START is unavailable, wait until the car crosses the line and reports its first lap. If coverage was interrupted, use the offline schedule.
 
 Engineering a team car? Use the [illustrated Race Engineer guide](Features/Race_Engineer_Guide.md) for the plugin and dashboard, from roster setup to [engineer handover](Features/Race_Engineer_Guide.md#hand-over-the-shift). Find [What If under Engineer Strategy](Features/Race_Engineer_Guide.md#what-if), [spectator fuel reporting](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard) and the [printable edition](Features/Race_Engineer_Guide.pdf).

@@ -254,7 +254,19 @@ internal static class EngineerViewRegression
             ((ScrollViewer)control.Content).ScrollToBottom();
             Render(control,1050,Path.Combine(args[2],"Forecast.png"));
             ((ScrollViewer)control.Content).ScrollToTop();
+            var grid=(DataGrid)control.FindName("Schedule");
+            var drift=(TextBlock)control.FindName("DriftLabel");
+            Set(frame,"Received",Stopwatch.GetTimestamp()-3*Stopwatch.Frequency);
+            Call(control,"Refresh");
+            if(grid.Items.Count!=0 || !drift.Text.Contains("expired") || Read(session,"FollowKey")==null)
+                throw new Exception("silent Follow withdrawal");
+            try { Call(control,"ScheduleText"); throw new Exception("expired schedule exported"); }
+            catch(TargetInvocationException ex) when(ex.InnerException is InvalidDataException) { }
             Call(session,"Suspend");
+            Call(control,"Refresh");
+            if(grid.Items.Count==0 || !drift.Text.Contains("stopped") || Read(session,"FollowKey")!=null ||
+                !((string)Call(control,"ScheduleText")).Contains("Planned"))
+                throw new Exception("offline schedule after suspension");
             Tap(control,"FuelTab");
             if (!trials.IsEnabled || ((StackPanel)control.FindName("LiveControls")).IsEnabled)
                 throw new Exception("offline trial and live controls isolation");

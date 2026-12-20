@@ -350,7 +350,12 @@ internal static class EngineerRegression
         bool stale = false;
         try { session.Apply(trial); } catch (System.IO.InvalidDataException) { stale = true; }
         Check(stale, "reject pre-entry schedule trial");
+        int previousRevision = session.ForecastRevision;
         session.Suspend();
+        Check(session.FollowKey == null && session.LockedRuns == 0 && session.Drift.Contains("stopped") &&
+            session.ForecastRevision == previousRevision + 1, "disconnect retires Follow without another update");
+        session.Suspend();
+        Check(session.ForecastRevision == previousRevision + 1, "repeated suspend keeps offline revision");
         Tick(61, false, true);
         Check(session.FollowKey == null, "interrupted coverage still detaches");
     }

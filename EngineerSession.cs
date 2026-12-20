@@ -139,6 +139,8 @@ namespace LaunchPlugin
         internal double? Clock { get; private set; }
         internal bool Available { get; private set; }
 
+        internal bool FollowExpired => FollowKey != null && (!Available || _lastObservation?.Fresh != true);
+
         internal void Suspend()
         {
             lock (Sync)
@@ -150,6 +152,8 @@ namespace LaunchPlugin
                 _greenSeen = _awaitingFirstLine = false;
                 _gap = true;
                 Progress = Clock = null;
+                // A disconnect need not deliver another Update to retire the live schedule.
+                Detach();
             }
         }
 
@@ -165,7 +169,6 @@ namespace LaunchPlugin
             _generation = f.Generation;
             _dismissPit = false;
             string key = f.Event + "/" + f.Entry;
-            Detach();
             _series.Clear();
             ClassField.Clear();
             Record = new EngineerEvent { Key = key };
