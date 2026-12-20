@@ -3,6 +3,7 @@ TASK <NNN plus optional suffix> — <CORE / STRATEGY / RACE ENGINEER> — <Descr
 State <PLANNED / RUNNING / BLOCKED / OWNER REVIEW / HOLD / CLOSED>
 Environment <desktop / laptop / Cloud and any exclusive runtime slot>
 Codex conversation <new / existing with reference>
+Request the exact numbered title from the first line for this conversation. Use brief ordinary commentary for progress and one copyable block for each substantive handover or final return.
 Origin and technical reviewer <exact conversation per contract §1d>
 Return destination <exact conversation for this review, per §13>
 Existing authority <task scope, approved targets and revisions, issue links and limits>

@@ -442,7 +442,7 @@ Debug page fields:
 
 - Entry: `LalaLaunch.Pit.Debrief.Entry.QualityText`, `LineTimeLossSec`, `DecelQualityText`, `LimiterQualityText`. `LineTimeLossSec` is a raw numeric export; debug pages should format it to two decimals for review.
 - Box: `LalaLaunch.Pit.Debrief.Box.QualityText`, `MissedReason`, `StationarySec`. `Box.QualityText` is a quality enum (`GOOD`/`OVERSHOT`/`MISSED`/`UNKNOWN`); repair wording is only in `SummaryText`.
-- Service: `LalaLaunch.Pit.Debrief.Service.FuelAddedLitres`, `FuelTargetLitres`, `RefuelDurationSec`, `RefuelRateLps`, `TyreChangeCount`.
+- Service: `LalaLaunch.Pit.Debrief.Service.FuelAddedLitres`, `FuelTargetLitres`, `RefuelDurationSec`, `RefuelRateLps`, `TyreChangeCount`. Treat nonfinite added litres as pending or unavailable. Only a measured zero represents no rise. Use `Fuel.Pit.AddedSoFar` for live gauge progress.
 - Timing: `LalaLaunch.Pit.Debrief.Timing.PredictedTotalLossSec`, `ActualTotalLossSec`, `LossDeltaSec`, `LossSource`.
 - Exit: `LalaLaunch.Pit.Debrief.Exit.PredictedPositionInClass`, `ActualPositionInClass`, `PositionDelta`, `AccuracyText`.
 

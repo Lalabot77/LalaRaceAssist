@@ -13,6 +13,13 @@ Sebring confirmed the delayed first-line correction and exposed stale Follow sta
 [Cloud findings, evidence and laptop checks](Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
 
 Development branch from 82e5581. Isolated C# 7.3 on SDK 8 passed 209 synthetic checks including a 24-hour sequence. Checked same-visit dismissal and rapid pit re-entry. Matched 270 Engineer property references and 20 actions. Package audits passed. Visual Studio solution build, installed bindings, WPF and manual SimHub NOT RUN in Linux. #931 and #932 remain investigations.
+## TASK 022 — CORE — Actual Fuel Accounting
+
+**OWNER REVIEW** · [Package C evidence](../Tools/ActualFuel022/README.md) from accepted main `33f68819`. [Fuel Model contract](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added). Keep the Summary start, trace, count and connected handover gates open. Preserve all nine production holds. No release or merge approval.
+
+## TASK 021 — CORE — Shared Lifecycle Integrity
+
+**OWNER REVIEW** · Candidate from accepted main `7c3631b6`. [Regression and licensed replay](../Tools/Lifecycle021/README.md) · [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle). CORE 019 package B only. Preserve all nine holds. CORE 022 accounting, #993 late attachment and connected driver handover remain open. No release or merge approval.
 
 ## TASK 020 — CORE — Refuel Learning Integrity
 

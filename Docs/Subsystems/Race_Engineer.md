@@ -24,6 +24,10 @@ Run `python3 Tools/Test-EngineerCloud.py` with .NET SDK 8 for isolated synthetic
 
 For operating procedures see the [Race Engineer team guide](../Features/Race_Engineer_Guide.md).
 
+## Actual fuel for future Follow work
+
+Consume the [Fuel Model completion](Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) in the matching driver, session and pit visit only. `Result.Completed` carries nullable, unrounded litres. Positive is delivered uplift, zero is observed no rise, null is insufficient evidence. `Interrupted` cancels the observation without a completed stop. Do not poll provisional litres, infer litres from RefuelObserved or carry a result across authority changes. No new Engineer input, observer authority or Follow behaviour ships here. Strategy continuation remains separate under #929.
+
 ## Overview v0.3 · #904
 
 The [ten-page Overview brief](../Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) replaces only the Overview portion of the v0.2 baseline. Use the matching candidate plugin and dashboard together. See the [source matrix](../Reviews/2026-12-17_Race_Engineer_Overview/Matrix.md) and [editing guide](../Features/Race_Engineer_Dash_Studio.md).

@@ -111,7 +111,9 @@ A good first session is a calm practice run. Drive several clean laps, enter pit
 
 ## 5. Profiles
 
-Use practice to [learn and validate fuel consumption and refuel rate](Features/Fuel_Guidance.md#learn-validate-and-lock). Lock each track condition and the car rate once checked. Eligible replay service can also update an unlocked rate. A locked car without a usable rate can accept its first valid rate once.
+Use practice to [learn and validate fuel consumption and refuel rate](Features/Fuel_Guidance.md#learn-validate-and-lock). Lock each track condition and the car rate once checked. The rate predicts time. Pit Debrief and Session Summary measure the actual rise independently. A verified no-fill is zero. If the service observation breaks, the [race CSV](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) leaves added fuel and dependent totals empty. Eligible replay service can also update an unlocked rate. A locked car without a usable rate can accept its first valid rate once.
+
+When replaying the same race, include the grid and start. A mid-race rewind alone keeps the previous lap count for duplicate protection. A lost driver signal interrupts the current measurement. Wait for another complete lap or a fresh pit approach before judging the figures.
 
 Profiles let Lala Race Assist remember the car and track. Without them, every session would feel like the first session. With them, the plugin can reuse known fuel burn, pit timing, track markers, shift-related information, and other learned values.
 

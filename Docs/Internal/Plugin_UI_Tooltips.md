@@ -5,6 +5,7 @@ Engineer 002B keeps a current team header while fuel controls wait for publicati
 Stint History retains the observed boundaries but leaves Time blank across tracking gaps. Lane time requires uninterrupted coverage from observed entry to departure. In Follow, lane loss pending means the planned allowance still applies until observed exit. No tooltip change. Reopen fuel edits after a role change. After expiry, wait for a fresh display before dismissing an alert or pit panel.
 
 The Engineer leader line uses OUR CAR at self P1. A blank comparison is intentional. No tooltip or command change.
+Replay restarts preserve profile locks. [Fuel lifecycle](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) requires no new control or tooltip.
 
 Expand Planning Inputs to edit assumptions. Strategy → What If remains available offline. Race Plan snapshots the available Strategy basis. Build updates the working schedule. Save Original adds a version. Follow locks observed rows. What If accepts optional future overrides and requires Preview before Apply. Toggle Services clears the local plan or restores maximum fuel, the remembered compound and tear-off. Fast repair stays off on restore.
 
