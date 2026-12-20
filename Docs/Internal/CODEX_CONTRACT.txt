@@ -71,7 +71,7 @@ An interruption leaves the task open. Resume automatically after reset where the
 
 ## 1d. Programme and task records
 
-Use TASK NNN — WORKSTREAM — Descriptive Title for every new instruction, Codex title where supported, PR title, progress report, checkpoint and return. Keep the number on follow-ups. Append a letter for a bounded package (015A). Allocate sequentially within each stream and update current and next together in the programme register (Programme_Consolidation_012/Programme_Status.md, Task allocation). Check #881 for in-flight reservations. Each instruction names the execution environment and a new or existing Codex conversation.
+Use TASK NNN — WORKSTREAM — Descriptive Title for every new instruction, PR title, progress report, checkpoint and return. Explicitly request the same numbered conversation title and set it where supported. Keep the number on follow-ups. Append a letter for a bounded package (015A). Allocate sequentially within each stream and update current and next together in the programme register (Programme_Consolidation_012/Programme_Status.md, Task allocation). Check #881 for in-flight reservations. Each instruction names the execution environment and a new or existing Codex conversation.
 
 Permanent ChatGPT conversations:
 
@@ -300,7 +300,7 @@ If no edge cases apply:
 
 ## 13. Conversation Presentation
 
-Keep routine returns concise. Lead with the numbered title and state. Include changes and behaviour impact, four verification levels, defects and risks, branch disposition, PR and commit, installed DLL where applicable, evidence links, owner decisions, next action and archive recommendation. Apply §1d routing.
+Use brief ordinary commentary for routine progress. Use one copyable text block for each substantive handover or final return. Lead with the numbered title and state. Include changes and behaviour impact, four verification levels, defects and risks, branch disposition, PR and commit, installed DLL where applicable, evidence links, owner decisions, next action and archive recommendation. Apply §1d routing.
 
 Every Codex progress report, checkpoint, owner-review request and final return must end with a separate literal line:
 

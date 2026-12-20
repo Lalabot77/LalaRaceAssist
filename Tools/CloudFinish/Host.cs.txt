@@ -105,6 +105,8 @@ namespace LaunchPlugin
                 case t+"SessionFlagsDetails.IsStartGo": return go && !rolling;
                 case t+"SessionFlagsDetails.IsGreen": return go && rolling;
                 case t+"CarIdxLapCompleted": return new[]{winner,0};
+#else
+                case t+"CarIdxLapCompleted": return null;
 #endif
                 case Remain: return remaining;
                 case t+"PlayerCarIdx": return 0;

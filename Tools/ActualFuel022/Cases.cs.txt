@@ -1,0 +1,164 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using S = LaunchPlugin.SessionSummaryRuntime;
+
+namespace LaunchPlugin
+{
+    class Cases
+    {
+        readonly PitFuelMeasurement actual = new PitFuelMeasurement();
+        readonly PitDebriefEngine debrief = new PitDebriefEngine();
+        bool prior;
+        int completed, interrupted;
+        const string Key = "race";
+
+        static void Check(bool value, string context)
+        {
+            if (!value) throw new Exception(context);
+        }
+
+        void Frame(double fuel, bool lane = true, bool? stall = true, bool valid = true,
+                   PitPhase phase = PitPhase.InBox)
+        {
+            var result = actual.Observe(valid, valid, prior, lane, phase, stall, stall == true ? 0 : 50, fuel, 100, 2);
+            prior = lane;
+            if (actual.Started) debrief.StartPitEntry(20, 1, "", 0, 0, 0, 0);
+            if (actual.Open) debrief.LatchBoxEntry(99, 0, 10);
+            if (result == PitFuelMeasurement.Result.None) return;
+            if (result == PitFuelMeasurement.Result.Completed) completed++;
+            else interrupted++;
+            debrief.SetActualFuel(actual.Litres);
+            S.OnFuelAdded(Key, actual.Litres);
+            debrief.LatchBoxExit(30, 2.5, 10, 1, phase);
+            debrief.FinalizeDebrief(31, "direct", DateTime.UtcNow);
+            Check(actual.Litres.HasValue ? debrief.ServiceFuelAddedLitres == actual.Litres :
+                double.IsNaN(debrief.ServiceFuelAddedLitres), "debrief disagreement");
+        }
+
+        void Approach(double fuel)
+        {
+            Frame(fuel, false, false, true, PitPhase.None);
+            Frame(fuel, true, false, true, PitPhase.ApproachingBox);
+        }
+
+        void Depart(double level) => Frame(level, true, false, true, PitPhase.LeavingBox);
+
+        void Finish(string name, int count, double? last)
+        {
+            Check(completed == count, name + " count " + completed);
+            Check(last.HasValue ? last == debrief.ServiceFuelAddedLitres :
+                double.IsNaN(debrief.ServiceFuelAddedLitres), name + " quantity");
+            S.OnValidFuelLap(Key, 3);
+            S.OnDriverCheckered(Key, 4, 1, 0, null, true, 100, fuelVisitOpen: actual.Open);
+            S.OnFuelAdded(Key, 100);
+            S.OnDriverCheckered(Key, 5, 0, 0, null, true, 101);
+        }
+
+        static void Start(string name)
+        {
+            // Each sealed quantity fixture has a fresh Summary epoch. Keep the measurement object across repeats.
+            S.Interrupt();
+            S.OnRaceSessionStart(Key, "Race", "car", "track", "name", name, null, true, 10, 0);
+        }
+
+        void Recording(string file)
+        {
+            foreach (string line in File.ReadLines(file))
+            {
+                var r = line.Split(',').Select(double.Parse).ToArray();
+                Frame(r[2], r[3] == 1, r[4] == 1, true, r[4] == 1 ? PitPhase.InBox : PitPhase.LeavingBox);
+            }
+        }
+
+        static void Main()
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            var p = new Cases();
+            for (int epoch = 1; epoch <= 2; epoch++)
+            {
+                Start("repeat" + epoch);
+                p.Approach(5);
+                for (int i = 0; i <= 40; i++) p.Frame(5 + i * .25);
+                p.Depart(15);
+                p.Finish("repeat", epoch, 10);
+            }
+
+            Start("split");
+            p = new Cases();
+            p.Approach(0);
+            p.Frame(.25); // first increment on arrival
+            for (int i = 0; i < 300; i++) p.Frame(.25);
+            p.Frame(.5);
+            p.Depart(.75); // last increment on confirmed departure
+            p.Depart(.75);
+            p.Frame(.75);
+            p.Depart(.75);
+            Check(p.completed == 1 && p.debrief.ServiceFuelAddedLitres == .75, "chatter");
+            p.Approach(99);
+            p.Frame(99);
+            p.Frame(100);
+            p.Frame(99.99, false, false, true, PitPhase.None);
+            p.Finish("split", 2, 1);
+
+            Start("zero");
+            p = new Cases();
+            p.Approach(10);
+            p.Depart(10); // drive through
+            p.Approach(10);
+            p.Frame(10, phase:PitPhase.MissedBoxLong);
+            p.Depart(10);
+            p.Approach(10);
+            for (int i = 0; i < 500; i++) p.Frame(10 - i * .0001);
+            p.Depart(9.95);
+            p.Finish("repair only or cancelled", 1, 0);
+
+            foreach (string mode in new[]{"gap","missing","spike","drop","capacity","open","stall","late"})
+            {
+                Start(mode);
+                p = new Cases();
+                if (mode != "late") p.Approach(5);
+                p.Frame(5);
+                p.Frame(5.5);
+                if (mode == "open") { p.Finish(mode, 0, null); continue; }
+                p.Frame(mode == "missing" ? double.NaN : mode == "spike" ? 10 :
+                        mode == "drop" ? 0 : mode == "capacity" ? 101 : 6,
+                        stall:mode == "stall" ? (bool?)null : true, valid:mode != "gap");
+                p.Depart(6);
+                bool incomplete = mode == "gap" || mode == "late";
+                Check(p.interrupted == (incomplete ? 1 : 0), mode);
+                Check(double.IsNaN(p.debrief.ServiceFuelAddedLitres), mode + " availability");
+                p.Approach(6);
+                p.Frame(6);
+                p.Depart(7);
+                p.Finish(mode, incomplete ? 1 : 2, 1);
+            }
+
+            if (!File.Exists("race.csv")) return;
+            for (int n = 1; n <= 2; n++)
+            {
+                Start("imola" + n);
+                p = new Cases();
+                p.Recording("race.csv");
+                p.Finish("imola", 1, 45.05319 - 1.05356646);
+            }
+
+            Start("daytona");
+            p = new Cases();
+            p.Recording("daytona0.csv");
+            Check(p.completed == 1 && p.debrief.ServiceFuelAddedLitres == 74.99998 - 2.15767312, "R06 first");
+            p.Recording("daytona1.csv");
+            p.Finish("daytona", 2, 74.99998 - 31.27935);
+
+            Start("eof");
+            p = new Cases();
+            p.Recording("daytona2.csv");
+            // Lane still open at EOF, but stall explicitly cleared at 251866 before re-boxing.
+            Check(p.prior && !p.actual.Open && p.completed == 1 && p.interrupted == 0, "R06 one departure");
+            p.Frame(30, false, false, false, PitPhase.None);
+            Check(p.interrupted == 0, "R06 no extra result on rewind");
+            p.Finish("eof", 1, 0);
+        }
+    }
+}

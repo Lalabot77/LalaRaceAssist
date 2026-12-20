@@ -54,6 +54,8 @@ Launch the registered SimHub shortcut once. Wait for the splash screen to give w
 
 ### 3. Operate the replay
 
+For automated Property Snapshot work follow the [one-pass guard procedure](../../Tools/Snapshot/README.md#one-guarded-test-pass). Protect both installation and Documents destinations before launch. Arm both workers before capture and playback. Normally STOP capture, then return to Live before the recording ends. The guard allows five seconds for overlay shutdown and requests normal exit. First-wrap closure is a backstop and can coincide with GraphicalDash teardown errors. Check both guards, the saved log, evidence boundaries, process exit and restoration. Re-run any incomplete acceptance window.
+
 1. Open Replay Manager and select an existing recording suitable for the behavior under test. Confirm its displayed identity, car, track, and duration against the intended recording.
 2. Leave the original recording unchanged. Start playback and verify that the replay position advances and SimHub reports replay mode.
 3. Where relevant, inspect Pause, Resume, playback speed, return to normal speed, seek, and Stop/return-to-Live controls. Verify each result visibly instead of assuming the control worked.

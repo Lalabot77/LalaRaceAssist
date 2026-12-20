@@ -6,6 +6,10 @@ For internal between-release development history, see `Docs/Internal/Development
 
 ## v1.1 (Unreleased)
 
+- Pit Debrief and Session Summary share measured fuel added, including short and split fills with a locked profile. Missing service evidence leaves added fuel and dependent race totals blank in Summary v2.
+
+- Replaying a race from the grid lets Fuel Guidance process early laps again. Interrupted refuelling and lap measurements no longer carry across a detected seek.
+
 ### Added
 
 - Set wet pace separately from fuel in Profiles and Strategy. Wet lap time defaults to 115% of dry pace. Matching wet pace and fuel replace their estimates independently. Save All keeps estimates out of learned averages.
@@ -45,6 +49,7 @@ For internal between-release development history, see `Docs/Internal/Development
 - **Monitor System late-race fuel guidance** now suppresses end-of-race `REFUEL OFF`, `MFD FUEL LOW`, and predictive `BASELINE SHORT` noise once finish authority says the race is effectively ending, while preserving `EXIT FUEL SHORT` and system-health/reliability warnings.
 
 ### Fixed
+- Refuel Rate now learns only during confirmed driver service. Returning to the car with fuel cannot teach a rate. Pausing a fill cannot teach a second one. Separate confirmed visits can learn within 20 seconds, including in replay.
 - In Calculated Strategy, scrolling to later stints no longer hides the next plan’s summary. A single visit now reads “1 stop”, including in the leader forecast and conditional alternatives.
 - Fixed Strategy showing the previous fuel total and stops after an invalid Fuel per Lap edit. Completing the number restores the plan and simulator comparison. Save All protects the stored fuel average.
 - Corrected lap-limited fuel and stop estimates by timing the leader and player finishes separately. Strategy shows expected laps down and any extra fuel carried for a close finish. Matched pre-race fuel advice uses the same funded distance.

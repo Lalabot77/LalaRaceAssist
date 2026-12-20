@@ -2,6 +2,10 @@
 
 Internal and user-facing correction. PitCycleLite publishes once per qualified measurement. Timer discontinuities and service counting require separate changes. Cloud only. Windows and runtime acceptance pending.
 
+## TASK 019F — STRATEGY — Finish-gap integrity
+
+[Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) remains on HOLD on #965. [Crossing fixtures and replay gates](Reviews/2026-12-17_Runtime_Finish/Gap_019F.md). Previous production tree at 455e9a45, regression commit 95d3575b. The isolated candidate uses the first supported class line instead of the early lifecycle snapshot. Active unavailable gaps use NaN pending owner review. Isolated Windows Release build and 40,047 assertions passed. No deployment or runtime verification of this change. Confirm display handling, physical lines and official flag ordering before acceptance. Coordinate dependent branches with CORE 019.
+
 ## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
 
 [Summary storage safeguards](Subsystems/Developer_Tools/Trace_Logging.md#failure-modes) on #971 preserve existing headers and bytes. Failed trace output stops and logs once. Lap and stop accounting continue and the Summary gets its own single attempt. Fresh eligible races can write again. No automatic repair or backfill. The [isolated file tests](../Tools/CloudFinish/storage019.py) exercise header rejection, contention, incomplete output and recovery. No schema or property changes. Production HOLD.
@@ -21,6 +25,28 @@ Internal and user-facing CSV correction. Freeze eligible green evidence, isolate
 ## 2026-12-17 — Countdown candidate (#887)
 
 [Finish verification](Reviews/2026-12-17_Runtime_Finish/README.md) · Rollback 82e5581. Isolated C# controls pass for the sentinel and genuine expiry, including Monitor suppression. Windows build, replay and connected confirmation remain required.
+
+## TASK 022 — CORE — Actual Fuel Accounting
+
+**OWNER REVIEW** · [Package C evidence](../Tools/ActualFuel022/README.md) from accepted main `33f68819`. [Fuel Model contract](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added). Keep the Summary start, trace, count and connected handover gates open. Preserve all nine production holds. No release or merge approval.
+
+## TASK 021 — CORE — Shared Lifecycle Integrity
+
+**OWNER REVIEW** · Candidate from accepted main `7c3631b6`. [Regression and licensed replay](../Tools/Lifecycle021/README.md) · [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle). CORE 019 package B only. Preserve all nine holds. CORE 022 accounting, #993 late attachment and connected driver handover remain open. No release or merge approval.
+
+## TASK 020 — CORE — Refuel Learning Integrity
+
+**CORE 020A · Production integration approved after [#1006 at `4b37ffe1`](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7887311473)** · [Tests and licensed replay](../Tools/Refuel020/README.md) · [Driver workflow](Features/Fuel_Guidance.md#learn-validate-and-lock). Reviewed [#1007](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) head `f56b20c6` matches the tested combined source after bringing in Snapshot. See [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) for final parent, build and deployment identities. CORE 019 package A only. [Fuel Model](Subsystems/Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) consumes confirmed Driver service once per visit. Existing profile protection and first fill apply to replay and live driving.
+
+Hold all nine production candidates. Connected driver handover remains open on #915. No release decision. The retained Summary detector can still misstate delivered fuel. Keep CORE 021 lifecycle, CORE 022 accounting and #993 partial laps separate.
+
+## TASK 018A — CORE — Snapshot Technical Acceptance
+
+**CORE 018B · Integrated in #1006** · [Measurements and guarded procedure](../Tools/Snapshot/README.md). Desktop product `c4fdc7a9` passed Release and 41 isolated checks. Retain 8 MiB / 8,192 timestamps because synchronous latency grows with file size. Licensed Spielberg verification covered six PER LAP crossings, a 150-column run to the byte limit and 15 fresh samples after archiving both histories. STOP followed by Live exited cleanly. A first-wrap shutdown again produced a GraphicalDash DataUpdate error during teardown. Treat first-wrap closure as emergency protection. Live and endurance acceptance remain separate. Strategy holds continue.
+
+## TASK 018 — CORE — Property Snapshot Runtime Protection
+
+**Initial CORE 018 evidence before 018A** · [Desktop evidence and procedure](../Tools/Snapshot/README.md) · #891 / #954. Accepted main `2eaf6c8f` reproduced x86 memory exhaustion. Candidate `e24e5a42` passed Release, isolated capture tests and a licensed one-pass marker and frequency check. First-wrap shutdown succeeded with one excluded column and two GraphicalDash teardown errors. CORE 018A above provides the later PER LAP result. No long-run verdict.
 
 ## TASK 016C — CORE — Persistence Production Integration
 

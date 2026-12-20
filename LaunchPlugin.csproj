@@ -131,6 +131,7 @@
     <Compile Include="SessionTraceLapRow.cs" />
     <Compile Include="PitCommandEngine.cs" />
     <Compile Include="PitDebriefEngine.cs" />
+    <Compile Include="PitFuelMeasurement.cs" />
     <Compile Include="PitFuelControlEngine.cs" />
     <Compile Include="PitServiceTimeModel.cs" />
     <Compile Include="PitTyreControlEngine.cs" />
