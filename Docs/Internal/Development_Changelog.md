@@ -6,6 +6,8 @@ User-facing and internal · #956. Suppress Leader gap, pace and fight against th
 
 20 December · Both · #956. Reproduced driver fuel remaining measured after a same-occupant transition to observer. Immediately withdraw fuel, its Overview cues and pending edits until the next sample. Withdraw the previous publication on occupant or player change. Preserve team history, confirmed pair and valid anchors. A camera change alone has no effect.
 
+20 December · Both · #956. After callback silence, an advancing clock could revive a draft even though getters had expired. At the next update check the last qualified observation separately from the display. Reuse suspension only for lost coverage. Ignore stale pit dismissals and acknowledgements. No paused cache or transport inference.
+
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 
 [Cloud findings, evidence and laptop checks](../Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
