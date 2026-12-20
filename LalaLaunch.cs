@@ -1151,7 +1151,7 @@ namespace LaunchPlugin
         private bool _raceFinishPlayerSnapshotActive;
         private int _raceFinishClassCaptureSessionState;
         private int _raceFinishPlayerCaptureSessionState;
-        private double _raceFinishClassFinishSessionTimeSec = double.NaN;
+        private int _raceFinishWinnerSlot = -1;
         private double _raceFinishPlayerFinishGapSec;
         private int _raceFinishLastValidClassLeaderCarIdx = -1;
         private string _raceFinishLastValidClassLeaderName = string.Empty;
@@ -10525,7 +10525,9 @@ namespace LaunchPlugin
             _raceFinishPlayerSnapshotActive = false;
             _raceFinishClassCaptureSessionState = 0;
             _raceFinishPlayerCaptureSessionState = 0;
-            _raceFinishClassFinishSessionTimeSec = double.NaN;
+            _raceFinishWinnerSlot = -1;
+            _gapWinner = _gapOverall = default;
+            _gapPlayer = -1;
             _raceFinishPlayerFinishGapSec = 0.0;
             _raceFinishLastValidClassLeaderCarIdx = -1;
             _raceFinishLastValidClassLeaderName = string.Empty;
@@ -10545,7 +10547,7 @@ namespace LaunchPlugin
             _raceFinishClassBestLap = "-";
         }
 
-        private void TryCaptureRaceFinishClassSnapshot(int sessionStateNumeric, double sessionTimeSec, bool classLeaderFinished)
+        private void TryCaptureRaceFinishClassSnapshot(int sessionStateNumeric, bool classLeaderFinished)
         {
             if (_raceFinishClassSnapshotActive)
             {
@@ -10588,24 +10590,21 @@ namespace LaunchPlugin
             _raceFinishClassCaptureSessionState = sessionStateNumeric;
             _raceFinishPlayerOverallFieldSize = ResolveLiveOverallFieldSize(this.PluginManager);
             _raceFinishPlayerClassFieldSize = ResolveCanonicalPlayerClassRaceDenominator(this.PluginManager);
-            _raceFinishPlayerFinishGapSec = 0.0;
+            _raceFinishWinnerSlot = _raceFinishLastValidClassLeaderCarIdx;
             if (hasCurrentLeaderIdentity)
             {
                 _raceFinishClassWinnerName = ClassLeaderName ?? string.Empty;
                 _raceFinishClassWinnerAbbrevName = ClassLeaderAbbrevName ?? string.Empty;
-                _raceFinishClassFinishSessionTimeSec = sessionTimeSec;
             }
             else if (hasHeldLeaderIdentity)
             {
                 _raceFinishClassWinnerName = _raceFinishLastValidClassLeaderName ?? string.Empty;
                 _raceFinishClassWinnerAbbrevName = _raceFinishLastValidClassLeaderAbbrevName ?? string.Empty;
-                _raceFinishClassFinishSessionTimeSec = sessionTimeSec;
             }
             else
             {
                 _raceFinishClassWinnerName = string.Empty;
                 _raceFinishClassWinnerAbbrevName = string.Empty;
-                _raceFinishClassFinishSessionTimeSec = double.NaN;
             }
 
             string source = hasCurrentLeaderIdentity
@@ -10631,6 +10630,18 @@ namespace LaunchPlugin
             {
                 _raceFinishPlayerClassFieldSize = refreshed;
             }
+        }
+
+        private void SetRaceFinishGap(int player, double end)
+        {
+            // The panel may have captured its identity before the winner reached the line.
+            // Same-car endpoints must describe the same observation, never two different laps.
+            double start = _gapWinner.Time;
+            bool comparable = _raceFinishClassSnapshotActive && _raceFinishWinnerSlot == _gapWinner.Slot &&
+                player == _gapPlayer && start > 0 && IsFinitePositive(end) && end >= start &&
+                (player != _raceFinishWinnerSlot || _driverCheckeredSessionTime == start);
+            _raceFinishClassWinnerGapSec = _raceFinishPlayerFinishGapSec =
+                comparable ? end - start : double.NaN;
         }
 
         private void TryCaptureRaceFinishPlayerSnapshot(PluginManager pluginManager, int sessionStateNumeric, int playerCarIdx)
@@ -10669,15 +10680,13 @@ namespace LaunchPlugin
             _raceFinishClassBestLapSec = ClassBestBestLapTimeSec;
             _raceFinishClassBestLap = !string.IsNullOrWhiteSpace(ClassBestBestLapTime) ? ClassBestBestLapTime : "-";
 
-            _raceFinishPlayerFinishGapSec = _raceFinishClassSnapshotActive &&
-                !double.IsNaN(_raceFinishClassFinishSessionTimeSec) && !double.IsNaN(_driverCheckeredSessionTime)
-                ? Math.Max(0.0, _driverCheckeredSessionTime - _raceFinishClassFinishSessionTimeSec)
-                : 0.0;
-            _raceFinishClassWinnerGapSec = _raceFinishPlayerFinishGapSec;
+            SetRaceFinishGap(playerCarIdx, _driverCheckeredSessionTime);
 
+            string gapText = double.IsNaN(_raceFinishPlayerFinishGapSec)
+                ? "n/a" : _raceFinishPlayerFinishGapSec.ToString("F2", CultureInfo.InvariantCulture) + "s";
             SimHub.Logging.Current.Info(
                 $"[LalaPlugin:RaceFinish] player snapshot captured state={sessionStateNumeric} overall={_raceFinishPlayerOverallPosition} class={_raceFinishPlayerClassPosition} " +
-                $"finishGap={_raceFinishPlayerFinishGapSec:F2}s classBest={_raceFinishClassBestLapSec:F3}s");
+                $"finishGap={gapText} classBest={_raceFinishClassBestLapSec:F3}s");
         }
 
         private bool IsRaceFinishPlayerLiveWindow()
@@ -12544,13 +12553,13 @@ namespace LaunchPlugin
                 }
                 // Practice and qualifying also reach state 6. Only race timing owns finish snapshots.
                 bool raceFinishEligible = IsRaceSession(currentSessionTypeForConfidence);
-                if (raceFinishEligible) TryCaptureRaceFinishClassSnapshot(sessionState, sessionTimeSec, ClassLeaderHasFinished);
+                if (raceFinishEligible) TryCaptureRaceFinishClassSnapshot(sessionState, ClassLeaderHasFinished);
                 TryRefreshRaceFinishPlayerClassFieldSizeWhilePending();
-                if (_raceFinishClassSnapshotActive && !_raceFinishPlayerSnapshotActive && !double.IsNaN(_raceFinishClassFinishSessionTimeSec))
+                if (_raceFinishClassSnapshotActive && !_raceFinishPlayerSnapshotActive)
                 {
-                    double end = double.IsNaN(_driverCheckeredSessionTime) ? sessionTimeSec : _driverCheckeredSessionTime;
-                    _raceFinishPlayerFinishGapSec = Math.Max(0.0, end - _raceFinishClassFinishSessionTimeSec);
-                    _raceFinishClassWinnerGapSec = _raceFinishPlayerFinishGapSec;
+                    double end = double.IsNaN(_driverCheckeredSessionTime) && sessionState == 5
+                        ? sessionTime : _driverCheckeredSessionTime;
+                    SetRaceFinishGap(playerCarIdx, end);
                 }
                 if (raceFinishEligible && _driverAuthority.Samples) TryCaptureRaceFinishPlayerSnapshot(pluginManager, sessionState, playerCarIdx);
                 if (_h2hEngine != null)
@@ -25566,6 +25575,52 @@ namespace LaunchPlugin
             return RaceCountdown.Unknown;
         }
 
+        // Timing evidence for the panel only. Lifecycle latches can precede the physical line.
+        private struct FinishLineSample
+        {
+            public int Slot;
+            public double Time;
+            private int _laps;
+            private double _progress;
+            private double _previous;
+
+            public void Observe(int slot, int[] laps, double[] progress, double now, bool running)
+            {
+                if (Time > 0) return;
+                if (slot < 0 || laps == null || slot >= laps.Length || laps[slot] < 0 ||
+                    progress == null || slot >= progress.Length || !IsFiniteNonNegative(progress[slot]) ||
+                    progress[slot] > 1 || !IsFinitePositive(now))
+                {
+                    this = default;
+                    return;
+                }
+
+                // Arm only while racing. A missed line or a different slot must not promote
+                // a later cooldown crossing to the winner's finish.
+                if (!running)
+                {
+                    int advance = laps[slot] - _laps;
+                    bool wrap = _progress >= .5 && progress[slot] < .5;
+                    bool crossed = advance == 1 && wrap && now > _previous;
+                    if (_previous <= 0 || slot != Slot || now < _previous ||
+                        (!crossed && (advance != 0 || wrap)))
+                    {
+                        this = default;
+                        return;
+                    }
+                    if (crossed) Time = now;
+                }
+
+                Slot = slot;
+                _previous = now;
+                _laps = laps[slot];
+                _progress = progress[slot];
+            }
+        }
+
+        private FinishLineSample _gapWinner, _gapOverall;
+        private int _gapPlayer = -1;
+
         private void UpdateFinishTiming(
      PluginManager pluginManager,
      GameData data,
@@ -25730,6 +25785,25 @@ namespace LaunchPlugin
                 overallLeaderIdx = FindOverallLeaderCarIdx(overallPositions, trackSurfaces);
             }
             OverallLeaderHasFinishedValid = overallLeaderIdx >= 0;
+
+            if (double.IsNaN(_driverCheckeredSessionTime) && !_raceFinishPlayerSnapshotActive)
+            {
+                bool running = sessionStateNumeric == 4;
+                if (running && _gapWinner.Time == 0) _gapPlayer = playerCarIdx;
+                if ((!running && sessionStateNumeric != 5) || !identityKnown || !_driverAuthority.Samples ||
+                    playerCarIdx < 0 || playerCarIdx != _gapPlayer)
+                {
+                    _gapWinner = _gapOverall = default;
+                }
+                else if (_gapWinner.Time == 0)
+                {
+                    var laps = GetIntArray(pluginManager, "DataCorePlugin.GameRawData.Telemetry.CarIdxLapCompleted");
+                    _gapOverall.Observe(overallLeaderIdx, laps, lapDistPct, sessionTime, running);
+                    _gapWinner.Observe(classLeaderIdx, laps, lapDistPct, sessionTime, running);
+                    // An earlier class crossing in multiclass is not proof of a class finish.
+                    if (_gapOverall.Time == 0 && _gapWinner.Time > 0) _gapWinner = default;
+                }
+            }
 
             if (hasSessionState && sessionStateNumeric >= 5 &&
                 double.IsNaN(_finishLifecycleReferencePct) &&

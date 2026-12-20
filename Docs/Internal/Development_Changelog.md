@@ -1,3 +1,7 @@
+## TASK 019F — STRATEGY — Finish-gap integrity
+
+Driver-facing and internal draft for #886. Separate class timing from lifecycle capture. Start the panel timer at a supported indexed class line, keep the verified player endpoint through rank delay and withhold unsupported active gaps with NaN. Retain inactive zero, both double exports and their CarOppH2H snapshot group. No dashboard, shared reset, position, fuel, Summary or guidance change. [Evidence and remaining checks](../Reviews/2026-12-17_Runtime_Finish/Gap_019F.md).
+
 ## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
 
 Practice and qualifying can enter cooldown. Restrict new class and player finish captures to race sessions. Keep the existing race position fallback and sustained non-race reset. No change to ranking or driver authority.
