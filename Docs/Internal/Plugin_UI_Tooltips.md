@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+Replay restarts preserve profile locks. [Fuel lifecycle](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) requires no new control or tooltip.
+
 Expand Planning Inputs to edit assumptions. Strategy → What If remains available offline. Race Plan snapshots the available Strategy basis. Build updates the working schedule. Save Original adds a version. Follow locks observed rows. What If accepts optional future overrides and requires Preview before Apply. Toggle Services clears the local plan or restores maximum fuel, the remembered compound and tear-off. Fast repair stays off on restore.
 
 Track Engineer race history and operations defaults on. Turning it off suspends local history and projections. Identity diagnostics and driver protections remain active.
@@ -141,6 +143,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 - `Enable debugging mode` is the master operational kill switch for debug capture/logging systems; turning it off hides Debug Options and stops/flushes runtime debug CSV/rolling capture state without clearing child preferences.
 - Debug Options is organized into sections: General logging, Property Snapshot, CarSA diagnostics, Car Tracking Probe CSV, Shift Assist diagnostics, and Debug Actions.
 - General logging: `Enable Debug Logging` controls extra/detail SimHub logs only while master debugging mode is enabled; `Enable Monitor Event CSV` remains the default-off MonitorSystem file writer control and depends on `Enable Monitor System`. The old visible `PitExit Verbose Logging` toggle is removed and PitExit math-audit/detail logs now use this gate.
+- When rolling capture stops on a limit or failure, Settings shows amber STOPPED and recovery guidance until a successful reset or restart. [Limits and recovery](Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery)
 - Property Snapshot: all child controls (group selection, changed-vs-previous, rolling combined CSV, rolling mode/frequency/buttons/status, and helper text) are hidden until `Enable Property Snapshot` is checked. Rolling controls/status are visible only when `Write rolling combined CSV` is enabled. `Frequency Hz` appears only in `FREQUENCY` mode and is normalized to the 1–2 Hz runtime cap.
 - CarSA diagnostics: `CarSA Debug CSV` enables the debug CSV writer while master debugging mode is on. Cadence options are `Tick`, `MiniSector`, and `Event changes only`; `Tick mode max Hz` appears only for `Tick`. `Write CarSA events CSV` keeps the separate events CSV behavior for event-change cadence diagnostics.
 - Car Tracking Probe CSV: child controls (`Probe A/B CarIdx`, frequency, START/STOP/RESET, and explanatory text) are visible only when `Enable Car Tracking Probe` is checked; runtime capture still requires master debugging mode and START.
@@ -207,9 +210,8 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 - L46: Instantly copies these settings to the active car for this session.
 - L48: Saves all profiles to the JSON file.
 - L52: `CAR` tab header replaces the old `DASH` tab.
-- L64: Average refuel rate (L/s). Updates after a live refuel event if available.
-- L70: Set the refuel rate (L/s). Live refuel events can update this value while unlocked.
-- L73: Lock to prevent live refuel learning from overwriting this value.
+- Refuel Rate field · “Set the normal baseline refuel rate (L/s). NEC regulations apply the NEC factor to this baseline only when selected.”
+- Locked · “Lock to prevent live refuel learning from overwriting this value.” The existing wording also applies to qualifying replay service. The first-fill exception covers a missing or unusable baseline. See [fuel calibration](../Features/Fuel_Guidance.md#learn-validate-and-lock).
 - L77: Base tank capacity for this car. Use Learn from Live to pull from live max fuel.
 - L86: Base tank size (L). Leave blank to use the default.
 - L91: Capture the current live max fuel as the base tank size.
@@ -276,8 +278,8 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 - `GlobalSettingsView.xaml` `Shift Assist Debug CSV` tooltip explains per-tick diagnostic CSV logging.
 - `GlobalSettingsView.xaml` `Shift Assist Debug Max Hz` textbox tooltip documents valid range (1..60 Hz).
 - `GlobalSettingsView.xaml` `Enable Property Snapshot` toggle writes one CSV snapshot per Event Marker press (when debug mode is enabled), with group checkboxes, optional changed-vs-previous column, and optional rolling combined CSV output hidden until the toggle is on.
-- Property Snapshot debug controls now also include rolling mode selector (`MANUAL`/`FREQUENCY`/`PER LAP`), frequency input (used/capped for FREQUENCY mode), explicit `START`, `STOP`, and `RESET ROLLING CSV` buttons, and a bordered status pill (`OFF`/`READY`/`RECORDING`) beside the rolling controls so rolling automation state is obvious in-plugin without opening files (`OFF` grey, `READY` blue/cyan standby, `RECORDING` bright green active).
-- While the rolling status resolver reports `RECORDING`, `START` is disabled and `STOP` is enabled; while inactive (`OFF`/`READY`), `START` is enabled and `STOP` is disabled.
+- Property Snapshot offers MANUAL, FREQUENCY (1–2 Hz) and PER LAP. The bordered pill shows OFF in grey, READY in blue, RECORDING in green or a local STOPPED warning in amber. ARCHIVE & RESET moves both current files to timestamped siblings.
+- START requires READY (including the local STOPPED warning). STOP requires RECORDING. ARCHIVE & RESET is available in both states.
 
 ## OverviewTabView.xaml
 - Top-level `OVERVIEW` tab is now the plugin landing/front-door page before `STRATEGY`.

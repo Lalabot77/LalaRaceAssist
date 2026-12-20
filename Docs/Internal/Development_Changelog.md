@@ -2,6 +2,36 @@
 
 Internal and user-facing fix. Finish timing now requires coherent positive-to-zero timed evidence before entering phase 2 or marking a running race as likely on its last lap. Retain proven expiry through unavailable countdowns. Flag gates and Monitor policy remain unchanged. Cloud subset only, see RepoStatus.
 
+## TASK 022 — CORE — Actual Fuel Accounting (#919, #915)
+
+User-facing and internal. One completed tank rise feeds both consumers before checkered. Unknown service evidence leaves dependent Summary values empty. The existing Debrief double is NaN until measured. The live gauge, delivery target, learning, locks, stop count and Summary start logic retain separate roles. [Verification](../../Tools/ActualFuel022/README.md).
+
+## TASK 021 — CORE — Shared Lifecycle Integrity (#992, #919)
+
+User-facing and internal. Interrupted measurements now lose their pending fuel samples, partial lap and gauge baselines. A witnessed restart rearms both clock deadlines and completed-lap processing. CORE 020 visit qualification, profile protection and finish rules stand. [Controls](../../Tools/Lifecycle021/README.md). The task template and contract distinguish brief progress commentary from copyable returns and request the numbered conversation title.
+
+## TASK 020A — CORE — Refuel Learning Production Integration
+
+Documentation reconciliation only. The owner approved [#1007](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) after [CORE 018B](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7887311473) at `4b37ffe1`. Preserve the separate learning and Snapshot evidence below. The combined rehearsal passed Release, 238 refuel assertions, 48 profile checks and 41 Snapshot checks. [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) records the production build and deployment separately.
+
+## TASK 020 — CORE — Refuel Learning Integrity (#915)
+
+User-facing and internal. The [accepted CORE 019 characterization](Audits/Shared_Fuel_019/README.md) showed how an old lane window could turn a fuel return into a plausible rate. Fuel Model now requires continuous Driver service, uses matched flow endpoints and consumes one qualified opportunity per witnessed visit. A fresh visit can override the cooldown. Smoothing stays within the car profile. Only confirmed saves emit the learned log. The legacy notification path remains for CORE 022. [Checks and limitations](../../Tools/Refuel020/README.md).
+
+## TASK 018A — CORE — Snapshot Technical Acceptance
+
+20 December 2026 · Developer Tools · #891 / #954 · internal support workflow.
+
+- Retained the rolling limits after [measuring synchronous writes through 64 MiB](../../Tools/Snapshot/README.md). Added an amber STOPPED reason and recovery hint without changing the exported states. ARCHIVE & RESET preserves both rolling histories using the existing action. Each move refuses overwrite.
+- Updated guarded replay and extraction for STOP followed by Live, retaining first-wrap protection. Added archive and scale controls. Verified installed PER LAP, limit, restart and graceful Live exit. Immediate wrap exit still carries a GraphicalDash teardown risk. Property Snapshot list reviewed. No group, mode, CSV or telemetry changes.
+
+## TASK 018 — CORE — Property Snapshot Runtime Protection
+
+20 December 2026 · Internal diagnostic workflow and support guidance. No release notes.
+
+- Replaced the full in-memory rolling table with a staged row merge. Kept grouping, cadence, previous values, one-shots and wide CSV. Automatic capture stops at the byte or timestamp limit or on export failure. Only storage/access errors attempt fallback.
+- Added [x86 reproduction, regression, destination protection, first-wrap supervision and evidence filtering](../../Tools/Snapshot/README.md). No telemetry, Strategy, profile, action or export changes. Property Snapshot list reviewed. Existing group routing remains authoritative.
+
 ## TASK 016C — CORE — Persistence Production Integration
 
 Integrated the reviewed persistence changes in order from `39e8b5e`. The original implementation entries below describe each store. The [programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) retains the merge and rollback record.
