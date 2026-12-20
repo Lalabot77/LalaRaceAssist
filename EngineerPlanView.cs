@@ -216,6 +216,7 @@ namespace LaunchPlugin
 
         private string ScheduleText()
         {
+            EngineerPlan.Require(!_state.FollowExpired, "Follow unavailable. Detach to use the offline schedule.");
             EngineerPlan.Require(_state.Runs.Count > 0,"Build a schedule first.");
             return "STINT    DRIVER    ENGINEER    LAPS    DRIVE    START    LOCAL    SERVICE    LOSS    STATUS\n" +
                 string.Join("\n",_state.Runs.Select(r => string.Join("    ",r.No,r.Driver,r.Engineer,r.Laps,r.Duration,
