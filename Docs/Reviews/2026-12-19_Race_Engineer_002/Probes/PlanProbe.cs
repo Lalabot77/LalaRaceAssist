@@ -29,7 +29,7 @@ class PlanProbe
             e.InnerException.Message.Contains(text)) {count++;return;}
         throw new Exception("Allowed "+text);
     }
-    static void Run(bool fromStart)
+    static void Run(bool fromStart, bool rolling = false)
     {
         string path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Plan-"+Guid.NewGuid().ToString("N"));
         var s=New("Session");
@@ -44,8 +44,9 @@ class PlanProbe
             Set(f,"Time",100d+t);Set(f,"Received",Stopwatch.GetTimestamp());
             Set(f,"SessionState",t<0?3:4);
             Func<string,object> read=k=>{
-                if(k.EndsWith("CarIdxLapCompleted"))return new[]{Math.Max(0,t/100)};
-                if(k.EndsWith("CarIdxLapDistPct"))return new[]{Math.Max(0,t%100)/100d};
+                if(k.EndsWith("CarIdxLapCompleted"))return new[]{rolling && t<5 ? -1 : Math.Max(0,t/100)};
+                if(k.EndsWith("CarIdxLap"))return new[]{rolling && t<5 ? 0 : 1 + Math.Max(0,t/100)};
+                if(k.EndsWith("CarIdxLapDistPct"))return new[]{rolling && t<5 ? .96 + t*.008 : Math.Max(0,t%100)/100d};
                 if(k.EndsWith("CarIdxTrackSurface"))return new[]{3};
                 if(k.EndsWith("CarIdxLastLapTime"))return new[]{100d};
                 if(k.EndsWith("PlayerCarTeamIncidentCount"))return 2;
@@ -78,6 +79,13 @@ class PlanProbe
             Check(Get(s,"FollowKey")==null,"late start");
             return;
         }
+        if (rolling)
+        {
+            for(int i=1;i<5;i++)Tick(i);
+            Reject(()=>Call(s,"SetPlan",plan,false,true),"uninterrupted");
+            Tick(5);
+            Check(Equals(Get(Get(s,"Record"),"FromStart"),true),"rolling zero withheld");
+        }
         Call(s,"SetPlan",plan,false,true);
         var abandoned=Trial(40);
         Check(Is(3,"FillTo",null)&&Is(4,"Laps",19),"discard");
@@ -87,7 +95,7 @@ class PlanProbe
         Reject(()=>Call(s,"Apply",abandoned),"Stale");
         Reject(()=>Trial(4),"Final tank");
         var stale=Trial(32);
-        for(int i=1;i<=900;i++)Tick(i,i==900);
+        for(int i=rolling?6:1;i<=900;i++)Tick(i,i==900);
         Check(Is(2,"Start",963d)&&((string)Get(s,"Drift")).Contains("pending"),"early pit");
         Reject(()=>Call(s,"Apply",stale),"Stale");
         for(int i=901;i<=960;i++)Tick(i,i<960);
@@ -111,7 +119,7 @@ class PlanProbe
     }
     static void Main()
     {
-        Run(false);Run(true);
+        Run(false);Run(true);Run(true,true);
         Console.WriteLine("PASS assertions="+count);
     }
 }

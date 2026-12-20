@@ -133,7 +133,7 @@ namespace LaunchPlugin
         private double? _skewSince;
         private bool? _lane;
         private int? _eligibleCrossing;
-        private bool _excludeLap, _gap, _greenSeen, _observedEntry;
+        private bool _excludeLap, _gap, _greenSeen, _awaitingFirstLine, _observedEntry;
         private EngineerFrame _lastObservation;
         internal double? Progress { get; private set; }
         internal double? Clock { get; private set; }
@@ -147,6 +147,7 @@ namespace LaunchPlugin
                 // A short interruption can leave the old frame fresh in this generation.
                 _published = null;
                 _lastObservation = null;
+                _greenSeen = _awaitingFirstLine = false;
                 _gap = true;
                 Progress = Clock = null;
             }
@@ -186,7 +187,6 @@ namespace LaunchPlugin
             _skewSince = null;
             _eligibleCrossing = null;
             _excludeLap = _gap = true;
-            _greenSeen = false;
             Progress = null;
         }
 
@@ -253,13 +253,13 @@ namespace LaunchPlugin
                     return;
                 }
                 int idx = f.Player.Value;
-                int? lap = EngineerContext.Integer(Indexed(read, "CarIdxLapCompleted", idx));
+                int? completed = EngineerContext.Integer(Indexed(read, "CarIdxLapCompleted", idx));
                 double? pct = EngineerContext.Numeric(Indexed(read, "CarIdxLapDistPct", idx));
                 double? last = EngineerContext.Numeric(Indexed(read, "CarIdxLastLapTime", idx));
                 int? surface = EngineerContext.Integer(Indexed(read, "CarIdxTrackSurface", idx));
                 int? points = EngineerContext.Integer(read(EngineerContext.T + "PlayerCarTeamIncidentCount"));
                 if (points < 0) points = null;
-                if (lap < 0) lap = null;
+                int? lap = completed >= 0 ? completed : null;
                 if (_generation != f.Generation || Record == null || Record.Key != f.Event + "/" + f.Entry)
                     Open(f, folder);
                 if (!Loaded(f)) return;
@@ -268,13 +268,13 @@ namespace LaunchPlugin
                 var e = Record;
                 Clock = f.Time;
                 e.Limit = Convert.ToString(read(EngineerContext.Y + "WeekendInfo.WeekendOptions.IncidentLimit"));
+                _lastObservation = f;
                 if (f.SessionState < 4)
                 {
                     _greenSeen = true;
                     Available = false;
                     return;
                 }
-                _lastObservation = f;
                 Available = true;
                 bool reset = _gap || (_lane != true && lane);
                 if (_published != null)
@@ -353,6 +353,7 @@ namespace LaunchPlugin
                 }
                 if (lane)
                 {
+                    _awaitingFirstLine = false;
                     if (stint != null)
                     {
                         if (!_gap && _lane == false)
@@ -377,7 +378,11 @@ namespace LaunchPlugin
                 {
                     if (stint == null)
                     {
-                        if (_greenSeen && e.Actual.Count == 0 && lap == 0) e.FromStart = true;
+                        if (_greenSeen && e.Actual.Count == 0)
+                        {
+                            if (lap == 0) e.FromStart = true;
+                            _awaitingFirstLine = completed == -1;
+                        }
                         stint = e.Current = new EngineerStint
                         {
                             User = f.Active, Driver = f.Driver,
@@ -385,6 +390,20 @@ namespace LaunchPlugin
                             Partial = !_greenSeen && (_gap || _lane != true)
                         };
                         _excludeLap = dirty = true;
+                    }
+                    // At a rolling green the player may still be on lap 0 with -1 completed.
+                    // Keep the observed start time, but wait for the indexed 0 -> 1 crossing.
+                    if (_awaitingFirstLine)
+                    {
+                        int? number = EngineerContext.Integer(Indexed(read, "CarIdxLap", idx));
+                        bool located = pct >= 0 && pct < 1;
+                        if (located && number == 1 && lap == 0 && !stint.Partial)
+                        {
+                            stint.FirstLap = 0;
+                            e.FromStart = true;
+                            dirty = true;
+                        }
+                        _awaitingFirstLine = located && number == 0 && completed == -1;
                     }
                     if (!points.HasValue || points < e.Total || !stint.InitialPoints.HasValue)
                         stint.CounterGap = true;

@@ -8,6 +8,8 @@ Hold on updated F. A directed callback reproduced stale race targets before proj
 
 ## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
 
+Sebring exposed missing coverage at a rolling green. Keep #956 on hold until the delayed first-line check is verified on the revised build. Retain all earlier findings on their own identities.
+
 [Independent F review](Reviews/2026-12-19_Race_Engineer_002/README.md) on accepted CORE 017. Hold #956 and dependent #968 pending verification. An interrupted lane visit retains its observed entry only. A manual report requires its burn. The 20 December Follow correction requires separate builds and verification. The Gap-A seat transition exposed stale measured fuel between publications. Verify the subsequent role guard on separate identities. Old fuel drafts could also survive callback silence. The corrected guard requires new acceptance. Historical results below retain their original build identities.
 
 ## 2026-12-17 — Race Engineer cloud checks (#899)

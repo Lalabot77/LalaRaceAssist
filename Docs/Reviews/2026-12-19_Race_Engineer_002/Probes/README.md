@@ -28,7 +28,7 @@ Run Segments.exe --r06-flags R06.csv using the full source index in order. This 
 
 ### PlanProbe.exe
 
-Use the same isolated Release directory and references. This synthetic fixture advances a local four-run schedule with a pre-green frame, two pit visits, a driver substitution and a tracking interruption. A separate late start must refuse Follow. The fixture writes only new Plan-GUID directories. It does not exercise the import button, Strategy, a host clock or a simulator connection.
+Use the same isolated Release directory and references. This synthetic fixture advances a local four-run schedule with a pre-green frame, two pit visits, a driver substitution and a tracking interruption. Repeat with a rolling start where the car reaches the line five seconds after green. The indexed pair (lap, completed) advances from (0, −1) to (1, 0). Follow must refuse before that crossing and accept after it. A separate late start must refuse Follow. The fixture writes only new Plan-GUID directories. It does not exercise the import button, Strategy, a host clock or a simulator connection.
 
 ### PlanImport.exe and Segments.exe --r02-reset R02.csv
 
