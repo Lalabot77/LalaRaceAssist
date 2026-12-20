@@ -3913,15 +3913,7 @@ namespace LaunchPlugin
             TrackWetness = 0;
             TrackWetnessLabel = "NA";
             _lastFuelLevel = -1.0;
-            _lapStartFuel = -1.0;
-            _lastLapDistPct = -1.0;
-            _lapDetectorLastCompleted = -1;
-            _lapDetectorLastSessionState = string.Empty;
-            _lapDetectorPending = false;
-            _lapDetectorPendingLapTarget = -1;
-            _lapDetectorPendingSessionState = string.Empty;
-            _lapDetectorPendingExpiresUtc = DateTime.MinValue;
-            _lapDetectorPendingLastPct = -1.0;
+            ResetFuelLapInterval();
             _lapDetectorLastLogUtc = DateTime.MinValue;
             _lapDetectorLastLogKey = string.Empty;
             _lastCompletedFuelLap = -1;
@@ -4631,7 +4623,11 @@ namespace LaunchPlugin
             // --- 2) Detect S/F crossing via lap counter (track% used only for sanity) ---
             bool crossed = DetectLapCrossing(data, curPct, lastPct);
             bool lapCrossed = _driverAuthority.AcceptCrossing(crossed);
-            if (crossed && !lapCrossed) _lapStartFuel = -1;
+            if (crossed && !lapCrossed)
+            {
+                _lapStartFuel = -1;
+                if (_driverAuthority.Samples) _fuelLapInterrupted = false;
+            }
 
             // Unfreeze once we're primed for a new pit cycle (next entry detected)
             if (_pitFreezeUntilNextCycle && _pit?.CurrentState == PitEngine.PaceDeltaState.AwaitingPitLap)
@@ -4847,7 +4843,7 @@ namespace LaunchPlugin
                     double paceBaselineForLog = _conditionPace.Baseline(lapConditionWet);
                     double paceDeltaForLog = paceBaselineForLog > 0 ? lastLapSec - paceBaselineForLog : 0;
 
-                    double fuelUsed = (_lapStartFuel > 0 && currentFuel >= 0)
+                    double fuelUsed = (!_fuelLapInterrupted && _lapStartFuel > 0 && currentFuel >= 0)
                         ? (_lapStartFuel - currentFuel)
                         : 0.0;
 
@@ -5322,6 +5318,7 @@ namespace LaunchPlugin
                 }
 
                 // Start the next lap’s measurement window
+                _fuelLapInterrupted = false;
                 _lapStartFuel = currentFuel;
             }
 
@@ -7681,6 +7678,103 @@ namespace LaunchPlugin
             public bool InPitBox;
         }
 
+        // Keep the last reliable race evidence through a gap. A seek into running
+        // alone cannot distinguish replaying old laps from a new race.
+        private bool _fuelRaceProgressed, _fuelGridSeen;
+        private EngineerFrame _fuelFrame;
+        private int _fuelFrameLap;
+        private double _fuelFrameLevel, _fuelFrameTime;
+        private bool _fuelAwaitOutside, _fuelLapInterrupted;
+
+        private void ResetFuelLapInterval(bool interrupted = false)
+        {
+            _lapStartFuel = -1.0;
+            _lastLapDistPct = -1.0;
+            _lapDetectorLastCompleted = -1;
+            _lapDetectorLastSessionState = string.Empty;
+            _lapDetectorPending = false;
+            _lapDetectorPendingLapTarget = -1;
+            _lapDetectorPendingSessionState = string.Empty;
+            _lapDetectorPendingExpiresUtc = DateTime.MinValue;
+            _lapDetectorPendingLastPct = -1.0;
+            _fuelLapInterrupted = interrupted;
+        }
+
+        private void InterruptFuelMeasurements()
+        {
+            _fuelFrame = null;
+            _fuelGridSeen = false;
+            _fuelAwaitOutside = true;
+            _refuelLearning.Interrupt();
+            _isRefuelling = false;
+            _refuelStartFuel = 0.0;
+            _refuelStartTime = 0.0;
+            _refuelWindowStart = 0.0;
+            _refuelWindowRise = 0.0;
+            _refuelLastRiseTime = 0.0;
+            _refuelLastFuel = 0.0;
+            ResetPitRefuelGaugeValues();
+            ResetFuelLapInterval(interrupted: true);
+        }
+
+        private void BeginFuelEpoch()
+        {
+            InterruptFuelMeasurements();
+            _fuelRaceProgressed = _fuelLapInterrupted = false;
+            _legacyFlowCooldownEnd = 0;
+            _refuelLearning.ResetClock();
+            _lastCompletedFuelLap = -1;
+            _lastLeaderAuthorityCompletedPlayerLap = _lastLeaderSampleCarIdx = _lastLeaderSampleLap = -1;
+            _lapsSincePitExit = int.MaxValue;
+            _wasInPitThisLap = _hadOffTrackThisLap = false;
+            _latchedIncidentReason = null;
+            _lastPitLaneSeenUtc = DateTime.MinValue;
+        }
+
+        // Before PitEngine and both paths to UpdateLiveFuelCalcs. Only session identity
+        // or witnessed zero-lap pre-start followed by running can replace the watermark.
+        private bool ObserveFuelFrame(EngineerFrame frame, bool sessionChanged, bool valid, bool race,
+            int state, int lap, double time, double fuel, bool lane)
+        {
+            if (sessionChanged) BeginFuelEpoch();
+            if (!valid || state <= 0 || lap < 0 || !frame.Time.HasValue || !frame.Replay.HasValue ||
+                !(time >= 0 && time < double.PositiveInfinity)
+                || !(fuel >= 0 && fuel < double.PositiveInfinity))
+            {
+                InterruptFuelMeasurements();
+                return false;
+            }
+
+            var prior = _fuelFrame;
+            double dt = prior == null ? 0 : time - _fuelFrameTime;
+            bool grid = race && state < 4 && lap == 0;
+            if (_fuelGridSeen && race && state == 4 && lap == 0)
+                BeginFuelEpoch();
+            else if (prior != null && (prior.Generation != frame.Generation || prior.Player != frame.Player ||
+                prior.Entry != frame.Entry || prior.Active != frame.Active || prior.Local != frame.Local ||
+                prior.Replay != frame.Replay || prior.SimulatorPlayback != frame.SimulatorPlayback ||
+                dt < 0 || dt > StartWindowSec || lap < _fuelFrameLap || lap - _fuelFrameLap > 1 ||
+                (dt == 0 && Math.Abs(fuel - _fuelFrameLevel) > FuelNoiseEps) ||
+                (grid && prior.SessionState >= 4)))
+            {
+                InterruptFuelMeasurements();
+            }
+
+            _fuelGridSeen = grid && (_fuelGridSeen || _fuelRaceProgressed ||
+                (prior != null && prior.SessionState >= 4 && dt < 0));
+            if (race && (state >= 5 || (state == 4 && lap > 0))) _fuelRaceProgressed = true;
+            _fuelFrame = frame;
+            _fuelFrameLap = lap;
+            _fuelFrameLevel = fuel;
+            _fuelFrameTime = time;
+            if (_fuelAwaitOutside)
+            {
+                if (!lane) _fuelAwaitOutside = false;
+                return false; // seed the detector without synthesising a rise or exit
+            }
+            return true;
+        }
+
         // Legacy flow detector for gauge, debrief and Summary only (CORE 022).
         private bool _isRefuelling = false;
         private double _refuelStartFuel = 0.0;
@@ -7741,6 +7835,11 @@ namespace LaunchPlugin
             private bool _outside, _eligible, _sampling;
             private double _start, _baseline, _lastRise, _lastLevel;
             private bool _confirmed;
+
+            internal void ResetClock()
+            {
+                _cooldownEnd = 0;
+            }
 
             internal void Interrupt()
             {
@@ -7978,7 +8077,6 @@ namespace LaunchPlugin
             _brakePreviousPeakPct = 0.0;
         }
 
-        private double _lastFuel = 0.0;
 
         // ---Temporary for Testing Purposes ---
 
@@ -11175,7 +11273,7 @@ namespace LaunchPlugin
             string reasonLabel = string.IsNullOrWhiteSpace(reason) ? "unspecified" : reason.Trim();
             SimHub.Logging.Current.Info($"[LalaPlugin:Runtime] manual recovery reset triggered (reason: {reasonLabel}).");
 
-            _refuelLearning.Interrupt();
+            InterruptFuelMeasurements();
             // Clear current-stop tyre evidence before any planner-safe recovery early return.
             // A live recovery can happen while the car remains in pit lane/stall; keeping the
             // prior stop/session count would bypass the documented conservative 4-tyre fallback
@@ -11264,15 +11362,6 @@ namespace LaunchPlugin
             _carSaBestLapFallbackInfoLogged = false;
             _summaryPitStopIndex = 0;
 
-            _legacyFlowCooldownEnd = 0.0;
-            _isRefuelling = false;
-            _refuelStartFuel = 0.0;
-            _refuelStartTime = 0.0;
-            _refuelWindowStart = 0.0;
-            _refuelWindowRise = 0.0;
-            _refuelLastRiseTime = 0.0;
-            _refuelLastFuel = 0.0;
-            _lastFuel = 0.0;
             _tyreLearnState = TyreLearnState.Idle;
             _tyreLearnStartSessionTimeSec = 0.0;
             _tyreLearnLastProfileName = string.Empty;
@@ -12206,17 +12295,15 @@ namespace LaunchPlugin
             if (!_engineer.Current.Fresh) Engineer.Suspend();
             _driverAuthority.Observe(_engineer.Current);
             if (_driverAuthority.Revoked || !data.GameRunning || data.NewData == null || Settings == null || pluginManager == null)
-                _refuelLearning.Interrupt();
+                InterruptFuelMeasurements();
             if (_driverAuthority.Revoked)
             {
                 _pitFuelControlEngine?.ResetToOffStby();
                 _pitTyreControlEngine?.ResetToOff();
                 _pitCommandEngine.ResetFeedbackState();
                 _pitLite?.ResetCycle();
-                _isRefuelling = false;
                 _tyreLearnState = TyreLearnState.Idle;
                 ResetTyreLearnTimingSamples();
-                _lapStartFuel = -1;
                 _lastCompletedLapForFinish = -1;
                 if (!IsIdle)
                 {
@@ -12365,7 +12452,8 @@ namespace LaunchPlugin
             long currentSessionId = Convert.ToInt64(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.SessionData.WeekendInfo.SessionID") ?? -1);
             long currentSubSessionId = Convert.ToInt64(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.SessionData.WeekendInfo.SubSessionID") ?? -1);
             string currentSessionToken = $"{currentSessionId}:{currentSubSessionId}";
-            bool sessionTokenChanged = !string.Equals(currentSessionToken, _lastSessionToken, StringComparison.Ordinal);
+            bool hasUsableSessionToken = currentSessionId >= 0 && currentSubSessionId >= 0;
+            bool sessionTokenChanged = hasUsableSessionToken && !string.Equals(currentSessionToken, _lastSessionToken, StringComparison.Ordinal);
             if (sessionTokenChanged)
             {
                 string oldToken = string.IsNullOrWhiteSpace(_lastSessionToken) ? "none" : _lastSessionToken;
@@ -12405,9 +12493,9 @@ namespace LaunchPlugin
             bool replayTransition = _hasSnapshotReplayState && replayActive != _lastSnapshotReplayActive;
             _lastSnapshotReplayActive = replayActive;
             _hasSnapshotReplayState = true;
-            bool hasUsableSessionToken = currentSessionId >= 0 && currentSubSessionId >= 0;
             string normalizedSnapshotSessionType = NormalizeSessionTypeName(data.NewData?.SessionTypeName ?? string.Empty);
-            bool sessionTypeChanged = !string.IsNullOrEmpty(_lastFuelSessionType)
+            bool sessionTypeChanged = hasUsableSessionToken && !string.IsNullOrEmpty(normalizedSnapshotSessionType)
+                                      && !string.IsNullOrEmpty(_lastFuelSessionType)
                                       && !string.Equals(normalizedSnapshotSessionType, _lastFuelSessionType, StringComparison.OrdinalIgnoreCase);
             string sessionTypeRefreshReason = sessionTypeChanged ? "session-type" : string.Empty;
             if (_driverAuthority.Controls) PushLiveSnapshotIdentity(
@@ -12449,12 +12537,18 @@ namespace LaunchPlugin
                 else Engineer.Suspend();
             }
             catch (Exception) { Engineer.Suspend(); }
+            int completedLaps = Convert.ToInt32(data.NewData?.CompletedLaps ?? 0);
+            double currentFuel = data.NewData?.Fuel ?? 0.0;
+            bool flowContinuous = ObserveFuelFrame(pitSubject, sessionTokenChanged || sessionTypeChanged,
+                hasUsableSessionToken && !string.IsNullOrEmpty(normalizedSnapshotSessionType) &&
+                _driverAuthority.Samples && _pitObservation.Learn && !replayTransition,
+                IsRaceSession(normalizedSnapshotSessionType), snapshotSessionState, completedLaps,
+                sessionTime, currentFuel, _pitObservation.Lane);
             bool wasInLane = _pit.IsOnPitRoad;
             _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---
             bool inLane = _pit?.IsOnPitRoad ?? (data.NewData.IsInPitLane != 0);
-            int completedLaps = Convert.ToInt32(data.NewData?.CompletedLaps ?? 0);
             UpdateFinishTiming(
                 pluginManager,
                 data,
@@ -12523,25 +12617,24 @@ namespace LaunchPlugin
                 UpdatePitBoxDisplayValues(data, pluginManager, false);
             }
             _pit?.ApplyPitEntryPostLineHold(inLane, _pitBoxDistanceM);
-            double currentFuelNow = data.NewData?.Fuel ?? 0.0;
             UpdatePitBoxCountdownValues(inLane, isInPitStall);
 
             // PR #797: capture Pit.Debrief service evidence before UpdatePitRefuelGaugeValues can
             // clear Pit_AddedSoFar on the first non-active box tick. This reads existing fuel seams only.
-            UpdatePitDebriefBoxServiceLatch(inLane, isInPitStall, currentFuelNow);
-            UpdatePitRefuelGaugeValues(currentFuelNow);
+            UpdatePitDebriefBoxServiceLatch(inLane, isInPitStall, currentFuel);
+            if (flowContinuous) UpdatePitRefuelGaugeValues(currentFuel);
             if (_pitDebrief != null && _pitBoxCountdownActive)
             {
                 double debriefFuelTarget = Pit_Box_WillAddLatched > 0.0 ? Pit_Box_WillAddLatched : Pit_WillAdd;
-                UpdatePitDebriefRefuelCancelState(_pit != null && IsPitDebriefBoxPhase(_pit.CurrentPitPhase), debriefFuelTarget, currentFuelNow);
-                bool clearFuelTarget = ShouldClearPitDebriefFuelTargetForRefuelDeselect(debriefFuelTarget, currentFuelNow);
-                double debriefFuelAdded = GetPitDebriefFuelAddedEvidenceLitres(currentFuelNow);
+                UpdatePitDebriefRefuelCancelState(_pit != null && IsPitDebriefBoxPhase(_pit.CurrentPitPhase), debriefFuelTarget, currentFuel);
+                bool clearFuelTarget = ShouldClearPitDebriefFuelTargetForRefuelDeselect(debriefFuelTarget, currentFuel);
+                double debriefFuelAdded = GetPitDebriefFuelAddedEvidenceLitres(currentFuel);
                 _pitDebrief.RefreshServiceEvidence(
                     debriefFuelAdded,
                     debriefFuelTarget,
                     GetActivePitServiceRefuelRateLps(),
                     clearFuelTarget);
-                LogPitDebriefFuelDiagOnce("active-service-refresh", currentFuelNow, clearFuelTarget, debriefFuelTarget);
+                LogPitDebriefFuelDiagOnce("active-service-refresh", currentFuel, clearFuelTarget, debriefFuelTarget);
             }
             UpdateMonitorPitStopFramework(data, pluginManager, sessionTime);
 
@@ -13109,15 +13202,12 @@ namespace LaunchPlugin
 
             // This detector still supplies the gauge, debrief and Summary. Keep its existing
             // sample boundaries and cooldown until CORE 022. It has no profile authority.
-            double currentFuel = data.NewData?.Fuel ?? 0.0;
-
             bool inPitLaneFlag = (data.NewData?.IsInPitLane ?? 0) != 0;
 
             // Preserve the previous notification suppression independently of rate qualification.
-            bool refuelCooldownActive = !_driverAuthority.Samples || !_pitObservation.Learn || sessionTime < _legacyFlowCooldownEnd;
+            bool refuelCooldownActive = !flowContinuous || sessionTime < _legacyFlowCooldownEnd;
             if (refuelCooldownActive)
             {
-                _lastFuel = currentFuel;   // keep last fuel fresh
                 _isRefuelling = false;
                 _refuelStartFuel = 0.0;
                 _refuelStartTime = 0.0;
@@ -13411,17 +13501,14 @@ namespace LaunchPlugin
                 ExecuteLaunchTimers(pluginManager, ref data);
             }
 
-            string currentSession = NormalizeSessionTypeName(Convert.ToString(
-                pluginManager.GetPropertyValue("DataCorePlugin.GameData.SessionTypeName") ?? ""));
-
             // Session summary: handle startup already-in-race case.
             // The session-change block below won't fire on first tick because _lastFuelSessionType is empty.
-            if (string.IsNullOrEmpty(_lastFuelSessionType) &&
-                IsRaceSession(currentSession))
+            if (hasUsableSessionToken && string.IsNullOrEmpty(_lastFuelSessionType) &&
+                IsRaceSession(normalizedSnapshotSessionType))
             {
                 if (_driverAuthority.Controls) SessionSummaryRuntime.OnRaceSessionStart(
                     _currentSessionToken,
-                    currentSession,
+                    normalizedSnapshotSessionType,
                     CurrentCarModel,
                     CurrentTrackKey,
                     CurrentTrackName,
@@ -13434,10 +13521,10 @@ namespace LaunchPlugin
 
 
             // Fuel model session-change handling (independent of auto-dash setting)
-            if (!string.IsNullOrEmpty(_lastFuelSessionType) && !string.Equals(currentSession, _lastFuelSessionType, StringComparison.OrdinalIgnoreCase))
+            if (sessionTypeChanged)
             {
                 // First: let the fuel model handle phase transitions (including seed carry-over rules)
-                HandleSessionChangeForFuelModel(_lastFuelSessionType, currentSession);
+                HandleSessionChangeForFuelModel(_lastFuelSessionType, normalizedSnapshotSessionType);
 
                 // Phase boundary reset re-arms transient runtime systems with one bounded path.
                 _manualRecoverySkipFuelModelReset = true;
@@ -13452,12 +13539,12 @@ namespace LaunchPlugin
 
                 QueueFuelRuntimeHealthCheck("session type change");
 
-                if (IsRaceSession(currentSession))
+                if (IsRaceSession(normalizedSnapshotSessionType))
                 {
                     // NOTE: snapshot currently latched at Race session entry; will move to true green latch later
                     if (_driverAuthority.Controls) SessionSummaryRuntime.OnRaceSessionStart(
                         _currentSessionToken,
-                        currentSession,
+                        normalizedSnapshotSessionType,
                         CurrentCarModel,
                         CurrentTrackKey,
                         CurrentTrackName,
@@ -13469,7 +13556,10 @@ namespace LaunchPlugin
                 }
             }
 
-            _lastFuelSessionType = NormalizeSessionTypeName(currentSession);
+            if (hasUsableSessionToken && !string.IsNullOrEmpty(normalizedSnapshotSessionType)) _lastFuelSessionType = normalizedSnapshotSessionType;
+
+            string currentSession = NormalizeSessionTypeName(Convert.ToString(
+                pluginManager.GetPropertyValue("DataCorePlugin.GameData.SessionTypeName") ?? ""));
 
             // --- AUTO DASH SWITCHING (READINESS-GATED, NO GLOBAL RESET) ---
             bool ignitionOn = Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.EngineIgnitionOn") ?? false);
