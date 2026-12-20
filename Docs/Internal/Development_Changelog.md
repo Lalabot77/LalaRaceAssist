@@ -1,3 +1,7 @@
+## TASK 021 — CORE — Shared Lifecycle Integrity (#992, #919)
+
+User-facing and internal. Interrupted measurements now lose their pending fuel samples, partial lap and gauge baselines. A witnessed restart rearms both clock deadlines and completed-lap processing. CORE 020 visit qualification, profile protection and finish rules stand. [Controls](../../Tools/Lifecycle021/README.md). The task template and contract distinguish brief progress commentary from copyable returns and request the numbered conversation title.
+
 ## TASK 020A — CORE — Refuel Learning Production Integration
 
 Documentation reconciliation only. The owner approved [#1007](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) after [CORE 018B](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7887311473) at `4b37ffe1`. Preserve the separate learning and Snapshot evidence below. The combined rehearsal passed Release, 238 refuel assertions, 48 profile checks and 41 Snapshot checks. [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) records the production build and deployment separately.

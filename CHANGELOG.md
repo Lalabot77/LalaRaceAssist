@@ -6,6 +6,8 @@ For internal between-release development history, see `Docs/Internal/Development
 
 ## v1.1 (Unreleased)
 
+- Replaying a race from the grid lets Fuel Guidance process early laps again. Interrupted refuelling and lap measurements no longer carry across a detected seek.
+
 ### Added
 
 - Set wet pace separately from fuel in Profiles and Strategy. Wet lap time defaults to 115% of dry pace. Matching wet pace and fuel replace their estimates independently. Save All keeps estimates out of learned averages.

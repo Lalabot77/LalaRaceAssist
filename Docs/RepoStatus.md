@@ -1,3 +1,7 @@
+## TASK 021 — CORE — Shared Lifecycle Integrity
+
+**OWNER REVIEW** · Candidate from accepted main `7c3631b6`. [Regression and licensed replay](../Tools/Lifecycle021/README.md) · [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle). CORE 019 package B only. Preserve all nine holds. CORE 022 accounting, #993 late attachment and connected driver handover remain open. No release or merge approval.
+
 ## TASK 020 — CORE — Refuel Learning Integrity
 
 **CORE 020A · Production integration approved after [#1006 at `4b37ffe1`](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7887311473)** · [Tests and licensed replay](../Tools/Refuel020/README.md) · [Driver workflow](Features/Fuel_Guidance.md#learn-validate-and-lock). Reviewed [#1007](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) head `f56b20c6` matches the tested combined source after bringing in Snapshot. See [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) for final parent, build and deployment identities. CORE 019 package A only. [Fuel Model](Subsystems/Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) consumes confirmed Driver service once per visit. Existing profile protection and first fill apply to replay and live driving.

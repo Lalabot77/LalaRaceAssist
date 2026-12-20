@@ -1,5 +1,7 @@
 # Project Index
 
+[Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)
+
 [Driver fuel calibration](Features/Fuel_Guidance.md#learn-validate-and-lock) · [CORE 019 investigation](Internal/Audits/Shared_Fuel_019/README.md) · [CORE 020 qualification](Subsystems/Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) · [Regression and host results](../Tools/Refuel020/README.md)
 
 [CORE 015 evidence and housekeeping](Internal/Programme_Consolidation_012/22_Evidence_015.md) · [Desktop results](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) · [Laptop closeout](Internal/CORE_Task_014_Laptop_Verification.md) · [Pit-cycle research](Reviews/2026-12-18_Pit_Cycle_017/README.md)
