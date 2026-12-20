@@ -4,7 +4,7 @@
 
 [Race Engineer data integrity, flags, approach and laptop checks](Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md)
 
-[Race Engineer 002 · reliability and operational review](Reviews/2026-12-19_Race_Engineer_002/README.md)
+[Race Engineer 002 · reliability and operational review](Reviews/2026-12-19_Race_Engineer_002/README.md) · [Follow at pit boundaries](Subsystems/Race_Engineer.md#e--schedule-drift-and-trials)
 
 [CORE 015 evidence and housekeeping](Internal/Programme_Consolidation_012/22_Evidence_015.md) · [Desktop results](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) · [Laptop closeout](Internal/CORE_Task_014_Laptop_Verification.md) · [Pit-cycle research](Reviews/2026-12-18_Pit_Cycle_017/README.md)
 

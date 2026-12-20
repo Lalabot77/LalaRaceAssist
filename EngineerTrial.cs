@@ -32,10 +32,10 @@ namespace LaunchPlugin
             return record.Actual.Last().End.Value - first.Start + runs[record.Actual.Count - 1].Loss;
         }
 
-        private List<EngineerRun> Project(EngineerPlan plan, bool follow)
+        private List<EngineerRun> Project(EngineerPlan plan, bool follow, bool observedBoundary = false)
         {
             if (!follow) return plan.Schedule();
-            EngineerPlan.Require(Ready && Record.FromStart && !Record.Actual.Any(a => a.Partial || !a.End.HasValue) &&
+            EngineerPlan.Require((observedBoundary || Ready) && Record.FromStart && !Record.Actual.Any(a => a.Partial || !a.End.HasValue) &&
                 Record.Current?.Partial != true, "Follow needs uninterrupted coverage from race start.");
             int n = Record.Actual.Count + (Record.Current == null ? 0 : 1);
             var basis = FollowKey == null ? plan.Schedule() : Runs;
@@ -81,7 +81,9 @@ namespace LaunchPlugin
             try
             {
                 if (_gap) throw new InvalidDataException();
-                Runs = Project(Forecast, true);
+                // Update has a fresh frame. Entry invalidates fuel inputs before the next
+                // publication, but the observed history still anchors this schedule.
+                Runs = Project(Forecast, true, observedBoundary: true);
                 ForecastRevision++;
                 UpdateDrift();
             }

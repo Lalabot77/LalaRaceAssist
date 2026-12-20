@@ -25,3 +25,7 @@ Use OnPitRoad, PlayerCarInPitStall, PitstopActive, IsOnTrack, IsOnTrackCar, Spee
 ### Optional R06 flag control
 
 Run Segments.exe --r06-flags R06.csv using the full source index in order. This variant also takes both flag fields as state transitions. It supplies session 1 as a race and injects the sampled literal unlimited for IncidentLimit. Check WeekendOptions independently on the recording before use. Only this variant calls GetCompromisedFlagBits directly using a fabricated valid slot for the player, with actual surface and indexed bits. Exit 2 is expected on A, F and G because the flag helper reports repair for bit 0x80000. It would also result from missing incident data or a missing stimulus. Inspect the counts. No simulator connection, owner priority decision, service or penalty adjudication.
+
+### PlanProbe.exe
+
+Use the same isolated Release directory and references. This synthetic fixture advances a local four-run schedule with a pre-green frame, two pit visits, a driver substitution and a tracking interruption. A separate late start must refuse Follow. The fixture writes only new Plan-GUID directories. It does not exercise the import button, Strategy, a host clock or a simulator connection.
