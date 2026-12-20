@@ -179,7 +179,7 @@ internal static class EngineerRegression
             if (publish)
             {
                 session.SetInputs(new EngineerInputs { Capacity = 80, Normal = 3 });
-                session.Publish(f, Read, null, null, null, null, true);
+                session.Project(f, Read, null, null, null, null, true);
             }
             return f;
         }
@@ -231,7 +231,7 @@ internal static class EngineerRegression
             session.Update(f, folder, Read, false);
             if (!publish) return;
             session.SetInputs(new EngineerInputs { Capacity = 80, Normal = 4, Measured = measured });
-            session.Publish(f, Read, null, null, null, null, true);
+            session.Project(f, Read, null, null, null, null, true);
         }
         Tick(true, 1, 0, true, 20);
         Check(session.Confirm(session.EditToken, 19, 3) && session.Act("Preview"), "role fixture opens draft");
@@ -333,7 +333,7 @@ internal static class EngineerRegression
             session.Update(f, folder, Read, lane);
             if (!publish) return;
             session.SetInputs(new EngineerInputs { Capacity = 80, Normal = 4 });
-            session.Publish(f, Read, null, null, null, null, true);
+            session.Project(f, Read, null, null, null, null, true);
         }
         Tick(0, false, false);
         Tick(1, false, true);
