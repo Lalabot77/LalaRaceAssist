@@ -1,8 +1,7 @@
 # Property Snapshot Debug Workflow (Internal)
 
 Validated against commit: HEAD
-Last updated: 2026-06-08
-Branch: work
+Last updated: 2026-12-20
 
 ## Purpose and ownership
 This page is the **canonical internal workflow guide** for Property Snapshot debugging operations:
@@ -46,6 +45,14 @@ Guidance:
 - prefer **FREQUENCY** for rapid state transitions,
 - keep enabled groups narrow to reduce noisy rows.
 
+### Rolling limits and recovery
+
+- Before capture, check both `Logs/LalaPluginData` under the SimHub application directory and `SimHub/Logs/LalaPluginData` under Windows Documents. Each location has its own `PropertySnapshot_Rolling.csv` and `PropertySnapshots` one-shot folder. The paths can coincide. Preserve existing files before testing. Use the [guarded replay procedure](../../Tools/Snapshot/README.md#one-guarded-test-pass) for automated runs.
+- START arms automation for this run only. STOP leaves manual Event Marker capture available. When combined CSV is enabled, a marker also attempts a rolling column even while stopped. A due automatic capture can follow in the same update. FREQUENCY waits 0.5–1 second after success, plus scheduling and write time. PER LAP needs a crossing with a positive completed lap different from the last one captured.
+- Allow up to **8 MiB and 8,192 timestamps per rolling file**, counting prior runs. Whichever limit binds first wins. Capture fewer groups and shorter windows. Event Marker writes its one-shot first. An unsuccessful combined write leaves the previous comparison baseline unchanged.
+- The writer reads sorted rows one at a time and stages the replacement alongside the CSV. A legacy or incompatible first header still starts a fresh wide schema within the byte budget. Oversized history, an unterminated quoted field, unsorted or duplicate historical keys and excess row width stop capture. Limits and memory errors never switch destinations. Storage or access failure can try the distinct fallback once. Keep the files separate.
+- An unhandled capture failure within the writer stops active automation. With gates enabled, status returns to READY and the log explains the failure. Check for locks, available space and leftover `Snapshot-*.tmp` files. Archive both histories, correct the fault, then START again. RESET ROLLING CSV deletes both rolling files. Use it only after preservation and explicit approval. There is no automatic truncation at the limit.
+
 ### CSV expectations
 - Rolling CSV is a wide, evolving debug artifact for timeline analysis.
 - One-shot snapshots remain best for event-edge forensic checks.
@@ -72,7 +79,7 @@ Use groups to limit noise and preserve ownership boundaries.
 
 - **Fuel/Strategy**: runtime fuel, strategy basis, pre-race planning deltas, and the `MonitorSystem.*` dash-facing monitor surface.
 - **Car/Opp/H2H**: race context, opponents, pit-exit cohort/position surfaces, class context.
-- **Pit/PitExit**: pit control, pit timing, entry/exit trip surfaces.
+- **Pit/PitExit**: `Pit.*` and `PitExit.*`. Select Raw Debug for `PitLite.*`, including `PitLite.LastSaved.Sec`.
 - **Shift Assist**: shift cues and related assist-state surfaces.
 - **Message System**: message engine outputs and queue surfaces.
 - **League Class**: effective class resolver outputs and class-facing publication seams.

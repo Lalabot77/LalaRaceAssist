@@ -2,6 +2,10 @@
 
 TASK 010 reviewed main at 57be68e. See the [lifecycle, evidence and proposed completion criteria](../../Internal/Audits/Race_Summaries_010/README.md) for #919.
 
+## Property Snapshot boundary
+
+Developer Tools writes Property Snapshot separately from traces and Summary v2. The [rolling writer](../../Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery) stages the sorted CSV union one row at a time and stops automatic capture on failure. The 8 MiB and 8,192 timestamp limits apply only to rolling snapshots. Trace, telemetry, session, learning and pit transitions remain independent. [Fault and replay checks](../../../Tools/Snapshot/README.md)
+
 ## Purpose
 Trace Logging captures **post-race forensic data** for:
 - Fuel usage

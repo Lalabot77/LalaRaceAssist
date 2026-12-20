@@ -418,6 +418,8 @@ A good review does not change everything. It changes the few values that the evi
 
 ## 15. Troubleshooting
 
+If a support capture changes from RECORDING to READY, check the SimHub log. A rolling Property Snapshot file stops growing at 8 MiB or 8,192 captures, whichever comes first. [Save both histories](Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery) before resetting. For a longer run, choose fewer groups or PER LAP.
+
 Troubleshooting should start broad and then narrow down. First, ask whether the plugin is loaded, the dashboard package is current, live iRacing data is available, and Monitor System is healthy. Many apparent feature problems are actually setup, display, or health problems.
 
 If a dashboard value is missing, confirm that the correct dashboard package is installed and that the dashboard is connected to the current plugin outputs. If the Plugin UI shows sensible data but the dashboard does not, the problem is likely presentation or package alignment rather than core calculation.

@@ -70,6 +70,8 @@ Before racing, run a short session and confirm:
 
 ## 9. Next reading
 
+Leave debugging off for normal use. For support captures, review [Property Snapshot limits and recovery](Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery).
+
 - [User Guide](User_Guide.md)
 - [Product surfaces](Product/README.md)
 - [Core systems](Systems/README.md)

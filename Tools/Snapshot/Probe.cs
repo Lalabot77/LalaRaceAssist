@@ -206,6 +206,26 @@ partial class Snapshot
             MaybeWritePropertySnapshot(9);
         }
         Expect(File.ReadAllLines(path)[1].Split(',').Length == 1201, "extended automatic capture");
+        var fallbackShot = BuildFallbackPathFromPrimary(Path.Combine(shots, "locked.csv"));
+        string lockedShot = Path.Combine(shots, "locked.csv");
+        using (File.Open(lockedShot, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            WriteSnapshotWithFallback(lockedShot, "test");
+        Expect(File.ReadAllText(fallbackShot) == "test" && new FileInfo(lockedShot).Length == 0, "one-shot fallback keeps subfolder");
+
+        string full = "SimHubProperty" + new string(',', RollingMaxColumns) + "\r\n";
+        File.WriteAllText(fallback, full);
+        StartPropertySnapshotRolling();
+        using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            MaybeWritePropertySnapshot(10);
+        Expect(!_propertySnapshotRollingActiveRuntime && File.ReadAllText(fallback) == full, "capped fallback stops");
+        ResetPropertySnapshotRollingCsv();
+        File.WriteAllText(path, "SimHubProperty" + new string(',', RollingMaxColumns - 1) + "\r\n");
+        StartPropertySnapshotRolling();
+        MaybeWritePropertySnapshot(11);
+        Expect(File.ReadAllLines(path)[1].Split(',').Length == RollingMaxColumns + 1, "last legal column");
+        _propertySnapshotLastAutoCaptureUtc = DateTime.MinValue;
+        MaybeWritePropertySnapshot(12);
+        Expect(!_propertySnapshotRollingActiveRuntime && !File.Exists(fallback), "next capture stops");
         Console.WriteLine("PASS {0} snapshot checks, 1200 consecutive writes", checks);
     }
 

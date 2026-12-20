@@ -1,3 +1,7 @@
+## TASK 018 — CORE — Property Snapshot Runtime Protection
+
+**Candidate only** · [Desktop evidence and procedure](../Tools/Snapshot/README.md) · #891 / #954. Accepted main `2eaf6c8f` reproduced x86 memory exhaustion. Candidate `e24e5a42` passed Release, isolated capture tests and a licensed one-pass marker and frequency check. First-wrap shutdown succeeded with one excluded column and two GraphicalDash teardown errors. No installed per-lap or long-run verdict. Keep Strategy 019 on hold. No production approval.
+
 ## TASK 016C — CORE — Persistence Production Integration
 
 **Production integration approved from 39e8b5e.** The four independent corrections preserve the existing file formats, lock and learning rules. Recovery requires a validated read. Preserve originals and side files before repairing a store.
