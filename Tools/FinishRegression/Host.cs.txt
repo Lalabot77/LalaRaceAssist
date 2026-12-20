@@ -44,6 +44,9 @@ namespace LaunchPlugin
     }
     partial class Probe
     {
+        // Finish-only countdown fixture has no pit service in progress (CORE 022).
+        readonly PitFuelStub _actualFuel = new PitFuelStub();
+        sealed class PitFuelStub { public bool Open => false; }
         bool OverallLeaderHasFinished {get => _overallLeaderHasFinished; set => _overallLeaderHasFinished=value;}
         bool ClassLeaderHasFinished {get => _classLeaderHasFinished; set => _classLeaderHasFinished=value;}
         bool OverallLeaderHasFinishedValid {get => _overallLeaderHasFinishedValid; set => _overallLeaderHasFinishedValid=value;}
