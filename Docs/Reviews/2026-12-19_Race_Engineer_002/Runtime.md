@@ -88,3 +88,22 @@ The 435 frames had 0xC0000 on the player. All other frames had 0x40000. On those
 * After closure the private archive retained the new row, 11-lap trace, both generations of dry Zandvoort learning and the added track marker. Verified original Summary prefix before restoring the original file, profiles and markers. No new Engineer history. The two Early Stint driver traces contained 27 unique laps each, both Off controls four each. All five test traces archived outside the live log tree.
 
 **Disposition before G.** Hold #956. The Engineer self-gap correction on F stands independently. Do not infer parity, physical controls, protected live recovery, connected handover, actual Gap or pause in the host, full planning or event-length assurance from the scoped passes. Continue independent G checks with the matching package.
+
+### Gap-A · host control · 20 December
+
+20260117_152731 session 2, slot 5. Continuous recorded 1× from about 00:34:55 to 01:19:41 UTC before rollover. Gap-A/capture.csv 566 columns, 375 unique joins in the extract from frame 136421 / 2378.019 s through 154083 / 2685.703 s. Median interval 0.706 s, maximum 2.146. Camera 5 to 10 at 150195 then 5 at 153659. One entry key throughout. No sampled Launch activation or Shift audio.
+
+* At 137550 / 2397.535 there were 24 laps, two stint points and zero stops. Preview at 140569 / 2449.636, confirmed 5.536488 L and 3.07 L/lap by 141772 / 2470.386. Replacement draft 3.89038 L at 142909 / 2490.369. Tracking off before entry, first blank 148596 / 2588.587. Tracking restored in lane 149180 / 2598.753. Measured fuel, confirmed pair, zero stops and revision 7, no draft. Renderer cleared during disable and rejected stale Apply on return. Substitution sampled 150419 / 2621.923, exit 152933 / 2665.986, rank returned at 154027 / 2684.772. No inference about closed interval points or lane duration from these properties. Keep the independent pre-publication and history failures on A.
+* **Failed role withdrawal.** At 150138 / 2615.453 the same column showed RE.Driving false, Fuel.ObserverUnavailable true, Held, camera 5, RE.FuelSource MEASURED and RE.Fuel 18.045952 L. The raw reading then was 18.565126 L. The displayed quantity matches frames 150124 and 150125 before IsOnTrack fell at 150127 / 2615.269. UNKNOWN by 150195. A column is not atomic. Check this interval independently.
+
+### Role loss · assembly comparison
+
+A new 1/60 s directed test failed on F before the correction. A second [test](Probes/README.md) exercised all 1,631 native source frames at 2600–2630 s with 250 ms projection deadlines, native role flags, redacted team identity and measurement gated to driving only. A callback reading observer fuel as measured is a failure, including one immediately before the new projection. Fresh input could arrive on that same callback. This isolates session behaviour without asserting a specific host callback phase.
+
+|Initial phase ms|Last sampled driver frame|A mixed reads before / after projection opportunity|Corrected F ed82c7d before / after|
+|---:|---:|---:|---:|
+|0|150126|15 / 14|0 / 0|
+|83|150116|5 / 4|0 / 0|
+|166|150121|10 / 9|0 / 0|
+
+Role loss was frame 150127 each time. The previous sample can survive on A independently of snapshot skew. A returned exit 2. Corrected F returned 0. This says nothing about atomicity across independent host getters or a physical screen's refresh.
