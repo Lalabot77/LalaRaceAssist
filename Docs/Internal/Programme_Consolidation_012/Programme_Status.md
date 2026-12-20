@@ -1,6 +1,6 @@
 # Programme status · 20 December 2026
 
-**CORE 022 · Actual Fuel Accounting** · [Package C](../../../Tools/ActualFuel022/README.md) from accepted CORE 021A [#1008](https://github.com/Lalabot77/LalaRaceAssist/pull/1008) at `33f68819`. Owner review under #919 and #915. All nine production holds continue.
+**CORE 022 · Actual Fuel Accounting** · [Package C](../../../Tools/ActualFuel022/README.md) from accepted CORE 021A [#1008](https://github.com/Lalabot77/LalaRaceAssist/pull/1008) at `33f68819`. Integrated in [#1009](https://github.com/Lalabot77/LalaRaceAssist/pull/1009) under #919 and #915. All nine production holds continue.
 
 **CORE 021 · Shared Lifecycle Integrity** · [Package B](../../../Tools/Lifecycle021/README.md) from accepted main `7c3631b6`. Integrated through #1008. CORE 022 covers actual fuel accounting. All nine production holds continue.
 
@@ -18,7 +18,7 @@ The accepted tree matches reviewed head [036397a](https://github.com/Lalabot77/L
 
 [The laptop report](https://github.com/Lalabot77/LalaRaceAssist/pull/989#issuecomment-7867948971), [desktop evidence](https://github.com/Lalabot77/LalaRaceAssist/pull/990#issuecomment-7867950052) and [Strategy research](https://github.com/Lalabot77/LalaRaceAssist/pull/991#issuecomment-7867951204) are preserved in #999. All three PRs closed as consolidated without separate merges. Keep their branches, intermediate commits and discussions. The [TASK 015A handoff](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867945045) records the new baseline.
 
-**Strategy 019G · UKSIM · Offline reconciliation.** All seven production holds remain. Tasks 017 and 018 are development complete. The research and regression tools from #991 are preserved in #999. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. CORE 018C owns desktop runtime until explicit release. Same-process acceptance also requires an approved guard procedure. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
+**[Strategy 019G · UKSIM · Offline reconciliation](23_Strategy_019G.md).** All seven production holds remain. Tasks 017 and 018 are development complete. The research and regression tools from #991 are preserved in #999. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. CORE 018C owns desktop runtime until explicit release. Same-process acceptance also requires an approved guard procedure. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
 
 **CORE 014 / 015 campaign history.** The owner formally closed CORE 014 and approved it for archiving. [#989 at abbbe9c](https://github.com/Lalabot77/LalaRaceAssist/blob/abbbe9c18200f3cd6ff16b0c1b6e164b6c863c80/Docs/Internal/CORE_Task_014_Laptop_Verification.md) is the final laptop evidence. Desktop R05 replaces the original assignment. Use the [CORE 013 desktop comparison](https://github.com/Lalabot77/LalaRaceAssist/blob/c6ce101b8b59029a4e1cb7d7241139ebb538be59/Docs/Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md#vertical-traffic-bar-comparison) for vertical traffic under #904.
 
