@@ -763,6 +763,7 @@ namespace LaunchPlugin
                 return;
             }
             _propertySnapshotUsingFallback = false;
+            _propertySnapshotNotice = null;
             _propertySnapshotRollingActiveRuntime = true;
             _propertySnapshotLastAutoCaptureUtc = DateTime.MinValue;
             _propertySnapshotLastLapCaptured = -1;
@@ -783,6 +784,21 @@ namespace LaunchPlugin
             return ResolvePropertySnapshotRollingStatusText();
         }
 
+        internal string PropertySnapshotNoticeForUi => _propertySnapshotNotice;
+
+        private static void ArchiveRollingCsv(string path, string stamp)
+        {
+            string archive = Path.Combine(Path.GetDirectoryName(path), "PropertySnapshot_Rolling_" + stamp + ".csv");
+            try
+            {
+                // Same-directory move. Never overwrite a previous archive, even on a timestamp collision.
+                File.Move(path, archive);
+            }
+            catch (FileNotFoundException) { return; }
+            catch (DirectoryNotFoundException) when (!Directory.Exists(Path.GetDirectoryName(path))) { return; }
+            SimHub.Logging.Current.Info($"[LalaPlugin:Debug] Property snapshot rolling CSV archived: {archive}");
+        }
+
         public void ResetPropertySnapshotRollingCsv()
         {
             try
@@ -793,8 +809,11 @@ namespace LaunchPlugin
                 {
                     string primaryPath = Path.Combine(ResolvePropertySnapshotPrimaryLogsFolder(), "PropertySnapshot_Rolling.csv");
                     string fallbackPath = BuildFallbackPathFromPrimary(primaryPath);
-                    if (File.Exists(primaryPath)) File.Delete(primaryPath);
-                    if (!string.Equals(primaryPath, fallbackPath, StringComparison.OrdinalIgnoreCase) && File.Exists(fallbackPath)) File.Delete(fallbackPath);
+                    string stamp = DateTime.UtcNow.ToString("yyyy-MM-dd_HH-mm-ss-fff", CultureInfo.InvariantCulture);
+                    ArchiveRollingCsv(primaryPath, stamp);
+                    if (!string.Equals(primaryPath, fallbackPath, StringComparison.OrdinalIgnoreCase))
+                        ArchiveRollingCsv(fallbackPath, stamp);
+                    _propertySnapshotNotice = null;
                 }
                 finally { System.Threading.Monitor.Exit(_propertySnapshotFileGate); }
                 RequestDebugUiRefresh();
@@ -802,6 +821,8 @@ namespace LaunchPlugin
             }
             catch (Exception ex)
             {
+                _propertySnapshotRollingActiveRuntime = false;
+                _propertySnapshotNotice = "Reset incomplete. Check both folders and the SimHub log before retrying.";
                 RequestDebugUiRefresh();
                 SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot rolling CSV reset failed: {ex.Message}");
             }
@@ -6308,6 +6329,7 @@ namespace LaunchPlugin
         private Dictionary<string, string> _propertySnapshotPreviousValues = new Dictionary<string, string>(StringComparer.Ordinal);
         private bool _propertySnapshotDisabledGateLogged = false;
         private readonly object _propertySnapshotFileGate = new object();
+        private string _propertySnapshotNotice;
         private bool _propertySnapshotUsingFallback = false;
         private bool _propertySnapshotPathLogged = false;
         private bool _propertySnapshotRollingPersistedStateCleared = false;
@@ -16394,7 +16416,7 @@ namespace LaunchPlugin
             catch (Exception ex)
             {
                 _propertySnapshotLastProcessedPressCount = pressCount;
-                StopSnapshotAutomationOnFailure();
+                StopSnapshotAutomationOnFailure(ex);
                 SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot export failed for marker count {pressCount}: {ex.Message}");
             }
         }
@@ -16433,15 +16455,17 @@ namespace LaunchPlugin
             }
             catch (Exception ex)
             {
-                StopSnapshotAutomationOnFailure();
+                StopSnapshotAutomationOnFailure(ex);
                 SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot per-lap export failed for completed lap {completedLaps}: {ex.Message}");
             }
         }
 
-        private void StopSnapshotAutomationOnFailure()
+        private void StopSnapshotAutomationOnFailure(Exception error)
         {
-            if (!_propertySnapshotRollingActiveRuntime) return;
             _propertySnapshotRollingActiveRuntime = false;
+            _propertySnapshotNotice = error is InvalidDataException && error.Message == RollingLimitMessage
+                ? RollingLimitMessage
+                : "Snapshot failed. Check the SimHub log and both folders before restarting.";
             RequestDebugUiRefresh();
         }
 
@@ -16643,7 +16667,7 @@ namespace LaunchPlugin
 
         private const int RollingMaxBytes = 8 * 1024 * 1024;
         private const int RollingMaxColumns = 8192;
-        private const string RollingLimitMessage = "Rolling CSV limit (8 MiB or 8192 captures). Archive both destinations before reset.";
+        private const string RollingLimitMessage = "Rolling CSV limit (8 MiB or 8192 captures). Use ARCHIVE & RESET, then START.";
 
         private void WriteSnapshotRollingWide(string filePath, string captureStamp, List<Tuple<string, string, string, string>> rows)
         {

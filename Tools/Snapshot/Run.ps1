@@ -1,4 +1,5 @@
-param([switch]$Baseline)
+param([switch]$Baseline,[switch]$Scale)
+if ($Baseline -and $Scale) { throw 'Scale requires the streaming candidate' }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot)
 $vs = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -30,12 +31,25 @@ $parts = @(
     '}}'
 )
 $code = $parts -join [Environment]::NewLine
+if ($Scale) {
+    $pattern = 'private const int RollingMaxBytes = [0-9]+ \* 1024 \* 1024;'
+    if ([regex]::Matches($code,$pattern).Count -ne 1) { throw 'Review byte guard' }
+    $code = $code -replace $pattern,'private const int RollingMaxBytes = 72 * 1024 * 1024;'
+}
 $documents = 'Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)'
 if (!$code.Contains($documents)) { throw 'Review fallback isolation' }
 $code.Replace($documents,'Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents")') | Set-Content "$dir\Extract.cs" -Encoding UTF8
 $flags = if ($Baseline) { '/define:BASELINE' } else { '/define:CANDIDATE' }
 & $csc /nologo /noconfig /nostdlib+ /langversion:7.3 /optimize+ /platform:x86 "/out:$exe" $flags "/r:$refs\mscorlib.dll" "/r:$refs\System.dll" "/r:$refs\System.Core.dll" "$dir\Extract.cs" "$PSScriptRoot\Probe.cs"
 if ($LASTEXITCODE) { throw 'Probe compilation failed' }
+if ($Scale) {
+    'MiB,trial,ms,allocated,peakWS,peakCommit,gen2'
+    foreach ($size in 2,4,8,16,32,64) {
+        & $exe scale $size
+        if ($LASTEXITCODE) { throw "Scale probe failed at $size MiB" }
+    }
+    return
+}
 foreach ($n in 16,256,512,1000,2048,4096,10610) {
     & $exe $n
     if ($LASTEXITCODE) { throw "Probe failed at $n" }

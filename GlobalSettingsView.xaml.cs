@@ -24,13 +24,18 @@ namespace LaunchPlugin
             Plugin = plugin;
             TelemetryService = telemetry;
             DataContext = plugin;
-            if (Plugin != null)
-            {
-                Plugin.DebugUiRefreshRequested += Plugin_DebugUiRefreshRequested;
-            }
+            Loaded += GlobalSettingsView_Loaded;
             Unloaded += GlobalSettingsView_Unloaded;
             InitializeIOverlayImport();
             SyncPropertySnapshotSelectAllFromGroups();
+            RefreshDebugUiState();
+        }
+
+        private void GlobalSettingsView_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (Plugin == null) return;
+            Plugin.DebugUiRefreshRequested -= Plugin_DebugUiRefreshRequested;
+            Plugin.DebugUiRefreshRequested += Plugin_DebugUiRefreshRequested;
             RefreshDebugUiState();
         }
 
@@ -158,7 +163,13 @@ namespace LaunchPlugin
             bool isReady = string.Equals(status, "READY", StringComparison.Ordinal);
             bool isRecording = string.Equals(status, "RECORDING", StringComparison.Ordinal);
 
-            PropertySnapshotRollingStatusTextBlock.Text = status;
+            string notice = isReady ? Plugin?.PropertySnapshotNoticeForUi : null;
+            PropertySnapshotRollingStatusTextBlock.Text = notice == null ? status : "STOPPED";
+            if (PropertySnapshotRollingHelp != null)
+            {
+                PropertySnapshotRollingHelp.Text = notice ?? "Event Marker saves a snapshot. FREQUENCY runs at 1–2 Hz. PER LAP captures each completed lap. Rolling files stop at 8 MiB or 8192 captures.";
+                PropertySnapshotRollingHelp.Foreground = notice == null ? Brushes.LightGray : CreateBrush("#FFCC66");
+            }
 
             if (PropertySnapshotRollingFrequencyTextBox != null && Plugin?.Settings != null)
             {
@@ -192,6 +203,11 @@ namespace LaunchPlugin
                     PropertySnapshotRollingStatusBorder.Background = CreateBrush("#13351F");
                     PropertySnapshotRollingStatusBorder.BorderBrush = CreateBrush("#2CFF7A");
                     PropertySnapshotRollingStatusTextBlock.Foreground = CreateBrush("#7CFFA7");
+                    break;
+                case "READY" when notice != null:
+                    PropertySnapshotRollingStatusBorder.Background = CreateBrush("#38280F");
+                    PropertySnapshotRollingStatusBorder.BorderBrush = CreateBrush("#FFCC66");
+                    PropertySnapshotRollingStatusTextBlock.Foreground = CreateBrush("#FFCC66");
                     break;
                 case "READY":
                     PropertySnapshotRollingStatusBorder.Background = CreateBrush("#11263A");

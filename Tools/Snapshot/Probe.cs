@@ -30,6 +30,10 @@ partial class Snapshot
     {
         try
         {
+#if CANDIDATE
+            if (args.Length == 2 && args[0] == "scale") new Snapshot().MeasureScale(int.Parse(args[1]));
+            else
+#endif
             if (args.Length > 0) new Snapshot().Measure(int.Parse(args[0]));
 #if CANDIDATE
             else new Snapshot().Check();
@@ -79,6 +83,57 @@ partial class Snapshot
     }
 
 #if CANDIDATE
+    // Keep the production merge and callback intact. Run.ps1 lifts only the isolated byte guard.
+    void MeasureScale(int mib)
+    {
+        const int count = 2278;
+        const int bytesPerAppend = 24 + 7 * count;
+        const int emptySize = 16 + 10 * count;
+        int target = mib * 1024 * 1024;
+        int columns = (target - emptySize) / bytesPerAppend;
+        int padding = target - emptySize - columns * bytesPerAppend;
+        var root = ResolvePropertySnapshotPrimaryLogsFolder();
+        Directory.CreateDirectory(root);
+        string path = Path.Combine(root, "PropertySnapshot_Rolling.csv");
+        Settings.PropertySnapshotRollingCombinedCsv = true;
+        Settings.PropertySnapshotSelectAllGroups = false;
+        Settings.PropertySnapshotGroupFuelStrategy = false;
+        Settings.PropertySnapshotGroupCarOppH2H = true;
+        AppDomain.MonitoringIsEnabled = true;
+        using (var seed = new StreamWriter(path))
+        {
+            seed.Write("SimHubProperty");
+            for (int j = 0; j < columns; j++) seed.Write(",2026-12-20_00-00-00-000");
+            seed.WriteLine();
+            string values = new string('x', columns).Replace("x", ",123456");
+            for (int i = 0; i < count; i++)
+            {
+                string key = "Car." + i.ToString("D4");
+                _attachedCoreGetters[key] = () => "123456";
+                seed.Write(key);
+                seed.Write(values);
+                seed.WriteLine(new string('0', padding / count + (i < padding % count ? 1 : 0)));
+            }
+        }
+        if (new FileInfo(path).Length != target) throw new Exception("Seed width");
+        var process = Process.GetCurrentProcess();
+        var watch = new Stopwatch();
+        GC.Collect();
+        for (int i = 0; i <= 20; i++)
+        {
+            long start = AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize;
+            int gen2 = GC.CollectionCount(2);
+            watch.Restart();
+            WritePropertySnapshotCsv(0, false, true, "auto-frequency", false);
+            watch.Stop();
+            long allocated = AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize - start;
+            process.Refresh();
+            if (new FileInfo(path).Length != target + (i + 1) * bytesPerAppend) throw new Exception("Append width");
+            Console.WriteLine(FormattableString.Invariant($"{mib},{i},{watch.Elapsed.TotalMilliseconds:F3},{allocated},{process.PeakWorkingSet64},{process.PeakPagedMemorySize64},{GC.CollectionCount(2)-gen2}"));
+        }
+        File.Delete(path);
+    }
+
     int checks;
 
     void Expect(bool ok, string label)
@@ -170,7 +225,13 @@ partial class Snapshot
             Expect(!_propertySnapshotRollingActiveRuntime && warnings.Count == warned + 2, "both locked stop");
         }
         Expect(File.ReadAllText(path) == primary && Directory.GetFiles(root, "*.tmp").Length == 0, "atomic failure");
+        Expect(PropertySnapshotNoticeForUi.Contains("failed"), "failure visible");
+        string oldFallback = File.ReadAllText(fallback);
         ResetPropertySnapshotRollingCsv();
+        string archived = Directory.GetFiles(root, "PropertySnapshot_Rolling_*.csv")[0];
+        Expect(File.ReadAllText(archived) == primary &&
+            File.ReadAllText(Path.Combine(Path.GetDirectoryName(fallback), Path.GetFileName(archived))) == oldFallback,
+            "both archives retain all bytes");
         Expect(!File.Exists(path) && !File.Exists(fallback), "both reset");
         File.WriteAllText(path, "SnapshotUtc,old\r\n");
         StartPropertySnapshotRolling();
@@ -226,6 +287,24 @@ partial class Snapshot
         _propertySnapshotLastAutoCaptureUtc = DateTime.MinValue;
         MaybeWritePropertySnapshot(12);
         Expect(!_propertySnapshotRollingActiveRuntime && !File.Exists(fallback), "next capture stops");
+        Expect(PropertySnapshotNoticeForUi == RollingLimitMessage, "actionable limit");
+        string capped = File.ReadAllText(path);
+        File.WriteAllText(fallback, "keep");
+        using (File.Open(fallback, FileMode.Open, FileAccess.Read, FileShare.Read))
+            ResetPropertySnapshotRollingCsv();
+        Expect(!_propertySnapshotRollingActiveRuntime && PropertySnapshotNoticeForUi.Contains("incomplete")
+            && File.ReadAllText(fallback) == "keep", "partial reset identified");
+        Expect(Array.Exists(Directory.GetFiles(root, "PropertySnapshot_Rolling_*.csv"), x => File.ReadAllText(x) == capped),
+            "partial reset preserves capped history");
+        ResetPropertySnapshotRollingCsv();
+        Expect(PropertySnapshotNoticeForUi == null && !File.Exists(fallback), "retry completed");
+        StartPropertySnapshotRolling();
+        MaybeWritePropertySnapshot(13);
+        Expect(File.ReadAllLines(path)[0].Split(',').Length == 2 && File.ReadAllText(archived) == primary,
+            "fresh capture with evidence intact");
+        File.WriteAllText(Path.Combine(root, "PropertySnapshot_Rolling_collision.csv"), "sentinel");
+        try { ArchiveRollingCsv(path, "collision"); throw new Exception("overwrote archive"); }
+        catch (IOException) { Expect(File.Exists(path) && File.ReadAllText(Path.Combine(root, "PropertySnapshot_Rolling_collision.csv")) == "sentinel", "collision"); }
         Console.WriteLine("PASS {0} snapshot checks, 1200 consecutive writes", checks);
     }
 

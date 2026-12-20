@@ -14,7 +14,9 @@ $ErrorActionPreference = 'Stop'
 function Get-StopReason($Tail, $Elapsed, $Deadline, $Healthy) {
     if ($Tail.Contains('INFO - Replay restarted')) { return 'first wrap' }
     if ($Tail.Contains('Replay mode : Live')) { return 'returned to Live' }
-    if ($Tail -match 'OutOfMemoryException|Property snapshot .*failed') { return 'diagnostic failure' }
+    if ($Tail -match 'OutOfMemoryException|Property snapshot [^\r\n]*?failed(?![^\r\n]*Rolling CSV limit \()') {
+        return 'diagnostic failure'
+    }
     if (!$Healthy) { return 'monitor lost' }
     if ($Elapsed -ge $Deadline) { return 'deadline' }
 }
@@ -42,6 +44,8 @@ if ($SelfTest) {
     if ((Get-StopReason '' 1 10 $false) -ne 'monitor lost') { throw 'interruption' }
     if ((Get-StopReason '' 10 10 $true) -ne 'deadline') { throw 'deadline' }
     if ((Get-StopReason 'Property snapshot export failed' 1 10 $true) -ne 'diagnostic failure') { throw 'fault' }
+    if (Get-StopReason 'Property snapshot export failed for marker count 0: Rolling CSV limit (8 MiB or 8192 captures).' 2 10 $true) { throw 'expected bounded stop' }
+    if ((Get-StopReason 'Replay mode : Live' 2 10 $true) -ne 'returned to Live') { throw 'Live' }
     $data.SetLength(0)
     $data.Position = 1
     try { Read-GuardTail $data $cursor; throw 'missed truncation' } catch { if ($_.Exception.Message -ne 'log truncated') { throw } }
@@ -105,12 +109,14 @@ try {
 } finally {
     # A failing recorder must not bypass shutdown. Never kill a process or follow a recycled PID.
     if (!$target.HasExited) {
-        if ($Worker -eq 'reserve') { [void]$target.WaitForExit(2000) }
-        for ($i=0; $i -lt 6 -and !$target.HasExited; $i++) {
+        # When the operator has already stopped playback, allow the overlay to unload before host exit.
+        if ($reason -eq 'returned to Live') { [void]$target.WaitForExit(5000) }
+        if ($Worker -eq 'reserve') { [void]$target.WaitForExit(12000) }
+        for ($i=0; $i -lt 2 -and !$target.HasExited; $i++) {
             $target.Refresh()
             if ($target.StartTime.ToUniversalTime().Ticks -ne $Started) { throw 'Host changed' }
             [void]$target.CloseMainWindow()
-            [void]$target.WaitForExit(3000)
+            [void]$target.WaitForExit(10000)
         }
     } else { $reason = 'host exited' }
     if ($stream) { $stream.Dispose() }

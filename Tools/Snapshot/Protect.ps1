@@ -20,7 +20,10 @@ $records = foreach ($path in $paths) {
     $files = @(
         if (Test-Path -LiteralPath $rolling) { Get-Item -LiteralPath $rolling }
         if (Test-Path -LiteralPath $shots) { Get-ChildItem -LiteralPath $shots -File -Force -Filter 'PropertySnapshot_*.csv' }
-        if (Test-Path -LiteralPath $path) { Get-ChildItem -LiteralPath $path -File -Force -Filter 'Snapshot-*.tmp' }
+        if (Test-Path -LiteralPath $path) {
+            Get-ChildItem -LiteralPath $path -File -Force -Filter 'PropertySnapshot_Rolling_*.csv'
+            Get-ChildItem -LiteralPath $path -File -Force -Filter 'Snapshot-*.tmp'
+        }
     )
     foreach ($file in $files) {
         $relative = $file.FullName.Substring($path.Length+1)
