@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+CORE 021 retains the existing PACE and fuel lap messages. A lower lap number after a witnessed restart can be valid under the same session token. A lap message does not establish a Summary write or a finish. No new message.
+
 Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
 
 **CANONICAL OBSERVABILITY MAP**
@@ -162,7 +164,7 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Pit Cycle] Persist decision: action=SKIP reason=...`** — Pit-loss candidate rejected (NaN/invalid or non-positive) before any write attempt.【F:LalaLaunch.cs†L3251-L3332】
 - **`[LalaPlugin:Pit Cycle] PitLoss locked, blocked candidate Xs source=...`** — Pit lane loss candidate was blocked due to a locked profile value; candidate details saved for UI display.【F:LalaLaunch.cs†L3201-L3212】
 - **`[LalaPlugin:Pit Cycle] Pit Lite Data used for DTL.`** — Consumed PitLite out-lap candidate to save pit loss.【F:LalaLaunch.cs†L3004-L3035】
-- **`[LalaPlugin:Refuel Rate] Learned refuel rate ... Cooldown until ...`** — Refuel EMA learning completed and was applied/saved (unlocked, or locked first-fill when no usable stored rate existed). 【F:LalaLaunch.cs†L3488-L3507】
+- **`[LalaPlugin:Refuel Rate] Learned refuel rate ... Visit consumed.`** — One qualified live or replay interval, only after confirmed persistence (unlocked or locked first fill). Raw litres and duration describe that learning interval only. The verbose `[LalaPlugin:Refuel]` start/end lines belong to the legacy flow detector and do not confirm learning or a write.
 - **`[LalaPlugin:Refuel Rate] Locked; blocked learned overwrite for '...' (candidate ... L/s).`** — Verbose-debug-only line emitted when a valid learned refuel-rate candidate is intentionally ignored because the active profile has `RefuelRateLocked=true`.
 - **`[LalaPlugin:Tyre Learn] candidate armed (all four tyres selected).`** — Tyre-time learner armed only when per-wheel tyre MFD flags (`dpLFTireChange/dpRFTireChange/dpLRTireChange/dpRRTireChange`) indicate all four selected.
 - **`[LalaPlugin:Tyre Learn] service start confirmed.`** — Tyre-time learner confirmed in-box service start in valid pit-stall service context.
@@ -220,10 +222,11 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Debug] Property snapshot rolling automation START (runtime-only)...`** — Runtime rolling capture started after Soft Debug, Property Snapshot, and rolling-combined-CSV gates pass.
 - **`[LalaPlugin:Debug] Property snapshot rolling automation STOP.`** — Runtime rolling capture stopped.
 - **`[LalaPlugin:Debug] Property snapshot rolling START ignored: <gate>.`** — Debug UI start request was ignored because Soft Debug, Property Snapshot, or rolling combined CSV is off.
-- **`[LalaPlugin:Debug] Property snapshot rolling CSV reset completed.` / `reset failed: <message>`** — Rolling CSV reset action outcome.
+- **`[LalaPlugin:Debug] Property snapshot rolling CSV reset completed.` / `reset failed: <message>`** — A successful move logs `Property snapshot rolling CSV archived: <path>` per file before completion. On failure, check both folders for a partial reset before retrying.
 - **`[LalaPlugin:Debug] Property snapshot paths primary='...' fallback='...' one-shot subfolder='PropertySnapshots'.`** — One-time path discovery log when snapshot writing first runs.
 - **`[LalaPlugin:Debug] Property snapshot summary reason=...`** — Manual/detailed capture summary emitted only through the effective `Enable Debug Logging` gate. Routine auto heartbeat, one-shot write-success, and rolling append-success logs are intentionally suppressed because the CSV output itself proves successful writes.
-- **`[LalaPlugin:Debug] Property snapshot export/write/append failed ...`** — Write/export failure logs remain Warn and always visible while the debug feature is enabled.
+- **`[LalaPlugin:Debug] Property snapshot rolling primary append failed; fallback path used: ...`** — Warn once on successful fallback after a storage error. Primary success or START rearms the warning. One-shot primary write failures using fallback still warn individually.
+- **`[LalaPlugin:Debug] Property snapshot export failed for marker count ...`** or **`Property snapshot per-lap export failed for completed lap ...`** — Warn on an unsuccessful capture. Automatic attempts stop until START. A limit failure includes `Rolling CSV limit (8 MiB or 8192 captures)`. No fallback on limits or memory errors.
 - **`[LalaPlugin:Debug] Property snapshot rolling CSV schema reset: <reason>. Existing file will be rewritten using current wide schema.`** — One-shot rolling snapshot compatibility guard log emitted when an existing rolling CSV is legacy (`SnapshotUtc`), missing/blank, or unknown schema; old contents are not parsed as wide rows and the file is safely rewritten in current wide format (`SimHubProperty` column-0 authority).
 
 ## Car Tracking Probe CSV debug exports
@@ -341,6 +344,10 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - Extra/detail logs use `Enable Debug Logging` only while master `Enable debugging mode` is also on (`SoftDebugEnabled && EnableDebugLogging`); master debug alone must not enable extra SimHub Info diagnostic verbosity.
 - PitExit math-audit/detail logging is folded under `Enable Debug Logging`; the old visible `PitExit Verbose Logging` UI toggle is no longer an active behavior gate. Normal PitExit INFO/WARN operational logs remain unchanged.
 - Lap Detector diagnostics, Leader Lap routine candidate/source/accept/reject details, PitFuelControl benign diagnostic churn, MSGV1 optional session marker, Property Snapshot manual/detailed summaries, and Shift Assist audio-delay telemetry logs are treated as extra debug/detail logs and use the same master-debug + `Enable Debug Logging` gate; Shift Assist Debug CSV rows remain controlled by master debug plus `Shift Assist Debug CSV`.
+## Actual fuel
+
+Once per completed or interrupted observation, `[LalaPlugin:PitFuel]` reports Completed or Interrupted, litres and Debrief readback. An active matching unsealed Summary logs `[LalaPlugin:SessionSummary] fuelAddedL=… totalL=…`. Unknown is `n/a` (numeric Debrief readback NaN). These messages establish measurement and accumulation only. Check the sealed CSV separately.
+
 ## `[LalaPlugin:PitDebrief]`
 
 Emitted once when a pit debrief finalizes after the existing out-lap/final pit-loss seam. This is a structured final readout for the latest completed stop and must not repeat while `Pit.Debrief.Valid` remains true. `actualLossSec` is total-stop-equivalent: current DTL/direct lane-equivalent final loss plus latched stationary box duration for boxed stops. Unavailable numeric fields use `na`; exported numeric fields publish safe `0` defaults. Exit prediction evidence remains in the structured fields; the quoted `summary` intentionally omits exit wording and uses progressive-summary wording latched at finalization. The log includes `rawBoxDeltaSec` and retained compatibility field `boxDeltaSuppressed` (expected `false` for finite valid deltas) so pending `BOX ... (Δ PENDING)` can be audited without per-tick logging; box delta uses Pit Debrief sign (`repair-adjusted driver-controlled elapsed - repair-excluded predicted service target`, positive slower). It is no longer the inverse of the repair-aware dashboard-facing `Pit.Box.LastDeltaSec`; pending means missing, invalid, or not-completed source only; preliminary box-entry target/elapsed evidence is not treated as completed evidence. `entryLossSec` is printed with two decimals for debug review, while SimHub numeric exports remain raw doubles.

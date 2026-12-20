@@ -44,6 +44,8 @@ This stops one venue or one condition from poisoning another.
 
 ## 4. Locks, relearn, and trust
 
+Check the [fuel calibration steps](Fuel_Guidance.md#learn-validate-and-lock) before locking. **Refuel Rate → Locked** protects a usable car rate in live driving and replay. If no usable rate exists, one qualified fill can populate it. A save warning means the displayed value may only last this session. A track condition lock protects its consumption data separately.
+
 The normal lifecycle is:
 
 **learn → validate → lock → trust**
