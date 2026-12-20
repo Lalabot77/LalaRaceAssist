@@ -14,7 +14,12 @@ import probe
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--recordings", type=Path)
+parser.add_argument("--baseline", action="store_true", help="also verify pinned 019 failures")
 args = parser.parse_args()
+if args.baseline:
+    probe.REFS = ["2eaf6c8f", "68cb6b46"]
+    sys.argv.remove("--baseline")
+    probe.main()
 launch = probe.source("LalaLaunch.cs", None)
 assert (launch.index("_pit.Update(data,") < launch.index("_actualFuel.Observe(")
         < launch.index("SetActualFuel(_actualFuel.Litres)")
@@ -39,6 +44,25 @@ with tempfile.TemporaryDirectory(prefix="actual022-") as work:
             csv.writer(stream).writerows(race)
         values = [r[2] for r in race if r[4]]
         expected["imola1"] = expected["imola2"] = max(values) - min(values)
+        # Preserve every frame of each R06 lane interval, including the unfinished third visit.
+        expected["eof"] = expected["daytona"] = 0
+        for i, (first, last) in enumerate([(54000, 61000), (146500, 151000), (222000, 291430)]):
+            values = []
+            with (path / f"daytona{i}.csv").open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                changes = []
+                previous = False
+                for row in probe.read_window(args.recordings, "20261209_002845", first, last):
+                    if row[4] != previous:
+                        changes.append(row[0])
+                        previous = row[4]
+                    writer.writerow(row)
+                    if row[4]:
+                        values.append(row[2])
+            if i < 2:
+                expected["daytona"] += max(values) - min(values)
+            else:
+                assert row[3:5] == [1, 1] and changes == [251770, 251866, 251937]
     files = ["PitFuelMeasurement", "PitDebriefEngine"] + [f for f in probe.FILES if f.startswith("Session")]
     subprocess.run([csc, "/nologo", "/langversion:7.3", "/optimize+", "/out:Probe.exe", "Inputs.cs",
                     HERE / "Cases.cs.txt", *(ROOT / (f + ".cs") for f in files)], cwd=path, check=True)

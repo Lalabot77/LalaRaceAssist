@@ -59,6 +59,15 @@ namespace LaunchPlugin
         static void Start(string name) =>
             S.OnRaceSessionStart(Key, "Race", "car", "track", "name", name, null, true, 10, 0);
 
+        void Recording(string file)
+        {
+            foreach (string line in File.ReadLines(file))
+            {
+                var r = line.Split(',').Select(double.Parse).ToArray();
+                Frame(r[2], r[3] == 1, r[4] == 1, true, r[4] == 1 ? PitPhase.InBox : PitPhase.LeavingBox);
+            }
+        }
+
         static void Main()
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -127,13 +136,25 @@ namespace LaunchPlugin
             {
                 Start("imola" + n);
                 p = new Cases();
-                foreach (string line in File.ReadLines("race.csv"))
-                {
-                    var r = line.Split(',').Select(double.Parse).ToArray();
-                    p.Frame(r[2], r[3] == 1, r[4] == 1, true, r[4] == 1 ? PitPhase.InBox : PitPhase.LeavingBox);
-                }
+                p.Recording("race.csv");
                 p.Finish("imola", 1, 45.05319 - 1.05356646);
             }
+
+            Start("daytona");
+            p = new Cases();
+            p.Recording("daytona0.csv");
+            Check(p.completed == 1 && p.debrief.ServiceFuelAddedLitres == 74.99998 - 2.15767312, "R06 first");
+            p.Recording("daytona1.csv");
+            p.Finish("daytona", 2, 74.99998 - 31.27935);
+
+            Start("eof");
+            p = new Cases();
+            p.Recording("daytona2.csv");
+            // Lane still open at EOF, but stall explicitly cleared at 251866 before re-boxing.
+            Check(p.prior && !p.actual.Open && p.completed == 1 && p.interrupted == 0, "R06 one departure");
+            p.Frame(30, false, false, false, PitPhase.None);
+            Check(p.interrupted == 0, "R06 no extra result on rewind");
+            p.Finish("eof", 1, 0);
         }
     }
 }

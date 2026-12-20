@@ -1,5 +1,7 @@
 # TASK 021 — CORE — Shared Lifecycle Integrity
 
+The historical results below refer to CORE 021. On [CORE 022](../ActualFuel022/README.md), the candidate fixture observes completed uplifts instead of legacy flow notifications. It adds six independence controls for 33 checks with recordings.
+
 20 December 2026 · LALA-MSI-LAPTOP · [Fuel Model](../../Docs/Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [Package B](../../Docs/Internal/Audits/Shared_Fuel_019/README.md#lifecycle-and-selective-resets)
 
 ## What survived CORE 020

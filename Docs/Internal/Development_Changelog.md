@@ -1,3 +1,7 @@
+## TASK 022 — CORE — Actual Fuel Accounting (#919, #915)
+
+User-facing and internal. One completed tank rise feeds both consumers before checkered. Unknown service evidence leaves dependent Summary values empty. The existing Debrief double is NaN until measured. The live gauge, delivery target, learning, locks, stop count and Summary start logic retain separate roles. [Verification](../../Tools/ActualFuel022/README.md).
+
 ## TASK 021 — CORE — Shared Lifecycle Integrity (#992, #919)
 
 User-facing and internal. Interrupted measurements now lose their pending fuel samples, partial lap and gauge baselines. A witnessed restart rearms both clock deadlines and completed-lap processing. CORE 020 visit qualification, profile protection and finish rules stand. [Controls](../../Tools/Lifecycle021/README.md). The task template and contract distinguish brief progress commentary from copyable returns and request the numbered conversation title.
