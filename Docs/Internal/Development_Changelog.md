@@ -1,3 +1,7 @@
+## TASK 020 — CORE — Refuel Learning Integrity (#915)
+
+User-facing and internal. The [accepted CORE 019 characterization](Audits/Shared_Fuel_019/README.md) showed how an old lane window could turn a fuel return into a plausible rate. Fuel Model now requires continuous Driver service, uses matched flow endpoints and consumes one qualified opportunity per witnessed visit. A fresh visit can override the cooldown. Smoothing stays within the car profile. Only confirmed saves emit the learned log. The legacy notification path remains for CORE 022. [Checks and limitations](../../Tools/Refuel020/README.md).
+
 ## TASK 016C — CORE — Persistence Production Integration
 
 Integrated the reviewed persistence changes in order from `39e8b5e`. The original implementation entries below describe each store. The [programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) retains the merge and rollback record.

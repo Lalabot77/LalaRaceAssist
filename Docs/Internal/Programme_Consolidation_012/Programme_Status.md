@@ -1,4 +1,6 @@
-# Programme status · 19 December 2026
+# Programme status · 20 December 2026
+
+**CORE 020** uses accepted `2eaf6c8f` on LALA-MSI-LAPTOP by assignment. Keep all nine production holds. CORE 018A remains independent on UKSIM. No extended rolling capture. Lifecycle (021), actual fuel accounting (022) and partial intervals (#993) are separate. The programme history below describes earlier gates.
 
 [Master tracker #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Acceptance](17_Acceptance_015.md) · [PR gates and campaign](18_Decisions_015.md) · [Defects and assignments](19_Corrections_015.md) · [Branches, issues and archives](20_Repository_015.md)
 
@@ -14,7 +16,7 @@ The accepted tree matches reviewed head [036397a](https://github.com/Lalabot77/L
 
 **Strategy development is on HOLD.** Tasks 017 and 018 are development complete. The research and regression tools from #991 are preserved in #999. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. No further Strategy implementation or production merges are authorised. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
 
-**Desktop only until further notice.** The owner formally closed CORE 014 and approved it for archiving. [#989 at abbbe9c](https://github.com/Lalabot77/LalaRaceAssist/blob/abbbe9c18200f3cd6ff16b0c1b6e164b6c863c80/Docs/Internal/CORE_Task_014_Laptop_Verification.md) is the final laptop evidence. Desktop R05 replaces the original assignment. Use the [CORE 013 desktop comparison](https://github.com/Lalabot77/LalaRaceAssist/blob/c6ce101b8b59029a4e1cb7d7241139ebb538be59/Docs/Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md#vertical-traffic-bar-comparison) for vertical traffic under #904.
+**CORE 014 / 015 campaign history.** The owner formally closed CORE 014 and approved it for archiving. [#989 at abbbe9c](https://github.com/Lalabot77/LalaRaceAssist/blob/abbbe9c18200f3cd6ff16b0c1b6e164b6c863c80/Docs/Internal/CORE_Task_014_Laptop_Verification.md) is the final laptop evidence. Desktop R05 replaces the original assignment. Use the [CORE 013 desktop comparison](https://github.com/Lalabot77/LalaRaceAssist/blob/c6ce101b8b59029a4e1cb7d7241139ebb538be59/Docs/Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md#vertical-traffic-bar-comparison) for vertical traffic under #904.
 
 **Windows results.** Among 135 originals, 4 PASS, 10 FAIL, 34 PARTIAL, 41 NOT RUN and 46 BLOCKED. All four passes are build gates. [The register](acceptance_015.csv) separates three reserves and six local controls. Laptop attribution is reconstructed from #989. Count the three transferred R05 failures on desktop only. Preserve both campaigns and #991's accepted investigation. The new Task 018 drafts have no installed credit.
 
@@ -38,10 +40,10 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 
 |Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
-|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · OWNER REVIEW [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004).|018|
+|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · CLOSED [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004). 018 · [Property Snapshot protection](https://github.com/Lalabot77/LalaRaceAssist/pull/1006) · 018A technical review on UKSIM, unaccepted (#891 / #954). 019 · [Shared fuel investigation](../Audits/Shared_Fuel_019/README.md) · accepted evidence. 020 · [Refuel Learning Integrity](../../../Tools/Refuel020/README.md) · OWNER REVIEW #915.|021|
 |STRATEGY|018 development complete. 019 reserved · HOLD.|020|
 |RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 
 Preserve historical Cloud Package and PR identifiers independently of task numbering. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Replay inventory](../Replay_Matrix_2026-12-14.md#host-inventory)
 
-**CORE 017 · 19 December 2026.** The Control Centre accepted [017B synchronisation](../Replay_Matrix_2026-12-14.md#synchronisation-evidence) with the external-drive limitation. Both hosts have 44 complete families. [P1 and P2 recordings](../Replay_Matrix_2026-12-14.md#recording-requests) remain deferred. The documentation merge awaits owner approval. No production or acceptance gate changes.
+**CORE 017 · 19 December 2026.** The Control Centre accepted [017B synchronisation](../Replay_Matrix_2026-12-14.md#synchronisation-evidence) with the external-drive limitation. Both hosts have 44 complete families. [P1 and P2 recordings](../Replay_Matrix_2026-12-14.md#recording-requests) remain deferred. The documentation merged at `2eaf6c8f`. No production or acceptance gate changes.

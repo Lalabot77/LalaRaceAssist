@@ -89,6 +89,8 @@ When a PB update includes real sector values, condition-specific PB sector field
 ---
 
 ### 4) Condition locks
+
+The car's **Refuel Rate** lock is independent of condition locks. Learn in practice, compare saved consumption and fill rate against representative runs, then lock each. [Fuel Model](../Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) qualifies at most one opportunity per visit, including replay. A locked finite rate in (0, 10] L/s wins. An unusable locked rate permits first fill. A failed write can populate memory only, so confirm persistence on restart. Locks must never decide how many litres were delivered.
 - `DryConditionsLocked` / `WetConditionsLocked` prevent automatic telemetry persistence for that condition.
 - Locks persist immediately on toggle.
 - Pit loss locking uses a separate `PitLaneLossLocked` flag and stores a blocked candidate record when auto-updates are rejected.

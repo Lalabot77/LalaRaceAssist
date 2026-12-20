@@ -207,9 +207,8 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 - L46: Instantly copies these settings to the active car for this session.
 - L48: Saves all profiles to the JSON file.
 - L52: `CAR` tab header replaces the old `DASH` tab.
-- L64: Average refuel rate (L/s). Updates after a live refuel event if available.
-- L70: Set the refuel rate (L/s). Live refuel events can update this value while unlocked.
-- L73: Lock to prevent live refuel learning from overwriting this value.
+- Refuel Rate field · “Set the normal baseline refuel rate (L/s). NEC regulations apply the NEC factor to this baseline only when selected.”
+- Locked · “Lock to prevent live refuel learning from overwriting this value.” The existing wording also applies to qualifying replay service. The first-fill exception covers a missing or unusable baseline. See [fuel calibration](../Features/Fuel_Guidance.md#learn-validate-and-lock).
 - L77: Base tank capacity for this car. Use Learn from Live to pull from live max fuel.
 - L86: Base tank size (L). Leave blank to use the default.
 - L91: Capture the current live max fuel as the base tank size.

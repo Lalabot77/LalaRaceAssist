@@ -1,3 +1,9 @@
+## TASK 020 — CORE — Refuel Learning Integrity
+
+**Candidate for independent review** · [Tests and licensed replay](../Tools/Refuel020/README.md) · [Driver workflow](Features/Fuel_Guidance.md#learn-validate-and-lock). Based on accepted `2eaf6c8f`. CORE 019 package A only. [Fuel Model](Subsystems/Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) consumes confirmed Driver service once per visit. Existing profile protection and first fill apply to replay and live driving.
+
+Hold all nine production candidates. No approval for merge or release. The retained Summary detector can still misstate delivered fuel. Keep CORE 021 lifecycle, CORE 022 accounting and #993 partial laps separate.
+
 ## TASK 016C — CORE — Persistence Production Integration
 
 **Production integration approved from 39e8b5e.** The four independent corrections preserve the existing file formats, lock and learning rules. Recovery requires a validated read. Preserve originals and side files before repairing a store.

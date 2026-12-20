@@ -95,6 +95,43 @@ namespace LaunchPlugin
                 p.Flow(15.5+pause/8.0,15);
                 Check(p.applies==1,"split and box chatter "+pause);
             }
+            var chatter=new Probe();
+            chatter.Visit(10);
+            chatter.Tick(15.625,15,false,false,false);
+            chatter.Tick(15.750,15,true,false,false);
+            chatter.Flow(15.875,15);
+            Check(chatter.applies==1,"single lane dropout during cooldown");
+            for(int i=0;i<120;i++) chatter.Tick(21.5+i/8.0,25,true,true,true);
+            chatter.Flow(36.5,25);
+            Check(chatter.applies==1,"deadline alone never rearms");
+
+            var teamDriver=new Probe();
+            teamDriver.Approach(10,true);
+            teamDriver.Flow(10,team:true);
+            Check(teamDriver.applies==1,"authorised team driver");
+            var observerOnly=new Probe();
+            for(int i=0;i<60;i++)
+                observerOnly.Tick(10+i/8.0,5+Math.Min(i,40)/4.0,i>=2,i>=4,i>=4,true,true);
+            Check(observerOnly.applies==0,"observer throughout");
+
+            var bounded=new Probe();
+            bounded.Approach(10);
+            bounded.Flow(10,0);
+            bounded.Approach(20);
+            bounded.Flow(20,90);
+            Check(bounded.applies==2 && bounded.effective==2,"empty and full endpoints");
+            var end=new Probe();
+            end.Approach(10);
+            for(int i=0;i<=16;i++) end.Tick(10+i/8.0,5+i/4.0,true,true,true);
+            end.Tick(12.125,9,true,true,false);
+            Check(end.applies==1 && end.effective==2,"explicit service end at minimum duration");
+            end.Approach(20);
+            for(int i=0;i<=20;i++) end.Tick(20+i/8.0,5+Math.Min(i,16)/2.0,true,true,true);
+            Check(end.applies==2 && Math.Abs(end.effective-2.7)<1e-9,"EMA within profile");
+            end.ActiveProfile=new CarProfile();
+            end.Visit(30);
+            Check(end.effective==2,"new profile cannot inherit earlier smoothing");
+
             var retry=new Probe();
             retry.Approach(10);
             retry.Flow(10,ticks:8);
@@ -121,25 +158,26 @@ namespace LaunchPlugin
 
             foreach(string fault in new[]{"attach","stall","service","miss","lane","observer","team","gap",
                 "rewind","generation","lap","missing","stale","nan","infinite","negative","capacity","jump",
-                "profile","clock","reset","offline","drive-through","no-service","zero","missing-active"})
+                "profile","clock","reset","offline","drive-through","no-service","zero","missing-active","mode",
+                "late-observer","late-gap","late-missing"})
             {
                 var p=new Probe();
                 bool team=fault=="team";
                 if(fault!="attach") p.Approach(10,team);
                 for(int i=0;i<=48;i++)
                 {
-                    bool hit=i==12;
+                    bool hit=i==(fault.StartsWith("late-") ? 41 : 12);
                     double t=10+i/8.0, fuel=5+Math.Min(i,40)/4.0;
                     bool? stall=fault!="drive-through", service=fault!="no-service";
                     if(hit)
                     {
                         if(fault=="profile") p.ActiveProfile=new CarProfile();
                         if(fault=="reset") p._refuelLearning.Interrupt();
-                        if(fault=="gap") t+=1;
+                        if(fault=="gap" || fault=="late-gap") t+=1;
                         if(fault=="rewind") t-=1;
                         if(fault=="clock") t-=.125;
                         if(fault=="stall") stall=null;
-                        if(fault=="missing-active") service=null;
+                        if(fault=="missing-active" || fault=="late-missing") service=null;
                         if(fault=="nan") fuel=double.NaN;
                         if(fault=="negative") fuel=-1;
                         if(fault=="infinite") fuel=double.PositiveInfinity;
@@ -149,9 +187,10 @@ namespace LaunchPlugin
                     }
                     if(fault=="service" && i>=12) service=false;
                     p.Tick(t,fuel,!(hit && fault=="lane"),stall,service,team,
-                        hit && (fault=="observer" || team), !(hit && (fault=="missing" || fault=="offline")),
+                        hit && (fault=="observer" || fault=="late-observer" || team),
+                        !(hit && (fault=="missing" || fault=="offline")),
                         hit && fault=="miss", hit && fault=="generation" ? 2:1, hit && fault=="lap" ? 0:1,
-                        stale:hit && fault=="stale");
+                        replay:!(hit && fault=="mode"),stale:hit && fault=="stale");
                 }
                 Check(p.applies==0 && p._refuelRateEmaLps==0 && p.ProfilesViewModel.Attempts==0,fault);
                 p.Visit(20);
@@ -173,6 +212,7 @@ namespace LaunchPlugin
                     if(r[0]!=skip) p.Tick(r[1],r[2],r[3]==1,r[4]==1,r[5]==1);
                 }
                 attempts+=p.ProfilesViewModel.Attempts;
+                Check(p.ProfilesViewModel.Attempts==(name=="q" ? 0 : 1),"persistence requests "+name);
                 Check(name=="q" ? p.applies==0 && p._refuelRateEmaLps==0 && p.ActiveProfile.RefuelRate==2.7764 :
                     p.applies==1 && p.effective>2.65 && p.effective<2.85, name+" "+step+"/"+offset+" skip "+skip+" rate "+p.effective);
             }

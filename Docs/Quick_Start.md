@@ -40,6 +40,8 @@ See [Monitor System](Systems/Monitor_System.md).
 
 ## 6. Choose or create Profiles
 
+Run clean laps and a steady pit fill in practice. [Validate and lock](Features/Fuel_Guidance.md#learn-validate-and-lock) fuel use for each track condition and refuel rate for the car before relying on them in a race.
+
 Profiles store car, track, sound, pit, Shift Assist, and related persisted data. Personal-best/reference data is stored data inside Profiles, not a separate subsystem title.
 
 See [Profiles](Systems/Profiles.md) and [Profiles System](Features/Profiles_System.md).
