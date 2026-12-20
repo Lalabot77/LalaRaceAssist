@@ -762,6 +762,7 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Warn("[LalaPlugin:Debug] Property snapshot rolling START ignored: Write rolling combined CSV is off.");
                 return;
             }
+            _propertySnapshotUsingFallback = false;
             _propertySnapshotRollingActiveRuntime = true;
             _propertySnapshotLastAutoCaptureUtc = DateTime.MinValue;
             _propertySnapshotLastLapCaptured = -1;
@@ -786,10 +787,16 @@ namespace LaunchPlugin
         {
             try
             {
-                string primaryPath = Path.Combine(ResolvePropertySnapshotPrimaryLogsFolder(), "PropertySnapshot_Rolling.csv");
-                string fallbackPath = BuildFallbackPathFromPrimary(primaryPath);
-                if (File.Exists(primaryPath)) File.Delete(primaryPath);
-                if (!string.Equals(primaryPath, fallbackPath, StringComparison.OrdinalIgnoreCase) && File.Exists(fallbackPath)) File.Delete(fallbackPath);
+                if (!System.Threading.Monitor.TryEnter(_propertySnapshotFileGate))
+                    throw new InvalidOperationException("Rolling CSV is busy. Retry reset after STOP.");
+                try
+                {
+                    string primaryPath = Path.Combine(ResolvePropertySnapshotPrimaryLogsFolder(), "PropertySnapshot_Rolling.csv");
+                    string fallbackPath = BuildFallbackPathFromPrimary(primaryPath);
+                    if (File.Exists(primaryPath)) File.Delete(primaryPath);
+                    if (!string.Equals(primaryPath, fallbackPath, StringComparison.OrdinalIgnoreCase) && File.Exists(fallbackPath)) File.Delete(fallbackPath);
+                }
+                finally { System.Threading.Monitor.Exit(_propertySnapshotFileGate); }
                 RequestDebugUiRefresh();
                 SimHub.Logging.Current.Info("[LalaPlugin:Debug] Property snapshot rolling CSV reset completed.");
             }
@@ -6300,6 +6307,8 @@ namespace LaunchPlugin
         private readonly Stopwatch _eventMarkerCooldownTimer = new Stopwatch();
         private Dictionary<string, string> _propertySnapshotPreviousValues = new Dictionary<string, string>(StringComparer.Ordinal);
         private bool _propertySnapshotDisabledGateLogged = false;
+        private readonly object _propertySnapshotFileGate = new object();
+        private bool _propertySnapshotUsingFallback = false;
         private bool _propertySnapshotPathLogged = false;
         private bool _propertySnapshotRollingPersistedStateCleared = false;
         private const double PropertySnapshotRollingFrequencyDefaultHz = 1.0;
@@ -16385,6 +16394,7 @@ namespace LaunchPlugin
             catch (Exception ex)
             {
                 _propertySnapshotLastProcessedPressCount = pressCount;
+                StopSnapshotAutomationOnFailure();
                 SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot export failed for marker count {pressCount}: {ex.Message}");
             }
         }
@@ -16423,8 +16433,16 @@ namespace LaunchPlugin
             }
             catch (Exception ex)
             {
+                StopSnapshotAutomationOnFailure();
                 SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot per-lap export failed for completed lap {completedLaps}: {ex.Message}");
             }
+        }
+
+        private void StopSnapshotAutomationOnFailure()
+        {
+            if (!_propertySnapshotRollingActiveRuntime) return;
+            _propertySnapshotRollingActiveRuntime = false;
+            RequestDebugUiRefresh();
         }
 
         private void WritePropertySnapshotCsv(double sessionTimeSec, bool includeOneShot, bool includeRolling, string captureReason, bool detailedLogs)
@@ -16438,7 +16456,9 @@ namespace LaunchPlugin
                 if (!IsPropertySnapshotGroupEnabled(group)) continue;
 
                 object rawValue = null;
-                try { rawValue = kvp.Value(); } catch { rawValue = null; }
+                try { rawValue = kvp.Value(); }
+                catch (OutOfMemoryException) { throw; }
+                catch { rawValue = null; }
                 string valueText = SnapshotValueToString(rawValue);
                 string source = propertyName;
                 currentValues[propertyName] = valueText;
@@ -16468,60 +16488,60 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info($"[LalaPlugin:Debug] Property snapshot paths primary='{folder}' fallback='{ResolvePropertySnapshotFallbackLogsFolder()}', one-shot subfolder='PropertySnapshots'.");
             }
             string utcStamp = DateTime.UtcNow.ToString("yyyy-MM-dd_HH-mm-ss-fff", CultureInfo.InvariantCulture);
-            string sessStamp = double.IsNaN(sessionTimeSec) || double.IsInfinity(sessionTimeSec)
-                ? "NA"
-                : sessionTimeSec.ToString("0.00", CultureInfo.InvariantCulture);
-            string snapshotFolder = Path.Combine(folder, "PropertySnapshots");
-            string filePath = Path.Combine(snapshotFolder, $"PropertySnapshot_{utcStamp}_Sess{sessStamp}.csv");
-
-            var buffer = new StringBuilder(8192);
-            bool includeChanged = Settings?.PropertySnapshotIncludeChangedValues == true;
-            int changedOnes = 0;
-            int changedZeros = 0;
-            int changedNa = 0;
-            buffer.Append("SimHubProperty,InternalSource,Value,GroupType");
-            if (includeChanged) buffer.Append(",ChangedVsPrevious");
-            buffer.AppendLine();
-            foreach (var row in rows)
+            if (includeOneShot)
             {
-                buffer.Append(SanitizeCsvValue(row.Item1)).Append(',')
-                    .Append(SanitizeCsvValue(row.Item2)).Append(',')
-                    .Append(SanitizeCsvValue(row.Item3)).Append(',')
-                    .Append(SanitizeCsvValue(row.Item4));
-                if (includeChanged)
+                string sessStamp = double.IsNaN(sessionTimeSec) || double.IsInfinity(sessionTimeSec)
+                    ? "NA"
+                    : sessionTimeSec.ToString("0.00", CultureInfo.InvariantCulture);
+                string snapshotFolder = Path.Combine(folder, "PropertySnapshots");
+                string filePath = Path.Combine(snapshotFolder, $"PropertySnapshot_{utcStamp}_Sess{sessStamp}.csv");
+
+                var buffer = new StringBuilder(8192);
+                bool includeChanged = Settings?.PropertySnapshotIncludeChangedValues == true;
+                int changedOnes = 0;
+                int changedZeros = 0;
+                int changedNa = 0;
+                buffer.Append("SimHubProperty,InternalSource,Value,GroupType");
+                if (includeChanged) buffer.Append(",ChangedVsPrevious");
+                buffer.AppendLine();
+                foreach (var row in rows)
                 {
-                    if (_propertySnapshotPreviousValues.TryGetValue(row.Item1, out var prev))
+                    buffer.Append(SanitizeCsvValue(row.Item1)).Append(',')
+                        .Append(SanitizeCsvValue(row.Item2)).Append(',')
+                        .Append(SanitizeCsvValue(row.Item3)).Append(',')
+                        .Append(SanitizeCsvValue(row.Item4));
+                    if (includeChanged)
                     {
-                        bool same = string.Equals(prev, row.Item3, StringComparison.Ordinal);
-                        buffer.Append(',').Append(same ? "0" : "1");
-                        if (same) changedZeros++; else changedOnes++;
+                        if (_propertySnapshotPreviousValues.TryGetValue(row.Item1, out var prev))
+                        {
+                            bool same = string.Equals(prev, row.Item3, StringComparison.Ordinal);
+                            buffer.Append(',').Append(same ? "0" : "1");
+                            if (same) changedZeros++; else changedOnes++;
+                        }
+                        else
+                        {
+                            buffer.Append(",NA");
+                            changedNa++;
+                        }
                     }
                     else
                     {
-                        buffer.Append(",NA");
                         changedNa++;
                     }
+                    buffer.AppendLine();
                 }
-                else
+
+                if (detailedLogs && IsVerboseDebugLoggingOn)
                 {
-                    changedNa++;
+                    SimHub.Logging.Current.Info($"[LalaPlugin:Debug] Property snapshot summary reason={captureReason} includeChanged={includeChanged} rows={rows.Count} changed1={changedOnes} changed0={changedZeros} changedNA={changedNa}.");
                 }
-                buffer.AppendLine();
-            }
-            bool emitDetailedLogs = detailedLogs && IsVerboseDebugLoggingOn;
-            if (emitDetailedLogs)
-            {
-                SimHub.Logging.Current.Info($"[LalaPlugin:Debug] Property snapshot summary reason={captureReason} includeChanged={includeChanged} rows={rows.Count} changed1={changedOnes} changed0={changedZeros} changedNA={changedNa}.");
-            }
-            if (includeOneShot)
-            {
                 WriteSnapshotWithFallback(filePath, buffer.ToString());
             }
 
             if (includeRolling)
             {
                 string rollingPath = Path.Combine(folder, "PropertySnapshot_Rolling.csv");
-                WriteSnapshotRollingWideWithFallback(rollingPath, utcStamp, rows, emitDetailedLogs);
+                WriteSnapshotRollingWideWithFallback(rollingPath, utcStamp, rows);
             }
 
             _propertySnapshotPreviousValues = currentValues;
@@ -16534,6 +16554,7 @@ namespace LaunchPlugin
             {
                 valueText = SnapshotValueToString(PluginManager?.GetPropertyValue(propertyName));
             }
+            catch (OutOfMemoryException) { throw; }
             catch
             {
                 valueText = string.Empty;
@@ -16566,41 +16587,15 @@ namespace LaunchPlugin
                 Directory.CreateDirectory(Path.GetDirectoryName(primaryFilePath));
                 File.WriteAllText(primaryFilePath, content);
             }
-            catch (Exception primaryEx)
+            catch (Exception primaryEx) when (IsSnapshotStorageFailure(primaryEx))
             {
                 string fallbackFilePath = BuildFallbackPathFromPrimary(primaryFilePath);
+                if (string.Equals(primaryFilePath, fallbackFilePath, StringComparison.OrdinalIgnoreCase)) throw;
                 Directory.CreateDirectory(Path.GetDirectoryName(fallbackFilePath));
                 File.WriteAllText(fallbackFilePath, content);
                 SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot primary write failed; fallback path used: {fallbackFilePath}. Primary error: {primaryEx.Message}");
             }
         }
-
-        private void AppendSnapshotRollingWithFallback(string primaryFilePath, string content, string header)
-        {
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(primaryFilePath));
-                bool newFile = !File.Exists(primaryFilePath);
-                if (newFile)
-                {
-                    File.AppendAllText(primaryFilePath, header + Environment.NewLine);
-                }
-                File.AppendAllText(primaryFilePath, content);
-            }
-            catch (Exception primaryEx)
-            {
-                string fallbackFilePath = BuildFallbackPathFromPrimary(primaryFilePath);
-                Directory.CreateDirectory(Path.GetDirectoryName(fallbackFilePath));
-                bool fallbackNewFile = !File.Exists(fallbackFilePath);
-                if (fallbackNewFile)
-                {
-                    File.AppendAllText(fallbackFilePath, header + Environment.NewLine);
-                }
-                File.AppendAllText(fallbackFilePath, content);
-                SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot rolling primary append failed; fallback path used: {fallbackFilePath}. Primary error: {primaryEx.Message}");
-            }
-        }
-
 
         private string BuildFallbackPathFromPrimary(string primaryFilePath)
         {
@@ -16617,107 +16612,159 @@ namespace LaunchPlugin
             return Path.Combine(fallbackRoot, Path.GetFileName(primaryFilePath));
         }
 
-        private void WriteSnapshotRollingWideWithFallback(string primaryFilePath, string captureStamp, List<Tuple<string, string, string, string>> rows, bool detailedLogs)
+        private static bool IsSnapshotStorageFailure(Exception error)
         {
+            return error is UnauthorizedAccessException || error is IOException;
+        }
+
+        private void WriteSnapshotRollingWideWithFallback(string primaryFilePath, string captureStamp, List<Tuple<string, string, string, string>> rows)
+        {
+            if (!System.Threading.Monitor.TryEnter(_propertySnapshotFileGate))
+                throw new InvalidOperationException("Rolling CSV is busy.");
             try
             {
-                WriteSnapshotRollingWide(primaryFilePath, captureStamp, rows);
+                try
+                {
+                    WriteSnapshotRollingWide(primaryFilePath, captureStamp, rows);
+                    _propertySnapshotUsingFallback = false;
+                }
+                catch (Exception primaryEx) when (IsSnapshotStorageFailure(primaryEx))
+                {
+                    string fallback = BuildFallbackPathFromPrimary(primaryFilePath);
+                    if (string.Equals(primaryFilePath, fallback, StringComparison.OrdinalIgnoreCase)) throw;
+                    WriteSnapshotRollingWide(fallback, captureStamp, rows);
+                    if (!_propertySnapshotUsingFallback)
+                        SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot rolling primary append failed; fallback path used: {fallback}. Primary error: {primaryEx.Message}");
+                    _propertySnapshotUsingFallback = true;
+                }
             }
-            catch (Exception primaryEx)
-            {
-                string fallbackFilePath = BuildFallbackPathFromPrimary(primaryFilePath);
-                WriteSnapshotRollingWide(fallbackFilePath, captureStamp, rows);
-                SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot rolling primary append failed; fallback path used: {fallbackFilePath}. Primary error: {primaryEx.Message}");
-            }
+            finally { System.Threading.Monitor.Exit(_propertySnapshotFileGate); }
         }
+
+        private const int RollingMaxBytes = 8 * 1024 * 1024;
+        private const int RollingMaxColumns = 8192;
+        private const string RollingLimitMessage = "Rolling CSV limit (8 MiB or 8192 captures). Archive both destinations before reset.";
 
         private void WriteSnapshotRollingWide(string filePath, string captureStamp, List<Tuple<string, string, string, string>> rows)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(filePath));
-            var existing = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-            var stamps = new List<string>();
-            if (File.Exists(filePath))
+            string stage = Path.Combine(Path.GetDirectoryName(filePath), "Snapshot-" + Path.GetRandomFileName() + ".tmp");
+            bool staged = false;
+            try
             {
-                var lines = File.ReadAllLines(filePath);
-                if (lines.Length > 0)
+                FileStream history;
+                try { history = File.Open(filePath, FileMode.Open, FileAccess.Read, FileShare.Read); }
+                catch (FileNotFoundException) { history = null; }
+
+                using (history)
                 {
-                    var header = ParseCsvLineQuoted(lines[0]);
-                    string schemaGuardReason = GetRollingSnapshotWideSchemaGuardReason(header);
-                    if (schemaGuardReason == null)
+                    if (history != null && history.Length >= RollingMaxBytes)
+                        throw new InvalidDataException(RollingLimitMessage);
+
+                    using (var output = new FileStream(stage, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     {
-                        for (int i = 1; i < header.Count; i++) stamps.Add(header[i]);
-                        for (int i = 1; i < lines.Length; i++)
-                        {
-                            var cols = ParseCsvLineQuoted(lines[i]);
-                            if (cols.Count == 0) continue;
-                            var values = new List<string>();
-                            for (int c = 1; c < cols.Count; c++) values.Add(cols[c]);
-                            while (values.Count < stamps.Count) values.Add(string.Empty);
-                            existing[cols[0]] = values;
-                        }
+                        staged = true;
+                        using (var writer = new StreamWriter(output, new UTF8Encoding(false), 16384))
+                        using (var reader = history == null ? null : new StreamReader(history, new UTF8Encoding(false, true), true, 16384))
+                            MergeRollingRows(reader, writer, captureStamp, rows);
                     }
-                    else
+                }
+
+                if (history == null) File.Move(stage, filePath);
+                else File.Replace(stage, filePath, null);
+                staged = false;
+            }
+            finally
+            {
+                if (staged)
+                {
+                    try { File.Delete(stage); }
+                    catch (Exception cleanup) when (IsSnapshotStorageFailure(cleanup))
                     {
-                        SimHub.Logging.Current.Info("[LalaPlugin:Debug] Property snapshot rolling CSV schema reset: " + schemaGuardReason + ". Existing file will be rewritten using current wide schema.");
+                        throw new InvalidDataException("Rolling CSV staging cleanup failed. Check " + stage, cleanup);
                     }
                 }
             }
-            stamps.Add(captureStamp);
-            foreach (var row in rows)
-            {
-                if (!existing.TryGetValue(row.Item1, out var vals))
-                {
-                    vals = new List<string>();
-                    existing[row.Item1] = vals;
-                }
-                while (vals.Count < stamps.Count - 1) vals.Add(string.Empty);
-                vals.Add(row.Item3 ?? string.Empty);
-            }
-            foreach (var kv in existing)
-            {
-                while (kv.Value.Count < stamps.Count) kv.Value.Add(string.Empty);
-            }
-            var keys = new List<string>(existing.Keys);
-            keys.Sort(StringComparer.Ordinal);
-            var sb = new StringBuilder(8192);
-            sb.Append("SimHubProperty");
-            foreach (var s2 in stamps) sb.Append(',').Append(SanitizeCsvValue(s2));
-            sb.AppendLine();
-            foreach (var key in keys)
-            {
-                sb.Append(SanitizeCsvValue(key));
-                var vals = existing[key];
-                for (int i = 0; i < vals.Count; i++) sb.Append(',').Append(SanitizeCsvValue(vals[i]));
-                sb.AppendLine();
-            }
-            File.WriteAllText(filePath, sb.ToString());
         }
 
-        private static string GetRollingSnapshotWideSchemaGuardReason(List<string> header)
+        // Both sequences are ordinal. Carry only the current historical row, never a table of cells.
+        private static void MergeRollingRows(StreamReader reader, StreamWriter writer, string stamp, List<Tuple<string, string, string, string>> rows)
         {
-            if (header == null || header.Count == 0)
+            int remaining = RollingMaxBytes;
+            void WriteRow(string prefix, int blanks, string value)
             {
-                return "missing/blank header";
+                string cell = SanitizeCsvValue(value);
+                remaining -= writer.Encoding.GetByteCount(prefix) + blanks + 1 + writer.Encoding.GetByteCount(cell) + writer.NewLine.Length;
+                if (remaining < 0) throw new InvalidDataException(RollingLimitMessage);
+                writer.Write(prefix);
+                if (blanks > 0) writer.Write(new string(',', blanks));
+                writer.Write(',');
+                writer.WriteLine(cell);
             }
 
-            string first = header[0] ?? string.Empty;
-            if (string.Equals(first, "SimHubProperty", StringComparison.Ordinal))
+            string header = reader?.ReadLine();
+            int columns = 0;
+            if (header != null)
             {
-                return null;
+                string key = ReadRollingKey(header, out columns);
+                if (key != "SimHubProperty")
+                {
+                    SimHub.Logging.Current.Info("[LalaPlugin:Debug] Property snapshot rolling CSV schema reset: incompatible header. Existing file will be rewritten using current wide schema.");
+                    reader = null;
+                    header = null;
+                    columns = 0;
+                }
             }
+            if (columns >= RollingMaxColumns) throw new InvalidDataException(RollingLimitMessage);
+            WriteRow(header ?? "SimHubProperty", 0, stamp);
 
-            if (string.Equals(first, "SnapshotUtc", StringComparison.Ordinal))
+            int next = 0;
+            string previous = null;
+            string line;
+            while ((line = reader?.ReadLine()) != null)
             {
-                return "legacy schema detected (SnapshotUtc)";
-            }
+                string key = ReadRollingKey(line, out int count);
+                if (key.Length == 0 || string.CompareOrdinal(previous, key) >= 0 || count > columns)
+                    throw new InvalidDataException("Invalid rolling CSV row order or width. Check the saved file.");
 
-            if (string.IsNullOrWhiteSpace(first))
+                while (next < rows.Count && string.CompareOrdinal(rows[next].Item1, key) < 0)
+                {
+                    var added = rows[next++];
+                    WriteRow(SanitizeCsvValue(added.Item1), columns, added.Item3);
+                }
+                string value = next < rows.Count && rows[next].Item1 == key ? rows[next++].Item3 : null;
+                WriteRow(line, columns - count, value);
+                previous = key;
+            }
+            while (next < rows.Count)
             {
-                return "blank header column 0";
+                var added = rows[next++];
+                WriteRow(SanitizeCsvValue(added.Item1), columns, added.Item3);
             }
-
-            return "unknown schema header column 0='" + first + "'";
         }
+
+        // SnapshotValueToString escapes physical line breaks. Count separators outside quoted fields.
+        private static string ReadRollingKey(string line, out int columns)
+        {
+            columns = 0;
+            bool quoted = false;
+            int end = line.Length;
+            for (int i = 0; i < line.Length; i++)
+            {
+                if (line[i] == '"') quoted = !quoted;
+                else if (!quoted && line[i] == ',')
+                {
+                    if (columns == 0) end = i;
+                    columns++;
+                }
+            }
+            if (quoted) throw new InvalidDataException("Unterminated rolling CSV field.");
+            string key = line.Substring(0, end);
+            return end >= 2 && key[0] == '"' && key[end - 1] == '"'
+                ? key.Substring(1, end - 2).Replace("\"\"", "\"") : key;
+        }
+
+
         private bool IsPropertySnapshotGroupEnabled(string group)
         {
             bool all = Settings?.PropertySnapshotSelectAllGroups == true;
@@ -16786,47 +16833,6 @@ namespace LaunchPlugin
             return (Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty).Replace("\r\n", "\\n").Replace("\n", "\\n").Replace("\r", "\\n");
         }
 
-
-        private static List<string> ParseCsvLineQuoted(string line)
-        {
-            var result = new List<string>();
-            if (line == null)
-            {
-                result.Add(string.Empty);
-                return result;
-            }
-
-            var current = new StringBuilder();
-            bool inQuotes = false;
-            for (int i = 0; i < line.Length; i++)
-            {
-                char ch = line[i];
-                if (ch == '"')
-                {
-                    if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
-                    {
-                        current.Append('"');
-                        i++;
-                    }
-                    else
-                    {
-                        inQuotes = !inQuotes;
-                    }
-                }
-                else if (ch == ',' && !inQuotes)
-                {
-                    result.Add(current.ToString());
-                    current.Clear();
-                }
-                else
-                {
-                    current.Append(ch);
-                }
-            }
-
-            result.Add(current.ToString());
-            return result;
-        }
 
         private static string SanitizeCsvValue(object value)
         {
