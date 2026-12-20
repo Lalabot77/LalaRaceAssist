@@ -2,6 +2,8 @@
 
 [Cloud correction and retests](Reviews/2026-12-19_Race_Engineer_002/002B.md) on accepted 7c3631b. #956 and dependent #968 remain draft HOLD. The previous laptop evidence below applies only to its recorded builds. No new host, tablet or connected result.
 
+G retains its verified archive and separate identity checks on corrected F 73b71ea. The [002B report](Reviews/2026-12-19_Race_Engineer_002/002B.md) supersedes earlier candidate status for source verification only.
+
 ## Race Engineer 002 · G · #968
 
 Hold on updated F. A directed callback reproduced stale race targets before projection. Updated guards retain independent traffic, remove stale comparisons and reject ambiguous placement. See the [G review](Reviews/2026-12-19_Race_Engineer_002/G.md). Use the updated Engineer package for the 20 December embedded timing guards. Keep earlier renderer evidence with its original ZIP. Later WPF guard withdraws What If results after a forecast revision change. 7b77134 passed the directed Held check and followed two services and a lane-only visit through disconnect. Retain the first-paint, publication timing, shared defect and operational holds. Distinguish the builds in the review.

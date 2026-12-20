@@ -2,6 +2,8 @@
 
 User-facing and internal · #956. Clear obsolete pit, fuel and class guidance between callbacks. Keep independent traffic and team evidence. Both Confirm exits cancel the draft. Add isolated projection and navigation checks. No change to Follow progression or shared fuel calculations.
 
+User-facing and internal · #968. Carry the pit and authority withdrawal guard onto G, keeping the verified G package and physical H2H refresh independent of current fuel.
+
 ## Race Engineer 002 · Display integrity · #904 / #917
 
 User-facing and internal. Withdraw old comparisons on rank change and H2H names on role loss. Reject ambiguous physical slots and missing player progress. No change to CarSA, Opponents, shared H2H, timer cadence, smoothing, scale or layout. 20 December · Both · #968. Guard the embedded Race, Track and Delta timing cells with existing owner evidence. Use the existing row cover for an unverified rival. No change to shared widgets outside this archive.
