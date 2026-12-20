@@ -487,6 +487,11 @@ internal static class EngineerRegression
             Equals(session.Read("Track.Ahead1.CarIdx"), 1), "progress invalidates advice only");
         located = true;
         road = Tick(false);
+        slot.GapTrackSec = 1.5;
+        Publish(road);
+        Check(Equals(session.Read("Bar1.Gap"), 1.5d) && session.Operation("Fuel") == null,
+            "independent traffic refresh while fuel is unavailable");
+        slot.GapTrackSec = 2;
         Inputs(3);
         Check(session.Operation("Fuel") == null && !session.Act("Apply"), "progress recovery waits");
         Publish(road);

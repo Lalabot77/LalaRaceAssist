@@ -149,7 +149,7 @@ namespace LaunchPlugin
                 // A short interruption can leave the old frame fresh in this generation.
                 _published = null;
                 _lastObservation = null;
-                _guidancePending = false;
+                _guidancePending = _visitPending = false;
                 _greenSeen = _awaitingFirstLine = false;
                 _gap = true;
                 Progress = Clock = null;

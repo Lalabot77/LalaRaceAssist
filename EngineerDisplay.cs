@@ -9,13 +9,14 @@ namespace LaunchPlugin
     {
         private Dictionary<string, object> _display = new Dictionary<string, object>();
         private EngineerFrame _published;
-        private bool _guidancePending;
+        private bool _guidancePending, _visitPending;
 
         // Called under Sync. One or both lane edges can precede the next projection.
         // Independent team and traffic data keep their original freshness guard.
         private void WithdrawGuidance(bool visitChanged)
         {
             _guidancePending = true;
+            _visitPending |= visitChanged;
             _inputs = null;
             _previewToken = null;
             if (visitChanged)
@@ -201,7 +202,7 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (!Available || !f.Fresh || f.Generation != _generation) return;
-                if (!ReferenceEquals(f, _lastObservation) || (_guidancePending && _inputs == null)) return;
+                if (!ReferenceEquals(f, _lastObservation) || (_visitPending && _inputs == null)) return;
                 var view = new Dictionary<string, object>();
                 var e = Record;
                 var stint = e.Current;
@@ -274,7 +275,9 @@ namespace LaunchPlugin
                 foreach (var item in _series.Values) if (!ClassField.Contains(item)) item.Break();
                 // Only projection under Sync may expose the newly sampled inputs.
                 _published = f;
-                _guidancePending = false;
+                // A role-only projection may refresh independent traffic without fuel.
+                _visitPending = false;
+                if (_inputs != null) _guidancePending = false;
                 Overview(view, f, read, traffic, race, rank, users, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness")));
                 ChooseMessage(view, f, message);
                 _display = view;
