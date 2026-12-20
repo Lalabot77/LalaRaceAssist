@@ -24,7 +24,17 @@ class Timeline
     {
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         bool ok=true;
-        foreach(string mode in new[]{"Drive","Off","EntryGap","LaneGap","ExitGap","StintGap"})
+        // Private relief extract columns: frame,offset,time,num,phase,player,camera,lap,fuel,rank,pct,lane.
+        bool roles=args.Length==3 && args[1]=="--role";
+        var fuel=new Dictionary<double,string[]>();
+        if(roles)
+            foreach(string row in File.ReadLines(args[2]).Skip(1))
+            {
+                var cells=row.Split(',');
+                double t=double.Parse(cells[1]);
+                if(t>2600 && t<2630)fuel.Add(Math.Round(t,7),cells);
+            }
+        foreach(string mode in roles ? new[]{"0","83","166"} : new[]{"Drive","Off","EntryGap","LaneGap","ExitGap","StintGap"})
         {
             var ctx=New("EngineerContext");var s=New("EngineerSession");var pit=New("PitObservation");var role=New("DriverAuthority");
             var inputs=New("EngineerInputs");
@@ -36,12 +46,14 @@ class Timeline
             bool? previous=null;
             bool reported=false,preview=false,stale=false,gap=false;
             string key=null;
-            double next=0;
+            int frames=0, before=0, after=0, edge=-1, last=-1;
+            double next=roles ? 2600+int.Parse(mode)/1000d : 0;
             foreach(var line in File.ReadLines(args[0]))
             {
                 var a=line.Split('\t');
                 if(a[0]!="D")continue;
                 double when=double.Parse(a[1]);
+                if(roles && (when<=2600 || when>=2630))continue;
                 int slot=int.Parse(a[2]);
                 object[] Indexed(int n) {var ar=new object[64];ar[slot]=a[n];return ar;}
                 var v=new Dictionary<string,object>{
@@ -76,6 +88,31 @@ class Timeline
                     continue;
                 }
                 Call(s,"Update",f,null,read,lane);
+                if(roles)
+                {
+                    var source=fuel[Math.Round(when,7)];
+                    int index=int.Parse(source[0]);
+                    if(index!=149255+frames++ || source[5]!=a[2] || source[6]!=a[14])
+                        throw new Exception("incorrect role join");
+                    bool driver=Equals(Get(f,"Driving"),true);
+                    bool Mixed() => !driver && Equals(Call(s,"Operation","FuelSource"),"MEASURED");
+                    if(!driver && edge<0)edge=index;
+                    if(Mixed())before++;
+                    if(when>=next)
+                    {
+                        do { next+=0.25; } while(next<=when);
+                        var sample=New("EngineerInputs");
+                        Set(sample,"Normal",3.2d);Set(sample,"Capacity",87d);
+                        if(driver){Set(sample,"Measured",double.Parse(source[8]));last=index;}
+                        Call(s,"SetInputs",sample);
+                        var values=new object[publish.GetParameters().Length];values[0]=f;values[1]=read;values[6]=true;
+                        publish.Invoke(s,values);
+                        if(driver && !Equals(Call(s,"Operation","FuelSource"),"MEASURED"))
+                            throw new Exception("missing driver measurement");
+                    }
+                    if(Mixed())after++;
+                    continue;
+                }
                 if(gap)
                 {
                     gap=false;
@@ -94,6 +131,13 @@ class Timeline
                     preview=(bool)Call(s,"Act","Preview");
                 }
                 if(withdrawn>0 && ((bool)Call(s,"Act","Apply") || Call(s,"Operation","PreviewFuel")!=null))stale=true;
+            }
+            if(roles)
+            {
+                Console.WriteLine("phase={0} frames={1} lastDriverSample={2} loss={3} mixedBefore={4} mixedAfter={5}",
+                    mode,frames,last,edge,before,after);
+                ok &= frames==1631 && last>149255 && edge==150127 && before==0 && after==0;
+                continue;
             }
             var e=Get(s,"Record");
             bool pass=authority==0 && transitions==2 && !stale;
