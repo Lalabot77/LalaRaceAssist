@@ -1,3 +1,17 @@
+## TASK 018A — CORE — Snapshot Technical Acceptance
+
+20 December 2026 · Developer Tools · #891 / #954 · internal support workflow.
+
+- Retained the rolling limits after [measuring synchronous writes through 64 MiB](../../Tools/Snapshot/README.md). Added an amber STOPPED reason and recovery hint without changing the exported states. ARCHIVE & RESET preserves both rolling histories using the existing action. Each move refuses overwrite.
+- Updated guarded replay and extraction for STOP followed by Live, retaining first-wrap protection. Added archive and scale controls. Verified installed PER LAP, limit, restart and graceful Live exit. Immediate wrap exit still carries a GraphicalDash teardown risk. Property Snapshot list reviewed. No group, mode, CSV or telemetry changes.
+
+## TASK 018 — CORE — Property Snapshot Runtime Protection
+
+20 December 2026 · Internal diagnostic workflow and support guidance. No release notes.
+
+- Replaced the full in-memory rolling table with a staged row merge. Kept grouping, cadence, previous values, one-shots and wide CSV. Automatic capture stops at the byte or timestamp limit or on export failure. Only storage/access errors attempt fallback.
+- Added [x86 reproduction, regression, destination protection, first-wrap supervision and evidence filtering](../../Tools/Snapshot/README.md). No telemetry, Strategy, profile, action or export changes. Property Snapshot list reviewed. Existing group routing remains authoritative.
+
 ## TASK 016C — CORE — Persistence Production Integration
 
 Integrated the reviewed persistence changes in order from `39e8b5e`. The original implementation entries below describe each store. The [programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) retains the merge and rollback record.

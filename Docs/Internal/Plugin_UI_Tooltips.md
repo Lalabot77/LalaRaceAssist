@@ -141,6 +141,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 - `Enable debugging mode` is the master operational kill switch for debug capture/logging systems; turning it off hides Debug Options and stops/flushes runtime debug CSV/rolling capture state without clearing child preferences.
 - Debug Options is organized into sections: General logging, Property Snapshot, CarSA diagnostics, Car Tracking Probe CSV, Shift Assist diagnostics, and Debug Actions.
 - General logging: `Enable Debug Logging` controls extra/detail SimHub logs only while master debugging mode is enabled; `Enable Monitor Event CSV` remains the default-off MonitorSystem file writer control and depends on `Enable Monitor System`. The old visible `PitExit Verbose Logging` toggle is removed and PitExit math-audit/detail logs now use this gate.
+- When rolling capture stops on a limit or failure, Settings shows amber STOPPED and recovery guidance until a successful reset or restart. [Limits and recovery](Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery)
 - Property Snapshot: all child controls (group selection, changed-vs-previous, rolling combined CSV, rolling mode/frequency/buttons/status, and helper text) are hidden until `Enable Property Snapshot` is checked. Rolling controls/status are visible only when `Write rolling combined CSV` is enabled. `Frequency Hz` appears only in `FREQUENCY` mode and is normalized to the 1–2 Hz runtime cap.
 - CarSA diagnostics: `CarSA Debug CSV` enables the debug CSV writer while master debugging mode is on. Cadence options are `Tick`, `MiniSector`, and `Event changes only`; `Tick mode max Hz` appears only for `Tick`. `Write CarSA events CSV` keeps the separate events CSV behavior for event-change cadence diagnostics.
 - Car Tracking Probe CSV: child controls (`Probe A/B CarIdx`, frequency, START/STOP/RESET, and explanatory text) are visible only when `Enable Car Tracking Probe` is checked; runtime capture still requires master debugging mode and START.
@@ -276,8 +277,8 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 - `GlobalSettingsView.xaml` `Shift Assist Debug CSV` tooltip explains per-tick diagnostic CSV logging.
 - `GlobalSettingsView.xaml` `Shift Assist Debug Max Hz` textbox tooltip documents valid range (1..60 Hz).
 - `GlobalSettingsView.xaml` `Enable Property Snapshot` toggle writes one CSV snapshot per Event Marker press (when debug mode is enabled), with group checkboxes, optional changed-vs-previous column, and optional rolling combined CSV output hidden until the toggle is on.
-- Property Snapshot debug controls now also include rolling mode selector (`MANUAL`/`FREQUENCY`/`PER LAP`), frequency input (used/capped for FREQUENCY mode), explicit `START`, `STOP`, and `RESET ROLLING CSV` buttons, and a bordered status pill (`OFF`/`READY`/`RECORDING`) beside the rolling controls so rolling automation state is obvious in-plugin without opening files (`OFF` grey, `READY` blue/cyan standby, `RECORDING` bright green active).
-- While the rolling status resolver reports `RECORDING`, `START` is disabled and `STOP` is enabled; while inactive (`OFF`/`READY`), `START` is enabled and `STOP` is disabled.
+- Property Snapshot offers MANUAL, FREQUENCY (1–2 Hz) and PER LAP. The bordered pill shows OFF in grey, READY in blue, RECORDING in green or a local STOPPED warning in amber. ARCHIVE & RESET moves both current files to timestamped siblings.
+- START requires READY (including the local STOPPED warning). STOP requires RECORDING. ARCHIVE & RESET is available in both states.
 
 ## OverviewTabView.xaml
 - Top-level `OVERVIEW` tab is now the plugin landing/front-door page before `STRATEGY`.
