@@ -1,5 +1,7 @@
 # Lala Race Assist Plugin
 
+[Calibrate fuel in practice](Docs/Features/Fuel_Guidance.md#learn-validate-and-lock). Validate and lock consumption for each track condition and refuel rate for the car. The lock leaves measured fuel added available to Pit Debrief and Session Summary. A qualifying replay fill can update an unlocked rate. Include the grid and green flag when repeating a race in replay.
+
 Lala Race Assist is a SimHub plugin for iRacing that provides driver dashboards, strategy planning, race-awareness context, pit assistance, rejoin support, Standing Start Assist review, Shift Assist cueing, and profile-backed persistence. The plugin owns the learning, calculations, settings, actions, exports, and saved data; dashboards are presentation and control surfaces for those plugin-owned contracts.
 
 [Race Engineer team guide](Docs/Features/Race_Engineer_Guide.md) · [Printable PDF](Docs/Features/Race_Engineer_Guide.pdf) — set up the plugin and dashboard, confirm spectator estimates and hand over a shift.
@@ -28,7 +30,7 @@ If Strategy clears the plan while you edit fuel consumption, [complete the Fuel 
 - **Dashboard Management**
 - **Monitor System**
 - **Driver Tagging**
-- **Developer Tools**
+- **Developer Tools** · [Property Snapshot limits and recovery](Docs/Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery)
 
 ## Install summary
 

@@ -1,0 +1,234 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Globalization;
+
+namespace SimHub
+{
+    static class Logging
+    {
+        internal static class Current
+        {
+            internal static int Learned;
+            internal static void Info(string s) { if (s.Contains("Learned refuel rate")) Learned++; }
+            internal static void Warn(string s) { throw new Exception(s); }
+        }
+    }
+}
+
+namespace LaunchPlugin
+{
+    class Probe
+    {
+        // SOURCE
+        sealed class CarProfile
+        {
+            internal string ProfileName = "fixture";
+            internal bool RefuelRateLocked;
+            internal double RefuelRate = 2.7764;
+        }
+        sealed class Store
+        {
+            internal int Attempts;
+            internal bool Writable = true;
+            internal bool TrySaveProfiles(CarProfile p) { Attempts++; return Writable; }
+        }
+        bool IsVerboseDebugLoggingOn => false;
+        readonly Store ProfilesViewModel = new Store();
+        readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        readonly PitObservation _pitObservation = new PitObservation();
+        CarProfile ActiveProfile = new CarProfile();
+        Probe FuelCalculator => this;
+        int applies;
+        double effective;
+        void SetLastRefuelRate(double value) { applies++; effective = value; }
+        bool prior;
+        static int checks;
+        static void Check(bool ok, string label)
+        {
+            if (!ok) throw new Exception(label);
+            checks++;
+        }
+
+        // Model PitEngine's before/after IsOnPitRoad, phase, motion and host continuity inputs.
+        void Tick(double t, double level, bool lane, bool? stall, bool? active, bool team=false,
+                  bool observer=false, bool valid=true, bool missed=false, int generation=1,
+                  int lap=1, double speed=50, bool replay=true, bool stale=false)
+        {
+            var f = new EngineerFrame { TeamRace=team, Spectating=observer, Driving=!observer, Time=t,
+                Active=observer ? 2 : 1, Local=1, SessionState=4, Entry="a", Status="Bound", Player=1,
+                Generation=generation, Replay=replay, Received=stale ? 0 : System.Diagnostics.Stopwatch.GetTimestamp() };
+            _driverAuthority.Observe(f);
+            if (_driverAuthority.Revoked) _refuelLearning.Interrupt();
+            _pitObservation.Update(f, lane, lane, speed);
+            UpdateRefuelLearning(f, prior, _pitObservation.Lane, stall, stall==true && !missed, active,
+                stall==true ? 0 : speed, valid, lap, t, level, 100);
+            prior=_pitObservation.Lane;
+        }
+        void Approach(double t, bool team=false, bool replay=true)
+        {
+            for(int i=-4;i<0;i++) Tick(t+i/8.0,5,i==-1,false,false,team,replay:replay);
+        }
+        void Flow(double t, double start=5, bool team=false, bool replay=true, int ticks=40)
+        {
+            for(int i=0;i<=ticks+4;i++) Tick(t+i/8.0,start+Math.Min(i,ticks)/4.0,true,true,true,team,replay:replay);
+        }
+        void Visit(double t, bool replay=true) { Approach(t,replay:replay); Flow(t,replay:replay); }
+
+        static void Synthetic()
+        {
+            foreach(bool replay in new[]{true,false})
+            {
+                var p=new Probe();
+                p.Visit(10,replay);
+                Check(p.applies==1 && p.ActiveProfile.RefuelRate==2,"10 L / 5 s");
+                p.Visit(20,replay);
+                Check(p.ProfilesViewModel.Attempts==2,"independent close visits");
+                p.Visit(50,replay);
+                Check(p.applies==3,"later visit");
+            }
+            foreach(int pause in new[]{8,232})
+            {
+                var p=new Probe();
+                p.Visit(10);
+                for(int i=1;i<pause;i++) p.Tick(15.5+i/8.0,15,true,i!=5,i!=5);
+                p.Flow(15.5+pause/8.0,15);
+                Check(p.applies==1,"split and box chatter "+pause);
+            }
+            var chatter=new Probe();
+            chatter.Visit(10);
+            chatter.Tick(15.625,15,false,false,false);
+            chatter.Tick(15.750,15,true,false,false);
+            chatter.Flow(15.875,15);
+            Check(chatter.applies==1,"single lane dropout during cooldown");
+            for(int i=0;i<120;i++) chatter.Tick(21.5+i/8.0,25,true,true,true);
+            chatter.Flow(36.5,25);
+            Check(chatter.applies==1,"deadline alone never rearms");
+
+            var teamDriver=new Probe();
+            teamDriver.Approach(10,true);
+            teamDriver.Flow(10,team:true);
+            Check(teamDriver.applies==1,"authorised team driver");
+            var observerOnly=new Probe();
+            for(int i=0;i<60;i++)
+                observerOnly.Tick(10+i/8.0,5+Math.Min(i,40)/4.0,i>=2,i>=4,i>=4,true,true);
+            Check(observerOnly.applies==0,"observer throughout");
+
+            var bounded=new Probe();
+            bounded.Approach(10);
+            bounded.Flow(10,0);
+            bounded.Approach(20);
+            bounded.Flow(20,90);
+            Check(bounded.applies==2 && bounded.effective==2,"empty and full endpoints");
+            var end=new Probe();
+            end.Approach(10);
+            for(int i=0;i<=16;i++) end.Tick(10+i/8.0,5+i/4.0,true,true,true);
+            end.Tick(12.125,9,true,true,false);
+            Check(end.applies==1 && end.effective==2,"explicit service end at minimum duration");
+            end.Approach(20);
+            for(int i=0;i<=20;i++) end.Tick(20+i/8.0,5+Math.Min(i,16)/2.0,true,true,true);
+            Check(end.applies==2 && Math.Abs(end.effective-2.7)<1e-9,"EMA within profile");
+            end.ActiveProfile=new CarProfile();
+            end.Visit(30);
+            Check(end.effective==2,"new profile cannot inherit earlier smoothing");
+
+            var retry=new Probe();
+            retry.Approach(10);
+            retry.Flow(10,ticks:8);
+            retry.Flow(11.625,7);
+            Check(retry.applies==1 && retry.effective==2,"short burst then representative flow");
+            var first=new Probe();
+            first.ActiveProfile.RefuelRateLocked=true;
+            first.ActiveProfile.RefuelRate=0;
+            first.Visit(10);
+            first.Visit(20);
+            Check(first.ProfilesViewModel.Attempts==1 && first.applies==2 && first.effective==2,"locked first fill");
+            var locked=new Probe();
+            locked.ActiveProfile.RefuelRateLocked=true;
+            locked.Visit(10);
+            locked.Flow(15.625,15);
+            Check(locked.applies==1 && locked.effective==2.7764 && locked.ProfilesViewModel.Attempts==0,"locked");
+            var fail=new Probe();
+            fail.ProfilesViewModel.Writable=false;
+            int before=SimHub.Logging.Current.Learned;
+            fail.Visit(10);
+            fail.Flow(15.625,15);
+            Check(fail.applies==1 && fail.ProfilesViewModel.Attempts==1 && fail.effective==2 &&
+                before==SimHub.Logging.Current.Learned,"no success or retry on failed save");
+
+            foreach(string fault in new[]{"attach","stall","service","miss","lane","observer","team","gap",
+                "rewind","generation","lap","missing","stale","nan","infinite","negative","capacity","jump",
+                "profile","clock","reset","offline","drive-through","no-service","zero","missing-active","mode",
+                "late-observer","late-gap","late-missing"})
+            {
+                var p=new Probe();
+                bool team=fault=="team";
+                if(fault!="attach") p.Approach(10,team);
+                for(int i=0;i<=48;i++)
+                {
+                    bool hit=i==(fault.StartsWith("late-") ? 41 : 12);
+                    double t=10+i/8.0, fuel=5+Math.Min(i,40)/4.0;
+                    bool? stall=fault!="drive-through", service=fault!="no-service";
+                    if(hit)
+                    {
+                        if(fault=="profile") p.ActiveProfile=new CarProfile();
+                        if(fault=="reset") p._refuelLearning.Interrupt();
+                        if(fault=="gap" || fault=="late-gap") t+=1;
+                        if(fault=="rewind") t-=1;
+                        if(fault=="clock") t-=.125;
+                        if(fault=="stall") stall=null;
+                        if(fault=="missing-active" || fault=="late-missing") service=null;
+                        if(fault=="nan") fuel=double.NaN;
+                        if(fault=="negative") fuel=-1;
+                        if(fault=="infinite") fuel=double.PositiveInfinity;
+                        if(fault=="capacity") fuel=101;
+                        if(fault=="jump") fuel+=3;
+                        if(fault=="zero") fuel=0;
+                    }
+                    if(fault=="service" && i>=12) service=false;
+                    p.Tick(t,fuel,!(hit && fault=="lane"),stall,service,team,
+                        hit && (fault=="observer" || fault=="late-observer" || team),
+                        !(hit && (fault=="missing" || fault=="offline")),
+                        hit && fault=="miss", hit && fault=="generation" ? 2:1, hit && fault=="lap" ? 0:1,
+                        replay:!(hit && fault=="mode"),stale:hit && fault=="stale");
+                }
+                Check(p.applies==0 && p._refuelRateEmaLps==0 && p.ProfilesViewModel.Attempts==0,fault);
+                p.Visit(20);
+                Check(p.applies==1,"recovery "+fault);
+            }
+        }
+
+        static void Recording(string name)
+        {
+            if(!File.Exists(name+".csv")) return;
+            var rows=File.ReadLines(name+".csv").Select(s=>s.Split(',').Select(double.Parse).ToArray()).ToArray();
+            int attempts=0;
+            void Run(int offset,int step,int skip)
+            {
+                var p=new Probe();
+                for(int i=offset;i<rows.Length;i+=step)
+                {
+                    var r=rows[i];
+                    if(r[0]!=skip) p.Tick(r[1],r[2],r[3]==1,r[4]==1,r[5]==1);
+                }
+                attempts+=p.ProfilesViewModel.Attempts;
+                Check(p.ProfilesViewModel.Attempts==(name=="q" ? 0 : 1),"persistence requests "+name);
+                Check(name=="q" ? p.applies==0 && p._refuelRateEmaLps==0 && p.ActiveProfile.RefuelRate==2.7764 :
+                    p.applies==1 && p.effective>2.65 && p.effective<2.85, name+" "+step+"/"+offset+" skip "+skip+" rate "+p.effective);
+            }
+            foreach(int step in new[]{1,2,3,4,5,6,8,10})
+                for(int offset=0;offset<step;offset++) Run(offset,step,-1);
+            if(name=="q") Run(0,1,9478);
+            Console.WriteLine(name+" requests "+attempts);
+        }
+
+        static void Main()
+        {
+            CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+            Synthetic();
+            Recording("q");
+            Recording("race");
+            Console.WriteLine("CORE 020 PASS "+checks);
+        }
+    }
+}

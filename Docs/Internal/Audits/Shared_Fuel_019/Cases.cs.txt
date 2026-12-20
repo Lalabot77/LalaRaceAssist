@@ -1,0 +1,236 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+
+namespace LaunchPlugin
+{
+    // Only the extracted functions are production code. Model callbacks explicitly.
+    partial class Probe
+    {
+        sealed class Profile
+        {
+            public string ProfileName = "fixture";
+            public bool RefuelRateLocked;
+            public double RefuelRate = 2.7764;
+        }
+        sealed class Store
+        {
+            public int Attempts;
+            public bool Writable = true;
+            public bool TrySaveProfiles(Profile p) { Attempts++; return Writable; }
+        }
+        sealed class Debrief
+        {
+            public int Count;
+            public void LatchRefuelDuration(double value) { Count++; }
+        }
+        readonly Profile ActiveProfile = new Profile();
+        readonly Store ProfilesViewModel = new Store();
+        readonly Debrief _pitDebrief = new Debrief();
+        readonly PitObservation _pitObservation = new PitObservation();
+        bool IsVerboseDebugLoggingOn => false;
+        double _lastFuel;
+        string phaseToken;
+        string ReadLapDetectorSessionState() => phaseToken;
+        bool ShouldLogLapDetector(string key) => false;
+        int _lastCompletedFuelLap = -1;
+#if !EPOCH
+        int _summaryPitStopIndex = 0;
+#endif
+        static void Check(bool ok, string label)
+        {
+            if (!ok) throw new Exception(label);
+        }
+
+        void Sample(double sessionTime, double fuel, bool lane, bool observer=false, bool team=false)
+        {
+            data.Fuel = fuel;
+            data.IsInPitLane = lane ? 1 : 0;
+            var f = new EngineerFrame { TeamRace=team, Spectating=observer, Driving=!observer,
+                Active=observer ? 2 : 1, Local=1, SessionState=4, Entry="a", Status="Bound",
+                Received=System.Diagnostics.Stopwatch.GetTimestamp() };
+            _driverAuthority.Observe(f);
+            _pitObservation.Update(f, lane, lane, lane ? 0 : 60);
+            // LEARNER
+        }
+
+        void Service(double t, bool observer=false)
+        {
+            Sample(t-1, 5, false, observer);
+            for (int i=0;i<=44;i++) Sample(t+i/8.0, 5+Math.Min(i,40)/4.0, true, observer);
+            Sample(t+6, 15, false, observer);
+        }
+
+        static void Controls()
+        {
+            foreach (bool locked in new[]{false,true})
+            {
+                var p=new Probe();
+                p.ActiveProfile.RefuelRateLocked=locked;
+                p.Service(10);
+                Check(p._pitDebrief.Count==1 && p.ProfilesViewModel.Attempts==(locked?0:1) &&
+                    (p.ActiveProfile.RefuelRate==2.7764)==locked && p._refuelLearnCooldownEnd==35.5, "lock");
+                p.Service(20);
+                Check(p._pitDebrief.Count==1,"separate visit suppressed");
+                p.Service(40);
+                Check(p._pitDebrief.Count==2,"later service");
+            }
+            var empty=new Probe();
+            empty.ActiveProfile.RefuelRateLocked=true;
+            empty.ActiveProfile.RefuelRate=0;
+            empty.Service(10);
+            Check(empty.ProfilesViewModel.Attempts==1,"first fill");
+            var blocked=new Probe();
+            blocked.ProfilesViewModel.Writable=false;
+            blocked.Service(10);
+            Check(blocked.ActiveProfile.RefuelRate!=2.7764 && blocked._refuelLearnCooldownEnd==35.5,"memory");
+            var observer=new Probe();
+            observer.Service(10,true);
+            Check(observer._pitDebrief.Count==0 && observer.ProfilesViewModel.Attempts==0,"observer");
+            var team=new Probe();
+            team.Sample(9,5,false,false,true);
+            team.Sample(10,5,true,false,true);
+            team.Sample(11,6,true,true,true);
+            team.Sample(12,7,true,false,true);
+            Check(!team._pitObservation.Learn && !team._driverAuthority.AcceptCrossing(true),"dispute");
+            team.Sample(13,8,false,false,true);
+            team.Sample(14,8,false,false,true);
+            Check(team._pitObservation.Learn && team._driverAuthority.AcceptCrossing(true),"recovery");
+            var split=new Probe();
+            split.Sample(9,5,false);
+            for (int i=0;i<=280;i++)
+                split.Sample(10+i/8.0,5+Math.Min(40,i)/4.0+Math.Max(0,Math.Min(40,i-232))/4.0,true);
+            Check(split.ProfilesViewModel.Attempts==2,"long pause in one lane visit");
+            Console.WriteLine("Observed lock, first fill, blocked save, observer, dispute, close visits and split flow");
+        }
+
+        static void Recording(string name)
+        {
+            if (!File.Exists(name+".csv")) return;
+            var rows=File.ReadLines(name+".csv").Select(s=>s.Split(',').Select(double.Parse).ToArray()).ToArray();
+            if (name=="q")
+            {
+                foreach (int skip in new[]{-1,9478})
+                {
+                    var p=new Probe();
+                    foreach (var r in rows)
+                        if (r[0]!=skip) p.Sample(r[1],r[2],r[3]==1);
+                    Console.WriteLine($"omit {skip}: requests {p.ProfilesViewModel.Attempts} rate {p.ActiveProfile.RefuelRate:F5}");
+                    Check(p.ProfilesViewModel.Attempts==(skip==-1?0:1),"single callback");
+                }
+            }
+            foreach (int step in new[]{1,2,3,4,5,6,8,10})
+            {
+                int learned=0;
+                double min=100, max=0;
+                for (int offset=0;offset<step;offset++)
+                {
+                    var p=new Probe();
+                    double start=0, added=0;
+                    for (int pass=0;pass<(name=="race"?2:1);pass++)
+                    {
+                        int before=p._pitDebrief.Count;
+                        for (int i=offset;i<rows.Length;i+=step)
+                        {
+                            var row=rows[i];
+                            bool was=p._isRefuelling;
+                            p.Sample(row[1],row[2],row[3]==1);
+                            if (p._isRefuelling) start=p._refuelStartFuel;
+                            if (was && !p._isRefuelling) added=row[2]-start;
+                        }
+                        if (name=="race") Check(p._pitDebrief.Count-before==(pass==0?1:0),"repeat window");
+                    }
+                    if (p.ProfilesViewModel.Attempts>0)
+                    {
+                        learned++;
+                        min=Math.Min(min,name=="race"?added:p.ActiveProfile.RefuelRate);
+                        max=Math.Max(max,name=="race"?added:p.ActiveProfile.RefuelRate);
+                    }
+                }
+                Console.WriteLine($"{name} stride {step} learned {learned}/{step} " +
+                    (learned>0 ? $"{min:F5}..{max:F5}" : "-"));
+            }
+        }
+
+        void Crossing(int lap)
+        {
+            phaseToken=lap==35?"5":"4";
+            data.CompletedLaps=lap;
+            bool crossed=DetectLapCrossing(data,0.01,0.99);
+            if (_driverAuthority.AcceptCrossing(crossed) && lap>_lastCompletedFuelLap)
+            {
+                SessionSummaryRuntime.OnLapCrossed(_currentSessionToken,lap,TimeSpan.FromSeconds(100),
+                    5,3,100,1,_summaryPitStopIndex,"out",0,"car","track","fixture");
+                _lastCompletedFuelLap=lap;
+            }
+        }
+
+        void Race(long id, bool grid=true, bool lateFlag=false)
+        {
+#if EPOCH
+            car="car"; track="track";
+            go=false;
+#endif
+            if (grid) Tick(1,1200,0,2,false,id);
+#if EPOCH
+            go=true;
+#else
+            if (lastStart==false)
+                SessionSummaryRuntime.OnRaceSessionStart("1:1","Race","car","track","track","fixture",null,true,30,10);
+            lastStart=true;
+#endif
+            data.Fuel=30;
+            Tick(10,1200,0,4,false,id);
+#if EPOCH
+            go=false;
+#endif
+            Crossing(0);
+#if VISIT
+            Check(!SessionSummaryRuntime.CompletedBoxVisit(_currentSessionToken,false,true,true,false),"entry");
+#endif
+            Service(20);
+#if VISIT
+            if (SessionSummaryRuntime.CompletedBoxVisit(_currentSessionToken,true,true,false,true))
+                _summaryPitStopIndex++;
+            Check(!SessionSummaryRuntime.CompletedBoxVisit(_currentSessionToken,true,false,false,false),"exit");
+#endif
+            for (int lap=1;lap<=35;lap++)
+            {
+                Tick(10+lap*100,Math.Max(0,1200-100*lap),lap,lap==35?5:4,lap==35 && !lateFlag,id);
+                Crossing(lap);
+            }
+            if (lateFlag) Tick(3511,0,35,5,true,id);
+            Console.WriteLine($"race {id} grid {grid} lateFlag {lateFlag} watermark {_lastCompletedFuelLap} " +
+                $"notifications {SimHub.Logging.Current.Messages.Count(m=>m.Contains("finish_latch"))}");
+        }
+#if !EPOCH
+        bool lastStart;
+#endif
+        static void Main()
+        {
+            CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+            Controls();
+            Recording("q");
+            Recording("race");
+            var p=new Probe();
+            p.Race(1);
+            p.Race(1);
+#if EPOCH
+            p._refuelLearnCooldownEnd=0;
+            p.Race(1);
+            p._lastCompletedFuelLap=-1;
+            p.Race(1);
+#endif
+            p.Race(1,false);
+#if EPOCH
+            p.Race(1,true,true);
+            Check(SimHub.Logging.Current.Messages.Count(m=>m.Contains("finish_latch"))==4, "no synthetic finish");
+#endif
+            // Emulate the fuel portion of a full token reset, independent of timing.
+            p._refuelLearnCooldownEnd=0;
+            p._lastCompletedFuelLap=-1;
+            p.Race(2);
+        }
+    }
+}

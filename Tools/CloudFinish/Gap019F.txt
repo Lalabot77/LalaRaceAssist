@@ -1,0 +1,144 @@
+        // Indexed slots remapped to player 0, class 0/1, overall 0/1/2.
+        int[] gapLaps, gapPositions;
+        double[] gapProgress;
+        bool gapMode, gapMissing;
+        int individualFlag;
+        int gapRank = 2;
+        void GapFrame(double now, int state, bool flag, int playerLaps, int leaderLaps,
+            double pct, int overallLaps = -1, double overallPct = .8, double fuel = 5.93)
+        {
+            gapMode = true;
+            int overall = multi ? 2 : classIdx;
+            gapLaps = new[] {playerLaps,leaderLaps,overallLaps};
+            gapProgress = new[] {classIdx==0 ? pct : .5,pct,overallPct};
+            gapPositions = new[] {gapRank,2,3};
+            if (overall>=0) gapPositions[overall]=1;
+            data.Fuel=fuel;
+            Tick(now,0,playerLaps,state,flag);
+            var pluginManager=PluginManager;
+            int playerCarIdx=0, sessionState=state;
+            string currentSessionTypeForConfidence="Race";
+            double sessionTimeSec=now, sessionTime=now;
+            GAP_SITES
+        }
+
+        void ExpectGap(string name, double expected)
+        {
+            double actual=_raceFinishPlayerFinishGapSec;
+            Console.WriteLine($"{name}: {actual:F6} expected {expected:F6}");
+            Check(double.IsNaN(expected) ? double.IsNaN(actual) : Math.Abs(actual-expected)<.000002,name);
+            Check(actual.Equals(_raceFinishClassWinnerGapSec),name+" compatibility mirror");
+        }
+
+        static void GapCases()
+        {
+            foreach (bool r01 in new[]{true,false})
+            {
+                string name=r01?"R01":"R04";
+                var x=NewRace();
+                x.rank=x.gapRank=1;
+                x.GapFrame(r01?1338.066667:1744.516667,4,false,11,11,.91);
+                x.GapFrame(r01?1338.083333:1744.533333,5,false,11,11,.918);
+                Check(x._raceFinishClassSnapshotActive && !x._raceFinishPlayerSnapshotActive,name+" early snapshot retained");
+                x.GapFrame(r01?1338.316667:1744.716667,5,true,11,11,.921);
+                x.ExpectGap(name+" before line",double.NaN);
+                double line=r01?1344.316667:1752.35;
+                x.GapFrame(line-.016667,5,true,11,11,.99996);
+                x.GapFrame(line,5,true,12,12,.0002);
+                x.ExpectGap(name,0);
+                x.GapFrame(line,5,true,12,12,.0002);
+                x.GapFrame(line+100,6,true,13,13,.001);
+                x.ExpectGap(name+" cooldown",0);
+                Check(Calls.Count==1 && x._raceFinishPlayerSnapshotActive,name+" single driver result");
+                x.Tick(1,1200,0,2);
+                Check(!x._raceFinishClassSnapshotActive && !x._raceFinishPlayerSnapshotActive,name+" grid reset");
+                x.ExpectGap(name+" inactive",0);
+            }
+
+            var r=NewRace();
+            r.classIdx=1;
+            r.GapFrame(3791.416667,4,false,34,34,.928933);
+            r.GapFrame(3791.45,5,false,34,34,.929306);
+            r.GapFrame(3797.133333,5,false,34,34,.999883);
+            r.GapFrame(3797.15,5,false,34,35,.000106);
+            r.GapFrame(3797.733333,5,true,34,35,.007956);
+            r.ExpectGap("R03 live after leader",.583333);
+            r.rank=0;
+            r.GapFrame(3803.233333,5,true,35,35,.072773);
+            r.ExpectGap("R03 delayed rank",6.083333);
+            r.rank=2;
+            r.GapFrame(3805,5,true,35,35,.09);
+            r.ExpectGap("R03",6.083333);
+            Check(r._raceFinishPlayerClassPosition==2 && Calls.Count==1,"runner-up classification and single notification");
+
+            var l=NewRace();
+            l.classIdx=1;
+            l.rank=l.gapRank=13;
+            l.GapFrame(4045.216667,4,false,29,30,.92305);
+            l.GapFrame(4045.233333,5,false,29,30,.923219);
+            l.GapFrame(4051.916667,5,false,29,30,.999942);
+            l.GapFrame(4051.933333,5,false,29,31,.000151);
+            l.GapFrame(4163.45,5,true,29,-1,-1,fuel:6.21);
+            l.GapFrame(4170.083333,5,true,30,-1,-1,fuel:5.9312);
+            l.ExpectGap("R05 elapsed only",118.15);
+            Check(Calls.Count==1 && l._raceFinishPlayerClassPosition==13 && l._raceFinishPlayerOverallPosition==13 &&
+                l._raceFinishPlayerFuelLeft==5.9312 && l._driverCheckeredSessionTime==4170.083333,"R05 P13 line fuel");
+
+            var m=NewRace();
+            m.multi=true; m.classIdx=1;
+            m.GapFrame(99,4,false,9,10,.88,11,.97);
+            m.individualFlag=1; // early class identity snapshot must not start the timer
+            m.GapFrame(100,5,false,9,10,.9,12,.001);
+            Check(m._raceFinishClassSnapshotActive,"early multiclass lifecycle preserved");
+            m.ExpectGap("early class flag",double.NaN);
+            m.GapFrame(103,5,true,9,10,.99,12,.03);
+            m.GapFrame(104,5,true,9,11,.001,12,.04);
+            m.GapFrame(112,5,true,10,11,.08,12,.12);
+            m.ExpectGap("multiclass",8);
+            Check(Calls.Count==1,"multiclass notification");
+
+            var d=NewRace();
+            d.classIdx=1;
+            d.GapFrame(9,4,false,3,3,.99);
+            d.GapFrame(10,5,true,3,4,.001);
+            d.GapFrame(10,5,true,3,4,.001);
+            d.GapFrame(15,5,true,4,4,.05);
+            d.ExpectGap("simultaneous state and crossing, duplicate",5);
+            d.Tick(1,1200,0,2);
+            d.GapFrame(12,4,false,2,2,.92);
+            d.GapFrame(13,5,true,2,2,.95);
+            d.GapFrame(14,5,true,3,2,.99);
+            d.ExpectGap("next race cannot inherit time",double.NaN);
+
+            var early=NewRace();
+            early.rank=early.gapRank=1;
+            early.GapFrame(10,4,false,10,10,.98);
+            early.GapFrame(11,5,false,11,11,.01);
+            early.ExpectGap("same slot without verified driver",double.NaN);
+            Check(Calls.Count==0,"no invented driver finish on late flag");
+
+            var miss=NewRace();
+            miss.classIdx=1;
+            miss.GapFrame(10,4,false,10,10,.91);
+            miss.gapMissing=true;
+            miss.GapFrame(11,5,true,10,10,.96);
+            miss.gapMissing=false;
+            miss.GapFrame(12,5,true,10,11,.01);
+            miss.GapFrame(14,5,true,11,11,.03);
+            miss.ExpectGap("missing indexed completion",double.NaN);
+
+            foreach(string reason in new[]{"missing","jump","slot","no wrap","rewind","late join","no line","state6"})
+            {
+                var x=NewRace(); x.classIdx=1;
+                if(reason!="late join") x.GapFrame(10,4,false,10,10,.92);
+                x.GapFrame(11,5,true,10,10,.94);
+                if(reason=="slot") x.classIdx=0;
+                x.GapFrame(reason=="rewind"?10.5:12,5,true,10,
+                    reason=="missing"?-1:reason=="jump"?12:reason=="no line"?10:11,
+                    reason=="no wrap"?.97:.01);
+                x.GapFrame(15,reason=="state6"?6:5,true,11,11,.04);
+                x.ExpectGap("unavailable "+reason,double.NaN);
+                bool armed=reason!="state6" && reason!="late join" && reason!="rewind";
+                Check(Calls.Count==(armed?1:0),"unchanged driver gate "+reason);
+            }
+        }

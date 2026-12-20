@@ -19,7 +19,7 @@ namespace LaunchPlugin
         private static double? _raceStartSessionTimeSec;
         private static double? _raceCheckeredSessionTimeSec;
         private static double? _fuelAtGreenLiters;
-        private static double _fuelAddedTotalLiters;
+        private static double? _fuelAddedTotalLiters;
         private static int _validPaceLapCountTotal;
         private static double _validPaceLapTimeSumSec;
         private static int _validFuelLapCountTotal;
@@ -266,7 +266,8 @@ namespace LaunchPlugin
             bool isReplay,
             double sessionTimeSec,
             TimeSpan? finalLapTime = null,
-            bool extraKnown = true)
+            bool extraKnown = true,
+            bool fuelVisitOpen = false)
         {
             lock (Sync)
             {
@@ -291,7 +292,7 @@ namespace LaunchPlugin
                 _summary.ActualAfterZeroSeconds = extraKnown && Measured(observedAfterZeroSeconds) ? (double?)observedAfterZeroSeconds : null;
                 _summary.ActualFuelStartLiters = _fuelAtGreenLiters;
                 _summary.ActualFuelFinishLiters = Measured(fuelRemaining) ? (double?)fuelRemaining : null;
-                _summary.ActualFuelAddedLiters = _fuelAddedTotalLiters;
+                _summary.ActualFuelAddedLiters = fuelVisitOpen ? null : _fuelAddedTotalLiters;
 
                 _raceCheckeredSessionTimeSec = double.IsNaN(sessionTimeSec) ? (double?)null : sessionTimeSec;
                 if (_raceStartSessionTimeSec.HasValue && _raceCheckeredSessionTimeSec.HasValue)
@@ -300,10 +301,11 @@ namespace LaunchPlugin
                     _summary.ActualTotalTimeSec = totalTime >= 0.0 ? (double?)totalTime : null;
                 }
 
-                if (_summary.ActualFuelStartLiters.HasValue && _summary.ActualFuelFinishLiters.HasValue)
+                if (_summary.ActualFuelStartLiters.HasValue && _summary.ActualFuelFinishLiters.HasValue &&
+                    _summary.ActualFuelAddedLiters.HasValue)
                 {
                     _summary.ActualFuelUsed = _summary.ActualFuelStartLiters.Value +
-                                              (_summary.ActualFuelAddedLiters ?? 0.0) -
+                                              _summary.ActualFuelAddedLiters.Value -
                                               _summary.ActualFuelFinishLiters.Value;
                 }
                 else
@@ -348,17 +350,19 @@ namespace LaunchPlugin
             }
         }
 
-        public static void OnFuelAdded(string sessionKey, double fuelAdded)
+        public static void OnFuelAdded(string sessionKey, double? fuelAdded)
         {
             lock (Sync)
             {
-                if (!_greenSeen || _summaryEmitted || !Measured(fuelAdded) || fuelAdded == 0 ||
+                if (!_greenSeen || _summaryEmitted ||
                     !string.Equals(sessionKey ?? string.Empty, _activeSessionKey, StringComparison.Ordinal))
                 {
                     return;
                 }
 
-                _fuelAddedTotalLiters += fuelAdded;
+                // A missing visit makes the whole total unknown, even after later good stops.
+                _fuelAddedTotalLiters += fuelAdded >= 0 && fuelAdded < double.PositiveInfinity ? fuelAdded : null;
+                SimHub.Logging.Current.Info($"[LalaPlugin:SessionSummary] fuelAddedL={fuelAdded?.ToString("R") ?? "n/a"} totalL={_fuelAddedTotalLiters?.ToString("R") ?? "n/a"}");
             }
         }
 
