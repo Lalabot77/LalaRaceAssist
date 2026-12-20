@@ -107,3 +107,12 @@ A new 1/60 s directed test failed on F before the correction. A second [test](Pr
 |166|150121|10 / 9|0 / 0|
 
 Role loss was frame 150127 each time. The previous sample can survive on A independently of snapshot skew. A returned exit 2. Corrected F returned 0. This says nothing about atomicity across independent host getters or a physical screen's refresh.
+
+### Gap-F · directed interruption on ed82c7d · 20 December
+
+Source and DLL in [the role build](README.md). This pass precedes c5517dc. Original licensed installation, 12 files verified. 20260117_152731 session 2, continuous recorded 1× from about 01:28:51 UTC to Live at 02:13:36.554. Gap-F/capture.csv 538 columns, 2,359 properties. Median interval 0.701 s, maximum 2.207. 378 unique joins to the private extract from 136463 / 2378.719 s to 154051 / 2685.169 s. No matched player, camera or rank differences. Player 5. Camera 5 → 10 at 150235 / 2617.069 → 5 at 153674 / 2678.603.
+
+* At 147291 / 2565.990 the pre-entry sample showed 26 laps, two stint points, zero stops, still driving. Draft 5.535747 L by 140574 / 2449.719, applied by 141752 / 2470.052 with 3.07 L/lap. The screen showed 22 seconds of report age and current 4.7 L after Apply. Second draft 3.880457 L by 142918 / 2490.519.
+* Disable before entry. First blank 148594 / 2588.553. Renderer cleared report, draft, current amounts and traffic. Restore in lane, 149180 / 2598.753. Zero stops, confirmed pair retained, no draft. Pressing Apply on the empty editor kept revision 7. No sampled new stop in the entire run.
+* **No MEASURED fuel in 77 observer columns.** First sampled role loss 150132 / 2615.352 with withdrawn source, UNKNOWN at 150188 / 2616.286. One blank at 150324 / 2618.553 near the raw clock discontinuity. Changed active identifier and name with withdrawal at 150419 / 2621.923. Same pair at 150471 / 2622.785. Exit at 152924 / 2665.835. WPF and dashboard agreed on the replacement driver, absent class rank and fuel. Dashboard stopped with blank live fields. WPF history retained one Partial row with 26 laps, average 1:37.025, best 1:35.381, last three 1:36.681, elapsed and stint points unavailable. Two distinct driver observations. No inferred duration or delta. Global settings only changed at shutdown. Trace archived privately.
+* Scoped observed Gap-F criteria met on this identity. This does not establish exact first-callback timing or carry the pause result to a later binary.
