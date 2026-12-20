@@ -312,6 +312,85 @@ internal static class EngineerRegression
         }
     }
 
+    static void ServiceEvidence(string folder)
+    {
+        var session = new EngineerSession();
+        int time = 0;
+        EngineerFrame Tick(bool lane, int? driver = 7, int camera = 5, int generation = 1)
+        {
+            var frame = new EngineerFrame { Event = "receipts", Entry = "team", Player = 0,
+                Active = driver, Local = 7, Driving = driver == 7, Camera = camera, Generation = generation,
+                Replay = true, SessionState = time == 0 ? 3 : 4, Time = time++,
+                Received = System.Diagnostics.Stopwatch.GetTimestamp() };
+            session.Update(frame, folder, _ => null, lane);
+            return frame;
+        }
+        void Arm(EngineerFrame f) => session.ObserveService(f, true, EngineerFuelResult.Unknown, 999);
+        void Done(EngineerFrame f, double? amount) => session.ObserveService(f, false, EngineerFuelResult.Completed, amount);
+        Tick(false);
+        Tick(false);
+        foreach (double? amount in new double?[] { 44, 1.75, 0, null })
+        {
+            var entry = Tick(true);
+            Arm(entry);
+            var visit = session.Record.Actual.Last();
+            Check(!visit.ActualFuelAdded.HasValue, "no provisional receipt");
+            var box = Tick(true, camera: 42);
+            Done(entry, 77);
+            Check(visit.FuelResult == EngineerFuelResult.Unknown, "old frame ignored");
+            Done(box, amount);
+            Done(box, 80);
+            Arm(box);
+            Done(Tick(false), 99);
+            Check(visit.FuelResult == EngineerFuelResult.Completed && visit.ActualFuelAdded == amount &&
+                visit.FuelDriver == 7 && !visit.DriverChanged && visit.LaneSeconds == 2 &&
+                visit.ServiceDetail.Contains("Tyres unknown"), "one completed result per entry including zero and null");
+        }
+        Arm(Tick(true));
+        var exit = Tick(false);
+        session.ObserveService(exit, false, EngineerFuelResult.Unknown, null);
+        Done(exit, 11);
+        Check(session.Record.Actual.Last().FuelResult == EngineerFuelResult.Unknown, "lane only is not a measured zero");
+        Arm(Tick(true));
+        Done(Tick(false), 12);
+        Check(session.Record.Actual.Last().ActualFuelAdded == 12, "completion on exit");
+        Arm(Tick(true));
+        Done(Tick(true, 9), 42);
+        Tick(false, 9);
+        Check(session.Record.Actual.Last().DriverChanged &&
+            session.Record.Actual.Last().FuelResult == EngineerFuelResult.Interrupted, "substitution breaks measurement");
+        Arm(Tick(true, 9));
+        Done(Tick(false, 9), 30);
+        Check(session.Record.Actual.Last().FuelResult == EngineerFuelResult.Unknown, "observer cannot certify service");
+        Tick(false);
+        Arm(Tick(true));
+        Tick(true, null);
+        Done(Tick(false, 9), 20);
+        Check(!session.Record.Actual.Last().DriverChanged && session.Record.Trips == 9, "no substitution through missing identity");
+        Tick(false);
+        Arm(Tick(true));
+        var lost = Tick(true);
+        session.ObserveService(lost, false, EngineerFuelResult.Interrupted, 12);
+        Done(Tick(false), 12);
+        Check(session.Record.Actual.Last().FuelResult == EngineerFuelResult.Interrupted, "owner invalidation final");
+        Arm(Tick(true));
+        session.Suspend();
+        Done(Tick(false), 75);
+        var saved = session.Record;
+        Check(saved.Actual.Last().FuelResult == EngineerFuelResult.Interrupted &&
+            !saved.Actual.Last().LaneSeconds.HasValue, "no evidence across reconnect");
+        Arm(Tick(true));
+        Done(Tick(false, generation: 2), 18);
+        Check(saved.Actual.Last().FuelResult == EngineerFuelResult.Interrupted &&
+            session.Record.Actual.Count == 0, "generation discards active receipt");
+        var store = new EngineerStore(System.IO.Path.Combine(folder, "receipts"), saved.Key);
+        store.Save(Newtonsoft.Json.JsonConvert.SerializeObject(saved.Snapshot()));
+        var recovered = store.Read(saved.Key);
+        Check(recovered.Actual[0].ActualFuelAdded == 44 && recovered.Actual[2].ActualFuelAdded == 0 &&
+            recovered.Actual[3].ActualFuelAdded == null && recovered.Actual[6].DriverChanged &&
+            recovered.Actual.Last().FuelResult == EngineerFuelResult.Interrupted, "typed history cold recovery");
+    }
+
     static void FollowThroughPit(string folder)
     {
         var session = new EngineerSession();
@@ -344,19 +423,30 @@ internal static class EngineerRegression
         var trial = session.Preview(true, null, null, 99, null, null, null);
         for (int i = 2; i < 30; i++) Tick(i, false, true);
         Tick(30, true, false);
-        Check(session.LockedRuns == 1 && session.Runs[1].Start == 29 + 63 &&
-            session.Drift.Contains("pending"), "pit entry keeps Follow with provisional loss");
+        Check(session.LockedRuns == 1 && session.Runs[1].Elapsed == "—" &&
+            session.Drift.Contains("pending") && EngineerSession.ObservedElapsed(session.Record) == 29,
+            "pit entry holds timing and preserves the request");
         bool blocked = false;
         try { session.Preview(true, null, null, 101, null, null, null); }
         catch (System.IO.InvalidDataException) { blocked = true; }
         Check(blocked && session.EditToken == "", "boundary does not authorise edits");
         for (int i = 31; i < 60; i++) Tick(i, true, true);
         Tick(60, false, true);
-        Check(session.LockedRuns == 2 && session.Runs[2].Start == 59 + 1900 + 63 &&
-            session.Record.Trips == 1, "substitution and exit replace provisional loss");
+        Check(session.LockedRuns == 1 && session.Runs[2].Local == "—" &&
+            session.Record.Actual[0].DriverChanged && session.Record.Actual[0].LaneSeconds == 30 &&
+            session.Runs[0].Stop == plan.Schedule()[0].Stop && EngineerSession.ObservedElapsed(session.Record) == 59 &&
+            session.Record.Trips == 1, "substitution and exit count elapsed once without proving service");
         bool stale = false;
         try { session.Apply(trial); } catch (System.IO.InvalidDataException) { stale = true; }
         Check(stale, "reject pre-entry schedule trial");
+        var later = session.Preview(true, null, null, 98, null, null, null);
+        for (int i = 61; i <= 68; i++) Tick(i, i % 2 != 0, true);
+        Check(session.Record.Trips == 5 && session.LockedRuns == 1 &&
+            session.Runs[0].Status == "Service pending" && session.Runs[1].Elapsed == "—" &&
+            EngineerSession.ObservedElapsed(session.Record) == 67, "more visits than planned rows retain work");
+        stale = false;
+        try { session.Apply(later); } catch (System.IO.InvalidDataException) { stale = true; }
+        Check(stale, "reject superseded trial even when the locked count is unchanged");
         int previousRevision = session.ForecastRevision;
         session.Suspend();
         Check(session.FollowKey == null && session.LockedRuns == 0 && session.Drift.Contains("stopped") &&
@@ -1133,6 +1223,7 @@ internal static class EngineerRegression
         RoleBoundary(folder);
         RollingStart(folder);
         FollowThroughPit(folder);
+        ServiceEvidence(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
         // Independent fixtures can outlast the two-second source clock. Advance the live sample.
         values[t+"SessionTime"] = 3;
@@ -1473,12 +1564,9 @@ internal static class EngineerRegression
             Check(session.Forecast.FinalTank == 44 && !session.Original.FinalTank.HasValue &&
                 session.Runs[3].Stop == "44 / DRY", "final target applied locally");
             var history=new EngineerEvent { Actual={new EngineerStint { Start=100,End=1650 }} };
-            Check(EngineerSession.Anchor(history,rows)==1550+rows[0].Loss,"provisional lane");
+            Check(EngineerSession.ObservedElapsed(history)==1550,"no guessed lane time");
             history.Current=new EngineerStint { Start=1720 };
-            double anchor=EngineerSession.Anchor(history,rows);
-            Check(anchor==1620+rows[1].Seconds+rows[1].Loss,"elapsed loss replaced once");
-            var anchored=plan.Schedule(rows.GetRange(0,2),anchor);
-            Check(anchored[2].Start==anchor && anchored[2].Laps==20,"no formation replay");
+            Check(EngineerSession.ObservedElapsed(history)==1620,"elapsed loss counted once");
         }
         Check(EngineerContext.Numeric(float.PositiveInfinity) == null && EngineerContext.Numeric(double.NaN) == null &&
             EngineerContext.Numeric(1234.5678f) == (double)1234.5678f,"preserve finite binary values");

@@ -1,3 +1,7 @@
+## TASK 002C — RACE ENGINEER — Follow Integrity and Runtime Acceptance
+
+Candidate fix on accepted e50bc46. #956 and dependent #968 remain HOLD. Separate qualified CORE 022 net litres and observed substitutions from planned work. Preserve short visits and outstanding targets, hold unsupported timing and invalidate superseded trials. No shared calculation, command, dashboard package or measurement changes. See [Follow limits](../Subsystems/Race_Engineer.md#e--schedule-drift-and-trials).
+
 ## TASK 002B — RACE ENGINEER — Display Integrity Corrections
 
 User-facing and internal · #956. Clear obsolete pit, fuel and class guidance between callbacks. Keep independent traffic and team evidence. Both Confirm exits cancel the draft. Add isolated projection and navigation checks. No change to Follow progression or shared fuel calculations.
@@ -33,6 +37,13 @@ User-facing and internal · #956. Suppress Leader gap, pace and fight against th
 [Cloud findings, evidence and laptop checks](../Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
 
 User-facing and internal. Engineer suspension invalidates prior publication. A coverage gap ending in lane clears stint points. Pit dismissal survives suspension and resets on an observed new trip, including re-entry between publications. Orphaned first saves and unpaired or future fuel reports require recovery. Added synthetic interruption, confirmation expiry and overlapping alert tests and a host-free regression runner. No change to shared owners, schema, dashboard or production target.
+## TASK 022 — CORE — Actual Fuel Accounting (#919, #915)
+
+User-facing and internal. One completed tank rise feeds both consumers before checkered. Unknown service evidence leaves dependent Summary values empty. The existing Debrief double is NaN until measured. The live gauge, delivery target, learning, locks, stop count and Summary start logic retain separate roles. [Verification](../../Tools/ActualFuel022/README.md).
+
+## TASK 021 — CORE — Shared Lifecycle Integrity (#992, #919)
+
+User-facing and internal. Interrupted measurements now lose their pending fuel samples, partial lap and gauge baselines. A witnessed restart rearms both clock deadlines and completed-lap processing. CORE 020 visit qualification, profile protection and finish rules stand. [Controls](../../Tools/Lifecycle021/README.md). The task template and contract distinguish brief progress commentary from copyable returns and request the numbered conversation title.
 
 ## TASK 020A — CORE — Refuel Learning Production Integration
 

@@ -102,6 +102,8 @@ Columns are emitted in the exact order below (see `SessionSummaryLogger.BuildSum
 29. `Actual_ValidPaceLapCount`
 30. `Actual_ValidFuelLapCount`
 
+Column 21 sums [completed uplifts](../Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) in the active Summary. An observed zero and a session with no observed service contribute zero. An interrupted visit, unavailable measurement or still-open box at sealing leaves 21 empty for that row, even after a later known fill. Leave 23 (start + added − finish) and 24 (used / completed laps) empty too. Column 27 uses independent valid-lap evidence. Parse empty numeric fields as unavailable. The existing Race-entry snapshot and stop-index sources can still give misleading start, burn or count values after a seek.
+
 The values above map directly to `SessionSummaryModel` fields, and the `SchemaVersion` value is hard-coded to `v2`.
 
 ---

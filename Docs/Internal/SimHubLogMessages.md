@@ -9,6 +9,9 @@ A saved manual quantity missing its burn uses the existing Recovery required ind
 The Engineer self-leader check affects presentation only. Use RE.Leader.Line and RE.Leader.GapSec in Property Snapshot. No additional log event.
 
 Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. An orphaned first write or inconsistent fuel report is signalled through Recovery required. Preserve all event files before recovery. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
+CORE 021 retains the existing PACE and fuel lap messages. A lower lap number after a witnessed restart can be valid under the same session token. A lap message does not establish a Summary write or a finish. No new message.
+
+Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
 
 **CANONICAL OBSERVABILITY MAP**
 
@@ -350,6 +353,10 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - Extra/detail logs use `Enable Debug Logging` only while master `Enable debugging mode` is also on (`SoftDebugEnabled && EnableDebugLogging`); master debug alone must not enable extra SimHub Info diagnostic verbosity.
 - PitExit math-audit/detail logging is folded under `Enable Debug Logging`; the old visible `PitExit Verbose Logging` UI toggle is no longer an active behavior gate. Normal PitExit INFO/WARN operational logs remain unchanged.
 - Lap Detector diagnostics, Leader Lap routine candidate/source/accept/reject details, PitFuelControl benign diagnostic churn, MSGV1 optional session marker, Property Snapshot manual/detailed summaries, and Shift Assist audio-delay telemetry logs are treated as extra debug/detail logs and use the same master-debug + `Enable Debug Logging` gate; Shift Assist Debug CSV rows remain controlled by master debug plus `Shift Assist Debug CSV`.
+## Actual fuel
+
+Once per completed or interrupted observation, `[LalaPlugin:PitFuel]` reports Completed or Interrupted, litres and Debrief readback. An active matching unsealed Summary logs `[LalaPlugin:SessionSummary] fuelAddedL=… totalL=…`. Unknown is `n/a` (numeric Debrief readback NaN). These messages establish measurement and accumulation only. Check the sealed CSV separately.
+
 ## `[LalaPlugin:PitDebrief]`
 
 Emitted once when a pit debrief finalizes after the existing out-lap/final pit-loss seam. This is a structured final readout for the latest completed stop and must not repeat while `Pit.Debrief.Valid` remains true. `actualLossSec` is total-stop-equivalent: current DTL/direct lane-equivalent final loss plus latched stationary box duration for boxed stops. Unavailable numeric fields use `na`; exported numeric fields publish safe `0` defaults. Exit prediction evidence remains in the structured fields; the quoted `summary` intentionally omits exit wording and uses progressive-summary wording latched at finalization. The log includes `rawBoxDeltaSec` and retained compatibility field `boxDeltaSuppressed` (expected `false` for finite valid deltas) so pending `BOX ... (Δ PENDING)` can be audited without per-tick logging; box delta uses Pit Debrief sign (`repair-adjusted driver-controlled elapsed - repair-excluded predicted service target`, positive slower). It is no longer the inverse of the repair-aware dashboard-facing `Pit.Box.LastDeltaSec`; pending means missing, invalid, or not-completed source only; preliminary box-entry target/elapsed evidence is not treated as completed evidence. `entryLossSec` is printed with two decimals for debug review, while SimHub numeric exports remain raw doubles.
