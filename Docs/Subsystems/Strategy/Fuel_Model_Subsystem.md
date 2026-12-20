@@ -1,5 +1,37 @@
 # Fuel Model
 
+## Actual fuel added
+
+[PitFuelMeasurement](../../../PitFuelMeasurement.cs) owns a physical change in tank level for one continuous driver visit. PitObservation and PitEngine supply the lane, phase and stall evidence. CORE 021 checks continuity before PitEngine runs. A valid moving outside seed can arm the next moving entry, including the first seed of a new epoch. A seed never completes a service.
+
+* Capture the last valid approach reading before InBox. Include any rise on the first boxed sample. Allow idle burn to lower the baseline until the first rise. Keep the highest level through pauses, cancellation, split delivery and the departure tick. The difference is observed net uplift in litres, with no rounding or pump correction.
+* Require finite levels within live capacity. Withhold the quantity for a missing in-lane stall signal during measurement, a step over 2 L, a fall over 0.1 L per sample or a drop from positive to zero. The step limit protects against spikes. Sparse sampling can make even a real fill unavailable. A partial fill counts at its observed value.
+* Publish once after InBox on LeavingBox with explicit stall clearance, or at continuous lane exit. Ignore repeated edges until a new approach. A drive-through or missed box alone yields no service. A complete, flat repair or cancelled stop yields zero. An interrupted observation withdraws evidence and cannot complete on reconnect.
+* LalaLaunch passes the same nullable value to Pit Debrief and Session Summary before UpdateFinishTiming. Pending gauge values and legacy flow duration cannot complete a quantity. No request, rate, learning result, lock, cooldown or save outcome enters the measurement.
+
+[Regression and host evidence](../../../Tools/ActualFuel022/README.md) · [Summary v2](../Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
+
+## Fuel lifecycle
+
+LalaLaunch observes the current token, normalized phase, race state, completed laps, clock, Driver authority and PitObservation before PitEngine, finish timing and either fuel calculation path. Missing token or blank phase cannot replace the last usable identity. Existing session and car/track resets, practice-to-race seeds and planner ownership still apply.
+
+* A usable new token or phase starts a new fuel epoch. Within Race, after progress or finish, observe state 1–3 with zero completed laps followed by state 4 still at zero. A clock rewind from running to the grid also qualifies. Only then clear both session-time deadlines, lap and leader duplicate keys and old pit/incident exclusions. Keep valid history and profile-specific rate smoothing.
+* Loss of data, ownership or lane authority, a driver or playback change, backward clock or lap, multi-lap jump, gap over 0.5 s or movement above fuel noise at a frozen clock breaks continuity. Discard the pending crossing, fuel baseline, rise window, box gauge and unfinished rate sample. Ignore the broken burn interval. Seed outside before accepting another flow. CORE 020 still requires its own witnessed moving approach and service. No interrupted visit can complete on an apparent exit.
+* Pausing at unchanged values, returning to a seat, seeking directly to running or restarting under caution with laps retained grants no new epoch. Completing a visit still consumes its learning opportunity before lock and storage decisions.
+
+[Evidence and integration limits](../../../Tools/Lifecycle021/README.md). See [actual fuel added](#actual-fuel-added) for the completion rules. Summary and finish eligibility remain independent.
+
+## Driver refuel rate learning
+
+[Learn, validate and lock](../../Features/Fuel_Guidance.md#learn-validate-and-lock) consumption by condition and rate by car. Driver learning uses the same permissions for live sessions and replay. Engineer tracking and the camera do not grant authority.
+
+- `DataUpdate` takes `PitEngine.IsOnPitRoad` immediately before and after its existing update. A moving outside observation followed by moving lane entry with explicit clear stall arms learning. Starting in lane cannot arm it. Within the 20 s cooldown the outside sample must also have a prior outside tick. A fresh approach can override the deadline. Expiry, checkbox changes, box chatter and pauses alone cannot.
+- Require DriverAuthority samples, PitObservation learning permission, a fresh driving identity, current profile, session and car, a finite tank reading within live capacity and session time above 5 s. Invalidate on loss, recovery, profile or authority change, clock or lap regression, gaps over 0.5 s or fuel movement above noise at a frozen timestamp. Reacquire outside.
+- Measure only between readings with lane, explicit stall, PitEngine InBox and PitstopActive. Anchor at the reading before the first rise above 0.02 L. Reject drops beyond noise, jumps above 2 L or above 10 L/s plus tick noise. Confirm at least 0.40 L after 0.50 s of rise. At 0.50 s idle or explicit service end use the last supported rise. Missing evidence discards the window. A short burst can yield to a later full interval. Never bridge a long pause.
+- Require at least 1 L and 2 s at 0.05–10 L/s. Consume before the car-scoped exponential average (new weight 0.35), lock and save decision. A usable lock retains the stored rate. First fill and CORE 016 storage protection still apply. Only a confirmed save gets the learned log. The effective rate feeds Strategy and pit predictions as before.
+
+**Accounting boundary.** The legacy flow detector supplies the gauge and Debrief duration. [Actual fuel](#actual-fuel-added) and learned rates have separate qualification. Initial attachment eligibility remains separate under #993. See [the original controls](../../Internal/Audits/Shared_Fuel_019/README.md) and [current checks](../../../Tools/Refuel020/README.md).
+
 StintFuelMath shares the original whole-lap target calculation with Engineer using explicit positions and burns. Driver inputs, fallback, band deadband and Strategy semantics are unchanged.
 
 For observer use see Fuel.ObserverUnavailable. The Strategy dashboard withholds driving guidance for observers. Empty measured fuel remains a measurement, with no positive STINT advice inferred from zero. Planner inputs and calculations are unchanged.
@@ -359,7 +391,7 @@ Fuel-burn popup analysis reset rules:
 - **Live-cap authority seam:** Strategy live-cap consumption now uses the same runtime-authoritative seam used by fuel runtime recovery (`raw -> bounded fallback` only) so stale cached caps cannot outlive the fallback freshness window when raw reads disappear.
 - **Weak early-session data:** profile-backed fallback may legitimately remain safer than live values until confidence improves.
 - **Cross-condition reuse:** dry/wet fallback works, but confidence should be interpreted as lower.
-- **Session-change starvation hardening:** refuel-learning cooldown now gates only the refuel-learning block; it no longer exits the full `DataUpdate` tick. This keeps downstream fuel/session/strategy refresh paths running while cooldown is active.
+- **Session-change starvation hardening.** Both visit qualification and legacy notification suppression are local. Neither exits the full `DataUpdate` tick. Downstream fuel, session and Strategy refresh paths continue.
 
 ## v1 documentation note
 Use **Strategy** terminology for GitHub-facing explanations. Treat older “Fuel tab” wording as legacy technical language only; the canonical UI story is now the Strategy tab plus the separate runtime Fuel Model.

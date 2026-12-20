@@ -104,6 +104,10 @@ A good first session is a calm practice run. Drive several clean laps, enter pit
 
 ## 5. Profiles
 
+Use practice to [learn and validate fuel consumption and refuel rate](Features/Fuel_Guidance.md#learn-validate-and-lock). Lock each track condition and the car rate once checked. The rate predicts time. Pit Debrief and Session Summary measure the actual rise independently. A verified no-fill is zero. If the service observation breaks, the [race CSV](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) leaves added fuel and dependent totals empty. Eligible replay service can also update an unlocked rate. A locked car without a usable rate can accept its first valid rate once.
+
+When replaying the same race, include the grid and start. A mid-race rewind alone keeps the previous lap count for duplicate protection. A lost driver signal interrupts the current measurement. Wait for another complete lap or a fresh pit approach before judging the figures.
+
 Profiles let Lala Race Assist remember the car and track. Without them, every session would feel like the first session. With them, the plugin can reuse known fuel burn, pit timing, track markers, shift-related information, and other learned values.
 
 ### Car profiles
@@ -428,6 +432,8 @@ Review is where Lala Race Assist becomes better for next time. Look at the final
 A good review does not change everything. It changes the few values that the evidence supports. Over time, this is how the plugin becomes more useful without becoming fragile.
 
 ## 15. Troubleshooting
+
+If Settings shows amber **STOPPED**, read the message and check the SimHub log. Rolling capture stops at 8 MiB or 8,192 samples per file, whichever comes first. Choose **ARCHIVE & RESET** to [keep both histories](Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery), then **START** to begin a fresh automatic capture. For longer runs choose fewer groups or PER LAP.
 
 Troubleshooting should start broad and then narrow down. First, ask whether the plugin is loaded, the dashboard package is current, live iRacing data is available, and Monitor System is healthy. Many apparent feature problems are actually setup, display, or health problems.
 

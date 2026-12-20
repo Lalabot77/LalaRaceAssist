@@ -43,6 +43,9 @@ def sources(rev):
         dispatch = between(launch, "if (pitVisitContinuous && (wasInLane || inLane)", "UpdateFinishTiming(")
         if dispatch.count("CompletedSummaryPitVisit(") != 1:
             raise ValueError("Review Summary visit dispatch")
+        if "CompletedSummaryPitVisit(stall," in dispatch:
+            # The integrated layer shares the nullable CORE 022 sample. Older revisions read the manager.
+            dispatch = "bool? stall=pluginManager?.Stall;" + dispatch
         dispatch = dispatch.replace("CompletedSummaryPitVisit(", "CountService(")
         files["Service.cs"] = ("using System; namespace LaunchPlugin { partial class Probe {"
             + between(launch, "private bool CompletedSummaryPitVisit(", "private double _pitMeasurementClock")
@@ -74,10 +77,14 @@ def run(rev, root):
         "public class FuelCalcs", "public partial class FuelCalcs") + "}"
     files["Probe.cs"] = (HERE/"Probe.cs.txt").read_text(encoding="utf-8")
     define = "EPOCH" if "private void UpdateSummaryFrame(" in git("show", rev + ":LalaLaunch.cs") else ""
+    if "internal void SetActualFuel(" in files["PitDebriefEngine.cs"]:
+        define += ";ACTUAL_022"
     if "Continuity.cs" in files:
         define += ";CONTINUITY"
     if "Service.cs" in files:
         define += ";SERVICE"
+        if "CompletedSummaryPitVisit(bool? stall," in files["Service.cs"]:
+            define += ";SHARED_STALL"
     if args.stage in ("C", "C-service"):
         define += ";EXTENDED"
     if args.stage == "C":
