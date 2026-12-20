@@ -6,7 +6,7 @@ Old class comparisons and driving-only names withdraw when their evidence change
 
 ### Race Engineer candidate · #956
 
-Self leadership now shows OUR CAR without a numeric comparison. Interrupted tracking withdraws old observations. An interrupted interval loses its duration. An orphaned first save or a report missing its manual burn requires recovery. Follow now stays attached through an observed pit visit with continuous coverage from race start.
+Self leadership now shows OUR CAR without a numeric comparison. Interrupted tracking withdraws old observations. An interrupted interval loses its duration. An orphaned first save or a report missing its manual burn requires recovery. Follow now stays attached through an observed pit visit with continuous coverage from race start. After a role change, reopen the fuel editor to use fresh data.
 
 This changelog is user-facing release history.
 

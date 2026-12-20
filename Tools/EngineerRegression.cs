@@ -157,6 +157,54 @@ internal static class EngineerRegression
             "new confirmation clears age and restores box warning");
     }
 
+    static void RoleBoundary(string folder)
+    {
+        var session = new EngineerSession();
+        object Read(string name)
+        {
+            if (name == EngineerContext.T + "CarIdxLapCompleted") return new[] { 0 };
+            if (name == EngineerContext.T + "CarIdxLapDistPct") return new[] { 0.1 };
+            return null;
+        }
+        int frame = 0;
+        void Tick(bool? driving, int? active, int camera, bool publish, double? measured = null)
+        {
+            var f = new EngineerFrame { Event = "role", Entry = "team", TeamRace = true, Player = 0,
+                Number = "07", Replay = true, Active = active, Driving = driving, Camera = camera,
+                Time = ++frame / 60d, SessionState = 4, Received = System.Diagnostics.Stopwatch.GetTimestamp() };
+            session.Update(f, folder, Read, false);
+            if (!publish) return;
+            session.SetInputs(new EngineerInputs { Capacity = 80, Normal = 4, Measured = measured });
+            session.Publish(f, Read, null, null, null, null, true);
+        }
+        Tick(true, 1, 0, true, 20);
+        Check(session.Confirm(session.EditToken, 19, 3) && session.Act("Preview"), "role fixture opens draft");
+        string token = session.EditToken;
+        Tick(true, 1, 6, false);
+        Check(Equals(session.Operation("PreviewFuel"), 20d) && session.EditToken == token, "camera alone preserves draft");
+        Tick(false, 1, 6, false);
+        Check(session.Operation("Fuel") == null && session.Operation("FuelSource") == null &&
+            session.Read("Overview.FuelDetail") == null && session.Read("Message") == null &&
+            session.EditToken == "", "observer cannot inherit measured driver fuel between publications");
+        Tick(true, 1, 0, false);
+        Check(session.Operation("Fuel") == null, "brief role recovery cannot revive measurement");
+        Tick(false, 1, 0, true);
+        Check(Equals(session.Operation("FuelSource"), "EST") && Equals(session.Operation("Fuel"), 19d) &&
+            Equals(session.Operation("Burn"), 3d) && Equals(session.Operation("Confirmed"), 19d) &&
+            !session.Act("Apply") && !session.Confirm(token, 21, 3), "preserve pair and anchor but reject stale edits");
+        Tick(false, 2, 0, false);
+        Check(session.EditToken == "" && session.Read("Stops") == null, "substitution withdraws prior occupant");
+        Tick(false, 2, 0, true);
+        Tick(null, null, 0, false);
+        Check(session.EditToken == "", "unresolved occupant withdraws prior publication");
+        Tick(false, 1, 0, true);
+        Tick(true, 1, 0, false);
+        Check(session.Operation("Fuel") == null, "driver recovery waits for measurement");
+        Tick(true, 1, 0, true, 0);
+        Check(Equals(session.Operation("FuelSource"), "MEASURED") && Equals(session.Operation("Fuel"), 0d) &&
+            session.Record.Trips == 0, "fresh measured zero after recovery");
+    }
+
     static void FollowThroughPit(string folder)
     {
         var session = new EngineerSession();
@@ -757,6 +805,7 @@ internal static class EngineerRegression
         Projection(folder);
         ConfirmationAge(System.IO.Path.Combine(folder, "age"));
         Interruptions(System.IO.Path.Combine(folder, "interruptions"));
+        RoleBoundary(folder);
         FollowThroughPit(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
         Feed(8, false, true);
