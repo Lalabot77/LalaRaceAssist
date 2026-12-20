@@ -271,7 +271,29 @@ namespace LaunchPlugin
                     return;
                 }
                 Available = true;
-                if (_gap || (_lane != true && lane)) BreakAnchor();
+                bool reset = _gap || (_lane != true && lane);
+                if (_published != null)
+                {
+                    bool substitution = _published.Active != f.Active || _published.Player != f.Player;
+                    // Role callbacks can precede the next fuel/display sample. Retain the team anchor.
+                    if (substitution || (_published.Driving != f.Driving &&
+                        (_inputs != null || _display.ContainsKey("Overview.FuelDetail"))))
+                    {
+                        _inputs = null;
+                        _previewToken = null;
+                        if (!reset) Ops.Revision++;
+                        if (substitution) _published = null;
+                        else
+                        {
+                            // Independent team and traffic observations remain current.
+                            _alertKey = null;
+                            _display.Remove("Message");
+                            foreach (string field in new[] { "Remaining", "FuelLine", "FuelDetail", "Box", "FuelDue", "Check", "Severity" })
+                                _display.Remove("Overview." + field);
+                        }
+                    }
+                }
+                if (reset) BreakAnchor();
                 bool dirty = _gap || points != e.Total;
                 bool changed = f.Active > 0 && _driver != f.Active;
                 if (!(f.Active > 0)) _excludeLap = true;

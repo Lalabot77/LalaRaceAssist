@@ -4,6 +4,8 @@ User-facing and internal · #956. Suppress Leader gap, pace and fight against th
 
 20 December · Both · #956. On a qualified pit entry, clearing fuel inputs inadvertently detached a followed schedule. The internal recalculation now uses the observed history while operator changes and dashboard estimates still require ready inputs. Added regression cases for entry, substitution, departure, stale trials and interrupted tracking.
 
+20 December · Both · #956. Reproduced driver fuel remaining measured after a same-occupant transition to observer. Immediately withdraw fuel, its Overview cues and pending edits until the next sample. Withdraw the previous publication on occupant or player change. Preserve team history, confirmed pair and valid anchors. A camera change alone has no effect.
+
 ## 2026-12-17 — Race Engineer cloud checks (#899)
 
 [Cloud findings, evidence and laptop checks](../Reviews/2026-12-17_Race_Engineer_Cloud/README.md)

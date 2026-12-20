@@ -1,6 +1,6 @@
 # SimHub Parameter Inventory
 
-RE.StintElapsedSec and RE.StintPoints return null after a tracking gap within the stint. Previously qualified laps and the current team total can remain available. RE.Stops retains an observed entry even if lane duration becomes unknown. RE.Run1 through RE.Run4 can briefly be blank at pit entry while Follow remains attached. The next ready publication uses the observed boundary.
+RE.StintElapsedSec and RE.StintPoints return null after a tracking gap within the stint. Previously qualified laps and the current team total can remain available. RE.Stops retains an observed entry even if lane duration becomes unknown. RE.Run1 through RE.Run4 can briefly be blank at pit entry while Follow remains attached. The next ready publication uses the observed boundary. RE.Fuel, RE.FuelSource, RE.PreviewFuel, RE.PreviewBurn, the Overview fuel and service cues, and RE.Message withdraw between a role change and fresh publication. An occupant or player change withdraws the previous display. Camera alone does neither.
 
 For the owned class leader, RE.Leader.GapSec, PaceDeltaSec and FightLaps return null. RE.Leader.Line identifies OUR CAR. A real rival can have a measured zero. All RE.* properties remain in CarOppH2H.
 

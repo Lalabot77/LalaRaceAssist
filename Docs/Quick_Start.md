@@ -1,6 +1,6 @@
 # Quick Start
 
-In Race Engineer, wait for a fresh update after tracking resumes. Treat missing durations as unobserved. To use Follow, start tracking before green and keep it on through the pit stop. OUR CAR on the leader line has no comparison gap.
+In Race Engineer, wait for a fresh update after tracking resumes. Treat missing durations as unobserved. To use Follow, start tracking before green and keep it on through the pit stop. Reopen a draft after changing roles. OUR CAR on the leader line has no comparison gap.
 
 This install-first path gets Lala Race Assist running, verifies the plugin and dashboards, and points you to the v1.1 documentation structure.
 
