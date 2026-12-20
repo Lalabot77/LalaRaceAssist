@@ -1,5 +1,7 @@
 """Run identical synthetic inputs through accepted 020 and the current checkout."""
 from pathlib import Path
+import argparse
+import csv
 import os
 import subprocess
 import sys
@@ -15,7 +17,7 @@ csc = subprocess.check_output([vswhere, "-latest", "-products", "*", "-find",
                                r"MSBuild\**\Bin\Roslyn\csc.exe"], text=True).splitlines()[0]
 
 
-def run(ref):
+def run(ref, windows):
     src = probe.source("LalaLaunch.cs", ref)
 
     def cut(start, end):
@@ -41,6 +43,9 @@ def run(ref):
     host = host.replace("static void Main()", "static void Controls020()").replace("// SOURCE", code + cases)
     with tempfile.TemporaryDirectory(prefix="lifecycle021-") as work:
         path = Path(work)
+        for name, rows in windows.items():
+            with (path / (name + ".csv")).open("w", newline="") as stream:
+                csv.writer(stream).writerows(rows)
         (path / "Probe.cs").write_text(host, encoding="utf-8-sig")
         subprocess.run([csc, "/nologo", "/langversion:7.3", "/optimize+", "/out:Probe.exe",
                         "/define:" + ("BASELINE" if ref else "CANDIDATE"), "Probe.cs",
@@ -49,5 +54,8 @@ def run(ref):
         subprocess.run([path / "Probe.exe"], cwd=path, check=True)
 
 
-run("7c3631b6e0955e86a6ae1e2fea8c6b217e4158af")
-run(None)
+parser = argparse.ArgumentParser()
+parser.add_argument("--recordings", type=Path)
+windows = probe.inputs(parser.parse_args().recordings)
+run("7c3631b6e0955e86a6ae1e2fea8c6b217e4158af", windows)
+run(None, windows)

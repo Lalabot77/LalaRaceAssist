@@ -1,5 +1,15 @@
 # Fuel Model
 
+## Fuel lifecycle
+
+LalaLaunch observes the current token, normalized phase, race state, completed laps, clock, Driver authority and PitObservation before PitEngine, finish timing and either fuel calculation path. Missing token or blank phase cannot replace the last usable identity. Existing session and car/track resets, practice-to-race seeds and planner ownership still apply.
+
+* A usable new token or phase starts a new fuel epoch. Within Race, after progress or finish, observe state 1–3 with zero completed laps followed by state 4 still at zero. A clock rewind from running to the grid also qualifies. Only then clear both session-time deadlines, lap and leader duplicate keys and old pit/incident exclusions. Keep valid history and profile-specific rate smoothing.
+* Loss of data, ownership or lane authority, a driver or playback change, backward clock or lap, multi-lap jump, gap over 0.5 s or movement above fuel noise at a frozen clock breaks continuity. Discard the pending crossing, fuel baseline, rise window, box gauge and unfinished rate sample. Ignore the broken burn interval. Seed outside before accepting another flow. CORE 020 still requires its own witnessed moving approach and service. No interrupted visit can complete on an apparent exit.
+* Pausing at unchanged values, returning to a seat, seeking directly to running or restarting under caution with laps retained grants no new epoch. Completing a visit still consumes its learning opportunity before lock and storage decisions.
+
+[Evidence and integration limits](../../../Tools/Lifecycle021/README.md). CORE 022 owns actual litres. Summary and finish eligibility remain independent.
+
 ## Driver refuel rate learning
 
 [Learn, validate and lock](../../Features/Fuel_Guidance.md#learn-validate-and-lock) consumption by condition and rate by car. Driver learning uses the same permissions for live sessions and replay. Engineer tracking and the camera do not grant authority.
@@ -9,7 +19,7 @@
 - Measure only between readings with lane, explicit stall, PitEngine InBox and PitstopActive. Anchor at the reading before the first rise above 0.02 L. Reject drops beyond noise, jumps above 2 L or above 10 L/s plus tick noise. Confirm at least 0.40 L after 0.50 s of rise. At 0.50 s idle or explicit service end use the last supported rise. Missing evidence discards the window. A short burst can yield to a later full interval. Never bridge a long pause.
 - Require at least 1 L and 2 s at 0.05–10 L/s. Consume before the car-scoped exponential average (new weight 0.35), lock and save decision. A usable lock retains the stored rate. First fill and CORE 016 storage protection still apply. Only a confirmed save gets the learned log. The effective rate feeds Strategy and pit predictions as before.
 
-**Accounting boundary.** The existing flow detector still feeds the gauge, debrief duration and Summary notification with its own previous sampling and suppression rules. It cannot save a rate. Actual litres must be independent of qualification, profile locks and persistence. CORE 022 will address the remaining baseline, duplicate and missed notification risks. CORE 021 lifecycle and #993 incomplete-lap controls remain separate. See [the original controls](../../Internal/Audits/Shared_Fuel_019/README.md) and [current checks](../../../Tools/Refuel020/README.md).
+**Accounting boundary.** The existing flow detector still feeds the gauge, debrief duration and Summary notification with its own within-epoch sampling and suppression rules. It cannot save a rate. Actual litres must be independent of qualification, profile locks and persistence. CORE 022 will address the remaining baseline, duplicate and missed notification risks. See [fuel lifecycle](#fuel-lifecycle). Initial attachment eligibility remains separate under #993. See [the original controls](../../Internal/Audits/Shared_Fuel_019/README.md) and [current checks](../../../Tools/Refuel020/README.md).
 
 StintFuelMath shares the original whole-lap target calculation with Engineer using explicit positions and burns. Driver inputs, fallback, band deadband and Strategy semantics are unchanged.
 

@@ -33,7 +33,7 @@
 
         double Frame(double sessionTime, int lap, double currentFuel = 5, int state = 4,
                      bool lane = false, bool box = false, bool changed = false, bool valid = true,
-                     bool observer = false, bool team = false, bool race = true)
+                     bool observer = false, bool team = false, bool race = true, bool? service = null)
         {
             var f = new EngineerFrame { Time=sessionTime, SessionState=state, Entry="car",
                 Replay=true, TeamRace=team, Spectating=observer, Local=1, Player=1, Active=observer?2:1,
@@ -48,7 +48,7 @@
                 race,state,lap,sessionTime,currentFuel,lane);
 #endif
             // LEGACY
-            UpdateRefuelLearning(f,prior,lane,box,box,box,box?0:60,valid && !changed,lap,sessionTime,currentFuel,100);
+            UpdateRefuelLearning(f,prior,lane,box,box,service ?? box,box?0:60,valid && !changed,lap,sessionTime,currentFuel,100);
             prior=lane;
             phaseToken=state.ToString();
             data.CompletedLaps=lap;
@@ -81,6 +81,28 @@
 
         static void Main()
         {
+            CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+            if(File.Exists("race.csv"))
+            {
+                var replay=new Probe();
+                for(int pass=0;pass<2;pass++)
+                {
+                    replay.Frame(1,0,state:2,changed:pass==0);
+                    replay.Frame(1.25,0);
+                    foreach(string line in File.ReadLines("race.csv"))
+                    {
+                        var r=line.Split(',').Select(double.Parse).ToArray();
+                        replay.Frame(r[1],23,r[2],lane:r[3]==1,box:r[4]==1,service:r[5]==1);
+                    }
+                }
+                Console.WriteLine($"Imola double window: notifications={replay.adds} learning={replay.applies}");
+                Check(replay.applies==2 && replay.ProfilesViewModel.Attempts==2,"service repeated in new epoch");
+#if BASELINE
+                Check(replay.adds==1,"suppressed second notification");
+#else
+                Check(replay.adds==2,"second notification rearmed");
+#endif
+            }
             var p=new Probe();
             p.Race(true);
             Check(p.applies==1 && p.adds==1 && p.laps==34 && p.Deadline>30,"first race");
