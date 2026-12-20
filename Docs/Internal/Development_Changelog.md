@@ -1,5 +1,7 @@
 ## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
 
+20 December · Both · #956. A rolling start could leave Follow unavailable and the opening lap count blank even with uninterrupted coverage. Confirm the delayed indexed first line without changing the clock, observed fuel, lap eligibility or Strategy timing. Explicit suspension and expired observations also clear pre-green evidence.
+
 User-facing and internal · #956. Suppress Leader gap, pace and fight against the team car and reject self as Ahead or Behind. Preserve genuine opponent gaps, including zero. Interrupted lane visits no longer receive a duration. An optional TimingGap flag on schema 1 stints prevents elapsed time across missing coverage. Saved reports missing their burn require recovery. No change to Strategy timing, command authority or layout.
 
 20 December · Both · #956. On a qualified pit entry, clearing fuel inputs inadvertently detached a followed schedule. The internal recalculation now uses the observed history while operator changes and dashboard estimates still require ready inputs. Added regression cases for entry, substitution, departure, stale trials and interrupted tracking.

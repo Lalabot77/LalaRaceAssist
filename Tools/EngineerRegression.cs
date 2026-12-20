@@ -257,6 +257,54 @@ internal static class EngineerRegression
             session.Record.Trips == 0, "fresh measured zero after recovery");
     }
 
+    static void RollingStart(string folder)
+    {
+        // Sebring rolls through green before the player reaches the timing line.
+        foreach (string variant in new[] { "continuous", "late", "off", "lane", "stale", "grid gap", "grid stale",
+            "missing", "missing position", "bad lap", "bad crossing", "skipped", "new generation" })
+        {
+            var s = new EngineerSession();
+            const string t = EngineerContext.T;
+            int generation = 1;
+            EngineerFrame Tick(int state, int? complete, int lap, double pct, double time, bool lane = false)
+            {
+                var f = new EngineerFrame { Event = "rolling", Entry = "car", Generation = generation,
+                    Player = 0, Replay = true, Active = 1, SessionState = state, Time = time,
+                    Received = System.Diagnostics.Stopwatch.GetTimestamp() };
+                object Read(string k)
+                {
+                    if (k == t + "CarIdxLapCompleted") return complete.HasValue ? new[] { complete.Value } : null;
+                    if (k == t + "CarIdxLap") return new[] { lap };
+                    if (k == t + "CarIdxLapDistPct") return new[] { pct };
+                    return null;
+                }
+                s.Update(f, folder, Read, lane);
+                return f;
+            }
+
+            if (variant != "late")
+            {
+                var grid = Tick(3, -1, 0, .9611, 357.36);
+                if (variant == "grid stale") grid.Received -= 3 * System.Diagnostics.Stopwatch.Frequency;
+            }
+            if (variant == "grid gap") s.Suspend();
+            var start = Tick(4, -1, 0, .9613, 357.4);
+            Check(!s.Record.FromStart && s.Record.Current.FirstLap == null, "wait for first line " + variant);
+            if (variant == "off") s.Suspend();
+            if (variant == "stale") start.Received -= 3 * System.Diagnostics.Stopwatch.Frequency;
+            if (variant == "new generation") generation++;
+            Tick(4, variant == "missing" ? (int?)null : -1, variant == "bad lap" ? 3 : 0,
+                variant == "missing position" ? -1 : .999, 362.4, variant == "lane");
+            Tick(4, variant == "skipped" ? 1 : 0, variant == "bad crossing" ? 0 : 1, .000045, 362.48);
+            Tick(4, 0, 1, .001, 362.6);
+            var stint = s.Record.Current;
+            Check(s.Record.FromStart == (variant == "continuous"), "qualify only the observed first line " + variant);
+            if (variant == "continuous")
+                Check(stint.FirstLap == 0 && stint.Start == 357.4 && !stint.Partial && stint.Pace.Count == 0 &&
+                    s.Record.Trips == 0, "keep green clock without inventing a lap, pace or trip");
+        }
+    }
+
     static void FollowThroughPit(string folder)
     {
         var session = new EngineerSession();
@@ -679,6 +727,7 @@ internal static class EngineerRegression
         Interruptions(System.IO.Path.Combine(folder, "interruptions"));
         SilentExpiry(folder);
         RoleBoundary(folder);
+        RollingStart(folder);
         FollowThroughPit(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
         Feed(8, false, true);
