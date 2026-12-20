@@ -1,5 +1,7 @@
 # Project Index
 
+[TASK 002B · Display integrity, verification and remaining host gates](Reviews/2026-12-19_Race_Engineer_002/002B.md)
+
 [Race Engineer 002 · reliability and operational review](Reviews/2026-12-19_Race_Engineer_002/README.md) · [Follow at pit boundaries](Subsystems/Race_Engineer.md#e--schedule-drift-and-trials) · [Role transitions](Subsystems/Race_Engineer.md) · [Pause evidence](Reviews/2026-12-19_Race_Engineer_002/Probes/README.md)
 
 [Driver fuel calibration](Features/Fuel_Guidance.md#learn-validate-and-lock) · [CORE 019 investigation](Internal/Audits/Shared_Fuel_019/README.md) · [CORE 020 qualification](Subsystems/Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) · [Regression and host results](../Tools/Refuel020/README.md)

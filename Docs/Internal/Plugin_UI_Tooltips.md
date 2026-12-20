@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+Engineer 002B keeps a current team header while fuel controls wait for publication. A blank quantity is unavailable. A displayed zero is a reading. No tooltip change.
+
 Stint History retains the observed boundaries but leaves Time blank across tracking gaps. Lane time requires uninterrupted coverage from observed entry to departure. In Follow, lane loss pending means the planned allowance still applies until observed exit. No tooltip change. Reopen fuel edits after a role change. After expiry, wait for a fresh display before dismissing an alert or pit panel.
 
 The Engineer leader line uses OUR CAR at self P1. A blank comparison is intentional. No tooltip or command change.

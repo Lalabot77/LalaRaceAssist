@@ -1,3 +1,7 @@
+## TASK 002B — RACE ENGINEER — Display Integrity Corrections
+
+[Cloud correction and retests](Reviews/2026-12-19_Race_Engineer_002/002B.md) on accepted 7c3631b. #956 and dependent #968 remain draft HOLD. The previous laptop evidence below applies only to its recorded builds. No new host, tablet or connected result.
+
 ## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
 
 Sebring confirmed the delayed first-line correction and exposed stale Follow status after disconnect. 9862462 passed the rolling-start and disconnect retest and the compiled silent-expiry check. Keep the qualifying refuel learning anomaly with Driver under #915. Spot-A reproduced Held with previous rivals at 89877. #956 retains this limitation for the independent #968 correction. Keep both on hold. See [the runtime record](Reviews/2026-12-19_Race_Engineer_002/Runtime.md).

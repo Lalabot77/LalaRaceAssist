@@ -9,6 +9,31 @@ namespace LaunchPlugin
     {
         private Dictionary<string, object> _display = new Dictionary<string, object>();
         private EngineerFrame _published;
+        private bool _guidancePending;
+
+        // Called under Sync. One or both lane edges can precede the next projection.
+        // Independent team and traffic data keep their original freshness guard.
+        private void WithdrawGuidance(bool visitChanged)
+        {
+            _guidancePending = true;
+            _inputs = null;
+            _previewToken = null;
+            if (visitChanged)
+                foreach (string key in new[] { "Lane", "Stops", "StintElapsedSec", "StintLaps",
+                    "StintPartial", "StintAverageSec", "LastThreeSec", "BestSec", "StintPoints",
+                    "Overview.Stint", "Overview.Delta" })
+                    _display.Remove(key);
+            foreach (string key in new[] { "Overview.Remaining", "Overview.FuelLine",
+                "Overview.FuelDetail", "Overview.Box", "Overview.FuelDue", "Overview.Check" })
+                _display.Remove(key);
+            if (_alertKey != "traffic")
+            {
+                _alertKey = null;
+                _display.Remove("Message");
+                _display.Remove("Overview.Severity");
+            }
+        }
+
         private string _message;
         private double _trafficStart;
         internal bool TrafficVisible(string line, double now)
@@ -94,6 +119,29 @@ namespace LaunchPlugin
             }
         }
 
+        // Called under Sync between display ticks. Do not revive this order on a brief recovery.
+        private void WithdrawClass(EngineerFrame f)
+        {
+            if (!_display.TryGetValue("Overview.Rank", out var rank) || rank == null) return;
+            ClassField.Clear();
+            foreach (var key in _display.Keys.Where(k =>
+                k.StartsWith("Board", StringComparison.Ordinal) ||
+                k.StartsWith("Ahead.", StringComparison.Ordinal) || k.StartsWith("Behind.", StringComparison.Ordinal) ||
+                k.StartsWith("Leader.", StringComparison.Ordinal) || k.StartsWith("Overview.Ahead.", StringComparison.Ordinal) ||
+                k.StartsWith("Overview.Behind.", StringComparison.Ordinal) || k.StartsWith("Overview.Leader.", StringComparison.Ordinal)).ToArray())
+                _display.Remove(key);
+            _display.Remove("Overview.Rank");
+            _display["Team"] = "#" + f.Number + "   --";
+            for (int i = 1; i <= 10; i++)
+            {
+                string p = "Bar" + i + ".";
+                if (!_display.ContainsKey(p + "Gap")) continue;
+                _display[p + "Rank"] = "--";
+                _display[p + "Racing"] = false;
+                if (Equals(_display[p + "Status"], "RCE")) _display[p + "Status"] = "";
+            }
+        }
+
         internal void Acknowledge()
         {
             lock (Sync)
@@ -153,6 +201,7 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (!Available || !f.Fresh || f.Generation != _generation) return;
+                if (!ReferenceEquals(f, _lastObservation) || (_guidancePending && _inputs == null)) return;
                 var view = new Dictionary<string, object>();
                 var e = Record;
                 var stint = e.Current;
@@ -223,7 +272,9 @@ namespace LaunchPlugin
                     }
                 }
                 foreach (var item in _series.Values) if (!ClassField.Contains(item)) item.Break();
+                // Only projection under Sync may expose the newly sampled inputs.
                 _published = f;
+                _guidancePending = false;
                 Overview(view, f, read, traffic, race, rank, users, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness")));
                 ChooseMessage(view, f, message);
                 _display = view;

@@ -149,6 +149,7 @@ namespace LaunchPlugin
                 // A short interruption can leave the old frame fresh in this generation.
                 _published = null;
                 _lastObservation = null;
+                _guidancePending = false;
                 _greenSeen = _awaitingFirstLine = false;
                 _gap = true;
                 Progress = Clock = null;
@@ -271,6 +272,8 @@ namespace LaunchPlugin
                 var e = Record;
                 Clock = f.Time;
                 e.Limit = Convert.ToString(read(EngineerContext.Y + "WeekendInfo.WeekendOptions.IncidentLimit"));
+                // A deferred projection cannot consume an earlier callback's recovery sample.
+                if (_guidancePending) _inputs = null;
                 _lastObservation = f;
                 if (f.SessionState < 4)
                 {
@@ -287,21 +290,15 @@ namespace LaunchPlugin
                     if (withdraw || (_published.Driving != f.Driving &&
                         (_inputs != null || _display.ContainsKey("Overview.FuelDetail"))))
                     {
-                        _inputs = null;
-                        _previewToken = null;
+                        WithdrawGuidance(false);
                         if (!reset) Ops.Revision++;
                         if (withdraw) _published = null;
-                        else
-                        {
-                            // Independent team and traffic observations remain current.
-                            _alertKey = null;
-                            _display.Remove("Message");
-                            foreach (string field in new[] { "Remaining", "FuelLine", "FuelDetail", "Box", "FuelDue", "Check", "Severity" })
-                                _display.Remove("Overview." + field);
-                        }
                     }
                 }
                 if (reset) BreakAnchor();
+                if (!_gap && _lane.HasValue && _lane.Value != lane)
+                    WithdrawGuidance(true);
+                if (_published != null && _published.Rank != f.Rank) WithdrawClass(f);
                 bool dirty = _gap || points != e.Total;
                 bool changed = f.Active > 0 && _driver != f.Active;
                 if (!(f.Active > 0)) _excludeLap = true;
@@ -325,7 +322,12 @@ namespace LaunchPlugin
                     if (!_skewSince.HasValue) _skewSince = Clock;
                     if (!next.HasValue || Clock - _skewSince > 1)
                     {
-                        if (Progress.HasValue && !lane) { BreakAnchor(); dirty = true; }
+                        if (Progress.HasValue && !lane)
+                        {
+                            BreakAnchor();
+                            WithdrawGuidance(false);
+                            dirty = true;
+                        }
                         Progress = null;
                         _excludeLap = true;
                     }

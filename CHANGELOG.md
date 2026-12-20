@@ -1,5 +1,9 @@
 # Changelog
 
+### Race Engineer · #956 · candidate on HOLD
+
+Pit entry and exit clear old fuel instructions until a fresh update. Class comparisons clear when rank changes or disappears. On Confirm, both RETURN and WIDGETS now discard an uncommitted draft.
+
 ### Race Engineer candidate · #956
 
 A suspended Follow now returns to the offline schedule without waiting for another race update. The plugin hides an expired followed plan and blocks its export while waiting for current observations.

@@ -41,7 +41,7 @@ namespace LaunchPlugin
         private bool _canAssume;
         private double? _laneFuel;
         private EngineerOperations Ops => Record?.Operations;
-        private bool Ready => Available && _published?.Fresh == true && _published.Generation == _generation &&
+        private bool Ready => !_guidancePending && Available && _published?.Fresh == true && _published.Generation == _generation &&
             _inputs != null && Ops != null;
         internal string EditToken => Ready ? _generation + "/" + Ops.Revision : "";
         private double? Burn => Ops.Burn ?? _inputs.Normal;
@@ -135,6 +135,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                if (action == "Cancel") { _previewToken = null; return true; }
                 if (!Ready) return false;
                 var o = Ops;
                 if (action == "ToggleServices") action = AnyService(o) ? "Clear" : "Select";
@@ -148,7 +149,6 @@ namespace LaunchPlugin
                         _previewFuel = Balance;
                         _previewBurn = Burn;
                         return true;
-                    case "Cancel": _previewToken = null; return true;
                     case "LitreUp": case "LitreDown": case "BurnUp": case "BurnDown":
                         if (_previewToken != EditToken) return false;
                         if (action.StartsWith("Litre", StringComparison.Ordinal))

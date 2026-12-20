@@ -1,3 +1,7 @@
+## TASK 002B — RACE ENGINEER — Display Integrity Corrections
+
+User-facing and internal · #956. Clear obsolete pit, fuel and class guidance between callbacks. Keep independent traffic and team evidence. Both Confirm exits cancel the draft. Add isolated projection and navigation checks. No change to Follow progression or shared fuel calculations.
+
 ## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
 
 20 December · Both · #956. Retire Follow at suspension even without a later observation. Suppress expired WPF drift, followed rows and export during silent expiry. No shared clock or Strategy changes.

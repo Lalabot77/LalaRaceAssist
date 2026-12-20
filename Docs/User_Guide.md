@@ -1,5 +1,7 @@
 # User Guide
 
+**Engineer 002B candidate.** When fuel advice disappears, wait for a fresh source before acting. Both exits from Confirm cancel the pending edit. Physical traffic can remain visible while the class order is unavailable. A visit advances the observed stint count. Check fuel rise, actual work and driver identity separately before treating a planned stop as fulfilled.
+
 If Follow shows expired observations, the followed rows are unavailable for display, copy or print. After a tracking interruption, check for the offline schedule before using the plan again. The saved original is unchanged.
 
 At a rolling start, keep Engineer tracking on before green. If FOLLOW FROM START is unavailable, wait until the car crosses the line and reports its first lap. If coverage was interrupted, use the offline schedule.

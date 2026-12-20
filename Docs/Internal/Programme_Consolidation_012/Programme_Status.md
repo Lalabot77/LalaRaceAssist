@@ -42,7 +42,7 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 |---|---|---|
 |CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · CLOSED [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004). 018/018A/018B · [Property Snapshot protection and acceptance](../../../Tools/Snapshot/README.md) · CLOSED [#1006](https://github.com/Lalabot77/LalaRaceAssist/pull/1006), #891 / #954. 019 · [Shared Fuel and Lifecycle Investigation](../Audits/Shared_Fuel_019/README.md) · accepted evidence. 020/020A · [Refuel Learning Integrity](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) · approved for integration under #915.|021|
 |STRATEGY|018 development complete. 019 reserved · HOLD.|020|
-|RACE ENGINEER|002 · Reliability and Operational Acceptance · RUNNING on LALA-MSI-LAPTOP for Race Eng Module Dev. #956 then #968. #983 accepted on main. Laptop assignment supersedes the previous desktop-only schedule for this work.|003|
+|RACE ENGINEER|002 · RETAIN for operational acceptance. 002B · OWNER REVIEW · Cloud display integrity corrections on #956 then #968. Both HOLD. No current laptop allocation for this package.|003|
 
 Preserve historical Cloud Package and PR identifiers independently of task numbering. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Replay inventory](../Replay_Matrix_2026-12-14.md#host-inventory)
 

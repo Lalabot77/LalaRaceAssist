@@ -1,5 +1,11 @@
 # Race Engineer
 
+## 002B · Publication boundaries
+
+Under the session lock, an observed lane transition withdraws the previous visit, stint values and operational advice. Losing progress after the existing skew guard or changing role also invalidates dependent advice. The previous class and traffic projection retains its own freshness and identity guards. Only an independent traffic alert can remain. The next current observation needs its own inputs and completed projection before controls recover. Confirmed amounts and manual burn survive anchor invalidation. Fresh measured zero remains valid.
+
+Class rank loss or change clears previous race targets, class rows and racing emphasis before the next projection. Recovery requires a new verified projection. This does not change physical positions or the upstream order. Both native exits on Confirm cancel the preview. Follow continues to count observed visits. A forecast lock alone gives no evidence of service or substitution. See [002B verification](../Reviews/2026-12-19_Race_Engineer_002/002B.md).
+
 At class P1 the team retains leader identity and observed timing. The Engineer comparison line reads OUR CAR. Self has no gap, relative pace or fight projection and cannot be Ahead or Behind.
 
 ## Interrupted observation and recovery · #899

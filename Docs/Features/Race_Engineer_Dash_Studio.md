@@ -74,7 +74,7 @@ Traffic.Gallery.Tap opens Traffic. Switching scale affects every consuming page.
 if(isnull([LalaLaunch.RE.PreviewFuel],-1) < 0,'--',format([LalaLaunch.RE.PreviewFuel],'0.0')+' L')
 ```
 
-TriggerAction uses the prefix `LalaLaunch.RE.` followed by LitreDown, LitreUp, BurnDown or BurnUp. Steps are 1 L or 0.1 L/lap. Preview reloads the draft, Apply confirms and Confirm RETURN also calls Cancel. The side traffic link is navigation only. Reopening from Fuel reloads the preview. Check the reported age, quantity and adopted burn in Strategy.
+TriggerAction uses the prefix `LalaLaunch.RE.` followed by LitreDown, LitreUp, BurnDown or BurnUp. Steps are 1 L or 0.1 L/lap. Preview reloads the draft and Apply confirms. Confirm RETURN and Traffic.Gallery.Tap both invoke Cancel. Keep their existing destinations. Reopening from Fuel reloads the preview. Check the reported age, quantity and adopted burn in Strategy.
 
 **Pit plan.** The literal TriggerAction names are `LalaLaunch.RE.ZeroMax`, `LalaLaunch.RE.Tyres`, `LalaLaunch.RE.AddDown`, `LalaLaunch.RE.AddUp`, `LalaLaunch.RE.TearOff`, `LalaLaunch.RE.Repair` and `LalaLaunch.RE.ToggleServices`. The last button reads `isnull([LalaLaunch.RE.ServiceAction],'--')`. These edit local service intent immediately. SELECT ALL restores MAX, the retained compound and tear-off without selecting repair. RETURN does not undo service selections. No simulator command is emitted.
 
