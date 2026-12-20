@@ -1,5 +1,11 @@
 # Race Engineer
 
+## 002B · Publication boundaries
+
+Under the session lock, an observed lane transition withdraws the previous visit, stint values and operational advice. Losing progress after the existing skew guard or changing role also invalidates dependent advice. The previous class and traffic projection retains its own freshness and identity guards. Only an independent traffic alert can remain. The next current observation needs its own inputs and completed projection before controls recover. Confirmed amounts and manual burn survive anchor invalidation. Fresh measured zero remains valid.
+
+Class rank loss or change clears previous race targets, class rows and racing emphasis before the next projection. Recovery requires a new verified projection. This does not change physical positions or the upstream order. Both native exits on Confirm cancel the preview. Follow continues to count observed visits. A forecast lock alone gives no evidence of service or substitution. See [002B verification](../Reviews/2026-12-19_Race_Engineer_002/002B.md).
+
 The 250 ms projection consumes the latest confirmed class order. A change or loss of team rank withdraws the previous class rows, racing labels and comparisons at the Engineer session update. A brief recovery waits for a new projection. Physical evidence remains usable without class order. Both cars need current indexed progress. An on-track slot repeated within the ten physical inputs is ambiguous and disappears until unique. Loss of driving immediately removes Engineer H2H names, even if the occupant is unchanged. Consumers refresh on their own schedules. Within the Engineer archive the Race and Track references also require a valid target and the projected name to uncover its row. Lap deltas require both positive lap times. Segment state 2 permits signed comparisons including ties. Empty and pending sectors retain their locations without publishing numeric zero. See [the binding notes](../Features/Race_Engineer_Dash_Studio.md#embedded-driver-reference).
 
 ## Current driver and display validity · #899 / #904

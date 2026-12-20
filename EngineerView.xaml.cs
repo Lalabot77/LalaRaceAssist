@@ -107,9 +107,10 @@ namespace LaunchPlugin
                     if (!ready) _edit = null;
                 }
                 var record = _state.Record;
-                Identity.Text = ready ? Read("Team") + "    " + Read("Overview.Driver") : "RACE ENGINEER";
-                Clock.Text = ready ? Read("RaceRemaining") : "—";
-                Status.Text = ready ? _state.Storage.ToUpperInvariant() + "     /     " + Op("FuelSource") +
+                bool teamVisible = _state.Read("Team") != null;
+                Identity.Text = teamVisible ? Read("Team") + "    " + Read("Overview.Driver") : "RACE ENGINEER";
+                Clock.Text = teamVisible ? Read("RaceRemaining") : "—";
+                Status.Text = teamVisible ? _state.Storage.ToUpperInvariant() + "     /     " + Op("FuelSource") +
                     "     /     TEAM POINTS   " + Read("Points") : "WAITING FOR A VERIFIED RACE ENTRY";
                 // With no callbacks the view can age out before the session sees the gap.
                 if (_state.FollowExpired)

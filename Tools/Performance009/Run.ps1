@@ -8,13 +8,19 @@ $dir = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) 
 $exe = Join-Path $dir.FullName 'Probe.exe'
 $wide = Join-Path $dir.FullName 'Wide.cs'
 try {
-    # Fail closed if the audited source ranges move.
-    $lines = [IO.File]::ReadAllLines((Join-Path $root 'LalaLaunch.cs'))
-    if ($lines[16506] -notmatch 'private void WriteSnapshotRollingWide\(' -or
-        $lines[16652] -notmatch 'private static string SnapshotValueToString\(' -or
-        $lines[16723] -notmatch 'AppendCarSaDebugHeaderColumn') { throw 'Review writer ranges' }
+    $source = Get-Content -Raw -LiteralPath (Join-Path $root 'LalaLaunch.cs')
+    function Get-WriterSection($start,$end) {
+        $i = $source.IndexOf($start,[StringComparison]::Ordinal)
+        if ($i -lt 0) { throw "Missing $start" }
+        $j = $source.IndexOf($end,$i,[StringComparison]::Ordinal)
+        if ($j -le $i) { throw "Missing $end" }
+        $source.Substring($i,$j-$i)
+    }
+    $failure = Get-WriterSection 'private static bool IsSnapshotStorageFailure' 'private void WriteSnapshotRollingWideWithFallback'
+    $writer = Get-WriterSection 'private const int RollingMaxBytes' 'private bool IsPropertySnapshotGroupEnabled'
+    $values = Get-WriterSection 'private static string SnapshotValueToString' 'private static void AppendCarSaDebugHeaderColumn'
     $header = 'using System; using System.IO; using System.Text; using System.Collections.Generic; using System.Globalization; namespace LaunchPlugin { partial class Wide {'
-    [IO.File]::WriteAllLines($wide, [string[]](@($header) + $lines[16506..16592] + $lines[16652..16721] + @('}}')))
+    [IO.File]::WriteAllLines($wide, [string[]](@($header) + @($failure,$writer,$values) + @('}}')))
     & $csc /nologo /noconfig /nostdlib+ /langversion:7.3 /optimize+ /platform:x86 "/out:$exe" `
         "/r:$refs\mscorlib.dll" "/r:$refs\System.dll" "/r:$refs\System.Core.dll" `
         $wide "$PSScriptRoot\Probe.cs" "$root\Messaging\SignalProvider.cs" "$root\RejoinAssistEngine.cs"

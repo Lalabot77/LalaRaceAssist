@@ -231,6 +231,9 @@ internal static class EngineerRegression
             session.Update(f, folder, Read, false);
             if (!publish) return;
             session.SetInputs(new EngineerInputs { Capacity = 80, Normal = 4, Measured = measured });
+            if (frame > 1)
+                Check(session.Operation("Fuel") == null && session.Read("Overview.FuelDetail") == null,
+                    "authority recovery waits for projection");
             session.Project(f, Read, null, null, null, null, true);
         }
         Tick(true, 1, 0, true, 20);
@@ -362,6 +365,216 @@ internal static class EngineerRegression
         Check(session.ForecastRevision == previousRevision + 1, "repeated suspend keeps offline revision");
         Tick(61, false, true);
         Check(session.FollowKey == null, "interrupted coverage still detaches");
+    }
+
+    // Same between-callback read as HeldBoundary. The Cloud F slice omits Opponents,
+    // so seed only the last projection and exercise the real Update and getters.
+    static void RankBoundary(string folder)
+    {
+        var session = new EngineerSession();
+        object Read(string key) => key == EngineerContext.T + "CarIdxLapDistPct" ? new[] { 0.5 } : null;
+        EngineerFrame Tick(double time, int? rank)
+        {
+            var f = new EngineerFrame { Entry = "team", Event = "held", Player = 0, Active = 1,
+                Number = "01", TeamRace = true, Replay = true, SessionState = 4, Time = time,
+                Rank = rank, LastRank = 10, Received = System.Diagnostics.Stopwatch.GetTimestamp() };
+            session.Update(f, folder, Read, false);
+            return f;
+        }
+        var keys = new[] { "Ahead.CarIdx", "Behind.CarIdx", "Leader.CarIdx", "Overview.Rank",
+            "Board1.Driver", "Overview.Ahead.Identity" };
+        void Seed(EngineerFrame frame)
+        {
+            session.Project(frame, Read, null, null, null, null, true);
+            var field = typeof(EngineerSession).GetField("_display",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var view = (Dictionary<string, object>)field.GetValue(session);
+            foreach (string k in keys) view[k] = 10;
+            view["Track.Ahead1.CarIdx"] = 34;
+            view["Bar1.Gap"] = 2d;
+            view["Bar1.Racing"] = true;
+            view["Bar1.Status"] = "RCE";
+            Check(keys.All(k => session.Read(k) != null), "rank test armed");
+        }
+        void Withdrawn(string when)
+        {
+            Check(keys.All(k => session.Read(k) == null) && Equals(session.Read("Team"), "#01   --") &&
+                Equals(session.Read("Bar1.Racing"), false) && !Equals(session.Read("Bar1.Status"), "RCE"),
+                "class withdrawal " + when);
+            Check(Equals(session.Read("Track.Ahead1.CarIdx"), 34) && Equals(session.Read("Bar1.Gap"), 2d),
+                "physical retention " + when);
+        }
+        Seed(Tick(31390.315494684546, 10));
+        Tick(31390.34882801788, null);
+        Withdrawn("89870");
+        Tick(31390.448828017878, null);
+        Withdrawn("89877");
+        var back = Tick(31390.58216135121, 10);
+        Withdrawn("89885 before projection");
+        Seed(back);
+        Tick(31390.6, 9);
+        Withdrawn("direct rank change");
+    }
+
+    static void PitPublication(string folder)
+    {
+        var session = new EngineerSession();
+        var exports = new Dictionary<string, Func<object>>();
+        session.Register((key, get) => exports.Add(key, get));
+        var cars = new CarSAOutputs(5, 5) { Valid = true };
+        cars.PlayerSlot.CarIdx = 0;
+        cars.PlayerSlot.CarNumber = "07";
+        var slot = cars.AheadSlots[0];
+        slot.CarIdx = 1;
+        slot.CarNumber = "2";
+        slot.UserID = 2;
+        slot.TeamID = 20;
+        slot.IsValid = slot.IsOnTrack = true;
+        slot.GapTrackSec = 2;
+        const string roster = EngineerContext.Y + "DriverInfo.Drivers";
+        bool located = true;
+        object Read(string key)
+        {
+            if (key == roster + "03.CarIdx") return cars.PlayerSlot.CarIdx;
+            if (key == roster + "03.CarNumber") return "07";
+            if (key == roster + "03.UserID") return 1;
+            if (key == roster + "01.CarIdx") return 1;
+            if (key == roster + "01.CarNumber") return "2";
+            if (key == roster + "01.UserID") return 2;
+            if (key == EngineerContext.T + "CarIdxLapCompleted") return new[] { 2 };
+            if (key == EngineerContext.T + "CarIdxLapDistPct") return located ? new[] { 0.1, 0.3 } : null;
+            if (key == EngineerContext.T + "PlayerCarTeamIncidentCount") return 7;
+            return null;
+        }
+        double time = 10;
+        EngineerFrame Tick(bool lane)
+        {
+            var f = new EngineerFrame { Entry = "team", Event = "boundary", Player = 0, Number = "07",
+                Replay = true, Active = 1, Driving = true, Time = time += 0.02, SessionState = 4,
+                Received = System.Diagnostics.Stopwatch.GetTimestamp() };
+            session.Update(f, folder, Read, lane);
+            return f;
+        }
+        void Inputs(double? fuel) => session.SetInputs(new EngineerInputs {
+            Measured = fuel, Capacity = 80, Normal = 3, Pace = 90, Pit = 0.6 });
+        void Publish(EngineerFrame f, string traffic = null)
+        {
+            session.Project(f, Read, cars, null, traffic, null, true);
+        }
+        void Pending(string phase, bool traffic = false)
+        {
+            Check(session.Read("Overview.FuelLine") == null && session.Read("Overview.FuelDetail") == null &&
+                session.Read("Overview.Remaining") == null && session.Read("Overview.Box") == null &&
+                session.Read("Overview.FuelDue") == null && session.Read("Overview.Check") == null &&
+                (traffic ? Equals(session.Read("Message"), "P4 GT 3.0s") :
+                session.Read("Message") == null && session.Read("Overview.Severity") == null), phase + " advice");
+            Check(session.Operation("Fuel") == null && session.Operation("Revision") == null &&
+                session.Operation("FuelSource") == null && session.EditToken == "" && !session.Act("Apply"),
+                phase + " operations");
+            Check(session.Read("Lane") == null && session.Read("Stops") == null &&
+                !Equals(exports["RE.PitPopup"](), true) && session.Read("Overview.Stint") == null,
+                phase + " visit");
+            Check(Equals(session.Read("Track.Ahead1.CarIdx"), 1) &&
+                Equals(session.Read("Bar1.Gap"), 2d), phase + " physical traffic");
+            Check(Equals(session.Read("Incidents"), 7) && session.Read("Team") != null, phase + " team");
+        }
+        var road = Tick(false);
+        Inputs(3);
+        Publish(road);
+        Check(Equals(session.Read("Message"), "BOX THIS LAP") && session.Confirm(session.EditToken, 3, 3)
+            && session.Act("Preview"), "armed pit advice");
+        string token = session.EditToken;
+        located = false;
+        Tick(false);
+        Check(session.Read("Message") == null && session.Read("Overview.Box") == null &&
+            session.Operation("Revision") == null && Equals(session.Read("Lane"), false) &&
+            Equals(session.Read("Track.Ahead1.CarIdx"), 1), "progress invalidates advice only");
+        located = true;
+        road = Tick(false);
+        slot.GapTrackSec = 1.5;
+        Publish(road);
+        Check(Equals(session.Read("Bar1.Gap"), 1.5d) && session.Operation("Fuel") == null,
+            "independent traffic refresh while fuel is unavailable");
+        slot.GapTrackSec = 2;
+        Inputs(3);
+        Check(session.Operation("Fuel") == null && !session.Act("Apply"), "progress recovery waits");
+        Publish(road);
+        Check(Equals(session.Read("Message"), "BOX THIS LAP") && session.Act("Preview"),
+            "progress recovery projects fresh advice");
+        var entry = Tick(true);
+        Pending("entry");
+        Publish(entry);
+        Pending("entry without inputs");
+        session.Acknowledge();
+        session.DismissPit();
+        Check(session.Act("Cancel") && !session.Act("Apply"), "cancel pending without edit authority");
+        Inputs(3);
+        Pending("entry inputs");
+        Publish(road);
+        Pending("late pre-entry projection");
+        entry = Tick(true);
+        Publish(entry);
+        Pending("later callback needs its own inputs");
+        Inputs(3);
+        Publish(entry);
+        Check(Equals(exports["RE.PitPopup"](), true) && Equals(session.Read("Stops"), 1) &&
+            Equals(session.Operation("Fuel"), 3d) && Equals(session.Read("Overview.Box"), false) &&
+            Equals(session.Read("Message"), ""), "entry projection");
+        session.DismissPit();
+        var service = Tick(true);
+        Inputs(15);
+        Publish(service, "P4 GT 3.0s");
+        var exit = Tick(false);
+        Pending("exit", true);
+        Publish(exit);
+        Pending("exit without inputs", true);
+        Inputs(0);
+        Pending("exit inputs", true);
+        Publish(exit);
+        Check(Equals(session.Operation("Fuel"), 0d) && Equals(session.Operation("FuelSource"), "MEASURED")
+            && Equals(session.Operation("Confirmed"), 3d) && Equals(session.Operation("Burn"), 3d)
+            && !session.Confirm(token, 9, 3) && session.Record.Actual.Single().RefuelObserved &&
+            Equals(session.Read("Lane"), false), "exit retains report, measured zero and service evidence");
+        var second = Tick(true);
+        Inputs(2);
+        Publish(second);
+        session.DismissPit();
+        Tick(false);
+        var third = Tick(true);
+        session.DismissPit();
+        Pending("rapid re-entry");
+        Inputs(null);
+        Publish(third);
+        Check(Equals(exports["RE.PitPopup"](), true) && Equals(session.Read("Stops"), 3) &&
+            Equals(session.Operation("FuelSource"), "UNKNOWN"), "rapid re-entry is a new visit");
+        var back = Tick(false);
+        Inputs(3);
+        Publish(back);
+        Check(Equals(session.Read("Message"), "BOX THIS LAP"), "fresh advice recovers after exit");
+        foreach (double fuel in new[] { 9d, 15d })
+        {
+            var approach = Tick(false);
+            Inputs(fuel);
+            Publish(approach);
+            string limit = fuel == 9 ? "5 MIN" : "10 MIN";
+            Check((session.Read("Message") as string)?.Contains("WITHIN " + limit) == true,
+                "armed estimate " + limit);
+            var stop = Tick(true);
+            Pending("withdraw " + limit);
+            Inputs(fuel);
+            Publish(stop);
+            Check(Equals(session.Read("Message"), ""), "no lane estimate");
+            var resume = Tick(false);
+            Inputs(null);
+            Publish(resume);
+            Check(Equals(session.Read("Message"), "FUEL UPDATE REQUIRED"), "unknown after visit");
+        }
+        var next = Tick(true);
+        Pending("withdraw fuel reminder");
+        Inputs(20);
+        session.Suspend();
+        Publish(next);
+        Check(session.Operation("Fuel") == null && session.Read("Team") == null, "suspended before publish");
     }
 
     static void Interruptions(string folder)
@@ -913,12 +1126,16 @@ internal static class EngineerRegression
         Check(!System.IO.Directory.Exists(folder), "scratch only");
         Projection(folder);
         ConfirmationAge(System.IO.Path.Combine(folder, "age"));
+        RankBoundary(System.IO.Path.Combine(folder, "held"));
+        PitPublication(System.IO.Path.Combine(folder, "publication"));
         Interruptions(System.IO.Path.Combine(folder, "interruptions"));
         SilentExpiry(folder);
         RoleBoundary(folder);
         RollingStart(folder);
         FollowThroughPit(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
+        // Independent fixtures can outlast the two-second source clock. Advance the live sample.
+        values[t+"SessionTime"] = 3;
         Feed(8, false, true);
         session.Flush();
         Feed(9, false, true);

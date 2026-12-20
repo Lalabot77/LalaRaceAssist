@@ -1,5 +1,16 @@
 # Fuel Model
 
+## Driver refuel rate learning
+
+[Learn, validate and lock](../../Features/Fuel_Guidance.md#learn-validate-and-lock) consumption by condition and rate by car. Driver learning uses the same permissions for live sessions and replay. Engineer tracking and the camera do not grant authority.
+
+- `DataUpdate` takes `PitEngine.IsOnPitRoad` immediately before and after its existing update. A moving outside observation followed by moving lane entry with explicit clear stall arms learning. Starting in lane cannot arm it. Within the 20 s cooldown the outside sample must also have a prior outside tick. A fresh approach can override the deadline. Expiry, checkbox changes, box chatter and pauses alone cannot.
+- Require DriverAuthority samples, PitObservation learning permission, a fresh driving identity, current profile, session and car, a finite tank reading within live capacity and session time above 5 s. Invalidate on loss, recovery, profile or authority change, clock or lap regression, gaps over 0.5 s or fuel movement above noise at a frozen timestamp. Reacquire outside.
+- Measure only between readings with lane, explicit stall, PitEngine InBox and PitstopActive. Anchor at the reading before the first rise above 0.02 L. Reject drops beyond noise, jumps above 2 L or above 10 L/s plus tick noise. Confirm at least 0.40 L after 0.50 s of rise. At 0.50 s idle or explicit service end use the last supported rise. Missing evidence discards the window. A short burst can yield to a later full interval. Never bridge a long pause.
+- Require at least 1 L and 2 s at 0.05–10 L/s. Consume before the car-scoped exponential average (new weight 0.35), lock and save decision. A usable lock retains the stored rate. First fill and CORE 016 storage protection still apply. Only a confirmed save gets the learned log. The effective rate feeds Strategy and pit predictions as before.
+
+**Accounting boundary.** The existing flow detector still feeds the gauge, debrief duration and Summary notification with its own previous sampling and suppression rules. It cannot save a rate. Actual litres must be independent of qualification, profile locks and persistence. CORE 022 will address the remaining baseline, duplicate and missed notification risks. CORE 021 lifecycle and #993 incomplete-lap controls remain separate. See [the original controls](../../Internal/Audits/Shared_Fuel_019/README.md) and [current checks](../../../Tools/Refuel020/README.md).
+
 StintFuelMath shares the original whole-lap target calculation with Engineer using explicit positions and burns. Driver inputs, fallback, band deadband and Strategy semantics are unchanged.
 
 For observer use see Fuel.ObserverUnavailable. The Strategy dashboard withholds driving guidance for observers. Empty measured fuel remains a measurement, with no positive STINT advice inferred from zero. Planner inputs and calculations are unchanged.
@@ -359,7 +370,7 @@ Fuel-burn popup analysis reset rules:
 - **Live-cap authority seam:** Strategy live-cap consumption now uses the same runtime-authoritative seam used by fuel runtime recovery (`raw -> bounded fallback` only) so stale cached caps cannot outlive the fallback freshness window when raw reads disappear.
 - **Weak early-session data:** profile-backed fallback may legitimately remain safer than live values until confidence improves.
 - **Cross-condition reuse:** dry/wet fallback works, but confidence should be interpreted as lower.
-- **Session-change starvation hardening:** refuel-learning cooldown now gates only the refuel-learning block; it no longer exits the full `DataUpdate` tick. This keeps downstream fuel/session/strategy refresh paths running while cooldown is active.
+- **Session-change starvation hardening.** Both visit qualification and legacy notification suppression are local. Neither exits the full `DataUpdate` tick. Downstream fuel, session and Strategy refresh paths continue.
 
 ## v1 documentation note
 Use **Strategy** terminology for GitHub-facing explanations. Treat older “Fuel tab” wording as legacy technical language only; the canonical UI story is now the Strategy tab plus the separate runtime Fuel Model.

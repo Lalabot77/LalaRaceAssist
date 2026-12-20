@@ -9,6 +9,32 @@ namespace LaunchPlugin
     {
         private Dictionary<string, object> _display = new Dictionary<string, object>();
         private EngineerFrame _published;
+        private bool _guidancePending, _visitPending;
+
+        // Called under Sync. One or both lane edges can precede the next projection.
+        // Independent team and traffic data keep their original freshness guard.
+        private void WithdrawGuidance(bool visitChanged)
+        {
+            _guidancePending = true;
+            _visitPending |= visitChanged;
+            _inputs = null;
+            _previewToken = null;
+            if (visitChanged)
+                foreach (string key in new[] { "Lane", "Stops", "StintElapsedSec", "StintLaps",
+                    "StintPartial", "StintAverageSec", "LastThreeSec", "BestSec", "StintPoints",
+                    "Overview.Stint", "Overview.Delta" })
+                    _display.Remove(key);
+            foreach (string key in new[] { "Overview.Remaining", "Overview.FuelLine",
+                "Overview.FuelDetail", "Overview.Box", "Overview.FuelDue", "Overview.Check" })
+                _display.Remove(key);
+            if (_alertKey != "traffic")
+            {
+                _alertKey = null;
+                _display.Remove("Message");
+                _display.Remove("Overview.Severity");
+            }
+        }
+
         private string _message;
         private double _trafficStart;
         internal bool TrafficVisible(string line, double now)
@@ -243,6 +269,7 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (!Available || !f.Fresh || f.Generation != _generation) return;
+                if (!ReferenceEquals(f, _lastObservation) || (_visitPending && _inputs == null)) return;
                 var view = new Dictionary<string, object>();
                 var e = Record;
                 var stint = e.Current;
@@ -374,7 +401,11 @@ namespace LaunchPlugin
                     Reference("Behind", h2h.Track.Behind, true);
                 }
                 foreach (var item in _series.Values) if (!ClassField.Contains(item)) item.Break();
+                // Only projection under Sync may expose the newly sampled inputs.
                 _published = f;
+                // A role-only projection may refresh independent traffic without fuel.
+                _visitPending = false;
+                if (_inputs != null) _guidancePending = false;
                 Overview(view, f, read, traffic, race, rank, rows, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness")));
                 ChooseMessage(view, f, message);
                 _display = view;

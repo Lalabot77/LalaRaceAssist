@@ -1,5 +1,7 @@
 # Quick Start
 
+On the 002B candidate, wait for fresh fuel guidance after entering or leaving pit lane. On Confirm, leaving through WIDGETS or RETURN discards the draft. Reopen it to make a new report.
+
 In Race Engineer, use current class rivals for order and the traffic strip for physical proximity. Wait for a new class comparison after rank loss. A zero sector difference in the driver reference requires a valid comparison.
 
 In Race Engineer, wait for a fresh update after tracking resumes. Treat missing durations as unobserved. To use Follow, start tracking before green and keep it on through the pit stop. Reopen a draft after changing roles. After a stale display, reopen the draft and check coverage. OUR CAR on the leader line has no comparison gap.
@@ -44,6 +46,8 @@ See [Monitor System](Systems/Monitor_System.md).
 
 ## 6. Choose or create Profiles
 
+Run clean laps and a steady pit fill in practice. [Validate and lock](Features/Fuel_Guidance.md#learn-validate-and-lock) fuel use for each track condition and refuel rate for the car before relying on them in a race.
+
 Profiles store car, track, sound, pit, Shift Assist, and related persisted data. Personal-best/reference data is stored data inside Profiles, not a separate subsystem title.
 
 See [Profiles](Systems/Profiles.md) and [Profiles System](Features/Profiles_System.md).
@@ -73,6 +77,8 @@ Before racing, run a short session and confirm:
 - Shift Assist, Rejoin Assist, Standing Start Assist, and Driver Tagging are configured only where you intend to use them.
 
 ## 9. Next reading
+
+Leave debugging off for normal use. For support captures, review [Property Snapshot limits and recovery](Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery).
 
 - [User Guide](User_Guide.md)
 - [Product surfaces](Product/README.md)

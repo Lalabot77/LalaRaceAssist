@@ -41,7 +41,7 @@ namespace LaunchPlugin
         private bool _canAssume;
         private double? _laneFuel;
         private EngineerOperations Ops => Record?.Operations;
-        private bool Ready => Available && _published?.Fresh == true && _published.Generation == _generation &&
+        private bool Ready => !_guidancePending && Available && _published?.Fresh == true && _published.Generation == _generation &&
             _inputs != null && Ops != null;
         internal string EditToken => Ready ? _generation + "/" + Ops.Revision : "";
         private double? Burn => Ops.Burn ?? _inputs.Normal;

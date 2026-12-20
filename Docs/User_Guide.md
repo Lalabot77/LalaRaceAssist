@@ -1,5 +1,7 @@
 # User Guide
 
+**Engineer 002B candidate.** When fuel advice disappears, wait for a fresh source before acting. Both exits from Confirm cancel the pending edit. Physical traffic can remain visible while the class order is unavailable. A visit advances the observed stint count. Check fuel rise, actual work and driver identity separately before treating a planned stop as fulfilled.
+
 When class rank changes, race comparisons can go blank until fresh order arrives. The traffic strip can still show nearby cars. A blank slot does not establish clear track. In the embedded Head to Head view, wait for a timed lap and valid sectors before comparing pace. A measured tie can read 0.0. An unavailable comparison shows dashes or a waiting message.
 
 In the [Race Engineer candidate](Features/Race_Engineer_Dash_Studio.md), a driver name can disappear during a swap while the roster catches up. A double dash means information is unavailable. A positive rival pace delta means the rival is slower. Team incident points show the known count followed by / -- until the applicable limit is verified. On Confirm, use Apply to keep changes. RETURN and Traffic discard the draft. The local schedule can include a partial final fill.
@@ -112,6 +114,8 @@ You do not need a complicated button box to start. At minimum, make sure you und
 A good first session is a calm practice run. Drive several clean laps, enter pit lane deliberately, stop in the box if you can, and then return to the Plugin UI to inspect what the plugin learned. The goal is not speed. The goal is to create trustworthy reference data.
 
 ## 5. Profiles
+
+Use practice to [learn and validate fuel consumption and refuel rate](Features/Fuel_Guidance.md#learn-validate-and-lock). Lock each track condition and the car rate once checked. Eligible replay service can also update an unlocked rate. A locked car without a usable rate can accept its first valid rate once.
 
 Profiles let Lala Race Assist remember the car and track. Without them, every session would feel like the first session. With them, the plugin can reuse known fuel burn, pit timing, track markers, shift-related information, and other learned values.
 
@@ -426,6 +430,8 @@ Review is where Lala Race Assist becomes better for next time. Look at the final
 A good review does not change everything. It changes the few values that the evidence supports. Over time, this is how the plugin becomes more useful without becoming fragile.
 
 ## 15. Troubleshooting
+
+If Settings shows amber **STOPPED**, read the message and check the SimHub log. Rolling capture stops at 8 MiB or 8,192 samples per file, whichever comes first. Choose **ARCHIVE & RESET** to [keep both histories](Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery), then **START** to begin a fresh automatic capture. For longer runs choose fewer groups or PER LAP.
 
 Troubleshooting should start broad and then narrow down. First, ask whether the plugin is loaded, the dashboard package is current, live iRacing data is available, and Monitor System is healthy. Many apparent feature problems are actually setup, display, or health problems.
 

@@ -762,6 +762,8 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Warn("[LalaPlugin:Debug] Property snapshot rolling START ignored: Write rolling combined CSV is off.");
                 return;
             }
+            _propertySnapshotUsingFallback = false;
+            _propertySnapshotNotice = null;
             _propertySnapshotRollingActiveRuntime = true;
             _propertySnapshotLastAutoCaptureUtc = DateTime.MinValue;
             _propertySnapshotLastLapCaptured = -1;
@@ -782,19 +784,45 @@ namespace LaunchPlugin
             return ResolvePropertySnapshotRollingStatusText();
         }
 
+        internal string PropertySnapshotNoticeForUi => _propertySnapshotNotice;
+
+        private static void ArchiveRollingCsv(string path, string stamp)
+        {
+            string archive = Path.Combine(Path.GetDirectoryName(path), "PropertySnapshot_Rolling_" + stamp + ".csv");
+            try
+            {
+                // Same-directory move. Never overwrite a previous archive, even on a timestamp collision.
+                File.Move(path, archive);
+            }
+            catch (FileNotFoundException) { return; }
+            catch (DirectoryNotFoundException) when (!Directory.Exists(Path.GetDirectoryName(path))) { return; }
+            SimHub.Logging.Current.Info($"[LalaPlugin:Debug] Property snapshot rolling CSV archived: {archive}");
+        }
+
         public void ResetPropertySnapshotRollingCsv()
         {
             try
             {
-                string primaryPath = Path.Combine(ResolvePropertySnapshotPrimaryLogsFolder(), "PropertySnapshot_Rolling.csv");
-                string fallbackPath = BuildFallbackPathFromPrimary(primaryPath);
-                if (File.Exists(primaryPath)) File.Delete(primaryPath);
-                if (!string.Equals(primaryPath, fallbackPath, StringComparison.OrdinalIgnoreCase) && File.Exists(fallbackPath)) File.Delete(fallbackPath);
+                if (!System.Threading.Monitor.TryEnter(_propertySnapshotFileGate))
+                    throw new InvalidOperationException("Rolling CSV is busy. Retry reset after STOP.");
+                try
+                {
+                    string primaryPath = Path.Combine(ResolvePropertySnapshotPrimaryLogsFolder(), "PropertySnapshot_Rolling.csv");
+                    string fallbackPath = BuildFallbackPathFromPrimary(primaryPath);
+                    string stamp = DateTime.UtcNow.ToString("yyyy-MM-dd_HH-mm-ss-fff", CultureInfo.InvariantCulture);
+                    ArchiveRollingCsv(primaryPath, stamp);
+                    if (!string.Equals(primaryPath, fallbackPath, StringComparison.OrdinalIgnoreCase))
+                        ArchiveRollingCsv(fallbackPath, stamp);
+                    _propertySnapshotNotice = null;
+                }
+                finally { System.Threading.Monitor.Exit(_propertySnapshotFileGate); }
                 RequestDebugUiRefresh();
                 SimHub.Logging.Current.Info("[LalaPlugin:Debug] Property snapshot rolling CSV reset completed.");
             }
             catch (Exception ex)
             {
+                _propertySnapshotRollingActiveRuntime = false;
+                _propertySnapshotNotice = "Reset incomplete. Check both folders and the SimHub log before retrying.";
                 RequestDebugUiRefresh();
                 SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot rolling CSV reset failed: {ex.Message}");
             }
@@ -6300,6 +6328,9 @@ namespace LaunchPlugin
         private readonly Stopwatch _eventMarkerCooldownTimer = new Stopwatch();
         private Dictionary<string, string> _propertySnapshotPreviousValues = new Dictionary<string, string>(StringComparer.Ordinal);
         private bool _propertySnapshotDisabledGateLogged = false;
+        private readonly object _propertySnapshotFileGate = new object();
+        private string _propertySnapshotNotice;
+        private bool _propertySnapshotUsingFallback = false;
         private bool _propertySnapshotPathLogged = false;
         private bool _propertySnapshotRollingPersistedStateCleared = false;
         private const double PropertySnapshotRollingFrequencyDefaultHz = 1.0;
@@ -7650,7 +7681,7 @@ namespace LaunchPlugin
             public bool InPitBox;
         }
 
-        // ==== Refuel learning state (hardened) ====
+        // Legacy flow detector for gauge, debrief and Summary only (CORE 022).
         private bool _isRefuelling = false;
         private double _refuelStartFuel = 0.0;
         private double _refuelStartTime = 0.0;
@@ -7660,6 +7691,8 @@ namespace LaunchPlugin
         private double _refuelWindowStart = 0.0;      // window used to decide "start"
         private double _refuelWindowRise = 0.0;       // liters accumulated in start window
         private double _refuelLastRiseTime = 0.0;     // sessionTime when we last saw a positive rise
+
+        private double _legacyFlowCooldownEnd = 0.0;
 
         // Tunables (conservative defaults)
         private const double FuelNoiseEps = 0.02;  // ignore < 0.02L ticks
@@ -7671,12 +7704,150 @@ namespace LaunchPlugin
         private const double MinValidDurSec = 2.00;  // discard ultra-short
         private const double MinRateLps = 0.05;  // plausible range
         private const double MaxRateLps = 10.0;
-        // --- Refuel learning smoothing + cooldown ---
-        private double _refuelRateEmaLps = 0.0;           // smoothed learned rate (EMA)
-        private double _refuelLearnCooldownEnd = 0.0;     // sessionTime when we can learn again
 
         private const double EmaAlpha = 0.35;             // 0..1; higher = follow raw rate more
-        private const double LearnCooldownSec = 20.0;     // block new learn saves for N seconds
+        private const double LearnCooldownSec = 20.0;     // require corroborated departure for rapid return
+
+        private readonly RefuelLearning _refuelLearning = new RefuelLearning();
+        private CarProfile _refuelEmaProfile;
+        private double _refuelRateEmaLps;
+
+        private void UpdateRefuelLearning(EngineerFrame driver, bool wasInLane, bool inLane, bool? stall,
+            bool inBox, bool? service, double speed, bool valid, int lap, double time, double fuel, double capacity)
+        {
+            var profile = ActiveProfile;
+            if (!_refuelLearning.Sample(driver, profile, wasInLane, inLane, stall, inBox, service, speed,
+                valid && _driverAuthority.Samples && _pitObservation.Learn && _pitObservation.Lane == inLane,
+                lap, time, fuel, capacity, out double added, out double duration)) return;
+
+            double rate = added / duration;
+            _refuelRateEmaLps = _refuelEmaProfile != profile ? rate :
+                EmaAlpha * rate + (1.0 - EmaAlpha) * _refuelRateEmaLps;
+            _refuelEmaProfile = profile;
+            var outcome = SaveRefuelRateToActiveProfile(_refuelRateEmaLps, out double runtimeRate);
+            FuelCalculator?.SetLastRefuelRate(runtimeRate);
+            if (outcome == RefuelRateSaveOutcome.Saved)
+                SimHub.Logging.Current.Info($"[LalaPlugin:Refuel Rate] Learned refuel rate {runtimeRate:F2}L/s " +
+                    $"(raw {rate:F2}L/s, added {added:F1}L over {duration:F1} s). Visit consumed.");
+        }
+
+        // Learning permission only. PitEngine owns the lane transition and box classification.
+        private sealed class RefuelLearning
+        {
+            private EngineerFrame _driver;
+            private CarProfile _profile;
+            private int _lap;
+            private double _time, _fuel, _cooldownEnd;
+            private bool _outside, _eligible, _sampling;
+            private double _start, _baseline, _lastRise, _lastLevel;
+            private bool _confirmed;
+
+            internal void Interrupt()
+            {
+                _driver = null;
+                _outside = _eligible = _sampling = false;
+            }
+
+            internal bool Sample(EngineerFrame driver, CarProfile profile, bool wasInLane, bool inLane,
+                bool? stall, bool inBox, bool? service, double speed, bool valid, int lap, double time,
+                double fuel, double capacity, out double added, out double duration)
+            {
+                added = duration = 0;
+                if (!valid || profile == null || !driver.Fresh || driver.Driving != true || !driver.Replay.HasValue ||
+                    !stall.HasValue || !(time > 5 && time < double.PositiveInfinity) ||
+                    !(fuel >= 0 && fuel <= capacity && capacity < double.PositiveInfinity && capacity > 0))
+                {
+                    Interrupt();
+                    return false;
+                }
+
+                double dt = time - _time;
+                if (_driver == null || _driver.Generation != driver.Generation || _driver.Entry != driver.Entry ||
+                    _driver.Player != driver.Player || _driver.Local != driver.Local || _driver.Active != driver.Active ||
+                    _driver.SimulatorPlayback != driver.SimulatorPlayback || _driver.Replay != driver.Replay || _profile != profile ||
+                    lap < _lap || dt < 0 || dt > StartWindowSec || (dt == 0 && Math.Abs(fuel - _fuel) > FuelNoiseEps))
+                    Interrupt();
+
+                double delta = fuel - _fuel;
+                double previous = _fuel;
+                _driver = driver;
+                _profile = profile;
+                _lap = lap;
+                _time = time;
+                _fuel = fuel;
+
+                if (!inLane)
+                {
+                    _eligible = _sampling = false;
+                    // A lost lane bit in a stationary stall must never re-arm a consumed stop.
+                    _outside = stall == false && speed > 0 && (time >= _cooldownEnd || !wasInLane);
+                    return false;
+                }
+                if (!wasInLane)
+                {
+                    _eligible = _outside && stall == false && speed > 0;
+                    _outside = _sampling = false;
+                    // Only an independently witnessed approach can supersede the time guard.
+                    if (_eligible && time < _cooldownEnd) _cooldownEnd = 0;
+                }
+                if (!_eligible) return false;
+
+                if (!_sampling)
+                {
+                    if (inBox && stall == true && service == true)
+                    {
+                        _sampling = true;
+                        _confirmed = false;
+                        _start = _lastRise = time;
+                        _baseline = _lastLevel = fuel;
+                    }
+                    return false;
+                }
+
+                // A missing signal, missed box or unsupported movement cannot finish a sample.
+                if (!service.HasValue || (!inBox && stall == true) ||
+                    delta < -FuelNoiseEps || delta > MaxDeltaPerTickLit || delta > MaxRateLps * dt + FuelNoiseEps)
+                {
+                    Interrupt();
+                    return false;
+                }
+                bool flowing = inBox && stall == true && service == true;
+                if (flowing && delta > FuelNoiseEps)
+                {
+                    if (_lastRise == _start)
+                    {
+                        _start = time - dt;
+                        _baseline = previous;
+                    }
+                    _lastRise = time;
+                    _lastLevel = fuel;
+                    if (!_confirmed && time - _start >= StartWindowSec)
+                    {
+                        if (fuel - _baseline >= StartRiseLiters) _confirmed = true;
+                        else
+                        {
+                            _start = time;
+                            _baseline = fuel;
+                        }
+                    }
+                }
+                if (flowing && (_lastRise == _start || time - _lastRise < EndIdleSec)) return false;
+
+                // Use only the last positive measurement inside service. A short burst may
+                // retry with a new baseline. Never include a repair pause in the rate.
+                _sampling = false;
+                added = _lastLevel - _baseline;
+                duration = _lastRise - _start;
+                if (!_confirmed || added < MinValidAddLiters || duration < MinValidDurSec ||
+                    added / duration < MinRateLps || added / duration > MaxRateLps) return false;
+
+                // Consume before lock and storage decisions. Expiry alone never re-arms a visit.
+                _eligible = false;
+                _cooldownEnd = time + LearnCooldownSec;
+                return true;
+            }
+        }
+
         private enum TyreLearnState
         {
             Idle = 0,
@@ -11004,6 +11175,7 @@ namespace LaunchPlugin
             string reasonLabel = string.IsNullOrWhiteSpace(reason) ? "unspecified" : reason.Trim();
             SimHub.Logging.Current.Info($"[LalaPlugin:Runtime] manual recovery reset triggered (reason: {reasonLabel}).");
 
+            _refuelLearning.Interrupt();
             // Clear current-stop tyre evidence before any planner-safe recovery early return.
             // A live recovery can happen while the car remains in pit lane/stall; keeping the
             // prior stop/session count would bypass the documented conservative 4-tyre fallback
@@ -11092,7 +11264,7 @@ namespace LaunchPlugin
             _carSaBestLapFallbackInfoLogged = false;
             _summaryPitStopIndex = 0;
 
-            _refuelLearnCooldownEnd = 0.0;
+            _legacyFlowCooldownEnd = 0.0;
             _isRefuelling = false;
             _refuelStartFuel = 0.0;
             _refuelStartTime = 0.0;
@@ -12033,6 +12205,8 @@ namespace LaunchPlugin
                 ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null);
             if (!_engineer.Current.Fresh) Engineer.Suspend();
             _driverAuthority.Observe(_engineer.Current);
+            if (_driverAuthority.Revoked || !data.GameRunning || data.NewData == null || Settings == null || pluginManager == null)
+                _refuelLearning.Interrupt();
             if (_driverAuthority.Revoked)
             {
                 _pitFuelControlEngine?.ResetToOffStby();
@@ -12275,6 +12449,7 @@ namespace LaunchPlugin
                 else Engineer.Suspend();
             }
             catch (Exception) { Engineer.Suspend(); }
+            bool wasInLane = _pit.IsOnPitRoad;
             _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---
@@ -12311,8 +12486,8 @@ namespace LaunchPlugin
                 catch { /* keep avgUsed as 0.0 if anything goes wrong */ }
             }
 
-            bool isInPitStall = Convert.ToBoolean(
-                pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall") ?? false);
+            object stallSignal = pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall");
+            bool isInPitStall = Convert.ToBoolean(stallSignal ?? false);
             double speedKph = data.NewData?.SpeedKmh ?? 0.0;
             if (!_driverAuthority.Samples || !_pitObservation.Learn) _pitLite?.ResetCycle();
             else _pitLite?.Update(inLane, completedLaps, lastLapSec, avgUsed, isInPitStall, speedKph);
@@ -12932,13 +13107,14 @@ namespace LaunchPlugin
                 }
             }
 
-            // === AUTO-LEARN REFUEL RATE FROM PIT BOX (hardened) ===
+            // This detector still supplies the gauge, debrief and Summary. Keep its existing
+            // sample boundaries and cooldown until CORE 022. It has no profile authority.
             double currentFuel = data.NewData?.Fuel ?? 0.0;
 
             bool inPitLaneFlag = (data.NewData?.IsInPitLane ?? 0) != 0;
 
-            // Cooldown: avoid re-learning immediately after a save
-            bool refuelCooldownActive = !_driverAuthority.Samples || !_pitObservation.Learn || sessionTime < _refuelLearnCooldownEnd;
+            // Preserve the previous notification suppression independently of rate qualification.
+            bool refuelCooldownActive = !_driverAuthority.Samples || !_pitObservation.Learn || sessionTime < _legacyFlowCooldownEnd;
             if (refuelCooldownActive)
             {
                 _lastFuel = currentFuel;   // keep last fuel fresh
@@ -13020,23 +13196,7 @@ namespace LaunchPlugin
                             double rate = fuelAdded / duration;
                             if (rate >= MinRateLps && rate <= MaxRateLps)
                             {
-                                // Exponential moving average for stability
-                                if (_refuelRateEmaLps <= 0.0) _refuelRateEmaLps = rate;
-                                else _refuelRateEmaLps = (EmaAlpha * rate) + ((1.0 - EmaAlpha) * _refuelRateEmaLps);
-
-                                var savedRate = _refuelRateEmaLps;
-
-                                double runtimeRefuelRate = savedRate;
-                                var saveOutcome = SaveRefuelRateToActiveProfile(savedRate, out runtimeRefuelRate);
-                                FuelCalculator?.SetLastRefuelRate(runtimeRefuelRate);
-                                _refuelLearnCooldownEnd = sessionTime + LearnCooldownSec;
-
-                                if (saveOutcome == RefuelRateSaveOutcome.Saved)
-                                {
-                                    SimHub.Logging.Current.Info(
-                                        $"[LalaPlugin:Refuel Rate] Learned refuel rate {runtimeRefuelRate:F2}L/s (raw {rate:F2}L/s, added {fuelAdded:F1}L over {duration:F1} s). " +
-                                        $"Cooldown until {_refuelLearnCooldownEnd:F1} s.");
-                                }
+                                _legacyFlowCooldownEnd = sessionTime + LearnCooldownSec;
                             }
 
                         }
@@ -13060,6 +13220,14 @@ namespace LaunchPlugin
             // Track last fuel for next tick (always)
             _refuelLastFuel = currentFuel;
 
+            // Consume PitEngine's lane edge and current box. No Summary eligibility or tracking dependency.
+            bool? service = inLane ? TryReadNullableBool(pluginManager.GetPropertyValue(
+                "DataCorePlugin.GameRawData.Telemetry.PitstopActive")) : null;
+            UpdateRefuelLearning(pitSubject, wasInLane, inLane, TryReadNullableBool(stallSignal),
+                _pit.CurrentPitPhase == PitPhase.InBox, service, speedKph,
+                hasUsableSessionToken && !sessionTokenChanged && !sessionTypeChanged && !replayTransition &&
+                snapshotSessionValid && isOnTrackCar && (!inLane || !SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.IsInGarage", true)),
+                completedLaps, sessionTime, currentFuel, LiveCarMaxFuel);
 
             // Save exactly once at the S/F that ended the OUT-LAP
             if (_pitLite != null && _pitLite.ConsumeCandidate(out var lossSec, out var src))
@@ -16388,6 +16556,7 @@ namespace LaunchPlugin
             catch (Exception ex)
             {
                 _propertySnapshotLastProcessedPressCount = pressCount;
+                StopSnapshotAutomationOnFailure(ex);
                 SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot export failed for marker count {pressCount}: {ex.Message}");
             }
         }
@@ -16426,8 +16595,18 @@ namespace LaunchPlugin
             }
             catch (Exception ex)
             {
+                StopSnapshotAutomationOnFailure(ex);
                 SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot per-lap export failed for completed lap {completedLaps}: {ex.Message}");
             }
+        }
+
+        private void StopSnapshotAutomationOnFailure(Exception error)
+        {
+            _propertySnapshotRollingActiveRuntime = false;
+            _propertySnapshotNotice = error is InvalidDataException && error.Message == RollingLimitMessage
+                ? RollingLimitMessage
+                : "Snapshot failed. Check the SimHub log and both folders before restarting.";
+            RequestDebugUiRefresh();
         }
 
         private void WritePropertySnapshotCsv(double sessionTimeSec, bool includeOneShot, bool includeRolling, string captureReason, bool detailedLogs)
@@ -16441,7 +16620,9 @@ namespace LaunchPlugin
                 if (!IsPropertySnapshotGroupEnabled(group)) continue;
 
                 object rawValue = null;
-                try { rawValue = kvp.Value(); } catch { rawValue = null; }
+                try { rawValue = kvp.Value(); }
+                catch (OutOfMemoryException) { throw; }
+                catch { rawValue = null; }
                 string valueText = SnapshotValueToString(rawValue);
                 string source = propertyName;
                 currentValues[propertyName] = valueText;
@@ -16471,60 +16652,60 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info($"[LalaPlugin:Debug] Property snapshot paths primary='{folder}' fallback='{ResolvePropertySnapshotFallbackLogsFolder()}', one-shot subfolder='PropertySnapshots'.");
             }
             string utcStamp = DateTime.UtcNow.ToString("yyyy-MM-dd_HH-mm-ss-fff", CultureInfo.InvariantCulture);
-            string sessStamp = double.IsNaN(sessionTimeSec) || double.IsInfinity(sessionTimeSec)
-                ? "NA"
-                : sessionTimeSec.ToString("0.00", CultureInfo.InvariantCulture);
-            string snapshotFolder = Path.Combine(folder, "PropertySnapshots");
-            string filePath = Path.Combine(snapshotFolder, $"PropertySnapshot_{utcStamp}_Sess{sessStamp}.csv");
-
-            var buffer = new StringBuilder(8192);
-            bool includeChanged = Settings?.PropertySnapshotIncludeChangedValues == true;
-            int changedOnes = 0;
-            int changedZeros = 0;
-            int changedNa = 0;
-            buffer.Append("SimHubProperty,InternalSource,Value,GroupType");
-            if (includeChanged) buffer.Append(",ChangedVsPrevious");
-            buffer.AppendLine();
-            foreach (var row in rows)
+            if (includeOneShot)
             {
-                buffer.Append(SanitizeCsvValue(row.Item1)).Append(',')
-                    .Append(SanitizeCsvValue(row.Item2)).Append(',')
-                    .Append(SanitizeCsvValue(row.Item3)).Append(',')
-                    .Append(SanitizeCsvValue(row.Item4));
-                if (includeChanged)
+                string sessStamp = double.IsNaN(sessionTimeSec) || double.IsInfinity(sessionTimeSec)
+                    ? "NA"
+                    : sessionTimeSec.ToString("0.00", CultureInfo.InvariantCulture);
+                string snapshotFolder = Path.Combine(folder, "PropertySnapshots");
+                string filePath = Path.Combine(snapshotFolder, $"PropertySnapshot_{utcStamp}_Sess{sessStamp}.csv");
+
+                var buffer = new StringBuilder(8192);
+                bool includeChanged = Settings?.PropertySnapshotIncludeChangedValues == true;
+                int changedOnes = 0;
+                int changedZeros = 0;
+                int changedNa = 0;
+                buffer.Append("SimHubProperty,InternalSource,Value,GroupType");
+                if (includeChanged) buffer.Append(",ChangedVsPrevious");
+                buffer.AppendLine();
+                foreach (var row in rows)
                 {
-                    if (_propertySnapshotPreviousValues.TryGetValue(row.Item1, out var prev))
+                    buffer.Append(SanitizeCsvValue(row.Item1)).Append(',')
+                        .Append(SanitizeCsvValue(row.Item2)).Append(',')
+                        .Append(SanitizeCsvValue(row.Item3)).Append(',')
+                        .Append(SanitizeCsvValue(row.Item4));
+                    if (includeChanged)
                     {
-                        bool same = string.Equals(prev, row.Item3, StringComparison.Ordinal);
-                        buffer.Append(',').Append(same ? "0" : "1");
-                        if (same) changedZeros++; else changedOnes++;
+                        if (_propertySnapshotPreviousValues.TryGetValue(row.Item1, out var prev))
+                        {
+                            bool same = string.Equals(prev, row.Item3, StringComparison.Ordinal);
+                            buffer.Append(',').Append(same ? "0" : "1");
+                            if (same) changedZeros++; else changedOnes++;
+                        }
+                        else
+                        {
+                            buffer.Append(",NA");
+                            changedNa++;
+                        }
                     }
                     else
                     {
-                        buffer.Append(",NA");
                         changedNa++;
                     }
+                    buffer.AppendLine();
                 }
-                else
+
+                if (detailedLogs && IsVerboseDebugLoggingOn)
                 {
-                    changedNa++;
+                    SimHub.Logging.Current.Info($"[LalaPlugin:Debug] Property snapshot summary reason={captureReason} includeChanged={includeChanged} rows={rows.Count} changed1={changedOnes} changed0={changedZeros} changedNA={changedNa}.");
                 }
-                buffer.AppendLine();
-            }
-            bool emitDetailedLogs = detailedLogs && IsVerboseDebugLoggingOn;
-            if (emitDetailedLogs)
-            {
-                SimHub.Logging.Current.Info($"[LalaPlugin:Debug] Property snapshot summary reason={captureReason} includeChanged={includeChanged} rows={rows.Count} changed1={changedOnes} changed0={changedZeros} changedNA={changedNa}.");
-            }
-            if (includeOneShot)
-            {
                 WriteSnapshotWithFallback(filePath, buffer.ToString());
             }
 
             if (includeRolling)
             {
                 string rollingPath = Path.Combine(folder, "PropertySnapshot_Rolling.csv");
-                WriteSnapshotRollingWideWithFallback(rollingPath, utcStamp, rows, emitDetailedLogs);
+                WriteSnapshotRollingWideWithFallback(rollingPath, utcStamp, rows);
             }
 
             _propertySnapshotPreviousValues = currentValues;
@@ -16537,6 +16718,7 @@ namespace LaunchPlugin
             {
                 valueText = SnapshotValueToString(PluginManager?.GetPropertyValue(propertyName));
             }
+            catch (OutOfMemoryException) { throw; }
             catch
             {
                 valueText = string.Empty;
@@ -16569,41 +16751,15 @@ namespace LaunchPlugin
                 Directory.CreateDirectory(Path.GetDirectoryName(primaryFilePath));
                 File.WriteAllText(primaryFilePath, content);
             }
-            catch (Exception primaryEx)
+            catch (Exception primaryEx) when (IsSnapshotStorageFailure(primaryEx))
             {
                 string fallbackFilePath = BuildFallbackPathFromPrimary(primaryFilePath);
+                if (string.Equals(primaryFilePath, fallbackFilePath, StringComparison.OrdinalIgnoreCase)) throw;
                 Directory.CreateDirectory(Path.GetDirectoryName(fallbackFilePath));
                 File.WriteAllText(fallbackFilePath, content);
                 SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot primary write failed; fallback path used: {fallbackFilePath}. Primary error: {primaryEx.Message}");
             }
         }
-
-        private void AppendSnapshotRollingWithFallback(string primaryFilePath, string content, string header)
-        {
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(primaryFilePath));
-                bool newFile = !File.Exists(primaryFilePath);
-                if (newFile)
-                {
-                    File.AppendAllText(primaryFilePath, header + Environment.NewLine);
-                }
-                File.AppendAllText(primaryFilePath, content);
-            }
-            catch (Exception primaryEx)
-            {
-                string fallbackFilePath = BuildFallbackPathFromPrimary(primaryFilePath);
-                Directory.CreateDirectory(Path.GetDirectoryName(fallbackFilePath));
-                bool fallbackNewFile = !File.Exists(fallbackFilePath);
-                if (fallbackNewFile)
-                {
-                    File.AppendAllText(fallbackFilePath, header + Environment.NewLine);
-                }
-                File.AppendAllText(fallbackFilePath, content);
-                SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot rolling primary append failed; fallback path used: {fallbackFilePath}. Primary error: {primaryEx.Message}");
-            }
-        }
-
 
         private string BuildFallbackPathFromPrimary(string primaryFilePath)
         {
@@ -16620,107 +16776,159 @@ namespace LaunchPlugin
             return Path.Combine(fallbackRoot, Path.GetFileName(primaryFilePath));
         }
 
-        private void WriteSnapshotRollingWideWithFallback(string primaryFilePath, string captureStamp, List<Tuple<string, string, string, string>> rows, bool detailedLogs)
+        private static bool IsSnapshotStorageFailure(Exception error)
         {
+            return error is UnauthorizedAccessException || error is IOException;
+        }
+
+        private void WriteSnapshotRollingWideWithFallback(string primaryFilePath, string captureStamp, List<Tuple<string, string, string, string>> rows)
+        {
+            if (!System.Threading.Monitor.TryEnter(_propertySnapshotFileGate))
+                throw new InvalidOperationException("Rolling CSV is busy.");
             try
             {
-                WriteSnapshotRollingWide(primaryFilePath, captureStamp, rows);
+                try
+                {
+                    WriteSnapshotRollingWide(primaryFilePath, captureStamp, rows);
+                    _propertySnapshotUsingFallback = false;
+                }
+                catch (Exception primaryEx) when (IsSnapshotStorageFailure(primaryEx))
+                {
+                    string fallback = BuildFallbackPathFromPrimary(primaryFilePath);
+                    if (string.Equals(primaryFilePath, fallback, StringComparison.OrdinalIgnoreCase)) throw;
+                    WriteSnapshotRollingWide(fallback, captureStamp, rows);
+                    if (!_propertySnapshotUsingFallback)
+                        SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot rolling primary append failed; fallback path used: {fallback}. Primary error: {primaryEx.Message}");
+                    _propertySnapshotUsingFallback = true;
+                }
             }
-            catch (Exception primaryEx)
-            {
-                string fallbackFilePath = BuildFallbackPathFromPrimary(primaryFilePath);
-                WriteSnapshotRollingWide(fallbackFilePath, captureStamp, rows);
-                SimHub.Logging.Current.Warn($"[LalaPlugin:Debug] Property snapshot rolling primary append failed; fallback path used: {fallbackFilePath}. Primary error: {primaryEx.Message}");
-            }
+            finally { System.Threading.Monitor.Exit(_propertySnapshotFileGate); }
         }
+
+        private const int RollingMaxBytes = 8 * 1024 * 1024;
+        private const int RollingMaxColumns = 8192;
+        private const string RollingLimitMessage = "Rolling CSV limit (8 MiB or 8192 captures). Use ARCHIVE & RESET, then START.";
 
         private void WriteSnapshotRollingWide(string filePath, string captureStamp, List<Tuple<string, string, string, string>> rows)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(filePath));
-            var existing = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-            var stamps = new List<string>();
-            if (File.Exists(filePath))
+            string stage = Path.Combine(Path.GetDirectoryName(filePath), "Snapshot-" + Path.GetRandomFileName() + ".tmp");
+            bool staged = false;
+            try
             {
-                var lines = File.ReadAllLines(filePath);
-                if (lines.Length > 0)
+                FileStream history;
+                try { history = File.Open(filePath, FileMode.Open, FileAccess.Read, FileShare.Read); }
+                catch (FileNotFoundException) { history = null; }
+
+                using (history)
                 {
-                    var header = ParseCsvLineQuoted(lines[0]);
-                    string schemaGuardReason = GetRollingSnapshotWideSchemaGuardReason(header);
-                    if (schemaGuardReason == null)
+                    if (history != null && history.Length >= RollingMaxBytes)
+                        throw new InvalidDataException(RollingLimitMessage);
+
+                    using (var output = new FileStream(stage, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     {
-                        for (int i = 1; i < header.Count; i++) stamps.Add(header[i]);
-                        for (int i = 1; i < lines.Length; i++)
-                        {
-                            var cols = ParseCsvLineQuoted(lines[i]);
-                            if (cols.Count == 0) continue;
-                            var values = new List<string>();
-                            for (int c = 1; c < cols.Count; c++) values.Add(cols[c]);
-                            while (values.Count < stamps.Count) values.Add(string.Empty);
-                            existing[cols[0]] = values;
-                        }
+                        staged = true;
+                        using (var writer = new StreamWriter(output, new UTF8Encoding(false), 16384))
+                        using (var reader = history == null ? null : new StreamReader(history, new UTF8Encoding(false, true), true, 16384))
+                            MergeRollingRows(reader, writer, captureStamp, rows);
                     }
-                    else
+                }
+
+                if (history == null) File.Move(stage, filePath);
+                else File.Replace(stage, filePath, null);
+                staged = false;
+            }
+            finally
+            {
+                if (staged)
+                {
+                    try { File.Delete(stage); }
+                    catch (Exception cleanup) when (IsSnapshotStorageFailure(cleanup))
                     {
-                        SimHub.Logging.Current.Info("[LalaPlugin:Debug] Property snapshot rolling CSV schema reset: " + schemaGuardReason + ". Existing file will be rewritten using current wide schema.");
+                        throw new InvalidDataException("Rolling CSV staging cleanup failed. Check " + stage, cleanup);
                     }
                 }
             }
-            stamps.Add(captureStamp);
-            foreach (var row in rows)
-            {
-                if (!existing.TryGetValue(row.Item1, out var vals))
-                {
-                    vals = new List<string>();
-                    existing[row.Item1] = vals;
-                }
-                while (vals.Count < stamps.Count - 1) vals.Add(string.Empty);
-                vals.Add(row.Item3 ?? string.Empty);
-            }
-            foreach (var kv in existing)
-            {
-                while (kv.Value.Count < stamps.Count) kv.Value.Add(string.Empty);
-            }
-            var keys = new List<string>(existing.Keys);
-            keys.Sort(StringComparer.Ordinal);
-            var sb = new StringBuilder(8192);
-            sb.Append("SimHubProperty");
-            foreach (var s2 in stamps) sb.Append(',').Append(SanitizeCsvValue(s2));
-            sb.AppendLine();
-            foreach (var key in keys)
-            {
-                sb.Append(SanitizeCsvValue(key));
-                var vals = existing[key];
-                for (int i = 0; i < vals.Count; i++) sb.Append(',').Append(SanitizeCsvValue(vals[i]));
-                sb.AppendLine();
-            }
-            File.WriteAllText(filePath, sb.ToString());
         }
 
-        private static string GetRollingSnapshotWideSchemaGuardReason(List<string> header)
+        // Both sequences are ordinal. Carry only the current historical row, never a table of cells.
+        private static void MergeRollingRows(StreamReader reader, StreamWriter writer, string stamp, List<Tuple<string, string, string, string>> rows)
         {
-            if (header == null || header.Count == 0)
+            int remaining = RollingMaxBytes;
+            void WriteRow(string prefix, int blanks, string value)
             {
-                return "missing/blank header";
+                string cell = SanitizeCsvValue(value);
+                remaining -= writer.Encoding.GetByteCount(prefix) + blanks + 1 + writer.Encoding.GetByteCount(cell) + writer.NewLine.Length;
+                if (remaining < 0) throw new InvalidDataException(RollingLimitMessage);
+                writer.Write(prefix);
+                if (blanks > 0) writer.Write(new string(',', blanks));
+                writer.Write(',');
+                writer.WriteLine(cell);
             }
 
-            string first = header[0] ?? string.Empty;
-            if (string.Equals(first, "SimHubProperty", StringComparison.Ordinal))
+            string header = reader?.ReadLine();
+            int columns = 0;
+            if (header != null)
             {
-                return null;
+                string key = ReadRollingKey(header, out columns);
+                if (key != "SimHubProperty")
+                {
+                    SimHub.Logging.Current.Info("[LalaPlugin:Debug] Property snapshot rolling CSV schema reset: incompatible header. Existing file will be rewritten using current wide schema.");
+                    reader = null;
+                    header = null;
+                    columns = 0;
+                }
             }
+            if (columns >= RollingMaxColumns) throw new InvalidDataException(RollingLimitMessage);
+            WriteRow(header ?? "SimHubProperty", 0, stamp);
 
-            if (string.Equals(first, "SnapshotUtc", StringComparison.Ordinal))
+            int next = 0;
+            string previous = null;
+            string line;
+            while ((line = reader?.ReadLine()) != null)
             {
-                return "legacy schema detected (SnapshotUtc)";
-            }
+                string key = ReadRollingKey(line, out int count);
+                if (key.Length == 0 || string.CompareOrdinal(previous, key) >= 0 || count > columns)
+                    throw new InvalidDataException("Invalid rolling CSV row order or width. Check the saved file.");
 
-            if (string.IsNullOrWhiteSpace(first))
+                while (next < rows.Count && string.CompareOrdinal(rows[next].Item1, key) < 0)
+                {
+                    var added = rows[next++];
+                    WriteRow(SanitizeCsvValue(added.Item1), columns, added.Item3);
+                }
+                string value = next < rows.Count && rows[next].Item1 == key ? rows[next++].Item3 : null;
+                WriteRow(line, columns - count, value);
+                previous = key;
+            }
+            while (next < rows.Count)
             {
-                return "blank header column 0";
+                var added = rows[next++];
+                WriteRow(SanitizeCsvValue(added.Item1), columns, added.Item3);
             }
-
-            return "unknown schema header column 0='" + first + "'";
         }
+
+        // SnapshotValueToString escapes physical line breaks. Count separators outside quoted fields.
+        private static string ReadRollingKey(string line, out int columns)
+        {
+            columns = 0;
+            bool quoted = false;
+            int end = line.Length;
+            for (int i = 0; i < line.Length; i++)
+            {
+                if (line[i] == '"') quoted = !quoted;
+                else if (!quoted && line[i] == ',')
+                {
+                    if (columns == 0) end = i;
+                    columns++;
+                }
+            }
+            if (quoted) throw new InvalidDataException("Unterminated rolling CSV field.");
+            string key = line.Substring(0, end);
+            return end >= 2 && key[0] == '"' && key[end - 1] == '"'
+                ? key.Substring(1, end - 2).Replace("\"\"", "\"") : key;
+        }
+
+
         private bool IsPropertySnapshotGroupEnabled(string group)
         {
             bool all = Settings?.PropertySnapshotSelectAllGroups == true;
@@ -16789,47 +16997,6 @@ namespace LaunchPlugin
             return (Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty).Replace("\r\n", "\\n").Replace("\n", "\\n").Replace("\r", "\\n");
         }
 
-
-        private static List<string> ParseCsvLineQuoted(string line)
-        {
-            var result = new List<string>();
-            if (line == null)
-            {
-                result.Add(string.Empty);
-                return result;
-            }
-
-            var current = new StringBuilder();
-            bool inQuotes = false;
-            for (int i = 0; i < line.Length; i++)
-            {
-                char ch = line[i];
-                if (ch == '"')
-                {
-                    if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
-                    {
-                        current.Append('"');
-                        i++;
-                    }
-                    else
-                    {
-                        inQuotes = !inQuotes;
-                    }
-                }
-                else if (ch == ',' && !inQuotes)
-                {
-                    result.Add(current.ToString());
-                    current.Clear();
-                }
-                else
-                {
-                    current.Append(ch);
-                }
-            }
-
-            result.Add(current.ToString());
-            return result;
-        }
 
         private static string SanitizeCsvValue(object value)
         {

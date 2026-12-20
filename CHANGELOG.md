@@ -1,5 +1,9 @@
 # Changelog
 
+### Race Engineer · #956 · candidate on HOLD
+
+Pit entry and exit clear old fuel instructions until a fresh update. Class comparisons clear when rank changes or disappears. On Confirm, both RETURN and WIDGETS now discard an uncommitted draft.
+
 ### Race Engineer candidate · #968
 
 Old class comparisons and driving-only names withdraw when their evidence changes. Ambiguous physical markers disappear until verified. The embedded driver reference distinguishes missing lap and sector times from a measured zero difference. When the forecast changes, What If withdraws earlier results and keeps your inputs for a fresh preview.
@@ -55,6 +59,7 @@ For internal between-release development history, see `Docs/Internal/Development
 - **Monitor System late-race fuel guidance** now suppresses end-of-race `REFUEL OFF`, `MFD FUEL LOW`, and predictive `BASELINE SHORT` noise once finish authority says the race is effectively ending, while preserving `EXIT FUEL SHORT` and system-health/reliability warnings.
 
 ### Fixed
+- Refuel Rate now learns only during confirmed driver service. Returning to the car with fuel cannot teach a rate. Pausing a fill cannot teach a second one. Separate confirmed visits can learn within 20 seconds, including in replay.
 - In Calculated Strategy, scrolling to later stints no longer hides the next plan’s summary. A single visit now reads “1 stop”, including in the leader forecast and conditional alternatives.
 - Fixed Strategy showing the previous fuel total and stops after an invalid Fuel per Lap edit. Completing the number restores the plan and simulator comparison. Save All protects the stored fuel average.
 - Corrected lap-limited fuel and stop estimates by timing the leader and player finishes separately. Strategy shows expected laps down and any extra fuel carried for a close finish. Matched pre-race fuel advice uses the same funded distance.
