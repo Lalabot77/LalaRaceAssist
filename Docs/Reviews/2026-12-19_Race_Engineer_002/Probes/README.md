@@ -43,3 +43,7 @@ Run Timeline.exe redacted.tsv --role relief.csv from the exact assembly director
 ### Silent callback test
 
 The default Age test delivers a callback at the frozen clock after 2.1 seconds. Also run Age.exe redacted.tsv --silent. No intermediate callback. The first pair uses the real elapsed wait and recorded next sample. For the other pairs age the previous frame by three seconds and override the next session clock using the first clock ±1 and ±10 s. These are controlled engine inputs, not real SimHub seeks. Offset and frame in the printout identify the source row prior to any override. Each test opens a preview, checks stale withdrawal and tests old dashboard and WPF tokens after fresh publication. It does not establish a pause signal, renderer expiry, or detection of a short fresh seek.
+
+### PlanProbe.exe SebringIndexed.csv
+
+Optional rolling-start replay test. Use 20241227_230039, first Sebring race in session 2. Use the Segments schema with column 7 (zero-based) set to **CarIdxLap for the player**. Include 57328–211318 inclusive. All frames through 57616, then each lane transition and the first frame at least 250 ms after the last selection. The fixture uses one redacted slot with simulated identity and inputs, a five-run fixed plan, the observed clock, race state, incidents, progress, lap fields and pit status. Require no Follow until the first crossing, then a lock and continued attachment through three visits. A lane entry proves neither service nor a driver change. No host scheduler or rendered controls are exercised.

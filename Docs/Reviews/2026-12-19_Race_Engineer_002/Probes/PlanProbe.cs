@@ -117,8 +117,76 @@ class PlanProbe
         Check(JsonConvert.SerializeObject(saved)==JsonConvert.SerializeObject(plan)&&
             Get(saved,"FinalTank")==null&&Directory.GetFiles(path).Length==1,"saved baseline");
     }
-    static void Main()
+    // 20241227_230039, race at Sebring. Remap the indexed player to a synthetic slot.
+    // CSV column 7 must be the indexed lap, not a scalar substitute.
+    static void RecordedStart(string file)
     {
+        var s=New("Session");
+        var inputs=New("Inputs");
+        Set(inputs,"Normal",4d);Set(inputs,"Capacity",80d);
+        var plan=JsonConvert.DeserializeObject(@"{
+            'Schema':1,'Source':'LOCAL','Start':'2027-01-30T23:50:00','Count':5,'Capacity':80,'Burn':4,
+            'Pace':100,'Reserve':4,'Formation':4,'Lane':25,'Rate':2,'TyreTime':20,'Cadence':0,
+            'Roster':[{'Driver':'A'},{'Driver':'B'}],'Changes':{}}",Product.GetType("LaunchPlugin.EngineerPlan",true));
+        Call(s,"SetPlan",plan,false,false);
+        int seen=0,trips=0;
+        bool wasLane=false;
+        double next=0;
+        foreach(string line in File.ReadLines(file))
+        {
+            if (line.StartsWith("frame")) continue;
+            var a=line.Split(',');
+            int frame=int.Parse(a[0]);
+            if (frame<57328 || frame>211318) continue;
+            double offset=double.Parse(a[1]);
+            bool lane=bool.Parse(a[11]);
+            if (frame>57616 && lane==wasLane && offset<next) continue;
+            next=offset+.25;
+            seen++;
+            var f=New("Frame");
+            Set(f,"Number","12");Set(f,"Driver","A");
+            Set(f,"Entry","car");Set(f,"Event","race");Set(f,"Player",0);Set(f,"Active",1);Set(f,"Replay",true);
+            Set(f,"Time",double.Parse(a[2]));Set(f,"Received",Stopwatch.GetTimestamp());Set(f,"SessionState",int.Parse(a[4]));
+            Func<string,object> read=k=>{
+                if(k.EndsWith("CarIdxLapCompleted"))return new[]{int.Parse(a[20])};
+                if(k.EndsWith("CarIdxLap"))return new[]{int.Parse(a[7])};
+                if(k.EndsWith("CarIdxLapDistPct"))return new[]{double.Parse(a[10])};
+                if(k.EndsWith("CarIdxTrackSurface"))return new[]{int.Parse(a[21])};
+                if(k.EndsWith("CarIdxLastLapTime"))return new[]{double.Parse(a[19])};
+                if(k.EndsWith("PlayerCarTeamIncidentCount"))return int.Parse(a[18]);
+                return null;
+            };
+            Call(s,"Update",f,null,read,lane);
+            Call(s,"SetInputs",inputs);
+            var pub=s.GetType().GetMethod("Publish",Flags);
+            var args=new object[pub.GetParameters().Length];
+            args[0]=f;args[1]=read;args[6]=true;
+            pub.Invoke(s,args);
+            var record=Get(s,"Record");
+            if (frame<57616 && (bool)Get(record,"FromStart")) throw new Exception("premature coverage");
+            if (frame==57615) Reject(()=>Call(s,"SetPlan",plan,false,true),"uninterrupted");
+            if (frame==57616)
+            {
+                Check(Equals(Get(record,"FromStart"),true),"first indexed crossing");
+                Call(s,"SetPlan",plan,false,true);
+                Check(Equals(Get(Get(record,"Current"),"FirstLap"),0),"first completed baseline");
+            }
+            if (frame>=57616 && Get(s,"FollowKey")==null) throw new Exception("detached at "+frame);
+            if (lane!=wasLane)
+            {
+                if (lane) trips++;
+                Check(Equals(Get(record,"Trips"),trips),"entry count");
+                Check(Equals(Get(s,"LockedRuns"),trips+(lane?0:1)),"locked rows");
+                Console.WriteLine("frame={0} trips={1} {2}",frame,trips,Get(s,"Drift"));
+                wasLane=lane;
+            }
+        }
+        Check(trips==3 && !wasLane && seen>10000,"coverage");
+        Console.WriteLine("PASS recorded callbacks="+seen);
+    }
+    static void Main(string[] args)
+    {
+        if(args.Length==1) { RecordedStart(args[0]);return; }
         Run(false);Run(true);Run(true,true);
         Console.WriteLine("PASS assertions="+count);
     }
