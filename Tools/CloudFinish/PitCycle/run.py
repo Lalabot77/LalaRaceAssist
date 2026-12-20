@@ -63,6 +63,8 @@ def run(rev, root):
         "public class FuelCalcs", "public partial class FuelCalcs") + "}"
     files["Probe.cs"] = (HERE/"Probe.cs.txt").read_text(encoding="utf-8")
     define = "EPOCH" if "private void UpdateSummaryFrame(" in git("show", rev + ":LalaLaunch.cs") else ""
+    if "internal void SetActualFuel(" in files["PitDebriefEngine.cs"]:
+        define += ";ACTUAL_022"
     if "Continuity.cs" in files:
         define += ";CONTINUITY"
     files["Probe.csproj"] = f"""<Project Sdk="Microsoft.NET.Sdk">

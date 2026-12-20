@@ -125,7 +125,12 @@ namespace LaunchPlugin
             if (stop>0)
             {
                 _pitDebrief.LatchBoxEntry(fuel,tyres,stop);
+#if ACTUAL_022
+                _pitDebrief.SetActualFuel(fuel);
+                _pitDebrief.LatchBoxExit(stop,2,fuel/2,0,PitPhase.None);
+#else
                 _pitDebrief.LatchBoxExit(stop,fuel,2,fuel/2,0,PitPhase.None);
+#endif
             }
             _pit.TimeOnPitRoad=TimeSpan.FromSeconds(stop+travel);
             _pit.PitStopDuration=TimeSpan.FromSeconds(stop);
