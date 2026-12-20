@@ -1,3 +1,11 @@
+## TASK 020A — CORE — Refuel Learning Production Integration
+
+Documentation reconciliation only. The owner approved [#1007](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) after [CORE 018B](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7887311473) at `4b37ffe1`. Preserve the separate learning and Snapshot evidence below. The combined rehearsal passed Release, 238 refuel assertions, 48 profile checks and 41 Snapshot checks. [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) records the production build and deployment separately.
+
+## TASK 020 — CORE — Refuel Learning Integrity (#915)
+
+User-facing and internal. The [accepted CORE 019 characterization](Audits/Shared_Fuel_019/README.md) showed how an old lane window could turn a fuel return into a plausible rate. Fuel Model now requires continuous Driver service, uses matched flow endpoints and consumes one qualified opportunity per witnessed visit. A fresh visit can override the cooldown. Smoothing stays within the car profile. Only confirmed saves emit the learned log. The legacy notification path remains for CORE 022. [Checks and limitations](../../Tools/Refuel020/README.md).
+
 ## TASK 018A — CORE — Snapshot Technical Acceptance
 
 20 December 2026 · Developer Tools · #891 / #954 · internal support workflow.

@@ -7681,7 +7681,7 @@ namespace LaunchPlugin
             public bool InPitBox;
         }
 
-        // ==== Refuel learning state (hardened) ====
+        // Legacy flow detector for gauge, debrief and Summary only (CORE 022).
         private bool _isRefuelling = false;
         private double _refuelStartFuel = 0.0;
         private double _refuelStartTime = 0.0;
@@ -7691,6 +7691,8 @@ namespace LaunchPlugin
         private double _refuelWindowStart = 0.0;      // window used to decide "start"
         private double _refuelWindowRise = 0.0;       // liters accumulated in start window
         private double _refuelLastRiseTime = 0.0;     // sessionTime when we last saw a positive rise
+
+        private double _legacyFlowCooldownEnd = 0.0;
 
         // Tunables (conservative defaults)
         private const double FuelNoiseEps = 0.02;  // ignore < 0.02L ticks
@@ -7702,12 +7704,150 @@ namespace LaunchPlugin
         private const double MinValidDurSec = 2.00;  // discard ultra-short
         private const double MinRateLps = 0.05;  // plausible range
         private const double MaxRateLps = 10.0;
-        // --- Refuel learning smoothing + cooldown ---
-        private double _refuelRateEmaLps = 0.0;           // smoothed learned rate (EMA)
-        private double _refuelLearnCooldownEnd = 0.0;     // sessionTime when we can learn again
 
         private const double EmaAlpha = 0.35;             // 0..1; higher = follow raw rate more
-        private const double LearnCooldownSec = 20.0;     // block new learn saves for N seconds
+        private const double LearnCooldownSec = 20.0;     // require corroborated departure for rapid return
+
+        private readonly RefuelLearning _refuelLearning = new RefuelLearning();
+        private CarProfile _refuelEmaProfile;
+        private double _refuelRateEmaLps;
+
+        private void UpdateRefuelLearning(EngineerFrame driver, bool wasInLane, bool inLane, bool? stall,
+            bool inBox, bool? service, double speed, bool valid, int lap, double time, double fuel, double capacity)
+        {
+            var profile = ActiveProfile;
+            if (!_refuelLearning.Sample(driver, profile, wasInLane, inLane, stall, inBox, service, speed,
+                valid && _driverAuthority.Samples && _pitObservation.Learn && _pitObservation.Lane == inLane,
+                lap, time, fuel, capacity, out double added, out double duration)) return;
+
+            double rate = added / duration;
+            _refuelRateEmaLps = _refuelEmaProfile != profile ? rate :
+                EmaAlpha * rate + (1.0 - EmaAlpha) * _refuelRateEmaLps;
+            _refuelEmaProfile = profile;
+            var outcome = SaveRefuelRateToActiveProfile(_refuelRateEmaLps, out double runtimeRate);
+            FuelCalculator?.SetLastRefuelRate(runtimeRate);
+            if (outcome == RefuelRateSaveOutcome.Saved)
+                SimHub.Logging.Current.Info($"[LalaPlugin:Refuel Rate] Learned refuel rate {runtimeRate:F2}L/s " +
+                    $"(raw {rate:F2}L/s, added {added:F1}L over {duration:F1} s). Visit consumed.");
+        }
+
+        // Learning permission only. PitEngine owns the lane transition and box classification.
+        private sealed class RefuelLearning
+        {
+            private EngineerFrame _driver;
+            private CarProfile _profile;
+            private int _lap;
+            private double _time, _fuel, _cooldownEnd;
+            private bool _outside, _eligible, _sampling;
+            private double _start, _baseline, _lastRise, _lastLevel;
+            private bool _confirmed;
+
+            internal void Interrupt()
+            {
+                _driver = null;
+                _outside = _eligible = _sampling = false;
+            }
+
+            internal bool Sample(EngineerFrame driver, CarProfile profile, bool wasInLane, bool inLane,
+                bool? stall, bool inBox, bool? service, double speed, bool valid, int lap, double time,
+                double fuel, double capacity, out double added, out double duration)
+            {
+                added = duration = 0;
+                if (!valid || profile == null || !driver.Fresh || driver.Driving != true || !driver.Replay.HasValue ||
+                    !stall.HasValue || !(time > 5 && time < double.PositiveInfinity) ||
+                    !(fuel >= 0 && fuel <= capacity && capacity < double.PositiveInfinity && capacity > 0))
+                {
+                    Interrupt();
+                    return false;
+                }
+
+                double dt = time - _time;
+                if (_driver == null || _driver.Generation != driver.Generation || _driver.Entry != driver.Entry ||
+                    _driver.Player != driver.Player || _driver.Local != driver.Local || _driver.Active != driver.Active ||
+                    _driver.SimulatorPlayback != driver.SimulatorPlayback || _driver.Replay != driver.Replay || _profile != profile ||
+                    lap < _lap || dt < 0 || dt > StartWindowSec || (dt == 0 && Math.Abs(fuel - _fuel) > FuelNoiseEps))
+                    Interrupt();
+
+                double delta = fuel - _fuel;
+                double previous = _fuel;
+                _driver = driver;
+                _profile = profile;
+                _lap = lap;
+                _time = time;
+                _fuel = fuel;
+
+                if (!inLane)
+                {
+                    _eligible = _sampling = false;
+                    // A lost lane bit in a stationary stall must never re-arm a consumed stop.
+                    _outside = stall == false && speed > 0 && (time >= _cooldownEnd || !wasInLane);
+                    return false;
+                }
+                if (!wasInLane)
+                {
+                    _eligible = _outside && stall == false && speed > 0;
+                    _outside = _sampling = false;
+                    // Only an independently witnessed approach can supersede the time guard.
+                    if (_eligible && time < _cooldownEnd) _cooldownEnd = 0;
+                }
+                if (!_eligible) return false;
+
+                if (!_sampling)
+                {
+                    if (inBox && stall == true && service == true)
+                    {
+                        _sampling = true;
+                        _confirmed = false;
+                        _start = _lastRise = time;
+                        _baseline = _lastLevel = fuel;
+                    }
+                    return false;
+                }
+
+                // A missing signal, missed box or unsupported movement cannot finish a sample.
+                if (!service.HasValue || (!inBox && stall == true) ||
+                    delta < -FuelNoiseEps || delta > MaxDeltaPerTickLit || delta > MaxRateLps * dt + FuelNoiseEps)
+                {
+                    Interrupt();
+                    return false;
+                }
+                bool flowing = inBox && stall == true && service == true;
+                if (flowing && delta > FuelNoiseEps)
+                {
+                    if (_lastRise == _start)
+                    {
+                        _start = time - dt;
+                        _baseline = previous;
+                    }
+                    _lastRise = time;
+                    _lastLevel = fuel;
+                    if (!_confirmed && time - _start >= StartWindowSec)
+                    {
+                        if (fuel - _baseline >= StartRiseLiters) _confirmed = true;
+                        else
+                        {
+                            _start = time;
+                            _baseline = fuel;
+                        }
+                    }
+                }
+                if (flowing && (_lastRise == _start || time - _lastRise < EndIdleSec)) return false;
+
+                // Use only the last positive measurement inside service. A short burst may
+                // retry with a new baseline. Never include a repair pause in the rate.
+                _sampling = false;
+                added = _lastLevel - _baseline;
+                duration = _lastRise - _start;
+                if (!_confirmed || added < MinValidAddLiters || duration < MinValidDurSec ||
+                    added / duration < MinRateLps || added / duration > MaxRateLps) return false;
+
+                // Consume before lock and storage decisions. Expiry alone never re-arms a visit.
+                _eligible = false;
+                _cooldownEnd = time + LearnCooldownSec;
+                return true;
+            }
+        }
+
         private enum TyreLearnState
         {
             Idle = 0,
@@ -11035,6 +11175,7 @@ namespace LaunchPlugin
             string reasonLabel = string.IsNullOrWhiteSpace(reason) ? "unspecified" : reason.Trim();
             SimHub.Logging.Current.Info($"[LalaPlugin:Runtime] manual recovery reset triggered (reason: {reasonLabel}).");
 
+            _refuelLearning.Interrupt();
             // Clear current-stop tyre evidence before any planner-safe recovery early return.
             // A live recovery can happen while the car remains in pit lane/stall; keeping the
             // prior stop/session count would bypass the documented conservative 4-tyre fallback
@@ -11123,7 +11264,7 @@ namespace LaunchPlugin
             _carSaBestLapFallbackInfoLogged = false;
             _summaryPitStopIndex = 0;
 
-            _refuelLearnCooldownEnd = 0.0;
+            _legacyFlowCooldownEnd = 0.0;
             _isRefuelling = false;
             _refuelStartFuel = 0.0;
             _refuelStartTime = 0.0;
@@ -12064,6 +12205,8 @@ namespace LaunchPlugin
                 ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null);
             if (!_engineer.Current.Fresh) Engineer.Suspend();
             _driverAuthority.Observe(_engineer.Current);
+            if (_driverAuthority.Revoked || !data.GameRunning || data.NewData == null || Settings == null || pluginManager == null)
+                _refuelLearning.Interrupt();
             if (_driverAuthority.Revoked)
             {
                 _pitFuelControlEngine?.ResetToOffStby();
@@ -12306,6 +12449,7 @@ namespace LaunchPlugin
                 else Engineer.Suspend();
             }
             catch (Exception) { Engineer.Suspend(); }
+            bool wasInLane = _pit.IsOnPitRoad;
             _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---
@@ -12342,8 +12486,8 @@ namespace LaunchPlugin
                 catch { /* keep avgUsed as 0.0 if anything goes wrong */ }
             }
 
-            bool isInPitStall = Convert.ToBoolean(
-                pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall") ?? false);
+            object stallSignal = pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall");
+            bool isInPitStall = Convert.ToBoolean(stallSignal ?? false);
             double speedKph = data.NewData?.SpeedKmh ?? 0.0;
             if (!_driverAuthority.Samples || !_pitObservation.Learn) _pitLite?.ResetCycle();
             else _pitLite?.Update(inLane, completedLaps, lastLapSec, avgUsed, isInPitStall, speedKph);
@@ -12963,13 +13107,14 @@ namespace LaunchPlugin
                 }
             }
 
-            // === AUTO-LEARN REFUEL RATE FROM PIT BOX (hardened) ===
+            // This detector still supplies the gauge, debrief and Summary. Keep its existing
+            // sample boundaries and cooldown until CORE 022. It has no profile authority.
             double currentFuel = data.NewData?.Fuel ?? 0.0;
 
             bool inPitLaneFlag = (data.NewData?.IsInPitLane ?? 0) != 0;
 
-            // Cooldown: avoid re-learning immediately after a save
-            bool refuelCooldownActive = !_driverAuthority.Samples || !_pitObservation.Learn || sessionTime < _refuelLearnCooldownEnd;
+            // Preserve the previous notification suppression independently of rate qualification.
+            bool refuelCooldownActive = !_driverAuthority.Samples || !_pitObservation.Learn || sessionTime < _legacyFlowCooldownEnd;
             if (refuelCooldownActive)
             {
                 _lastFuel = currentFuel;   // keep last fuel fresh
@@ -13051,23 +13196,7 @@ namespace LaunchPlugin
                             double rate = fuelAdded / duration;
                             if (rate >= MinRateLps && rate <= MaxRateLps)
                             {
-                                // Exponential moving average for stability
-                                if (_refuelRateEmaLps <= 0.0) _refuelRateEmaLps = rate;
-                                else _refuelRateEmaLps = (EmaAlpha * rate) + ((1.0 - EmaAlpha) * _refuelRateEmaLps);
-
-                                var savedRate = _refuelRateEmaLps;
-
-                                double runtimeRefuelRate = savedRate;
-                                var saveOutcome = SaveRefuelRateToActiveProfile(savedRate, out runtimeRefuelRate);
-                                FuelCalculator?.SetLastRefuelRate(runtimeRefuelRate);
-                                _refuelLearnCooldownEnd = sessionTime + LearnCooldownSec;
-
-                                if (saveOutcome == RefuelRateSaveOutcome.Saved)
-                                {
-                                    SimHub.Logging.Current.Info(
-                                        $"[LalaPlugin:Refuel Rate] Learned refuel rate {runtimeRefuelRate:F2}L/s (raw {rate:F2}L/s, added {fuelAdded:F1}L over {duration:F1} s). " +
-                                        $"Cooldown until {_refuelLearnCooldownEnd:F1} s.");
-                                }
+                                _legacyFlowCooldownEnd = sessionTime + LearnCooldownSec;
                             }
 
                         }
@@ -13091,6 +13220,14 @@ namespace LaunchPlugin
             // Track last fuel for next tick (always)
             _refuelLastFuel = currentFuel;
 
+            // Consume PitEngine's lane edge and current box. No Summary eligibility or tracking dependency.
+            bool? service = inLane ? TryReadNullableBool(pluginManager.GetPropertyValue(
+                "DataCorePlugin.GameRawData.Telemetry.PitstopActive")) : null;
+            UpdateRefuelLearning(pitSubject, wasInLane, inLane, TryReadNullableBool(stallSignal),
+                _pit.CurrentPitPhase == PitPhase.InBox, service, speedKph,
+                hasUsableSessionToken && !sessionTokenChanged && !sessionTypeChanged && !replayTransition &&
+                snapshotSessionValid && isOnTrackCar && (!inLane || !SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.IsInGarage", true)),
+                completedLaps, sessionTime, currentFuel, LiveCarMaxFuel);
 
             // Save exactly once at the S/F that ended the OUT-LAP
             if (_pitLite != null && _pitLite.ConsumeCandidate(out var lossSec, out var src))
