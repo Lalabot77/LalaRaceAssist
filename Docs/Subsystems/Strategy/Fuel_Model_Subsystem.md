@@ -1,5 +1,16 @@
 # Fuel Model
 
+## Actual fuel added
+
+[PitFuelMeasurement](../../../PitFuelMeasurement.cs) owns a physical change in tank level for one continuous driver visit. PitObservation and PitEngine supply the lane, phase and stall evidence. CORE 021 checks continuity before PitEngine runs. A valid moving outside seed can arm the next moving entry, including the first seed of a new epoch. A seed never completes a service.
+
+* Capture the last valid approach reading before InBox. Include any rise on the first boxed sample. Allow idle burn to lower the baseline until the first rise. Keep the highest level through pauses, cancellation, split delivery and the departure tick. The difference is observed net uplift in litres, with no rounding or pump correction.
+* Require finite levels within live capacity. Withhold the quantity for a missing in-lane stall signal during measurement, a step over 2 L, a fall over 0.1 L per sample or a drop from positive to zero. The step limit protects against spikes. Sparse sampling can make even a real fill unavailable. A partial fill counts at its observed value.
+* Publish once after InBox on LeavingBox with explicit stall clearance, or at continuous lane exit. Ignore repeated edges until a new approach. A drive-through or missed box alone yields no service. A complete, flat repair or cancelled stop yields zero. An interrupted observation withdraws evidence and cannot complete on reconnect.
+* LalaLaunch passes the same nullable value to Pit Debrief and Session Summary before UpdateFinishTiming. Pending gauge values and legacy flow duration cannot complete a quantity. No request, rate, learning result, lock, cooldown or save outcome enters the measurement.
+
+[Regression and host evidence](../../../Tools/ActualFuel022/README.md) · [Summary v2](../Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
+
 ## Fuel lifecycle
 
 LalaLaunch observes the current token, normalized phase, race state, completed laps, clock, Driver authority and PitObservation before PitEngine, finish timing and either fuel calculation path. Missing token or blank phase cannot replace the last usable identity. Existing session and car/track resets, practice-to-race seeds and planner ownership still apply.
@@ -8,7 +19,7 @@ LalaLaunch observes the current token, normalized phase, race state, completed l
 * Loss of data, ownership or lane authority, a driver or playback change, backward clock or lap, multi-lap jump, gap over 0.5 s or movement above fuel noise at a frozen clock breaks continuity. Discard the pending crossing, fuel baseline, rise window, box gauge and unfinished rate sample. Ignore the broken burn interval. Seed outside before accepting another flow. CORE 020 still requires its own witnessed moving approach and service. No interrupted visit can complete on an apparent exit.
 * Pausing at unchanged values, returning to a seat, seeking directly to running or restarting under caution with laps retained grants no new epoch. Completing a visit still consumes its learning opportunity before lock and storage decisions.
 
-[Evidence and integration limits](../../../Tools/Lifecycle021/README.md). CORE 022 owns actual litres. Summary and finish eligibility remain independent.
+[Evidence and integration limits](../../../Tools/Lifecycle021/README.md). See [actual fuel added](#actual-fuel-added) for the completion rules. Summary and finish eligibility remain independent.
 
 ## Driver refuel rate learning
 
@@ -19,7 +30,7 @@ LalaLaunch observes the current token, normalized phase, race state, completed l
 - Measure only between readings with lane, explicit stall, PitEngine InBox and PitstopActive. Anchor at the reading before the first rise above 0.02 L. Reject drops beyond noise, jumps above 2 L or above 10 L/s plus tick noise. Confirm at least 0.40 L after 0.50 s of rise. At 0.50 s idle or explicit service end use the last supported rise. Missing evidence discards the window. A short burst can yield to a later full interval. Never bridge a long pause.
 - Require at least 1 L and 2 s at 0.05–10 L/s. Consume before the car-scoped exponential average (new weight 0.35), lock and save decision. A usable lock retains the stored rate. First fill and CORE 016 storage protection still apply. Only a confirmed save gets the learned log. The effective rate feeds Strategy and pit predictions as before.
 
-**Accounting boundary.** The existing flow detector still feeds the gauge, debrief duration and Summary notification with its own within-epoch sampling and suppression rules. It cannot save a rate. Actual litres must be independent of qualification, profile locks and persistence. CORE 022 will address the remaining baseline, duplicate and missed notification risks. See [fuel lifecycle](#fuel-lifecycle). Initial attachment eligibility remains separate under #993. See [the original controls](../../Internal/Audits/Shared_Fuel_019/README.md) and [current checks](../../../Tools/Refuel020/README.md).
+**Accounting boundary.** The legacy flow detector supplies the gauge and Debrief duration. [Actual fuel](#actual-fuel-added) and learned rates have separate qualification. Initial attachment eligibility remains separate under #993. See [the original controls](../../Internal/Audits/Shared_Fuel_019/README.md) and [current checks](../../../Tools/Refuel020/README.md).
 
 StintFuelMath shares the original whole-lap target calculation with Engineer using explicit positions and burns. Driver inputs, fallback, band deadband and Strategy semantics are unchanged.
 

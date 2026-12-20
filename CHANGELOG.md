@@ -6,6 +6,8 @@ For internal between-release development history, see `Docs/Internal/Development
 
 ## v1.1 (Unreleased)
 
+- Pit Debrief and Session Summary share measured fuel added, including short and split fills with a locked profile. Missing service evidence leaves added fuel and dependent race totals blank in Summary v2.
+
 - Replaying a race from the grid lets Fuel Guidance process early laps again. Interrupted refuelling and lap measurements no longer carry across a detected seek.
 
 ### Added

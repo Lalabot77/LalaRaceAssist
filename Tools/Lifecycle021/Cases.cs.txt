@@ -46,6 +46,10 @@
 #else
             bool flowContinuous=ObserveFuelFrame(f,changed,valid && _driverAuthority.Samples && _pitObservation.Learn,
                 race,state,lap,sessionTime,currentFuel,lane);
+            var result = actual.Observe(flowContinuous,_fuelFrame != null && f.Driving == true,prior,lane,box ? PitPhase.InBox : PitPhase.None,
+                box,box?0:60,currentFuel,100,MaxDeltaPerTickLit);
+            if (result == PitFuelMeasurement.Result.Completed && actual.Litres.HasValue)
+                OnFuelAdded(_currentSessionToken,actual.Litres.Value);
 #endif
             // LEGACY
             UpdateRefuelLearning(f,prior,lane,box,box,service ?? box,box?0:60,valid && !changed,lap,sessionTime,currentFuel,100);
@@ -164,6 +168,8 @@
                     if (i==20) v.Frame(mode==1?8:t,1,level,lane:true,box:true,team:true,observer:mode==2,valid:mode!=3);
                 }
                 for(int i=0;i<=44;i++) v.Frame(16.25+i/8.0,1,15+Math.Min(i,40)*.25,lane:true,box:true,team:true);
+                v.Frame(21.875,1,25,team:true);
+                Check(v.adds==(mode==0 || mode>=4?1:0),"accounting independence "+mode);
                 Check(v.applies==(mode==0 || mode>=4?1:0),"pause/seek/handover/loss/lock/failure "+mode);
                 if(mode==4) Check(v.ActiveProfile.RefuelRate==2.7764 && v.ProfilesViewModel.Attempts==0,"locked");
                 if(mode==5) Check(v.ProfilesViewModel.Attempts==1,"blocked once");

@@ -1,3 +1,7 @@
+## TASK 022 — CORE — Actual Fuel Accounting
+
+**OWNER REVIEW** · [Package C evidence](../Tools/ActualFuel022/README.md) from accepted main `33f68819`. [Fuel Model contract](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added). Keep the Summary start, trace, count and connected handover gates open. Preserve all nine production holds. No release or merge approval.
+
 ## TASK 021 — CORE — Shared Lifecycle Integrity
 
 **OWNER REVIEW** · Candidate from accepted main `7c3631b6`. [Regression and licensed replay](../Tools/Lifecycle021/README.md) · [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle). CORE 019 package B only. Preserve all nine holds. CORE 022 accounting, #993 late attachment and connected driver handover remain open. No release or merge approval.
