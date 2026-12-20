@@ -1,6 +1,6 @@
 # Plugin UI Tooltips
 
-The Competitors grid can clear between updates as rank changes. The physical strip is independent. No tooltip or layout changes.
+The Competitors grid can clear between updates as rank changes. The physical strip is independent. No tooltip or layout changes. Missing lap or sector data in the embedded reference uses dashes or the existing unavailable state.
 
 Race Engineer display review (#904). The existing Car/Opp/H2H Property Snapshot description includes the new RE lap clocks and verified H2H names. No changes to the selector, tooltips or capture rate. Confirm uses the same Cancel action on RETURN and Traffic.
 

@@ -1,6 +1,6 @@
 # Project Index
 
-[Race Engineer 002 · display integrity and traffic](Reviews/2026-12-19_Race_Engineer_002/G.md)
+[Race Engineer 002 · display integrity and traffic](Reviews/2026-12-19_Race_Engineer_002/G.md) · [Embedded reference timing](Features/Race_Engineer_Dash_Studio.md#embedded-driver-reference)
 
 [Race Engineer data integrity, flags, approach and laptop checks](Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md)
 

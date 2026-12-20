@@ -10,6 +10,12 @@ Read the [technical construction standard](../Subsystems/Dashboard_Management/Da
 
 [Screen IDs, diagram and every button rectangle](../Reviews/2026-12-17_Race_Engineer_Overview/Navigation.md) · [Field ownership](../Subsystems/Race_Engineer.md) · [Property inventory](../Internal/SimHubParameterInventory.md)
 
+## Embedded driver reference
+
+Our Car opens H2H while driving. Tap the comparison to cycle between Class, On Track and Delta. RETURN goes to Overview. When driving authority ends the unavailable state replaces the reference.
+
+Only the embedded copies change. In h2hrace and h2htrack, the existing cover hides an absent or unverified opponent. A positive position and lap time qualify their own cells. Both last laps must exist for the comparison. In h2hdelta use valid LapRef times for each reference and both sides of the comparison. Across all three widgets only sector state 2 can show a numeric difference. An exact tie remains valid. These checks leave the signs, native formats, page layout and traffic scale alone.
+
 ## Find the layer
 
 The editable source in Git is [Lala-Race Engineer.simhubdash](../../Dash%20Files/Lala-Race%20Engineer.simhubdash). It is a ZIP with one Lala-Race Engineer folder. The main version 2 definition is Lala-Race Engineer.djson. Keep its .metadata and .ressources sidecars alongside it. EngineerTraffic.djson owns the physical ladder. H2HStratDash.djson embeds h2hrace.djson, h2htrack.djson and h2hdelta.djson. Preserve filename case as exported for the Windows host.

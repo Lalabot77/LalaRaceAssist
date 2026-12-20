@@ -1,6 +1,6 @@
 # User Guide
 
-When class rank changes, race comparisons can go blank until fresh order arrives. The traffic strip can still show nearby cars. A blank slot does not establish clear track.
+When class rank changes, race comparisons can go blank until fresh order arrives. The traffic strip can still show nearby cars. A blank slot does not establish clear track. In the embedded Head to Head view, wait for a timed lap and valid sectors before comparing pace. A measured tie can read 0.0. An unavailable comparison shows dashes or a waiting message.
 
 In the [Race Engineer candidate](Features/Race_Engineer_Dash_Studio.md), a driver name can disappear during a swap while the roster catches up. A double dash means information is unavailable. A positive rival pace delta means the rival is slower. Team incident points show the known count followed by / -- until the applicable limit is verified. On Confirm, use Apply to keep changes. RETURN and Traffic discard the draft. The local schedule can include a partial final fill.
 

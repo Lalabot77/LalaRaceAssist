@@ -1,6 +1,6 @@
 # SimHub Log Messages
 
-Rank and role withdrawal add no log events. Compare RE.ClassRankState with RE.Overview.Rank and target indexes. A single rolling snapshot cannot resolve callback order.
+Rank and role withdrawal add no log events. Compare RE.ClassRankState with RE.Overview.Rank and target indexes. A single rolling snapshot cannot resolve callback order. For H2H inspect Property Snapshot lap values and sector states. No extra logging.
 
 A saved manual quantity missing its burn uses the existing Recovery required indication. No automatic repair or new log message. Check Follow drift and the observed history at pit entry. No new log event for a schedule update.
 

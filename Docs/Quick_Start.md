@@ -1,6 +1,6 @@
 # Quick Start
 
-In Race Engineer, use current class rivals for order and the traffic strip for physical proximity. Wait for a new class comparison after rank loss.
+In Race Engineer, use current class rivals for order and the traffic strip for physical proximity. Wait for a new class comparison after rank loss. A zero sector difference in the driver reference requires a valid comparison.
 
 In Race Engineer, wait for a fresh update after tracking resumes. Treat missing durations as unobserved. To use Follow, start tracking before green and keep it on through the pit stop. OUR CAR on the leader line has no comparison gap.
 

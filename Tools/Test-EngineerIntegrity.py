@@ -61,6 +61,51 @@ def expected():
         for side in ("Ahead", "Behind"):
             text("h2h" + family.lower() + ".djson/Screen", "Driver" + side,
                  f"if(isnull([LalaLaunch.H2H{family}.{side}.Valid],false),isnull([RE.H2H{family}.{side}.Name],'--'),'--')")
+    # Preserve the native numeric/time formats on valid values. A valid car alone
+    # cannot qualify any lap, rank or sector, including a zero delta.
+    def positive(field):
+        return f"isnull([{field}],0)>0"
+
+    def sectors(group, prefix, sign):
+        for n in range(1, 7):
+            key = f"{prefix}.S{n}"
+            delta = f"[{key}DeltaSec]"
+            if sign:
+                delta = f"-({delta})"
+            text(page, f"{group}Sectors/ADS{n}", f"if(isnull([{key}State],0)=2,{delta},'--')")
+
+    visible = "Bindings.Visible.Formula.Expression"
+    for family in ("Race", "Track"):
+        page = f"h2h{family.lower()}.djson/Screen"
+        base = f"LalaLaunch.H2H{family}"
+        player = positive(base + ".Player.LastLapSec")
+        text(page, "PlayerLastLap", f"if({player},[DataCorePlugin.GameData.LastLapTime],'--')")
+        for side in ("Player", "Ahead", "Behind"):
+            rank = f"{base}.{side}.PositionInClass"
+            text(page, side + "Pos", f"if({positive(rank)},[{rank}],'--')")
+        for side in ("Ahead", "Behind"):
+            ref = f"{base}.{side}"
+            lap = ref + ".LastLapSec"
+            text(page, side + "LastLap", f"if({positive(lap)},secondstotimespan([{lap}]),'--')")
+            text(page, side + "DeltaMeLL",
+                 f"if({positive(lap)} and {player},-([{ref}.LastLapDeltaToPlayerSec]),'--')")
+            values[page, "NoCar" + side, visible] = (
+                f"isnull([{ref}.CarNumber],'')='' or not isnull([{ref}.Valid],false) or "
+                f"isnull([LalaLaunch.RE.H2H{family}.{side}.Name],'')=''")
+            sectors(side, ref, True)
+
+    page = "h2hdelta.djson/Delta"
+    base = "LalaLaunch.LapRef"
+    for side, subject in (("Player", "Player"), ("Ahead", "ProfileBest"), ("Behind", "SessionBest")):
+        lap = f"{base}.{subject}.LapTimeSec"
+        ok = f"isnull([{base}.{subject}.Valid],false) and {positive(lap)}"
+        text(page, side + "LastLap", f"if({ok},secondstotimespan([{lap}]),'--')")
+        if side == "Player":
+            player = ok
+        else:
+            group = "AB" if side == "Ahead" else "SB"
+            values[page, group + "DeltaMeLL", visible] = f"{player} and {ok}"
+            sectors(group, f"{base}.Compare.{subject}", False)
     return values
 
 
@@ -74,7 +119,7 @@ def audit():
         for member in new.namelist():
             before, after = old.read(member), new.read(member)
             if member not in (f"{DASH}/{DASH}.djson", f"{DASH}/H2HStratDash.djson",
-                              f"{DASH}/h2hrace.djson", f"{DASH}/h2htrack.djson"):
+                              f"{DASH}/h2hrace.djson", f"{DASH}/h2htrack.djson", f"{DASH}/h2hdelta.djson"):
                 if before != after:
                     raise ValueError(member)
             if not member.endswith(".djson"):
@@ -94,12 +139,15 @@ def audit():
                 screen = node = definition["Screens"][path[1]]
                 i = 2
                 while path[i] in ("Items", "Childrens"):
-                    node = node[path[i]][path[i + 1]]
+                    parent, node = node, node[path[i]][path[i + 1]]
                     i += 2
                 page = screen["Name"]
-                if page == "Screen":
+                if page == "Screen" or member.endswith("/h2hdelta.djson"):
                     page = member.split("/")[-1] + "/" + page
-                key = page, node["Name"], ".".join(path[i:])
+                name = node["Name"]
+                if name.startswith("ADS") and parent["Name"].endswith("Sectors"):
+                    name = parent["Name"] + "/" + name
+                key = page, name, ".".join(path[i:])
                 if key not in wanted or wanted.pop(key) != value:
                     raise ValueError((key, value))
                 count += 1

@@ -2,7 +2,7 @@
 
 ### Race Engineer candidate · #968
 
-Old class comparisons and driving-only names withdraw when their evidence changes. Ambiguous physical markers disappear until verified.
+Old class comparisons and driving-only names withdraw when their evidence changes. Ambiguous physical markers disappear until verified. The embedded driver reference distinguishes missing lap and sector times from a measured zero difference.
 
 ### Race Engineer candidate · #956
 

@@ -1,6 +1,6 @@
 # Lala Race Assist Plugin
 
-Use the matching dashboard for [Race Engineer display integrity](Docs/Reviews/2026-12-19_Race_Engineer_002/G.md).
+Use the matching dashboard for [Race Engineer display integrity](Docs/Reviews/2026-12-19_Race_Engineer_002/G.md). In its driver reference, dashes can mean the comparison is still waiting for a valid lap or sector.
 
 [Race Engineer development limits](Docs/Reviews/2026-12-19_Race_Engineer_002/README.md) include interrupted tracking and self leadership. Follow requires continuous coverage from before green. Operational acceptance remains open.
 

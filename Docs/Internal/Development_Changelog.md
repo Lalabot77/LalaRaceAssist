@@ -1,6 +1,6 @@
 ## Race Engineer 002 · Display integrity · #904 / #917
 
-User-facing and internal. Withdraw old comparisons on rank change and H2H names on role loss. Reject ambiguous physical slots and missing player progress. No change to CarSA, Opponents, shared H2H, timer cadence, smoothing, scale or layout.
+User-facing and internal. Withdraw old comparisons on rank change and H2H names on role loss. Reject ambiguous physical slots and missing player progress. No change to CarSA, Opponents, shared H2H, timer cadence, smoothing, scale or layout. 20 December · Both · #968. Guard the embedded Race, Track and Delta timing cells with existing owner evidence. Use the existing row cover for an unverified rival. No change to shared widgets outside this archive.
 
 ## 2026-12-17 — Race Engineer display integrity (#899, #900, #904, #931)
 

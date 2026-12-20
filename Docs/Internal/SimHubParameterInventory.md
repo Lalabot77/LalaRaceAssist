@@ -1,6 +1,6 @@
 # SimHub Parameter Inventory
 
-RE.ClassRank is per callback. When official rank changes or disappears, the next Engineer session update clears dependent Board, Ahead, Behind, Leader, Overview and H2HRace names until a coherent projection. RE.Bar1–10 retain verified spatial gaps without racing emphasis. Loss of driving clears both Engineer H2H name families. Invalid player progress or repeated physical indexes withdraw affected Track and Bar entries on projection. RE.* remains in CarOppH2H.
+RE.ClassRank is per callback. When official rank changes or disappears, the next Engineer session update clears dependent Board, Ahead, Behind, Leader, Overview and H2HRace names until a coherent projection. RE.Bar1–10 retain verified spatial gaps without racing emphasis. Loss of driving clears both Engineer H2H name families. Invalid player progress or repeated physical indexes withdraw affected Track and Bar entries on projection. RE.* remains in CarOppH2H. The embedded references use H2HRace and H2HTrack LastLapSec, PositionInClass and S1State through S6State. LapRef uses Valid, LapTimeSec and Compare sector states. A state of 2 qualifies a sector difference. No new fields.
 
 ### Race Engineer display integrity · #899 / #904
 
