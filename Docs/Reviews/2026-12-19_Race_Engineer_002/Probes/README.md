@@ -29,3 +29,9 @@ Run Segments.exe --r06-flags R06.csv using the full source index in order. This 
 ### PlanProbe.exe
 
 Use the same isolated Release directory and references. This synthetic fixture advances a local four-run schedule with a pre-green frame, two pit visits, a driver substitution and a tracking interruption. A separate late start must refuse Follow. The fixture writes only new Plan-GUID directories. It does not exercise the import button, Strategy, a host clock or a simulator connection.
+
+### PlanImport.exe and Segments.exe --r02-reset R02.csv
+
+Compile PlanImport using the same Framework and x86 settings. Include PresentationCore, PresentationFramework, WindowsBase and System.Xaml. Pass the SimHub installation directory as the only argument for dependency resolution. This creates an inert FuelCalcs instance, a compiled WPF control and a new Import-GUID folder beside the executable. No live Strategy, settings, input binding or native transport. The field comparison checks values and references, without recursively comparing mutable objects.
+
+The reset variant adds two forced callbacks to the existing reduced R02 procedure, immediately before the last practice entry with valid progress and immediately before qualifying cooldown. Check the synthetic editor token, pit dismissals, history and next record before publication. The raw session discontinuities stay in the fixture. Exit 2 on A records a retained dismissal at 73230.
