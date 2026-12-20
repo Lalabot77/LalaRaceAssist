@@ -1,6 +1,6 @@
 # Programme status · 20 December 2026
 
-**CORE 020** uses accepted `2eaf6c8f` on LALA-MSI-LAPTOP by assignment. Keep all nine production holds. CORE 018A remains independent on UKSIM. No extended rolling capture. Lifecycle (021), actual fuel accounting (022) and partial intervals (#993) are separate. The programme history below describes earlier gates.
+**CORE 020A · Refuel Learning Production Integration.** Following [CORE 018B at `4b37ffe1`](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7887311473), the owner approved [#1007](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) at `f56b20c6` with documentation reconciliation only. [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) records final revisions, rollback and installations. Keep the [Snapshot limits and guarded STOP → Live procedure](../../../Tools/Snapshot/README.md), [refuel evidence](../../../Tools/Refuel020/README.md) and all nine production holds. Connected driver handover remains open on #915. CORE 021 covers lifecycle, CORE 022 covers actual fuel accounting and #993 remains separate.
 
 [Master tracker #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Acceptance](17_Acceptance_015.md) · [PR gates and campaign](18_Decisions_015.md) · [Defects and assignments](19_Corrections_015.md) · [Branches, issues and archives](20_Repository_015.md)
 
@@ -40,7 +40,7 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 
 |Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
-|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · CLOSED [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004). 018 · [Property Snapshot protection](https://github.com/Lalabot77/LalaRaceAssist/pull/1006) · 018A technical review on UKSIM, unaccepted (#891 / #954). 019 · [Shared fuel investigation](../Audits/Shared_Fuel_019/README.md) · accepted evidence. 020 · [Refuel Learning Integrity](../../../Tools/Refuel020/README.md) · OWNER REVIEW #915.|021|
+|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · CLOSED [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004). 018/018A/018B · [Property Snapshot protection and acceptance](../../../Tools/Snapshot/README.md) · CLOSED [#1006](https://github.com/Lalabot77/LalaRaceAssist/pull/1006), #891 / #954. 019 · [Shared Fuel and Lifecycle Investigation](../Audits/Shared_Fuel_019/README.md) · accepted evidence. 020/020A · [Refuel Learning Integrity](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) · approved for integration under #915.|021|
 |STRATEGY|018 development complete. 019 reserved · HOLD.|020|
 |RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 

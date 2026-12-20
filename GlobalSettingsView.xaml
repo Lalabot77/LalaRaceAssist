@@ -486,7 +486,7 @@
                                         </StackPanel>
                                         <Button x:Name="PropertySnapshotStartRollingButton" Content="START" Margin="0,0,8,6" Padding="10,2" Click="PropertySnapshotStartRolling_Click"/>
                                         <Button x:Name="PropertySnapshotStopRollingButton" Content="STOP" Margin="0,0,8,6" Padding="10,2" Click="PropertySnapshotStopRolling_Click"/>
-                                        <Button x:Name="PropertySnapshotResetRollingCsvButton" Content="RESET ROLLING CSV" Margin="0,0,12,6" Padding="10,2" Click="PropertySnapshotResetRollingCsv_Click"/>
+                                        <Button x:Name="PropertySnapshotResetRollingCsvButton" Content="ARCHIVE &amp; RESET" ToolTip="Rename both rolling files in their own folders with a UTC timestamp. The next capture starts a fresh file." Margin="0,0,12,6" Padding="10,2" Click="PropertySnapshotResetRollingCsv_Click"/>
                                     </WrapPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
                                         <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Foreground="LightGray" Text="ROLLING CSV:"/>
@@ -494,7 +494,7 @@
                                             <TextBlock x:Name="PropertySnapshotRollingStatusTextBlock" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#D8D8D8" Text="OFF"/>
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock Margin="0,2,0,0" Foreground="LightGray" TextWrapping="Wrap" Text="MANUAL: Event Marker writes one snapshot. FREQUENCY: START/STOP captures rolling snapshots at 1–2 snapshots/sec. PER LAP: START/STOP captures one rolling snapshot per completed lap."/>
+                                    <TextBlock x:Name="PropertySnapshotRollingHelp" Margin="0,2,0,0" Foreground="LightGray" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>

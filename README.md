@@ -30,7 +30,7 @@ If Strategy clears the plan while you edit fuel consumption, [complete the Fuel 
 - **Dashboard Management**
 - **Monitor System**
 - **Driver Tagging**
-- **Developer Tools**
+- **Developer Tools** · [Property Snapshot limits and recovery](Docs/Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery)
 
 ## Install summary
 
