@@ -1,6 +1,6 @@
 # SimHub Log Messages
 
-A saved manual quantity missing its burn uses the existing Recovery required indication. No automatic repair or new log message.
+A saved manual quantity missing its burn uses the existing Recovery required indication. No automatic repair or new log message. Check Follow drift and the observed history at pit entry. No new log event for a schedule update.
 
 The Engineer self-leader check affects presentation only. Use RE.Leader.Line and RE.Leader.GapSec in Property Snapshot. No additional log event.
 

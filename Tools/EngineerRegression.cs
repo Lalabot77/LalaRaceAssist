@@ -153,6 +153,56 @@ internal static class EngineerRegression
             "new confirmation clears age and restores box warning");
     }
 
+    static void FollowThroughPit(string folder)
+    {
+        var session = new EngineerSession();
+        var plan = new EngineerPlan
+        {
+            Start = new DateTime(2027, 1, 30), Count = 3, Capacity = 80, Burn = 4,
+            Pace = 100, Reserve = 4, Lane = 25, Rate = 2,
+            Roster = { new EngineerDuty { Driver = "A" }, new EngineerDuty { Driver = "B" } }
+        };
+        object Read(string name)
+        {
+            if (name == EngineerContext.T + "CarIdxLapCompleted") return new[] { 0 };
+            if (name == EngineerContext.T + "CarIdxLapDistPct") return new[] { 0.1 };
+            return null;
+        }
+        void Tick(int second, bool lane, bool publish)
+        {
+            var f = new EngineerFrame { Event = "plan", Entry = "team", Player = 0, Number = "07",
+                Replay = true, Active = second < 40 ? 1 : 2, Driver = second < 40 ? "A" : "B",
+                Time = second, SessionState = second == 0 ? 3 : 4,
+                Received = System.Diagnostics.Stopwatch.GetTimestamp() };
+            session.Update(f, folder, Read, lane);
+            if (!publish) return;
+            session.SetInputs(new EngineerInputs { Capacity = 80, Normal = 4 });
+            session.Publish(f, Read, null, null, null, null, true);
+        }
+        Tick(0, false, false);
+        Tick(1, false, true);
+        session.SetPlan(plan, false, true);
+        var trial = session.Preview(true, null, null, 99, null, null, null);
+        for (int i = 2; i < 30; i++) Tick(i, false, true);
+        Tick(30, true, false);
+        Check(session.LockedRuns == 1 && session.Runs[1].Start == 29 + 63 &&
+            session.Drift.Contains("pending"), "pit entry keeps Follow with provisional loss");
+        bool blocked = false;
+        try { session.Preview(true, null, null, 101, null, null, null); }
+        catch (System.IO.InvalidDataException) { blocked = true; }
+        Check(blocked && session.EditToken == "", "boundary does not authorise edits");
+        for (int i = 31; i < 60; i++) Tick(i, true, true);
+        Tick(60, false, true);
+        Check(session.LockedRuns == 2 && session.Runs[2].Start == 59 + 1900 + 63 &&
+            session.Record.Trips == 1, "substitution and exit replace provisional loss");
+        bool stale = false;
+        try { session.Apply(trial); } catch (System.IO.InvalidDataException) { stale = true; }
+        Check(stale, "reject pre-entry schedule trial");
+        session.Suspend();
+        Tick(61, false, true);
+        Check(session.FollowKey == null, "interrupted coverage still detaches");
+    }
+
     static void Interruptions(string folder)
     {
         var session = new EngineerSession();
@@ -523,6 +573,7 @@ internal static class EngineerRegression
         Check(!System.IO.Directory.Exists(folder), "scratch only");
         ConfirmationAge(System.IO.Path.Combine(folder, "age"));
         Interruptions(System.IO.Path.Combine(folder, "interruptions"));
+        FollowThroughPit(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
         Feed(8, false, true);
         session.Flush();
