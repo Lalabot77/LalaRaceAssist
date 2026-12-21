@@ -1,5 +1,7 @@
 # Cloud finish regression · #901
 
+On the #971 stack run `python -B Tools/CloudFinish/trace019.py` alongside `epochs019.py` and `storage019.py`. It exercises the production Summary frame, writer and final dispatch with a simulated ordinary callback. A recorded 185.750 to 294.700 interval must yield 108.950 seconds despite a stale 120.8551 input. The later scored time was 108.9328. Synthetic missing evidence, equal adjacent durations, duplicates and cooldown are separate controls. Run only in an isolated temporary directory. This does not exercise SimHub.
+
 Independent, advisory source execution from accepted main 57be68e. No WPF, plugin install, remote, candidate checkout, package download or credentials needed for the baseline. Requires Python 3.12 and .NET SDK 8 with net8.0 targeting pack and SDK Newtonsoft.Json on PATH. Tested on Linux with 8.0.428. Run from the root with a writable temp folder. On Windows use `py -3.12` instead of `python3`. Use only trusted revisions. A revision builds and runs its code.
 
 ```sh

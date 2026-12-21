@@ -1,3 +1,7 @@
+## TASK 019G — STRATEGY — Trace attribution · 21 December 2026
+
+Internal and user-visible CSV correction for [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919). Use consecutive player line observations for trace seconds, including the final lap. Omit unsupported times instead of repeating a preceding lap. Keep synchronous publication, lap counting, both schemas, storage isolation and Summary sealing. No dashboard, pace, classification, fuel, shared callback or reset change.
+
 ## TASK 019G — STRATEGY — 21 December 2026
 
 [Summary #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) now retains a witnessed start for one 60 Hz tick when racing state arrives before green. Sample fuel only on confirmation. Ignore an earlier race’s saved status when evaluating a caution restart. Three new isolated controls failed before the change and all 13 start sequences passed afterwards. No change to shared lifecycle, fuel measurement, learning, finish or CSV schema.

@@ -51,7 +51,8 @@ This subsystem documents **session summary / per-lap race traces**. Launch trace
 
 ### 2) Data Selection
 One row per lap crossing:
-- Lap number + lap time
+- Lap number and sampled lap time. In #971, `LapTimeSeconds` is the difference in session seconds between consecutive witnessed player lines. Each requires a single completed-lap increment, an advancing clock and a wrap from the last 5% to the first 5% of the lap within 50 ms (three nominal 60 Hz frames, allowing 1 µs for rounding). This is a trace quality limit, independent of countdown sampling.
+- The first lap has no preceding measured finish line. Leave its time blank, as well as any interval with an unsupported endpoint. A fresh pair restores timing. Keep the row and the other eight fields. The same rule applies to the final lap before sealing. Official scoring and the upstream last-lap value can update after publication, so this field is not an official classification time. Do not use it to reconstruct pace, fuel or laps down.
 - Fuel remaining + stable burn + confidence + laps-remaining estimate
 - Pit stop index + pit stop phase
 - After-zero usage seconds
