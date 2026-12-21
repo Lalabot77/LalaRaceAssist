@@ -74,6 +74,40 @@ class Extraction(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.run_extract()
 
+    def test_termination(self):
+        self.plan["termination"] = "018E"
+        self.save_plan()
+        self.assertIsNone(self.run_extract()["fault"])
+
+    def test_late_live(self):
+        self.plan["termination"] = "018E"
+        self.save_plan()
+        self.lines[9] = self.lines[9].replace(":10,000", ":24,000")
+        self.save_log()
+        result = self.run_extract()
+        self.assertIn("Live timeout", result["fault"])
+        self.assertEqual(result["races"][1]["status"], "interrupted")
+
+    def test_finish_limit_survives_late_stop(self):
+        self.plan["termination"] = "018E"
+        self.save_plan()
+        self.lines[8] = self.lines[8].replace(":09,000", ":25,000")
+        self.lines[9] = self.lines[9].replace(":10,000", ":33,000")
+        self.save_log()
+        self.assertIn("Live timeout", self.run_extract()["fault"])
+
+    def test_ceiling(self):
+        self.plan.update(termination="018E", seconds=7201)
+        self.save_plan()
+        with self.assertRaisesRegex(ValueError, "guard plan"):
+            self.run_extract()
+
+    def test_unknown_policy(self):
+        self.plan["termination"] = "unknown"
+        self.save_plan()
+        with self.assertRaisesRegex(ValueError, "termination"):
+            self.run_extract()
+
     def test_interruption(self):
         self.lines[7] = self.lines[7].split("INFO")[0] + "INFO - Replay restarted\n"
         self.save_log()

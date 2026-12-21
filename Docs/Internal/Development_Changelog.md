@@ -1,3 +1,7 @@
+## TASK 018E — CORE — Runtime Termination Reliability (#901)
+
+Internal only. [Termination evidence and procedure](../../Tools/Snapshot/Termination.md) add a paired journal check and bounded waits for Live to supervised ReplayGuard campaigns. Preserve the one-pass default, 7,200-second maximum, Snapshot limits and historical evidence. No plugin or Strategy changes.
+
 ## TASK 018C — CORE — Successive-Race ReplayGuard (#901)
 
 Internal only. [Supervised races](../../Tools/Snapshot/Successive.md) add a shared deadline, a fixed race maximum, two independent transition journals and extraction per race. The original one-pass guard remains the default. No change to the plugin, Snapshot limits or product documentation contracts.

@@ -1,6 +1,6 @@
 # TASK 018C — CORE — Successive-Race ReplayGuard
 
-**Proposed procedure for [#901](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7890885751).** The [one-pass procedure](README.md#one-guarded-test-pass) remains the default. Use this exception only for supervised, complete races in one freshly started licensed SimHub process. It requires the current player finish log contract. Keep all [#992](https://github.com/Lalabot77/LalaRaceAssist/issues/992) discontinuity and production gates.
+**[CORE 018C/D accepted for two supervised races](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7897297482).** The [018E termination changes](Termination.md) are under owner review after the [019G interruption](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7913510376). The [one-pass procedure](README.md#one-guarded-test-pass) remains the default. Use this exception only for two complete races in one freshly started licensed SimHub process. It requires the current player finish log contract. Keep all [#992](https://github.com/Lalabot77/LalaRaceAssist/issues/992) discontinuity and production gates.
 
 ## Before playback
 
@@ -19,12 +19,14 @@ For multiple races specify `-Supervised`, `-MaxRaces` and a total budget of 10�
 
 ## Manual restart through Live
 
+For this branch use the [018E finish procedure](Termination.md#operator-sequence). Prepare the main window before the expected line. Each worker requires Live strictly before both **Finish + 25 s** and **STOP + 15 s**. Missing either cutoff requests normal close and invalidates the campaign. No timer extends the original deadline. Keep a local operator available throughout.
+
 |Operator action|Required evidence in both worker journals|
 |---|---|
 |In Live click Snapshot START and verify RECORDING.|One `Start` for this race. This permits exactly one replay entry.|
 |Select the planned recording in Replay Manager. Verify car, track, advancing frames, 1× and Use record timestamps.|One `Replay`. Check fresh lap columns while running.|
-|Observe the player finish, then check the log and both journals.|One `Finish` from `[LalaPlugin:Finish] finish_latch trigger=driver_checkered`. Check both the Summary callback and actual saved rows separately. A missing or stale Summary is evidence for the owning gate.|
-|Click Snapshot STOP, verify stopped and return to Live **before EOF**.|One `Stop` with primary file growth, then one `Live`. If the finish is missing, stop early and classify the race as interrupted.|
+|Watch both journals for the player finish.|One `Finish` from `[LalaPlugin:Finish] finish_latch trigger=driver_checkered`. Defer Summary callback and saved row inspection until after Live. A missing or stale Summary is evidence for the owning gate.|
+|Click Snapshot STOP, verify READY and immediately select Live **before EOF**.|One `Stop` with primary file growth, then one `Live` in both journals. Require Live selected and Replay Controls gone. If finish evidence is missing, stop early and classify the race as interrupted.|
 |Below the maximum, check both heartbeats, Live, unloaded replay controls and the unchanged host. Repeat from START using Replay Manager.|The race number advances only on fresh START. At the maximum take no further action. Both workers watch for five more seconds and request normal host exit, with reserve close delayed by 12 seconds.|
 
 A manual restart always goes **through Live**. SimHub's `Replay restarted` gives no positive proof of operator intent. Every such marker, including the first automatic wrap, is an emergency stop. Never use the in-place restart control. Any unexpected order, duplicate transition, premature STOP/Live, capture failure (including a logged limit), missing growth at STOP, memory exception, lost peer, log truncation, worker I/O failure or deadline ends the campaign. Workers request normal close on the bound process only. They never force-kill. Keep intervention available for loss of both workers, a stalled host, a modal dialog or blocked close. If a log, capture, heartbeat or advancing frame check fails, intervene immediately. Preserve failures, including any GraphicalDash teardown fault. Do not restart in place or grant partial credit for a missing race.
@@ -70,4 +72,4 @@ Selected the shortest suitable complete races in the local inventory, both Zandv
 - The primary file grew from 75,211 to 168,282 to 341,539 bytes. Four historical columns and all first-race values survived. Compared every cell of the two extracts against source columns 5–12 and 13–22 (excluding the property name). Repeat extraction reproduced both log slices, CSVs and the null-fault manifest byte for byte. PER LAP has no separate flag sample. The log establishes the finish.
 - After each exit 333 protected originals matched their hashes and both Snapshot manifests matched the baseline including prior absence. Isolated new session and launch traces. Verified the DLL, wheel settings, dashboard and joystick settings, and recording inventory. Routine log rotation and host cache activity remain. Raw recordings, recovery files, guard journals and extracted data stay private.
 
-**Recommendation** · Approve the two-race supervised procedure for candidate testing. Larger counts remain unverified in SimHub. Keep the [Summary gate](https://github.com/Lalabot77/LalaRaceAssist/issues/919) and Strategy 019G open. In both orders only the first race saved a Summary and SessionTrace on CORE 018B. Repeat on the intended candidate before deciding its behaviour. No production or release decision follows from this test.
+**Later evidence** · Larger counts remain unverified and unapproved. [019G saved both races in both Zandvoort orders on #996](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7910877590). Preserve these results, the separate fuel interruption and the invalid R01 → R03 campaign. No production or release decision follows from these tests.
