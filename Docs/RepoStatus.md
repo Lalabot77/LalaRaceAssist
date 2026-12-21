@@ -22,6 +22,10 @@ Internal and user-facing CSV correction. Freeze eligible green evidence, isolate
 
 [Finish verification](Reviews/2026-12-17_Runtime_Finish/README.md) · Rollback 82e5581. Isolated C# controls pass for the sentinel and genuine expiry, including Monitor suppression. Windows build, replay and connected confirmation remain required.
 
+## TASK 018C — CORE — Successive-Race ReplayGuard
+
+**OWNER REVIEW** · [Test procedure and licensed evidence](../Tools/Snapshot/Successive.md) under #901, based on `e50bc46b`. Two supervised races completed in one process on the verified CORE 018B installation. In both orders only race one saved a Summary and SessionTrace. Keep #919 and Strategy 019G open for candidate verification. The one-pass default and all nine production holds remain.
+
 ## TASK 022 — CORE — Actual Fuel Accounting
 
 **OWNER REVIEW** · [Package C evidence](../Tools/ActualFuel022/README.md) from accepted main `33f68819`. [Fuel Model contract](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added). Keep the Summary start, trace, count and connected handover gates open. Preserve all nine production holds. No release or merge approval.
