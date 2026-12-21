@@ -1,3 +1,7 @@
+## TASK 018E — CORE — Runtime Termination Reliability (#901)
+
+Internal only. [Termination evidence and procedure](../../Tools/Snapshot/Termination.md) add a paired journal check and bounded waits for Live to supervised ReplayGuard campaigns. Preserve the one-pass default, 7,200-second maximum, Snapshot limits and historical evidence. No plugin or Strategy changes.
+
 ## TASK 002D — RACE ENGINEER — Service Reconciliation and First-Paint Acceptance
 
 Changed · Race Engineer candidate. Follow distinguishes a planning assumption from recorded service and operator reports. Service Review can reopen or explicitly accept work. Earlier corrections stop Follow. No shared measurement, optimisation or command change.

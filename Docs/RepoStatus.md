@@ -1,3 +1,7 @@
+## TASK 018E — CORE — Runtime Termination Reliability
+
+**OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.
+
 ## TASK 002D — RACE ENGINEER — Service Reconciliation and First-Paint Acceptance
 
 [002D results](Reviews/2026-12-19_Race_Engineer_002/002D.md) · HOLD · #956 and dependent #968. Follow advances provisionally after a qualified driver service. Correct it in Race Plan. First paint, parity, crew, device and endurance gates remain open. #929 stays separate.
