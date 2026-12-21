@@ -1,0 +1,68 @@
+diff --git a/EngineerDisplay.cs b/EngineerDisplay.cs
+index 7c20e3b..502f3ca 100644
+--- a/EngineerDisplay.cs
++++ b/EngineerDisplay.cs
+@@ -9,4 +9,36 @@ namespace LaunchPlugin
+     {
+         private Dictionary<string, object> _display = new Dictionary<string, object>();
++        private long _seq, _calls;
++        private static readonly string TracePath = System.IO.Path.Combine(Environment.GetFolderPath(
++            Environment.SpecialFolder.UserProfile), @"AppData\Local\Temp\RE002D-20261221\paint2.tsv");
++        private System.IO.StreamWriter _trace;
++        private void TracePaint(string k, object result)
++        {
++            if (_calls >= 130000 || Record == null || !Available) return;
++            try
++            {
++                if (_trace == null) _trace = new System.IO.StreamWriter(TracePath, true);
++                _trace.WriteLine(string.Join("\t", ++_calls, DateTime.UtcNow.ToString("O"),
++                    System.Diagnostics.Stopwatch.GetTimestamp(), _seq, Clock, Ops.Revision, Ready, _guidancePending,
++                    _lane, _inputs?.Measured, _inputs?.Normal, Ready ? Balance : null, k, result ?? "-"));
++                if (_calls % 32 == 0 || k.StartsWith("act.") || k=="publish") _trace.Flush();
++            }
++            catch (Exception error) { _calls = 130000; SimHub.Logging.Current.Info("Paint disabled " + error.GetType().Name); }
++        }
++        internal Func<object> TraceGetter(string name, Func<object> read)
++        {
++            switch(name)
++            {
++                case "RE.Fuel": case "RE.FuelSource": case "RE.PreviewFuel": case "RE.Overview.Box":
++                case "RE.FuelAdd": case "RE.Overview.FuelDetail": case "RE.Overview.FuelLine": case "RE.PitLap":
++                case "RE.Lane": case "RE.Reach": case "RE.PitVisible": case "RE.Confirmed":
++                    return () => {lock(Sync){var value=read();TracePaint(name,value);return value;}};
++                default: return read;
++            }
++        }
++        internal bool TraceAct(string action)
++        {
++            lock(Sync){var result=Act(action);TracePaint("act."+action,result);return result;}
++        }
+         private EngineerFrame _published;
+         private bool _guidancePending, _visitPending;
+@@ -20,4 +52,5 @@ namespace LaunchPlugin
+             _inputs = null;
+             _previewToken = null;
++            TracePaint("withdraw", visitChanged);
+             if (visitChanged)
+                 foreach (string key in new[] { "Lane", "Stops", "StintElapsedSec", "StintLaps",
+@@ -411,4 +444,6 @@ namespace LaunchPlugin
+                 ChooseMessage(view, f, message);
+                 _display = view;
++                _seq++;
++                TracePaint("publish", Read("Overview.Box"));
+             }
+         }
+diff --git a/LalaLaunch.cs b/LalaLaunch.cs
+index fefcb72..dc896cb 100644
+--- a/LalaLaunch.cs
++++ b/LalaLaunch.cs
+@@ -8417,7 +8417,7 @@ namespace LaunchPlugin
+             PluginStorage.Initialize(pluginManager);
+             _engineer.Register(AttachCore);
+-            Engineer.Register(AttachCore);
++            Engineer.Register((k,g) => AttachCore(k,Engineer.TraceGetter(k,g)));
+             foreach (var local in EngineerSession.LocalActions)
+-                this.AddAction("RE." + local, (a, b) => Engineer.Act(local));
++                this.AddAction("RE." + local, (a, b) => Engineer.TraceAct(local));
+             this.AddAction("RE.Acknowledge", (a, b) => Engineer.Acknowledge());
+             this.AddAction("RE.DismissPit", (a, b) => Engineer.DismissPit());
