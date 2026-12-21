@@ -16,8 +16,8 @@ namespace LaunchPlugin
 #if EPOCH
             public static void Interrupt() => global::LaunchPlugin.SessionSummaryRuntime.Interrupt();
             public static bool ObserveFrame(string key,string car,string track,bool replay,int state,
-                double now,int laps,bool go,int slot,int count) =>
-                global::LaunchPlugin.SessionSummaryRuntime.ObserveFrame(key,car,track,replay,state,now,laps,go,slot,count);
+                double now,int laps,bool go,int slot,int count,bool checkered=false) =>
+                global::LaunchPlugin.SessionSummaryRuntime.ObserveFrame(key,car,track,replay,state,now,laps,go,slot,count,checkered);
             public static bool CaptureGreen(string key,string name,FuelCalcs planner,double fuel,bool timed,
                 double length,bool? wet) =>
                 global::LaunchPlugin.SessionSummaryRuntime.CaptureGreen(key,name,planner,fuel,timed,length,wet);

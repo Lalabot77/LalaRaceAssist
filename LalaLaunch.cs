@@ -25758,10 +25758,11 @@ namespace LaunchPlugin
 
             const string telemetry = "DataCorePlugin.GameRawData.Telemetry.";
             const string info = "DataCorePlugin.GameRawData.CurrentSessionInfo.";
-            bool go = state == 4 && laps == 0 &&
+            bool starting = state == 4 && laps == 0;
+            bool checkered = starting && ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsCheckeredFlag");
+            bool go = starting && !checkered &&
                 (ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsStartGo") ||
-                 ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsGreen")) &&
-                !ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsCheckeredFlag");
+                 ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsGreen"));
             int slot = -1, count = -1;
             if (state == 4 || state == 5)
             {
@@ -25781,7 +25782,7 @@ namespace LaunchPlugin
                 GetString(manager, "DataCorePlugin.GameData.CarModel"),
                 GetString(manager, "DataCorePlugin.GameData.TrackCode"),
                 SafeReadBool(manager, "DataCorePlugin.GameData.IsReplay", false),
-                state, now, laps, go, slot, count)) return;
+                state, now, laps, go, slot, count, checkered)) return;
 
             bool timed = SafeReadBool(manager, info + "IsLimitedTime", false);
             bool limited = SafeReadBool(manager, info + "IsLimitedSessionLaps", false);

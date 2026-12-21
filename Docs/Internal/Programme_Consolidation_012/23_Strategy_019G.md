@@ -1,5 +1,9 @@
 # TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
 
+## 019G runtime recommissioning · UKSIM
+
+[CORE 018D](https://github.com/Lalabot77/LalaRaceAssist/pull/1010) carried through the seven drafts from 528ebd8a with no production difference. At #996 production source 3edc2512, Caterham then McLaren reproduced ordinary second-race callbacks without a second trace. In 20250908_204522 the grid at frame 1402 leads to racing state at 1403 and explicit green at 1404. Replaying that sequence through the Summary methods reproduced the rejection. Keep the host attribution open pending a corrected rerun. The earlier [guard controls](../../../Tools/Snapshot/Successive.md) used a different DLL. Repeat both orders and check actual uplift separately. All holds remain.
+
 ## 019G offline checkpoint · UKSIM
 
 All seven production decisions remain on hold. The accepted parent is [CORE 022](https://github.com/Lalabot77/LalaRaceAssist/pull/1009) at `e50bc46bbfd72bb1e08baddd4edad4d9ebf1b7ac`, including CORE 018, 020 and 021. Retain the [historical rows](17_Acceptance_015.md) and [pit card](21_Strategy_Desktop_015.md). The following are local production-source checkpoints before documentation and harness follow-ups. Each row compares with the preceding row, starting at accepted main.
