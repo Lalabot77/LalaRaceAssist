@@ -1,3 +1,7 @@
+## TASK 019G — STRATEGY — 21 December 2026
+
+[Summary #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) now retains a witnessed start for one 60 Hz tick when racing state arrives before green. Sample fuel only on confirmation. Ignore an earlier race’s saved status when evaluating a caution restart. Three new isolated controls failed before the change and all 13 start sequences passed afterwards. No change to shared lifecycle, fuel measurement, learning, finish or CSV schema.
+
 ## TASK 019F — STRATEGY — Finish-gap integrity
 
 Driver-facing and internal draft for #886. Separate class timing from lifecycle capture. Start the panel timer at a supported indexed class line, keep the verified player endpoint through rank delay and withhold unsupported active gaps with NaN. Retain inactive zero, both double exports and their CarOppH2H snapshot group. No dashboard, shared reset, position, fuel, Summary or guidance change. [Evidence and remaining checks](../Reviews/2026-12-17_Runtime_Finish/Gap_019F.md).
