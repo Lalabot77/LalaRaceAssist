@@ -65,6 +65,44 @@ checks = r'''
             }
             Check(File.ReadAllLines(path).Length==11,"no partial or rewind row");
             Check(Directory.GetFiles(traces,"*.csv").Length==10,"no orphan trace");
+            // Zandvoort McLaren 20250908_204522 frames 1402–1404. The host
+            // may deliver both state 4 frames or skip the first. Normalized
+            // laps are zero. The two subsequent lap callbacks are synthetic.
+            int saved = 10;
+            foreach (string test in new[] { "direct", "adjacent", "pause", "later", "twice",
+                "checkered", "joined", "authority", "changed", "gap", "rewind", "lap", "caution" })
+            {
+                int id=20+Calls.Count;
+                string key=id+":1";
+                p.car="mc";
+                p.go=false;
+                if(test!="joined") p.Tick(64.8666666667,0,0,2,false,id);
+                p.data.Fuel=14.855422;
+                if(test!="direct") p.Tick(64.8833333333,-1,0,4,test=="checkered",id);
+                if(test=="pause") p.Tick(64.8833333333,-1,0,4,false,id);
+                if(test=="twice") p.Tick(64.89,-1,0,4,false,id);
+                if(test=="changed") p.car="other";
+                if(test=="gap") p.Tick(64.89,-1,0,0,false,id);
+                if(test=="caution") p.Tick(64.89,-1,0,3,false,id);
+                p.permitted=test!="authority";
+                p.data.Fuel=14.8550348;
+                p.go=true;
+                p.Tick(test=="later"?64.901:test=="rewind"?64.88:64.9,-1,test=="lap"?1:0,4,false,id);
+                p.permitted=true;
+                p.go=false;
+                p.Tick(185.75,779.1,1,4,false,id);
+                Trace(key,1);
+                p.Tick(964.8,0.05,1,4,false,id);
+                p.Tick(964.85,0,1,4,false,id);
+                p.data.Fuel=5.59772253;
+                p.Tick(1011.25,748,2,5,true,id);
+                bool accept=test=="direct" || test=="adjacent" || test=="pause";
+                int expected = saved + (accept ? 1 : 0);
+                var rows=File.ReadAllLines(path);
+                Check(rows.Length==expected+1 && Directory.GetFiles(traces,"*.csv").Length==expected &&
+                    (!accept || rows.Last().Split(',')[19]=="14.8550348"),"green delivery "+test);
+                saved = rows.Length-1;
+            }
             Console.WriteLine("Repeated races: "+(File.ReadAllLines(path).Length-1)+" rows");
         }
 '''

@@ -1,3 +1,7 @@
+## TASK 019G — STRATEGY — 21 December 2026
+
+[Summary #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) now retains a witnessed start for one 60 Hz tick when racing state arrives before green. Sample fuel only on confirmation. Ignore an earlier race’s saved status when evaluating a caution restart. Three new isolated controls failed before the change and all 13 start sequences passed afterwards. No change to shared lifecycle, fuel measurement, learning, finish or CSV schema.
+
 ## 2026-12-17 — Private finish comparison (#911)
 
 Internal only. Verbose overall P1 and player line predictions use guarded observations. Guidance, exports and v2 stay unchanged. #912 remains offline. [Cloud matrix and pending Windows gates](../Reviews/2026-12-17_Summary_Shadow/README.md).

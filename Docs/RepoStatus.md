@@ -1,3 +1,7 @@
+## TASK 019G — STRATEGY — Summary green confirmation
+
+[Draft #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) on HOLD. The [Summary start gate](Subsystems/Developer_Tools/Trace_Logging.md) accepts witnessed green one recorded tick after state 4. See [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) for the separate host and fuel checks. Retain both recording orders, trace integrity and connected gates.
+
 ## 2026-12-17 — Private finish comparison (#911)
 
 Internal only. Verbose overall P1 and player line predictions use guarded observations. Guidance, exports and v2 stay unchanged. #912 remains offline. [Cloud matrix and pending Windows gates](Reviews/2026-12-17_Summary_Shadow/README.md).
