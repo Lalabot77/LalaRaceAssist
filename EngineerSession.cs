@@ -32,6 +32,8 @@ namespace LaunchPlugin
         public int? FuelDriver;
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
         public bool DriverChanged;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public EngineerServiceDecision Decision;
         internal string ServiceDetail =>
             (FuelResult == EngineerFuelResult.Interrupted ? "Fuel interrupted" :
              !ActualFuelAdded.HasValue ? "Fuel unknown" : ActualFuelAdded == 0 ? "No fuel rise" :
@@ -116,6 +118,7 @@ namespace LaunchPlugin
         }
 
         private static bool ValidStint(EngineerStint s) =>
+            (s.Decision == null || (s.LaneSeconds.HasValue && s.Decision.Valid())) &&
             (!s.DriverChanged || s.End.HasValue) &&
             (s.FuelResult == EngineerFuelResult.Unknown ? !s.FuelDriver.HasValue && !s.ActualFuelAdded.HasValue :
                 s.End.HasValue && s.FuelDriver > 0 && (s.FuelResult == EngineerFuelResult.Interrupted ?
@@ -179,7 +182,8 @@ namespace LaunchPlugin
         }
 
         // Called synchronously after PitFuelMeasurement, using the very same frame as Update.
-        internal void ObserveService(EngineerFrame frame, bool started, EngineerFuelResult result, double? litres)
+        internal void ObserveService(EngineerFrame frame, bool started, EngineerFuelResult result, double? litres,
+            bool clearOfStall = true)
         {
             lock (Sync)
             {
@@ -192,12 +196,30 @@ namespace LaunchPlugin
                     else _fuelOwner = null;
                 }
                 if (_visit == null) return;
+                var observed = _visit;
+                // CORE 022 can close on lane loss. A conflicting stall signal vetoes the
+                // planning assumption only. Preserve the measurement exactly as received.
+                if (result == EngineerFuelResult.Completed && !clearOfStall)
+                {
+                    _uncertainVisit = true;
+                    if (_exitFrame == frame && observed.Decision?.Choice == "Pending")
+                    {
+                        observed.Decision = null;
+                        FinishService(frame, observed);
+                    }
+                }
                 if (!SameDriver(frame) || result == EngineerFuelResult.Interrupted)
                     EndObservation(EngineerFuelResult.Interrupted);
                 else if (result == EngineerFuelResult.Completed)
                     EndObservation(result, litres >= 0 && litres < double.PositiveInfinity ? litres : null);
                 else if (_lane != true)
                     EndObservation(EngineerFuelResult.Unknown); // No boxed completion on this exit.
+                if (_exitFrame == frame && observed.Decision != null && result != EngineerFuelResult.Unknown)
+                {
+                    ResolveService(observed);
+                    Reproject();
+                    Save();
+                }
             }
         }
         internal double? Progress { get; private set; }
@@ -341,6 +363,7 @@ namespace LaunchPlugin
                 // A deferred projection cannot consume an earlier callback's recovery sample.
                 if (_guidancePending) _inputs = null;
                 _entryFrame = null;
+                TrackService(f);
                 if (_visit != null && (!_observedEntry || !SameDriver(f)))
                     EndObservation(EngineerFuelResult.Interrupted);
                 bool substitution = !_gap && _lastObservation?.Active > 0 && f.Active > 0 &&
@@ -429,6 +452,7 @@ namespace LaunchPlugin
                             stint.LastLap = lap;
                             e.Trips++;
                             _entryFrame = f;
+                            BeginService(f);
                             _observedEntry = true;
                             // A complete exit and re-entry may fall between publications.
                             _dismissPit = false;
@@ -500,6 +524,7 @@ namespace LaunchPlugin
                     {
                         previous.LaneSeconds = Clock - previous.End;
                         previous.RefuelObserved = _canAssume;
+                        FinishService(f, previous);
                         dirty = true;
                     }
                     _observedEntry = false;

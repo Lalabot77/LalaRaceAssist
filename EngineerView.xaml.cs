@@ -127,6 +127,7 @@ namespace LaunchPlugin
                     if (Schedule.ItemsSource != _state.Runs && _state.Forecast != null) ShowSchedule();
                 }
                 LiveControls.IsEnabled = ready;
+                RefreshService(ready);
                 Amount.Text = Op("Fuel") + " L";
                 Rate.Text = Op("Burn", "0.00") + " L/lap";
                 Remaining.Text = Op("StintRemaining");

@@ -269,11 +269,17 @@ While detached, click **SAVE ORIGINAL**. Look for **Saved a new original**. This
 
 **2 · RACE OVERVIEW** opens race facts. Use **RETURN** for home. Make edits in the plugin.
 
+### Correct a stop in 002D
+
+Open **Race Plan → Service Review** after exit. Check the visit, request and observed fuel. Choose **Partial** for outstanding work, enter any reported litres and new tyres, then **Apply Decision**. Choose **Retain** for a missed box or **Repair only** with no fuel and no tyres for a known repair. These keep the request open. Use **Confirmed** for verified planned work or **Deviation** to accept a different service. Watching a teammate? Use **Observer assumption** only if you saw a normal box stop. Unknown work stays unknown in history.
+
+Correcting the latest stop can reverse an advance. Editing an older stop ends Follow and preserves later records. Recheck the schedule and preview any trial again. Keep manual service reports separate from live fuel confirmation.
+
 ### Link a plan to observations
 
 1. Start tracking before green. Build or load the right schedule in **RACE PLAN**. Once the race is underway, press **FOLLOW FROM START**. Check **Following** and the locked count. You need continuous coverage from the start, no partial runs and enough planned rows.
-2. **Actual in history** and **In progress** lock completed and current rows. Their scheduled values stay visible. Use **Stint History** for actuals. Only change future rows.
-3. Read **drift** against the saved original with matching start and sufficient rows, otherwise the working schedule. Positive means later. The current duration is still planned. At entry, actual driving replaces planned driving. **Lane loss pending** means a provisional stop until exit.
+2. In the 002D candidate, **Assumed** means a normal driver stop moved the forecast forward. Check **Stint History** for measured fuel and driver changes. The scheduled driver, full tank and tyres remain planning assumptions.
+3. Check **drift** against the saved original with matching start and sufficient rows, otherwise the working schedule. Positive means later. Entry holds timing. After progression the next start includes the observed visit once. The new run duration is still planned.
 4. For **+90 s**, check whether the later handover overlaps an absence. Reassign the affected future duty and notify both people.
 
 **DETACH** returns to a fully editable offline schedule. History remains separate. If following stops after a gap, use the written rota and actual clock. An offline forecast has no protected rows.

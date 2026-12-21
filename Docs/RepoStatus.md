@@ -1,3 +1,7 @@
+## TASK 002D — RACE ENGINEER — Service Reconciliation and First-Paint Acceptance
+
+HOLD · #956 and dependent #968. Follow advances provisionally after a qualified driver service. Correct it in Race Plan. First paint, parity, crew, device and endurance gates remain open. #929 stays separate.
+
 ## TASK 018C — CORE — Successive-Race ReplayGuard
 
 **OWNER REVIEW** · [Test procedure and licensed evidence](../Tools/Snapshot/Successive.md) under #901, based on `e50bc46b`. Two supervised races completed in one process on the verified CORE 018B installation. In both orders only race one saved a Summary and SessionTrace. Keep #919 and Strategy 019G open for candidate verification. The one-pass default and all nine production holds remain.

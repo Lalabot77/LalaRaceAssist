@@ -387,6 +387,125 @@ internal static class EngineerRegression
             recovered.Actual.Last().FuelResult == EngineerFuelResult.Interrupted, "typed history cold recovery");
     }
 
+    static void Reconciliation(string folder)
+    {
+        var plan = new EngineerPlan {
+            Start = new DateTime(2027, 1, 30), Count = 5, Capacity = 80, Burn = 4, Cadence = 1, TyreTime = 12,
+            Pace = 100, Reserve = 4, Lane = 25, Rate = 2,
+            Roster = { new EngineerDuty { Driver = "A" }, new EngineerDuty { Driver = "B" } }
+        };
+        var session = new EngineerSession();
+        int time = 0, driver = 7;
+        object Read(string key)
+        {
+            if (key == EngineerContext.T + "CarIdxLapCompleted") return new[] { 0 };
+            if (key == EngineerContext.T + "CarIdxLapDistPct") return new[] { .1 };
+            return null;
+        }
+        EngineerFrame Tick(bool lane)
+        {
+            var f = new EngineerFrame { Event = "review", Number = "07", Driver = "Crew", Entry = "team", Player = 0, Active = driver,
+                Local = 7, Driving = driver == 7, Generation = 1, Replay = true, Camera = time % 12,
+                Time = time, SessionState = time++ == 0 ? 3 : 4, Received = System.Diagnostics.Stopwatch.GetTimestamp() };
+            session.Update(f, folder, Read, lane);
+            session.SetInputs(new EngineerInputs { Capacity = 80, Normal = 4 });
+            session.Publish(f, Read, null, null, null, null, true);
+            return f;
+        }
+        void Reject(Action action, string label)
+        {
+            bool rejected = false;
+            try { action(); } catch (System.IO.InvalidDataException) { rejected = true; }
+            Check(rejected, label);
+        }
+        EngineerStint Stop(double? amount, EngineerFuelResult result = EngineerFuelResult.Completed, bool late = false)
+        {
+            var entry = Tick(true);
+            session.ObserveService(entry, true, EngineerFuelResult.Unknown, null);
+            session.ObserveService(entry, true, EngineerFuelResult.Unknown, null);
+            Tick(true);
+            var box = Tick(true);
+            var done = late ? Tick(false) : box;
+            session.ObserveService(done, false, result, amount);
+            session.ObserveService(done, false, EngineerFuelResult.Completed, 67);
+            if (!late) Tick(false);
+            var revision = session.ForecastRevision;
+            session.ObserveService(done, false, EngineerFuelResult.Completed, 70);
+            Tick(false);
+            Check(revision == session.ForecastRevision, "stable after duplicate callbacks");
+            return session.Record.Actual.Last();
+        }
+        Tick(false);
+        Tick(false);
+        session.SetPlan(plan, true, true);
+        var first = Stop(24);
+        Check(first.Decision.Choice == "Assumed" && first.ActualFuelAdded == 24 && !first.DriverChanged &&
+            first.Decision.Tyres == "Unknown" && session.LockedRuns == 2 && session.Runs[1].Start == 4 &&
+            session.Drift.Contains("Assumed"), "normal service advances just once, no planned driver or tyre as fact");
+        var preview = session.Preview(true, null, null, 98, null, null, null);
+        var original = session.Original;
+        int rev = session.ForecastRevision;
+        var prior = session.Record.Snapshot();
+        session.Reconcile(first, rev, "Partial", "Partial", "Unknown", 23);
+        Check(session.LockedRuns == 1 && session.TimingHeld && session.Runs[1].Elapsed == "—" &&
+            first.Decision.ReportedLitres == 23 && first.ActualFuelAdded == 24 && first.Decision.WasAssumed &&
+            prior.Actual[0].Decision.Choice == "Assumed" && session.Original == original, "manual partial reverses assumption only");
+        Reject(() => session.Apply(preview), "decision retires trial");
+        Reject(() => session.Reconcile(first, rev, "Deviation", "Unknown", "Unknown", null), "stale revision rejected");
+        Reject(() => session.Reconcile(first, session.ForecastRevision, "Confirmed", "Target met", "Unknown", null),
+            "tyre request cannot confirm itself");
+        var laneVisit = Stop(null, EngineerFuelResult.Unknown, true);
+        var partial = Stop(4);
+        Check(laneVisit.FuelResult == EngineerFuelResult.Unknown && partial.Decision.Choice == "Pending" &&
+            session.LockedRuns == 1, "drive through and positive delivery do not clear recorded partial work");
+        session.Reconcile(partial, session.ForecastRevision, "Confirmed", "Target met", "DRY", null);
+        var zero = Stop(0);
+        Check(zero.Decision.Choice == "Pending" && zero.ActualFuelAdded == 0 && session.LockedRuns == 2, "zero contradicts fill");
+        session.Reconcile(zero, session.ForecastRevision, "Repair only", "None", "None", null);
+        Check(session.LockedRuns == 2 && session.TimingHeld, "repair keeps work");
+        Check(Stop(null).Decision.Choice == "Pending" &&
+            Stop(0, EngineerFuelResult.Interrupted).Decision.Choice == "Pending", "unknown and interrupted remain pending");
+        session.ObserveService(Tick(true), true, EngineerFuelResult.Unknown, null);
+        Tick(true);
+        var transient = Tick(false);
+        session.ObserveService(transient, false, EngineerFuelResult.Completed, 8, clearOfStall:false);
+        session.ObserveService(transient, false, EngineerFuelResult.Completed, 9);
+        Check(session.Record.Actual.Last().Decision.Choice == "Pending" && session.LockedRuns == 2 &&
+            session.Record.Actual.Last().ActualFuelAdded == 8, "stall conflict vetoes lane loss, preserves measurement");
+        Tick(true);
+        Tick(false);
+        Check(session.LockedRuns == 2, "restored lane without qualified receipt cannot double advance");
+        var second = Stop(30, late:true);
+        var third = Stop(35);
+        Check(second.Decision.Run == 2 && third.Decision.Run == 3 && session.LockedRuns == 4 &&
+            session.Runs[3].Start == EngineerSession.ObservedElapsed(session.Record), "delayed then consecutive exits, lane included once");
+        var contextKey = session.FollowKey;
+        session.ObserveService(Tick(true), true, EngineerFuelResult.Unknown, null);
+        driver = 9;
+        Tick(true);
+        Tick(false);
+        var swap = session.Record.Actual.Last();
+        Check(swap.DriverChanged && swap.Decision.Choice == "Pending" && session.FollowKey == contextKey, "swap holds same entry");
+        var observer = Stop(45);
+        Check(observer.Decision.Choice == "Pending" && !observer.ActualFuelAdded.HasValue, "observer needs box attestation");
+        session.Reconcile(observer, session.ForecastRevision, "Observer assumption", "Unknown", "Unknown", null);
+        Check(session.LockedRuns == 5 && session.Drift.Contains("Observer assumption") &&
+            !observer.ActualFuelAdded.HasValue, "attested assumption without fuel authority");
+        session.Reconcile(observer, session.ForecastRevision, "Retain", "Unknown", "Unknown", null);
+        session.Reconcile(observer, session.ForecastRevision, "Deviation", "None", "WET", null);
+        Check(session.LockedRuns == 5 && session.Runs[3].Status == "Deviation", "accept deviation once");
+        session.Reconcile(second, session.ForecastRevision, "Retain", "Partial", "None", 29);
+        Check(session.FollowKey == null && session.LockedRuns == 0 && session.Record.Actual.Count == 12 &&
+            third.Decision.Choice == "Assumed" && session.Original == original, "historical correction stops dependent forecast");
+        Reject(() => session.SetPlan(plan, false, true), "cannot rebase past decisions on unrelated plan");
+        var store = new EngineerStore(System.IO.Path.Combine(folder, "review"), contextKey);
+        store.Save(Newtonsoft.Json.JsonConvert.SerializeObject(session.Record.Snapshot()));
+        var recovered = store.Read(contextKey);
+        Check(recovered.Actual[0].Decision.WasAssumed && recovered.Actual[0].Decision.ReportedLitres == 23 &&
+            recovered.Actual[0].ActualFuelAdded == 24 && recovered.Actual[9].Decision.Choice == "Assumed" &&
+            recovered.Actual[11].Decision.Choice == "Deviation" && recovered.Actual[11].Decision.WasAssumed, "cold recovery separates observation, assumption and report");
+    }
+
     static void FollowThroughPit(string folder)
     {
         var session = new EngineerSession();
@@ -1040,6 +1159,7 @@ internal static class EngineerRegression
         RollingStart(folder);
         FollowThroughPit(folder);
         ServiceEvidence(folder);
+        Reconciliation(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
         // Independent fixtures can outlast the two-second source clock. Advance the live sample.
         values[t+"SessionTime"] = 3;
