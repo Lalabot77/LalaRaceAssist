@@ -4,6 +4,19 @@
 
 In 002B, RE.Lane, RE.Stops and stint details withdraw across a witnessed pit boundary until projection. RE.Fuel, RE.Revision and fuel guidance also wait through role or anchor invalidation. An independent current traffic message may survive. A held or changed rank clears class comparisons and racing emphasis while physical gaps can remain. No new public properties.
 
+RE.ClassRank is per callback. When official rank changes or disappears, the next Engineer session update clears dependent Board, Ahead, Behind, Leader, Overview and H2HRace names until a coherent projection. RE.Bar1–10 retain verified spatial gaps without racing emphasis. Loss of driving clears both Engineer H2H name families. Invalid player progress or repeated physical indexes withdraw affected Track and Bar entries on projection. RE.* remains in CarOppH2H. The embedded references use H2HRace and H2HTrack LastLapSec, PositionInClass and S1State through S6State. LapRef uses Valid, LapTimeSec and Compare sector states. A state of 2 qualifies a sector difference. No new fields.
+
+### Race Engineer display integrity · #899 / #904
+
+All seven new strings are nullable presentation fields under LalaLaunch.RE and the existing CarOppH2H prefix rule. No removals, new settings or new actions.
+
+|Suffix|Meaning|
+|---|---|
+|Ahead.LastLap, Behind.LastLap, Leader.LastLap|Current car lap clock m:ss.fff, -- when the sample is invalid. LastLapSec remains numeric.|
+|H2HRace.Ahead.Name, H2HRace.Behind.Name, H2HTrack.Ahead.Name, H2HTrack.Behind.Name|Driving-only name from the matched roster for the same valid selected H2H subject and side. Unavailable without a coherent Engineer projection. Shared H2H fields retain their own contract.|
+
+Overview.Driver, Board cells, class targets and physical rows withdraw on identity disagreement. Active League Class captions apply to race rows. RE.Driver needs a fresh positive active identity. RE.Points formats team count / --, distinct from raw IncidentLimit. RE.Lane can be null for a team observer without evidence for OFF. Overview.Box and FuelDue require known OFF. Surface omits NA. RaceRemaining requires race context. Signed gaps carry to mm:ss at a rounded minute. Cancel can discard a local draft during suspension.
+
 RE.StintElapsedSec and RE.StintPoints return null after a tracking gap within the stint. Previously qualified laps and the current team total can remain available. RE.Stops retains an observed entry even if lane duration becomes unknown. RE.Run1 through RE.Run4 can briefly be blank at pit entry while Follow remains attached. The next ready publication uses the observed boundary. RE.Fuel, RE.FuelSource, RE.PreviewFuel, RE.PreviewBurn, the Overview fuel and service cues, and RE.Message withdraw between a role change and fresh publication. An occupant or player change withdraws the previous display. Camera alone does neither. The first qualified update after silent expiry breaks observation coverage and revokes drafts. A late projection alone revokes the draft without inventing an observation gap. No new property or group.
 
 For the owned class leader, RE.Leader.GapSec, PaceDeltaSec and FightLaps return null. RE.Leader.Line identifies OUR CAR. A real rival can have a measured zero. All RE.* properties remain in CarOppH2H.

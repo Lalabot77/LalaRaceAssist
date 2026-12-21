@@ -18,6 +18,16 @@ Candidate fix on accepted e50bc46. #956 and dependent #968 remain HOLD. Separate
 
 [Cloud correction and retests](Reviews/2026-12-19_Race_Engineer_002/002B.md) on accepted 7c3631b. #956 and dependent #968 remain draft HOLD. The previous laptop evidence below applies only to its recorded builds. No new host, tablet or connected result.
 
+G retains its verified archive and separate identity checks on corrected F 73b71ea. The [002B report](Reviews/2026-12-19_Race_Engineer_002/002B.md) supersedes earlier candidate status for source verification only.
+
+## Race Engineer 002 · G · #968
+
+Hold on updated F. A directed callback reproduced stale race targets before projection. Updated guards retain independent traffic, remove stale comparisons and reject ambiguous placement. See the [G review](Reviews/2026-12-19_Race_Engineer_002/G.md). Use the updated Engineer package for the 20 December embedded timing guards. Keep earlier renderer evidence with its original ZIP. Later WPF guard withdraws What If results after a forecast revision change. 7b77134 passed the directed Held check and followed two services and a lane-only visit through disconnect. Retain the first-paint, publication timing, shared defect and operational holds. Distinguish the builds in the review.
+
+## 2026-12-17 — Race Engineer data integrity candidate (#899, #900, #904)
+
+[Dependent cloud package 2](Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md) on draft #956 at 5575937. Implementation e9162a5 aligns current roster evidence, lap and gap formatting, incident display and preview exits. Isolated C# 7.3 passed 246 Engineer checks plus 64 CarSA and 29 Messaging characterizations. Eight proposal cases passed. Verified 274 RE bindings, 20 actions and 18 semantic values changed. Shared findings #938 and #939 reproduced in isolation. Windows production build, installed integration, WPF and manual SimHub NOT RUN. Pending owner review.
+
 ## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
 
 Sebring confirmed the delayed first-line correction and exposed stale Follow status after disconnect. 9862462 passed the rolling-start and disconnect retest and the compiled silent-expiry check. Keep the qualifying refuel learning anomaly with Driver under #915. Spot-A reproduced Held with previous rivals at 89877. #956 retains this limitation for the independent #968 correction. Keep both on hold. See [the runtime record](Reviews/2026-12-19_Race_Engineer_002/Runtime.md).

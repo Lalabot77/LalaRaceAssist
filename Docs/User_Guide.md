@@ -4,6 +4,10 @@
 
 **Engineer 002B candidate.** When fuel advice disappears, wait for a fresh source before acting. Both exits from Confirm cancel the pending edit. Physical traffic can remain visible while the class order is unavailable. A visit advances the observed stint count. Check fuel rise, actual work and driver identity separately before treating a planned stop as fulfilled.
 
+When class rank changes, race comparisons can go blank until fresh order arrives. The traffic strip can still show nearby cars. A blank slot does not establish clear track. In the embedded Head to Head view, wait for a timed lap and valid sectors before comparing pace. A measured tie can read 0.0. An unavailable comparison shows dashes or a waiting message.
+
+In the [Race Engineer candidate](Features/Race_Engineer_Dash_Studio.md), a driver name can disappear during a swap while the roster catches up. A double dash means information is unavailable. A positive rival pace delta means the rival is slower. Team incident points show the known count followed by / -- until the applicable limit is verified. On Confirm, use Apply to keep changes. RETURN and Traffic discard the draft. The local schedule can include a partial final fill.
+
 If Follow shows expired observations, the followed rows are unavailable for display, copy or print. After a tracking interruption, check for the offline schedule before using the plan again. The saved original is unchanged.
 
 At a rolling start, keep Engineer tracking on before green. If FOLLOW FROM START is unavailable, wait until the car crosses the line and reports its first lap. If coverage was interrupted, use the offline schedule.

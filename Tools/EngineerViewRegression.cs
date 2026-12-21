@@ -299,6 +299,21 @@ internal static class EngineerViewRegression
             trials.IsExpanded=true;
             Render(control,900,Path.Combine(args[2],"Offline.png"));
             if (((TextBlock)control.FindName("Feedback")).Text.Length != 0) throw new Exception("stale confirmation");
+            var result = (TextBlock)control.FindName("TrialResult");
+            Call(control,"LoadPlan",null,null);
+            if(result.Text.Contains("Applied") || result.Text.Contains("Final tank 39"))
+                throw new Exception("old applied result survived reload");
+            Tap(control,"TrialPreview");
+            if(!result.Text.Contains("Final tank 39"))throw new Exception("offline preview");
+            Call(control,"LoadPlan",null,null);
+            if(result.Text.Contains("Final tank 39"))throw new Exception("old preview survived reload");
+            var revision = (int)Read(session,"ForecastRevision");
+            Tap(control,"TrialApply");
+            if((int)Read(session,"ForecastRevision") != revision)throw new Exception("old trial applied");
+            Tap(control,"TrialPreview");
+            Tap(control,"TrialApply");
+            if(!result.Text.StartsWith("Applied") || (int)Read(session,"ForecastRevision") != revision+1)
+                throw new Exception("fresh trial after reload");
             Console.WriteLine("PASS compiled WPF local bidirectional edits and navigation");
             return 0;
         }

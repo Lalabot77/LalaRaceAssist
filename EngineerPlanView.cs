@@ -99,9 +99,11 @@ namespace LaunchPlugin
         private string TrialKey() => string.Join("/", TrialScope.SelectedIndex, TrialBand.SelectedIndex, TrialTyres.SelectedIndex,
             TrialBurn.Text, TrialPace.Text, TrialLaps.Text, TrialCadence.Text, TrialTank.Text, TrialRate.Text);
         private string _trialKey;
+        private int? _trialResultRevision;
 
         private void TryScenario(object sender, RoutedEventArgs e)
         {
+            _trialResultRevision = null;
             try
             {
                 double? Value(TextBox b)
@@ -118,12 +120,14 @@ namespace LaunchPlugin
                         _trial = _state.Preview(TrialScope.SelectedIndex == 1, Choice(TrialBand), Value(TrialBurn),
                             Value(TrialPace), Whole(TrialLaps), Whole(TrialCadence), Choice(TrialTyres), Value(TrialTank), Value(TrialRate));
                         _trialKey = TrialKey();
+                        _trialResultRevision = _trial.Revision;
                         TrialResult.Text = "Preview · " + _trial.Description;
                         return;
                     case "Apply":
                         EngineerPlan.Require(_trialKey == TrialKey(), "Preview these changes first.");
                         _state.Apply(_trial);
                         ShowSchedule();
+                        _trialResultRevision = _state.ForecastRevision;
                         TrialResult.Text = "Applied to revision " + _state.ForecastRevision + " · " + _trial.Description;
                         break;
                     default: TrialResult.Text = "Discarded. Forecast unchanged."; break;
@@ -205,6 +209,15 @@ namespace LaunchPlugin
 
         private void ShowSchedule()
         {
+            // Reload, row edits and followed pit boundaries can replace the schedule
+            // while What If is hidden. Keep inputs, but retire the previous result.
+            if (_trialResultRevision.HasValue && _trialResultRevision != _state.ForecastRevision)
+            {
+                _trial = null;
+                _trialKey = null;
+                _trialResultRevision = null;
+                TrialResult.Text = "Forecast changed. Preview again.";
+            }
             Schedule.ItemsSource = _state.Runs;
             PlanResult.Text = "Revision " + _state.ForecastRevision + "   /   " + _state.Runs.Count +
                 " planned runs   /   " + _state.Runs.Count(x => x.Status.Contains("away") || x.Status.Contains("Dual duty")) +

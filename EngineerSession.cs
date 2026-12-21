@@ -392,7 +392,17 @@ namespace LaunchPlugin
                 if (reset) BreakAnchor();
                 if (!_gap && _lane.HasValue && _lane.Value != lane)
                     WithdrawGuidance(true);
-                if (_published != null && _published.Rank != f.Rank) WithdrawClass(f);
+                if (_published != null)
+                {
+                    if (_published.Rank != f.Rank) WithdrawClass(f);
+                    if (_published.Driving == true && f.Driving != true)
+                    {
+                        _display.Remove("H2HRace.Ahead.Name");
+                        _display.Remove("H2HRace.Behind.Name");
+                        _display.Remove("H2HTrack.Ahead.Name");
+                        _display.Remove("H2HTrack.Behind.Name");
+                    }
+                }
                 bool dirty = _gap || points != e.Total;
                 bool changed = f.Active > 0 && _driver != f.Active;
                 if (!(f.Active > 0)) _excludeLap = true;

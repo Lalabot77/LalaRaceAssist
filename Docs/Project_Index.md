@@ -6,6 +6,10 @@
 
 [TASK 002B · Display integrity, verification and remaining host gates](Reviews/2026-12-19_Race_Engineer_002/002B.md)
 
+[Race Engineer 002 · display integrity and traffic](Reviews/2026-12-19_Race_Engineer_002/G.md) · [Embedded reference timing](Features/Race_Engineer_Dash_Studio.md#embedded-driver-reference)
+
+[Race Engineer data integrity, flags, approach and laptop checks](Reviews/2026-12-17_Race_Engineer_Cloud_2/README.md)
+
 [Race Engineer 002 · reliability and operational review](Reviews/2026-12-19_Race_Engineer_002/README.md) · [Follow at pit boundaries](Subsystems/Race_Engineer.md#e--schedule-drift-and-trials) · [Role transitions](Subsystems/Race_Engineer.md) · [Pause evidence](Reviews/2026-12-19_Race_Engineer_002/Probes/README.md)
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 

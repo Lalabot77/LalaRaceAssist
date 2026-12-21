@@ -4,6 +4,10 @@
 
 Pit entry and exit clear old fuel instructions until a fresh update. Class comparisons clear when rank changes or disappears. On Confirm, both RETURN and WIDGETS now discard an uncommitted draft.
 
+### Race Engineer candidate · #968
+
+Old class comparisons and driving-only names withdraw when their evidence changes. Ambiguous physical markers disappear until verified. The embedded driver reference distinguishes missing lap and sector times from a measured zero difference. When the forecast changes, What If withdraws earlier results and keeps your inputs for a fresh preview.
+
 ### Race Engineer candidate · #956
 
 A suspended Follow now returns to the offline schedule without waiting for another race update. The plugin hides an expired followed plan and blocks its export while waiting for current observations.

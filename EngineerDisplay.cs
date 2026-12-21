@@ -76,6 +76,9 @@ namespace LaunchPlugin
                     RegisterField(attach, "Board" + i + "." + column);
             }
             RegisterField(attach, "TeamClass");
+            foreach (string family in new[] { "H2HRace", "H2HTrack" })
+                foreach (string side in new[] { "Ahead", "Behind" })
+                    RegisterField(attach, family + "." + side + ".Name");
             for (int i = 1; i <= 4; i++)
             {
                 int index = i - 1;
@@ -84,7 +87,7 @@ namespace LaunchPlugin
             foreach (var name in SummaryFields) RegisterField(attach, name);
             foreach (string prefix in new[] { "Ahead", "Behind", "Leader" })
                 foreach (string field in new[] { "CarIdx", "Number", "Name", "Position", "Class", "GapSec",
-                    "PaceDeltaSec", "FightLaps", "LastLapSec", "InPit", "Line" })
+                    "PaceDeltaSec", "FightLaps", "LastLapSec", "LastLap", "InPit", "Line" })
                     RegisterField(attach, prefix + "." + field);
             foreach (string side in new[] { "Ahead", "Behind" })
                 for (int i = 1; i <= 5; i++)
@@ -127,7 +130,7 @@ namespace LaunchPlugin
             if (!_display.TryGetValue("Overview.Rank", out var rank) || rank == null) return;
             ClassField.Clear();
             foreach (var key in _display.Keys.Where(k =>
-                k.StartsWith("Board", StringComparison.Ordinal) ||
+                k.StartsWith("Board", StringComparison.Ordinal) || k.StartsWith("H2HRace.", StringComparison.Ordinal) ||
                 k.StartsWith("Ahead.", StringComparison.Ordinal) || k.StartsWith("Behind.", StringComparison.Ordinal) ||
                 k.StartsWith("Leader.", StringComparison.Ordinal) || k.StartsWith("Overview.Ahead.", StringComparison.Ordinal) ||
                 k.StartsWith("Overview.Behind.", StringComparison.Ordinal) || k.StartsWith("Overview.Leader.", StringComparison.Ordinal)).ToArray())
@@ -170,7 +173,7 @@ namespace LaunchPlugin
 
         internal static string RacingTime(double? seconds)
         {
-            if (!(seconds > 0 && seconds < 86400)) return "—";
+            if (!(seconds >= 0.0005 && seconds < 86400)) return "--";
             int ms = (int)Math.Round(seconds.Value * 1000, MidpointRounding.AwayFromZero);
             return (ms / 60000).ToString(CultureInfo.InvariantCulture) + ":" +
                 ((ms / 1000) % 60).ToString("00", CultureInfo.InvariantCulture) + "." +
@@ -192,13 +195,77 @@ namespace LaunchPlugin
         {
             seconds = Math.Abs(seconds);
             if (!(seconds < 604800)) return "--";
-            return (ahead ? "+" : "-") + (seconds < 60
-                ? seconds.ToString("0.0", CultureInfo.InvariantCulture) + "s"
-                : ((int)(seconds / 60)).ToString("00") + ":" + ((int)seconds % 60).ToString("00"));
+            var sign = ahead ? "+" : "-";
+            var tenths = Math.Round(seconds, 1, MidpointRounding.AwayFromZero);
+            if (tenths < 60) return sign + tenths.ToString("0.0", CultureInfo.InvariantCulture) + "s";
+            int whole = (int)Math.Round(seconds, MidpointRounding.AwayFromZero);
+            return sign + (whole / 60).ToString("00", CultureInfo.InvariantCulture) + ":" +
+                (whole % 60).ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        // Borrowed synchronously from Opponents, never retained in history.
+        internal sealed class ClassFeed
+        {
+            internal int Player, Position;
+            internal IEnumerable<OpponentsEngine.NativeCarRow> Rows;
+            internal OpponentsEngine.OpponentTargetOutput Ahead, Behind, Leader;
+            internal Func<OpponentsEngine.NativeCarRow, double?> Gap;
+            internal string League;
+        }
+
+        private sealed class Occupant
+        {
+            internal string Number, Name;
+            internal int? User, Team;
+        }
+
+        private static Dictionary<int, Occupant> Roster(Func<string, object> read)
+        {
+            var result = new Dictionary<int, Occupant>();
+            var users = new HashSet<int>();
+            var ambiguous = new HashSet<int>();
+            for (int n = 1; n <= 64; n++)
+            {
+                var path = EngineerContext.Y + "DriverInfo.Drivers" + n.ToString("00", CultureInfo.InvariantCulture) + ".";
+                var idx = EngineerContext.Integer(read(path + "CarIdx"));
+                if (!(idx >= 0 && idx < 64)) continue;
+                var user = EngineerContext.Integer(read(path + "UserID"));
+                if (user > 0 && !users.Add(user.Value)) ambiguous.Add(user.Value);
+                result[idx.Value] = result.ContainsKey(idx.Value) ? null : new Occupant
+                {
+                    Number = Convert.ToString(read(path + "CarNumber")),
+                    User = user, Team = EngineerContext.Integer(read(path + "TeamID")),
+                    Name = Convert.ToString(read(path + "UserName"))
+                };
+            }
+            foreach (var row in result.Values)
+                if (row?.User > 0 && ambiguous.Contains(row.User.Value)) row.User = null;
+            var duplicateEntries = result.Where(pair => pair.Value?.Team > 0)
+                .GroupBy(pair => new { pair.Value.Team, Number = pair.Value.Number.Trim().TrimStart('#') })
+                .Where(group => group.Count() > 1).SelectMany(group => group).ToList();
+            foreach (var pair in duplicateEntries) result[pair.Key] = null;
+            return result;
         }
 
         internal void Publish(EngineerFrame f, Func<string, object> read, CarSAOutputs traffic,
-            OpponentsEngine opponents, string message, string surface, bool race = false)
+            OpponentsEngine opponents, string message, string surface, bool race = false, string league = null,
+            H2HEngine.H2HOutputs h2h = null)
+        {
+            if (!Available || !f.Fresh || f.Generation != _generation) return;
+            ClassFeed field = null;
+            if (opponents != null && opponents.CurrentNativePlayerCarIdx == f.Player && f.Rank > 0 &&
+                f.Time.HasValue && opponents.TryGetEffectivePositionInClassByCarIdx(f.Player.Value, out var position))
+                field = new ClassFeed
+                {
+                    Player = f.Player.Value, Position = position, Rows = opponents.CurrentClassRows(f.Time.Value),
+                    Ahead = opponents.Outputs.Ahead1, Behind = opponents.Outputs.Behind1,
+                    Leader = opponents.GetCurrentClassLeader(), Gap = opponents.ClassGap, League = league
+                };
+            Project(f, read, traffic, field, message, surface, race, h2h);
+        }
+
+        internal void Project(EngineerFrame f, Func<string, object> read, CarSAOutputs traffic,
+            ClassFeed field, string message, string surface, bool race = false, H2HEngine.H2HOutputs h2h = null)
         {
             lock (Sync)
             {
@@ -209,7 +276,7 @@ namespace LaunchPlugin
                 var stint = e.Current;
                 var time = EngineerContext.Numeric(read(EngineerContext.T + "SessionTimeRemain"));
                 view["RaceRemainingSec"] = time >= 0 && time < 604800 ? time : null;
-                view["RaceRemaining"] = Duration(time);
+                view["RaceRemaining"] = race ? Duration(time) : "--";
                 view["StintElapsedSec"] = stint?.Elapsed(Clock);
                 view["StintLaps"] = stint?.LastLap - stint?.FirstLap;
                 view["StintPartial"] = stint?.Partial;
@@ -219,59 +286,120 @@ namespace LaunchPlugin
                 view["Incidents"] = e.Total;
                 view["IncidentLimit"] = e.Limit;
                 view["StintPoints"] = stint?.Points;
-                view["Points"] = (e.Total?.ToString() ?? "--") + " / " + (string.IsNullOrWhiteSpace(e.Limit) ? "--" : e.Limit);
+                view["Points"] = (e.Total?.ToString() ?? "--") + " / --";
                 view["Team"] = "#" + f.Number + "   --";
                 if (_lane != true) _dismissPit = false;
-                view["Lane"] = _lane;
+                // With no indexed evidence an observer's scalar false can mean loss of the seat.
+                // Keep a disputed ON from PitObservation until its owner confirms exit.
+                bool observer = f.TeamRace == true && f.Driving != true;
+                view["Lane"] = observer && _lane == false &&
+                    EngineerContext.Flag(Indexed(read, "CarIdxOnPitRoad", f.Player.Value)) != false ? null : _lane;
                 view["Stops"] = e.Trips;
-                if (read(EngineerContext.T + "TrackWetness") != null) view["Surface"] = surface;
+                if (read(EngineerContext.T + "TrackWetness") != null && !string.IsNullOrWhiteSpace(surface) && surface != "NA")
+                    view["Surface"] = surface;
                 view["AirC"] = EngineerContext.Numeric(read(EngineerContext.G + "AirTemperature"));
                 view["TrackC"] = EngineerContext.Numeric(read(EngineerContext.G + "RoadTemperature"));
 
-                var active = new Dictionary<int, string>();
-                var users = new Dictionary<int, int?>();
-                int? rank = null;
-                for (int n = 1; n <= 64; n++)
+                var roster = Roster(read);
+                bool Match(int idx, string number) => roster.TryGetValue(idx, out var entry) && SameNumber(number, entry?.Number);
+                bool Current(int idx, string number, int user, int team) =>
+                    Match(idx, number) && user > 0 && roster[idx].User == user &&
+                    (f.TeamRace != true || (team > 0 && roster[idx].Team == team));
+                bool ProgressValid(int idx)
                 {
-                    var path = EngineerContext.Y + "DriverInfo.Drivers" + n.ToString("00", CultureInfo.InvariantCulture) + ".";
-                    var idx = EngineerContext.Integer(read(path + "CarIdx"));
-                    if (idx >= 0 && idx < 64)
-                    {
-                        bool duplicate = active.ContainsKey(idx.Value);
-                        active[idx.Value] = duplicate ? null : Convert.ToString(read(path + "CarNumber"));
-                        users[idx.Value] = duplicate ? null : EngineerContext.Integer(read(path + "UserID"));
-                    }
+                    var pct = EngineerContext.Numeric(Indexed(read, "CarIdxLapDistPct", idx));
+                    return pct >= 0 && pct < 1;
                 }
-                bool Match(int idx, string number) => active.TryGetValue(idx, out var seen) && SameNumber(number, seen);
-                if (traffic?.Valid == true && traffic.PlayerSlot.CarIdx == f.Player && Match(f.Player.Value, f.Number))
+                int player = f.Player.Value;
+                bool validEntry = Match(player, f.Number) && (f.TeamRace == true
+                    ? f.Team > 0 && roster[player].Team == f.Team : f.Active > 0 && roster[player].User == f.Active);
+                bool driver = validEntry && f.Active > 0 && roster[player].User == f.Active;
+                view["Overview.Driver"] = driver ? ShortLabel(roster[player].Name, 19) : "--";
+                // An index repeated across the ten incoming slots has no unique placement.
+                ulong seen = 0, ambiguous = 0;
+                void CountSlot(CarSASlot car)
+                {
+                    if (car == null || !car.IsValid || !car.IsOnTrack || car.CarIdx < 0 || car.CarIdx >= 64) return;
+                    ulong bit = 1UL << car.CarIdx;
+                    ambiguous |= seen & bit;
+                    seen |= bit;
+                }
+                void Traffic(CarSASlot car, int i, bool ahead)
+                {
+                    if (car != null && car.CarIdx != player && Current(car.CarIdx, car.CarNumber, car.UserID, car.TeamID)
+                        && (ambiguous & (1UL << car.CarIdx)) == 0
+                        && ProgressValid(car.CarIdx)) Track(view, car, i, ahead);
+                }
+                if (traffic?.Valid == true && traffic.PlayerSlot.CarIdx == player && validEntry && ProgressValid(player) &&
+                    (traffic.PlayerSlot.TeamID <= 0 || traffic.PlayerSlot.TeamID == f.Team) &&
+                    (traffic.PlayerSlot.UserID <= 0 || traffic.PlayerSlot.UserID == f.Active))
                 {
                     for (int i = 0; i < 5; i++)
                     {
-                        if (i < traffic.AheadSlots.Length && Match(traffic.AheadSlots[i].CarIdx, traffic.AheadSlots[i].CarNumber)) Track(view, traffic.AheadSlots[i], i, true);
-                        if (i < traffic.BehindSlots.Length && Match(traffic.BehindSlots[i].CarIdx, traffic.BehindSlots[i].CarNumber)) Track(view, traffic.BehindSlots[i], i, false);
+                        if (i < traffic.AheadSlots.Length) CountSlot(traffic.AheadSlots[i]);
+                        if (i < traffic.BehindSlots.Length) CountSlot(traffic.BehindSlots[i]);
+                    }
+                    for (int i = 0; i < 5; i++)
+                    {
+                        if (i < traffic.AheadSlots.Length) Traffic(traffic.AheadSlots[i], i, true);
+                        if (i < traffic.BehindSlots.Length) Traffic(traffic.BehindSlots[i], i, false);
                     }
                 }
                 else { message = null; traffic = null; }
+
+                int? rank = null;
+                Dictionary<int, OpponentsEngine.NativeCarRow> rows = null;
                 ClassField.Clear();
-                if (opponents?.CurrentNativePlayerCarIdx == f.Player && f.Rank > 0)
+                if (validEntry && field?.Player == player && field.Position > 0 && f.Rank > 0)
                 {
-                    _currentRows = opponents.CurrentClassRows(f.Time.Value).Where(row =>
-                        Match(row.CarIdx, row.CarNumber) && row.OfficialPositionInClass > 0 &&
-                        row.OfficialPositionInClass == EngineerContext.Integer(Indexed(read, "CarIdxClassPosition", row.CarIdx)))
-                        .ToDictionary(row => row.CarIdx);
-                    var output = opponents.Outputs;
-                    var leader = opponents.GetCurrentClassLeader();
-                    if (_currentRows.ContainsKey(f.Player.Value) && opponents.TryGetEffectivePositionInClassByCarIdx(f.Player.Value, out var position) && position > 0)
+                    // A number or a native position alone cannot identify an occupant.
+                    // Reject collisions before selecting the team, leader or any board cell.
+                    var candidates = field.Rows.ToList();
+                    if (candidates.Any(r => r.CarIdx == player &&
+                        (!Current(player, r.CarNumber, r.UserID, r.TeamID) || r.UserID != f.Active)))
                     {
-                        rank = position;
-                        view["Team"] = "#" + f.Number + "   P" + position;
-                        ObserveClass(f, read, opponents, position, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness"))?.ToString());
-                        view["TeamClass"] = _currentRows[f.Player.Value].ClassName;
-                        Board(view, f, position, opponents, read);
-                        Race(view, output.Ahead1, "Ahead", read, f.Player.Value);
-                        Race(view, output.Behind1, "Behind", read, f.Player.Value);
-                        Race(view, leader, "Leader", read, f.Player.Value);
+                        driver = false;
+                        view["Overview.Driver"] = "--";
                     }
+                    rows = candidates.Where(r => r.EffectivePositionInClass > 0)
+                        .GroupBy(r => r.CarIdx).Where(g => g.Count() == 1).Select(g => g.First())
+                        .GroupBy(r => r.EffectivePositionInClass).Where(g => g.Count() == 1).Select(g => g.First())
+                        .Where(r => Current(r.CarIdx, r.CarNumber, r.UserID, r.TeamID) && ProgressValid(r.CarIdx) &&
+                            r.OfficialPositionInClass > 0 &&
+                            r.OfficialPositionInClass == EngineerContext.Integer(Indexed(read, "CarIdxClassPosition", r.CarIdx)))
+                        .ToDictionary(r => r.CarIdx);
+                    if (driver && rows.TryGetValue(player, out var us) &&
+                        us.EffectivePositionInClass == field.Position && f.Rank == us.OfficialPositionInClass)
+                    {
+                        rank = field.Position;
+                        view["Team"] = "#" + f.Number + "   P" + rank;
+                        var names = rows.Keys.ToDictionary(idx => idx, idx => roster[idx].Name);
+                        ObserveClass(f, read, rows, field, names, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness"))?.ToString());
+                        view["TeamClass"] = field.League ?? us.ClassName;
+                        Board(view, rows, field, names, read);
+                        Race(view, field.Ahead, "Ahead", rows, names, field);
+                        Race(view, field.Behind, "Behind", rows, names, field);
+                        Race(view, field.Leader, "Leader", rows, names, field);
+                    }
+                }
+                // H2H can retain a name on car identity alone. Use its selected subject only
+                // when that same side and car survived the current Engineer projection.
+                void Reference(string side, H2HEngine.H2HParticipantOutput target, bool track)
+                {
+                    if (target?.Valid != true || target.UserID <= 0 ||
+                        !Match(target.CarIdx, target.CarNumber) || roster[target.CarIdx].User != target.UserID) return;
+                    bool Matches(string key) => view.TryGetValue(key + ".CarIdx", out var idx) && Equals(idx, target.CarIdx);
+                    if (track ? !Enumerable.Range(1, 5).Any(i => Matches("Track." + side + i)) : !Matches(side)) return;
+                    var name = roster[target.CarIdx].Name;
+                    if (!string.IsNullOrWhiteSpace(name))
+                        view[(track ? "H2HTrack." : "H2HRace.") + side + ".Name"] = name;
+                }
+                if (driver && f.Driving == true && h2h != null)
+                {
+                    Reference("Ahead", h2h.Race.Ahead, false);
+                    Reference("Behind", h2h.Race.Behind, false);
+                    Reference("Ahead", h2h.Track.Ahead, true);
+                    Reference("Behind", h2h.Track.Behind, true);
                 }
                 foreach (var item in _series.Values) if (!ClassField.Contains(item)) item.Break();
                 // Only projection under Sync may expose the newly sampled inputs.
@@ -279,14 +407,12 @@ namespace LaunchPlugin
                 // A role-only projection may refresh independent traffic without fuel.
                 _visitPending = false;
                 if (_inputs != null) _guidancePending = false;
-                Overview(view, f, read, traffic, race, rank, users, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness")));
+                Overview(view, f, read, traffic, race, rank, rows, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness")));
                 ChooseMessage(view, f, message);
                 _display = view;
             }
         }
 
-        // Slots arrive in owner order, nearest first. Never infer class order from track position.
-        private Dictionary<int, OpponentsEngine.NativeCarRow> _currentRows;
         internal static bool SameNumber(string a, string b) => !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) &&
             a.Trim().TrimStart('#') == b.Trim().TrimStart('#');
 
@@ -302,48 +428,37 @@ namespace LaunchPlugin
             return result;
         }
 
-        private void Board(Dictionary<string, object> view, EngineerFrame f, int position,
-            OpponentsEngine owner, Func<string, object> read)
+        private void Board(Dictionary<string, object> view, Dictionary<int, OpponentsEngine.NativeCarRow> rows,
+            ClassFeed field, Dictionary<int, string> names, Func<string, object> read)
         {
-            var entries = _currentRows.Values.GroupBy(r => r.EffectivePositionInClass)
-                .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First());
+            int position = field.Position;
+            var entries = rows.Values.ToDictionary(r => r.EffectivePositionInClass);
             var window = Window(entries.Keys, position);
             for (int i = 0; i < window.Count; i++)
             {
                 int p = window[i];
                 if (!entries.TryGetValue(p, out var r)) continue;
-                bool team = r.CarIdx == f.Player;
+                bool team = r.CarIdx == field.Player;
                 string key = "Board" + (i+1);
                 var observation = ClassField.FirstOrDefault(c => c.Position == p);
                 string last = RacingTime(r.LastLapSec);
-                var gap = owner.ClassGap(r);
-                string distance = team ? "OUR CAR" : gap.HasValue ? SignedGap(gap.Value, p < position) : "—";
+                var gap = field.Gap(r);
+                string distance = team ? "OUR CAR" : gap.HasValue ? SignedGap(gap.Value, p < position) : "--";
                 string status = EngineerContext.Flag(Indexed(read, "CarIdxOnPitRoad", r.CarIdx)) == true
                     ? "PIT" : observation?.Status == "OUT" ? "OUT" : "";
-                var name = (team ? f.Driver : r.Name) ?? "";
-                if (name.Length > 18) name = name.Substring(0,17) + "…";
+                var name = ShortLabel(names[r.CarIdx], 18);
                 view[key + "Us"] = team;
                 view[key + ".Rank"] = "P" + p;
                 view[key + ".Number"] = "#" + r.CarNumber;
                 view[key + ".Driver"] = name;
                 view[key + ".Gap"] = distance;
                 view[key + ".Last"] = last;
-                view[key + ".Three"] = team ? RacingTime(Record.Current?.LastThree) : observation?.Three ?? "—";
-                view[key + ".Delta"] = team ? "—" : observation?.PaceDelta ?? "—";
+                view[key + ".Three"] = team ? RacingTime(Record.Current?.LastThree) : observation?.Three ?? "--";
+                view[key + ".Delta"] = team ? "--" : observation?.PaceDelta ?? "--";
                 view[key + ".Status"] = status;
                 view[key] = "P" + p + "    #" + r.CarNumber + "    " + name + "      " + distance +
-                    "      LAST  " + last + "     AVG3  " + view[key + ".Three"] + "     Δ  " + (team ? "—" : observation?.PaceDelta ?? "—") + "    " + status;
+                    "      LAST  " + last + "     AVG3  " + view[key + ".Three"] + "     Δ  " + (team ? "--" : observation?.PaceDelta ?? "--") + "    " + status;
             }
-        }
-
-        private bool CurrentTarget(OpponentsEngine.OpponentTargetOutput car, Func<string, object> read)
-        {
-            if (car == null || !car.IsValid || car.CarIdx < 0 || car.PositionInClass <= 0) return false;
-            int? raw = EngineerContext.Integer(Indexed(read, "CarIdxClassPosition", car.CarIdx));
-            double? progress = EngineerContext.Numeric(Indexed(read, "CarIdxLapDistPct", car.CarIdx));
-            return raw > 0 && progress >= 0 && progress < 1 && _currentRows.TryGetValue(car.CarIdx, out var row)
-                && row.EffectivePositionInClass == car.PositionInClass && SameNumber(row.CarNumber, car.CarNumber)
-                && (car.TeamID <= 0 || row.TeamID == car.TeamID) && (car.UserID <= 0 || row.UserID == car.UserID);
         }
 
         private readonly HashSet<string> _dismissed = new HashSet<string>();
@@ -367,7 +482,7 @@ namespace LaunchPlugin
             }
             string key = null, text = null;
             var seconds = Operation("StintRemainingSec") as double?;
-            bool pitSoon = seconds > 0 && seconds <= 600 && _lane == false;
+            bool pitSoon = seconds > 0 && seconds <= 600 && Equals(view["Lane"], false);
             bool box = (bool)view["Overview.Box"];
             bool due = (bool)view["Overview.FuelDue"];
             if (!box) _dismissed.Remove("box");
@@ -415,7 +530,8 @@ namespace LaunchPlugin
 
         private static void Track(Dictionary<string, object> view, CarSASlot car, int i, bool ahead)
         {
-            if (car == null || !car.IsValid || !car.IsOnTrack || car.CarIdx < 0) return;
+            if (car == null || !car.IsValid || !car.IsOnTrack || car.CarIdx < 0 ||
+                !EngineerContext.Numeric(car.GapTrackSec).HasValue) return;
             string p = "Track." + (ahead ? "Ahead" : "Behind") + (i + 1) + ".";
             view[p + "CarIdx"] = car.CarIdx;
             view[p + "Number"] = car.CarNumber;
@@ -432,19 +548,28 @@ namespace LaunchPlugin
         }
 
         private void Race(Dictionary<string, object> view, OpponentsEngine.OpponentTargetOutput car,
-            string side, Func<string, object> read, int player)
+            string side, Dictionary<int, OpponentsEngine.NativeCarRow> rows, Dictionary<int, string> names, ClassFeed field)
         {
-            if (!CurrentTarget(car, read)) return;
-            bool self = car.CarIdx == player;
-            if (self && side != "Leader") return;
+            if (car == null || !car.IsValid || !rows.TryGetValue(car.CarIdx, out var row) ||
+                row.EffectivePositionInClass != car.PositionInClass || !SameNumber(row.CarNumber, car.CarNumber)) return;
+            // The read-only leader projection omits IDs. Bind it only through verified effective P1.
+            if (side == "Leader")
+            {
+                if (car.PositionInClass != 1) return;
+            }
+            else if (car.CarIdx == field.Player || car.UserID != row.UserID ||
+                (side == "Ahead" ? car.PositionInClass >= field.Position : car.PositionInClass <= field.Position)) return;
+            if ((car.TeamID > 0 && row.TeamID != car.TeamID) || (car.UserID > 0 && row.UserID != car.UserID)) return;
             string p = side + ".";
             view[p + "CarIdx"] = car.CarIdx;
-            view[p + "Name"] = car.Name;
+            view[p + "Name"] = string.IsNullOrWhiteSpace(names[car.CarIdx]) ? "--" : names[car.CarIdx];
             view[p + "Number"] = car.CarNumber;
-            view[p + "Class"] = car.ClassName;
+            view[p + "Class"] = field.League ?? (string.IsNullOrWhiteSpace(row.ClassName) ? "--" : row.ClassName);
             view[p + "Position"] = car.PositionInClass;
-            string distance = Comparison(view, side, self, car.GapToPlayerSec, car.PaceDeltaSecPerLap, car.LapsToFight);
-            view[p + "LastLapSec"] = EngineerContext.Numeric(car.LastLapTimeSec);
+            string distance = Comparison(view, side, car.CarIdx == field.Player, car.GapToPlayerSec,
+                car.PaceDeltaSecPerLap, car.LapsToFight);
+            view[p + "LastLapSec"] = row.LastLapSec > 0 ? EngineerContext.Numeric(row.LastLapSec) : null;
+            view[p + "LastLap"] = RacingTime(row.LastLapSec);
             view[p + "InPit"] = car.IsOnPitRoad;
             view[p + "Line"] = "P" + car.PositionInClass + "  #" + car.CarNumber + "   " +
                 distance + (car.IsOnPitRoad ? "  PIT" : "");

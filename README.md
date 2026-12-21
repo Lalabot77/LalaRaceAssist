@@ -4,6 +4,8 @@ Engineer 002D candidate · [Review a pit service](Docs/Features/Race_Engineer_Gu
 
 [Engineer 002B candidate checks](Docs/Reviews/2026-12-19_Race_Engineer_002/002B.md) cover temporary blanks at pit boundaries, rank loss and leaving Confirm. Both drafts remain on HOLD.
 
+Use the matching dashboard for [Race Engineer display integrity](Docs/Reviews/2026-12-19_Race_Engineer_002/G.md). In its driver reference, dashes can mean the comparison is still waiting for a valid lap or sector.
+
 [Race Engineer development limits](Docs/Reviews/2026-12-19_Race_Engineer_002/README.md) include interrupted tracking and self leadership. Follow requires continuous coverage from before green. Reopen fuel drafts after changing roles. After a stale interval, check tracking coverage and reopen fuel edits. Operational acceptance remains open.
 
 [Calibrate fuel in practice](Docs/Features/Fuel_Guidance.md#learn-validate-and-lock). Validate and lock consumption for each track condition and refuel rate for the car. A qualifying replay fill can update an unlocked rate.

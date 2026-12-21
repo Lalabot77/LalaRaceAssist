@@ -10,7 +10,8 @@ using Newtonsoft.Json.Linq;
 internal static class EngineerBindings
 {
     private static object Evaluate(string source, bool observer = false, bool driving = false, int rank = 0,
-        bool valid = false, double fuel = 0, double target = 0, int indexed = -1, string message = null)
+        bool valid = false, double fuel = 0, double target = 0, int indexed = -1, string message = null,
+        string cell = null, object value = null, Dictionary<string, object> reference = null)
     {
         var exp = new NCalc.Expression(source, NCalc.EvaluateOptions.IgnoreCase);
         exp.Parameters["LalaLaunch.Fuel.ObserverUnavailable"] = observer;
@@ -21,6 +22,7 @@ internal static class EngineerBindings
         exp.Parameters["LalaLaunch.Fuel.Setup.FuelLevel"] = 42;
         exp.Parameters["Fuel"] = fuel;
         exp.Parameters["LalaLaunch.RE.Message"] = message;
+        if (cell != null) exp.Parameters["LalaLaunch.RE." + cell] = value;
         exp.Parameters["DataCorePlugin.GameData.PlayerClassPosition"] = rank;
         exp.Parameters["PlayerClassOpponentsCount"] = 14;
         exp.Parameters["LalaLaunch.RE.ClassRank"] = indexed;
@@ -29,9 +31,12 @@ internal static class EngineerBindings
         exp.Parameters["GameRawData.Telemetry.SessionState"] = 4;
         exp.Parameters["LalaLaunch.Fuel.PitStopsRequiredByFuel"] = 1;
         exp.Parameters["LalaLaunch.MonitorSystem.Text"] = "FUEL HEALTH OK";
+        if (reference != null)
+            foreach (var entry in reference) exp.Parameters[entry.Key] = entry.Value;
         // Stub only the host helpers used by these expressions.
         exp.EvaluateFunction += (name, args) =>
         {
+            if (name == "secondstotimespan") args.Result = TimeSpan.FromSeconds(Convert.ToDouble(args.Parameters[0].Evaluate()));
             if (name == "isnull") args.Result = args.Parameters[0].Evaluate() ?? args.Parameters[1].Evaluate();
             if (name == "format") args.Result = string.Format(System.Globalization.CultureInfo.InvariantCulture,
                 "{0:" + args.Parameters[1].Evaluate() + "}", args.Parameters[0].Evaluate());
@@ -85,10 +90,141 @@ internal static class EngineerBindings
         Console.WriteLine("PASS 23 packaged Driver and Strategy expression cases with simulated host functions");
     }
 
+    private static void CheckReferences(string dash)
+    {
+        int checks = 0;
+        var fields = new Dictionary<string, object>();
+        void Expect(string source, object expected)
+        {
+            var value = Evaluate(source, reference: fields);
+            if (!Equals(value, expected))
+                throw new Exception($"H2H guard expected {expected}, got {value} from {source}");
+            checks++;
+        }
+        foreach (var family in new[] { "Race", "Track" })
+        {
+            string widget = "h2h" + family.ToLowerInvariant();
+            string root = "LalaLaunch.H2H" + family;
+            string player = root + ".Player.LastLapSec";
+            fields["DataCorePlugin.GameData.LastLapTime"] = TimeSpan.FromSeconds(95);
+            string own = Formula(dash, widget, ",[DataCorePlugin.GameData.LastLapTime]");
+            fields[player] = 0d;
+            Expect(own, "--");
+            fields[player] = 95d;
+            Expect(own, TimeSpan.FromSeconds(95));
+            foreach (var side in new[] { "Ahead", "Behind" })
+            {
+                string target = root + "." + side;
+                string name = "LalaLaunch.RE.H2H" + family + "." + side + ".Name";
+                fields[target + ".CarNumber"] = "11";
+                fields[target + ".Valid"] = true;
+                fields[name] = "Example";
+                string cover = Formula(dash, widget, "isnull([" + target + ".CarNumber]");
+                Expect(cover, false);
+                fields[name] = null;
+                Expect(cover, true);
+                fields[name] = "Example";
+                fields[target + ".Valid"] = false;
+                Expect(cover, true);
+                fields[target + ".Valid"] = true;
+                string last = target + ".LastLapSec";
+                string time = Formula(dash, widget, "secondstotimespan([" + last + "])");
+                string delta = Formula(dash, widget, "-([" + target + ".LastLapDeltaToPlayerSec])");
+                fields[target + ".LastLapDeltaToPlayerSec"] = 0d;
+                fields[last] = 0d;
+                Expect(time, "--");
+                Expect(delta, "--");
+                fields[last] = 95d;
+                Expect(time, TimeSpan.FromSeconds(95));
+                Expect(delta, 0d);
+                fields[player] = 0d;
+                Expect(delta, "--");
+                fields[player] = 95d;
+                fields[target + ".LastLapDeltaToPlayerSec"] = 0.5;
+                Expect(delta, -0.5);
+                string pos = target + ".PositionInClass";
+                string rank = Formula(dash, widget, "isnull([" + pos + "]");
+                fields[pos] = -1;
+                Expect(rank, "--");
+                fields[pos] = 3;
+                Expect(rank, 3);
+                Sectors(widget, target, -1);
+            }
+        }
+        void Sectors(string member, string prefix, int sign)
+        {
+            for (int i = 1; i <= 6; i++)
+            {
+                string key = prefix + ".S" + i;
+                string text = Formula(dash, member, key + "State]");
+                fields[key + "DeltaSec"] = 0d;
+                foreach (var state in new object[] { null, 0, 1 })
+                {
+                    fields[key + "State"] = state;
+                    Expect(text, "--");
+                }
+                fields[key + "State"] = 2;
+                Expect(text, 0d);
+                fields[key + "DeltaSec"] = 0.125;
+                Expect(text, sign * 0.125);
+            }
+        }
+        foreach (var subject in new[] { "ProfileBest", "SessionBest" })
+        {
+            string prefix = "LalaLaunch.LapRef." + subject;
+            string last = prefix + ".LapTimeSec";
+            string time = Formula(dash, "h2hdelta", "secondstotimespan([" + last + "])");
+            string visible = Formula(dash, "h2hdelta", "and isnull([" + prefix + ".Valid]");
+            fields["LalaLaunch.LapRef.Player.LapTimeSec"] = 95d;
+            fields["LalaLaunch.LapRef.Player.Valid"] = true;
+            fields[prefix + ".Valid"] = false;
+            fields[last] = 95d;
+            Expect(time, "--");
+            Expect(visible, false);
+            fields[prefix + ".Valid"] = true;
+            fields[last] = 0d;
+            Expect(time, "--");
+            Expect(visible, false);
+            fields[last] = 95d;
+            Expect(time, TimeSpan.FromSeconds(95));
+            Expect(visible, true);
+            Sectors("h2hdelta", "LalaLaunch.LapRef.Compare." + subject, 1);
+        }
+        Console.WriteLine($"PASS {checks} embedded Engineer H2H guard checks with simulated host functions");
+    }
+
     internal static void Check()
     {
         CheckDriverGuards();
         const string dash = "Lala-Race Engineer";
+        CheckReferences(dash);
+        void Cell(string key, string signature, object input, string expected)
+        {
+            string formula = Formula(dash, dash, signature);
+            if (!Equals(Evaluate(formula, cell: key, value: input), expected))
+                throw new Exception("Engineer display mismatch for " + key);
+        }
+        const string lane = "if(isnull([LalaLaunch.RE.Lane],true)";
+        Cell("Lane", lane, null, "--");
+        Cell("Lane", lane, false, "OFF");
+        Cell("Lane", lane, true, "ON");
+        foreach (var key in new[] { "AirC", "TrackC" })
+        {
+            var signature = "format([LalaLaunch.RE." + key + "],'0.0')";
+            Cell(key, signature, null, "--");
+            Cell(key, signature, -4.5, "-4.5 C");
+            Cell(key, signature, 0, "0.0 C");
+        }
+        foreach (var side in new[] { "Ahead", "Behind" })
+        {
+            var key = side + ".PaceDeltaSec";
+            var signature = "format([LalaLaunch.RE." + key + "],";
+            Cell(key, signature, null, "--");
+            Cell(key, signature, 1.25, "+1.250 s/lap");
+            Cell(key, signature, -1.25, "-1.250 s/lap");
+            Cell(key, signature, 0, "0.000 s/lap");
+        }
+        Console.WriteLine("PASS 17 Engineer lane, weather and pace cases with simulated host functions");
         string header = Formula(dash, dash, "RE.Message],'')=''");
         string mask = Formula(dash, dash, "RE.Message],'')<>''");
         foreach (var msg in new[] { "P3 GT 0.1s", "", null, "BOX THIS LAP" })

@@ -4,6 +4,10 @@ Race Plan → Service Review · choose a completed visit. Confirm all requested 
 
 Engineer 002B keeps a current team header while fuel controls wait for publication. A blank quantity is unavailable. A displayed zero is a reading. No tooltip change.
 
+The Competitors grid can clear between updates as rank changes. The physical strip is independent. No tooltip or layout changes. Missing lap or sector data in the embedded reference uses dashes or the existing unavailable state.
+
+Race Engineer display review (#904). The existing Car/Opp/H2H Property Snapshot description includes the new RE lap clocks and verified H2H names. No changes to the selector, tooltips or capture rate. Confirm uses the same Cancel action on RETURN and Traffic.
+
 Stint History retains the observed boundaries but leaves Time blank across tracking gaps. Lane time requires uninterrupted coverage from observed entry to departure. In Follow, lane loss pending means the planned allowance still applies until observed exit. No tooltip change. Reopen fuel edits after a role change. After expiry, wait for a fresh display before dismissing an alert or pit panel.
 
 The Engineer leader line uses OUR CAR at self P1. A blank comparison is intentional. No tooltip or command change.
