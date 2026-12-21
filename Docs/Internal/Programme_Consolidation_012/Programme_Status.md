@@ -1,6 +1,8 @@
 # Programme status · 20 December 2026
 
-**CORE 022 · Actual Fuel Accounting** · [Package C](../../../Tools/ActualFuel022/README.md) from accepted CORE 021A [#1008](https://github.com/Lalabot77/LalaRaceAssist/pull/1008) at `33f68819`. Owner review under #919 and #915. All nine production holds continue.
+**CORE 018C · Successive-Race ReplayGuard** · OWNER REVIEW under [#901](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7890885751). [Test procedure and evidence](../../../Tools/Snapshot/Successive.md) from accepted [#1009](https://github.com/Lalabot77/LalaRaceAssist/pull/1009) at `e50bc46b`. Preserve the single-pass default and all nine holds. Strategy 019G awaits procedure acceptance.
+
+**CORE 022 · Actual Fuel Accounting** · [Package C](../../../Tools/ActualFuel022/README.md) from accepted CORE 021A [#1008](https://github.com/Lalabot77/LalaRaceAssist/pull/1008) at `33f68819`. Integrated in #1009 under #919 and #915. All nine production holds continue.
 
 **CORE 021 · Shared Lifecycle Integrity** · [Package B](../../../Tools/Lifecycle021/README.md) from accepted main `7c3631b6`. Integrated through #1008. CORE 022 covers actual fuel accounting. All nine production holds continue.
 
@@ -44,7 +46,7 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 
 |Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
-|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · CLOSED [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004). 018/018A/018B · [Property Snapshot protection and acceptance](../../../Tools/Snapshot/README.md) · CLOSED [#1006](https://github.com/Lalabot77/LalaRaceAssist/pull/1006), #891 / #954. 019 · [Shared Fuel and Lifecycle Investigation](../Audits/Shared_Fuel_019/README.md) · accepted evidence. 020/020A · [Refuel Learning Integrity](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) · merged under #915. 021 · [Shared Lifecycle Integrity](../../../Tools/Lifecycle021/README.md) · merged in #1008 under #992 and #919. 022 · [Actual Fuel Accounting](../../../Tools/ActualFuel022/README.md) · OWNER REVIEW under #919 and #915.|023|
+|CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · CLOSED [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004). 018/018A/018B · [Property Snapshot protection and acceptance](../../../Tools/Snapshot/README.md) · CLOSED [#1006](https://github.com/Lalabot77/LalaRaceAssist/pull/1006), #891 / #954. 018C · [Successive-Race ReplayGuard](../../../Tools/Snapshot/Successive.md) · OWNER REVIEW #901. 019 · [Shared Fuel and Lifecycle Investigation](../Audits/Shared_Fuel_019/README.md) · accepted evidence. 020/020A · [Refuel Learning Integrity](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) · merged under #915. 021 · [Shared Lifecycle Integrity](../../../Tools/Lifecycle021/README.md) · merged in #1008 under #992 and #919. 022 · [Actual Fuel Accounting](../../../Tools/ActualFuel022/README.md) · merged in #1009 under #919 and #915.|023|
 |STRATEGY|018 development complete. 019 reserved · HOLD.|020|
 |RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 
