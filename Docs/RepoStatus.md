@@ -1,3 +1,7 @@
+## TASK 018C — CORE — Successive-Race ReplayGuard
+
+**OWNER REVIEW** · [Test procedure and licensed evidence](../Tools/Snapshot/Successive.md) under #901, based on `e50bc46b`. Two supervised races completed in one process on the verified CORE 018B installation. In both orders only race one saved a Summary and SessionTrace. Keep #919 and Strategy 019G open for candidate verification. The one-pass default and all nine production holds remain.
+
 ## TASK 002C — RACE ENGINEER — Follow Integrity and Runtime Acceptance
 
 Candidate fix on accepted e50bc46. #956 and dependent #968 remain HOLD. Separate qualified CORE 022 net litres and observed substitutions from planned work. Preserve short visits and outstanding targets, hold unsupported timing and invalidate superseded trials. No shared calculation, command, dashboard package or measurement changes. See [Follow limits](Subsystems/Race_Engineer.md#e--schedule-drift-and-trials) and the [002C verification record](Reviews/2026-12-19_Race_Engineer_002/002C.md).
