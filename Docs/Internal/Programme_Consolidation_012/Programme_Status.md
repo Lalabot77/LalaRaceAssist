@@ -1,5 +1,7 @@
 # Programme status · 21 December 2026
 
+**[Strategy 019G · Offline recovery](23_Strategy_019G.md)** · #971 corrects sampled trace intervals. Preserve the four eligible Zandvoort races on #996 at 438d7da0. #1011 changed guard tools and documentation only. Retain all holds and connected gates. Attribute later runtime evidence to the loaded binary separately.
+
 **CORE 018C · Successive-Race ReplayGuard** · Integrated via #1010 at 528ebd8a under [#901](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7890885751). [Test procedure and evidence](../../../Tools/Snapshot/Successive.md) from accepted [#1009](https://github.com/Lalabot77/LalaRaceAssist/pull/1009) at `e50bc46b`. Preserve the single-pass default and all nine holds. Both corrected Zandvoort orders completed after the [earlier host memory fault](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7898495847). The [subsequent Imola wrap](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7913510376) requires review before further playback.
 
 **CORE 022 · Actual Fuel Accounting** · [Package C](../../../Tools/ActualFuel022/README.md) from accepted CORE 021A [#1008](https://github.com/Lalabot77/LalaRaceAssist/pull/1008) at `33f68819`. Integrated in [#1009](https://github.com/Lalabot77/LalaRaceAssist/pull/1009) under #919 and #915. All nine production holds continue.
