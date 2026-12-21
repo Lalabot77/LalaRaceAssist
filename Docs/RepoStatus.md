@@ -1,3 +1,7 @@
+## TASK 023A — CORE — Pit Debrief Lifecycle Correction
+
+**OWNER REVIEW** · [Isolated checks](../Tools/Lifecycle021/Debrief023.md) under #915 from accepted `f3256495`. Debrief consumes the existing witnessed restart. Windows compilation and installed verification remain open. Preserve all nine production holds.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

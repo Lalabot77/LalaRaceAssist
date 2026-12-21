@@ -350,6 +350,8 @@ Once per completed or interrupted observation, `[LalaPlugin:PitFuel]` reports Co
 
 ## `[LalaPlugin:PitDebrief]`
 
+A confirmed same-token race restart discards any pending final log. The first fresh entry receives `stop=1`. The reset itself emits no final line.
+
 Emitted once when a pit debrief finalizes after the existing out-lap/final pit-loss seam. This is a structured final readout for the latest completed stop and must not repeat while `Pit.Debrief.Valid` remains true. `actualLossSec` is total-stop-equivalent: current DTL/direct lane-equivalent final loss plus latched stationary box duration for boxed stops. Unavailable numeric fields use `na`; exported numeric fields publish safe `0` defaults. Exit prediction evidence remains in the structured fields; the quoted `summary` intentionally omits exit wording and uses progressive-summary wording latched at finalization. The log includes `rawBoxDeltaSec` and retained compatibility field `boxDeltaSuppressed` (expected `false` for finite valid deltas) so pending `BOX ... (Δ PENDING)` can be audited without per-tick logging; box delta uses Pit Debrief sign (`repair-adjusted driver-controlled elapsed - repair-excluded predicted service target`, positive slower). It is no longer the inverse of the repair-aware dashboard-facing `Pit.Box.LastDeltaSec`; pending means missing, invalid, or not-completed source only; preliminary box-entry target/elapsed evidence is not treated as completed evidence. `entryLossSec` is printed with two decimals for debug review, while SimHub numeric exports remain raw doubles.
 
 Contract:

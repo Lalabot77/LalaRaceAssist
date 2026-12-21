@@ -107,6 +107,13 @@ namespace LaunchPlugin
             _lastConsumedEntryLineDebriefSerial = 0;
         }
 
+        internal void ResetForRaceRestart(int entryLineSerial)
+        {
+            ResetAll();
+            // PitEngine retains its serial across a same-token restart.
+            _lastConsumedEntryLineDebriefSerial = entryLineSerial;
+        }
+
         public void StartPitEntry(double predictedTotalLossSec, int predictedPositionInClass, string entryDebriefToken, double entryLineTimeLossSec, double entrySpeedDeltaKph, double entryLateByM, int entryLineDebriefSerial)
         {
             ClearDebriefValues();

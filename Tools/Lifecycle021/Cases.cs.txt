@@ -33,10 +33,10 @@
 
         double Frame(double sessionTime, int lap, double currentFuel = 5, int state = 4,
                      bool lane = false, bool box = false, bool changed = false, bool valid = true,
-                     bool observer = false, bool team = false, bool race = true, bool? service = null)
+                     bool observer = false, bool team = false, bool race = true, bool? service = null, bool replay = true)
         {
             var f = new EngineerFrame { Time=sessionTime, SessionState=state, Entry="car",
-                Replay=true, TeamRace=team, Spectating=observer, Local=1, Player=1, Active=observer?2:1,
+                Replay=replay, TeamRace=team, Spectating=observer, Local=1, Player=1, Active=observer?2:1,
                 Driving=!observer, Generation=1, Received=System.Diagnostics.Stopwatch.GetTimestamp() };
             _driverAuthority.Observe(f);
             _pitObservation.Update(f,lane,lane,box?0:60);
@@ -45,7 +45,8 @@
             if (changed) { _lastCompletedFuelLap=-1; _legacyFlowCooldownEnd=0; _refuelLearning.Interrupt(); }
 #else
             bool flowContinuous=ObserveFuelFrame(f,changed,valid && _driverAuthority.Samples && _pitObservation.Learn,
-                race,state,lap,sessionTime,currentFuel,lane);
+                race,state,lap,sessionTime,currentFuel,lane,out bool confirmedRaceRestart);
+            pit.Dispatch(confirmedRaceRestart);
             var result = actual.Observe(flowContinuous,_fuelFrame != null && f.Driving == true,prior,lane,box ? PitPhase.InBox : PitPhase.None,
                 box,box?0:60,currentFuel,100,MaxDeltaPerTickLit);
             if (result == PitFuelMeasurement.Result.Completed && actual.Litres.HasValue)
@@ -82,6 +83,113 @@
                 Frame(15.5+i/4.0,i,15,state:i==35?5:4);
             }
         }
+
+#if CANDIDATE
+        // Keep the legacy duration counter separate from the real Debrief engine.
+        readonly PitHost pit = new PitHost();
+        sealed class PitHost
+        {
+            public int PitEntryLineDebriefSerial;
+            public readonly PitDebriefEngine _pitDebrief = new PitDebriefEngine();
+            // DEBRIEF
+            public void Dispatch(bool confirmedRaceRestart)
+            {
+                var _pit = this;
+                // DISPATCH
+            }
+
+            public void Seed()
+            {
+                _pitDebriefWasInBox = _pitBoxLastDeltaValid = _pitBoxDebriefTargetLatched = true;
+                _pitDebriefExplicitRefuelCancelLatched = _pitDebriefRefuelSelectedWasTrueInBox = true;
+                _pitBoxDebriefMaxRepairRemainingSec = _pitBoxDebriefLastRepairRemainingSec = 4;
+                _pitBoxDebriefMaxMandatoryRepairRemainingSec = _pitBoxDebriefLastMandatoryRepairRemainingSec = 3;
+                _pitBoxDebriefMaxOptionalRepairRemainingSec = _pitBoxDebriefLastOptionalRepairRemainingSec = 1;
+                _pitBoxDebriefLatchedRepairInfluence = "repair";
+                _pitBoxLastCompletedElapsedValid = true;
+                _pitBoxLastCompletedElapsedSec = _pitBoxLastCompletedTargetSec = _pitBoxDebriefLatchedTargetSec = 12;
+                _pitDebriefBoxCountdownFinalizeDiagLogged = _pitDebriefBoxDeltaRefreshDiagLogged = true;
+                _pitDebriefFinalPendingBoxDeltaDiagLogged = _pitDebriefFuelActiveRefreshDiagLogged = true;
+                _pitDebriefFuelPositiveTargetDiagLogged = _pitDebriefFuelRefuelDeselectDiagLogged = true;
+                _pitBoxLastCompletedRepairInfluence = "repair";
+            }
+
+            public void VerifyReset()
+            {
+                var d = _pitDebrief;
+                Check(!d.Valid && d.StateText == "EMPTY" && d.StopIndex == 0 &&
+                      d.GetAgeSec(DateTime.UtcNow) == 0 && d.SummaryText == "" && d.EntrySummaryText == "",
+                      "empty race exports");
+                Check(double.IsNaN(d.ServiceFuelAddedLitres) && d.ServiceFuelTargetLitres == 0 &&
+                      d.ServiceRefuelDurationSec == 0 && d.ServiceRefuelRateLps == 0 &&
+                      d.ServiceTyreChangeCount == 0 && d.BoxStationarySec == 0 &&
+                      d.TimingActualTotalLossSec == 0 && d.ExitActualPositionInClass == 0, "service cleared");
+                Check(!d.TryConsumeFinalLogLine(out _) && !d.FinalizeDebrief(30,"direct",DateTime.UtcNow),
+                      "no deferred log or collection");
+                Check(!_pitDebriefWasInBox && !_pitBoxLastDeltaValid && !_pitBoxDebriefTargetLatched &&
+                      !_pitDebriefExplicitRefuelCancelLatched && !_pitDebriefRefuelSelectedWasTrueInBox &&
+                      !_pitBoxLastCompletedElapsedValid && _pitBoxLastCompletedElapsedSec == 0 &&
+                      _pitBoxLastCompletedTargetSec == 0 && _pitBoxDebriefLatchedTargetSec == 0 &&
+                      _pitBoxDebriefMaxRepairRemainingSec == 0 && _pitBoxDebriefLastRepairRemainingSec == 0 &&
+                      _pitBoxDebriefMaxMandatoryRepairRemainingSec == 0 && _pitBoxDebriefLastMandatoryRepairRemainingSec == 0 &&
+                      _pitBoxDebriefMaxOptionalRepairRemainingSec == 0 && _pitBoxDebriefLastOptionalRepairRemainingSec == 0 &&
+                      _pitBoxDebriefLatchedRepairInfluence == "" && _pitBoxLastCompletedRepairInfluence == "",
+                      "box and cancel latches");
+                Check(!_pitDebriefBoxCountdownFinalizeDiagLogged && !_pitDebriefBoxDeltaRefreshDiagLogged &&
+                      !_pitDebriefFinalPendingBoxDeltaDiagLogged && !_pitDebriefFuelActiveRefreshDiagLogged &&
+                      !_pitDebriefFuelPositiveTargetDiagLogged && !_pitDebriefFuelRefuelDeselectDiagLogged,
+                      "diagnostic latches");
+            }
+        }
+
+        static void DebriefRestart()
+        {
+            var p = new Probe();
+            var d = p.pit._pitDebrief;
+            p.Frame(100,12,changed:true);
+            d.StartPitEntry(26,4,"normal",0,0,0,6);
+            d.LatchBoxEntry(25,4,10);
+            d.SetActualFuel(25);
+            d.LatchBoxExit(10,2.5,10,1,PitPhase.LeavingBox);
+            d.LatchPitLaneExit(5);
+            Check(d.FinalizeDebrief(28,"direct",DateTime.UtcNow.AddMinutes(-20)) &&
+                  d.GetAgeSec(DateTime.UtcNow) > 1000 && d.ServiceFuelAddedLitres == 25,"aged final");
+            p.Frame(100,12);
+            p.Frame(101,12,replay:false);
+            p.Frame(80,8);
+            p.Frame(80.25,8,state:3);
+            p.Frame(80.5,8);
+            p.Frame(81,8,team:true,observer:true,lane:true,box:true);
+            p.Frame(81.25,8,team:true);
+            p.Frame(3,0);
+            p.Frame(3.25,0,state:2);
+            p.Frame(3.5,0,valid:false);
+            p.Frame(3.75,0);
+            Check(d.Valid && d.StopIndex == 1,"lost authority cancels pending grid");
+            p.Frame(4,0,state:2);
+            Check(d.Valid && d.StopIndex == 1 && d.StateText == "FINAL","interruptions and grid alone");
+            p.pit.Seed();
+            p.pit.PitEntryLineDebriefSerial = 7;
+            p.Frame(4.25,0);
+            p.pit.VerifyReset();
+            d.StartPitEntry(26,4,"bad",0,5,2,7);
+            p.Frame(4.25,0);
+            Check(d.StopIndex == 1 && d.EntryQualityText != "BAD","one reset and stale serial rejected");
+            d.RefreshEntryAssist("bad",0,5,2,8);
+            Check(d.EntryQualityText == "BAD","fresh serial accepted");
+            Check(d.FinalizeDebrief(28,"direct",DateTime.UtcNow) && d.TryConsumeFinalLogLine(out var log)
+                  && log.Contains("stop=1") && !d.TryConsumeFinalLogLine(out _),"first final once");
+            d.StartPitEntry(26,4,"normal",0,0,0,9);
+            Check(d.StopIndex == 2,"second visit");
+            p.Frame(5,1);
+            p.Frame(1,0,state:3);
+            p.Frame(1.25,0);
+            p.pit.VerifyReset();
+            d.ResetAll();
+            d.StartPitEntry(26,4,"bad",0,5,2,1);
+            Check(d.StopIndex == 1 && d.EntryQualityText == "BAD","full reset with producer reset");
+        }
+#endif
 
         static void Main()
         {
@@ -122,6 +230,7 @@
 #if BASELINE
             Check(p.laps==34 && p.adds==1 && interrupted.adds==1,"expected defects");
 #else
+            DebriefRestart();
             Check(p.laps==68 && p.adds==2 && p.durations==2,"successive ordinary laps and notifications");
             Check(interrupted.adds==0 && interrupted.durations==0 && interrupted.applies==0,"no synthetic exit");
             Check(interrupted.Frame(50.25,5,11)==0 && interrupted.Frame(50.5,6,10)==1,"discard broken interval only");

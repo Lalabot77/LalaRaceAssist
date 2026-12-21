@@ -12,9 +12,37 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "Docs/Internal/Audits/Shared_Fuel_019"))
 import probe
 
-vswhere = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
-csc = subprocess.check_output([vswhere, "-latest", "-products", "*", "-find",
-                               r"MSBuild\**\Bin\Roslyn\csc.exe"], text=True).splitlines()[0]
+
+def execute(path, ref):
+    define = "BASELINE" if ref else "CANDIDATE"
+    names = ["DriverAuthority", "EngineerContext", "PitObservation"]
+    if not ref:
+        names += ["PitFuelMeasurement", "PitDebriefEngine"]
+    if os.name != "nt":
+        # Advisory Cloud run. Keep the Windows Framework compiler path below.
+        for name in names:
+            file = name + ".cs"
+            (path / file).write_bytes((ROOT / file).read_bytes())
+        (path / "Probe.csproj").write_text(f"""<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <DefineConstants>{define}</DefineConstants>
+  </PropertyGroup>
+</Project>""", encoding="utf8")
+        subprocess.run(["dotnet", "build", "-c", "Release", "--disable-build-servers", "-v:q"],
+                       cwd=path, check=True)
+        subprocess.run(["dotnet", "bin/Release/net8.0/Probe.dll"], cwd=path, check=True)
+        return
+
+    vswhere = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
+    csc = subprocess.check_output([vswhere, "-latest", "-products", "*", "-find",
+                                   r"MSBuild\**\Bin\Roslyn\csc.exe"], text=True).splitlines()[0]
+    subprocess.run([csc, "/nologo", "/langversion:7.3", "/optimize+", "/out:Probe.exe",
+                    "/define:" + define, "Probe.cs", *(ROOT / (n + ".cs") for n in names)],
+                   cwd=path, check=True)
+    subprocess.run([path / "Probe.exe"], cwd=path, check=True)
 
 
 def run(ref, windows):
@@ -30,7 +58,8 @@ def run(ref, windows):
     code += cut("private bool IsSessionRunningForLapDetector(", "private bool ShouldLogLapDetector(")
     if not ref:
         code += cut("private bool _fuelRaceProgressed", "private bool _isRefuelling =")
-        assert (src.index("bool flowContinuous = ObserveFuelFrame(") < src.index("_pit.Update(data,")
+        assert (src.index("bool flowContinuous = ObserveFuelFrame(")
+                < src.index("ResetPitDebrief(_pit.PitEntryLineDebriefSerial);") < src.index("_pit.Update(data,")
                 < src.index("UpdateFinishTiming(\n") < src.index("bool refuelCooldownActive ="))
         assert "bool sessionTokenChanged = hasUsableSessionToken &&" in src
         assert "if (sessionTypeChanged)" in src
@@ -43,6 +72,15 @@ def run(ref, windows):
     host = probe.source("Tools/Refuel020/Cases.cs.txt", ref)
     cases = (HERE / "Cases.cs.txt").read_text(encoding="utf8")
     cases = cases.replace("// LEGACY", legacy).replace("// BURN", cut("double fuelUsed = (", "// 1) Global"))
+    if not ref:
+        debrief = cut("private double _pitBoxDebriefLatchedTargetSec", "private bool _pitBoxTargetLatched")
+        debrief += cut("private string _pitBoxLastCompletedRepairInfluence", "private double _pitBoxLastDeltaSec")
+        debrief += cut("private bool _pitBoxLastDeltaValid", "private const double PitBoxTargetLatch")
+        debrief += cut("private bool _pitDebriefBoxCountdownFinalizeDiagLogged", "private const double PitDebriefFuel")
+        debrief += cut("private void ResetPitDebrief(", "private double GetPitDebriefFuelTargetEvidence")
+        debrief += cut("private bool _pitDebriefWasInBox", ";") + ";"
+        dispatch = cut("if (confirmedRaceRestart)\n                ResetPitDebrief", "bool wasInLane = _pit.")
+        cases = cases.replace("// DEBRIEF", debrief).replace("// DISPATCH", dispatch)
     host = host.replace("static void Main()", "static void Controls020()").replace("// SOURCE", code + cases)
     if not ref:
         host += "\nnamespace LaunchPlugin { public enum PitPhase" + phase + "} }"
@@ -52,12 +90,7 @@ def run(ref, windows):
             with (path / (name + ".csv")).open("w", newline="") as stream:
                 csv.writer(stream).writerows(rows)
         (path / "Probe.cs").write_text(host, encoding="utf-8-sig")
-        subprocess.run([csc, "/nologo", "/langversion:7.3", "/optimize+", "/out:Probe.exe",
-                        "/define:" + ("BASELINE" if ref else "CANDIDATE"), "Probe.cs",
-                        *([] if ref else [ROOT / "PitFuelMeasurement.cs"]),
-                        *(ROOT / (f + ".cs") for f in ("DriverAuthority", "EngineerContext", "PitObservation"))],
-                       cwd=path, check=True)
-        subprocess.run([path / "Probe.exe"], cwd=path, check=True)
+        execute(path, ref)
 
 
 parser = argparse.ArgumentParser()
