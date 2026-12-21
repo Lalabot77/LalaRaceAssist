@@ -2,10 +2,33 @@
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.
 
+## TASK 002D — RACE ENGINEER — Service Reconciliation and First-Paint Acceptance
+
+[002D results](Reviews/2026-12-19_Race_Engineer_002/002D.md) · HOLD · #956 and dependent #968. Follow advances provisionally after a qualified driver service. Correct it in Race Plan. First paint, parity, crew, device and endurance gates remain open. #929 stays separate.
+
 ## TASK 018C — CORE — Successive-Race ReplayGuard
 
 **OWNER REVIEW** · [Test procedure and licensed evidence](../Tools/Snapshot/Successive.md) under #901, based on `e50bc46b`. Two supervised races completed in one process on the verified CORE 018B installation. In both orders only race one saved a Summary and SessionTrace. Keep #919 and Strategy 019G open for candidate verification. The one-pass default and all nine production holds remain.
 
+## TASK 002C — RACE ENGINEER — Follow Integrity and Runtime Acceptance
+
+Candidate fix on accepted e50bc46. #956 and dependent #968 remain HOLD. Separate qualified CORE 022 net litres and observed substitutions from planned work. Preserve short visits and outstanding targets, hold unsupported timing and invalidate superseded trials. No shared calculation, command, dashboard package or measurement changes. See [Follow limits](Subsystems/Race_Engineer.md#e--schedule-drift-and-trials) and the [002C verification record](Reviews/2026-12-19_Race_Engineer_002/002C.md).
+
+## TASK 002B — RACE ENGINEER — Display Integrity Corrections
+
+[Cloud correction and retests](Reviews/2026-12-19_Race_Engineer_002/002B.md) on accepted 7c3631b. #956 and dependent #968 remain draft HOLD. The previous laptop evidence below applies only to its recorded builds. No new host, tablet or connected result.
+
+## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
+
+Sebring confirmed the delayed first-line correction and exposed stale Follow status after disconnect. 9862462 passed the rolling-start and disconnect retest and the compiled silent-expiry check. Keep the qualifying refuel learning anomaly with Driver under #915. Spot-A reproduced Held with previous rivals at 89877. #956 retains this limitation for the independent #968 correction. Keep both on hold. See [the runtime record](Reviews/2026-12-19_Race_Engineer_002/Runtime.md).
+
+[Independent F review](Reviews/2026-12-19_Race_Engineer_002/README.md) on accepted CORE 017. Hold #956 and dependent #968 pending verification. An interrupted lane visit retains its observed entry only. A manual report requires its burn. The 20 December Follow correction requires separate builds and verification. The Gap-A seat transition exposed stale measured fuel between publications. Verify the subsequent role guard on separate identities. Old fuel drafts could also survive callback silence. The corrected guard requires new acceptance. Historical results below retain their original build identities.
+
+## 2026-12-17 — Race Engineer cloud checks (#899)
+
+[Cloud findings, evidence and laptop checks](Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
+
+Development branch from 82e5581. Isolated C# 7.3 on SDK 8 passed 209 synthetic checks including a 24-hour sequence. Checked same-visit dismissal and rapid pit re-entry. Matched 270 Engineer property references and 20 actions. Package audits passed. Visual Studio solution build, installed bindings, WPF and manual SimHub NOT RUN in Linux. #931 and #932 remain investigations.
 ## TASK 022 — CORE — Actual Fuel Accounting
 
 **OWNER REVIEW** · [Package C evidence](../Tools/ActualFuel022/README.md) from accepted main `33f68819`. [Fuel Model contract](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added). Keep the Summary start, trace, count and connected handover gates open. Preserve all nine production holds. No release or merge approval.

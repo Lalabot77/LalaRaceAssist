@@ -1,5 +1,12 @@
 # Project Index
 
+[002D · laptop evidence and supervised checklist](Reviews/2026-12-19_Race_Engineer_002/002D.md) · [Follow service decisions](Subsystems/Race_Engineer.md#follow-service-reconciliation--002d-candidate) · #956 and dependent #968 on HOLD.
+
+[002C · Laptop evidence, service decision and remaining gates](Reviews/2026-12-19_Race_Engineer_002/002C.md) · [002C · Follow limits and service evidence](Subsystems/Race_Engineer.md#actual-fuel-for-future-follow-work)
+
+[TASK 002B · Display integrity, verification and remaining host gates](Reviews/2026-12-19_Race_Engineer_002/002B.md)
+
+[Race Engineer 002 · reliability and operational review](Reviews/2026-12-19_Race_Engineer_002/README.md) · [Follow at pit boundaries](Subsystems/Race_Engineer.md#e--schedule-drift-and-trials) · [Role transitions](Subsystems/Race_Engineer.md) · [Pause evidence](Reviews/2026-12-19_Race_Engineer_002/Probes/README.md)
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)
@@ -18,7 +25,7 @@ For every dashboard, overlay and widget task read the [Dash Studio development s
 
 [Race Engineer team guide](Features/Race_Engineer_Guide.md) · [Printable PDF](Features/Race_Engineer_Guide.pdf) · [Guide verification and desktop capture list](Reviews/2026-12-17_Race_Engineer_Guide/README.md)
 
-[Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
+[Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Interrupted observations and recovery](Subsystems/Race_Engineer.md#interrupted-observation-and-recovery--899) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
 
 Use the [HMI Design Standard](Product/Lala_HMI_Design_Standard.pdf) for shared presentation. [Overview v0.3](Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) supersedes only the Race Engineer Overview. The [v0.2 briefing](Product/Race_Engineer_Technical_Briefing_v0.2.pdf) remains authoritative for all other pages. See [#904 visual review](Reviews/2026-12-17_Race_Engineer_Overview/README.md).
 

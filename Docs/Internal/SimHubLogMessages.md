@@ -1,5 +1,12 @@
 # SimHub Log Messages
 
+Engineer 002B adds no production log events. For pit transitions correlate the inputs, revision and projected message with the visible frame. Snapshot columns may span callbacks.
+
+A saved manual quantity missing its burn uses the existing Recovery required indication. No automatic repair or new log message. Check Follow drift and the observed history at pit entry. No new log event for a schedule update. A role change can briefly clear live fuel without a log entry. Expired controls are ignored without a new log event.
+
+The Engineer self-leader check affects presentation only. Use RE.Leader.Line and RE.Leader.GapSec in Property Snapshot. No additional log event.
+
+Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. An orphaned first write or inconsistent fuel report is signalled through Recovery required. Preserve all event files before recovery. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
 CORE 021 retains the existing PACE and fuel lap messages. A lower lap number after a witnessed restart can be valid under the same session token. A lap message does not establish a Summary write or a finish. No new message.
 
 Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.

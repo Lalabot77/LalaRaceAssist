@@ -2,10 +2,41 @@
 
 Internal only. [Termination evidence and procedure](../../Tools/Snapshot/Termination.md) add a paired journal check and bounded waits for Live to supervised ReplayGuard campaigns. Preserve the one-pass default, 7,200-second maximum, Snapshot limits and historical evidence. No plugin or Strategy changes.
 
+## TASK 002D — RACE ENGINEER — Service Reconciliation and First-Paint Acceptance
+
+Changed · Race Engineer candidate. Follow distinguishes a planning assumption from recorded service and operator reports. Service Review can reopen or explicitly accept work. Earlier corrections stop Follow. No shared measurement, optimisation or command change.
+
 ## TASK 018C — CORE — Successive-Race ReplayGuard (#901)
 
 Internal only. [Supervised races](../../Tools/Snapshot/Successive.md) add a shared deadline, a fixed race maximum, two independent transition journals and extraction per race. The original one-pass guard remains the default. No change to the plugin, Snapshot limits or product documentation contracts.
 
+## TASK 002C — RACE ENGINEER — Follow Integrity and Runtime Acceptance
+
+Candidate fix on accepted e50bc46. #956 and dependent #968 remain HOLD. Separate qualified CORE 022 net litres and observed substitutions from planned work. Preserve short visits and outstanding targets, hold unsupported timing and invalidate superseded trials. No shared calculation, command, dashboard package or measurement changes. See [Follow limits](../Subsystems/Race_Engineer.md#e--schedule-drift-and-trials).
+
+## TASK 002B — RACE ENGINEER — Display Integrity Corrections
+
+User-facing and internal · #956. Clear obsolete pit, fuel and class guidance between callbacks. Keep independent traffic and team evidence. Both Confirm exits cancel the draft. Add isolated projection and navigation checks. No change to Follow progression or shared fuel calculations.
+
+## TASK 002 — RACE ENGINEER — Reliability and Operational Acceptance
+
+20 December · Both · #956. Retire Follow at suspension even without a later observation. Suppress expired WPF drift, followed rows and export during silent expiry. No shared clock or Strategy changes.
+
+20 December · Both · #956. A rolling start could leave Follow unavailable and the opening lap count blank even with uninterrupted coverage. Confirm the delayed indexed first line without changing the clock, observed fuel, lap eligibility or Strategy timing. Explicit suspension and expired observations also clear pre-green evidence.
+
+User-facing and internal · #956. Suppress Leader gap, pace and fight against the team car and reject self as Ahead or Behind. Preserve genuine opponent gaps, including zero. Interrupted lane visits no longer receive a duration. An optional TimingGap flag on schema 1 stints prevents elapsed time across missing coverage. Saved reports missing their burn require recovery. No change to Strategy timing, command authority or layout.
+
+20 December · Both · #956. On a qualified pit entry, clearing fuel inputs inadvertently detached a followed schedule. The internal recalculation now uses the observed history while operator changes and dashboard estimates still require ready inputs. Added regression cases for entry, substitution, departure, stale trials and interrupted tracking.
+
+20 December · Both · #956. Reproduced driver fuel remaining measured after a same-occupant transition to observer. Immediately withdraw fuel, its Overview cues and pending edits until the next sample. Withdraw the previous publication on occupant or player change. Preserve team history, confirmed pair and valid anchors. A camera change alone has no effect.
+
+20 December · Both · #956. After callback silence, an advancing clock could revive a draft even though getters had expired. At the next update check the last qualified observation separately from the display. Reuse suspension only for lost coverage. Ignore stale pit dismissals and acknowledgements. No paused cache or transport inference.
+
+## 2026-12-17 — Race Engineer cloud checks (#899)
+
+[Cloud findings, evidence and laptop checks](../Reviews/2026-12-17_Race_Engineer_Cloud/README.md)
+
+User-facing and internal. Engineer suspension invalidates prior publication. A coverage gap ending in lane clears stint points. Pit dismissal survives suspension and resets on an observed new trip, including re-entry between publications. Orphaned first saves and unpaired or future fuel reports require recovery. Added synthetic interruption, confirmation expiry and overlapping alert tests and a host-free regression runner. No change to shared owners, schema, dashboard or production target.
 ## TASK 022 — CORE — Actual Fuel Accounting (#919, #915)
 
 User-facing and internal. One completed tank rise feeds both consumers before checkered. Unknown service evidence leaves dependent Summary values empty. The existing Debrief double is NaN until measured. The live gauge, delivery target, learning, locks, stop count and Summary start logic retain separate roles. [Verification](../../Tools/ActualFuel022/README.md).

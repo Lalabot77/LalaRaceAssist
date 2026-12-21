@@ -38,7 +38,7 @@ namespace LaunchPlugin
         public double Seconds, Start, Loss, Burn, Pace, Reserve;
         internal EngineerRun Copy() => (EngineerRun)MemberwiseClone();
         public string Duration => EngineerSession.Duration(Seconds);
-        public string Elapsed => EngineerSession.Duration(Start);
+        public string Elapsed => Local == "—" ? "—" : EngineerSession.Duration(Start);
         public string Local { get; set; }
         public string Tyres { get; set; }
         public double? FillTo { get; set; }
@@ -144,8 +144,9 @@ namespace LaunchPlugin
         internal int ForecastRevision { get; private set; }
         internal List<EngineerRun> Runs { get; private set; } = new List<EngineerRun>();
         internal string FollowKey { get; private set; }
-        internal int LockedRuns => FollowKey != null && Record?.Key == FollowKey ?
-            Record.Actual.Count + (Record.Current == null ? 0 : 1) : 0;
+        // Completed planning decisions and the current run are fixed independently of visit count.
+        internal int LockedRuns => FollowKey != null && Record?.Key == FollowKey &&
+            (Record.Actual.Count > 0 || Record.Current != null) ? _advanced + 1 : 0;
 
         internal void SetPlan(EngineerPlan input, bool original, bool follow)
         {
@@ -153,7 +154,10 @@ namespace LaunchPlugin
             plan.Schedule();
             lock (Sync)
             {
+                EngineerPlan.Require(!follow || FollowKey != null || Record == null || !Record.Actual.Any(x => x.Decision != null),
+                    "This race already has detached service decisions. Review the offline schedule.");
                 var rows = Project(plan, follow);
+                if (!follow) ClearFollowContext();
                 if (original) Original = plan.Copy();
                 Forecast = plan;
                 Runs = rows;

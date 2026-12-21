@@ -9,6 +9,32 @@ namespace LaunchPlugin
     {
         private Dictionary<string, object> _display = new Dictionary<string, object>();
         private EngineerFrame _published;
+        private bool _guidancePending, _visitPending;
+
+        // Called under Sync. One or both lane edges can precede the next projection.
+        // Independent team and traffic data keep their original freshness guard.
+        private void WithdrawGuidance(bool visitChanged)
+        {
+            _guidancePending = true;
+            _visitPending |= visitChanged;
+            _inputs = null;
+            _previewToken = null;
+            if (visitChanged)
+                foreach (string key in new[] { "Lane", "Stops", "StintElapsedSec", "StintLaps",
+                    "StintPartial", "StintAverageSec", "LastThreeSec", "BestSec", "StintPoints",
+                    "Overview.Stint", "Overview.Delta" })
+                    _display.Remove(key);
+            foreach (string key in new[] { "Overview.Remaining", "Overview.FuelLine",
+                "Overview.FuelDetail", "Overview.Box", "Overview.FuelDue", "Overview.Check" })
+                _display.Remove(key);
+            if (_alertKey != "traffic")
+            {
+                _alertKey = null;
+                _display.Remove("Message");
+                _display.Remove("Overview.Severity");
+            }
+        }
+
         private string _message;
         private double _trafficStart;
         internal bool TrafficVisible(string line, double now)
@@ -27,7 +53,7 @@ namespace LaunchPlugin
         }
         private bool _dismissPit, _wide;
 
-        internal void DismissPit() { lock (Sync) _dismissPit = true; }
+        internal void DismissPit() { lock (Sync) if (_lane == true && Equals(Read("Lane"), true)) _dismissPit = true; }
         internal void TrafficScale() { lock (Sync) _wide = !_wide; }
         private static readonly string[] SummaryFields =
         {
@@ -71,10 +97,11 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (FollowKey != null && !Ready) return null;
-                int offset = FollowKey == null ? 0 : Record.Actual.Count;
-                var run = Runs.ElementAtOrDefault(index + offset);
+                bool held = TimingHeld;
+                var run = Runs.ElementAtOrDefault(index + _advanced);
                 if (run == null) return null;
-                return (FollowKey == null ? "PLAN " : "EST ") + run.No + "    " + run.Driver + "    /    " +
+                if (held && index == 0) return run.Status.ToUpperInvariant() + "    " + run.Stop;
+                return (FollowKey == null || held ? "PLAN " : "EST ") + run.No + "    " + run.Driver + "    /    " +
                     run.Engineer + "     " + run.Laps + " LAPS    " + run.Local + "     " + run.Stop;
             }
         }
@@ -94,10 +121,34 @@ namespace LaunchPlugin
             }
         }
 
+        // Called under Sync between display ticks. Do not revive this order on a brief recovery.
+        private void WithdrawClass(EngineerFrame f)
+        {
+            if (!_display.TryGetValue("Overview.Rank", out var rank) || rank == null) return;
+            ClassField.Clear();
+            foreach (var key in _display.Keys.Where(k =>
+                k.StartsWith("Board", StringComparison.Ordinal) ||
+                k.StartsWith("Ahead.", StringComparison.Ordinal) || k.StartsWith("Behind.", StringComparison.Ordinal) ||
+                k.StartsWith("Leader.", StringComparison.Ordinal) || k.StartsWith("Overview.Ahead.", StringComparison.Ordinal) ||
+                k.StartsWith("Overview.Behind.", StringComparison.Ordinal) || k.StartsWith("Overview.Leader.", StringComparison.Ordinal)).ToArray())
+                _display.Remove(key);
+            _display.Remove("Overview.Rank");
+            _display["Team"] = "#" + f.Number + "   --";
+            for (int i = 1; i <= 10; i++)
+            {
+                string p = "Bar" + i + ".";
+                if (!_display.ContainsKey(p + "Gap")) continue;
+                _display[p + "Rank"] = "--";
+                _display[p + "Racing"] = false;
+                if (Equals(_display[p + "Status"], "RCE")) _display[p + "Status"] = "";
+            }
+        }
+
         internal void Acknowledge()
         {
             lock (Sync)
             {
+                if (string.IsNullOrEmpty(Read("Message") as string)) return;
                 if (_alertKey != null) _dismissed.Add(_alertKey);
                 _display["Message"] = "";
             }
@@ -126,6 +177,17 @@ namespace LaunchPlugin
                 (ms % 1000).ToString("000", CultureInfo.InvariantCulture);
         }
 
+        internal static string Comparison(Dictionary<string, object> view, string side, bool self,
+            double gap, double closing, double fight)
+        {
+            string p = side + ".";
+            view[p + "GapSec"] = self ? null : EngineerContext.Numeric(gap);
+            view[p + "PaceDeltaSec"] = self ? null : RivalDelta(closing, side == "Behind");
+            // Opponents caps longer projections at 999.
+            view[p + "FightLaps"] = !self && fight >= 0 && fight < 999 ? EngineerContext.Numeric(fight) : null;
+            return self ? "OUR CAR" : SignedGap(gap, side != "Behind");
+        }
+
         internal static string SignedGap(double seconds, bool ahead)
         {
             seconds = Math.Abs(seconds);
@@ -141,13 +203,14 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (!Available || !f.Fresh || f.Generation != _generation) return;
+                if (!ReferenceEquals(f, _lastObservation) || (_visitPending && _inputs == null)) return;
                 var view = new Dictionary<string, object>();
                 var e = Record;
                 var stint = e.Current;
                 var time = EngineerContext.Numeric(read(EngineerContext.T + "SessionTimeRemain"));
                 view["RaceRemainingSec"] = time >= 0 && time < 604800 ? time : null;
                 view["RaceRemaining"] = Duration(time);
-                view["StintElapsedSec"] = Clock - stint?.Start;
+                view["StintElapsedSec"] = stint?.Elapsed(Clock);
                 view["StintLaps"] = stint?.LastLap - stint?.FirstLap;
                 view["StintPartial"] = stint?.Partial;
                 view["StintAverageSec"] = stint?.Average;
@@ -158,7 +221,7 @@ namespace LaunchPlugin
                 view["StintPoints"] = stint?.Points;
                 view["Points"] = (e.Total?.ToString() ?? "--") + " / " + (string.IsNullOrWhiteSpace(e.Limit) ? "--" : e.Limit);
                 view["Team"] = "#" + f.Number + "   --";
-                if (_lane != true || _published?.Generation != f.Generation) _dismissPit = false;
+                if (_lane != true) _dismissPit = false;
                 view["Lane"] = _lane;
                 view["Stops"] = e.Trips;
                 if (read(EngineerContext.T + "TrackWetness") != null) view["Surface"] = surface;
@@ -205,13 +268,17 @@ namespace LaunchPlugin
                         ObserveClass(f, read, opponents, position, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness"))?.ToString());
                         view["TeamClass"] = _currentRows[f.Player.Value].ClassName;
                         Board(view, f, position, opponents, read);
-                        Race(view, output.Ahead1, "Ahead", read);
-                        Race(view, output.Behind1, "Behind", read);
-                        Race(view, leader, "Leader", read);
+                        Race(view, output.Ahead1, "Ahead", read, f.Player.Value);
+                        Race(view, output.Behind1, "Behind", read, f.Player.Value);
+                        Race(view, leader, "Leader", read, f.Player.Value);
                     }
                 }
                 foreach (var item in _series.Values) if (!ClassField.Contains(item)) item.Break();
+                // Only projection under Sync may expose the newly sampled inputs.
                 _published = f;
+                // A role-only projection may refresh independent traffic without fuel.
+                _visitPending = false;
+                if (_inputs != null) _guidancePending = false;
                 Overview(view, f, read, traffic, race, rank, users, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness")));
                 ChooseMessage(view, f, message);
                 _display = view;
@@ -365,24 +432,22 @@ namespace LaunchPlugin
         }
 
         private void Race(Dictionary<string, object> view, OpponentsEngine.OpponentTargetOutput car,
-            string side, Func<string, object> read)
+            string side, Func<string, object> read, int player)
         {
             if (!CurrentTarget(car, read)) return;
+            bool self = car.CarIdx == player;
+            if (self && side != "Leader") return;
             string p = side + ".";
             view[p + "CarIdx"] = car.CarIdx;
             view[p + "Name"] = car.Name;
             view[p + "Number"] = car.CarNumber;
             view[p + "Class"] = car.ClassName;
             view[p + "Position"] = car.PositionInClass;
-            view[p + "GapSec"] = EngineerContext.Numeric(car.GapToPlayerSec);
-            view[p + "PaceDeltaSec"] = RivalDelta(car.PaceDeltaSecPerLap, side == "Behind");
-            // Opponents caps longer projections at 999. Never show that ceiling as a prediction.
-            view[p + "FightLaps"] = car.LapsToFight >= 0 && car.LapsToFight < 999 ?
-                EngineerContext.Numeric(car.LapsToFight) : null;
+            string distance = Comparison(view, side, self, car.GapToPlayerSec, car.PaceDeltaSecPerLap, car.LapsToFight);
             view[p + "LastLapSec"] = EngineerContext.Numeric(car.LastLapTimeSec);
             view[p + "InPit"] = car.IsOnPitRoad;
             view[p + "Line"] = "P" + car.PositionInClass + "  #" + car.CarNumber + "   " +
-                SignedGap(car.GapToPlayerSec, side != "Behind") + (car.IsOnPitRoad ? "  PIT" : "");
+                distance + (car.IsOnPitRoad ? "  PIT" : "");
         }
     }
 }

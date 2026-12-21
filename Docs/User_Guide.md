@@ -1,6 +1,15 @@
 # User Guide
 
+**002D candidate** · [Service Review](Features/Race_Engineer_Guide.md#correct-a-stop-in-002d) can undo an assumed service. Check actual litres and outstanding work after a short fill. A teammate’s lane visit needs review.
+
+**Engineer 002B candidate.** When fuel advice disappears, wait for a fresh source before acting. Both exits from Confirm cancel the pending edit. Physical traffic can remain visible while the class order is unavailable. A visit advances the observed stint count. Check fuel rise, actual work and driver identity separately before treating a planned stop as fulfilled.
+
+If Follow shows expired observations, the followed rows are unavailable for display, copy or print. After a tracking interruption, check for the offline schedule before using the plan again. The saved original is unchanged.
+
+At a rolling start, keep Engineer tracking on before green. If FOLLOW FROM START is unavailable, wait until the car crosses the line and reports its first lap. If coverage was interrupted, use the offline schedule.
+
 Engineering a team car? Use the [illustrated Race Engineer guide](Features/Race_Engineer_Guide.md) for the plugin and dashboard, from roster setup to [engineer handover](Features/Race_Engineer_Guide.md#hand-over-the-shift). Find [What If under Engineer Strategy](Features/Race_Engineer_Guide.md#what-if), [spectator fuel reporting](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard) and the [printable edition](Features/Race_Engineer_Guide.pdf).
+OUR CAR identifies the team as class leader without a gap to itself. An interrupted stint or lane visit may have no duration. After a tracking interruption wait for fresh observations before editing. Follow needs coverage from before green. At pit entry it keeps the planned lane loss until you leave the lane. Check the drift after exit and preview any changes again. When you take or leave the seat, wait for the new fuel source and reopen any draft. A camera change alone keeps the draft. After a pause or interruption, wait for fresh data. Check for missing history and a detached schedule, then preview again. Acknowledging a hidden alert or dismissing a withdrawn pit panel has no effect. If Storage shows Recovery required, close SimHub and preserve the event files. See [history recovery](Subsystems/Race_Engineer.md#interrupted-observation-and-recovery--899).
 
 Lala Race Assist is a SimHub plugin for iRacing that helps a driver prepare for a session, drive with better situational awareness, manage race strategy, execute pit stops, and review what happened afterward. It is not meant to replace driving judgment. It is meant to put the most useful information in the right place at the right moment, then keep enough memory between sessions that you do not have to rebuild the same decisions every race weekend.
 

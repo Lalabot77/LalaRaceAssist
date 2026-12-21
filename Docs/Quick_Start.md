@@ -1,5 +1,9 @@
 # Quick Start
 
+On the 002B candidate, wait for fresh fuel guidance after entering or leaving pit lane. On Confirm, leaving through WIDGETS or RETURN discards the draft. Reopen it to make a new report.
+
+In Race Engineer, wait for a fresh update after tracking resumes. Treat missing durations as unobserved. To use Follow, start tracking before green and keep it on through the pit stop. Reopen a draft after changing roles. After a stale display, reopen the draft and check coverage. OUR CAR on the leader line has no comparison gap.
+
 This install-first path gets Lala Race Assist running, verifies the plugin and dashboards, and points you to the v1.1 documentation structure.
 
 ## 1. Install the plugin

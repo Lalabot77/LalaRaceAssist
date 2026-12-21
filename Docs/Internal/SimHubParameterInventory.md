@@ -1,5 +1,14 @@
 # SimHub Parameter Inventory
 
+002D keeps RE.Stops as visits. RE.Run1–4 begin at the active forecast request. While held, Run1 reports pending work or an extra visit and later rows omit start times. Receipts and manual decisions are local WPF history. No new Snapshot key or group.
+
+In 002B, RE.Lane, RE.Stops and stint details withdraw across a witnessed pit boundary until projection. RE.Fuel, RE.Revision and fuel guidance also wait through role or anchor invalidation. An independent current traffic message may survive. A held or changed rank clears class comparisons and racing emphasis while physical gaps can remain. No new public properties.
+
+RE.StintElapsedSec and RE.StintPoints return null after a tracking gap within the stint. Previously qualified laps and the current team total can remain available. RE.Stops retains an observed entry even if lane duration becomes unknown. RE.Run1 through RE.Run4 can briefly be blank at pit entry while Follow remains attached. The next ready publication uses the observed boundary. RE.Fuel, RE.FuelSource, RE.PreviewFuel, RE.PreviewBurn, the Overview fuel and service cues, and RE.Message withdraw between a role change and fresh publication. An occupant or player change withdraws the previous display. Camera alone does neither. The first qualified update after silent expiry breaks observation coverage and revokes drafts. A late projection alone revokes the draft without inventing an observation gap. No new property or group.
+
+For the owned class leader, RE.Leader.GapSec, PaceDeltaSec and FightLaps return null. RE.Leader.Line identifies OUR CAR. A real rival can have a measured zero. All RE.* properties remain in CarOppH2H.
+
+Engineer session cells withdraw through suspension until the next publication. RE.StintPoints is unavailable across a coverage gap. RE.Storage reports Recovery required for orphaned first writes and inconsistent fuel report pairs. No new keys. RE.* remains in CarOppH2H.
 CORE 021 clears the unfinished `Fuel.Pit.Box.EntryFuel` and `Fuel.Pit.AddedSoFar` gauge and invalidates interrupted fuel intervals. No binding names or units change. `Fuel.*` (including this gauge) remains in FuelStrategy and `Pit.*` remains in PitPitExit. [Boundaries](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle).
 
 ### Race Engineer Overview v0.3 (#904)
@@ -22,7 +31,7 @@ RE.Board1 through RE.Board8 also publish .Rank, .Number, .Driver, .Gap, .Last, .
 
 RE.Board1 through RE.Board8 (CarOppH2H) are the effective class window. P1 is pinned, the team appears once, up to eight slots use current class rows. RE.Board1Us through RE.Board8Us identify the team. RE.TeamClass, RE.Run1 through RE.Run4 (offline plan or following estimates), RE.ServiceAction and local action RE.ToggleServices share this group.
 
-RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit. RE.TrafficScale switches the Engineer-only physical traffic scale.
+RE.PitPopup and RE.WideTraffic are CarOppH2H booleans. RE.DismissPit hides this lane visit through suspension. A new confirmed trip resets dismissal even between display updates. RE.TrafficScale switches the Engineer-only physical traffic scale.
 
 RE.AutoPit (CarOppH2H) follows EngineerAutoPit, default off. EngineerTraffic filters the existing traffic message for the local audience.
 

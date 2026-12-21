@@ -41,6 +41,7 @@ namespace LaunchPlugin
         private EngineerEvent _historyOwner;
         private EngineerStint _chosenStint;
         private double? _shownLane;
+        private string _shownService;
         private int _historyCount = -1;
         private string _historyFilter;
         private int _historyRevision = -1;
@@ -63,7 +64,7 @@ namespace LaunchPlugin
             Trend.Text = "Eligible laps, newest at right     " +
                 (current == null ? "—" : string.Join("    ", current.Pace.Skip(Math.Max(0,current.Pace.Count - 7)).Select(p => p.ToString("0.000"))));
             // Pit exit completes the selected row without necessarily adding a new row.
-            if (_chosenStint != null && _shownLane != _chosenStint.LaneSeconds)
+            if (_chosenStint != null && (_shownLane != _chosenStint.LaneSeconds || _shownService != _chosenStint.ServiceDetail || _historyRevision != _state.ForecastRevision))
                 ShowDetail(_chosenStint);
             var filter = Filter.Text.Trim();
             if (!reset && _historyCount == (record?.Actual.Count ?? 0) && filter == _historyFilter &&
@@ -74,10 +75,10 @@ namespace LaunchPlugin
             var rows = record?.Actual.Select((s,i) => new
             {
                 No = i + 1, Driver = s.Mixed ? "Mixed" : s.Driver ?? "—",
-                Time = EngineerSession.Duration(s.End - s.Start),
+                Time = EngineerSession.Duration(s.Elapsed(s.End)),
                 Laps = s.LastLap - s.FirstLap, Average = EngineerSession.RacingTime(s.Average), Best = EngineerSession.RacingTime(s.Best),
                 Last3 = EngineerSession.RacingTime(s.LastThree), Points = s.Points?.ToString() ?? "—",
-                Plan = !s.Partial && record.Key == _state.FollowKey && i < _state.Runs.Count && s.End.HasValue ?
+                Plan = !s.Partial && record.Key == _state.FollowKey && i == 0 && i < _state.Runs.Count && s.End.HasValue ?
                     (s.End.Value - s.Start - _state.Runs[i].Seconds).ToString("+0;-0;0") + " s" : "—",
                 Coverage = s.Partial ? "Partial" : "Complete", Item = s
             }).Where(x => x.Driver.IndexOf(filter,StringComparison.OrdinalIgnoreCase) >= 0).ToList();
@@ -98,9 +99,11 @@ namespace LaunchPlugin
         private void ShowDetail(EngineerStint item)
         {
             _shownLane = item.LaneSeconds;
+            _shownService = item.ServiceDetail;
             StintDetail.Text = "Session   " + EngineerSession.Duration(item.Start) + " → " + EngineerSession.Duration(item.End) +
                 "     /     Lane   " + EngineerSession.Duration(item.LaneSeconds) + "     /     " +
-                (item.RefuelObserved ? "Measured fuel rise" : "Service unknown") + "     /     Eligible laps   " + item.Pace.Count;
+                _shownService + "     /     Eligible laps   " + item.Pace.Count +
+                (item.Decision == null ? "" : "\nForecast · " + item.Decision.Description);
         }
 
         private void WriteNote(object sender, RoutedEventArgs e)

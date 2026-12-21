@@ -8,6 +8,8 @@ using Newtonsoft.Json;
 
 namespace LaunchPlugin
 {
+    internal enum EngineerFuelResult { Unknown, Interrupted, Completed }
+
     internal sealed class EngineerStint
     {
         internal EngineerStint Copy()
@@ -21,10 +23,30 @@ namespace LaunchPlugin
         public string Note { get; set; }
         public bool Mixed, RefuelObserved;
         public double? LaneSeconds;
+        // Old history has no receipt. RefuelObserved belongs to manual fuel eligibility only.
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public EngineerFuelResult FuelResult;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public double? ActualFuelAdded;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public int? FuelDriver;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool DriverChanged;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public EngineerServiceDecision Decision;
+        internal string ServiceDetail =>
+            (FuelResult == EngineerFuelResult.Interrupted ? "Fuel interrupted" :
+             !ActualFuelAdded.HasValue ? "Fuel unknown" : ActualFuelAdded == 0 ? "No fuel rise" :
+             ActualFuelAdded < 0.001 ? "Rise <0.001 L" : "+" + ActualFuelAdded.Value.ToString("0.###") + " L net") +
+            " / Tyres unknown / " + (DriverChanged ? "Driver change observed" : "Change unconfirmed");
         public double Start;
         public double? End;
         public int? FirstLap, LastLap, InitialPoints, Points;
         public bool Partial, CounterGap;
+        // Keep endpoints for real pit edges, but never time across an unobserved interval.
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool TimingGap;
+        internal double? Elapsed(double? until) => TimingGap ? null : until - Start;
         [JsonRequired] public List<double> Pace = new List<double>();
         [JsonIgnore] public double? Average => Pace.Count >= 3 ? Pace.Average() : (double?)null;
         [JsonIgnore] public double? Best => Pace.Count > 0 ? Pace.Min() : (double?)null;
@@ -75,12 +97,14 @@ namespace LaunchPlugin
         {
             if (!File.Exists(_path))
             {
-                if (File.Exists(_path + ".bak")) throw new InvalidDataException();
+                if (File.Exists(_path + ".bak") || File.Exists(_path + ".tmp")) throw new InvalidDataException();
                 return new EngineerEvent { Key = key };
             }
             var doc = JsonConvert.DeserializeObject<EngineerEvent>(File.ReadAllText(_path));
             if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Operations == null || doc.Actual == null || doc.Drivers == null ||
                 !(doc.Through >= 0 && doc.Through < double.PositiveInfinity) || !doc.Operations.Valid() || doc.Trips < 0 ||
+                doc.Operations.Quantity.HasValue != doc.Operations.ReportedAt.HasValue || doc.Operations.ReportedAt > doc.Through ||
+                (doc.Operations.Quantity.HasValue && !doc.Operations.Burn.HasValue) ||
                 doc.Total < 0 || doc.Trips > doc.Actual.Count ||
                 doc.Drivers.Any(d => d == null || !(d.At >= 0 && d.At <= doc.Through && d.User > 0)) ||
                 doc.Drivers.Zip(doc.Drivers.Skip(1), (a,b) => a.At > b.At).Any(x => x) ||
@@ -94,6 +118,13 @@ namespace LaunchPlugin
         }
 
         private static bool ValidStint(EngineerStint s) =>
+            (s.Decision == null || (s.LaneSeconds.HasValue && s.Decision.Valid())) &&
+            (!s.DriverChanged || s.End.HasValue) &&
+            (s.FuelResult == EngineerFuelResult.Unknown ? !s.FuelDriver.HasValue && !s.ActualFuelAdded.HasValue :
+                s.End.HasValue && s.FuelDriver > 0 && (s.FuelResult == EngineerFuelResult.Interrupted ?
+                    !s.ActualFuelAdded.HasValue : s.FuelResult == EngineerFuelResult.Completed &&
+                    (!s.ActualFuelAdded.HasValue || s.ActualFuelAdded >= 0 && s.ActualFuelAdded < double.PositiveInfinity))) &&
+            (!s.TimingGap || (s.Partial && s.CounterGap && !s.Points.HasValue)) &&
             (s.Note == null || s.Note.Length <= 500) && (!s.LaneSeconds.HasValue ||
                 (s.End.HasValue && s.LaneSeconds >= 0 && s.LaneSeconds < double.PositiveInfinity)) &&
             s.Start >= 0 && s.Start < double.PositiveInfinity && (!s.End.HasValue || s.End >= s.Start) &&
@@ -126,18 +157,92 @@ namespace LaunchPlugin
         private double? _skewSince;
         private bool? _lane;
         private int? _eligibleCrossing;
-        private bool _excludeLap, _gap, _greenSeen;
+        private bool _excludeLap, _gap, _greenSeen, _awaitingFirstLine, _observedEntry;
+        private EngineerFrame _lastObservation, _entryFrame, _fuelOwner;
+        private EngineerStint _visit;
+
+        // A capability for this particular entry, never reconstructed from disk or a pit count.
+        private bool SameDriver(EngineerFrame f) => f.Fresh && f.SessionState == 4 &&
+            f.Driving == true && f.Local > 0 && f.Local == f.Active && f.Player >= 0 &&
+            f.Player == _fuelOwner.Player && f.Active == _fuelOwner.Active &&
+            f.Generation == _fuelOwner.Generation && f.Event == _fuelOwner.Event && f.Entry == _fuelOwner.Entry;
+
+        private void EndObservation(EngineerFuelResult result, double? litres = null)
+        {
+            if (_visit == null) return;
+            if (result != EngineerFuelResult.Unknown)
+            {
+                _visit.FuelDriver = _fuelOwner.Active;
+                _visit.FuelResult = result;
+                _visit.ActualFuelAdded = litres;
+                Save();
+            }
+            _visit = null;
+            _fuelOwner = null;
+        }
+
+        // Called synchronously after PitFuelMeasurement, using the very same frame as Update.
+        internal void ObserveService(EngineerFrame frame, bool started, EngineerFuelResult result, double? litres,
+            bool clearOfStall = true)
+        {
+            lock (Sync)
+            {
+                if (!Available || !ReferenceEquals(frame, _lastObservation) || frame == null) return;
+                if (started && _entryFrame == frame && _observedEntry && _visit == null)
+                {
+                    _entryFrame = null;
+                    _fuelOwner = frame;
+                    if (SameDriver(frame)) _visit = Record.Actual.Last();
+                    else _fuelOwner = null;
+                }
+                if (_visit == null) return;
+                var observed = _visit;
+                // CORE 022 can close on lane loss. A conflicting stall signal vetoes the
+                // planning assumption only. Preserve the measurement exactly as received.
+                if (result == EngineerFuelResult.Completed && !clearOfStall)
+                {
+                    _uncertainVisit = true;
+                    if (_exitFrame == frame && observed.Decision?.Choice == "Pending")
+                    {
+                        observed.Decision = null;
+                        FinishService(frame, observed);
+                    }
+                }
+                if (!SameDriver(frame) || result == EngineerFuelResult.Interrupted)
+                    EndObservation(EngineerFuelResult.Interrupted);
+                else if (result == EngineerFuelResult.Completed)
+                    EndObservation(result, litres >= 0 && litres < double.PositiveInfinity ? litres : null);
+                else if (_lane != true)
+                    EndObservation(EngineerFuelResult.Unknown); // No boxed completion on this exit.
+                if (_exitFrame == frame && observed.Decision != null && result != EngineerFuelResult.Unknown)
+                {
+                    ResolveService(observed);
+                    Reproject();
+                    Save();
+                }
+            }
+        }
         internal double? Progress { get; private set; }
         internal double? Clock { get; private set; }
         internal bool Available { get; private set; }
+
+        internal bool FollowExpired => FollowKey != null && (!Available || _lastObservation?.Fresh != true);
 
         internal void Suspend()
         {
             lock (Sync)
             {
                 Available = false;
+                // A short interruption can leave the old frame fresh in this generation.
+                _published = null;
+                _entryFrame = _lastObservation = null;
+                EndObservation(EngineerFuelResult.Interrupted);
+                _guidancePending = _visitPending = false;
+                _greenSeen = _awaitingFirstLine = false;
                 _gap = true;
                 Progress = Clock = null;
+                // A disconnect need not deliver another Update to retire the live schedule.
+                Detach();
             }
         }
 
@@ -151,8 +256,8 @@ namespace LaunchPlugin
             Suspend();
             _failed = false;
             _generation = f.Generation;
+            _dismissPit = false;
             string key = f.Event + "/" + f.Entry;
-            Detach();
             _series.Clear();
             ClassField.Clear();
             Record = new EngineerEvent { Key = key };
@@ -174,7 +279,6 @@ namespace LaunchPlugin
             _skewSince = null;
             _eligibleCrossing = null;
             _excludeLap = _gap = true;
-            _greenSeen = false;
             Progress = null;
         }
 
@@ -241,19 +345,30 @@ namespace LaunchPlugin
                     return;
                 }
                 int idx = f.Player.Value;
-                int? lap = EngineerContext.Integer(Indexed(read, "CarIdxLapCompleted", idx));
+                int? completed = EngineerContext.Integer(Indexed(read, "CarIdxLapCompleted", idx));
                 double? pct = EngineerContext.Numeric(Indexed(read, "CarIdxLapDistPct", idx));
                 double? last = EngineerContext.Numeric(Indexed(read, "CarIdxLastLapTime", idx));
                 int? surface = EngineerContext.Integer(Indexed(read, "CarIdxTrackSurface", idx));
                 int? points = EngineerContext.Integer(read(EngineerContext.T + "PlayerCarTeamIncidentCount"));
                 if (points < 0) points = null;
-                if (lap < 0) lap = null;
+                int? lap = completed >= 0 ? completed : null;
                 if (_generation != f.Generation || Record == null || Record.Key != f.Event + "/" + f.Entry)
                     Open(f, folder);
                 if (!Loaded(f)) return;
+                // A silent host can resume with an advancing clock and no stale callback.
+                if (_lastObservation?.Fresh == false) Suspend();
                 var e = Record;
                 Clock = f.Time;
                 e.Limit = Convert.ToString(read(EngineerContext.Y + "WeekendInfo.WeekendOptions.IncidentLimit"));
+                // A deferred projection cannot consume an earlier callback's recovery sample.
+                if (_guidancePending) _inputs = null;
+                _entryFrame = null;
+                TrackService(f);
+                if (_visit != null && (!_observedEntry || !SameDriver(f)))
+                    EndObservation(EngineerFuelResult.Interrupted);
+                bool substitution = !_gap && _lastObservation?.Active > 0 && f.Active > 0 &&
+                    _lastObservation.Active != f.Active && _lastObservation.Player == f.Player;
+                _lastObservation = f;
                 if (f.SessionState < 4)
                 {
                     _greenSeen = true;
@@ -261,7 +376,23 @@ namespace LaunchPlugin
                     return;
                 }
                 Available = true;
-                if (_gap || (_lane != true && lane)) BreakAnchor();
+                bool reset = _gap || (_lane != true && lane);
+                if (_published != null)
+                {
+                    bool withdraw = !_published.Fresh || _published.Active != f.Active || _published.Player != f.Player;
+                    // Role callbacks can precede the next fuel/display sample. Retain the team anchor.
+                    if (withdraw || (_published.Driving != f.Driving &&
+                        (_inputs != null || _display.ContainsKey("Overview.FuelDetail"))))
+                    {
+                        WithdrawGuidance(false);
+                        if (!reset) Ops.Revision++;
+                        if (withdraw) _published = null;
+                    }
+                }
+                if (reset) BreakAnchor();
+                if (!_gap && _lane.HasValue && _lane.Value != lane)
+                    WithdrawGuidance(true);
+                if (_published != null && _published.Rank != f.Rank) WithdrawClass(f);
                 bool dirty = _gap || points != e.Total;
                 bool changed = f.Active > 0 && _driver != f.Active;
                 if (!(f.Active > 0)) _excludeLap = true;
@@ -274,7 +405,7 @@ namespace LaunchPlugin
 
                 double? next = lap.HasValue && pct >= 0 && pct < 1 ? lap + pct : null;
                 // Ignore one-sided wrap updates until both halves agree.
-                if (_gap) { _lane = null; Progress = null; _skewSince = null; }
+                if (_gap) { _observedEntry = false; _lane = null; Progress = null; _skewSince = null; }
                 if (next.HasValue && (!Progress.HasValue || (next >= Progress && next - Progress < 0.5)))
                 {
                     Progress = next;
@@ -285,7 +416,12 @@ namespace LaunchPlugin
                     if (!_skewSince.HasValue) _skewSince = Clock;
                     if (!next.HasValue || Clock - _skewSince > 1)
                     {
-                        if (Progress.HasValue && !lane) { BreakAnchor(); dirty = true; }
+                        if (Progress.HasValue && !lane)
+                        {
+                            BreakAnchor();
+                            WithdrawGuidance(false);
+                            dirty = true;
+                        }
                         Progress = null;
                         _excludeLap = true;
                     }
@@ -299,11 +435,13 @@ namespace LaunchPlugin
                 if (stint != null && (f.Active != stint.User || !(f.Active > 0))) stint.Mixed = true;
                 if (_gap && stint != null)
                 {
-                    stint.Partial = stint.CounterGap = true;
+                    stint.TimingGap = stint.Partial = stint.CounterGap = true;
+                    stint.Points = null;
                     _excludeLap = true;
                 }
                 if (lane)
                 {
+                    _awaitingFirstLine = false;
                     if (stint != null)
                     {
                         if (!_gap && _lane == false)
@@ -313,6 +451,11 @@ namespace LaunchPlugin
                             if (points != e.Total || !points.HasValue) { stint.CounterGap = true; stint.Points = null; }
                             stint.LastLap = lap;
                             e.Trips++;
+                            _entryFrame = f;
+                            BeginService(f);
+                            _observedEntry = true;
+                            // A complete exit and re-entry may fall between publications.
+                            _dismissPit = false;
                         }
                         else stint.Partial = true;
                         e.Actual.Add(stint);
@@ -325,7 +468,11 @@ namespace LaunchPlugin
                 {
                     if (stint == null)
                     {
-                        if (_greenSeen && e.Actual.Count == 0 && lap == 0) e.FromStart = true;
+                        if (_greenSeen && e.Actual.Count == 0)
+                        {
+                            if (lap == 0) e.FromStart = true;
+                            _awaitingFirstLine = completed == -1;
+                        }
                         stint = e.Current = new EngineerStint
                         {
                             User = f.Active, Driver = f.Driver,
@@ -333,6 +480,20 @@ namespace LaunchPlugin
                             Partial = !_greenSeen && (_gap || _lane != true)
                         };
                         _excludeLap = dirty = true;
+                    }
+                    // At a rolling green the player may still be on lap 0 with -1 completed.
+                    // Keep the observed start time, but wait for the indexed 0 -> 1 crossing.
+                    if (_awaitingFirstLine)
+                    {
+                        int? number = EngineerContext.Integer(Indexed(read, "CarIdxLap", idx));
+                        bool located = pct >= 0 && pct < 1;
+                        if (located && number == 1 && lap == 0 && !stint.Partial)
+                        {
+                            stint.FirstLap = 0;
+                            e.FromStart = true;
+                            dirty = true;
+                        }
+                        _awaitingFirstLine = located && number == 0 && completed == -1;
                     }
                     if (!points.HasValue || points < e.Total || !stint.InitialPoints.HasValue)
                         stint.CounterGap = true;
@@ -351,15 +512,22 @@ namespace LaunchPlugin
                         dirty = true;
                     }
                 }
+                if (_observedEntry && substitution)
+                {
+                    e.Actual.Last().DriverChanged = true;
+                    dirty = true;
+                }
                 if (_lane == true && !lane)
                 {
                     var previous = e.Actual.LastOrDefault();
-                    if (!_gap && previous?.End != null && !previous.LaneSeconds.HasValue)
+                    if (_observedEntry && previous?.End != null && !previous.LaneSeconds.HasValue)
                     {
                         previous.LaneSeconds = Clock - previous.End;
                         previous.RefuelObserved = _canAssume;
+                        FinishService(f, previous);
                         dirty = true;
                     }
+                    _observedEntry = false;
                     _exitProgress = _skewSince.HasValue ? null : Progress;
                     if (!_exitProgress.HasValue) _canAssume = false;
                 }

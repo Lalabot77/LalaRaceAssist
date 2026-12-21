@@ -232,11 +232,11 @@ internal static class EngineerViewRegression
             Set(record,"FromStart",true);
             Set(frame,"Received",Stopwatch.GetTimestamp());
             Call(session,"SetPlan",Read(session,"Forecast"),false,true);
-            if((int)Read(session,"LockedRuns")!=5)throw new Exception("actual lock");
+            if((int)Read(session,"LockedRuns")!=1)throw new Exception("actual lock");
             var future=Call(session,"Preview",true,"Normal",null,101d,null,3,null,null,null);
             Call(session,"Apply",future);
             var list=(System.Collections.IList)Read(session,"Runs");
-            if((double)list[4].GetType().GetField("Pace").GetValue(list[4])==101d ||
+            if((double)list[0].GetType().GetField("Pace").GetValue(list[0])==101d ||
                 (double)list[5].GetType().GetField("Pace").GetValue(list[5])!=101d)throw new Exception("live trial scope");
             Tap(control,"FuelTab");
             trials.IsExpanded=true;
@@ -254,7 +254,45 @@ internal static class EngineerViewRegression
             ((ScrollViewer)control.Content).ScrollToBottom();
             Render(control,1050,Path.Combine(args[2],"Forecast.png"));
             ((ScrollViewer)control.Content).ScrollToTop();
+            var decision = Make("EngineerServiceDecision");
+            Set(decision,"Run",1);
+            Set(decision,"Request","MAX / DRY");
+            Set(decision,"Basis","Observer · box unverified");
+            Set(decision,"Choice","Pending");
+            Set(decision,"Fuel","Unknown");
+            Set(decision,"Tyres","Unknown");
+            Set(decision,"Revision",Read(session,"ForecastRevision"));
+            Set(actual[3],"Decision",decision);
+            Set(control,"_reviewRevision",-1);
+            Set(frame,"Received",Stopwatch.GetTimestamp());
+            Call(control,"Refresh");
+            ((Expander)control.FindName("ServiceReview")).IsExpanded=true;
+            void Choose(string name,string item) => ((ComboBox)control.FindName(name)).SelectedItem=item;
+            Choose("ServiceChoice","Observer assumption");
+            Tap(control,"SaveService");
+            if((int)Read(session,"LockedRuns")!=2 ||
+                !((TextBlock)control.FindName("ServiceDetail")).Text.Contains("Observer assumption"))
+                throw new Exception("witnessed normal visit " + ((TextBlock)control.FindName("ServiceWarning")).Text);
+            Choose("ServiceChoice","Partial");
+            Choose("ServiceFuel","Partial");
+            Enter("ServiceLitres","12");
+            Tap(control,"SaveService");
+            if((int)Read(session,"LockedRuns")!=1 || !((TextBlock)control.FindName("ServiceDetail")).Text.Contains("12 L"))
+                throw new Exception("WPF partial correction");
+            Render(control,1050,Path.Combine(args[2],"Service.png"));
+            var grid=(DataGrid)control.FindName("Schedule");
+            var drift=(TextBlock)control.FindName("DriftLabel");
+            Set(frame,"Received",Stopwatch.GetTimestamp()-3*Stopwatch.Frequency);
+            Call(control,"Refresh");
+            if(grid.Items.Count!=0 || !drift.Text.Contains("expired") || Read(session,"FollowKey")==null)
+                throw new Exception("silent Follow withdrawal");
+            try { Call(control,"ScheduleText"); throw new Exception("expired schedule exported"); }
+            catch(TargetInvocationException ex) when(ex.InnerException is InvalidDataException) { }
             Call(session,"Suspend");
+            Call(control,"Refresh");
+            if(grid.Items.Count==0 || !drift.Text.Contains("stopped") || Read(session,"FollowKey")!=null ||
+                !((string)Call(control,"ScheduleText")).Contains("Planned"))
+                throw new Exception("offline schedule after suspension");
             Tap(control,"FuelTab");
             if (!trials.IsEnabled || ((StackPanel)control.FindName("LiveControls")).IsEnabled)
                 throw new Exception("offline trial and live controls isolation");
