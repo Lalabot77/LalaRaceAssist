@@ -76,6 +76,8 @@ Both error runs show disconnect and reconnection before close. DataUpdate failed
 
 ## One guarded test pass
 
+This is the default. For the proposed exception for successive complete races see [CORE 018C](Successive.md). Never restart playback under the default guard.
+
 1. Reserve the original host exclusively. Follow [replay protection](../../Docs/Internal/SimHub_Replay_Testing.md) for settings, bindings, profiles, histories, host logs and recovery. With SimHub closed run `./Tools/Snapshot/Protect.ps1 -Evidence <fresh-private-before-directory>`. Review both roots, including absence, existing rolling size, archived histories, one-shots and staging files. This script covers snapshot files only. Keep raw evidence private.
 2. Run `./Tools/Snapshot/ReplayGuard.ps1 -SelfTest`. Launch the verified build into Live. Confirm normal close exits the process, current log and the exact PID. This Windows harness targets the standard installation. Use one supervised pass per process.
 3. **Before START or playback**, run `./Tools/Snapshot/ReplayGuard.ps1 -HostId <SimHubWPF-PID> -Seconds <elapsed-budget> -Evidence <fresh-private-guard-directory>` in PowerShell 7. Budget setup, one pass and a small margin, 10–7,200 seconds total. Require Armed and both growing CSVs (UTC, private bytes, working set). Each detached worker tails new log bytes, checks its peer and has its own elapsed deadline. A restart, diagnostic failure, stale peer or timeout triggers normal host exit. Expected limit stops leave time to inspect the UI. A return to Live allows five seconds for overlay shutdown. The reserve delays its close attempt by 12 seconds. Workers never force-kill a hung host. Keep intervention available for blocked close or loss of both workers.
