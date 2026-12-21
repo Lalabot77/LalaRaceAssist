@@ -36,7 +36,8 @@ checks = r'''
             for(int lap=4;lap<=6;lap++)
             {
                 double t=394.7+(lap-3)*101;
-                p.progress=.999; p.Tick(t-.02,lap==6?.01:800-t,lap-1);
+                // Imola progress can overshoot one immediately before the lap increment.
+                p.progress=lap==5?1.00033593:.999; p.Tick(t-.02,lap==6?.01:800-t,lap-1);
                 p.progress=.001; p.Tick(t,lap==6?0:800-t,lap,lap==6?5:4,lap==6);
                 Trace("1:1",lap);
             }
