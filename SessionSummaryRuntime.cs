@@ -29,6 +29,9 @@ namespace LaunchPlugin
         private static string _frameKey, _car, _track;
         private static int _state, _laps, _leaderSlot = -1, _leaderLaps;
         private static double _time;
+        private static double _traceProgress = double.NaN;
+        private static double? _traceLineTime;
+        private static TimeSpan _traceInterval;
         private static bool _replay, _runningSeen, _greenEdge, _awaitingGo;
         private static int? _winningLaps, _plannedLaps;
         private static bool _timed;
@@ -87,6 +90,9 @@ namespace LaunchPlugin
                 _activeSessionKey = string.Empty;
                 _greenSeen = false;
                 _state = 0;
+                _traceProgress = double.NaN;
+                _traceLineTime = null;
+                _traceInterval = TimeSpan.Zero;
                 _leaderSlot = -1;
                 _winningLaps = null;
                 _plannedLaps = null;
@@ -95,7 +101,8 @@ namespace LaunchPlugin
 
         // Require a witnessed pre-start. Identity loss and rewind cancel pending green proof.
         internal static bool ObserveFrame(string key, string car, string track, bool replay,
-            int state, double time, int laps, bool go, int leaderSlot, int leaderLaps, bool checkered = false)
+            int state, double time, int laps, bool go, int leaderSlot, int leaderLaps, bool checkered = false,
+            double progress = double.NaN)
         {
             lock (Sync)
             {
@@ -126,6 +133,18 @@ namespace LaunchPlugin
                 {
                     _winningLaps = leaderLaps;
                 }
+                // LastLapTime can still describe the preceding lap at both callbacks.
+                // Bind the trace only to consecutive, closely bracketed line samples.
+                if (_greenSeen && !_summaryEmitted && laps != _laps)
+                {
+                    bool line = state >= 4 && _state >= 4 && laps == _laps + 1 &&
+                        time > _time && time - _time <= 0.050001 &&
+                        _traceProgress >= 0.95 && _traceProgress <= 1 && progress >= 0 && progress <= 0.05;
+                    _traceInterval = line && _traceLineTime.HasValue && time - _traceLineTime.Value < TimeSpan.MaxValue.TotalSeconds
+                        ? TimeSpan.FromSeconds(time - _traceLineTime.Value) : TimeSpan.Zero;
+                    _traceLineTime = line ? (double?)time : null;
+                }
+                _traceProgress = progress;
                 _frameKey = key;
                 _car = car;
                 _track = track;
@@ -288,7 +307,7 @@ namespace LaunchPlugin
                 var lapRow = new SessionTraceLapRow
                 {
                     LapNumber = lapNumber,
-                    LapTime = lapTime,
+                    LapTime = lapNumber == _laps ? _traceInterval : TimeSpan.Zero,
                     FuelRemaining = fuelRemaining,
                     StableFuelPerLap = stableFuelPerLap,
                     FuelConfidence = fuelConfidence.HasValue ? fuelConfidence.Value : double.NaN,

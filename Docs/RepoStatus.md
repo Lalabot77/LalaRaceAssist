@@ -1,3 +1,7 @@
+## TASK 019G — STRATEGY — SessionTrace attribution
+
+[Draft #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) remains on HOLD. [Lap timing](Subsystems/Developer_Tools/Trace_Logging.md) uses supported consecutive crossing samples. Missing intervals stay blank. Keep the four Zandvoort lifecycle results at 438d7da0. Check trace timing on the next authorised integrated runs. Column 28 still needs coincident leader evidence. No change to classification policy or fuel ownership.
+
 ## TASK 019G — STRATEGY — Summary green confirmation
 
 [Draft #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) on HOLD. The [Summary start gate](Subsystems/Developer_Tools/Trace_Logging.md) accepts witnessed green one recorded tick after state 4. See [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) for the separate host and fuel checks. Retain both recording orders, trace integrity and connected gates.

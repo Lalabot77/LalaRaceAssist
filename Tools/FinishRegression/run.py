@@ -120,6 +120,10 @@ static class ProbeSink
                 script = script.replace("// PLANNER_COMPARISONS",comparisons)
                 if shadow:
                     script = "#define SHADOW\n"+script
+                if fixture.name == "Driver.cs.txt" and "go, slot, count, checkered," in code:
+                    # Forward line progress only for revisions with the trace interval input.
+                    script = script.replace("count,bool checkered=false)", "count,bool checkered,double progress)")
+                    script = script.replace("go,slot,count,checkered);", "go,slot,count,checkered,progress);")
                 if epoch:
                     script = "#define EPOCH\n"+script
                 (path/fixture.stem).write_text(script,encoding="utf-8")
