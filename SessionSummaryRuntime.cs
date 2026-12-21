@@ -29,7 +29,7 @@ namespace LaunchPlugin
         private static string _frameKey, _car, _track;
         private static int _state, _laps, _leaderSlot = -1, _leaderLaps;
         private static double _time;
-        private static bool _replay, _runningSeen, _greenEdge;
+        private static bool _replay, _runningSeen, _greenEdge, _awaitingGo;
         private static int? _winningLaps, _plannedLaps;
         private static bool _timed;
         private static double _length;
@@ -82,7 +82,7 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 ClearPitVisit();
-                _runningSeen = _greenEdge = false;
+                _runningSeen = _greenEdge = _awaitingGo = false;
                 _frameKey = null;
                 _activeSessionKey = string.Empty;
                 _greenSeen = false;
@@ -93,10 +93,9 @@ namespace LaunchPlugin
             }
         }
 
-        // Only a witnessed pre-start followed by the first running frame can open
-        // an epoch. Losing identity or rewinding abandons an incomplete comparison.
+        // Require a witnessed pre-start. Identity loss and rewind cancel pending green proof.
         internal static bool ObserveFrame(string key, string car, string track, bool replay,
-            int state, double time, int laps, bool go, int leaderSlot, int leaderLaps)
+            int state, double time, int laps, bool go, int leaderSlot, int leaderLaps, bool checkered = false)
         {
             lock (Sync)
             {
@@ -108,13 +107,18 @@ namespace LaunchPlugin
                 }
                 bool grid = state <= 3 && laps == 0;
                 if (key != _frameKey || car != _car || track != _track || replay != _replay ||
-                    time < _time || laps < _laps || (grid && (_summaryEmitted || state <= 2) && _state >= 4))
+                    time < _time || laps < _laps || (grid && ((_greenSeen && _summaryEmitted) || state <= 2) && _state >= 4))
                 {
                     Interrupt();
                 }
 
-                _greenEdge = !_runningSeen && !_greenSeen && _state >= 1 && _state <= 3 && _laps == 0 &&
-                    state == 4 && laps == 0 && go && time > _time;
+                // Zandvoort 20250908_204522: racing state precedes the start flags
+                // by one 60 Hz sample. Never infer green from state or backdate fuel.
+                bool first = !_runningSeen && !_greenSeen && _state >= 1 && _state <= 3 && _laps == 0;
+                bool start = state == 4 && laps == 0 && !checkered;
+                bool adjacent = _awaitingGo && time - _time <= 1.0 / 60.0 + 1e-6;
+                _greenEdge = start && go && time > _time && (first || adjacent);
+                _awaitingGo = start && !go && ((first && time > _time) || (_awaitingGo && time == _time));
                 if (!_winningLaps.HasValue && _greenSeen && !_summaryEmitted && _state == 4 && state == 5 &&
                     leaderSlot >= 0 && leaderSlot == _leaderSlot && _leaderLaps >= 0 &&
                     leaderLaps > 0 && leaderLaps - _leaderLaps == 1 && time > _time &&
