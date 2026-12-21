@@ -38,6 +38,10 @@ Internal and user-facing CSV correction. Freeze eligible green evidence, isolate
 
 [Finish verification](Reviews/2026-12-17_Runtime_Finish/README.md) · Rollback 82e5581. Isolated C# controls pass for the sentinel and genuine expiry, including Monitor suppression. Windows build, replay and connected confirmation remain required.
 
+## TASK 018E — CORE — Runtime Termination Reliability
+
+**Integrated in #1011** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The original review covered isolated cutoffs. Subsequent Mugello verification on #996 at 438d7da0 is [recorded under #919](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7923125748). Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.
+
 ## TASK 018C — CORE — Successive-Race ReplayGuard
 
 **OWNER REVIEW** · [Test procedure and licensed evidence](../Tools/Snapshot/Successive.md) under #901, based on `e50bc46b`. Two supervised races completed in one process on the verified CORE 018B installation. In both orders only race one saved a Summary and SessionTrace. Keep #919 and Strategy 019G open for candidate verification. The one-pass default and all nine production holds remain.
