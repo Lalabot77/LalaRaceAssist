@@ -1,3 +1,7 @@
+## TASK 019J — Countdown continuity (#887)
+
+User-facing and internal candidate change. Retain confirmed running expiry and its three eligible warning suppressions through one corroborated identity blip. Invalidate the positive observation chain. Check the original pair on return. Preserve genuine race boundaries, finish ownership and the existing 50 ms early and one second late tolerances. No release or public property change.
+
 ## 2026-12-17 — Race countdown validity (#887)
 
 Internal and user-facing fix. Finish timing now requires coherent positive-to-zero timed evidence before entering phase 2 or marking a running race as likely on its last lap. Retain proven expiry through unavailable countdowns. Flag gates and Monitor policy remain unchanged. Cloud subset only, see RepoStatus.

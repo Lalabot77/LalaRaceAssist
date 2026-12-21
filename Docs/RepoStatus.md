@@ -1,3 +1,7 @@
+## TASK 019J — Strategy countdown identity retention (#887, #965)
+
+HOLD. From 3c3e1f4c, Release Any CPU and [isolated controls](../Tools/FinishRegression/README.md) passed on Windows. Wider diagnostics retain 5,107 failures and the separate two non-race retention failures. The #967 compatibility exercise used temporary sources only. No runtime or connected verification of this revision. Clock-B remains open.
+
 ## 2026-12-17 — Countdown candidate (#887)
 
 [Finish verification](Reviews/2026-12-17_Runtime_Finish/README.md) · Rollback 82e5581. Isolated C# controls pass for the sentinel and genuine expiry, including Monitor suppression. Windows build, replay and connected confirmation remain required.
