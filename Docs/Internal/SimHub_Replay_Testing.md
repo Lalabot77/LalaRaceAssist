@@ -54,7 +54,7 @@ Launch the registered SimHub shortcut once. Wait for the splash screen to give w
 
 ### 3. Operate the replay
 
-The default is one pass per process. [CORE 018C](../../Tools/Snapshot/Successive.md) proposes a limited exception under #901 for races that must share one process. Require explicit supervision, a fixed count and a single elapsed deadline. Only restart manually through Live and a fresh capture START. Every automatic wrap still requires shutdown.
+The default is one pass per process. [CORE 018C/D](../../Tools/Snapshot/Successive.md) permits two supervised races that must share one process under #901. Keep one absolute deadline, at most 7,200 seconds. [CORE 018E](../../Tools/Snapshot/Termination.md) documents the interrupted 019G attempt and the bounded finish procedure under review. Verify STOP and Live before a fresh manual START. Every automatic wrap still requires shutdown.
 
 For automated Property Snapshot work follow the [one-pass guard procedure](../../Tools/Snapshot/README.md#one-guarded-test-pass). Protect both installation and Documents destinations before launch. Arm both workers before capture and playback. Normally STOP capture, then return to Live before the recording ends. The guard allows five seconds for overlay shutdown and requests normal exit. First-wrap closure is a backstop and can coincide with GraphicalDash teardown errors. Check both guards, the saved log, evidence boundaries, process exit and restoration. Re-run any incomplete acceptance window.
 

@@ -76,7 +76,7 @@ Both error runs show disconnect and reconnection before close. DataUpdate failed
 
 ## One guarded test pass
 
-This is the default. For the proposed exception for successive complete races see [CORE 018C](Successive.md). Never restart playback under the default guard.
+This is the default. See [CORE 018C/D](Successive.md) for the two-race exception and [018E](Termination.md) for the supervised termination changes under review. Never restart playback under the default guard.
 
 1. Reserve the original host exclusively. Follow [replay protection](../../Docs/Internal/SimHub_Replay_Testing.md) for settings, bindings, profiles, histories, host logs and recovery. With SimHub closed run `./Tools/Snapshot/Protect.ps1 -Evidence <fresh-private-before-directory>`. Review both roots, including absence, existing rolling size, archived histories, one-shots and staging files. This script covers snapshot files only. Keep raw evidence private.
 2. Run `./Tools/Snapshot/ReplayGuard.ps1 -SelfTest`. Launch the verified build into Live. Confirm normal close exits the process, current log and the exact PID. This Windows harness targets the standard installation. Use one supervised pass per process.
