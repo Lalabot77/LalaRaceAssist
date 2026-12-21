@@ -1,3 +1,7 @@
+## TASK 019G — STRATEGY — 21 December 2026
+
+[Summary #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) now retains a witnessed start for one 60 Hz tick when racing state arrives before green. Sample fuel only on confirmation. Ignore an earlier race’s saved status when evaluating a caution restart. Three new isolated controls failed before the change and all 13 start sequences passed afterwards. No change to shared lifecycle, fuel measurement, learning, finish or CSV schema.
+
 ## Task 018 A · #919 · candidate
 
 Internal and user-facing correction. PitCycleLite publishes once per qualified measurement. Timer discontinuities and service counting require separate changes. Cloud only. Windows and runtime acceptance pending.
