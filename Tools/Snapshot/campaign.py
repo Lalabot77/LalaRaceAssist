@@ -71,6 +71,11 @@ def timeline(log, plan):
                 races.append({})
                 spans.append([stream.tell() - len(raw), None])
             if kind == "Live":
+                if plan.get("termination") == "018E" and (
+                        when - races[-1]["Finish"] >= timedelta(seconds=25)
+                        or when - races[-1]["Stop"] >= timedelta(seconds=15)):
+                    fault = f"Live timeout at {stamp}"
+                    break
                 spans[-1][1] = stream.tell()
             races[-1][kind] = when
             events.append(f"{len(races)}|{kind}|{stamp}")
@@ -134,6 +139,8 @@ def read_capture(source):
 
 def extract(guard, log, source, destination):
     plan = json.loads((guard / "plan.json").read_text())
+    if "termination" in plan and plan["termination"] != "018E":
+        raise ValueError("Unknown termination policy")
     if plan["maximum"] < 2 or not 10 <= plan["seconds"] <= 7200 or plan["offset"] < 0:
         raise ValueError("Invalid guard plan")
     races, events, spans, fault = timeline(log, plan)

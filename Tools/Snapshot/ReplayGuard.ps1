@@ -74,9 +74,11 @@ if (!$Worker) {
     $Evidence = (New-Item -ItemType Directory -Path $Evidence).FullName
     $Offset = (Get-Item -LiteralPath $log).Length
     if ($Supervised) {
+        if (!$target.MainWindowHandle.ToInt64()) { throw 'Require the main SimHub window in Live' }
         $Origin = [Diagnostics.Stopwatch]::GetTimestamp()
         @{hostId=$HostId; started="$Started"; offset=$Offset; maximum=$MaxRaces; seconds=$Seconds
-          utc=[datetime]::UtcNow.ToString('o')} | ConvertTo-Json | Set-Content "$Evidence/plan.json"
+          utc=[datetime]::UtcNow.ToString('o'); termination='018E'; window=$target.MainWindowHandle.ToInt64()
+          title=$target.MainWindowTitle} | ConvertTo-Json | Set-Content "$Evidence/plan.json"
     }
     $children = foreach ($name in 'primary','reserve') {
         $arguments = @('-NoProfile','-File',('"{0}"' -f $PSCommandPath),'-HostId',$HostId,'-Seconds',$Seconds,
@@ -131,7 +133,7 @@ try {
             if ($stream.Length -lt $stream.Position) { throw 'log truncated' }
             $count = $stream.Read($cursor.Buffer,0,$cursor.Buffer.Length)
             $before = $campaign.Events.Count
-            $stop = Update-Campaign $campaign ([Text.Encoding]::UTF8.GetString($cursor.Buffer,0,$count))
+            $stop = Update-Campaign $campaign ([Text.Encoding]::UTF8.GetString($cursor.Buffer,0,$count)) $elapsed ([datetime]::Now)
             for ($i=$before; $i -lt $campaign.Events.Count; $i++) {
                 $event = $campaign.Events[$i]
                 Add-Content "$Evidence/$Worker.events" $event
