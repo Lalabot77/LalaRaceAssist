@@ -1,5 +1,18 @@
 # TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
 
+## 21 December 2026 · UKSIM · Runtime on hold
+
+| Zandvoort order at recorded 1× | Original [CORE 018B controls](../../../Tools/Snapshot/Successive.md) | Strategy result |
+|---|---|---|
+| Caterham 20261004_194419 then McLaren 20250908_204522 | 11 laps saved, second driver finish without a row or trace. Prototype guard interrupted. | [#996 at 4a6210f4](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7898215745), binary built from 3edc2512. Guard completed both races. First row and trace intact. Second had eight ordinary callbacks and a finish but no append or trace. Repeat on the correction. |
+| McLaren then Caterham | Nine laps saved, second driver finish without a row or trace. | [#996 at 438d7da0](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7898495847). First race interrupted after one new lap sample. Second never started. No acceptance credit. |
+
+The first Caterham row recorded 15.956441 L at green, zero visits, zero uplift and 4.572922 L at finish. Total use 11.383519 L agrees with the recording. All 11 trace laps appeared once. Last-lap telemetry can lag the crossing by a lap. The Driver Dash logged an unrelated position expression error. The [two gaps remained unavailable](https://github.com/Lalabot77/LalaRaceAssist/issues/886#issuecomment-7898505091). McLaren reported interrupted actual fuel at box entry despite a recorded 15.99942995 L tank rise. The single 16.46 s pit-loss save is independent. Request shared CORE review. No substitute uplift or burn.
+
+[Summary correction 1b20c65d](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7898505301) carried through 2c5a4854, f9c3026c, 438d7da0 and 263e6984. Windows builds and isolated cases passed with historical findings retained. Both Zandvoort orders produced four isolated rows and 40 trace laps with supplied continuity, pit phases and lap callbacks. R01, R03, R04 and R03 again produced 94 isolated trace laps. Repeat the affected host paths including successive Imola service and learning.
+
+On the reverse attempt the host watchdog reported inactivity while the UI thread was decoding replay pictures. Later the WPF dispatcher ran out of memory. Causation remains open. Both guard workers confirmed normal process exit on fault. One new column, 98,759 bytes total. No Snapshot limit event. Restored 338 originals and both Snapshot destinations including wheel settings and prior absence. Keep the installed build for controlled tests only. Preserve the single-pass default, independent workers and bounded deadlines. Confirm host remediation and runtime allocation before another run. Keep raw evidence private.
+
 ## 019G runtime recommissioning · UKSIM
 
 [CORE 018D](https://github.com/Lalabot77/LalaRaceAssist/pull/1010) carried through the seven drafts from 528ebd8a with no production difference. At #996 production source 3edc2512, Caterham then McLaren reproduced ordinary second-race callbacks without a second trace. In 20250908_204522 the grid at frame 1402 leads to racing state at 1403 and explicit green at 1404. Replaying that sequence through the Summary methods reproduced the rejection. Keep the host attribution open pending a corrected rerun. The earlier [guard controls](../../../Tools/Snapshot/Successive.md) used a different DLL. Repeat both orders and check actual uplift separately. All holds remain.
