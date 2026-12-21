@@ -25738,7 +25738,8 @@ namespace LaunchPlugin
                 GetString(manager, "DataCorePlugin.GameData.CarModel"),
                 GetString(manager, "DataCorePlugin.GameData.TrackCode"),
                 SafeReadBool(manager, "DataCorePlugin.GameData.IsReplay", false),
-                state, now, laps, go, slot, count, checkered)) return;
+                state, now, laps, go, slot, count, checkered,
+                SafeReadDouble(manager, telemetry + "LapDistPct", double.NaN))) return;
 
             bool timed = SafeReadBool(manager, info + "IsLimitedTime", false);
             bool limited = SafeReadBool(manager, info + "IsLimitedSessionLaps", false);
