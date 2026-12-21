@@ -1,6 +1,27 @@
 # TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
 
-## 21 December 2026 · UKSIM · Runtime on hold
+## 21 December 2026 · UKSIM · Supervised replay stopped
+
+All seven production decisions remain on hold. The following host results apply to the combined [#996 at 438d7da0](https://github.com/Lalabot77/LalaRaceAssist/pull/996/commits/438d7da0e2eae6ab80a04eda2cd76acbf6f76ff5), including #971 at 1b20c65d. Each order used one fresh licensed process, the same PER LAP seed, recorded timestamps at 1× and a supervised restart through Live. Earlier failures remain below.
+
+| [Corrected Zandvoort controls](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7910877590) | First race | Second race | Guard and files |
+|---|---|---|---|
+| McLaren 20250908_204522 → Caterham 20261004_194419 | 9 laps, one visit, one direct 16.45 s save | 11 laps, zero visits | 8 + 10 new samples, both complete |
+| Caterham → McLaren | 11 laps, zero visits | 9 laps, one visit, one direct 16.47 s save | 10 + 8 new samples, both complete |
+
+Both orders preserved the first trace bytes, Summary prefix and previous Snapshot samples. All four starts had unavailable countdown at racing state, then positive time, expiry, driver finish and one append each. The four traces have 40 unique lap entries across their races. Lap times can lag by one lap. The last lap came from the finish path. No extra cooldown row appeared. Both P20 and P10 gaps were unavailable. Keep standalone and connected gates open.
+
+Caterham used 11.383519 L from 15.956441 L at green and 4.572922 L at finish with no service. McLaren started with 14.855035 L and finished with 5.597723 L. In both orders shared actual fuel reported interruption at box entry at 509.983 s. Added fuel and total burn stayed blank. The independent 15.99942995 L rise implies 25.25674222 L used. Keep the shared CORE 022 investigation open.
+
+### R01 → R03 · Invalid campaign, investigation only
+
+The [guard report](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7913510376) records a complete first window and an interrupted second window. After Imola driver finish and STOP the attempted Live transition did not register. Both workers detected the first wrap and the host exited normally. GraphicalDash threw a null reference during shutdown. The extractor returned 1. Do not credit the campaign. Verified both Snapshot roots and restored 341 protected originals after exit.
+
+* [Saved rows and traces](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7913525370) showed 12 and 35 laps, zero and one visit. Imola received 43.999621868 L and recorded 114.004225731 L used. One locked DTL candidate at 24.81 s left the saved 41.48 s intact. A later cooldown interruption produced no second fuel callback, save or row.
+* [Finish logs](https://github.com/Lalabot77/LalaRaceAssist/issues/886#issuecomment-7913525924) showed R01 P1 at 0.00 s and R03 P2 at 6.08 s. Dashboard rendering remains unverified.
+* Review reliable STOP and Live operation before resuming. Keep [timing constraints](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7910887563) open. Two Imola driver lines alone require 7,539.529 s against a 7,200 s maximum. Algarve has only 33.899 s after the line. Preserve the guard and the repeated-service requirement.
+
+## Earlier 21 December evidence · Before the corrected reruns
 
 | Zandvoort order at recorded 1× | Original [CORE 018B controls](../../../Tools/Snapshot/Successive.md) | Strategy result |
 |---|---|---|
