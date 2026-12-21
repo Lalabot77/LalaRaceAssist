@@ -97,7 +97,8 @@ namespace LaunchPlugin
                 {
                     bool line = state >= 4 && _state >= 4 && laps == _laps + 1 &&
                         time > _time && time - _time <= 0.050001 &&
-                        _traceProgress >= 0.95 && _traceProgress <= 1 && progress >= 0 && progress <= 0.05;
+                        // Imola reached 1.00033593 one sample before the increment.
+                        _traceProgress >= 0.95 && _traceProgress <= 1.001 && progress >= 0 && progress <= 0.05;
                     _traceInterval = line && _traceLineTime.HasValue && time - _traceLineTime.Value < TimeSpan.MaxValue.TotalSeconds
                         ? TimeSpan.FromSeconds(time - _traceLineTime.Value) : TimeSpan.Zero;
                     _traceLineTime = line ? (double?)time : null;
