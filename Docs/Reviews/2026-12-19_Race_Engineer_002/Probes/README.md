@@ -55,3 +55,7 @@ Use the assembly instructions above. Run Follow002C.exe without arguments for th
 Pass the same private spot.csv as RankProbe to Withdrawal002C.exe. The fixture uses real assembly Update, Publish and Read, with class and physical fields seeded on each scheduled projection. The return counter is seeded, so use the separate RankProbe and installed attempts for recovery evidence. See [results and limits](../002C.md).
 
 Pass the SimHub installation directory to Interval002C.exe only to resolve assembly references. The isolated fixture does not initialise a plugin. It seeds the learning dependency and exercises the two callback intervals. It does not run a full lap or determine the caller cadence.
+
+## Follow002D
+
+Run Follow002D.exe with a private invariant CSV as the sole argument. See [002D](../002D.md) for ordinal coverage. Retain the 002C indexed starting rows including 57615/57616, sample outside visits as in 002C, and include all three full lane segments with immediate approach and exit. The twelve scalar columns above are followed by scalar,stall,active,on,car,speed,points,last,complete,surface,flag,localflag. Speed uses m/s. Pit phase and plan are synthetic. The compiled CORE 022 owner receives indexed level and stall samples. Output is a regression comparison only. Never commit the source fixture.
