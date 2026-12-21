@@ -9,6 +9,13 @@ namespace LaunchPlugin
         // Count calls even if the real writer rejects the key or already emitted.
         static class SessionSummaryRuntime
         {
+            // CORE 022 adds an open-visit argument. These timing cases have no pit service.
+            public static void OnDriverCheckered(string key, int laps, double fuel, double extra,
+                                                 int? stops, bool replay, double now, bool open)
+            {
+                if (open) throw new InvalidOperationException("Unexpected open fuel visit");
+                OnDriverCheckered(key,laps,fuel,extra,stops,replay,now);
+            }
             public static readonly List<string> Calls = new List<string>();
             public static void OnDriverCheckered(string key, int laps, double fuel, double extra,
                                                  int? stops, bool replay, double now)
