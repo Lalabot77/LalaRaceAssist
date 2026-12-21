@@ -1,4 +1,4 @@
-# One exclusive, supervised pass in the installed SimHub. Arm in Live before playback.
+# Default to one exclusive pass in the installed SimHub. Arm in Live before playback.
 [CmdletBinding(DefaultParameterSetName='Arm')]
 param(
     [Parameter(Mandatory,ParameterSetName='Test')][switch]$SelfTest,
@@ -7,7 +7,10 @@ param(
     [Parameter(Mandatory,ParameterSetName='Arm')][string]$Evidence,
     [ValidateSet('primary','reserve')][string]$Worker,
     [long]$Started,
-    [long]$Offset
+    [long]$Offset,
+    [Parameter(ParameterSetName='Arm')][switch]$Supervised,
+    [Parameter(ParameterSetName='Arm')][ValidateRange(2,2147483647)][int]$MaxRaces,
+    [long]$Origin
 )
 $ErrorActionPreference = 'Stop'
 
@@ -53,6 +56,11 @@ if ($SelfTest) {
     return
 }
 
+if ($Supervised) {
+    . "$PSScriptRoot/Campaign.ps1"
+    $campaign = New-Campaign $MaxRaces
+} elseif ($MaxRaces) { throw '-MaxRaces requires -Supervised' }
+
 $install = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'SimHub'
 $target = Get-Process -Id $HostId
 if ($target.Path -ne (Join-Path $install 'SimHubWPF.exe')) { throw 'Unexpected process' }
@@ -65,9 +73,15 @@ if (!$Worker) {
     if (Test-Path -LiteralPath $Evidence) { throw 'Use a fresh guard evidence folder' }
     $Evidence = (New-Item -ItemType Directory -Path $Evidence).FullName
     $Offset = (Get-Item -LiteralPath $log).Length
+    if ($Supervised) {
+        $Origin = [Diagnostics.Stopwatch]::GetTimestamp()
+        @{hostId=$HostId; started="$Started"; offset=$Offset; maximum=$MaxRaces; seconds=$Seconds
+          utc=[datetime]::UtcNow.ToString('o')} | ConvertTo-Json | Set-Content "$Evidence/plan.json"
+    }
     $children = foreach ($name in 'primary','reserve') {
         $arguments = @('-NoProfile','-File',('"{0}"' -f $PSCommandPath),'-HostId',$HostId,'-Seconds',$Seconds,
             '-Evidence',('"{0}"' -f $Evidence),'-Worker',$name,'-Started',$Started,'-Offset',$Offset)
+        if ($Supervised) { $arguments += @('-Supervised','-MaxRaces',$MaxRaces,'-Origin',$Origin) }
         Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardError "$Evidence\$name.err"
     }
     for ($i=0; $i -lt 50; $i++) {
@@ -85,13 +99,24 @@ if ($target.StartTime.ToUniversalTime().Ticks -ne $Started) { throw 'Host change
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $reason = 'monitor error'
 try {
-    $stream = [IO.File]::Open($log,'Open','Read','ReadWrite, Delete')
+    $share = if ($Supervised) { 'ReadWrite' } else { 'ReadWrite, Delete' }
+    $stream = [IO.File]::Open($log,'Open','Read',$share)
+    if ($Supervised) {
+        $rolling = Join-Path $install 'Logs/LalaPluginData/PropertySnapshot_Rolling.csv'
+        $initialSize = if (Test-Path -LiteralPath $rolling) { (Get-Item -LiteralPath $rolling).Length } else { 0 }
+        $closingSince = $null
+    }
     $stream.Position = $Offset
     Set-Content "$Evidence\$Worker.ready" "$PID $HostId $Started $Offset"
     $nextSample = 0
     while (!$target.HasExited) {
-        $tail = Read-GuardTail $stream $cursor
-        $elapsed = $clock.Elapsed.TotalSeconds
+        if ($Supervised) {
+            # Same monotonic origin for both workers, including startup and Live gaps.
+            $elapsed = ([Diagnostics.Stopwatch]::GetTimestamp() - $Origin) / [Diagnostics.Stopwatch]::Frequency
+        } else {
+            $tail = Read-GuardTail $stream $cursor
+            $elapsed = $clock.Elapsed.TotalSeconds
+        }
         $healthy = $true
         if ($elapsed -ge $nextSample) {
             $target.Refresh()
@@ -102,7 +127,25 @@ try {
                 $healthy = ([datetime]::UtcNow - (Get-Item "$Evidence\$peer.csv").LastWriteTimeUtc).TotalSeconds -lt 5
             }
         }
-        $stop = Get-StopReason $tail $elapsed $Seconds $healthy
+        if ($Supervised) {
+            if ($stream.Length -lt $stream.Position) { throw 'log truncated' }
+            $count = $stream.Read($cursor.Buffer,0,$cursor.Buffer.Length)
+            $before = $campaign.Events.Count
+            $stop = Update-Campaign $campaign ([Text.Encoding]::UTF8.GetString($cursor.Buffer,0,$count))
+            for ($i=$before; $i -lt $campaign.Events.Count; $i++) {
+                $event = $campaign.Events[$i]
+                Add-Content "$Evidence/$Worker.events" $event
+                if ($event.Contains('|Stop|')) {
+                    $size = (Get-Item -LiteralPath $rolling).Length
+                    if ($size -le $initialSize -or $size -gt 8MB) { throw 'missing or invalid capture' }
+                    $initialSize = $size
+                }
+            }
+            if ($campaign.Phase -eq 'Closing' -and $null -eq $closingSince) { $closingSince = $elapsed }
+            if (!$stop) { $stop = Get-CampaignStop $campaign $elapsed $Seconds $healthy $closingSince }
+        } else {
+            $stop = Get-StopReason $tail $elapsed $Seconds $healthy
+        }
         if ($stop) { $reason = $stop; break }
         if ($stream.Position -eq $stream.Length) { Start-Sleep -Milliseconds 100 }
     }
@@ -111,7 +154,7 @@ try {
     if (!$target.HasExited) {
         # When the operator has already stopped playback, allow the overlay to unload before host exit.
         if ($reason -eq 'returned to Live') { [void]$target.WaitForExit(5000) }
-        if ($Worker -eq 'reserve') { [void]$target.WaitForExit(12000) }
+        if ($Worker -eq 'reserve' -and (!$Supervised -or $reason -eq 'campaign complete')) { [void]$target.WaitForExit(12000) }
         for ($i=0; $i -lt 2 -and !$target.HasExited; $i++) {
             $target.Refresh()
             if ($target.StartTime.ToUniversalTime().Ticks -ne $Started) { throw 'Host changed' }
