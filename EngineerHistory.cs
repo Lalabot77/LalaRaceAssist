@@ -64,7 +64,7 @@ namespace LaunchPlugin
             Trend.Text = "Eligible laps, newest at right     " +
                 (current == null ? "—" : string.Join("    ", current.Pace.Skip(Math.Max(0,current.Pace.Count - 7)).Select(p => p.ToString("0.000"))));
             // Pit exit completes the selected row without necessarily adding a new row.
-            if (_chosenStint != null && (_shownLane != _chosenStint.LaneSeconds || _shownService != _chosenStint.ServiceDetail))
+            if (_chosenStint != null && (_shownLane != _chosenStint.LaneSeconds || _shownService != _chosenStint.ServiceDetail || _historyRevision != _state.ForecastRevision))
                 ShowDetail(_chosenStint);
             var filter = Filter.Text.Trim();
             if (!reset && _historyCount == (record?.Actual.Count ?? 0) && filter == _historyFilter &&
@@ -102,7 +102,8 @@ namespace LaunchPlugin
             _shownService = item.ServiceDetail;
             StintDetail.Text = "Session   " + EngineerSession.Duration(item.Start) + " → " + EngineerSession.Duration(item.End) +
                 "     /     Lane   " + EngineerSession.Duration(item.LaneSeconds) + "     /     " +
-                _shownService + "     /     Eligible laps   " + item.Pace.Count;
+                _shownService + "     /     Eligible laps   " + item.Pace.Count +
+                (item.Decision == null ? "" : "\nForecast · " + item.Decision.Description);
         }
 
         private void WriteNote(object sender, RoutedEventArgs e)

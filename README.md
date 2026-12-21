@@ -1,6 +1,6 @@
 # Lala Race Assist Plugin
 
-In the 002C candidates, check Stint History for measured net fuel. Follow holds the first outstanding service and later start times after entry. A visit or fuel rise cannot confirm a tank target, tyres or repairs.
+Engineer 002D candidate · [Review a pit service](Docs/Features/Race_Engineer_Guide.md#correct-a-stop-in-002d) when a normal stop advances Follow incorrectly or the visit remains pending. Measured uplift, forecast assumptions and operator reports stay separate.
 
 [Engineer 002B candidate checks](Docs/Reviews/2026-12-19_Race_Engineer_002/002B.md) cover temporary blanks at pit boundaries, rank loss and leaving Confirm. Both drafts remain on HOLD.
 

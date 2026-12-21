@@ -1,5 +1,7 @@
 # User Guide
 
+**002D candidate** · [Service Review](Features/Race_Engineer_Guide.md#correct-a-stop-in-002d) can undo an assumed service. Check actual litres and outstanding work after a short fill. A teammate’s lane visit needs review.
+
 **Engineer 002B candidate.** When fuel advice disappears, wait for a fresh source before acting. Both exits from Confirm cancel the pending edit. Physical traffic can remain visible while the class order is unavailable. A visit advances the observed stint count. Check fuel rise, actual work and driver identity separately before treating a planned stop as fulfilled.
 
 When class rank changes, race comparisons can go blank until fresh order arrives. The traffic strip can still show nearby cars. A blank slot does not establish clear track. In the embedded Head to Head view, wait for a timed lap and valid sectors before comparing pace. A measured tie can read 0.0. An unavailable comparison shows dashes or a waiting message.

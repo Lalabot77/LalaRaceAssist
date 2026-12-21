@@ -1,5 +1,7 @@
 # Project Index
 
+[002D · Follow service decisions](Subsystems/Race_Engineer.md#follow-service-reconciliation--002d-candidate) · #956 and dependent #968 on HOLD.
+
 [002C · Laptop evidence, service decision and remaining gates](Reviews/2026-12-19_Race_Engineer_002/002C.md) · [002C · Follow limits and service evidence](Subsystems/Race_Engineer.md#actual-fuel-for-future-follow-work)
 
 [TASK 002B · Display integrity, verification and remaining host gates](Reviews/2026-12-19_Race_Engineer_002/002B.md)
@@ -176,7 +178,7 @@ These pages support maintainers, support work, and Codex tasks. They are not par
 - [TASK 009 — Performance Investigation and Measurement Tooling](Internal/Audits/Performance_Measurement_009/00_Executive_Summary.md) · [Reproduction](Internal/Audits/Performance_Measurement_009/04_Benchmark_Results.md)
 - [Technical health audit (#937)](Internal/Audits/Technical_Health_2026-12/00_Executive_Summary.md) · [Prioritised backlog](Internal/Audits/Technical_Health_2026-12/09_Prioritised_Development_Backlog.md) · [Offline verification](Internal/Audits/Technical_Health_2026-12/11_Verification_and_Evidence.md) — December 2026 research. Implementation needs separate approval.
 - [Persistence and startup research (#964)](Internal/Audits/Persistence_Startup_006/README.md) · [Four proposed implementation tasks](Internal/Audits/Persistence_Startup_006/05_Tasks.md) · [Independent model limits](Internal/Audits/Persistence_Startup_006/06_Evidence.md)
-- [Property Snapshot workflow](Internal/Property_Snapshot_Debug_Workflow.md) · [CORE 018/018A measurements and guarded replay](../Tools/Snapshot/README.md)
+- [Property Snapshot workflow](Internal/Property_Snapshot_Debug_Workflow.md) · [CORE 018/018A measurements and guarded replay](../Tools/Snapshot/README.md) · [CORE 018C supervised successive races](../Tools/Snapshot/Successive.md)
 - [Internal/iRacingExtraProperties_Dependency_Audit.md](Internal/iRacingExtraProperties_Dependency_Audit.md)
 
 ## Topic owner matrix

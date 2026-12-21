@@ -12573,7 +12573,8 @@ namespace LaunchPlugin
                     bool completed = fuelVisit == PitFuelMeasurement.Result.Completed;
                     Engineer.ObserveService(pitSubject, _actualFuel.Started, completed ? EngineerFuelResult.Completed :
                         fuelVisit == PitFuelMeasurement.Result.Interrupted ? EngineerFuelResult.Interrupted :
-                        EngineerFuelResult.Unknown, completed ? _actualFuel.Litres : null);
+                        EngineerFuelResult.Unknown, completed ? _actualFuel.Litres : null,
+                        TryReadNullableBool(stallSignal) == false);
                 }
                 catch (Exception) { Engineer.Suspend(); }
             }

@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+Race Plan → Service Review · choose a completed visit. Confirm all requested work or accept a deviation to progress. Partial, Retain and Repair only keep the request open. Applying an earlier correction stops Follow.
+
 Engineer 002B keeps a current team header while fuel controls wait for publication. A blank quantity is unavailable. A displayed zero is a reading. No tooltip change.
 
 The Competitors grid can clear between updates as rank changes. The physical strip is independent. No tooltip or layout changes. Missing lap or sector data in the embedded reference uses dashes or the existing unavailable state.

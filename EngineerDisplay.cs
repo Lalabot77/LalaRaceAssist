@@ -100,8 +100,8 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (FollowKey != null && !Ready) return null;
-                bool held = FollowKey != null && Record.Actual.Count > 0;
-                var run = Runs.ElementAtOrDefault(index);
+                bool held = TimingHeld;
+                var run = Runs.ElementAtOrDefault(index + _advanced);
                 if (run == null) return null;
                 if (held && index == 0) return run.Status.ToUpperInvariant() + "    " + run.Stop;
                 return (FollowKey == null || held ? "PLAN " : "EST ") + run.No + "    " + run.Driver + "    /    " +

@@ -254,6 +254,32 @@ internal static class EngineerViewRegression
             ((ScrollViewer)control.Content).ScrollToBottom();
             Render(control,1050,Path.Combine(args[2],"Forecast.png"));
             ((ScrollViewer)control.Content).ScrollToTop();
+            var decision = Make("EngineerServiceDecision");
+            Set(decision,"Run",1);
+            Set(decision,"Request","MAX / DRY");
+            Set(decision,"Basis","Observer · box unverified");
+            Set(decision,"Choice","Pending");
+            Set(decision,"Fuel","Unknown");
+            Set(decision,"Tyres","Unknown");
+            Set(decision,"Revision",Read(session,"ForecastRevision"));
+            Set(actual[3],"Decision",decision);
+            Set(control,"_reviewRevision",-1);
+            Set(frame,"Received",Stopwatch.GetTimestamp());
+            Call(control,"Refresh");
+            ((Expander)control.FindName("ServiceReview")).IsExpanded=true;
+            void Choose(string name,string item) => ((ComboBox)control.FindName(name)).SelectedItem=item;
+            Choose("ServiceChoice","Observer assumption");
+            Tap(control,"SaveService");
+            if((int)Read(session,"LockedRuns")!=2 ||
+                !((TextBlock)control.FindName("ServiceDetail")).Text.Contains("Observer assumption"))
+                throw new Exception("witnessed normal visit " + ((TextBlock)control.FindName("ServiceWarning")).Text);
+            Choose("ServiceChoice","Partial");
+            Choose("ServiceFuel","Partial");
+            Enter("ServiceLitres","12");
+            Tap(control,"SaveService");
+            if((int)Read(session,"LockedRuns")!=1 || !((TextBlock)control.FindName("ServiceDetail")).Text.Contains("12 L"))
+                throw new Exception("WPF partial correction");
+            Render(control,1050,Path.Combine(args[2],"Service.png"));
             var grid=(DataGrid)control.FindName("Schedule");
             var drift=(TextBlock)control.FindName("DriftLabel");
             Set(frame,"Received",Stopwatch.GetTimestamp()-3*Stopwatch.Frequency);

@@ -1,3 +1,11 @@
+## TASK 002D — RACE ENGINEER — Service Reconciliation and First-Paint Acceptance
+
+Changed · Race Engineer candidate. Follow distinguishes a planning assumption from recorded service and operator reports. Service Review can reopen or explicitly accept work. Earlier corrections stop Follow. No shared measurement, optimisation or command change.
+
+## TASK 018C — CORE — Successive-Race ReplayGuard (#901)
+
+Internal only. [Supervised races](../../Tools/Snapshot/Successive.md) add a shared deadline, a fixed race maximum, two independent transition journals and extraction per race. The original one-pass guard remains the default. No change to the plugin, Snapshot limits or product documentation contracts.
+
 ## TASK 002C — RACE ENGINEER — Follow Integrity and Runtime Acceptance
 
 Candidate fix on accepted e50bc46. #956 and dependent #968 remain HOLD. Separate qualified CORE 022 net litres and observed substitutions from planned work. Preserve short visits and outstanding targets, hold unsupported timing and invalidate superseded trials. No shared calculation, command, dashboard package or measurement changes. See [Follow limits](../Subsystems/Race_Engineer.md#e--schedule-drift-and-trials).
