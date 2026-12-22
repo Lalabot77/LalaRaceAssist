@@ -1,3 +1,7 @@
+## TASK 019K — STRATEGY — Finish and countdown reconciliation (#886, #887)
+
+**HOLD** · Actual resolution against 402abd90 passed both 39,905 timing suites, 40,047 gap, 39,945 identity and 40,153 retention checks. Clock-C, Finish-C and delayed scoring remain open. No host run or connected acceptance.
+
 ## TASK 019F — STRATEGY — Finish-gap integrity
 
 [Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) remains on HOLD on #965. [Crossing fixtures and replay gates](Reviews/2026-12-17_Runtime_Finish/Gap_019F.md). Previous production tree at 455e9a45, regression commit 95d3575b. The isolated candidate uses the first supported class line instead of the early lifecycle snapshot. Active unavailable gaps use NaN pending owner review. Isolated Windows Release build and 40,047 assertions passed. No deployment or runtime verification of this change. Confirm display handling, physical lines and official flag ordering before acceptance. Coordinate dependent branches with CORE 019.
@@ -9,6 +13,14 @@
 ## 2026-12-17 — First driver finish candidate (#886)
 
 [Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) depends on [#965](https://github.com/Lalabot77/LalaRaceAssist/pull/965), rollback 3b7a216. First verified driver result and callback retained through cooldown in isolation. [Verification and local gates](Reviews/2026-12-17_Runtime_Finish/Verification.md). #919 writer issues and #911 shadow work remain separate. No Windows or SimHub verification.
+
+## TASK 019K — STRATEGY — Bounded countdown recovery (#887)
+
+**HOLD** · 501 identity, 483 countdown and retention, 247 original and 3,767 recorded epoch assertions passed. The wider timing suite retains 5,107 findings. See Tools/FinishRegression/README.md. No host run or connected acceptance.
+
+## TASK 019J — Strategy countdown identity retention (#887, #965)
+
+HOLD. From 3c3e1f4c, Release Any CPU and [isolated controls](../Tools/FinishRegression/README.md) passed on Windows. Wider diagnostics retain 5,107 failures and the separate two non-race retention failures. The #967 compatibility exercise used temporary sources only. No runtime or connected verification of this revision. Clock-B remains open.
 
 ## 2026-12-17 — Countdown candidate (#887)
 
