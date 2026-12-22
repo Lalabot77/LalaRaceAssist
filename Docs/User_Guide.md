@@ -104,6 +104,8 @@ A good first session is a calm practice run. Drive several clean laps, enter pit
 
 ## 5. Profiles
 
+A witnessed race can still produce a Session Summary and lap trace when the race length or matching plan is unavailable. Blank plan fields mean no verified comparison. If the race format is unknown, actual laps down also stays blank. A recorded zero is a measurement. Joining after green does not recover a missed start.
+
 Use practice to [learn and validate fuel consumption and refuel rate](Features/Fuel_Guidance.md#learn-validate-and-lock). Lock each track condition and the car rate once checked. The rate predicts time. Pit Debrief and Session Summary measure the actual rise independently. A verified no-fill is zero. If the service observation breaks, the [race CSV](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) leaves added fuel and dependent totals empty. Eligible replay service can also update an unlocked rate. A locked car without a usable rate can accept its first valid rate once.
 
 When replaying the same race, include the grid and start. A mid-race rewind alone keeps the previous lap count for duplicate protection. A lost driver signal interrupts the current measurement. Wait for another complete lap or a fresh pit approach before judging the figures.

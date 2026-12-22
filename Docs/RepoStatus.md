@@ -1,3 +1,7 @@
+## TASK 019M — STRATEGY — Actual-only Summary
+
+**HOLD** · [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) permits [actual recording](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) without a predicted comparison. The 38-case fixture reproduced 29 assertion failures before correction and passed with 21 eligible rows afterwards. The normalized Road America and R01 green inputs remain unobserved. Offline verification only.
+
 ## TASK 019K — STRATEGY — Finish and countdown reconciliation (#886, #887)
 
 **HOLD** · Actual resolution against 402abd90 passed both 39,905 timing suites, 40,047 gap, 39,945 identity and 40,153 retention checks. Clock-C, Finish-C and delayed scoring remain open. No host run or connected acceptance.
