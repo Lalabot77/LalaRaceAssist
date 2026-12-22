@@ -34,8 +34,9 @@ namespace LaunchPlugin
         private static TimeSpan _traceInterval;
         private static bool _replay, _runningSeen, _greenEdge, _awaitingGo;
         private static int? _winningLaps, _plannedLaps;
-        private static bool _timed;
-        private static double _length;
+        // null means the witnessed race has no supported comparison basis.
+        private static bool? _timed;
+        private static double? _length;
 
         private static bool Measured(double value) => value >= 0 && !double.IsInfinity(value);
 
@@ -87,7 +88,7 @@ namespace LaunchPlugin
                 if (!_winningLaps.HasValue && _greenSeen && !_summaryEmitted && _state == 4 && state == 5 &&
                     leaderSlot >= 0 && leaderSlot == _leaderSlot && _leaderLaps >= 0 &&
                     leaderLaps > 0 && leaderLaps - _leaderLaps == 1 && time > _time &&
-                    (_timed || leaderLaps == _length))
+                    (_timed == true || (_timed == false && leaderLaps == _length)))
                 {
                     _winningLaps = leaderLaps;
                 }
@@ -123,10 +124,12 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
-                if (!_greenEdge || key != _frameKey || _greenSeen || _state != 4 || _laps != 0 ||
-                    !Measured(length) || length <= 0 || (!timed && length != Math.Truncate(length))) return false;
+                if (!_greenEdge || key != _frameKey || _greenSeen || _state != 4 || _laps != 0) return false;
 
-                var match = planner?.GetPlannerSessionMatchSnapshot();
+                bool supported = Measured(length) && length > 0 && (timed || length == Math.Truncate(length));
+                _timed = supported ? timed : (bool?)null;
+                _length = supported ? length : (double?)null;
+                var match = supported ? planner?.GetPlannerSessionMatchSnapshot() : null;
                 bool eligible = false;
                 if (match != null)
                 {
@@ -142,8 +145,6 @@ namespace LaunchPlugin
                         planner.StandardScenario?.Laps > 0 && planner.LastLapsLappedExpected.HasValue;
                 }
 
-                _timed = timed;
-                _length = length;
                 FuelCalcs plan = eligible ? planner : null;
                 OnRaceSessionStart(key, "Race", _car, _track, trackName, plan?.SelectedPreset?.Name,
                     plan, _replay, fuel, _time);
