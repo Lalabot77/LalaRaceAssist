@@ -1,4 +1,8 @@
-# Programme status · 21 December 2026
+# Programme status · 22 December 2026
+
+**TASK 019L · Strategy · UKSIM offline · Owner review** · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881). Timed races take priority. Offline acceptance of #965 at 402abd90 and #967 at 992f5253 only. Forward review order continues through #971 at 5ee80dea, #994 at 48fd87f9, #995 at 30029137, #996 at 7378a004 and private #972. No new host evidence. Keep all eleven production holds and connected gates. [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) actual-only green eligibility is a proposal. Keep #1013 and #1012 separate. Algarve remains pinned and deferred.
+
+## Earlier entries · 21 December 2026
 
 **CORE 018E · Runtime Termination Reliability** · Integrated via [#1011](https://github.com/Lalabot77/LalaRaceAssist/pull/1011) at f3256495 under [#901](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7913510376). [Procedure and timing](../../../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. Preserve the two successful 019G orders, the invalid R01 → R03 attempt, the 7,200-second ceiling and all nine holds.
 
@@ -51,7 +55,7 @@ Update on allocation and closeout against [#881](https://github.com/Lalabot77/La
 |Workstream|Current and assigned work|Next unallocated|
 |---|---|---|
 |CORE|015A · CLOSED upon #998 integration. 016 · Persistence and Startup Protection · CLOSED for production integration under #881 (#940, #941, #945, #961). 017 · Replay Library Audit · CLOSED [#1004](https://github.com/Lalabot77/LalaRaceAssist/pull/1004). 018/018A/018B · [Property Snapshot protection and acceptance](../../../Tools/Snapshot/README.md) · CLOSED [#1006](https://github.com/Lalabot77/LalaRaceAssist/pull/1006), #891 / #954. 018C/D · [Successive-Race ReplayGuard](../../../Tools/Snapshot/Successive.md) · CLOSED #1010. 018E · [Runtime Termination Reliability](../../../Tools/Snapshot/Termination.md) · integrated via #1011 under #901. 019 · [Shared Fuel and Lifecycle Investigation](../Audits/Shared_Fuel_019/README.md) · accepted evidence. 020/020A · [Refuel Learning Integrity](https://github.com/Lalabot77/LalaRaceAssist/pull/1007) · merged under #915. 021 · [Shared Lifecycle Integrity](../../../Tools/Lifecycle021/README.md) · merged in #1008 under #992 and #919. 022 · [Actual Fuel Accounting](../../../Tools/ActualFuel022/README.md) · merged in #1009 under #919 and #915.|023|
-|STRATEGY|018 development complete. 019H · Targeted candidate acceptance. All seven candidates remain on HOLD.|020|
+|STRATEGY|018 development complete. 019L · Timed-race priority and downstream reconciliation · OWNER REVIEW. All seven candidates remain on HOLD.|020|
 |RACE ENGINEER|001 · Illustrated User Guide Revision · RUNNING on Cloud against [#983](https://github.com/Lalabot77/LalaRaceAssist/pull/983) for Race Eng Module Dev.|002|
 
 Preserve historical Cloud Package and PR identifiers independently of task numbering. Follow [contract §1d](../CODEX_CONTRACT.txt) for follow-ups and routing. [Machine register](../Laptop_Development_Handover.md#machine-register) · [Replay inventory](../Replay_Matrix_2026-12-14.md#host-inventory)

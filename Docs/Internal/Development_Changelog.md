@@ -1,3 +1,7 @@
+## TASK 019K — STRATEGY — Finish and countdown reconciliation (#886, #887)
+
+User-facing and internal candidate. Preserve verified driver timing, physical crossings and position capture during finish deferral. Evaluate expiry separately even when a flag persists. A confirmed Race to Practice change withdraws the warning phase immediately.
+
 ## TASK 019G — STRATEGY — Trace attribution · 21 December 2026
 
 Internal and user-visible CSV correction for [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919). Use consecutive player line observations for trace seconds, including the final lap. Omit unsupported times instead of repeating a preceding lap. Keep synchronous publication, lap counting, both schemas, storage isolation and Summary sealing. No dashboard, pace, classification, fuel, shared callback or reset change.
@@ -43,6 +47,14 @@ Internal and driver-visible #886 correction. On R05, #967 at 859193e froze 6.210
 ## 2026-12-17 — Driver finish timing (#886)
 
 Internal fix. Withhold the driver diagnostic until the first supported racing crossing. Preserve its timestamp and notify Summary once through repeat flags, cooldown and transient identity changes. Report overall and class evidence separately and distinguish unavailable elapsed time from measured zero. Keep the numeric Summary handoff. Windows and replay confirmation pending.
+
+## TASK 019K — STRATEGY — Bounded countdown recovery (#887)
+
+User-facing and internal candidate. Preserve expiry through one corroborated blank type or missing identity. Clear on replacement, loss of continuity or a new race. Driver finish remains separate.
+
+## TASK 019J — Countdown continuity (#887)
+
+User-facing and internal candidate change. Retain confirmed running expiry and its three eligible warning suppressions through one corroborated identity blip. Invalidate the positive observation chain. Check the original pair on return. Preserve genuine race boundaries, finish ownership and the existing 50 ms early and one second late tolerances. No release or public property change.
 
 ## 2026-12-17 — Race countdown validity (#887)
 
