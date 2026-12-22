@@ -1,5 +1,7 @@
 # Project Index
 
+[Task 018 pit-cycle review and local acceptance](Reviews/2026-12-18_Pit_Integrity_018/README.md)
+
 [Strategy 019 · first driver line and finish panel](Subsystems/Strategy/Pace_And_Projection.md#race-end--finish-lifecycle) · [Verification status](RepoStatus.md)
 
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)

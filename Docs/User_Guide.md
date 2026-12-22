@@ -142,6 +142,15 @@ Lock values when they are good enough that you want to protect them from later n
 
 Do not lock everything just because a value exists. Locking bad data makes the plugin confidently wrong. The best workflow is to learn, inspect, repeat if needed, then lock once the value has earned confidence.
 
+### Establish and lock pit lane loss
+
+1. In **Profiles**, check the car, track and layout. For initial learning leave **Pit Lane Loss (s)** unlocked.
+2. In practice, make a clean, representative stop in good conditions. Use the limiter, avoid traffic and repairs, hit the box normally and finish the out-lap.
+3. Check the learned seconds, source and timestamp. Stationary service is accounted for separately. Repeat the run if the value looks unusual or the lane was obstructed.
+4. Once the value is representative, tick **Locked**. Recheck it if the layout or pit speed limit changes. Unlock deliberately for a new clean sample, then verify and lock again.
+
+The lock protects an established value from automatic replacement. It cannot validate a bad sample or undo a manual change. Interrupted measurements must be rejected with either lock setting. A locked profile can show a later candidate while keeping your chosen value.
+
 ### Typical profile workflow
 
 Before practice, confirm the active car and track. During practice, drive clean reference laps and complete at least one representative pit entry or stop if the system you care about depends on it. After practice, review learned values, correct or relearn anything suspicious, and lock only values you trust. Before the race, avoid unnecessary relearning unless you have a specific reason.
@@ -209,6 +218,8 @@ Pit box assistance helps you find and stop at the stall. This can be one of the 
 A good pit box workflow starts before race day. Validate the track profile, confirm that the box distance behaves sensibly, and understand how the Driver Dash presents the approach. During the stop, use the cue as guidance but keep driving the car; if iRacing or traffic forces a strange approach, the profile can only help within the evidence it has.
 
 ### Pit timing
+
+In the race Summary, **Actual_PitStops** counts completed visits to your pit box. Leaving the box counts once even if you cancelled your service requests or the plugin learned no pit loss. A drive-through counts zero, even with tyres or fuel selected. A stop still in progress when you finish does not count.
 
 Pit timing is about understanding how much time a stop costs and why. The plugin separates entry, box, service, pit loss, and debrief concepts so that one bad piece of the stop does not hide the others.
 

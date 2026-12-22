@@ -103,7 +103,7 @@ Columns are emitted in the exact order below (see `SessionSummaryLogger.BuildSum
 29. `Actual_ValidPaceLapCount`
 30. `Actual_ValidFuelLapCount`
 
-Column 21 sums [completed uplifts](../Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) in the active Summary. An observed zero and a session with no observed service contribute zero. An interrupted visit, unavailable measurement or still-open box at sealing leaves 21 empty for that row, even after a later known fill. Leave 23 (start + added − finish) and 24 (used / completed laps) empty too. Column 27 uses independent valid-lap evidence. Parse empty numeric fields as unavailable. Capture column 20 only at witnessed green. A seek into running cannot supply a start. Apply the CORE 022 measurement before sealing on the first verified driver finish. Physical stop counting requires the #996 layer.
+Column 21 sums [completed uplifts](../Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) in the active Summary. An observed zero and a session with no observed service contribute zero. An interrupted visit, unavailable measurement or still-open box at sealing leaves 21 empty for that row, even after a later known fill. Leave 23 (start + added − finish) and 24 (used / completed laps) empty too. Column 27 uses independent valid-lap evidence. Parse empty numeric fields as unavailable. Capture column 20 only at witnessed green. A seek into running cannot supply a start. Apply the CORE 022 measurement before sealing on the first verified driver finish. The #996 layer shares one nullable stall observation with CORE 022. Apply the box departure before the final trace and Summary seal even when uplift is unknown.
 
 The values above map directly to `SessionSummaryModel` fields, and the `SchemaVersion` value is hard-coded to `v2`.
 
@@ -137,7 +137,11 @@ The values above map directly to `SessionSummaryModel` fields, and the `SchemaVe
 
 ## Pit stop index semantics
 
-The external index starts at 0 and increments on a distinct saved lap when PitLite supplies a completed candidate. The first completed cycle is 1. Actual_PitStops takes the largest sampled index, otherwise the finish argument is used. A pending cycle may be absent.
+Task 018 corrects the meaning of column 17, `Actual_PitStops`, and the trace field `PitStopIndex`. The v2 schema stays at 30 columns and the trace stays at nine. Historical files retain their original values. Earlier builds counted learning dispatches, which could multiply on ordinary laps or omit real stops.
+
+The trace starts at zero. Within the eligible racing epoch, require lane entry and an observed PitEngine `InBox` for the same car. Count once on `LeavingBox` with a confirmed clear stall flag, or at a continuous lane exit if the earlier departure was unavailable. `LeavingBox` alone can reflect track position during a drive-through. A missing stall sample alone cannot complete a stop. After completion, ignore repeated phases until a new lane entry.
+
+The command centre chose physical box visits as the measure. A confirmed visit counts with empty orders, cancelled requests, a penalty only or missing service telemetry. Requested services, stationary time and learning outcomes cannot establish a visit. Ignore drive-throughs, missed boxes without a later valid stop, disputed handovers, interrupted visits, open boxes at the finish and cooldown. A verified box departure before the driver finish counts even if the car is still in pit lane. Process the departure before the finish and final trace callback. Include it in the final total even without another lap sample. No dependency on pace, profile lock, out-lap eligibility or persistence.
 
 ## TODO / VERIFY
 

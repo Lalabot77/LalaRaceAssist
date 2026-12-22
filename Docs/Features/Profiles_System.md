@@ -54,6 +54,8 @@ The normal lifecycle is:
 
 Lock values when they are representative and stable. Locking is how you tell the plugin, “this is good enough to trust.”
 
+For **Pit Lane Loss (s)**, inspect the result of a clean practice stop before locking. A displayed blocked candidate leaves the established seconds in place. [Practice workflow](../User_Guide.md#establish-and-lock-pit-lane-loss).
+
 ### Relearn
 
 If something becomes unreliable, do not wipe everything by default. Relearn only the affected item or condition where possible, then let it stabilize again.

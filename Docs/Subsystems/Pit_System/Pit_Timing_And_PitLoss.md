@@ -186,18 +186,10 @@ Once published, the value remains until superseded by a newer valid cycle.
 
 ### Driver workflow requirement for learning
 
-When learning pit-lane-loss baseline for a combo:
-
-1. Record pit entry/exit markers as usual.
-2. Complete the normal in-lap / out-lap capture flow.
-3. Run a **clean drive-through at pit limiter speed** to establish baseline.
-4. **Do not stop in the box** for the baseline learning pass.
-5. Lock the learned value in Profiles once validated.
-
-This keeps stored pit-lane loss semantically clean and avoids mixing box-transition overhead into the baseline.
+Verify the car, track, markers and layout. Complete a representative stop in clear practice conditions and finish the out-lap. Review the resulting seconds before locking **Pit Lane Loss** in Profiles. A clean limiter-speed transit is also a useful independent check of the lane component. Stationary service is separate. See [training](../../User_Guide.md#establish-and-lock-pit-lane-loss) and [Summary stop counting](../Developer_Tools/Trace_Logging.md#pit-stop-index-semantics).
 
 #### Locking and blocked candidates
-- Per-track pit loss values can be **locked** in Profiles. When locked, new candidates are **not** applied to the stored pit loss value.
+- Per-track pit loss values can be **locked** in Profiles. A lock protects an established valid value from automatic replacement. It does not validate measurements or prevent first fill of an empty value.
 - Blocked candidates are captured with timestamp and source so the UI can show what was rejected while locked.
 - When unlocked, the next valid cycle can overwrite the stored pit loss normally.
 

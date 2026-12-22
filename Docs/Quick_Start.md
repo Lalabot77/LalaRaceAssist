@@ -46,6 +46,8 @@ Profiles store car, track, sound, pit, Shift Assist, and related persisted data.
 
 See [Profiles](Systems/Profiles.md) and [Profiles System](Features/Profiles_System.md).
 
+**Practice drill** — take a clean stop and finish the out-lap. Check **Profiles → Pit Lane Loss (s)** for this car and track, then tick **Locked** once the value is reliable. Repeat a compromised run before locking. See [the full exercise](User_Guide.md#establish-and-lock-pit-lane-loss).
+
 ## 7. Create Strategy
 
 In MANUAL, enter a complete Fuel per Lap value above 0 and up to 50 L/lap. If the plan clears while you type, finish the number to see the new result.
