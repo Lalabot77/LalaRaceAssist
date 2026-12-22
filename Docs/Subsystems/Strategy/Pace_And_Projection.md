@@ -27,6 +27,10 @@ Canonical companion docs:
 - `Docs/Subsystems/Strategy/Fuel_Planner_Tab.md`
 - `Docs/Subsystems/Pit_System/Pit_Timing_And_PitLoss.md`
 
+## Private comparison (#911)
+
+With verbose logging enabled, LalaLaunch samples coherent race progress after finish timing and calls FuelProjectionMath.TryShadow. Overall P1 controls this comparison. Class features keep their own authority. Uncertain service or stale observations can withhold an estimate. No fuel, pit, pace, planner, Summary or Engineer consumer receives this result. [Method, evidence and limitations](../../Reviews/2026-12-17_Summary_Shadow/Shadow_911.md).
+
 ## Scope and boundaries
 This subsystem covers:
 - live lap-time acceptance / rejection,

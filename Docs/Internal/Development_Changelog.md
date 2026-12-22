@@ -14,6 +14,10 @@ Internal and user-visible CSV correction for [#919](https://github.com/Lalabot77
 
 [Summary #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) now retains a witnessed start for one 60 Hz tick when racing state arrives before green. Sample fuel only on confirmation. Ignore an earlier race’s saved status when evaluating a caution restart. Three new isolated controls failed before the change and all 13 start sequences passed afterwards. No change to shared lifecycle, fuel measurement, learning, finish or CSV schema.
 
+## 2026-12-17 — Private finish comparison (#911)
+
+Internal only. Verbose overall P1 and player line predictions use guarded observations. Guidance, exports and v2 stay unchanged. #912 remains offline. [Cloud matrix and pending Windows gates](../Reviews/2026-12-17_Summary_Shadow/README.md).
+
 ## Task 018 C · #919 · candidate
 
 Both internal and user-facing. Following owner closeout of Task 017, Summary counts witnessed, completed pit-box visits independently of requested services and learning. Confirmed box departure can precede lane exit. Drive-throughs count zero. CSV v2 layout unchanged. Added profile-lock training and tooltip guidance. Cloud only. Windows and runtime acceptance pending.
