@@ -12,6 +12,10 @@ The fuel model learns how much fuel your current car uses in the current conditi
 
 It exists so the driver is not forced to guess fuel burn from one noisy lap or from stale memory.
 
+A missing race countdown at green no longer puts the car into last-lap guidance. When joining at zero without a previous countdown, wait for race flags.
+
+After verified expiry, one missing identifier, blank session type or changed identifier can leave last-lap guidance in place while the car continues on the same lap. The original identifiers must return on the next sample. A new race or loss of driver authority clears the retained countdown.
+
 ## 2. How fuel use is learned
 
 ### Learn, validate and lock

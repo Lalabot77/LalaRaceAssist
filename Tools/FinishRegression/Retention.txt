@@ -1,0 +1,69 @@
+
+            foreach (string edge in new[] { "blank", "absent", "pause", "rewind", "positive",
+                "lost", "jump", "lap", "grid", "repeated", "replacement", "cooldown", "persistent" })
+            {
+                var probe = NEW;
+                probe.Sample(9, 1, 0);
+                probe.Sample(10, 0, 1, 4, true);
+                probe.Expect(edge + " established", 2, 10);
+                if (edge == "replacement" || edge == "cooldown")
+                {
+                    probe.Sample(10.1, 0, 1, 5, true);
+                    probe.Sample(3230.61666668, 879, 1, 6, true);
+                    if (edge == "replacement")
+                    {
+                        probe.Sample(852.39997965, -1, 0, 4, false, 2, "Practice");
+                        probe.Expect("replacement immediately", 0);
+                        probe.Sample(852.51664632, -1, 0, 4, false, 2, "Practice");
+                        probe.Expect("replacement remains clear", 0);
+                    }
+                    else
+                    {
+                        probe.Sample(3230.7, -1, 1, 6, false, 1, "");
+                        probe.Expect("cooldown blank", 4, 10);
+                        probe.Sample(3230.8, -1, 1, 6);
+                        probe.Expect("cooldown return", 4, 10);
+                    }
+                    continue;
+                }
+                if (edge == "repeated" || edge == "persistent")
+                {
+                    probe.Sample(10.1, edge=="repeated" ? 90 : 0, 1, 4, true, 2);
+                    probe.Expect(edge + " changed", edge=="repeated" ? 1 : 2, edge=="repeated" ? (double?)null : 10);
+                    probe.Sample(10.2, edge=="repeated" ? 89.9 : 0, 1, 4, true, 2);
+                    probe.Expect(edge + " confirmed", 1);
+                    continue;
+                }
+                probe.AUTH = edge != "lost";
+                probe.Sample(edge=="rewind" ? 8 : edge=="pause" ? 10 : edge=="jump" ? 12 : 10.1,
+                    edge=="positive" ? 60 : 0, edge=="lap" ? 2 : edge=="grid" ? 0 : 1, edge=="grid" ? 3 : 4,
+                    false, edge=="blank" ? 1 : -1, edge=="blank" ? "" : "Race");
+                bool keep = edge=="blank" || edge=="absent";
+                probe.Expect(edge, keep ? 2 : edge=="grid" ? 0 : 1, keep ? (double?)10 : null);
+                probe.AUTH = true;
+                probe.Sample(10.2, 0, 1);
+                probe.Expect(edge + " return", keep ? 2 : 1, keep ? (double?)10 : null);
+                Check(!probe.ShouldSuppressMonitorRaceEndingFuelGuidance("other", MonitorSeverity.Caution, true), edge+" unrelated");
+            }
+            foreach (bool blank in new[]{false,true})
+            {
+                var probe = NEW;
+                probe.Sample(8, 2, 1);
+                probe.Sample(9, 1, 1, 4, false, blank ? 1 : -1, blank ? "" : "Race");
+                probe.Sample(10, 0, 1);
+                probe.Expect("ambiguous positive", 1);
+                probe.Sample(11, 1, 1);
+                probe.Sample(12, 0, 1);
+                probe.Expect("fresh chain", 2, 12);
+                probe.Sample(12.1, 0, 1, 4, false, blank ? 1 : -1, blank ? "" : "Race");
+                probe.Sample(12.2, 0, 1, 4, false, blank ? 1 : -1, blank ? "" : "Race");
+                Check(!probe._timerZeroSeen, "bounded gap");
+            }
+            foreach (double clock in new[] { 0.0, 10.2 })
+            {
+                var probe = NEW;
+                probe.Sample(9, 1, 1);
+                probe.Sample(10, 0, 1);
+                probe.Sample(clock, clock==0 ? 0 : 100, 1);
+                probe.Expect("zero rewind or renewed positive", 1);
+            }

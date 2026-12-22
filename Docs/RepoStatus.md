@@ -1,6 +1,18 @@
+## TASK 019K — STRATEGY — Bounded countdown recovery (#887)
+
+**HOLD** · 501 identity, 483 countdown and retention, 247 original and 3,767 recorded epoch assertions passed. The wider timing suite retains 5,107 findings. See Tools/FinishRegression/README.md. No host run or connected acceptance.
+
+## TASK 019J — Strategy countdown identity retention (#887, #965)
+
+HOLD. From 3c3e1f4c, Release Any CPU and [isolated controls](../Tools/FinishRegression/README.md) passed on Windows. Wider diagnostics retain 5,107 failures and the separate two non-race retention failures. The #967 compatibility exercise used temporary sources only. No runtime or connected verification of this revision. Clock-B remains open.
+
+## 2026-12-17 — Countdown candidate (#887)
+
+[Finish verification](Reviews/2026-12-17_Runtime_Finish/README.md) · Rollback 82e5581. Isolated C# controls pass for the sentinel and genuine expiry, including Monitor suppression. Windows build, replay and connected confirmation remain required.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
-**OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.
+**Integrated in #1011** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The original review covered isolated cutoffs. Subsequent Mugello verification on #996 at 438d7da0 is [recorded under #919](https://github.com/Lalabot77/LalaRaceAssist/issues/919#issuecomment-7923125748). Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.
 
 ## TASK 018C — CORE — Successive-Race ReplayGuard
 

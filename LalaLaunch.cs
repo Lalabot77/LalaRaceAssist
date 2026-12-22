@@ -1159,8 +1159,17 @@ namespace LaunchPlugin
 
         // --- Finish timing + flag detection ---
         private bool _timerZeroSeen;
+        private struct CountdownExpiry
+        {
+            public string Token, ObservedToken;
+            public double Origin, Clock;
+            public int Lap, State;
+            public bool AwaitingReturn;
+        }
+        private CountdownExpiry _countdownExpiry;
         private double _timerZeroSessionTime = double.NaN;
         private double _prevSessionTimeRemain = double.NaN;
+        private double _previousCountdownTime = double.NaN;
         private double _leaderCheckeredSessionTime = double.NaN;
         private double _driverCheckeredSessionTime = double.NaN;
         private bool _leaderHasFinished;
@@ -10750,9 +10759,11 @@ namespace LaunchPlugin
 
         private void ResetFinishTimingState()
         {
+            _countdownExpiry = default;
             _timerZeroSeen = false;
             _timerZeroSessionTime = double.NaN;
             _prevSessionTimeRemain = double.NaN;
+            _previousCountdownTime = double.NaN;
             _leaderCheckeredSessionTime = double.NaN;
             _driverCheckeredSessionTime = double.NaN;
             _overallLeaderHasFinished = false;
@@ -11381,7 +11392,11 @@ namespace LaunchPlugin
             }
 
             ClearFuelInstructionOutputs();
+            // Token recovery precedes timing. Carry only the prior expiry for validation there.
+            var expiry = _countdownExpiry;
             ResetFinishTimingState();
+            if (expiry.Token != null && expiry.ObservedToken != _currentSessionToken)
+                _countdownExpiry = expiry;
             ResetSmoothedOutputs();
             _pendingSmoothingReset = true;
             ResetBrakeCaptureState();
@@ -12573,7 +12588,8 @@ namespace LaunchPlugin
                 sessionTimeRemain,
                 completedLaps,
                 currentSessionId,
-                currentSessionTypeForConfidence);
+                currentSessionTypeForConfidence,
+                hasUsableSessionToken, data.NewData?.CompletedLaps != null);
             UpdateDashboardStateResolver(pluginManager, data);
             double lastLapSec = (data.NewData?.LastLapTime ?? TimeSpan.Zero).TotalSeconds;
             // IMPORTANT: give PitLite a *real* baseline pace.
@@ -25807,6 +25823,128 @@ namespace LaunchPlugin
         private long _finishTimingPendingSessionId = -1;
         private string _finishTimingPendingSessionType = string.Empty;
 
+        private const double CountdownMaxLateSampleSeconds = 1.0;
+        private enum RaceCountdown { Unknown, Positive, Expired }
+
+        private RaceCountdown UpdateRaceCountdown(PluginManager manager, int state, double now, double remaining)
+        {
+            // The session clock and countdown are sampled separately. Reject a sudden
+            // zero far from the expected crossing, including a seek into cooldown.
+            const double samplingSkewSeconds = 0.05;
+            bool running = state == 4;
+            bool clockValid = IsFiniteNonNegative(now);
+            bool rewind = clockValid && now < _previousCountdownTime;
+            if (rewind || (state >= 1 && state < 4) || (running && _timerZeroSeen && IsFinitePositive(remaining)))
+            {
+                _timerZeroSeen = false;
+                _timerZeroSessionTime = double.NaN;
+                _prevSessionTimeRemain = double.NaN;
+            }
+
+            double elapsed = now - _previousCountdownTime;
+            _previousCountdownTime = clockValid ? now : double.NaN;
+            if (_timerZeroSeen) return RaceCountdown.Expired;
+
+            double previous = _prevSessionTimeRemain;
+            _prevSessionTimeRemain = double.NaN;
+            if ((!running && state != 5) || !clockValid || !IsFiniteNonNegative(remaining) ||
+                !SafeReadBool(manager, "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedTime", false) ||
+                SafeReadBool(manager, "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedSessionLaps", true))
+            {
+                return RaceCountdown.Unknown;
+            }
+
+            if (remaining > 0)
+            {
+                if (running) _prevSessionTimeRemain = remaining;
+                return RaceCountdown.Positive;
+            }
+
+            if (previous > 0 && elapsed > 0 && previous <= elapsed + samplingSkewSeconds &&
+                elapsed <= previous + CountdownMaxLateSampleSeconds)
+            {
+                _timerZeroSeen = true;
+                _timerZeroSessionTime = now;
+                return RaceCountdown.Expired;
+            }
+
+            return RaceCountdown.Unknown;
+        }
+
+        private void WithdrawCountdown()
+        {
+            _countdownExpiry = default;
+            _prevSessionTimeRemain = double.NaN;
+            _timerZeroSeen = false;
+            _timerZeroSessionTime = double.NaN;
+            if (RaceEndPhase == 2)
+            {
+                RaceEndPhase = 1;
+                RaceEndPhaseText = "Running";
+                RaceLastLapLikely = false;
+            }
+        }
+
+        private bool CanBridgeExpiry(CountdownExpiry previous, int state, double now, int lap)
+        {
+            return previous.Token != null && state >= 4 && state == previous.State &&
+                lap == previous.Lap && _driverAuthority.Samples &&
+                now > previous.Clock && now - previous.Clock <= CountdownMaxLateSampleSeconds;
+        }
+
+        private bool HoldBlankCountdown(CountdownExpiry previous, int state, double now,
+            double remaining, int lap, bool known)
+        {
+            _prevSessionTimeRemain = double.NaN;
+            if (!known || previous.AwaitingReturn || previous.Token != _currentSessionToken ||
+                (state == 4 && remaining > 0) || !CanBridgeExpiry(previous, state, now, lap))
+                return false;
+
+            previous.AwaitingReturn = true;
+            previous.Clock = now;
+            _countdownExpiry = previous;
+            _lastCompletedLapForFinish = -1;
+            return true;
+        }
+
+        private RaceCountdown ResolveCountdown(PluginManager manager, int state, double now,
+            double remaining, int lap, bool known, CountdownExpiry previous)
+        {
+            bool changed = previous.Token != null && previous.Token != _currentSessionToken;
+            bool uncertain = !known || changed;
+            if (uncertain || previous.AwaitingReturn || !_driverAuthority.Samples)
+            {
+                // An ambiguous edge can carry confirmed expiry only. Neither edge can
+                // bridge a positive sample. The next tick must recover the original pair.
+                _prevSessionTimeRemain = double.NaN;
+                if (!CanBridgeExpiry(previous, state, now, lap) ||
+                    (state == 4 && remaining > 0) || (changed && state != 4) ||
+                    (previous.AwaitingReturn && uncertain))
+                {
+                    WithdrawCountdown();
+                    return RaceCountdown.Unknown;
+                }
+                _timerZeroSeen = true;
+                _timerZeroSessionTime = previous.Origin;
+            }
+
+            var result = UpdateRaceCountdown(manager, state, now, remaining);
+            if (result == RaceCountdown.Expired && state >= 4 && lap >= 0 && IsFinitePositive(now))
+            {
+                _countdownExpiry = new CountdownExpiry
+                {
+                    Token = uncertain ? previous.Token : _currentSessionToken,
+                    Origin = _timerZeroSessionTime,
+                    Clock = now,
+                    Lap = lap,
+                    State = state,
+                    AwaitingReturn = uncertain,
+                    ObservedToken = _currentSessionToken
+                };
+            }
+            return result;
+        }
+
         private void UpdateFinishTiming(
      PluginManager pluginManager,
      GameData data,
@@ -25814,11 +25952,23 @@ namespace LaunchPlugin
      double sessionTimeRemain,
      int completedLaps,
      long sessionId,
-     string sessionType)
+     string sessionType,
+     bool hasCountdownIdentity = true,
+     bool hasCountdownLap = true)
         {
+            // The timing identity reset below may follow the earlier token recovery.
+            var priorExpiry = _countdownExpiry;
+            _countdownExpiry = default;
             bool isRace = IsRaceSession(sessionType);
             int sessionStateNumeric = ReadSessionStateInt(pluginManager);
             bool hasSessionState = sessionStateNumeric > 0;
+
+            bool countdownKnown = hasCountdownIdentity && sessionId >= 0 && hasCountdownLap && completedLaps >= 0;
+            int countdownLap = hasCountdownLap ? completedLaps : -1;
+            if (!isRace && string.IsNullOrWhiteSpace(sessionType) &&
+                HoldBlankCountdown(priorExpiry, sessionStateNumeric, sessionTime, sessionTimeRemain,
+                    countdownLap, countdownKnown))
+                return;
 
             // Reset cleanly on true session change, but do not tear down an active post-finish lifecycle
             // due to transient identity churn in replay/telemetry while SessionState remains post-finish.
@@ -25898,29 +26048,17 @@ namespace LaunchPlugin
                     ResetFinishTimingState();
                 }
 
-                _prevSessionTimeRemain = !double.IsNaN(sessionTimeRemain) ? sessionTimeRemain : double.NaN;
+                _prevSessionTimeRemain = double.NaN;
                 return;
             }
 
             _nonRaceFinishTickStreak = 0;
 
-            bool hasRemain = !double.IsNaN(sessionTimeRemain);
-            bool isTimedRace = hasRemain;
+            var countdown = ResolveCountdown(pluginManager, sessionStateNumeric, sessionTime, sessionTimeRemain,
+                countdownLap, countdownKnown, priorExpiry);
+            bool isTimedRace = countdown != RaceCountdown.Unknown;
             bool enteredOverallFinishLifecycle = hasSessionState && sessionStateNumeric >= 5 && _finishTimingLastSessionState < 5;
             int playerCarIdx = GetInt(pluginManager, "DataCorePlugin.GameRawData.Telemetry.PlayerCarIdx", -1);
-
-            bool crossedToZero =
-                hasRemain &&
-                !double.IsNaN(_prevSessionTimeRemain) &&
-                _prevSessionTimeRemain > 0.5 &&
-                sessionTimeRemain <= 0.5 &&
-                completedLaps > 0;
-
-            if (!_timerZeroSeen && crossedToZero)
-            {
-                _timerZeroSeen = true;
-                _timerZeroSessionTime = sessionTime;
-            }
 
             int resolvedEndPhase = 0;
             string resolvedEndPhaseText = "Unknown";
@@ -25942,7 +26080,7 @@ namespace LaunchPlugin
                 }
                 else if (sessionStateNumeric == 4)
                 {
-                    if (isTimedRace && hasRemain && sessionTimeRemain <= 0.0)
+                    if (countdown == RaceCountdown.Expired)
                     {
                         resolvedEndPhase = 2;
                         resolvedEndPhaseText = "AfterZeroLeaderRunning";
@@ -25972,18 +26110,7 @@ namespace LaunchPlugin
                     $"state={sessionStateNumeric} timed={isTimedRace} tRemain={FormatSecondsOrNA(sessionTimeRemain)}");
             }
 
-            bool lastLapLikelyNow = false;
-            if (hasSessionState)
-            {
-                if (sessionStateNumeric == 5)
-                {
-                    lastLapLikelyNow = true;
-                }
-                else if (sessionStateNumeric == 4 && isTimedRace && hasRemain && sessionTimeRemain <= 0.0)
-                {
-                    lastLapLikelyNow = true;
-                }
-            }
+            bool lastLapLikelyNow = resolvedEndPhase == 2 || resolvedEndPhase == 3;
 
             if (lastLapLikelyNow != RaceLastLapLikely)
             {
@@ -26023,9 +26150,7 @@ namespace LaunchPlugin
             }
 
             bool hasValidSessionTimeRemainForFinishFlags =
-                hasRemain &&
-                !double.IsInfinity(sessionTimeRemain) &&
-                sessionTimeRemain >= 0.0;
+                IsFiniteNonNegative(sessionTimeRemain);
             bool isAfterZeroBySessionTimeRemainForFinishFlags =
                 hasValidSessionTimeRemainForFinishFlags &&
                 sessionTimeRemain <= 0.0;
@@ -26190,7 +26315,6 @@ namespace LaunchPlugin
                 (completedLaps > _lastCompletedLapForFinish);
 
             _lastCompletedLapForFinish = _driverAuthority.Samples ? completedLaps : -1;
-            _prevSessionTimeRemain = hasRemain ? sessionTimeRemain : double.NaN;
 
             bool checkeredFlag = ReadFlagBool(
                 pluginManager,
