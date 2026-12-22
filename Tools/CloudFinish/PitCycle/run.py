@@ -32,6 +32,12 @@ def sources(rev):
     launch = src("LalaLaunch")
     files["Phase.cs"] = "namespace LaunchPlugin {\n" + between(
         src("RejoinAssistEngine"), "public enum PitPhase", "public enum ThreatLevel") + "}\n"
+    boundary = "private void InterruptPitMeasurement(" in launch
+    if boundary:
+        files["Continuity.cs"] = ("using System; namespace LaunchPlugin { partial class Probe {"
+            + between(launch, "private double _pitMeasurementClock", "private readonly PitObservation")
+            + "} public partial class PitEngine {"
+            + between(src("PitEngine"), "internal void InterruptMeasurement(", "public void Reset()") + "}}")
     files["Seams.cs"] = """using System;
 namespace LaunchPlugin {
 partial class Probe {
@@ -43,7 +49,7 @@ partial class Probe {
     ]) + "void Auto(int completedLaps){\n" + between(
         launch, "if (_pitLite != null && _pitLite.ConsumeCandidate(out var lossSec", "int laps = Convert") + (
         "}\nvoid Transition(){\n") + between(launch,
-        "if (_pitLite != null && _pitLite.ConsumeCandidate(out var scLoss", "_lastSessionId = currentSessionId;") + "}\n}}\n"
+        "InterruptPitMeasurement(); // session token" if boundary else "if (_pitLite != null && _pitLite.ConsumeCandidate(out var scLoss", "_lastSessionId = currentSessionId;") + "}\n}}\n"
     return files
 
 
@@ -59,6 +65,8 @@ def run(rev, root):
     define = "EPOCH" if "private void UpdateSummaryFrame(" in git("show", rev + ":LalaLaunch.cs") else ""
     if "internal void SetActualFuel(" in files["PitDebriefEngine.cs"]:
         define += ";ACTUAL_022"
+    if "Continuity.cs" in files:
+        define += ";CONTINUITY"
     files["Probe.csproj"] = f"""<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType>
     <LangVersion>7.3</LangVersion><DefineConstants>{define}</DefineConstants>
@@ -71,6 +79,8 @@ def run(rev, root):
     binary = root/"bin/Release/net8.0"
     if args.stage:
         subprocess.run(["dotnet", binary/"Probe.dll", "producer"], cwd=root, check=True)
+    if args.stage == "B":
+        subprocess.run(["dotnet", binary/"Probe.dll", "continuity"], cwd=root, check=True)
     cases = subprocess.check_output(["dotnet", binary/"Probe.dll"], cwd=root, text=True).split()
     rows = ["case\tvisits\tready\tconsumed\trequests\twrites\tblocked\tsaves\treloads\tfinal\tindex\tloss\trow\ttrace"]
     for case in cases:
@@ -94,7 +104,7 @@ if __name__ == "__main__":
     parser.add_argument("revision")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--strict", action="store_true", help="require no extra releases, including after reset")
-    modes.add_argument("--stage", choices=["A"], help="check the separate corrected matrix")
+    modes.add_argument("--stage", choices=["A","B"], help="check the separate corrected matrix")
     modes.add_argument("--observe", action="store_true", help="print observations only")
     args = parser.parse_args()
     revision = "WORK" if args.revision == "WORK" else git("rev-parse", "--verify", "--end-of-options", args.revision+"^{commit}").strip()

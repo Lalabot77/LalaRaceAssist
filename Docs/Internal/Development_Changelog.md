@@ -14,6 +14,10 @@ Internal and user-visible CSV correction for [#919](https://github.com/Lalabot77
 
 [Summary #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) now retains a witnessed start for one 60 Hz tick when racing state arrives before green. Sample fuel only on confirmation. Ignore an earlier race’s saved status when evaluating a caution restart. Three new isolated controls failed before the change and all 13 start sequences passed afterwards. No change to shared lifecycle, fuel measurement, learning, finish or CSV schema.
 
+## Task 018 B · #919 · candidate
+
+Internal and user-facing protection. Cancel interrupted pit measurements before exit or publication, including replay rollover. The existing direct-travel limit excludes stationary repair time. Cloud only. Windows and runtime acceptance pending.
+
 ## Task 018 A · #919 · candidate
 
 Internal and user-facing correction. PitCycleLite publishes once per qualified measurement. Timer discontinuities and service counting require separate changes. Cloud only. Windows and runtime acceptance pending.
