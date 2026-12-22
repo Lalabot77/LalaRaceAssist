@@ -1,3 +1,7 @@
+## TASK 019M — STRATEGY — Actual-only race recording (#919)
+
+User-facing CSV behaviour. Preserve the witnessed start and record supported actuals when the current limits are ambiguous or the plan is ineligible. Missing normalized completed laps cannot witness a start. Without a supported basis, omit comparison and actual laps down. No changes to shared callbacks, finish authority, storage or schema.
+
 ## TASK 019K — STRATEGY — Finish and countdown reconciliation (#886, #887)
 
 User-facing and internal candidate. Preserve verified driver timing, physical crossings and position capture during finish deferral. Evaluate expiry separately even when a flag persists. A confirmed Race to Practice change withdraws the warning phase immediately.

@@ -42,8 +42,8 @@ This subsystem documents **session summary / per-lap race traces**. Launch trace
 ## Logic Blocks
 
 ### 1) File Lifecycle
-- Require a coherent Race token, car, track, role and pre-start with zero completed laps. Require StartGo or Green without checkered on the first advancing state 4 sample. If state 4 precedes the flag, allow only the next advancing observation within one 60 Hz tick (plus 1 µs for rounding). An unchanged clock cannot extend the window. Checkered, lost continuity or a completed lap precludes confirmation. Capture fuel and clock at the witnessed flag. Never reconstruct the previous sample. A prior race’s completed row cannot qualify a caution restart. Read exactly one current race limit. Missing start proof, a late join or an interrupted race cannot produce a complete comparison.
-- At that green freeze time, fuel, format and length. Copy the matching plan and profile values once. A LIVE plan or deliberately selected MANUAL non-LiveDetect basis must match car, canonical track, format, length (0.01 minute or 0.001 lap tolerance), known tyre condition and a valid Standard result. Otherwise leave these fields blank. Never use passive saving results.
+- Require a coherent Race token, car, track, role and pre-start with zero completed laps. Require StartGo or Green without checkered on the first advancing state 4 sample. If state 4 precedes the flag, allow only the next advancing observation within one 60 Hz tick (plus 1 µs for rounding). An unchanged clock cannot extend the window. Checkered, lost continuity or a completed lap precludes confirmation. Capture fuel and clock at the witnessed flag. Never reconstruct the previous sample. A prior race’s completed row cannot qualify a caution restart. Summary requires a present completed-lap value. A shared default zero cannot supply proof. Negative observations remain invalid. Missing start proof, a late join or an interrupted race cannot produce a complete comparison.
+- At that green freeze time and measured fuel. Actual recording continues even without a plan or an authoritative distance. Freeze format and length for comparison only when both limit flags are readable, exactly one is true and its length is finite and positive (whole for laps). Both true, both false, missing flags and unsupported lengths mean unknown basis. Never apply a later plan or backfill the start. Copy the matching plan and profile values once. A LIVE plan or deliberately selected MANUAL non-LiveDetect basis must match car, canonical track, format, length (0.01 minute or 0.001 lap tolerance), known tyre condition and a valid Standard result. Require supported expected laps down. Otherwise leave preset and columns 7–15 blank. Never use passive saving results.
 - Reserve a new path on the first written lap with exclusive file creation and numeric suffix on collision. Retain incomplete traces. Accept increasing racing laps only. At the #886 driver line include the final lap once even if ordinary lap learning runs later. Missing final trace metrics stay blank.
 - Emit one v2 row at that first verified driver line. Ignore repeats and cooldown. The private finish log includes nominal Standard laps when available.
 
@@ -61,14 +61,14 @@ One row per lap crossing:
 
 ## Outputs
 
-- Summary file: `SessionSummary.csv` under `Logs/LalaPluginData/LalaSessionSummaries` (runtime passes an empty override). Rows require verified green and driver checkered and include planner, profile, and actual race stats in schema version `v2`.
+- Summary file: `SessionSummary.csv` under `Logs/LalaPluginData/LalaSessionSummaries` (runtime passes an empty override). Rows require verified green and driver checkered and include actual race stats and optional planner and profile comparisons in schema version `v2`.
 - Per-lap trace files: `SessionTrace_<car>_<track>_<timestamp>.csv` under `.../LalaSessionSummaries/Traces`. Trace rows include `PitStopIndex` and `PitStopPhase` alongside lap/fuel snapshots.
 - Summary embedded in trace: AppendSummaryToTrace is unused. Current runtime writes no marker block.
 
 ---
 
 ## Session summary CSV v2 column map
-Column 12 freezes [predicted laps down](../Strategy/Fuel_Planner_Tab.md#expected-laps-down) at green. Column 28 requires a unique in-world overall P1 with the same slot and one completed-lap advance on state 4 → 5. A lap race must also match its prescribed count. Subtract the verified player count once. Missing or contradictory observations stay blank. Numeric zero is meaningful, including after-zero seconds. Planned racing distance remains diagnostic because v2 has no column for it.
+Column 12 freezes [predicted laps down](../Strategy/Fuel_Planner_Tab.md#expected-laps-down) at green. Column 28 requires a unique in-world overall P1 with the same slot and one completed-lap advance on state 4 → 5. A lap race must also match its prescribed count. An unknown race basis leaves column 28 blank even with an observed leader increment. A known basis can support column 28 without a planner. Subtract the verified player count once. Missing or contradictory observations stay blank. Numeric zero is meaningful, including after-zero seconds. Planned racing distance remains diagnostic because v2 has no column for it.
 
 Columns are emitted in the exact order below (see `SessionSummaryLogger.BuildSummaryHeaderLine`).
 
