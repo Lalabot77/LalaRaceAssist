@@ -1,3 +1,7 @@
+## TASK 003 — RACE ENGINEER — Dashboard Refinement
+
+Internal only · [003A visual review](../Reviews/2026-12-22_Race_Engineer_003/README.md) records the fourteen detail comparisons, alternate H2H and traffic states and screen decisions pending under #904. No dashboard, plugin or release change.
+
 ## TASK 018E — CORE — Runtime Termination Reliability (#901)
 
 Internal only. [Termination evidence and procedure](../../Tools/Snapshot/Termination.md) add a paired journal check and bounded waits for Live to supervised ReplayGuard campaigns. Preserve the one-pass default, 7,200-second maximum, Snapshot limits and historical evidence. No plugin or Strategy changes.

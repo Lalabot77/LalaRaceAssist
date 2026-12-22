@@ -1,5 +1,7 @@
 # Project Index
 
+[Race Engineer 003A · Detail screen comparisons](Reviews/2026-12-22_Race_Engineer_003/README.md) · Start with 01 Race Plan. Visual evidence only, both TASK 002 holds remain.
+
 [002D · laptop evidence and supervised checklist](Reviews/2026-12-19_Race_Engineer_002/002D.md) · [Follow service decisions](Subsystems/Race_Engineer.md#follow-service-reconciliation--002d-candidate) · #956 and dependent #968 on HOLD.
 
 [002C · Laptop evidence, service decision and remaining gates](Reviews/2026-12-19_Race_Engineer_002/002C.md) · [002C · Follow limits and service evidence](Subsystems/Race_Engineer.md#actual-fuel-for-future-follow-work)
