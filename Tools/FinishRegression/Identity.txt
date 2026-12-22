@@ -1,0 +1,101 @@
+using System;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        void Frame(double now, double remaining, int lap, string token = "1:1",
+                   bool flagged = false, int phase = 4, bool samples = true)
+        {
+            permitted = samples;
+            Tick(now, remaining, lap, phase, flagged, long.Parse(token.Split(':')[0]), "Race", token);
+        }
+
+        static Probe Expired(bool line = false, bool flag = false)
+        {
+            var p = new Probe();
+            p.Frame(9, 1, line ? 0 : 1);
+            p.Frame(10, 0, 1, flagged:flag);
+            p.Expect("confirmed", 2, 10);
+            return p;
+        }
+
+        static void Identity()
+        {
+            foreach (bool flag in new[] { true, false })
+            foreach (bool line in new[] { true, false })
+            foreach (string token in new[] { "2:1", "1:2" })
+            {
+                var p = Expired(line, flag);
+                string label = $"flag={flag} line={line} token={token}";
+                p.Frame(10.5, 0, 1, token, flag);
+                p.Expect(label + " uncertain", 2, 10);
+                Check(double.IsNaN(p._prevSessionTimeRemain), label + " chain");
+                p.Frame(10.6, double.NaN, 1, flagged:flag);
+                p.Expect(label + " recovered", 2, 10);
+                Check(!p.ShouldSuppressMonitorRaceEndingFuelGuidance("other",MonitorSeverity.Caution,true),
+                      label + " unrelated");
+            }
+
+            foreach (string replacement in new[] { "2:1", "3:1", "1:2" })
+            {
+                var p = Expired();
+                p.Frame(10.5, 0, 1, "2:1");
+                p.Frame(10.6, 0, 1, replacement);
+                p.Expect("persistent or repeated replacement", 1);
+                p.Frame(10.7, 0, 1);
+                p.Expect("no resurrection", 1);
+            }
+
+            foreach (bool returning in new[] { false, true })
+            foreach (string loss in new[] { "rewind", "zero", "pause", "jump", "lap", "seat", "grid", "positive" })
+            {
+                var p = Expired();
+                if (returning) p.Frame(10.5, 0, 1, "2:1");
+                double t = returning ? 10.5 : 10;
+                p.Frame(loss=="rewind" ? 1 : loss=="zero" ? 0 : loss=="pause" ? t : loss=="jump" ? 90 : t+.1,
+                        loss=="positive" ? 60 : 0, loss=="lap" ? 2 : loss=="grid" ? 0 : 1,
+                        returning ? "1:1" : "2:1", phase:loss=="grid" ? 3 : 4, samples:loss!="seat");
+                p.Expect(loss, loss=="grid" ? 0 : 1);
+                p.Frame(t+.2, 0, 1);
+                p.Expect(loss+" clear", 1);
+            }
+
+            var q = Expired();
+            q.Frame(10, 0, 1);
+            q.Frame(10.1, -1, 1);
+            q.Frame(10.2, 0, 1);
+            q.Expect("state 4 pause, feed loss and recovery", 2, 10);
+            q.Frame(10.3, 0, 1, samples:false);
+            q.Expect("authority lost", 1);
+            q.Frame(10.4, 0, 1);
+            q.Expect("authority recovered", 1);
+            q = Expired();
+            q.Frame(1, 0, 0, phase:3);
+            q.Expect("witnessed reused grid", 0);
+            q.Frame(2, 0, 0);
+            q.Expect("next race", 1);
+            q.Frame(3, 1, 0);
+            q.Frame(4, 0, 0, "2:1");
+            q.Expect("no positive chain across change", 1);
+            q = Expired();
+            q.Frame(10.5, .5, 1, "2:1");
+            q.Frame(11, 0, 1, "2:1");
+            q.Expect("ambiguous positive cannot seed replacement", 1);
+            q.Frame(12, 1, 1, "2:1");
+            q.Frame(13, 0, 1, "2:1");
+            q.Expect("fresh chain on replacement", 2, 13);
+            q = Expired();
+            q.Frame(11, 0, 1, "2:1");
+            q.Frame(12, 0, 1);
+            q.Expect("one second continuity boundary", 2, 10);
+            q.Frame(13.001, 0, 1, "2:1");
+            q.Expect("excessive clock gap", 1);
+            q = Expired();
+            q.Frame(10.5, 0, 1, "2:1");
+            q.ResetFinishTimingState();
+            q.Frame(10.6, 0, 1);
+            q.Expect("explicit reset while pending", 1);
+        }
+    }
+}
