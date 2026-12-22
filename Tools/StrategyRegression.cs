@@ -61,6 +61,7 @@ internal static class StrategyRegression
             CheckWetSources();
             CheckFuelEditor();
             CheckStintPresentation();
+            CheckRaceLimits();
             return 0;
         }
         catch (Exception ex)
@@ -585,6 +586,156 @@ internal static class StrategyRegression
         p.CalculateStrategy();
         return p;
     }
+
+    // Exercise the actual LIVE definition owner and whole-lap planner on the
+    // Windows assembly. Format overrides below are directed controls only.
+    private static void CheckRaceLimits()
+    {
+        int first = passed;
+        var assembly = typeof(FuelCalcs).Assembly;
+        var limits = assembly.GetType("LaunchPlugin.LiveRaceLimits", true);
+        var mode = assembly.GetType("LaunchPlugin.RaceLimit", true);
+        const BindingFlags stat = BindingFlags.NonPublic | BindingFlags.Static;
+        object Definition(string laps, string time, string proof = "Unresolved", string token = "1:1")
+            => Activator.CreateInstance(limits, Private, null,
+                new object[] { token, 2, "fixture", laps, time, Enum.Parse(mode, proof) }, CultureInfo.InvariantCulture);
+        string Format(object d) => limits.GetField("Format", Private).GetValue(d).ToString();
+        void Apply(FuelCalcs p, object d)
+            => typeof(FuelCalcs).GetMethod("ObserveLiveLimits", Private).Invoke(p, new object[] { d, false });
+        string Effective(FuelCalcs p, object d)
+            => typeof(FuelCalcs).GetMethod("EffectiveLimit", Private).Invoke(p, new[] { d }).ToString();
+        FuelCalcs Live(object d, string pace = "1:40.000", double delta = 0, double tank = 110,
+            double burn = 3, double lane = 0, double reserve = 0)
+        {
+            var p = Plan(8, burn, reserve, tank: tank);
+            Set(p, "_estimatedLapTime", pace);
+            Set(p, "_leaderDeltaSeconds", delta);
+            Set(p, "_pitLaneTimeLoss", lane);
+            Set(p, "_isLiveSessionActive", true);
+            Set(p, "_planningMode", FuelCalcs.PlanningMode.Live);
+            Set(p, "_appliedPreset", new RacePreset { RaceMinutes = 30, LegacyMaxFuelLitres = tank });
+            Apply(p, d);
+            return p;
+        }
+        double Distance(int laps, int completed, double fraction, bool grid = false)
+            => (double)limits.GetMethod("LapDistance", stat).Invoke(null, new object[] { laps, completed, fraction, grid });
+
+        foreach (string bad in new[] { null, "", "0", "0.5", "x", "-1", "NaN", "Infinity", "100001" })
+            Check(Format(Definition(bad,"unlimited"))=="Unavailable", "invalid lap " + bad);
+        foreach (string bad in new[] { null, "", "0", "bad sec", "-1", "NaN", "Infinity", "12 min" })
+            Check(Format(Definition("unlimited",bad))=="Unavailable", "invalid duration " + bad);
+        Check(Format(Definition("8",null))=="Unavailable" && Format(Definition(null,"1200"))=="Unavailable",
+            "missing is not unlimited");
+        Check(Format(Definition("unlimited","unlimited"))=="Unavailable", "offline testing");
+        Check(Format(Definition("8","unlimited",token:""))=="Unavailable", "no session");
+        const string root = "DataCorePlugin.GameRawData.";
+        const string current = root + "CurrentSessionInfo.";
+        var props = new System.Collections.Generic.Dictionary<string,string>();
+        props[root+"Telemetry.SessionNum"]="2";
+        props[current+"SessionNum"]="1";
+        props[current+"IsRace"]="True";
+        props[current+"SessionLaps"]="8";
+        props[current+"SessionTime"]="86400.0000 sec";
+        Func<string,string> read = key => props.TryGetValue(key, out string value) ? value : null;
+        object Read(bool race) => limits.GetMethod("Read",stat).Invoke(null,new object[]{read,"1:1",race});
+        Check(Read(true)==null, "stale metadata");
+        props[current+"SessionNum"]="2";
+        Check(Format(Read(true))=="Unresolved" && Read(false)==null, "current session type");
+        props[current+"IsRace"]="False";
+        for (int i=3;i<=4;++i)
+        {
+            string path = root + "SessionData.SessionInfo.Sessions0" + i + ".";
+            props[path+"SessionNum"]=i.ToString();
+            props[path+"IsRace"]="True";
+            props[path+"SessionLaps"]="unlimited";
+            props[path+"SessionTime"]="1200 sec";
+            Check(i==3 ? Format(Read(false))=="Timed" : Read(false)==null, "unique upcoming race "+i);
+        }
+        Check(Read(true)==null, "no future substitution");
+        foreach (int seconds in new[] { 1200, 1500, 86400 })
+        {
+            var timed = Definition("Unlimited", seconds + ".0000 sec");
+            var live = Live(timed);
+            var reference = Timed(seconds,tank:110);
+            Check(Format(timed)=="Timed" && live.StandardScenario.Laps==reference.StandardScenario.Laps &&
+                live.TotalFuelNeeded==reference.TotalFuelNeeded && live.RequiredPitStops==reference.RequiredPitStops &&
+                live.StrategyDriverExtraSecondsAfterZero==reference.StrategyDriverExtraSecondsAfterZero &&
+                live.LastLapsLappedExpected==reference.LastLapsLappedExpected, "timed parity "+seconds);
+        }
+        // Recorded pairs. No configured-format oracle is wired into the reader.
+        foreach (var pair in new[] { ("8","86400"), ("23","86400"), ("60","3600") })
+        {
+            var d = Definition(pair.Item1,pair.Item2);
+            var p = Live(d,"2:06.600",burn:4.104);
+            Check(Format(d)=="Unresolved" && Effective(p,d)=="Unavailable" && p.StandardScenario==null &&
+                !p.EffectiveRaceBasisValid && p.LastLapsLappedExpected==null,"divergence "+pair.Item1);
+        }
+
+        var road = Definition("8","86400","Lap");
+        var car = Live(road,"2:06.600",burn:4.104);
+        Check(car.StandardScenario.Laps==8 && car.StandardScenario.Elapsed==1012.8 &&
+            Math.Abs(car.TotalFuelNeeded-32.832)<1e-9 && car.RequiredPitStops==0 &&
+            car.TotalFuelNeeded<=55, "owner lap oracle");
+        Check(Distance(8,-1,0,true)==8 && Distance(8,3,.25)==4.75 &&
+            double.IsNaN(Distance(8,-1,0)) && double.IsNaN(Distance(8,1,double.NaN)), "lap progress");
+        double Clock(string prediction, bool grid = false, double remaining = 86265.2)
+            => (double)limits.GetMethod("ProjectionClock", stat).Invoke(null,
+                new object[] { Enum.Parse(mode,prediction), grid, 86400.0, 140.0, remaining });
+        var project = assembly.GetType("LaunchPlugin.FuelProjectionMath").GetMethod("ProjectLapsRemaining");
+        double Project(double clock, double extra, double laps)
+            => (double)project.Invoke(null, new object[] { 126.6, clock, extra, laps, 0d });
+        double projected = Project(Clock(Effective(car,road)), 0, Distance(8,0,0));
+        Check(projected==8 && Math.Abs(projected*4.104-32.832)<1e-9 &&
+            Math.Ceiling(Math.Max(0,projected*4.104-55)/110)==0, "running authoritative lap limit");
+        Check(double.IsNaN(Clock("Unavailable")) && double.IsNaN(Clock("Lap",true)),
+            "no unresolved or auxiliary grid clock");
+        Check(Clock("Timed",true)==86260 && Project(Clock("Timed"),0,8)==86265.2/126.6 &&
+            Project(Clock("Timed",false,0),63.3,8)==.5, "timed grid, running and timer zero");
+        var timeOnly=Definition("8","86400","Timed");
+        Check(Effective(Live(timeOnly),timeOnly)=="Timed", "independently timed with secondary laps");
+        Apply(car,Definition("23","unlimited",token:"2:1"));
+        Check(car.StandardScenario.Laps==23, "replacement");
+        Apply(car,Definition("0","unlimited",token:"2:1"));
+        Check(car.StandardScenario==null, "no stale definition");
+        var manual=Plan(7,3);
+        Apply(manual,Definition("8","86400"));
+        Check(manual.StandardScenario.Laps==7 && manual.TotalFuelNeeded==21, "manual stays independent");
+
+        Set(manual,"_isLiveSessionActive",true);
+        Set(manual,"_planningMode",FuelCalcs.PlanningMode.Live);
+        manual.CalculateStrategy();
+        Check(manual.StandardScenario==null, "manual to disputed live");
+        Set(manual,"_planningMode",FuelCalcs.PlanningMode.Manual);
+        manual.CalculateStrategy();
+        Check(manual.StandardScenario.Laps==7, "manual basis retained after live");
+        var common=Definition("12","1199.9");
+        var agree=Live(common);
+        Check(Format(common)=="Unresolved" && Effective(agree,common)=="Lap" &&
+            agree.StandardScenario.Laps==12 && !agree.EffectiveRaceBasisValid, "common ledger without format");
+        Check(Effective(agree,Definition("12","1199.9",token:"3:2"))=="Unavailable","no stale consensus");
+        var tie=Definition("12","1200");
+        Check(Live(tie).StandardScenario==null, "same crossing but different funded coverage");
+        foreach(string seconds in new[]{"1199.999999","1200","1200.000001"})
+        {
+            var capped=Definition("12",seconds,"Combined");
+            Check(Live(capped).StandardScenario.Laps==12, "cap and tie "+seconds);
+        }
+        var combined=Definition("55","1800","Combined");
+        Check(Live(combined,"0:31.000",tank:200).StandardScenario.Laps==55,"lap first");
+        Check(Live(combined,"0:34.000",tank:200).StandardScenario.Laps==53,"time first");
+        var lapped=Live(combined,"0:36.500",delta:2.5,tank:200);
+        Check(lapped.StandardScenario.Laps==50 && lapped.LastLapsLappedExpected==3,"player phase");
+        var service=Definition("55","1850","Combined");
+        var clean=Live(service,"0:33.000",tank:200);
+        var pit=Live(service,"0:33.000",tank:100,lane:80);
+        Check(Effective(clean,service)=="Lap" && Effective(pit,service)=="Timed" &&
+            pit.StandardScenario.Laps==53 && pit.RequiredPitStops==1,"service changes binding crossing");
+        var reserved=Live(Definition("8","unlimited"),tank:24,reserve:1);
+        Check(reserved.RequiredPitStops==1 && reserved.TotalFuelNeeded==25, "reserve crosses capacity");
+        Check(Live(combined,tank:4,reserve:2).StandardScenario==null, "infeasible reserve");
+        Console.WriteLine("PASS {0} race-limit controls", passed-first);
+    }
+
 
     private static void CheckCrossings()
     {

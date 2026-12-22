@@ -4,6 +4,24 @@ Validated against commit: HEAD
 Last updated: 2026-06-08
 Branch: work
 
+## LIVE race limits
+
+Strategy reads the original SessionLaps and SessionTime strings for one Race. Keep the raw source, session number and weekend identity together. The current declaration must agree with the active session. An indexed race may match the active number or supply a unique future race for planning outside Race. Refresh on existing lifecycle boundaries. Never reuse an old projected distance as current telemetry.
+
+| Session evidence | Format | Forecast |
+| --- | --- | --- |
+| Positive whole laps and explicit unlimited time | Lap | Prescribed crossing, including player lapping. Ignore the auxiliary countdown. |
+| Explicit unlimited laps and finite positive seconds | Timed | Existing timed crossings and after-zero coverage, including 86,400 seconds. |
+| Two enforceable limits with independent proof | Combined | First eligible leader crossing after service or at the lap cap, whichever comes first. The cap bounds ties. |
+| Two finite values without proof | Unresolved | Permit the common plan only when lap, time and capped leader crossings agree and the player plans agree. |
+| Missing, malformed, stale or both unlimited | Unavailable | Withhold unsupported distance and associated recommendations. Preserve independently observed data. |
+
+The installed SDK limit flags describe the strings. They cannot independently prove enforcement. No verified selector currently promotes a dual declaration to Lap, Timed or Combined in the reader. Those overrides are directed regression inputs. Road America (8 / 86400), Watkins Glen (23 / 86400) and Donington (60 / 3600) require the agreement check. A known format supplied in a test cannot identify a recording at runtime.
+
+Compare actual and funded laps, visit count and lap, fill, initial and total fuel, service loss and finish time. Use exact counts and amounts and the existing SameInstant test for seconds, absolute difference at most 1e-12 times max(1, absolute reference). Reject conditional service or uncertain coverage. Matching rounded distance alone cannot authorize a forecast. A common plan uses its lap distance while the configured basis stays unresolved for plan matching. Strategy does not authorize a Summary start or countdown from this result.
+
+Run `Tools/Test-Strategy.ps1` against the isolated Windows Release build. The recorded pairs and directed cases in CheckRaceLimits use fixture inputs. At 126.600 seconds and 4.104 L per lap, independently established eight-lap authority gives 1,012.8 seconds, 32.832 L and zero refuels from 55 L with a 110 L tank and no allowances. With the recorded pair alone, the timed alternative diverges and Strategy withdraws the forecast.
+
 ## Purpose
 
 Strategy learning uses separate six-lap dry and wet windows in LalaLaunch. Each condition uses up to its last five accepted observations for comparison. After three observations the existing gross deviation and slow-lap gates apply within that condition. Mixed or unknown laps cannot enter learning. At two matching observations the unlocked profile can update. Strategy requires three fresh matching observations for live pace after a tyre change. A return retains the condition baseline but resets freshness. Session and car/track resets clear both.

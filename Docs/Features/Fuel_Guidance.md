@@ -1,5 +1,7 @@
 # Fuel Model
 
+If LIVE reports an unresolved race format, check both the lap count and the time limit. Strategy can forecast when the supported interpretations agree. When they disagree, start-fuel and stop advice are unavailable. A neutral stop count alone cannot confirm a no-stop race. Use MANUAL for a separate estimate with a known race length.
+
 This page explains the driver-facing fuel-learning model in Lala Race Assist Plugin.
 
 ![Fuel model and strategy fuel context](../Images/StrategyDashFuelMidStint.png)
