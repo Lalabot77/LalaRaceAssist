@@ -21,7 +21,24 @@ try {
         }
     }
     $chrome=@($dash.Screens | Where-Object IsForegroundLayer)
-    if ($chrome.Count -ne 1 -or $ids.Count -ne 17) { throw 'Missing linked detail navigation or original screen' }
+    if ($chrome.Count -ne 1 -or $ids.Count -ne 18) { throw 'Missing linked detail navigation or original screen' }
+    $routes = @{}
+    foreach ($view in $dash.Screens) { $routes[$view.Name] = $view.ScreenId }
+    $map = $pages['EngineerCircuit.djson']
+    $clock = $pages['EngineerClock.djson']
+    if ($map.Screens.Count -ne 2 -or $clock.Screens.Count -ne 1) { throw 'Missing shared clock or circuit mode' }
+    foreach ($index in 0,1) {
+        $mode = $map.Screens[$index]
+        $kind = @('GeneratedStaticMapItem','GeneratedMapItem')[$index]
+        $taps = @($mode.Items | Where-Object { $_.Behavior.'$type' -like '*.NextScreenBehavior,*' })
+        $native = @($mode.Items | Where-Object { $_.'$type' -like "*.$kind,*" })
+        if ($native.Count -ne 1 -or $native.Bindings.Visible.Formula.Expression -notmatch 'RE.Valid' -or
+            ($index -eq 1 -and $native.Bindings.Visible.Formula.Expression -notmatch 'RE.Driving') -or
+            $taps.Count -ne 1 -or $taps[0].TriggerAction -or $taps[0].Width -lt 880 -or $taps[0].Height -lt 550) {
+            throw "Unsafe or missing circuit mode $kind"
+        }
+    }
+    $clockIds = @()
     $traffic=$pages['EngineerTraffic.djson']
     if ($traffic.BaseWidth -ne 290 -or $traffic.BaseHeight -ne 693) { throw 'Incorrect traffic size' }
     $bars=@(Get-DashboardItems $traffic.Screens.Items | Where-Object Name -like 'Traffic.Draw*')
@@ -38,7 +55,19 @@ try {
         $nodes = @(Get-DashboardItems $screen.Items)
         $auto = $screen.Name -eq 'Automatic pit'
         $overviewPage = $screen.Name -eq 'Overview'
+        if ($screen.Name -in @('Race Plan','Stint','Weather','Track Map')) {
+            $instance = @($nodes | Where-Object FileName -eq 'EngineerClock.djson')
+            if ($instance.Count -ne 1) { throw "Clock on $($screen.Name)" }
+            $clockIds += $instance[0].WidgetUniqueInstanceId
+        }
         if ($overviewPage) {
+            $targets = @{Race='Race Plan'; Stint='Stint'; Temps='Weather'; Conditions='Track Map'}
+            foreach ($cell in $targets.Keys) {
+                $tap = @($nodes | Where-Object Name -eq "Header.$cell.Tap")
+                if ($tap.Count -ne 1 -or $tap[0].Behavior.Settings.ScreenId -ne $routes[$targets[$cell]]) {
+                    throw "Header route $cell"
+                }
+            }
             foreach ($name in 'Ahead','Behind','Team','Leader','Fuel','Pit') {
                 $tile = @($nodes | Where-Object Name -eq $name)
                 if ($tile.Count -ne 1 -or $tile[0].Width -ne 440 -or $tile[0].Height -ne 225) { throw "Tile $name" }
@@ -89,7 +118,7 @@ try {
             if ($item.Behavior -and $ids -notcontains $item.Behavior.Settings.ScreenId) { throw 'Unknown screen' }
         }
     }
-    if (($trafficIds | Sort-Object -Unique).Count -ne 14) { throw 'Widget instances' }
+    if (($trafficIds | Sort-Object -Unique).Count -ne 15 -or ($clockIds | Sort-Object -Unique).Count -ne 4) { throw 'Widget instances' }
     foreach ($page in $pages.Values) {
         foreach ($item in (Get-DashboardItems $page.Screens.Items)) {
             if ($item.SimulateKey) { throw 'Unexpected key binding' }

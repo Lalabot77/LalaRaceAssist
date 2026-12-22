@@ -212,8 +212,8 @@ internal static class EngineerBindings
         {
             var signature = "format([LalaLaunch.RE." + key + "],'0.0')";
             Cell(key, signature, null, "--");
-            Cell(key, signature, -4.5, "-4.5 C");
-            Cell(key, signature, 0, "0.0 C");
+            Cell(key, signature, -4.5, "-4.5\u00b0C");
+            Cell(key, signature, 0, "0.0\u00b0C");
         }
         foreach (var side in new[] { "Ahead", "Behind" })
         {
