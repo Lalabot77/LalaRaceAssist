@@ -12622,8 +12622,10 @@ namespace LaunchPlugin
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---
             bool inLane = _pit?.IsOnPitRoad ?? (data.NewData.IsInPitLane != 0);
+            // The shared default of zero cannot witness a grid or a racing lap.
             UpdateSummaryFrame(pluginManager, data, hasUsableSessionToken && _driverAuthority.Controls &&
-                IsRaceSession(currentSessionTypeForConfidence), snapshotSessionState, sessionTime, completedLaps);
+                data.NewData?.CompletedLaps != null && IsRaceSession(currentSessionTypeForConfidence),
+                snapshotSessionState, sessionTime, completedLaps);
             object stallSignal = pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall");
             bool? stall = TryReadNullableBool(stallSignal);
             bool isInPitStall = stall == true;
@@ -25807,15 +25809,33 @@ namespace LaunchPlugin
                 state, now, laps, go, slot, count, checkered,
                 SafeReadDouble(manager, telemetry + "LapDistPct", double.NaN))) return;
 
-            bool timed = SafeReadBool(manager, info + "IsLimitedTime", false);
-            bool limited = SafeReadBool(manager, info + "IsLimitedSessionLaps", false);
-            if (timed == limited) return;
-            string field = timed ? "SessionTime" : "SessionLaps";
-            double length = SafeReadDouble(manager, info + "_" + field, 0);
-            if (!(length > 0)) length = SafeReadDouble(manager, info + field, 0);
-            bool wet = TryReadIsWetTyres(manager, out _, out _, out string source);
+            // Only an explicit pair can select a comparison. Missing is not false.
+            bool? LimitFlag(string name)
+            {
+                string value = GetString(manager, info + name);
+                if (value == "1") return true;
+                if (value == "0") return false;
+                return bool.TryParse(value, out bool flag) ? flag : (bool?)null;
+            }
+
+            bool? timeFlag = LimitFlag("IsLimitedTime");
+            bool? lapFlag = LimitFlag("IsLimitedSessionLaps");
+            bool timed = timeFlag == true;
+            double length = double.NaN;
+            if (timeFlag.HasValue && lapFlag.HasValue && timeFlag != lapFlag)
+            {
+                string field = timed ? "SessionTime" : "SessionLaps";
+                length = SafeReadDouble(manager, info + "_" + field, double.NaN);
+                if (!(length > 0)) length = SafeReadDouble(manager, info + field, double.NaN);
+            }
+            bool? wet = null;
+            if (FuelCalculator != null && length > 0)
+            {
+                bool observedWet = TryReadIsWetTyres(manager, out _, out _, out string source);
+                if (source != "unknown") wet = observedWet;
+            }
             if (SessionSummaryRuntime.CaptureGreen(_currentSessionToken, CurrentTrackName, FuelCalculator,
-                data.NewData.Fuel, timed, timed ? length / 60.0 : length, source == "unknown" ? (bool?)null : wet))
+                data.NewData.Fuel, timed, timed ? length / 60.0 : length, wet))
             {
                 _summaryPitStopIndex = 0;
             }
