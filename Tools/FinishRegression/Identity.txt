@@ -7,13 +7,8 @@ namespace LaunchPlugin
         void Frame(double now, double remaining, int lap, string token = "1:1",
                    bool flagged = false, int phase = 4, bool samples = true)
         {
-            _driverAuthority.Samples = samples;
-            if (token != _currentSessionToken)
-            {
-                _currentSessionToken = token;
-                Recover();
-            }
-            Tick(now, remaining, lap, phase, flagged, long.Parse(token.Split(':')[0]));
+            permitted = samples;
+            Tick(now, remaining, lap, phase, flagged, long.Parse(token.Split(':')[0]), "Race", token);
         }
 
         static Probe Expired(bool line = false, bool flag = false)
@@ -98,7 +93,7 @@ namespace LaunchPlugin
             q.Expect("excessive clock gap", 1);
             q = Expired();
             q.Frame(10.5, 0, 1, "2:1");
-            q.Recover();
+            q.ResetFinishTimingState();
             q.Frame(10.6, 0, 1);
             q.Expect("explicit reset while pending", 1);
         }

@@ -99,3 +99,7 @@ For debug workflows (manual snapshot, rolling capture, replay triage), use `Docs
 - Keep dry and wet trust separate in your own thinking.
 - Use the model as a reason to trust Strategy more, not as a reason to change the plan every lap.
 - Once good values are learned and locked, let them do their job.
+
+### Fuel at the finish
+
+The player finish panel holds the fuel reading from your first verified finish crossing. A flag can arrive before the line. If class position arrives late, the panel keeps the crossing reading. A zero without a verified finish or valid fuel sample is a display default. Check the finish timing before treating it as an empty tank.

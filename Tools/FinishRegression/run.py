@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-BASE = "82e5581e8e8d0bc0b721d8676001c3b5abed3e03"
+
 
 
 def source(filename, revision):
@@ -24,15 +24,27 @@ def excerpt(text):
             raise ValueError("Review changed source anchors: " + start + ", " + end)
         i = text.index(a)
         return text[i:text.index(b, i)]
+    recovery = text.split(
+        "        private void ManualRecoveryReset(", 1)[1]
+    reset_call = recovery.split("            ClearFuelInstructionOutputs();",1)[1].split(
+        "            ResetSmoothedOutputs();",1)[0]
+    if reset_call.count("ResetFinishTimingState();") != 1 or len(reset_call)>550:
+        raise ValueError("Review recovery timing reset extraction")
     return "".join([
+        "        void RecoveryTimingReset() {" + reset_call + "        }\n",
         block("bool _timerZeroSeen;", "bool _leaderHasFinished;"),
         block("bool _overallLeaderHasFinished;", "int _raceEndPhase;"),
         block("int _nonRaceFinishTickStreak;", "int _raceFinishClassCaptureSessionState;"),
         block("double _lastClassLeaderLapPct", "string _classBestResolveLastLogReason"),
         block("int _lastCompletedLapForFinish", "double _afterZeroPlannerSeconds;"),
         block("void ResetFinishTimingState(", "void ResetRaceFinishSnapshot("),
-        block("static bool IsCarInWorld(", "int ReadSessionStateInt("),
-        block("static string FormatSecondsOrNA(", "static string FormatSecondsWithSuffix("),
+        block("static bool IsCarInWorld(", "bool IsRefuelSelected("),
+        block("static string NormalizeSessionTypeName(", "static bool IsOpponentsEligibleSession("),
+        block("static double SafeReadDouble(", "static int SafeReadInt("),
+        block("static bool SafeReadBool(", "static int ResolveShiftAssistRedlineRpm("),
+        block("static bool TryCoerceBool(", "bool TryResolveSetupFuelLevelLitres("),
+        block("static bool ReadFlagBool(", "void UpdatePitExitDisplayValues("),
+        block("static string FormatSecondsOrNA(", "string ResolvePitExitPitLossSource("),
         block("static bool IsFinitePositive(", "bool ResolvePitFuelControlSuppression("),
         block("static bool IsFiniteNonNegative(", "static ResolvedContingency BuildContingencyFromValue("),
         block("bool ShouldSuppressMonitorRaceEndingFuelGuidance(", "void LogMonitorRaceEndingFuelGuidanceSuppressed("),
@@ -44,16 +56,40 @@ def excerpt(text):
 def run(revision, args):
     with TemporaryDirectory(prefix="finish-") as work:
         path = Path(work)
-        env = dict(os.environ, DOTNET_CLI_HOME=work, DOTNET_NOLOGO="1",
+        env = dict(os.environ, TMPDIR=work, TEMP=work, TMP=work, DOTNET_CLI_HOME=work, DOTNET_NOLOGO="1",
                    DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1")
-        for stem in ("FuelProjectionMath", "StintFuelMath", "PitServiceTimeModel",
-                     "SessionSummaryRuntime", "SessionSummaryLogger", "SessionSummaryModel",
-                     "SessionFileManager", "SessionTraceLapRow", "SessionPlannerSnapshot"):
-            (path/(stem+".cs")).write_text(source(stem+".cs",revision),encoding="utf-8")
-        code = excerpt(source("LalaLaunch.cs",revision))
-        for fixture in HERE.glob("*.cs.txt"):
-            script = fixture.read_text(encoding="utf-8").replace("// SOURCE",code)
-            (path/fixture.stem).write_text(script,encoding="utf-8")
+        def copy(*names):
+            for stem in names:
+                (path/(stem+".cs")).write_text(source(stem+".cs", revision), encoding="utf-8")
+
+        copy("DriverAuthority", "EngineerContext")
+        if "--engineer" in args:
+            copy("PitObservation")
+            tests = source("Tools/EngineerRegression.cs", revision)
+            # Keep context, role, lane, session-change and binary-clock assertions.
+            # Omit the single SameNumber dependency and session/display suites.
+            header = tests[:tests.index("    static int Main(")]
+            start = tests.index("    static void Run()")
+            role = tests[start:tests.index("        Check(EngineerSession.SameNumber", start)]
+            pit = tests[tests.index("        var pit = new PitObservation();", start):
+                        tests.index("        var session = new EngineerSession();", start)]
+            clock = tests[tests.index("        Check(EngineerContext.Numeric(float.PositiveInfinity)", start):]
+            isolated = header + "    static void Main() { Run(); }\n" + role + pit + clock
+            (path/"EngineerRegression.cs").write_text(isolated,encoding="utf-8")
+        else:
+            copy("FuelProjectionMath", "StintFuelMath", "PitServiceTimeModel",
+                 "SessionSummaryRuntime", "SessionSummaryLogger", "SessionSummaryModel",
+                 "SessionFileManager", "SessionTraceLapRow", "SessionPlannerSnapshot")
+            code = excerpt(source("LalaLaunch.cs",revision))
+            planner = source("FuelCalcs.cs",revision)
+            comparisons = planner[planner.index("    private static bool SameInstant("):
+                                  planner.index("    private StrategyResult SolveCrossing(")]
+            if comparisons.count("private static bool") != 2:
+                raise ValueError("Review planner comparison helpers")
+            for fixture in HERE.glob("*.cs.txt"):
+                script = fixture.read_text(encoding="utf-8").replace("// SOURCE",code)
+                script = script.replace("// PLANNER_COMPARISONS",comparisons)
+                (path/fixture.stem).write_text(script,encoding="utf-8")
         (path/"NuGet.Config").write_text(
             "<configuration><packageSources><clear /></packageSources></configuration>")
         (path/"Finish.csproj").write_text("""
@@ -71,11 +107,26 @@ def run(revision, args):
         subprocess.run(["dotnet","build","-c","Release","--disable-build-servers"],
                        cwd=work,env=env,check=True)
         binary = path/"bin/Release/net8.0"
-        return subprocess.run(["dotnet",binary/"Finish.dll",*args],cwd=work,env=env).returncode
+        status = subprocess.run(["dotnet",binary/"Finish.dll",*args],cwd=work,env=env).returncode
+        if not status and "--summary" in args:
+            from summary_check import inspect
+            return inspect(binary, "--strict" in args)
+        return status
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", help="trusted Git revision, default working tree")
-    opts, args = parser.parse_known_args()
+    modes = parser.add_mutually_exclusive_group()
+    for name in ("clock-only", "summary", "shadow", "engineer", "pure"):
+        modes.add_argument("--"+name, dest="mode", action="store_const", const="--"+name)
+    parser.add_argument("--strict", action="store_true", help="require proposed #919 outcomes")
+    opts = parser.parse_args()
+    if opts.strict and opts.mode != "--summary":
+        parser.error("--strict requires --summary")
+    if not __debug__:
+        parser.error("use Python without -O to retain assertions")
+    args = [opts.mode] if opts.mode else []
+    if opts.strict:
+        args.append("--strict")
     raise SystemExit(run(opts.revision, args))

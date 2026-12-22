@@ -1,0 +1,49 @@
+using System;
+using Writer = LaunchPlugin.SessionSummaryRuntime;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        static void Start(string key,FuelCalcs plan,double fuel=30,double time=0) =>
+            Writer.OnRaceSessionStart(key,"Race","car"+key,"track"+key,"track","preset",plan,true,fuel,time);
+
+        static void Trace(string key,int lap) =>
+            Writer.OnLapCrossed(key,lap,TimeSpan.FromSeconds(100),5,3,100,1,1,"out",44,"car"+key,"track"+key,"preset");
+
+        static void Summary()
+        {
+            var p=NewRace();
+            var plan=new FuelCalcs { LastLapsLappedExpected=1 };
+            Start("1:1",plan); // entry
+            plan.LastLapsLappedExpected=0;
+            Start("1:1",plan,28,10); // synthetic true green, same key
+            p.Tick(1199,1,11);
+            p.Tick(1200,0,11);
+            Trace("1:1",11);
+            Writer.OnFuelAdded("1:1",4);
+            p.Tick(1238,0,11,5);
+            p.Tick(1244.2,0,12,5,true);
+            Trace("1:1",12);
+            p.Tick(1356,0,13,6,true);
+            Console.WriteLine("first race notifications: "+string.Join(", ",Calls));
+
+            // Same type, new token without a fresh start callback.
+            Writer.OnDriverCheckered("2:1",99,0,0,null,true,400);
+            Start("2:1",plan);
+            Trace("2:1",1);
+            Writer.OnDriverCheckered("wrong",90,0,0,null,true,200);
+            Writer.OnDriverCheckered("2:1",1,1,0,null,true,100);
+            Writer.OnDriverCheckered("2:1",2,0,101,null,true,201);
+
+            Start("2:1",plan,1,100); // duplicate start after emission
+            Writer.OnDriverCheckered("2:1",2,0,101,null,true,201);
+            Start("incomplete",null);
+            Trace("incomplete",3);
+            Start("late",null,12,500); // already five laps into a race
+            Writer.OnDriverCheckered("incomplete",4,1,0,null,true,400);
+            Writer.OnDriverCheckered("late",7,6,0,null,true,700);
+
+        }
+    }
+}

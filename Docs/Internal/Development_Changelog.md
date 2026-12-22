@@ -1,3 +1,21 @@
+## TASK 019K — STRATEGY — Finish and countdown reconciliation (#886, #887)
+
+User-facing and internal candidate. Preserve verified driver timing, physical crossings and position capture during finish deferral. Evaluate expiry separately even when a flag persists. A confirmed Race to Practice change withdraws the warning phase immediately.
+
+## TASK 019F — STRATEGY — Finish-gap integrity
+
+Driver-facing and internal draft for #886. Separate class timing from lifecycle capture. Start the panel timer at a supported indexed class line, keep the verified player endpoint through rank delay and withhold unsupported active gaps with NaN. Retain inactive zero, both double exports and their CarOppH2H snapshot group. No dashboard, shared reset, position, fuel, Summary or guidance change. [Evidence and remaining checks](../Reviews/2026-12-17_Runtime_Finish/Gap_019F.md).
+
+## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
+
+Practice and qualifying can enter cooldown. Restrict new class and player finish captures to race sessions. Keep the existing race position fallback and sustained non-race reset. No change to ranking or driver authority.
+
+Internal and driver-visible #886 correction. On R05, #967 at 859193e froze 6.210 L at the flag while the first driver latch reported about 5.93 L. Use that verified crossing for fuel and elapsed gap, including when rank arrives later. Preserve class and overall rank sources, position fallback, notification count and property groups. No change to flag-order adjudication, Summary eligibility, learning, persistence or shadow activation.
+
+## 2026-12-17 — Driver finish timing (#886)
+
+Internal fix. Withhold the driver diagnostic until the first supported racing crossing. Preserve its timestamp and notify Summary once through repeat flags, cooldown and transient identity changes. Report overall and class evidence separately and distinguish unavailable elapsed time from measured zero. Keep the numeric Summary handoff. Windows and replay confirmation pending.
+
 ## TASK 019K — STRATEGY — Bounded countdown recovery (#887)
 
 User-facing and internal candidate. Preserve expiry through one corroborated blank type or missing identity. Clear on replacement, loss of continuity or a new race. Driver finish remains separate.

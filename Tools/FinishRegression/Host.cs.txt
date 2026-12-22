@@ -35,12 +35,13 @@ namespace LaunchPlugin
 
     class PluginManager
     {
-        public object GetPropertyValue(string name) => true; // IsReplay
+        public Func<string,object> Read;
+        public object GetPropertyValue(string name) => Read(name);
     }
     class GameData
     {
         public GameData NewData => this;
-        public double Fuel => 2;
+        public double Fuel = 2;
     }
     partial class Probe
     {
@@ -56,30 +57,39 @@ namespace LaunchPlugin
         string RaceEndPhaseText, _currentSessionToken = "A";
         double _afterZeroUsedSeconds = 44, _lastProjectedLapsRemaining = 1;
         FuelCalcs FuelCalculator = new FuelCalcs();
-        class Authority { public bool Samples = true; }
-        Authority _driverAuthority = new Authority();
+        readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        bool permitted=true;
         enum MonitorSeverity { Caution }
-        bool timed = true, lapLimited = false;
-        bool SafeReadBool(PluginManager manager,string property,bool fallback)
+        object timed=true, lapLimited=false;
+        readonly GameData data = new GameData();
+        bool multi=false, alias=false;
+        int classIdx=0, classFlags=0;
+        long _lastSubSessionId;
+        const string Remain="DataCorePlugin.GameRawData.Telemetry.SessionTimeRemain";
+        object Property(string name,int state,bool flag,object remaining)
         {
-            switch (property)
+            const string t="DataCorePlugin.GameRawData.Telemetry.";
+            switch(name)
             {
+                case "DataCorePlugin.GameData.IsReplay": return true;
                 case "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedTime": return timed;
                 case "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedSessionLaps": return lapLimited;
-                default: throw new Exception(property);
+                case Remain: return remaining;
+                case t+"PlayerCarIdx": return 0;
+                case t+"SessionState": return state;
+                case t+"SessionFlagsDetails.IsCheckeredFlag": return alias ? null : (object)flag;
+                case t+"SessionFlagsDetails.IsCheckered": return flag;
+                case t+"CarIdxSessionFlags": return new[]{0,classFlags};
+                case t+"CarIdxPosition":
+                case t+"CarIdxClassPosition": return new[]{1,2};
+                case t+"CarIdxLap":
+                case t+"CarIdxTrackSurface": return new[]{0,0};
+                case t+"CarIdxLapDistPct": return new[]{.5,.25};
+                default: throw new Exception(name);
             }
         }
-        int state;
-        bool flag;
-        int ReadSessionStateInt(PluginManager pm) => state;
-        bool ReadFlagBool(PluginManager pm, string a, string b) => flag;
-        int GetInt(PluginManager pm,string name,int fallback) => 0;
-        int[] GetIntArray(PluginManager pm,string name) =>
-            new[]{ name.EndsWith("Position") ? 1 : 0 };
-        double[] GetDoubleArray(PluginManager pm,string name) => new[]{.5};
-        bool IsRaceSession(string type) => type=="Race";
-        bool IsMultiClassSession(PluginManager pm) => false;
-        int FindResolvedClassLeaderCarIdx(PluginManager pm,int i,bool multi,int[] surfaces) => 0;
+        bool IsMultiClassSession(PluginManager pm) => multi;
+        int FindResolvedClassLeaderCarIdx(PluginManager pm,int i,bool isMulti,int[] surfaces) => classIdx;
         int FindOverallLeaderCarIdx(int[] positions,int[] surfaces) => -1;
         void UpdateLiveFuelCalcs(GameData data,PluginManager pm) => throw new Exception("unexpected");
         void ResetRaceFinishSnapshot(string reason) =>
@@ -87,11 +97,21 @@ namespace LaunchPlugin
 
         // SOURCE
 
-        void Tick(double now,double remaining,int lap,int phase=4,bool checkered=false,long id=1)
+        string lastType = "";
+        void Tick(double now,object remaining,int lap,int phase=4,bool checkered=false,long id=1,
+                  string type="Race", string token=null)
         {
-            state=phase;
-            flag=checkered;
-            UpdateFinishTiming(new PluginManager(),new GameData(),now,remaining,lap,id,"Race");
+            _driverAuthority.Observe(new EngineerFrame { TeamRace=false, Spectating=!permitted, SessionState=phase });
+            if (_driverAuthority.Revoked) _lastCompletedLapForFinish=-1;
+            var manager=new PluginManager { Read=name=>Property(name,phase,checkered,remaining) };
+            string next = token ?? (id + ":1");
+            bool changed = next != _currentSessionToken;
+            _currentSessionToken = next;
+            _lastSubSessionId = long.Parse(_currentSessionToken.Split(':')[1]);
+            if (changed) RecoveryTimingReset();
+            UpdateFinishTiming(manager,data,now,SafeReadDouble(manager,Remain,double.NaN),lap,id,type);
+            if (lastType != "" && lastType != type) RecoveryTimingReset();
+            lastType=type;
         }
 
     }

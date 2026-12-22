@@ -67,3 +67,15 @@
                 probe.Sample(clock, clock==0 ? 0 : 100, 1);
                 probe.Expect("zero rewind or renewed positive", 1);
             }
+
+            foreach (bool renew in new[] { true, false })
+            {
+                var probe = NEW;
+                probe.Sample(9, 1, 0);
+                probe.Sample(10, 0, 1, 5, true);
+                probe.Sample(10.1, renew ? 100 : 0, 1, 4, true, 2);
+                probe.Sample(10.2, renew ? 99.9 : 0, 1, 4, true, 2);
+                probe.Expect("repeated flag cannot retain old phase", 1);
+                Check(probe._driverCheckeredSessionTime == 10 && Calls.Count == 1,
+                    "countdown withdrawal leaves verified finish independently latched");
+            }

@@ -1,3 +1,19 @@
+## TASK 019K — STRATEGY — Finish and countdown reconciliation (#886, #887)
+
+**HOLD** · Actual resolution against 402abd90 passed both 39,905 timing suites, 40,047 gap, 39,945 identity and 40,153 retention checks. Clock-C, Finish-C and delayed scoring remain open. No host run or connected acceptance.
+
+## TASK 019F — STRATEGY — Finish-gap integrity
+
+[Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) remains on HOLD on #965. [Crossing fixtures and replay gates](Reviews/2026-12-17_Runtime_Finish/Gap_019F.md). Previous production tree at 455e9a45, regression commit 95d3575b. The isolated candidate uses the first supported class line instead of the early lifecycle snapshot. Active unavailable gaps use NaN pending owner review. Isolated Windows Release build and 40,047 assertions passed. No deployment or runtime verification of this change. Confirm display handling, physical lines and official flag ordering before acceptance. Coordinate dependent branches with CORE 019.
+
+## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
+
+[Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) remains on HOLD after [the Windows reconciliation](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7874159923). Parent #965 at 30d084e. R05 on 859193e froze the player panel 6.63 s before the driver's verified crossing. The correction holds line fuel and gap through rank delay. The [panel probe](../Tools/CloudFinish/panel019.py) covers provisional flags, rank delay, missing and measured zero fuel, cooldown and reset. On [4095ff9](https://github.com/Lalabot77/LalaRaceAssist/issues/886#issuecomment-7874839723), R05 retained driver-line fuel. R01 latched once on lap 12 through the cooldown crossing. R02 on #965 repeatedly captured finish positions in qualifying. The follow-up restricts capture to race sessions. Require a new non-race replay check and supervised line evidence. Earlier entries below document the original candidates.
+
+## 2026-12-17 — First driver finish candidate (#886)
+
+[Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) depends on [#965](https://github.com/Lalabot77/LalaRaceAssist/pull/965), rollback 3b7a216. First verified driver result and callback retained through cooldown in isolation. [Verification and local gates](Reviews/2026-12-17_Runtime_Finish/Verification.md). #919 writer issues and #911 shadow work remain separate. No Windows or SimHub verification.
+
 ## TASK 019K — STRATEGY — Bounded countdown recovery (#887)
 
 **HOLD** · 501 identity, 483 countdown and retention, 247 original and 3,767 recorded epoch assertions passed. The wider timing suite retains 5,107 findings. See Tools/FinishRegression/README.md. No host run or connected acceptance.
