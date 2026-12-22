@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+For #901, use the existing race validity and status signals with distance, fuel and stop values. Unsupported forecasts can leave neutral numeric defaults, Race 400 and unavailable advice. A numeric zero in isolation cannot establish zero stops. FuelStrategy Snapshot membership, export names and types are unchanged.
+
 CORE 021 clears the unfinished `Fuel.Pit.Box.EntryFuel` and `Fuel.Pit.AddedSoFar` gauge and invalidates interrupted fuel intervals. No binding names or units change. `Fuel.*` (including this gauge) remains in FuelStrategy and `Pit.*` remains in PitPitExit. [Boundaries](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle).
 
 ### Race Engineer Overview v0.3 (#904)

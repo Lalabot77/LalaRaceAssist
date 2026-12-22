@@ -68,6 +68,74 @@ namespace LaunchPlugin
         return false;
     }
 
+    private LiveRaceLimits _liveLimits;
+    private RaceLimit _dualPrediction;
+
+    // Forecast only. Never supply an inferred format to planner/session matching.
+    internal RaceLimit EffectiveLimit(LiveRaceLimits limits)
+    {
+        if (limits == null) return RaceLimit.Unavailable;
+        if (!limits.Dual) return limits.Format;
+        return IsLiveSessionActive && IsLiveDetectRace && limits.SameDefinition(_liveLimits)
+            ? _dualPrediction : RaceLimit.Unavailable;
+    }
+
+    internal void ObserveLiveLimits(LiveRaceLimits limits, bool refresh)
+    {
+        if (!refresh && (limits == null ? _liveLimits == null : limits.SameDefinition(_liveLimits))) return;
+        _liveLimits = limits;
+        _dualPrediction = RaceLimit.Unavailable;
+        bool lap = limits?.Format == RaceLimit.Lap;
+        bool timed = limits?.Format == RaceLimit.Timed;
+        string label = limits == null ? null : "session " + limits.Session.ToString(CultureInfo.InvariantCulture);
+        ApplyLiveDefinition(label, lap, lap ? limits.Laps : (double?)null,
+            timed, timed ? limits.Seconds / 60 : (double?)null, true);
+    }
+
+    private RaceLimit ResolveDual(LiveRaceLimits limits, double leaderPace, double playerPace,
+        double burn, double reserve, double tank, double lane)
+    {
+        // SolveCrossing prices service before testing each candidate line. The cap
+        // bounds the search itself, including the case where the cap and clock tie.
+        var bounded = SolveCrossing(limits.Seconds, leaderPace, burn, 0, tank, lane,
+            winningLaps: limits.Laps);
+        if (bounded.Error != null) return RaceLimit.Unavailable;
+        if (limits.Format == RaceLimit.Combined)
+            return bounded.PlayerLaps == limits.Laps ? RaceLimit.Lap : RaceLimit.Timed;
+
+        // Lap-only, time-only and combined must all agree. Compare the leader
+        // before pricing the player. A shared rounded lap count is insufficient.
+        if (bounded.PlayerLaps != limits.Laps) return RaceLimit.Unavailable;
+        var lap = CalculateSingleStrategy(limits.Laps, burn, leaderPace, lane, tank, 0);
+        if (lap.Error != null || !Reached(lap.TotalTime, limits.Seconds, false))
+            return RaceLimit.Unavailable;
+        var timed = SolveCrossing(limits.Seconds, leaderPace, burn, 0, tank, lane);
+        if (!Equivalent(lap, timed) || !Equivalent(lap, bounded)) return RaceLimit.Unavailable;
+        var lapRace = new RaceReference { Leader = lap, Burn = burn, Tank = tank, Lane = lane };
+        var timedRace = new RaceReference { Leader = timed, Clock = limits.Seconds, Burn = burn, Tank = tank, Lane = lane };
+        if (SameInstant(timed.TotalTime, limits.Seconds))
+            timedRace.LaterLeader = SolveCrossing(limits.Seconds, leaderPace, burn, 0, tank, lane, true);
+        var byLap = SolvePlayer(lapRace, playerPace, burn, reserve, false);
+        var byTime = SolvePlayer(timedRace, playerPace, burn, reserve, false);
+        return Equivalent(byLap, byTime) ? RaceLimit.Lap : RaceLimit.Unavailable;
+    }
+
+    private static bool Equivalent(StrategyResult a, StrategyResult b)
+    {
+        if (a.Error != null || b.Error != null || a.Uncertain || b.Uncertain ||
+            a.Conditional != null || b.Conditional != null || a.PlayerLaps != b.PlayerLaps ||
+            a.FundedLaps != b.FundedLaps || a.Stops != b.Stops || !SameInstant(a.TotalTime, b.TotalTime) ||
+            a.TotalFuel != b.TotalFuel || a.FirstStintFuel != b.FirstStintFuel) return false;
+        for (int i = 0; i < a.Stops; ++i)
+        {
+            var x = a.Visits[i];
+            var y = b.Visits[i];
+            if (x.AfterLap != y.AfterLap || x.Add != y.Add || !SameInstant(x.Loss, y.Loss)) return false;
+        }
+        return true;
+    }
+
+
     private bool TryGetLiveDetectedRaceBasis(out bool isTimeLimited, out double raceLength)
     {
         isTimeLimited = false;
@@ -95,6 +163,8 @@ namespace LaunchPlugin
         if (SelectedPlanningMode == PlanningMode.Live)
         {
             if (TryGetLiveDetectedRaceBasis(out isTimeLimited, out raceLength)) return true;
+            // Do not silently substitute a preset for a conflicting live declaration.
+            if (_liveLimits != null && IsLiveSessionActive) return false;
             return TryGetPresetRaceBasis(out isTimeLimited, out raceLength);
         }
 
@@ -1500,6 +1570,8 @@ namespace LaunchPlugin
                     ? $"Live race definition: {liveLength:0} min"
                     : $"Live race definition: {liveLength:0} laps";
             }
+            if (_liveLimits != null && IsLiveSessionActive)
+                return _liveLimits.Dual ? LiveDetectHelperText : "Race length unavailable";
             if (TryGetPresetRaceBasis(out bool presetTimeLimited, out double presetLength))
             {
                 return presetTimeLimited
@@ -5528,6 +5600,7 @@ namespace LaunchPlugin
 
     public void CalculateStrategy()
     {
+        _dualPrediction = RaceLimit.Unavailable;
         void ClearInvalidPlan()
         {
             LastLapsLappedExpected = null;
@@ -5646,9 +5719,20 @@ namespace LaunchPlugin
             // ------------------------------------------------------------------------
 
             bool hasEffectiveRaceBasis = TryGetEffectiveRaceBasis(out bool effectiveRaceIsTimeLimited, out double effectiveRaceLength);
+            RaceLimit prediction = RaceLimit.Unavailable;
+            bool dual = IsLiveDetectRace && IsLiveSessionActive && _liveLimits?.Dual == true;
+            if (dual)
+            {
+                prediction = ResolveDual(_liveLimits, Math.Min(playerPace, estimatedLeaderPace), playerPace,
+                    fuelPerLap, ReserveLitres(fuelPerLap), maxFuelLimit, laneLoss);
+                hasEffectiveRaceBasis = prediction != RaceLimit.Unavailable;
+                effectiveRaceIsTimeLimited = prediction == RaceLimit.Timed;
+                effectiveRaceLength = effectiveRaceIsTimeLimited ? _liveLimits.Seconds / 60 : _liveLimits.Laps;
+            }
             if (!hasEffectiveRaceBasis || effectiveRaceLength <= 0.0)
             {
-                ValidationMessage = IsPlanningModeLive
+                ValidationMessage = dual ? "Error: Race limits do not support a common prediction."
+                    : IsPlanningModeLive
                     ? "Error: Live race definition and preset fallback unavailable."
                     : IsRaceBasisPreset && _appliedPreset == null
                     ? "Error: Select a race preset."
@@ -5708,6 +5792,7 @@ namespace LaunchPlugin
             StandardScenario = null;
             _comparisonRace = race;
             UpdateComparison();
+            _dualPrediction = prediction;
         }
 
     // These schedules belong to the last valid Standard calculation. Simulator
@@ -6270,9 +6355,15 @@ namespace LaunchPlugin
 
     public void UpdateLiveDetectedRaceDefinition(string detectedSessionLabel, bool? isLapLimited, double? raceLaps, bool? isTimeLimited, double? raceMinutes)
     {
+        ApplyLiveDefinition(detectedSessionLabel, isLapLimited, raceLaps, isTimeLimited, raceMinutes, false);
+    }
+
+    private void ApplyLiveDefinition(string detectedSessionLabel, bool? isLapLimited, double? raceLaps,
+        bool? isTimeLimited, double? raceMinutes, bool refresh)
+    {
         bool hasLap = isLapLimited == true && raceLaps.HasValue && raceLaps.Value > 0.0;
         bool hasTime = isTimeLimited == true && raceMinutes.HasValue && raceMinutes.Value > 0.0;
-        bool shouldRecalculate = false;
+        bool shouldRecalculate = refresh;
 
         if (hasLap)
         {
@@ -6346,7 +6437,9 @@ namespace LaunchPlugin
             OnPropertyChanged(nameof(EffectiveRaceMinutesMinimum));
             OnPropertyChanged(nameof(EffectiveRaceMinutesMaximum));
             RaiseRaceBasisStateChanged(includeOwner: false);
-            string helperText = string.IsNullOrWhiteSpace(detectedSessionLabel)
+            string helperText = _liveLimits?.Dual == true
+                ? (_liveLimits.Format == RaceLimit.Combined ? "Live Detect: combined limits" : "Live Detect: format unresolved")
+                : string.IsNullOrWhiteSpace(detectedSessionLabel)
                 ? "Live Detect: no declared race found"
                 : string.Format(
                     CultureInfo.InvariantCulture,

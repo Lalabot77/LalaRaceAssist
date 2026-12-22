@@ -1,3 +1,7 @@
+## TASK 019K — STRATEGY — LIVE race limits (#901)
+
+**HOLD** · Independent draft from f3256495. Strategy passed 54 new race-limit controls, 4,608 timed and 3,888 lap cases, plus 31 CORE 021 checks. The recorded Road America pair cannot confirm a binding lap limit. Verify host metadata, transitions and unavailable presentation before acceptance. No host run or connected acceptance.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

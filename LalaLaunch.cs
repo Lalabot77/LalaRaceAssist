@@ -2112,6 +2112,13 @@ namespace LaunchPlugin
             VehicleClass = classId > 0 ? classId : 0;
         }
 
+        private static string StrategyPhaseText(int phase) =>
+                phase == 0 ? "IDLE" :
+                phase == 1 ? "PRE GRID" :
+                phase == 2 ? "GRIDDING" :
+                phase == 3 ? "START READY" :
+                phase == 5 ? "RACE" : "IDLE";
+
         private void UpdateStrategyDashAdvice(
             int selectedStrategy,
             RequiredPreRaceStrategy requiredStrategy,
@@ -2129,12 +2136,7 @@ namespace LaunchPlugin
             bool isOnTrackCar)
         {
             StrategyDash_Phase = ResolveStrategyDashPhase(isRaceRunning, isGridFormation, isOnTrackCar);
-            StrategyDash_PhaseText =
-                StrategyDash_Phase == 0 ? "IDLE" :
-                StrategyDash_Phase == 1 ? "PRE GRID" :
-                StrategyDash_Phase == 2 ? "GRIDDING" :
-                StrategyDash_Phase == 3 ? "START READY" :
-                StrategyDash_Phase == 5 ? "RACE" : "IDLE";
+            StrategyDash_PhaseText = StrategyPhaseText(StrategyDash_Phase);
 
             StrategyDash_RequiredStopsPreGreen = requiredStrategy == RequiredPreRaceStrategy.NoStop ? 0 : (requiredStrategy == RequiredPreRaceStrategy.OneStop ? 1 : 2);
             StrategyDash_StrategyText = requiredStrategy == RequiredPreRaceStrategy.NoStop ? "NO STOP" : (requiredStrategy == RequiredPreRaceStrategy.OneStop ? "ONE STOP" : "MULTI STOP");
@@ -2375,6 +2377,24 @@ namespace LaunchPlugin
                 PreRace_FormationFuelPlanned,
                 liveCurrentFuel,
                 sessionStateNumeric);
+            if (!(forecastRaceLaps > 0))
+            {
+                // Preserve the observed fuel and pace. No neutral numeric default
+                // should generate a positive no-stop or start-fuel recommendation.
+                PreRace_Stints = PreRace_TotalFuelNeeded = PreRace_FuelDelta = 0;
+                PreRace_FuelSource = preRaceFuelSource;
+                PreRace_LapTimeSource = preRaceLapSource;
+                PreRace_LiveFacingBasisText = PreRace_StatusText = "RACE DISTANCE UNAVAILABLE";
+                PreRace_StatusColour = "orange";
+                StrategyDash_Phase = ResolveStrategyDashPhase(isRaceRunning, isGridOrFormation, isOnTrackCar);
+                StrategyDash_PhaseText = StrategyPhaseText(StrategyDash_Phase);
+                StrategyDash_RequiredStopsPreGreen = 0;
+                StrategyDash_StrategyText = StrategyDash_StartFuelAdviceText = StrategyDash_NextRefuelAdviceText = "N/A";
+                StrategyDash_StartFuelRequiredLitres = StrategyDash_NextRefuelTargetLitres = StrategyDash_NextRefuelDeltaLitres = 0;
+                StrategyDash_StartFuelStatus = StrategyDash_NextRefuelStatus = 0;
+                StrategyDash_ContingencyText = string.Empty;
+                return;
+            }
             double fallbackTotalFuelNeeded =
                 baseRaceFuelLitres + contingencyLitres + PreRace_FormationFuelRemaining;
             bool usePlannerTotal = TryResolvePlannerAuthoritativePreRaceTotal(
@@ -4372,165 +4392,23 @@ namespace LaunchPlugin
             );
         }
 
+        private string _liveRaceToken;
+        private bool _refreshLiveLimits;
+
         private void UpdateLiveFuelCalcs(GameData data, PluginManager pluginManager)
         {
             _pitStopsRequiredByFuelValid = false;
-            bool? detectedLapLimited = null;
-            double? detectedRaceLaps = null;
-            bool? detectedTimeLimited = null;
-            double? detectedRaceMinutes = null;
-            int detectedSessionIndex = 0;
-            string detectedSessionName = string.Empty;
-            string detectedSource = "none";
-            bool detectedIsRace = false;
-            bool detectedIsLimitedSessionLaps = false;
-            bool detectedIsLimitedTime = false;
-            long detectedSessionLapsRaw = 0L;
-            double detectedSessionTimeRaw = 0.0;
-            string selectedReason = "no declared race found";
-
-            bool currentIsRace = SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.CurrentSessionInfo.IsRace", false);
-            bool shouldScanSessionFallback = !currentIsRace;
-            if (currentIsRace)
-            {
-                detectedSource = "CurrentSessionInfo";
-                detectedIsRace = true;
-                detectedSessionName = "current race";
-                detectedIsLimitedSessionLaps = SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedSessionLaps", false);
-                detectedIsLimitedTime = SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.CurrentSessionInfo.IsLimitedTime", false);
-                detectedSessionLapsRaw = SafeReadLong(pluginManager, "DataCorePlugin.GameRawData.CurrentSessionInfo._SessionLaps", 0L);
-                if (detectedSessionLapsRaw <= 0L)
-                {
-                    detectedSessionLapsRaw = SafeReadLong(pluginManager, "DataCorePlugin.GameRawData.CurrentSessionInfo.SessionLaps", 0L);
-                }
-                detectedSessionTimeRaw = SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.CurrentSessionInfo._SessionTime", 0.0);
-                if (detectedSessionTimeRaw <= 0.0)
-                {
-                    detectedSessionTimeRaw = SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.CurrentSessionInfo.SessionTime", 0.0);
-                }
-
-                if (detectedIsLimitedSessionLaps && detectedSessionLapsRaw > 0L)
-                {
-                    detectedLapLimited = true;
-                    detectedRaceLaps = detectedSessionLapsRaw;
-                    selectedReason = "lap-limited";
-                }
-                else if (detectedIsLimitedTime && detectedSessionTimeRaw > 0.0)
-                {
-                    detectedTimeLimited = true;
-                    detectedRaceMinutes = detectedSessionTimeRaw / 60.0;
-                    selectedReason = "time-limited";
-                }
-                else
-                {
-                    selectedReason = "race found, no valid length";
-                    shouldScanSessionFallback = true;
-                }
-            }
-            if (shouldScanSessionFallback)
-            {
-                bool foundRaceSession = false;
-                for (int i = 1; i <= 64; i++)
-                {
-                    string idx = i.ToString("00", CultureInfo.InvariantCulture);
-                    bool isRace = SafeReadBool(pluginManager, $"DataCorePlugin.GameRawData.SessionData.SessionInfo.Sessions{idx}.IsRace", false);
-                    if (!isRace) continue;
-
-                    if (!foundRaceSession)
-                    {
-                        foundRaceSession = true;
-                        detectedSessionIndex = i;
-                        detectedSessionName = $"Session{idx}";
-                        detectedSource = "SessionsXX";
-                        detectedIsRace = true;
-                        selectedReason = "race found, no valid length";
-                    }
-
-                    bool isLimitedLaps = SafeReadBool(pluginManager, $"DataCorePlugin.GameRawData.SessionData.SessionInfo.Sessions{idx}.IsLimitedSessionLaps", false);
-                    bool isLimitedTime = SafeReadBool(pluginManager, $"DataCorePlugin.GameRawData.SessionData.SessionInfo.Sessions{idx}.IsLimitedTime", false);
-                    long sessionLapsValue = SafeReadLong(pluginManager, $"DataCorePlugin.GameRawData.SessionData.SessionInfo.Sessions{idx}._SessionLaps", 0L);
-                    if (sessionLapsValue <= 0L)
-                    {
-                        sessionLapsValue = SafeReadLong(pluginManager, $"DataCorePlugin.GameRawData.SessionData.SessionInfo.Sessions{idx}.SessionLaps", 0L);
-                    }
-                    double sessionTimeSeconds = SafeReadDouble(pluginManager, $"DataCorePlugin.GameRawData.SessionData.SessionInfo.Sessions{idx}._SessionTime", 0.0);
-                    if (sessionTimeSeconds <= 0.0)
-                    {
-                        sessionTimeSeconds = SafeReadDouble(pluginManager, $"DataCorePlugin.GameRawData.SessionData.SessionInfo.Sessions{idx}.SessionTime", 0.0);
-                    }
-
-                    if (isLimitedLaps && sessionLapsValue > 0L)
-                    {
-                        detectedLapLimited = true;
-                        detectedRaceLaps = sessionLapsValue;
-                        detectedSessionIndex = i;
-                        detectedSessionName = $"Session{idx}";
-                        detectedSource = "SessionsXX";
-                        detectedIsRace = true;
-                        detectedIsLimitedSessionLaps = isLimitedLaps;
-                        detectedSessionLapsRaw = sessionLapsValue;
-                        detectedIsLimitedTime = isLimitedTime;
-                        detectedSessionTimeRaw = sessionTimeSeconds;
-                        selectedReason = "lap-limited";
-                        detectedTimeLimited = null;
-                        detectedRaceMinutes = null;
-                        break;
-                    }
-                    else if (isLimitedTime && sessionTimeSeconds > 0.0)
-                    {
-                        if (!detectedTimeLimited.HasValue || detectedRaceMinutes.GetValueOrDefault() <= 0.0)
-                        {
-                            detectedTimeLimited = true;
-                            detectedRaceMinutes = sessionTimeSeconds / 60.0;
-                            detectedSessionIndex = i;
-                            detectedSessionName = $"Session{idx}";
-                            detectedSource = "SessionsXX";
-                            detectedIsRace = true;
-                            detectedIsLimitedSessionLaps = isLimitedLaps;
-                            detectedSessionLapsRaw = sessionLapsValue;
-                            detectedIsLimitedTime = isLimitedTime;
-                            detectedSessionTimeRaw = sessionTimeSeconds;
-                            selectedReason = "time-limited";
-                        }
-                    }
-                }
-            }
-            FuelCalculator?.UpdateLiveDetectedRaceDefinition(detectedSessionName, detectedLapLimited, detectedRaceLaps, detectedTimeLimited, detectedRaceMinutes);
-            var preRaceLiveMatchSnapshot = BuildLiveSessionMatchSnapshot(detectedLapLimited, detectedRaceLaps, detectedTimeLimited, detectedRaceMinutes);
-
-            string liveDetectBasis = detectedLapLimited == true ? "lap" : (detectedTimeLimited == true ? "time" : "none");
-            double liveDetectValue = detectedLapLimited == true
-                ? detectedRaceLaps.GetValueOrDefault(0.0)
-                : (detectedTimeLimited == true ? detectedRaceMinutes.GetValueOrDefault(0.0) : 0.0);
-            string signature = string.Format(
-                CultureInfo.InvariantCulture,
-                "{0}|{1}|{2:0.###}|{3}",
-                detectedSessionIndex,
-                liveDetectBasis,
-                liveDetectValue,
-                selectedReason ?? string.Empty);
-            if (!string.Equals(signature, _lastLiveDetectLogSignature, StringComparison.Ordinal))
-            {
-                _lastLiveDetectLogSignature = signature;
-                string sessionLabel = detectedSessionIndex > 0
-                    ? string.Format(CultureInfo.InvariantCulture, "Session{0:00} ({1})", detectedSessionIndex, string.IsNullOrWhiteSpace(detectedSessionName) ? "unnamed" : detectedSessionName.Trim())
-                    : "none";
-                SimHub.Logging.Current.Info(
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "[LalaPlugin:Strategy] Live Detect changed: source={0} session={1} isRace={2} isLimitedSessionLaps={3} sessionLaps={4} isLimitedTime={5} sessionTime={6:0.###} basis={7} value={8:0.###} reason={9}",
-                        detectedSource,
-                        sessionLabel,
-                        detectedIsRace,
-                        detectedIsLimitedSessionLaps,
-                        detectedSessionLapsRaw,
-                        detectedIsLimitedTime,
-                        detectedSessionTimeRaw,
-                        liveDetectBasis,
-                        liveDetectValue,
-                        string.IsNullOrWhiteSpace(selectedReason) ? "n/a" : selectedReason));
-            }
-
+            bool currentRace = IsRaceSession(data.NewData?.SessionTypeName);
+            var limits = LiveRaceLimits.Read(key => GetString(pluginManager, key), _liveRaceToken, currentRace);
+            if (currentRace && limits == null)
+                limits = new LiveRaceLimits(_liveRaceToken, -1, "unavailable", null, null);
+            FuelCalculator?.ObserveLiveLimits(limits, _refreshLiveLimits);
+            _refreshLiveLimits = false;
+            var format = limits?.Format ?? RaceLimit.Unavailable;
+            // A common distance does not confer a configured format or a Summary basis.
+            var preRaceLiveMatchSnapshot = BuildLiveSessionMatchSnapshot(
+                format == RaceLimit.Lap, format == RaceLimit.Lap ? limits.Laps : (double?)null,
+                format == RaceLimit.Timed, format == RaceLimit.Timed ? limits.Seconds / 60 : (double?)null);
             // --- 1) Gather required data ---
             UpdateLiveMaxFuel(pluginManager);
             double currentFuel = data.NewData?.Fuel ?? 0.0;
@@ -4545,8 +4423,6 @@ namespace LaunchPlugin
 
             double sessionTime = SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.Telemetry.SessionTime", 0.0);
             double sessionTimeRemain = SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.Telemetry.SessionTimeRemain", double.NaN);
-            double raceSessionDurationSeconds = SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.CurrentSessionInfo._SessionTime", double.NaN);
-            long raceSessionLaps = Convert.ToInt64(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.CurrentSessionInfo._SessionLaps") ?? 0L);
             int sessionStateNumeric = ReadSessionStateInt(pluginManager);
             FuelCalculator?.UpdateLiveStatusBanner(
                 data.NewData?.SessionTypeName,
@@ -4555,12 +4431,6 @@ namespace LaunchPlugin
             bool isGridOrFormation = sessionStateNumeric >= 1 && sessionStateNumeric < 4;
             bool isRaceRunning = sessionStateNumeric == 4;
             bool isOnTrackCar = SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.IsOnTrackCar", false);
-
-            double projectionSessionTimeRemain = sessionTimeRemain;
-            if (isGridOrFormation && raceSessionDurationSeconds > 0.0)
-            {
-                projectionSessionTimeRemain = Math.Max(0.0, raceSessionDurationSeconds - Math.Max(0.0, sessionTime));
-            }
 
             int trackWetness = ReadTrackWetness(pluginManager);
             TrackWetness = trackWetness;
@@ -5374,9 +5244,34 @@ namespace LaunchPlugin
             Pit_WillAdd = Math.Min(pitWindowRequestedAdd, Pit_TankSpaceAvailable);
             Pit_FuelOnExit = currentFuel + Pit_WillAdd;
 
+            var prediction = FuelCalculator?.EffectiveLimit(limits) ?? format;
+            string signature = $"{limits?.Source}|{limits?.Session}|{limits?.RawLaps}|{limits?.RawTime}|{format}|{prediction}";
+            if (!string.Equals(signature, _lastLiveDetectLogSignature, StringComparison.Ordinal))
+            {
+                _lastLiveDetectLogSignature = signature;
+                SimHub.Logging.Current.Info($"[LalaPlugin:Strategy] Live Detect changed: source={limits?.Source} " +
+                    $"session={limits?.Session} sessionLaps={limits?.RawLaps} sessionTime={limits?.RawTime} " +
+                    $"format={format} prediction={prediction}");
+            }
+
+            bool timedProjection = prediction == RaceLimit.Timed;
+            double raceSessionDurationSeconds = timedProjection ? limits.Seconds : double.NaN;
+            long raceSessionLaps = prediction == RaceLimit.Lap ? limits.Laps : 0;
+            double projectionSessionTimeRemain = LiveRaceLimits.ProjectionClock(prediction,
+                isGridOrFormation, raceSessionDurationSeconds, sessionTime, sessionTimeRemain);
+
             int strategyRequiredStops = FuelCalculator?.RequiredPitStops ?? 0;
 
-            if (fuelPerLapForCalc <= 0)
+            // Use a matching LIVE player's crossing when lapped. No old sim or
+            // time-derived distance may stand in for a new lap budget.
+            if (raceSessionLaps > 0 && FuelCalculator?.IsPlanningModeLive == true &&
+                FuelCalculator.StandardScenario?.Laps > 0)
+                raceSessionLaps = Math.Min(raceSessionLaps, FuelCalculator.StandardScenario.Laps);
+            double lapBudget = LiveRaceLimits.LapDistance((int)raceSessionLaps,
+                Convert.ToInt32(data.NewData?.CompletedLaps ?? -1),
+                data.NewData?.TrackPositionPercent == null ? double.NaN : curPct, isGridOrFormation);
+            bool distanceAvailable = currentRace && (timedProjection || lapBudget > 0);
+            if (fuelPerLapForCalc <= 0 || !distanceAvailable)
             {
                 LiveLapsRemainingInRace = 0;
                 LiveLapsRemainingInRace_Stable = 0;
@@ -5387,7 +5282,7 @@ namespace LaunchPlugin
                 PitWindowClosingLap = 0;
                 PitWindowSelectedOpeningLap = 0.0;
                 PitWindowSelectedClosingLap = 0.0;
-                LapsRemainingInTank = 0;
+                LapsRemainingInTank = fuelPerLapForCalc > 0 ? currentFuel / fuelPerLapForCalc : 0;
 
                 Pit_TotalNeededToEnd = 0;
                 Pit_NeedToAdd = 0;
@@ -5461,25 +5356,26 @@ namespace LaunchPlugin
                 _lastSimLapsRemaining = 0.0;
                 _lastProjectionLapSecondsUsed = 0.0;
 
-                Pace_StintAvgLapTimeSec = 0.0;
-                Pace_Last5LapAvgSec = 0.0;
-                Pace_LeaderDeltaToPlayerSec = 0.0;
-                PaceConfidence = 0;
-                PacePredictor = 0.0;
-                PacePredictorSource = "SIMHUB";
-                FuelCalculator?.SetLiveLapPaceEstimate(0, 0);
-                FuelCalculator?.SetLiveConfidenceLevels(Confidence, PaceConfidence, OverallConfidence);
+                if (fuelPerLapForCalc <= 0)
+                {
+                    Pace_StintAvgLapTimeSec = 0.0;
+                    Pace_Last5LapAvgSec = 0.0;
+                    Pace_LeaderDeltaToPlayerSec = 0.0;
+                    PaceConfidence = 0;
+                    PacePredictor = 0.0;
+                    PacePredictorSource = "SIMHUB";
+                    FuelCalculator?.SetLiveLapPaceEstimate(0, 0);
+                    FuelCalculator?.SetLiveConfidenceLevels(Confidence, PaceConfidence, OverallConfidence);
+                }
             }
             else
             {
                 LapsRemainingInTank = currentFuel / fuelPerLapForCalc;
 
-                double simLapsRemaining = ResolveSimLapsRemaining();
-
-                bool isTimedRace = !double.IsNaN(projectionSessionTimeRemain);
+                double simLapsRemaining = timedProjection ? ResolveSimLapsRemaining() : lapBudget;
                 double projectionLapSeconds = GetProjectionLapSeconds(data);
 
-                _afterZeroPlannerSeconds = FuelCalculator?.StrategyDriverExtraSecondsAfterZero ?? 0.0;
+                _afterZeroPlannerSeconds = timedProjection ? FuelCalculator?.StrategyDriverExtraSecondsAfterZero ?? 0.0 : 0.0;
                 _afterZeroLiveEstimateSeconds = FuelProjectionMath.EstimateDriveTimeAfterZero(
                     sessionTime,
                     projectionSessionTimeRemain,
@@ -5488,7 +5384,7 @@ namespace LaunchPlugin
                     _timerZeroSeen,
                     _timerZeroSessionTime);
 
-                if (!_timerZeroSeen)
+                if (!timedProjection || !_timerZeroSeen)
                 {
                     _afterZeroLiveEstimateSeconds = 0.0;
                 }
@@ -12455,6 +12351,7 @@ namespace LaunchPlugin
             long currentSubSessionId = Convert.ToInt64(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.SessionData.WeekendInfo.SubSessionID") ?? -1);
             string currentSessionToken = $"{currentSessionId}:{currentSubSessionId}";
             bool hasUsableSessionToken = currentSessionId >= 0 && currentSubSessionId >= 0;
+            _liveRaceToken = hasUsableSessionToken ? currentSessionToken : null;
             bool sessionTokenChanged = hasUsableSessionToken && !string.Equals(currentSessionToken, _lastSessionToken, StringComparison.Ordinal);
             if (sessionTokenChanged)
             {
@@ -12546,6 +12443,8 @@ namespace LaunchPlugin
                 _driverAuthority.Samples && _pitObservation.Learn && !replayTransition,
                 IsRaceSession(normalizedSnapshotSessionType), snapshotSessionState, completedLaps,
                 sessionTime, currentFuel, _pitObservation.Lane);
+            // Invalidate only the Strategy cache at existing CORE continuity boundaries.
+            _refreshLiveLimits |= sessionTokenChanged || sessionTypeChanged || (!flowContinuous && _fuelFrame != null && !_pitObservation.Lane);
             bool wasInLane = _pit.IsOnPitRoad;
             _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
@@ -25519,7 +25418,8 @@ namespace LaunchPlugin
                 simLapsRemaining,
                 out projectedSeconds);
 
-            LiveProjectedDriveSecondsRemaining = projectedSeconds;
+            LiveProjectedDriveSecondsRemaining = projectedSeconds > 0 || !(projectedLaps > 0 && lapSeconds > 0)
+                ? projectedSeconds : projectedLaps * lapSeconds;
             return projectedLaps;
         }
 
@@ -25529,16 +25429,6 @@ namespace LaunchPlugin
             if (!double.IsNaN(simLapsRemaining) && simLapsRemaining > 0.0)
             {
                 return simLapsRemaining;
-            }
-
-            if (_lastSimLapsRemaining > 0.0)
-            {
-                return _lastSimLapsRemaining;
-            }
-
-            if (_lastProjectedLapsRemaining > 0.0)
-            {
-                return _lastProjectedLapsRemaining;
             }
 
             return 0.0;

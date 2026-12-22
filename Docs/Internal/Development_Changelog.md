@@ -1,3 +1,7 @@
+## TASK 019K — STRATEGY — LIVE race limits (#901)
+
+User-facing and internal candidate. Strategy now checks the race identity and both raw declarations before forecasting. Conflicting interpretations withdraw unsupported distance, start-fuel and stop guidance. Timed sessions still support 24 hours. Explicit MANUAL plans remain independent. The Live Detect log separates format and forecast.
+
 ## TASK 018E — CORE — Runtime Termination Reliability (#901)
 
 Internal only. [Termination evidence and procedure](../../Tools/Snapshot/Termination.md) add a paired journal check and bounded waits for Live to supervised ReplayGuard campaigns. Preserve the one-pass default, 7,200-second maximum, Snapshot limits and historical evidence. No plugin or Strategy changes.

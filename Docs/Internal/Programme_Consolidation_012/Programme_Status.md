@@ -1,4 +1,8 @@
-# Programme status · 21 December 2026
+# Programme status · 22 December 2026
+
+**TASK 019K · Strategy · Owner review** · Separate [#901](https://github.com/Lalabot77/LalaRaceAssist/issues/901) LIVE race limits draft from f3256495. #965 at 402abd90 and #967 at 992f5253 are independently held. #919 is analysis only. Stop propagation before #971. All seven Strategy holds, connected gates and CORE 023A #1012 continue. UKSIM offline only. Retain local Algarve 41c25cb6. No acceptance or merge.
+
+## Earlier programme entries · 21 December 2026
 
 **CORE 018E · Runtime Termination Reliability** · OWNER REVIEW under [#901](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7913510376). [Procedure and timing](../../../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. UKSIM released. Preserve the two successful 019G orders, the invalid R01 → R03 attempt, the 7,200-second ceiling and all nine holds.
 
