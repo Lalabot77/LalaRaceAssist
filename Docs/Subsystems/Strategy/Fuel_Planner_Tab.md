@@ -75,7 +75,7 @@ Zero means a valid same-lap finish. Invalid plans publish null. LIVE snapshot re
 
 At each completed player racing lap, count overall P1 crossings up to that instant using the solver's equality tolerance. Each stop delays crossings after its assigned lap. A deficit of *k* laps becomes sustained at the first crossing from which the gap stays at least *k* through the finish. A recovery clears the tentative event for that threshold. The display tracks the first three thresholds in one pass and derives the remaining count from the final distances. Multiple thresholds may start on the same lap. These indicative laps exclude formation and cooldown and do not locate a physical pass or predict class traffic.
 
-[Session Summary](../Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) copies the nullable count at Race entry, including startup in Race. Later edits leave that copy unchanged. Capture eligibility and genuine green timing remain under [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919).
+[Session Summary](../Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) copies the nullable count at verified first green for a matching plan. Later edits leave that copy unchanged. Late joins are ineligible for a complete comparison.
 
 ### Lap-limited finish and fuel coverage
 

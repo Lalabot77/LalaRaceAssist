@@ -51,13 +51,17 @@ namespace LaunchPlugin
             Check(last.HasValue ? last == debrief.ServiceFuelAddedLitres :
                 double.IsNaN(debrief.ServiceFuelAddedLitres), name + " quantity");
             S.OnValidFuelLap(Key, 3);
-            S.OnDriverCheckered(Key, 4, 1, 0, null, true, 100, actual.Open);
+            S.OnDriverCheckered(Key, 4, 1, 0, null, true, 100, fuelVisitOpen: actual.Open);
             S.OnFuelAdded(Key, 100);
             S.OnDriverCheckered(Key, 5, 0, 0, null, true, 101);
         }
 
-        static void Start(string name) =>
+        static void Start(string name)
+        {
+            // Each sealed quantity fixture has a fresh Summary epoch. Keep the measurement object across repeats.
+            S.Interrupt();
             S.OnRaceSessionStart(Key, "Race", "car", "track", "name", name, null, true, 10, 0);
+        }
 
         void Recording(string file)
         {

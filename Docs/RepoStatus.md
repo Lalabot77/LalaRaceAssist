@@ -1,10 +1,30 @@
+## TASK 019M — STRATEGY — Actual-only Summary
+
+**HOLD** · [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) permits [actual recording](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) without a predicted comparison. The 38-case fixture reproduced 29 assertion failures before correction and passed with 21 eligible rows afterwards. The normalized Road America and R01 green inputs remain unobserved. Offline verification only.
+
 ## TASK 019K — STRATEGY — Finish and countdown reconciliation (#886, #887)
 
 **HOLD** · Actual resolution against 402abd90 passed both 39,905 timing suites, 40,047 gap, 39,945 identity and 40,153 retention checks. Clock-C, Finish-C and delayed scoring remain open. No host run or connected acceptance.
 
+## TASK 019G — STRATEGY — SessionTrace attribution
+
+[Draft #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) remains on HOLD. [Lap timing](Subsystems/Developer_Tools/Trace_Logging.md) uses supported consecutive crossing samples. Missing intervals stay blank. Keep the four Zandvoort lifecycle results at 438d7da0. Check trace timing on the next authorised integrated runs. Column 28 still needs coincident leader evidence. No change to classification policy or fuel ownership.
+
+## TASK 019G — STRATEGY — Summary green confirmation
+
+[Draft #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) on HOLD. The [Summary start gate](Subsystems/Developer_Tools/Trace_Logging.md) accepts witnessed green one recorded tick after state 4. See [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919) for the separate host and fuel checks. Retain both recording orders, trace integrity and connected gates.
+
 ## TASK 019F — STRATEGY — Finish-gap integrity
 
 [Draft #967](https://github.com/Lalabot77/LalaRaceAssist/pull/967) remains on HOLD on #965. [Crossing fixtures and replay gates](Reviews/2026-12-17_Runtime_Finish/Gap_019F.md). Previous production tree at 455e9a45, regression commit 95d3575b. The isolated candidate uses the first supported class line instead of the early lifecycle snapshot. Active unavailable gaps use NaN pending owner review. Isolated Windows Release build and 40,047 assertions passed. No deployment or runtime verification of this change. Confirm display handling, physical lines and official flag ordering before acceptance. Coordinate dependent branches with CORE 019.
+
+## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
+
+[Summary storage safeguards](Subsystems/Developer_Tools/Trace_Logging.md#failure-modes) on #971 preserve existing headers and bytes. Failed trace output stops and logs once. Lap and stop accounting continue and the Summary gets its own single attempt. Fresh eligible races can write again. No automatic repair or backfill. The [isolated file tests](../Tools/CloudFinish/storage019.py) exercise header rejection, contention, incomplete output and recovery. No schema or property changes. Production HOLD.
+
+## 2026-12-17 — Session Summary candidate (#919)
+
+Internal and user-facing CSV correction. Freeze eligible green evidence, isolate traces and include the first driver finish once. Same v2 layout. [Cloud evidence and outstanding host checks](Reviews/2026-12-17_Summary_Shadow/README.md).
 
 ## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
 

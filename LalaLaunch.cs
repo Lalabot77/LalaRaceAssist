@@ -12416,6 +12416,7 @@ namespace LaunchPlugin
             }
             if (!data.GameRunning || data.NewData == null)
             {
+                SessionSummaryRuntime.Interrupt();
                 PushLiveSnapshotIdentity(string.Empty, string.Empty, false, string.Empty, false, string.Empty, false, 0);
                 SessionType = 0;
                 SessionTypeName = "UNKNOWN";
@@ -12567,6 +12568,10 @@ namespace LaunchPlugin
             ProcessTrackMarkerTriggers();
             // --- PitLite tick: after PitEngine update and baseline selection ---
             bool inLane = _pit?.IsOnPitRoad ?? (data.NewData.IsInPitLane != 0);
+            // The shared default of zero cannot witness a grid or a racing lap.
+            UpdateSummaryFrame(pluginManager, data, hasUsableSessionToken && _driverAuthority.Controls &&
+                data.NewData?.CompletedLaps != null && IsRaceSession(currentSessionTypeForConfidence),
+                snapshotSessionState, sessionTime, completedLaps);
             object stallSignal = pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall");
             bool isInPitStall = Convert.ToBoolean(stallSignal ?? false);
             double speedKph = data.NewData?.SpeedKmh ?? 0.0;
@@ -13500,24 +13505,6 @@ namespace LaunchPlugin
                 ExecuteLaunchTimers(pluginManager, ref data);
             }
 
-            // Session summary: handle startup already-in-race case.
-            // The session-change block below won't fire on first tick because _lastFuelSessionType is empty.
-            if (hasUsableSessionToken && string.IsNullOrEmpty(_lastFuelSessionType) &&
-                IsRaceSession(normalizedSnapshotSessionType))
-            {
-                if (_driverAuthority.Controls) SessionSummaryRuntime.OnRaceSessionStart(
-                    _currentSessionToken,
-                    normalizedSnapshotSessionType,
-                    CurrentCarModel,
-                    CurrentTrackKey,
-                    CurrentTrackName,
-                    FuelCalculator?.SelectedPreset?.Name ?? string.Empty,
-                    FuelCalculator,
-                    Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.IsReplay") ?? false),
-                    data.NewData?.Fuel ?? 0.0,
-                    sessionTime);
-            }
-
 
             // Fuel model session-change handling (independent of auto-dash setting)
             if (sessionTypeChanged)
@@ -13537,22 +13524,6 @@ namespace LaunchPlugin
                 }
 
                 QueueFuelRuntimeHealthCheck("session type change");
-
-                if (IsRaceSession(normalizedSnapshotSessionType))
-                {
-                    // NOTE: snapshot currently latched at Race session entry; will move to true green latch later
-                    if (_driverAuthority.Controls) SessionSummaryRuntime.OnRaceSessionStart(
-                        _currentSessionToken,
-                        normalizedSnapshotSessionType,
-                        CurrentCarModel,
-                        CurrentTrackKey,
-                        CurrentTrackName,
-                        FuelCalculator?.SelectedPreset?.Name ?? string.Empty,
-                        FuelCalculator,
-                        Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.IsReplay") ?? false),
-                        data.NewData?.Fuel ?? 0.0,
-                        sessionTime);
-                }
             }
 
             if (hasUsableSessionToken && !string.IsNullOrEmpty(normalizedSnapshotSessionType)) _lastFuelSessionType = normalizedSnapshotSessionType;
@@ -25744,6 +25715,76 @@ namespace LaunchPlugin
             );
         }
 
+        private void UpdateSummaryFrame(PluginManager manager, GameData data, bool eligible, int state,
+            double now, int laps)
+        {
+            if (!eligible || (state >= 4 && !_driverAuthority.Samples))
+            {
+                SessionSummaryRuntime.Interrupt();
+                return;
+            }
+
+            const string telemetry = "DataCorePlugin.GameRawData.Telemetry.";
+            const string info = "DataCorePlugin.GameRawData.CurrentSessionInfo.";
+            bool starting = state == 4 && laps == 0;
+            bool checkered = starting && ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsCheckeredFlag");
+            bool go = starting && !checkered &&
+                (ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsStartGo") ||
+                 ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsGreen"));
+            int slot = -1, count = -1;
+            if (state == 4 || state == 5)
+            {
+                int[] order = GetIntArray(manager, telemetry + "CarIdxPosition");
+                int[] completed = GetIntArray(manager, telemetry + "CarIdxLapCompleted");
+                int[] surfaces = GetIntArray(manager, telemetry + "CarIdxTrackSurface");
+                int first = order == null ? -1 : Array.IndexOf(order, 1);
+                if (first >= 0 && first == Array.LastIndexOf(order, 1) && completed != null &&
+                    first < completed.Length && surfaces != null && first < surfaces.Length && IsCarInWorld(surfaces, first))
+                {
+                    slot = first;
+                    count = completed[first];
+                }
+            }
+
+            if (!SessionSummaryRuntime.ObserveFrame(_currentSessionToken,
+                GetString(manager, "DataCorePlugin.GameData.CarModel"),
+                GetString(manager, "DataCorePlugin.GameData.TrackCode"),
+                SafeReadBool(manager, "DataCorePlugin.GameData.IsReplay", false),
+                state, now, laps, go, slot, count, checkered,
+                SafeReadDouble(manager, telemetry + "LapDistPct", double.NaN))) return;
+
+            // Only an explicit pair can select a comparison. Missing is not false.
+            bool? LimitFlag(string name)
+            {
+                string value = GetString(manager, info + name);
+                if (value == "1") return true;
+                if (value == "0") return false;
+                return bool.TryParse(value, out bool flag) ? flag : (bool?)null;
+            }
+
+            bool? timeFlag = LimitFlag("IsLimitedTime");
+            bool? lapFlag = LimitFlag("IsLimitedSessionLaps");
+            bool timed = timeFlag == true;
+            double length = double.NaN;
+            if (timeFlag.HasValue && lapFlag.HasValue && timeFlag != lapFlag)
+            {
+                string field = timed ? "SessionTime" : "SessionLaps";
+                length = SafeReadDouble(manager, info + "_" + field, double.NaN);
+                if (!(length > 0)) length = SafeReadDouble(manager, info + field, double.NaN);
+            }
+            bool? wet = null;
+            if (FuelCalculator != null && length > 0)
+            {
+                bool observedWet = TryReadIsWetTyres(manager, out _, out _, out string source);
+                if (source != "unknown") wet = observedWet;
+            }
+            if (SessionSummaryRuntime.CaptureGreen(_currentSessionToken, CurrentTrackName, FuelCalculator,
+                data.NewData.Fuel, timed, timed ? length / 60.0 : length, wet))
+            {
+                _summaryPitStopIndex = 0;
+            }
+        }
+
         private double ComputeObservedExtraSeconds(double finishSessionTime)
         {
             if (!_timerZeroSeen || !IsFiniteNonNegative(_timerZeroSessionTime) ||
@@ -26379,15 +26420,17 @@ namespace LaunchPlugin
             );
             MaybeLogAfterZeroResult();
 
-            // Preserve the numeric Summary contract when after-zero time is unavailable.
+            // Preserve the numeric handoff and distinguish a missing observation in v2.
             SessionSummaryRuntime.OnDriverCheckered(
                 _currentSessionToken,
                 completedLaps,
-                data.NewData?.Fuel ?? 0.0,
+                data.NewData?.Fuel ?? double.NaN,
                 double.IsNaN(driverExtra) ? 0.0 : driverExtra,
-                null,
-                Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.IsReplay") ?? false),
+                _summaryPitStopIndex,
+                SafeReadBool(pluginManager, "DataCorePlugin.GameData.IsReplay", false),
                 sessionTime,
+                data.NewData?.LastLapTime,
+                !double.IsNaN(driverExtra),
                 _actualFuel.Open);
         }
 

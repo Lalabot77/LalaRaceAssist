@@ -1,5 +1,11 @@
 # Cloud finish regression · #901
 
+## TASK 019M — Actual-only recording
+
+Run `python -B Tools/CloudFinish/actual019.py` from #971 or a reconciled descendant. The fixture extracts the Summary dispatch and calls production frame, finish and persistence methods with synthetic inputs and ordinary lap callbacks. The 16-case grid/green and limit matrix plus 22 directed cases checks start evidence, optional predictions, classification and fuel. From #996 it also exercises the actual visit owner with directed post-trace departure, open and disputed observations. Run alongside epochs019, trace019, storage019 and the strict Summary campaign. These checks cannot establish historical normalized host values or physical phase delivery.
+
+On the #971 stack run `python -B Tools/CloudFinish/trace019.py` alongside `epochs019.py` and `storage019.py`. It exercises the production Summary frame, writer and final dispatch with a simulated ordinary callback. A recorded 185.750 to 294.700 interval must yield 108.950 seconds despite a stale 120.8551 input. The later scored time was 108.9328. Synthetic missing evidence, equal adjacent durations, duplicates and cooldown are separate controls. Run only in an isolated temporary directory. This does not exercise SimHub.
+
 Independent, advisory source execution from accepted main 57be68e. No WPF, plugin install, remote, candidate checkout, package download or credentials needed for the baseline. Requires Python 3.12 and .NET SDK 8 with net8.0 targeting pack and SDK Newtonsoft.Json on PATH. Tested on Linux with 8.0.428. Run from the root with a writable temp folder. On Windows use `py -3.12` instead of `python3`. Use only trusted revisions. A revision builds and runs its code.
 
 ```sh
@@ -54,3 +60,7 @@ The disposable Release C# 7.3 project compiles selected LalaLaunch methods, actu
 See [zero allowance](Zero_Allowance.md) for the separate --allowance probe and proposed decision.
 
 [Recorded results](Evidence.tsv) use the five pinned source revisions. All campaign statuses matched, including the raw exit-1 failures. An additional clean accepted source export without .git or any candidate objects reproduced the main profile and allowance probes. The #969 runner produced identical output to Task 015, with 20 source passes, one static pass and six KNOWN. Isolated compilation only. No full Windows build, deployment or SimHub test.
+
+## TASK 019 — STRATEGY — Integrated offline verification
+
+Run `python -B Tools/CloudFinish/epochs019.py` on #971 and later. The same probe receives ten green-to-cooldown epochs, five using a reused identity. It then checks 13 start sequences including McLaren Zandvoort frames 1402–1404 (20250908_204522). Only direct delivery, adjacent delivery and adjacent delivery after a duplicate clock produce rows. The start inputs are recorded values with normalized zero completed laps. Subsequent callbacks are synthetic. Check pause, duplicate callbacks, fresh starts, independent fuel balances, ten separate traces and exclusion after rewind, missing data and authority loss. The test supplies lap callbacks and measured quantities. Use [CORE 021](../Lifecycle021/README.md) to exercise callback detection, [CORE 022](../ActualFuel022/README.md) to check measured inputs and `storage019.py` for file failures. Host verification still requires two complete passes in the same process.

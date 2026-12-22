@@ -1,10 +1,30 @@
+## TASK 019M — STRATEGY — Actual-only race recording (#919)
+
+User-facing CSV behaviour. Preserve the witnessed start and record supported actuals when the current limits are ambiguous or the plan is ineligible. Missing normalized completed laps cannot witness a start. Without a supported basis, omit comparison and actual laps down. No changes to shared callbacks, finish authority, storage or schema.
+
 ## TASK 019K — STRATEGY — Finish and countdown reconciliation (#886, #887)
 
 User-facing and internal candidate. Preserve verified driver timing, physical crossings and position capture during finish deferral. Evaluate expiry separately even when a flag persists. A confirmed Race to Practice change withdraws the warning phase immediately.
 
+## TASK 019G — STRATEGY — Trace attribution · 21 December 2026
+
+Internal and user-visible CSV correction for [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919). Use consecutive player line observations for trace seconds, including the final lap. Omit unsupported times instead of repeating a preceding lap. Keep synchronous publication, lap counting, both schemas, storage isolation and Summary sealing. No dashboard, pace, classification, fuel, shared callback or reset change.
+
+## TASK 019G — STRATEGY — 21 December 2026
+
+[Summary #971](https://github.com/Lalabot77/LalaRaceAssist/pull/971) now retains a witnessed start for one 60 Hz tick when racing state arrives before green. Sample fuel only on confirmation. Ignore an earlier race’s saved status when evaluating a caution restart. Three new isolated controls failed before the change and all 13 start sequences passed afterwards. No change to shared lifecycle, fuel measurement, learning, finish or CSV schema.
+
 ## TASK 019F — STRATEGY — Finish-gap integrity
 
 Driver-facing and internal draft for #886. Separate class timing from lifecycle capture. Start the panel timer at a supported indexed class line, keep the verified player endpoint through rank delay and withhold unsupported active gaps with NaN. Retain inactive zero, both double exports and their CarOppH2H snapshot group. No dashboard, shared reset, position, fuel, Summary or guidance change. [Evidence and remaining checks](../Reviews/2026-12-17_Runtime_Finish/Gap_019F.md).
+
+## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
+
+[Summary storage safeguards](../Subsystems/Developer_Tools/Trace_Logging.md#failure-modes) on #971 preserve existing headers and bytes. Failed trace output stops and logs once. Lap and stop accounting continue and the Summary gets its own single attempt. Fresh eligible races can write again. No automatic repair or backfill. The [isolated file tests](../../Tools/CloudFinish/storage019.py) exercise header rejection, contention, incomplete output and recovery. No schema or property changes. Production HOLD.
+
+## 2026-12-17 — Session Summary candidate (#919)
+
+Internal and user-facing CSV correction. Freeze eligible green evidence, isolate traces and include the first driver finish once. Same v2 layout. [Cloud evidence and outstanding host checks](../Reviews/2026-12-17_Summary_Shadow/README.md).
 
 ## TASK 019 — STRATEGY — Daytona Acceptance and Candidate Reconciliation
 
