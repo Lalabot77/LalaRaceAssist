@@ -1,3 +1,7 @@
+## TASK 019K — STRATEGY — Bounded countdown recovery (#887)
+
+**HOLD** · 501 identity, 483 countdown and retention, 247 original and 3,767 recorded epoch assertions passed. The wider timing suite retains 5,107 findings. See Tools/FinishRegression/README.md. No host run or connected acceptance.
+
 ## TASK 019J — Strategy countdown identity retention (#887, #965)
 
 HOLD. From 3c3e1f4c, Release Any CPU and [isolated controls](../Tools/FinishRegression/README.md) passed on Windows. Wider diagnostics retain 5,107 failures and the separate two non-race retention failures. The #967 compatibility exercise used temporary sources only. No runtime or connected verification of this revision. Clock-B remains open.

@@ -1,3 +1,7 @@
+## TASK 019K — STRATEGY — Bounded countdown recovery (#887)
+
+User-facing and internal candidate. Preserve expiry through one corroborated blank type or missing identity. Clear on replacement, loss of continuity or a new race. Driver finish remains separate.
+
 ## TASK 019J — Countdown continuity (#887)
 
 User-facing and internal candidate change. Retain confirmed running expiry and its three eligible warning suppressions through one corroborated identity blip. Invalidate the positive observation chain. Check the original pair on return. Preserve genuine race boundaries, finish ownership and the existing 50 ms early and one second late tolerances. No release or public property change.
