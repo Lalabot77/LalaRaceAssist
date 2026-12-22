@@ -99,6 +99,7 @@ Pit entry is detected using:
 - Pit lane flag transitions.
 - Edge detection to avoid re-arming mid-lane.
 - PitLite entry arming is guarded against pit-stall state or very low entry speed (≤5 kph) to avoid false arming during pit service or reset edge cases.
+- Each qualified entry replaces stale lap flags and pending results. Publish the first eligible DTL or direct value once. Ordinary laps cannot update a pending result or regenerate one after a take. Reset disarms publication independently of retained display measurements.
 
 On entry:
 - Previous pit metrics are cleared.
