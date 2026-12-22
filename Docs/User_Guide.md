@@ -1,5 +1,7 @@
 # User Guide
 
+[Race Engineer 003B](Features/Race_Engineer_Guide.md#race-stint-and-weather) · Read REAL as UTC and SIM as simulation time. On Race Plan, starts marked LOC still use local time. Tap Race Remaining again to open Race Overview.
+
 **002D candidate** · [Service Review](Features/Race_Engineer_Guide.md#correct-a-stop-in-002d) can undo an assumed service. Check actual litres and outstanding work after a short fill. A teammate’s lane visit needs review.
 
 **Engineer 002B candidate.** When fuel advice disappears, wait for a fresh source before acting. Both exits from Confirm cancel the pending edit. Physical traffic can remain visible while the class order is unavailable. A visit advances the observed stint count. Check fuel rise, actual work and driver identity separately before treating a planned stop as fulfilled.

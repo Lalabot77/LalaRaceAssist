@@ -1,5 +1,7 @@
 # Dash Integration
 
+[003B Engineer dashboard](../../Product/Race_Engineer_003B.md) · EngineerClock and EngineerCircuit are embedded native widgets. The existing traffic and linked detail foreground remain shared. Keep the two Roboto files, licence and notice. Use the [candidate identity table](../../Reviews/2026-12-22_Race_Engineer_003/003B/Identities.md) before comparing against a desktop export.
+
 Use the [Dash Studio development standard](Dash_Studio_Development_Standard.md) for construction, verification and packaging.
 
 [Lala-Race Engineer](../../../Dash%20Files/Lala-Race%20Engineer.simhubdash) is a separate 1200 × 800 review candidate. Its bindings use [local Engineer controls](../Race_Engineer.md) and the existing driver-only H2H widget. The [Overview candidate](../../Reviews/2026-12-17_Race_Engineer_Overview/README.md) pairs the new RE.Overview and RE.Bar fields with a packaged EngineerTraffic widget and a linked detail foreground. Keep the [native editing guide](../../Features/Race_Engineer_Dash_Studio.md) with the package. Desktop import and rendering were exercised on 9.13.11. Physical tablet verification remains open.

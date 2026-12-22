@@ -1,5 +1,7 @@
 # Quick Start
 
+On the [003B review dashboard](Reviews/2026-12-22_Race_Engineer_003/003B/README.md), tap Track / Air Temps for Weather or Track Conditions for Track Map. RETURN brings you home. Dashes mean unavailable.
+
 On the 002B candidate, wait for fresh fuel guidance after entering or leaving pit lane. On Confirm, leaving through WIDGETS or RETURN discards the draft. Reopen it to make a new report.
 
 In Race Engineer, use current class rivals for order and the traffic strip for physical proximity. Wait for a new class comparison after rank loss. A zero sector difference in the driver reference requires a valid comparison.

@@ -1,5 +1,7 @@
 # Race Engineer
 
+**003B review candidate** · [Current screens and limitations](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md). REAL uses UTC with Z. SIM is the 24-hour simulation clock. Earlier training images and the printable guide predate these four changes. Use the plugin for decisions when the dashboard shows dashes.
+
 **Daytona 24 hours · 2027 team field guide**
 
 Race Engineer helps your crew plan who drives next, monitor the team car, estimate fuel and prepare the next stop. Use the **Lala Race Assist** plugin in SimHub for planning and detailed edits. Keep **Lala-Race Engineer** open alongside it for the live picture and quick touch controls.
@@ -263,11 +265,11 @@ While detached, click **SAVE ORIGINAL**. Look for **Saved a new original**. This
 
 ![Race Plan estimates for stints five to eight and the Race Overview control](Race_Engineer/Training/planrows.png)
 
-*Training mock-up · Following run 5. Alex drives twice before Morgan takes over. Read the engineer after the slash.*
+*Training mock-up · Following run 5. Alex drives twice before Morgan takes over. This earlier example puts the engineer after a slash. In 003B look below the driver.*
 
-**1 · Race Remaining** opens this read-only schedule on the dashboard. Expect up to four **PLAN** rows starting at row one while detached. When following, look for **EST** and the first unfinished run. Read the current and upcoming duties to the crew.
+**1 · Race Remaining** opens this read-only schedule on the dashboard. Expect up to four **PLAN** rows starting at row one while detached. When following, look for **NOW** on the first unfinished run and **EST** on later runs. Starts marked LOC are local. FUEL is planned fill-to. Use the plugin to confirm shortened names and held rows. Read the current and upcoming duties to the crew.
 
-**2 · RACE OVERVIEW** opens race facts. Use **RETURN** for home. Make edits in the plugin.
+**2 · Race Remaining ›** on Race Plan opens Race Overview for race facts. Use **RETURN** for home. Make edits in the plugin.
 
 ### Correct a stop in 002D
 
@@ -429,7 +431,7 @@ First call the prototype. Then check the class leader against official timing. A
 
 *Training mock-up · Alex is sixth. The estimate starts at 41 L. Class exit stays unavailable. The right strip is on ±5 s.*
 
-**1 · Top row** — From left to right, tap **Race Remaining** for Race Plan, **Est. Stint Remaining** for Current Stint, and either **Track / Air Temps** or **Track Conditions** for Weather and Track. Tap an active banner to acknowledge it before using the hidden headers.
+**1 · Top row** — From left to right, tap **Race Remaining** for Race Plan, **Est. Stint Remaining** for Current Stint, **Track / Air Temps** for Weather and **Track Conditions** for Track Map. Tap an active banner to acknowledge it before using the hidden headers.
 
 **2 · Right edge** — The strip title changes scale. **WIDGETS** at its foot opens Physical Traffic. It currently offers traffic information only.
 
@@ -460,8 +462,9 @@ First call the prototype. Then check the class leader against official timing. A
 |Our Car|Check entry, driver, team points, station role and lane state. Choose CURRENT STINT or the eligible driving reference.|
 |Our Car → Head to Head|Tap the widget to switch views. As an observer use Class instead.|
 |Est. Stint Remaining|Compare observed duration with estimated time left. Read only.|
-|Race Remaining → Race Overview|Check trips and pit lap. Choose CLASS WINDOW or RACE PLAN.|
-|Track / Air Temps or Track Conditions|Read the current surface and temperatures. Check grip with the driver.|
+|Race Remaining → Race Plan → Race Remaining ›|Check trips and pit lap. Choose CLASS WINDOW or RACE PLAN.|
+|Track / Air Temps|Read Weather and compare current precipitation with the surface.|
+|Track Conditions|Tap the map for driver heading or static. Confirm grip with the driver.|
 |Fuel & Stint|Read quantity, burn and reserve. Select a mode or open UPDATE FUEL AND BURN.|
 
 Use **RETURN** from any of these pages. If a banner hides the title, read it before acknowledging. A fresh message may take its place.
@@ -564,21 +567,23 @@ Older detail pages differ in colour, labels and signs. Use the field name, sourc
 
 ![Current Stint with 12 laps and Weather showing air 24 and track 31 degrees](Race_Engineer/Training/conditions.png)
 
-*Training mock-up · Detail panels. The last lap of 100.140 s was 0.240 s slower than the 99.900 s best. Weather lists air first.*
+*Training mock-up · Detail panels. The last lap of 100.140 s was 0.240 s slower than the 99.900 s best. This older image puts air first. The 003B candidate puts track first.*
 
-**1 · CURRENT STINT** — Open from the second header or **Our Car → CURRENT STINT**. **REMAINING EST** uses supported fuel and pace. **OBSERVED** is time seen in this run. Read completed laps, recent three, average, best and points gained separately.
+**1 · CURRENT STINT** — Open from the second header or **Our Car → CURRENT STINT**. **EST REMAINING** uses supported fuel and pace. **ELAPSED** is time seen in this run. A partial stint hides estimated progress. Read completed laps, recent three, average, best and points gained separately.
 
 **2 · RETURN** — On Our Car’s Overview card, compare last lap with this stint’s eligible best. Here **+0.24 s** means our last lap was slower. A new best can read zero because the current crossing counts. Wait for a clean crossing after a swap or pit visit.
 
 ### Check the event
 
-Tap **Race Remaining → RACE OVERVIEW** for time left, entry, points, observed trips and estimated pit lap. **CLASS WINDOW** opens Class. **RACE PLAN** returns to the schedule. A late connection can undercount trips. Verify both the team and the race session before counting stops.
+Tap **Race Remaining → Race Plan → Race Remaining ›** for time left, entry, points, observed trips and estimated pit lap. **CLASS WINDOW** opens Class. **RACE PLAN** returns to the schedule. A late connection can undercount trips. Verify both the team and the race session before counting stops.
 
 **Incidents** — Read the team count only. Overview can show a count over dashes. A denominator elsewhere is unsafe for predicting a penalty or disqualification. Check the official session rules, simulator warnings and race control for remaining allowance, outstanding penalties and clearance.
 
 ### Check the surface before committing to tyres
 
-Either weather header opens **WEATHER AND TRACK**. Overview gives **track then air** in °C. The detail lists **air first**. Read surface and any precipitation percentage separately. The detail can hide a negative temperature still visible in the header. Never convert a blank into zero. Check the driver’s grip report and simulator weather. There is no usable forecast map here.
+**Track / Air Temps** opens Weather with track then air in °C. Read current precipitation separately from surface wetness. Neither gives a forecast probability. Wind is shown as degrees and km/h. Trends, sunrise and sunset wait for qualified inputs. Never read a blank as zero.
+
+**Track Conditions** opens Track Map. Tap the map to cycle static and driver heading. Heading needs driving authority. The map can be empty without circuit data. Confirm the car and heading before interpreting any marker. Use the rubber band below for track usage and cross-check grip with the driver.
 
 ## Strategy and fuel sources
 

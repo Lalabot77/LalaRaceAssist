@@ -1,3 +1,7 @@
+## TASK 003B — RACE ENGINEER — Approved Detail Page Redesign (#904 #881)
+
+Both user-facing and internal · Draft #1014. [003B](../Product/Race_Engineer_003B.md) splits Weather and Track Map, moves the Race Overview link into Race Remaining, revises the schedule and stint data, and distinguishes REAL UTC and SIM. Preserves traffic, alerts, native identifiers and all plugin contracts. Regression checks cover the new routes, map mode gates, shared clock and °C formatting. [UKSIM comparisons and limits](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md). Review only. No release.
+
 ## TASK 003 — RACE ENGINEER — Dashboard Refinement
 
 Internal only · [003A visual review](../Reviews/2026-12-22_Race_Engineer_003/README.md) records the fourteen detail comparisons, alternate H2H and traffic states and screen decisions pending under #904. No dashboard, plugin or release change.

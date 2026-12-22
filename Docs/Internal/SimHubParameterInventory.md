@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+[003B dashboard consumers](../Product/Race_Engineer_003B.md) · No new exports or snapshot groups. Existing RE.Run1–4 remain formatted strings. RE.Points keeps the unknown denominator. SessionTimeOfDay, Precipitation, RelativeHumidity, WindVel and WindDir are host telemetry inputs. See the supplement for validity gates.
+
 002D keeps RE.Stops as visits. RE.Run1–4 begin at the active forecast request. While held, Run1 reports pending work or an extra visit and later rows omit start times. Receipts and manual decisions are local WPF history. No new Snapshot key or group.
 
 In 002B, RE.Lane, RE.Stops and stint details withdraw across a witnessed pit boundary until projection. RE.Fuel, RE.Revision and fuel guidance also wait through role or anchor invalidation. An independent current traffic message may survive. A held or changed rank clears class comparisons and racing emphasis while physical gaps can remain. No new public properties.

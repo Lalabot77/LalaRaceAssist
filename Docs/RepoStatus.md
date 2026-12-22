@@ -1,6 +1,10 @@
+## TASK 003B — RACE ENGINEER — Approved Detail Page Redesign
+
+OWNER REVIEW · [Native evidence](Reviews/2026-12-22_Race_Engineer_003/003B/README.md) · [Approved scope and unavailable fields](Product/Race_Engineer_003B.md). Draft #1014 at `aa0dd29a` adds Race Plan, Stint and Weather revisions, native Track Map and clocks to G. UKSIM build, regression, static, editor, illustrative WPF and export/reimport checks passed. No candidate DLL deployment or connected run. Moving map, live inputs and physical tablet remain open. Screen 05 onward, #956 and #968 stay on HOLD.
+
 ## TASK 003 — RACE ENGINEER — Dashboard Refinement
 
-003A · OWNER REVIEW · [Detail screen pairs](Reviews/2026-12-22_Race_Engineer_003/README.md) compare v0.2 with native WPF captures of G `46c822d5` using illustrative data. The map and four-way gallery remain absent. No production edits, runtime acceptance or change to the holds on #956 and #968.
+003A · Historical review · [Detail screen pairs](Reviews/2026-12-22_Race_Engineer_003/README.md) compare v0.2 with native WPF captures of G `46c822d5` using illustrative data. G lacked the map and four-way gallery. No production edits, runtime acceptance or change to the holds on #956 and #968.
 
 ## TASK 018E — CORE — Runtime Termination Reliability
 

@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+[003B dashboard](../Product/Race_Engineer_003B.md) · No new plugin log events. For a clear map check the selected native mode, RE.Valid, RE.Driving and circuit data availability. A missing geometry layer can leave only the header and overlays.
+
 Engineer 002B adds no production log events. For pit transitions correlate the inputs, revision and projected message with the visible frame. Snapshot columns may span callbacks.
 
 Rank and role withdrawal add no log events. Compare RE.ClassRankState with RE.Overview.Rank and target indexes. A single rolling snapshot cannot resolve callback order. For H2H inspect Property Snapshot lap values and sector states. No extra logging.

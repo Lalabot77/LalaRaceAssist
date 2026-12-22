@@ -1,5 +1,13 @@
 # Race Engineer in Dash Studio
 
+## 003B · Editing the four revised pages
+
+Start with the [current routes and bindings](../Product/Race_Engineer_003B.md) and [Studio captures](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md). Edit RacePlan.Content, Stint.Content, Weather.Content or TrackMap.Content. The reusable EngineerClock widget owns the large REAL and SIM values. Keep the compact Header.Clock values within Header.Race aligned to the same UTC and simulation conventions. Retain the original race tap and the message mask above it.
+
+EngineerCircuit has two local screens. Edit the generated maps in the child and leave the transparent Cycle button on top. Check visibility both with and without driving authority. The editor draws a sample even when runtime geometry is absent. The heading mode and traffic scale are independent. Preserve the content order and separate widget IDs when duplicating a page.
+
+Schedule.Run1 through Run4 use the literal G RunLine separators. Test EST, PLAN, a hold and missing data after a format change. Keep unavailable Text formulas bound to dashes even when their editor examples are populated. Check progress with a partial stint and genuine zero. Reimport an isolated copy and compare every payload before distribution.
+
 Keep both ±5 and ±25 second views. Bind only available slots. Race order can withdraw while independently verified spatial markers remain. See the [G review](../Reviews/2026-12-19_Race_Engineer_002/G.md).
 
 Keep a missing leader comparison blank at self P1. The plugin supplies OUR CAR in the leader line.
@@ -8,7 +16,7 @@ For day-to-day operation see the [Race Engineer team guide](Race_Engineer_Guide.
 
 Read the [technical construction standard](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md) and [baseline assessment](../Reviews/2026-12-17_Dash_Studio_Development/Engineer.md) before editing.
 
-[Screen IDs, diagram and every button rectangle](../Reviews/2026-12-17_Race_Engineer_Overview/Navigation.md) · [Field ownership](../Subsystems/Race_Engineer.md) · [Property inventory](../Internal/SimHubParameterInventory.md)
+[Earlier screen IDs and rectangles](../Reviews/2026-12-17_Race_Engineer_Overview/Navigation.md) · [Field ownership](../Subsystems/Race_Engineer.md) · [Property inventory](../Internal/SimHubParameterInventory.md)
 
 ## Embedded driver reference
 
@@ -22,7 +30,7 @@ The editable source in Git is [Lala-Race Engineer.simhubdash](../../Dash%20Files
 
 The prototype and this pass used one-off JSON edits to native Dash Studio objects, followed by repacking and checks. There is no build-time generator or loose master that will overwrite a manual edit. The installed template is a working copy. Exporting it back to Git is essential. No global widget or driver dashboard needs replacement.
 
-The main canvas is 1200 × 800 (3:2). Overview and the strip use Roboto. Keep the two verified Regular and Bold binaries in _SHFonts and the Apache licence and notice beside the main definition. Leave inherited detail typography intact. In SimHub 9.13.11, exporting directly from the library and reimporting preserved both fonts. Saving from the editor can expand the set to 35. Inspect the archive after editing and compare font hashes, licence, notice, embedded widgets and foreground links before replacing the tracked package. Use a 3:2 preview to check fitting. The top 94 pixels are reserved for titles, navigation and alerts. The first three header cells become one title on detail pages. The last quarter holds RETURN. Class uses all available data width. H2H centres the inherited 1060 × 540 widget with 1051 × 429 child views. Automatic pit draws an opaque page and uses a separate bottom DISMISS control.
+The main canvas is 1200 × 800 (3:2). Overview and the strip use Roboto. Keep the two verified Regular and Bold binaries in _SHFonts and the Apache licence and notice beside the main definition. Pages 01–04 also use Roboto. Leave inherited typography on held pages intact. In SimHub 9.13.11, exporting directly from the library and reimporting preserved both fonts. Saving from the editor can expand the set to 35. Inspect the archive after editing and compare font hashes, licence, notice, embedded widgets and foreground links before replacing the tracked package. Use a 3:2 preview to check fitting. The top 94 pixels are reserved for titles, navigation and alerts. The first three header cells become one title on detail pages. The last quarter holds RETURN. Class uses all available data width. H2H centres the inherited 1060 × 540 widget with 1051 × 429 child views. Automatic pit draws an opaque page and uses a separate bottom DISMISS control.
 
 Each page owns an Items list. Find a screen by Name, then locate a layer using the map's first column. The visible caption and the transparent ButtonItem above it are separate. Later items can cover earlier ones. Keep graphics below the matching button. Keep the message mask and its acknowledgement target above the header. Overview has four root layers in paint order. Header contains four groups. Race and service contains Ahead, Behind, Leader, Team, Fuel and Pit. Traffic embeds Traffic.Panel and a parent gallery tap. Message is hidden at design time. Select the group before moving an entire tile. Unlock its structural shapes only for deliberate geometry changes. A static Text example can be edited independently of the runtime binding. Four short JS FontSize expressions reduce long roster names in place. For example Ahead.Identity uses
 
@@ -30,7 +38,7 @@ Each page owns an Items list. Find a screen by Name, then locate a layer using t
 var s=String($prop('LalaLaunch.RE.Overview.Ahead.Identity') || ''); return Math.min(25, Math.floor(412 / Math.max(1,s.length)));
 ```
 
-Right-click Traffic.Panel → Edit widget. Expand Physical bars → Traffic.Draw01. Each bar moves as a group. To check propagation change Gallery caption → Traffic.Widgets, Tab out, save the child and test the parent on Overview and Ahead. Restore WIDGETS before exporting. Keep the instance IDs unique. The 14 ordinary detail pages link the same Detail navigation foreground through ForegroundLayerScreenId. Edit its Return.Caption once. Keep the separate native destination buttons under Return because Confirm has an extra action. Overview and Automatic pit need separate 1200-wide masks. Ordinary pages use one shared 903-wide mask. Keep the two sizes aligned. The package does not require an external widget library.
+Right-click Traffic.Panel → Edit widget. Expand Physical bars → Traffic.Draw01. Each bar moves as a group. To check propagation change Gallery caption → Traffic.Widgets, Tab out, save the child and test the parent on Overview and Ahead. Restore WIDGETS before exporting. Keep the instance IDs unique. The 15 ordinary detail pages link the same Detail navigation foreground through ForegroundLayerScreenId. Edit its Return.Caption once. Keep the separate native destination buttons under Return because Confirm has an extra action. Overview and Automatic pit need separate 1200-wide masks. Ordinary pages use one shared 903-wide mask. Keep the two sizes aligned. The package does not require an external widget library.
 
 ## Navigation ownership
 
@@ -47,7 +55,7 @@ Dash Studio selects the current screen using native ButtonItem.Behavior. There i
 }
 ```
 
-RETURN uses the same type with ScreenId `37330594-3637-554a-9a4a-531681515a13` and ClearNavigationHistory true. It always goes to Overview. Adjust also has a separate Pit link. Use the local link when staying in the workflow. The Race Plan footer opens Race. Both temperatures and conditions currently open Weather. A native map requires a verified team marker. Traffic detail is the available gallery destination. No unsupported gallery selector is wired.
+RETURN uses the same type with ScreenId `37330594-3637-554a-9a4a-531681515a13` and ClearNavigationHistory true. It always goes to Overview. Adjust also has a separate Pit link. Use the local link when staying in the workflow. The Race Remaining card on Race Plan opens Race. Temperatures opens Weather. Conditions opens Track Map. Check the team marker in-session before use. Traffic detail is the available gallery destination. No unsupported gallery selector is wired.
 
 Use the [package comparison](../Reviews/2026-12-17_Race_Engineer_Cloud_2/Package.txt) for the exact changed bindings. The embedded Racing and Track driver captions use verified RE.H2HRace and RE.H2HTrack names on the corresponding side. Retain the owner Valid check. The child filenames match the lowercase archive members.
 

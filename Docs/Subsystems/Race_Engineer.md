@@ -1,5 +1,9 @@
 # Race Engineer
 
+## 003B · Read-only detail projections
+
+Use the [003B supplement](../Product/Race_Engineer_003B.md) for 01–04. The earlier coverage table and navigation maps describe their own milestones. Only the existing four RunLine values can populate schedule rows. Missing or held rows cannot authorise work or reconstruct the original. Preserve qualified stint measurements and show the incident total over dashes under #931. The new native circuit widget changes its own view only. Driving gates heading mode. Native player and team marker agreement is still an acceptance check. [UKSIM evidence](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md).
+
 ## 002B · Publication boundaries
 
 Under the session lock, an observed lane transition withdraws the previous visit, stint values and operational advice. Losing progress after the existing skew guard or changing role also invalidates dependent advice. The previous class and traffic projection retains its own freshness and identity guards. Only an independent traffic alert can remain. A role or progress change permits fresh traffic projection even without a fuel sample. The next current observation needs its own inputs and completed projection before controls recover. Confirmed amounts and manual burn survive anchor invalidation. Fresh measured zero remains valid.
