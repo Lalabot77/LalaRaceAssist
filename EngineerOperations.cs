@@ -15,6 +15,8 @@ namespace LaunchPlugin
                 && (Compound == "OFF" || Compound == "DRY" || Compound == "WET")
                 && (Previous == "DRY" || Previous == "WET") && (Mode == "NORMAL" || Mode == "SAVE" || Mode == "PUSH");
         }
+        // Only the original report has a lap. Recovery and moving anchors cannot reconstruct it.
+        [Newtonsoft.Json.JsonIgnore] internal double? ConfirmationLap;
         public double? Quantity, ReportedAt, Burn, Anchor, AtProgress;
         public bool Assumed;
         public string Compound = "OFF", Previous = "DRY", Mode = "NORMAL";
@@ -27,7 +29,9 @@ namespace LaunchPlugin
         internal double? Measured, Pit, Capacity, Pace, Normal, Push, Save, TyreSeconds, LaneLoss;
         internal double Margin;
         internal bool RepairAvailable;
-        internal Func<double, double, double?> Service;
+        internal PitServiceRegulation Regulation;
+        internal double NecPercent;
+        internal Func<double, double, PitServiceTimeResult> Service;
     }
 
     internal sealed partial class EngineerSession
@@ -115,6 +119,7 @@ namespace LaunchPlugin
                 {
                     Ops.Quantity = quantity;
                     Ops.ReportedAt = observedTime ?? Clock;
+                    Ops.ConfirmationLap = Math.Floor(origin.Value) + 1;
                 }
                 _canAssume = false;
                 return CommitOperation();
@@ -201,7 +206,8 @@ namespace LaunchPlugin
             "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
             "Reserve", "Mode", "Push", "Normal", "Save", "Target", "Reach", "PitLap", "StintRemaining",
             "StintRemainingSec", "FuelAdd", "Tyres", "TearOff", "Repair", "RepairAvailable", "BoxSec", "LossSec",
-            "CanAssume", "Revision", "ServiceAction"
+            "CanAssume", "Revision", "ServiceAction", "ConfirmedLap", "ReachPush", "ReachNormal", "ReachSave",
+            "ServiceRule", "NecPercent", "LaneLossSec", "TyreServiceSec", "RefuelSec"
         };
 
         internal static readonly string[] LocalActions =
@@ -234,6 +240,17 @@ namespace LaunchPlugin
                     case "FuelSource": return input.Measured.HasValue ? "MEASURED" : !fuel.HasValue ? "UNKNOWN" :
                         o.Assumed ? "ASSUMED EST" : "EST";
                     case "Confirmed": return o.Quantity;
+                    case "ConfirmedLap": return o.ConfirmationLap;
+                    case "LaneLossSec": return input.LaneLoss > 0 ? input.LaneLoss : null;
+                    case "ServiceRule":
+                        switch (input.Regulation)
+                        {
+                            case PitServiceRegulation.ImsaSimultaneous: return "IMSA · SIMULTANEOUS";
+                            case PitServiceRegulation.NecSimultaneous: return "NEC · SIMULTANEOUS";
+                            default: return "DEFAULT · SEQUENTIAL";
+                        }
+                    case "NecPercent": return input.Regulation == PitServiceRegulation.NecSimultaneous
+                        ? (object)PitServiceTimeModel.NormalizeNecRefuelRatePercent(input.NecPercent) : null;
                     case "AgeSec": return age;
                     case "Reminder": return !input.Measured.HasValue && (!age.HasValue || age >= 1200);
                     case "PreviewFuel": return _previewToken == EditToken ? _previewFuel : null;
@@ -254,9 +271,13 @@ namespace LaunchPlugin
 
                 if (!(fuel > reserve && burn > 0 && input.Pit >= 0 && input.Pit <= 1 && Progress.HasValue)) return null;
                 double? selected = o.Mode == "SAVE" ? Economy : o.Mode == "PUSH" ? Push : burn;
-                if (!(selected > 0)) return null;
                 var reach = StintFuelMath.Calculate((fuel - reserve).Value, burn.Value,
                     Economy ?? burn.Value, Push ?? burn.Value, Progress.Value % 1, input.Pit.Value);
+                // Fallback inputs keep the selected calculation intact, never publish a substituted band.
+                if (field == "ReachNormal") return reach.Stable >= 0 ? (object)(reach.Stable + reach.Fraction) : null;
+                if (field == "ReachPush") return Push > 0 && reach.Push >= 0 ? (object)(reach.Push + reach.Fraction) : null;
+                if (field == "ReachSave") return Economy > 0 && reach.Economy >= 0 ? (object)(reach.Economy + reach.Fraction) : null;
+                if (!(selected > 0)) return null;
                 double laps = o.Mode == "SAVE" ? reach.Economy : o.Mode == "PUSH" ? reach.Push : reach.Stable;
                 if (laps < 0) return null;
                 var distance = laps + reach.Fraction;
@@ -271,7 +292,10 @@ namespace LaunchPlugin
                 if (o.Repair || !(input.Capacity > 0) || input.Service == null ||
                     (o.Compound != "OFF" && !(input.TyreSeconds > 0))) return null;
                 var space = Math.Max(0, input.Capacity.Value - Math.Max(0, fuel.Value - distance * selected.Value));
-                var box = input.Service(o.Max ? space : Math.Min(o.Add, space), o.Compound == "OFF" ? 0 : input.TyreSeconds.Value);
+                var service = input.Service(o.Max ? space : Math.Min(o.Add, space), o.Compound == "OFF" ? 0 : input.TyreSeconds.Value);
+                if (field == "TyreServiceSec") return service?.TyreSeconds;
+                if (field == "RefuelSec") return service?.FuelSeconds;
+                var box = service?.ServiceSecondsWithOverhead;
                 if (field == "BoxSec") return box;
                 return field == "LossSec" && input.LaneLoss > 0 ? box + input.LaneLoss : null;
             }

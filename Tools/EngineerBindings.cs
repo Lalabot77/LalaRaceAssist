@@ -240,6 +240,9 @@ internal static class EngineerBindings
         var fields = new Dictionary<string, Func<object>> { ["RE.AutoPit"] = () => false };
         new EngineerContext().Register(fields.Add);
         new EngineerSession().Register(fields.Add);
+        if (Environment.GetEnvironmentVariable("ENGINEER_LIST_NAMES") == "1")
+            foreach (var name in fields.Keys.OrderBy(k => k, StringComparer.Ordinal))
+                Console.WriteLine("PROPERTY LalaLaunch." + name);
         var actions = new HashSet<string>(EngineerSession.LocalActions) { "Acknowledge", "DismissPit", "TrafficScale" };
         var actual = new HashSet<string>();
         var formulas = new HashSet<string>();
@@ -262,7 +265,17 @@ internal static class EngineerBindings
                         throw new Exception("Unknown local action " + value);
                     actual.Add(value);
                 }
-                if (p.Name != "Expression" || value.Contains("return ")) continue;
+                if (p.Name != "Expression") continue;
+                if (value.Contains("return "))
+                {
+                    foreach (Match m in Regex.Matches(value, @"\$prop\(['""]LalaLaunch\.(RE\.[\w.]+)['""]\)"))
+                    {
+                        var name = m.Groups[1].Value;
+                        if (!fields.ContainsKey(name)) throw new Exception("Unknown JS property " + name);
+                        references.Add(name);
+                    }
+                    continue;
+                }
                 foreach (Match m in Regex.Matches(value, @"\[LalaLaunch\.(RE\.[^\]]+)\]"))
                 {
                     string field = m.Groups[1].Value;

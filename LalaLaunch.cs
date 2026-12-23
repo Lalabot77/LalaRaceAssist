@@ -23766,8 +23766,10 @@ namespace LaunchPlugin
                 TyreSeconds = Positive(matchingPlan ? FuelCalculator.TireChangeTime : profile?.TireChangeTime ?? 0),
                 LaneLoss = Positive(laneOnly) + PitExitTransitionAllowanceSec,
                 RepairAvailable = used >= 0 && repairs > used,
-                Service = (litres, tyres) => litres > 0 && !(rate > 0) ? (double?)null :
-                    PitServiceTimeModel.Calculate(rules, litres, rate, tyres, PitBoxModeledServiceOverheadSeconds, nec).ServiceSecondsWithOverhead
+                Regulation = PitServiceTimeModel.NormalizeRegulation(rules),
+                NecPercent = nec,
+                Service = (litres, tyres) => litres > 0 && !(rate > 0) ? null :
+                    PitServiceTimeModel.Calculate(rules, litres, rate, tyres, PitBoxModeledServiceOverheadSeconds, nec)
             };
         }
 

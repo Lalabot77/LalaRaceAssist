@@ -39,6 +39,8 @@ namespace LaunchPlugin
         public string Estimate { get; private set; }
         internal int Offset;
         private readonly Queue<double> _times = new Queue<double>();
+        internal double? RawThree => _times.Count == 3 ? (double?)_times.Average() : null;
+        internal int? ObservedLaps => _lap - _exitLap;
         internal string Three => _times.Count == 3 ? EngineerSession.RacingTime(_times.Average()) : "--";
         internal void ResetPace(int user)
         {

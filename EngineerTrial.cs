@@ -182,8 +182,11 @@ namespace LaunchPlugin
             return rows;
         }
 
+        private double? _originalOffsetSec;
+
         private void UpdateDrift()
         {
+            _originalOffsetSec = null;
             _fixed = LockedRuns;
             _completed = Record?.Actual.Count ?? 0;
             _inLane = Record?.Current == null;
@@ -202,6 +205,8 @@ namespace LaunchPlugin
             {
                 var row = Original.Schedule()[n-1];
                 planned = row.Start + row.Seconds + row.Loss;
+                var current = Runs[_advanced];
+                _originalOffsetSec = current.Start + current.Seconds + current.Loss - planned;
             }
             Drift = "Following · " + n + " locked · " + (_advanced > 0 ? Runs[_advanced-1].Status + " · " : "") + "drift " +
                 ((Runs[_advanced].Start + Runs[_advanced].Seconds + Runs[_advanced].Loss) - planned).ToString("+0.0;-0.0;0.0") + " s" +
