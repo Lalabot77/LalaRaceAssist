@@ -1,6 +1,10 @@
+## TASK 003C — RACE ENGINEER — Complete Detail Screen Redesign
+
+OWNER REVIEW · #1014 · [05–14 evidence](Reviews/2026-12-23_Race_Engineer_003C/README.md) · [Design and dependencies](Product/Race_Engineer_003C.md). Candidate `65f73863` continues 003B, with native selectors, local controls and the four-column gallery. Build, regression and static checks passed. UKSIM editor and illustrative WPF checks were partial. Native 21/21 round trip and protected file 51/51 identity confirmed. Candidate plugin deployment, real service changes, first paint, connected timing, tablet and endurance remain open. No production decision.
+
 ## TASK 003B — RACE ENGINEER — Approved Detail Page Redesign
 
-OWNER REVIEW · [Native evidence](Reviews/2026-12-22_Race_Engineer_003/003B/README.md) · [Approved scope and unavailable fields](Product/Race_Engineer_003B.md). Draft #1014 at `aa0dd29a` adds Race Plan, Stint and Weather revisions, native Track Map and clocks to G. UKSIM build, regression, static, editor, illustrative WPF and export/reimport checks passed. No candidate DLL deployment or connected run. Moving map, live inputs and physical tablet remain open. Screen 05 onward, #956 and #968 stay on HOLD.
+OWNER REVIEW · [Native evidence](Reviews/2026-12-22_Race_Engineer_003/003B/README.md) · [Approved scope and unavailable fields](Product/Race_Engineer_003B.md). Draft #1014 at `aa0dd29a` adds Race Plan, Stint and Weather revisions, native Track Map and clocks to G. UKSIM build, regression, static, editor, illustrative WPF and export/reimport checks passed. No candidate DLL deployment or connected run. Moving map, live inputs and physical tablet remain open. The later 003C owner instruction superseded the design hold on 05–14. #956 and #968 stay on HOLD.
 
 ## TASK 003 — RACE ENGINEER — Dashboard Refinement
 

@@ -1,5 +1,24 @@
 # Race Engineer in Dash Studio
 
+## 003C · Editing 05–14
+
+Follow the [current route map](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) and [binding specification](../Product/Race_Engineer_003C.md). The older maps show the layout at their original commits. Select the panel in the named content layer and use Edit widget. Keep child GoTo actions inside the matching widget. The transparent root tap above the duel body opens the full reference.
+
+|Native object|Responsibility|
+|---|---|
+|EngineerAhead / EngineerBehind|Mirrored RACE and TRACK views. Check signed gaps and opposite closing eligibility.|
+|EngineerDuel|Three local selectors and the unchanged native reference children. Keep the driving gate.|
+|EngineerOrder|CLASS window and expanded TRACK list. The upper-right RETURN belongs to the parent.|
+|Fuel / Confirm|Targets, modes, preview, Apply and both Cancel exits. Do not copy a fuel action onto another tap.|
+|EngineerStop|Edit the common services and ordered exit cards once. Check Pit and Automatic pit.|
+|Adjust|Keep the separate guarded ZeroMax buttons and the link to Pit.|
+|Traffic root / EngineerTraffic|Four native selector columns and the consuming strip. EngineerRejoin and EngineerClassProgress are shared previews.|
+|EngineerClock|REAL UTC and SIM time on 01–04, Fuel and Traffic. Overview retains compact equivalents.|
+
+The root variable REPanel reads the four LalaRE003View1 through LalaRE003View4 graphical inputs and the published scale. It holds only presentation selection. Keep keyboard simulation off. For the first two gallery columns, exactly one of the mutually exclusive ChangeScale and KeepScale buttons should receive the tap. Both navigate to Overview. The third and fourth use dedicated taps. Test repeated short taps and renderer restarts separately. Do not infer saved selection after restart.
+
+A preview uses an explicit panel override. RELocked suppresses the widget footer for previews and the overlay. REVisibleBars selects whole labels. Leave BarN.Anchor outside the label group to preserve the physical coordinate. Check a warning inside the team band and two warnings at nearly identical gaps. The priority line must remain readable. Editor traffic examples share one static pattern even when runtime scales differ. Preserve the [pre-existing full H2H wrapper exception](../Reviews/2026-12-23_Race_Engineer_003C/Identities.md) pending owner review.
+
 ## 003B · Editing the four revised pages
 
 Start with the [current routes and bindings](../Product/Race_Engineer_003B.md) and [Studio captures](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md). Edit RacePlan.Content, Stint.Content, Weather.Content or TrackMap.Content. The reusable EngineerClock widget owns the large REAL and SIM values. Keep the compact Header.Clock values within Header.Race aligned to the same UTC and simulation conventions. Retain the original race tap and the message mask above it.
@@ -20,7 +39,7 @@ Read the [technical construction standard](../Subsystems/Dashboard_Management/Da
 
 ## Embedded driver reference
 
-Our Car opens H2H while driving. Tap the comparison to cycle between Class, On Track and Delta. RETURN goes to Overview. When driving authority ends the unavailable state replaces the reference.
+Our Car offers RACE, TRACK and PB while driving. Tap the body for full H2H. In that full view tap the comparison to cycle between Class, On Track and Delta. RETURN goes to Overview. When driving authority ends the unavailable state replaces the reference.
 
 Only the embedded copies change. In h2hrace and h2htrack, the existing cover hides an absent or unverified opponent. A positive position and lap time qualify their own cells. Both last laps must exist for the comparison. In h2hdelta use valid LapRef times for each reference and both sides of the comparison. Across all three widgets only sector state 2 can show a numeric difference. An exact tie remains valid. These checks leave the signs, native formats, page layout and traffic scale alone.
 
@@ -30,7 +49,7 @@ The editable source in Git is [Lala-Race Engineer.simhubdash](../../Dash%20Files
 
 The prototype and this pass used one-off JSON edits to native Dash Studio objects, followed by repacking and checks. There is no build-time generator or loose master that will overwrite a manual edit. The installed template is a working copy. Exporting it back to Git is essential. No global widget or driver dashboard needs replacement.
 
-The main canvas is 1200 × 800 (3:2). Overview and the strip use Roboto. Keep the two verified Regular and Bold binaries in _SHFonts and the Apache licence and notice beside the main definition. Pages 01–04 also use Roboto. Leave inherited typography on held pages intact. In SimHub 9.13.11, exporting directly from the library and reimporting preserved both fonts. Saving from the editor can expand the set to 35. Inspect the archive after editing and compare font hashes, licence, notice, embedded widgets and foreground links before replacing the tracked package. Use a 3:2 preview to check fitting. The top 94 pixels are reserved for titles, navigation and alerts. The first three header cells become one title on detail pages. The last quarter holds RETURN. Class uses all available data width. H2H centres the inherited 1060 × 540 widget with 1051 × 429 child views. Automatic pit draws an opaque page and uses a separate bottom DISMISS control.
+The main canvas is 1200 × 800 (3:2). Overview and the strip use Roboto. Keep the two verified Regular and Bold binaries in _SHFonts and the Apache licence and notice beside the main definition. Pages 01–14 use the same Roboto style around the inherited references. In SimHub 9.13.11, exporting directly from the library and reimporting preserved both fonts. Saving from the editor can expand the set to 35. Inspect the archive after editing and compare font hashes, licence, notice, embedded widgets and foreground links before replacing the tracked package. Use a 3:2 preview to check fitting. The top 94 pixels are reserved for titles, navigation and alerts. The first three header cells become one title on detail pages. The last quarter holds RETURN. Class uses all available data width. H2H centres the inherited 1060 × 540 widget with 1051 × 429 child views. Automatic pit draws an opaque page and uses a separate upper-right DISMISS control.
 
 Each page owns an Items list. Find a screen by Name, then locate a layer using the map's first column. The visible caption and the transparent ButtonItem above it are separate. Later items can cover earlier ones. Keep graphics below the matching button. Keep the message mask and its acknowledgement target above the header. Overview has four root layers in paint order. Header contains four groups. Race and service contains Ahead, Behind, Leader, Team, Fuel and Pit. Traffic embeds Traffic.Panel and a parent gallery tap. Message is hidden at design time. Select the group before moving an entire tile. Unlock its structural shapes only for deliberate geometry changes. A static Text example can be edited independently of the runtime binding. Four short JS FontSize expressions reduce long roster names in place. For example Ahead.Identity uses
 
@@ -38,7 +57,7 @@ Each page owns an Items list. Find a screen by Name, then locate a layer using t
 var s=String($prop('LalaLaunch.RE.Overview.Ahead.Identity') || ''); return Math.min(25, Math.floor(412 / Math.max(1,s.length)));
 ```
 
-Right-click Traffic.Panel → Edit widget. Expand Physical bars → Traffic.Draw01. Each bar moves as a group. To check propagation change Gallery caption → Traffic.Widgets, Tab out, save the child and test the parent on Overview and Ahead. Restore WIDGETS before exporting. Keep the instance IDs unique. The 15 ordinary detail pages link the same Detail navigation foreground through ForegroundLayerScreenId. Edit its Return.Caption once. Keep the separate native destination buttons under Return because Confirm has an extra action. Overview and Automatic pit need separate 1200-wide masks. Ordinary pages use one shared 903-wide mask. Keep the two sizes aligned. The package does not require an external widget library.
+Right-click Traffic.Panel → Edit widget. Expand Physical bars → Traffic.Draw01. Each bar moves as a group. To check propagation change Gallery caption → Traffic.Widgets, Tab out, save the child and test the parent on Overview and Ahead. Restore WIDGETS before exporting. Keep the instance IDs unique. The 15 ordinary detail pages link the same Detail navigation foreground through ForegroundLayerScreenId. Edit its Return.Caption once. Keep the separate native destination buttons under Return because Confirm has an extra action. Overview uses the 1200-wide mask. Automatic pit uses its own 903-wide mask. Ordinary pages share the 903-wide foreground mask. Keep the two sizes aligned. The package does not require an external widget library.
 
 ## Navigation ownership
 
@@ -55,7 +74,7 @@ Dash Studio selects the current screen using native ButtonItem.Behavior. There i
 }
 ```
 
-RETURN uses the same type with ScreenId `37330594-3637-554a-9a4a-531681515a13` and ClearNavigationHistory true. It always goes to Overview. Adjust also has a separate Pit link. Use the local link when staying in the workflow. The Race Remaining card on Race Plan opens Race. Temperatures opens Weather. Conditions opens Track Map. Check the team marker in-session before use. Traffic detail is the available gallery destination. No unsupported gallery selector is wired.
+RETURN uses the same type with ScreenId `37330594-3637-554a-9a4a-531681515a13` and ClearNavigationHistory true. Adjust overrides this destination to go to Pit. Other ordinary pages return to Overview. The Race Remaining card on Race Plan opens Race. Temperatures opens Weather. Conditions opens Track Map. Check the team marker in-session before use. Traffic is the native gallery destination. The expanded physical list is under Class → TRACK.
 
 Use the [package comparison](../Reviews/2026-12-17_Race_Engineer_Cloud_2/Package.txt) for the exact changed bindings. The embedded Racing and Track driver captions use verified RE.H2HRace and RE.H2HTrack names on the corresponding side. Retain the owner Valid check. The child filenames match the lowercase archive members.
 
@@ -67,17 +86,17 @@ H2H visibility uses `isnull([LalaLaunch.RE.Driving],false)`. The other state sho
 |Track|2c264873-45a2-4425-9bf1-8b26ec501cbf|H2HTrack|0, 0, 1171, 450|
 |Delta|0d51f08f-91f1-4dac-9d69-339de6f7852a|H2HDelta|0, 0, 1171, 450|
 
-Delta consumes existing driver references including `[LalaLaunch.LapRef.Compare.ProfileBest.S1DeltaSec]`. There is no separate Engineer PB selector, no observer substitution and no Race/Track switch in the class-rival pages. Their main target is Opponents. The lower physical row belongs to CarSA.
+Delta consumes existing driver references including `[LalaLaunch.LapRef.Compare.ProfileBest.S1DeltaSec]`. PB uses this existing Delta reference. The new rival selectors use Opponents in RACE and CarSA in TRACK. Keep the driver-only eligibility checks.
 
 ## Binding and action recipes
 
 Look under Bindings → property → Formula → Expression (Mode 2). A ButtonItem.TriggerAction is a literal action name. Keep SimulateKey false. The plugin registers RE actions in LalaLaunch.cs and reads from EngineerSession. Navigation belongs to each dashboard instance. Scale, acknowledgements, dismissal and operational edits belong to one local plugin session, so two displays can affect each other. There is no remote synchronisation or per-device draft. Concurrent displays have not been exercised.
 
-**Vertical scale.** Traffic.Scale.Tap invokes `LalaLaunch.RE.TrafficScale`. The team reference is fixed. Each draw slot has its own signed physical gap. The widget hides out-of-range bars. Occlusion is intentional. For Traffic.Draw01 the Top and Visible formulas are
+**Vertical scale.** Traffic.Scale.Tap invokes `LalaLaunch.RE.TrafficScale`. The team reference is fixed. Each draw slot has its own signed physical gap. The widget hides out-of-range bars. When labels conflict, preserve each anchor and the highest display priority. For Traffic.Draw01 the Top and Visible formulas are
 
 ```text
-330 - if(abs(isnull([LalaLaunch.RE.Bar1.Gap],99999))<=if(isnull([LalaLaunch.RE.WideTraffic],false),25,5),isnull([LalaLaunch.RE.Bar1.Gap],99999)*270.0/if(isnull([LalaLaunch.RE.WideTraffic],false),25,5),0)
-abs(isnull([LalaLaunch.RE.Bar1.Gap],99999))<=if(isnull([LalaLaunch.RE.WideTraffic],false),25,5)
+330 - if(abs(isnull([LalaLaunch.RE.Bar1.Gap],99999))<=if(isnull([variable.REPanel],1)=2,25,5),isnull([LalaLaunch.RE.Bar1.Gap],99999)*270.0/if(isnull([variable.REPanel],1)=2,25,5),0)
+abs(isnull([LalaLaunch.RE.Bar1.Gap],99999))<=if(isnull([variable.REPanel],1)=2,25,5)
 ```
 
 Traffic.Gallery.Tap opens Traffic. Switching scale affects every consuming page. The separate RE.Track fields remain in CarSA order.
@@ -89,7 +108,7 @@ Traffic.Gallery.Tap opens Traffic. Switching scale affects every consuming page.
 **Fuel.** Fuel Fuel.GoTo.Confirm.Tap both calls `LalaLaunch.RE.Preview` and jumps to Confirm. Quantity uses
 
 ```text
-if(isnull([LalaLaunch.RE.PreviewFuel],-1) < 0,'--',format([LalaLaunch.RE.PreviewFuel],'0.0')+' L')
+if(isnull([LalaLaunch.RE.PreviewFuel],-1)<0,'--',format([LalaLaunch.RE.PreviewFuel],'0.0')+' L')
 ```
 
 TriggerAction uses the prefix `LalaLaunch.RE.` followed by LitreDown, LitreUp, BurnDown or BurnUp. Steps are 1 L or 0.1 L/lap. Preview reloads the draft and Apply confirms. Both Confirm RETURN and Traffic.Gallery.Tap call Cancel before leaving the draft behind. Reopening from Fuel reloads the preview. Check the reported age, quantity and adopted burn in Strategy.

@@ -1,5 +1,7 @@
 # Lala Race Assist Plugin
 
+[Race Engineer 003C review](Docs/Reviews/2026-12-23_Race_Engineer_003C/README.md) · [Consolidated dashboard briefing for owner review](Docs/Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). The approved designs are implemented through the widget gallery. Review data limitations before testing.
+
 [Race Engineer 003B review](Docs/Reviews/2026-12-22_Race_Engineer_003/003B/README.md) · The first four detail pages now include a separate native Track Map. Both TASK 002 candidates remain on hold.
 
 Engineer 002D candidate · [Review a pit service](Docs/Features/Race_Engineer_Guide.md#correct-a-stop-in-002d) when a normal stop advances Follow incorrectly or the visit remains pending. Measured uplift, forecast assumptions and operator reports stay separate.

@@ -1,3 +1,7 @@
+## TASK 003C — RACE ENGINEER — Complete Detail Screen Redesign (#904 #881)
+
+Both user-facing and internal · [003C](../Product/Race_Engineer_003C.md) adds native Race/Track and H2H selection, Class/Track, permanent fuel target, draft controls, shared service pages and the widget gallery. Adjust returns to Pit. The strip preserves measured anchors and suppresses overlapping labels. Added local operation and navigation coverage. [Evidence](../Reviews/2026-12-23_Race_Engineer_003C/README.md) includes the explicit data gaps. No new plugin contracts or release.
+
 ## TASK 003B — RACE ENGINEER — Approved Detail Page Redesign (#904 #881)
 
 Both user-facing and internal · Draft #1014. [003B](../Product/Race_Engineer_003B.md) splits Weather and Track Map, moves the Race Overview link into Race Remaining, revises the schedule and stint data, and distinguishes REAL UTC and SIM. Preserves traffic, alerts, native identifiers and all plugin contracts. Regression checks cover the new routes, map mode gates, shared clock and °C formatting. [UKSIM comparisons and limits](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md). Review only. No release.

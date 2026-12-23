@@ -1,6 +1,6 @@
 # Race Engineer
 
-**003B review candidate** · [Current screens and limitations](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md). REAL uses UTC with Z. SIM is the 24-hour simulation clock. Earlier training images and the printable guide predate these four changes. Use the plugin for decisions when the dashboard shows dashes.
+**003C review candidate** · [Current navigation](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) · [01–04](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md) · [05–14](../Reviews/2026-12-23_Race_Engineer_003C/README.md). REAL uses UTC with Z. SIM is the 24-hour simulation clock. Earlier illustrations and the printable guide predate these revisions. Dashes indicate unavailable information.
 
 **Daytona 24 hours · 2027 team field guide**
 
@@ -148,7 +148,7 @@ Open **SETTINGS → Dashboards → Race Engineer**.
 
 ![Our Car panel for driver Alex with H2H available](Race_Engineer/Training/ourcar.png)
 
-*Training mock-up · Our Car detail on the driving station. The observer does not get the H2H link.*
+*Earlier training example · The reference requires driving authority. Other roles see an unavailable notice.*
 
 **1 · Our Car** — Tap the middle-left card. Check **ENTRY**, **DRIVER** and **ROLE**. Compare the car number with the race entry and ask who has the wheel. **Driving** and **Not driving** describe this station. **Role unknown** means wait.
 
@@ -419,11 +419,11 @@ First call the prototype. Then check the class leader against official timing. A
 
 **Spectator access** — With a verified team entry, use every route below except H2H. Observation quality varies. Fuel and service controls are local and can be unavailable without valid state. An observer cannot use these pages to dispatch simulator commands or verify a safe rejoin. A blank or misleading OFF indication cannot confirm that the lane is clear.
 
-**Detail navigation** — This shared foreground supplies the title area and banner on ordinary details. Tap an alert to acknowledge it locally. Tap **RETURN** at top right to go home. On the automatic pit overlay use **DISMISS** instead.
+**Detail navigation** — Tap a visible alert to acknowledge it locally. RETURN goes home except on Adjust, where it takes you back to Next Pit Stop. Use DISMISS on the automatic overlay.
 
-**Strip shortcuts** — Where the narrow strip appears, tap its title to change scale. Its WIDGETS footer opens Traffic. Class and H2H use the full body. Traffic has its own selector. The automatic pit overlay does not offer the WIDGETS shortcut.
+**Strip shortcuts** — Tap a traffic title to switch scales. WIDGETS opens the gallery. Class and the full H2H view use the available width. Automatic pit has no gallery shortcut.
 
-> Use **WIDGETS** at the foot of the strip. The control opens traffic only. No graphical gallery or native track map is available.
+> Tap an entire gallery column to return to Overview. Reopen WIDGETS to check SELECTED. Allow the selection to register. The pit-exit view cannot yet supply rejoin advice.
 
 ## Dashboard map
 
@@ -433,7 +433,7 @@ First call the prototype. Then check the class leader against official timing. A
 
 **1 · Top row** — From left to right, tap **Race Remaining** for Race Plan, **Est. Stint Remaining** for Current Stint, **Track / Air Temps** for Weather and **Track Conditions** for Track Map. Tap an active banner to acknowledge it before using the hidden headers.
 
-**2 · Right edge** — The strip title changes scale. **WIDGETS** at its foot opens Physical Traffic. It currently offers traffic information only.
+**2 · Right edge** — Tap the traffic title for ±5 or ±25 seconds. Use WIDGETS to switch to class progress or inspect rejoin availability.
 
 |Row|Left card opens|Middle card opens|
 |---|---|---|
@@ -443,9 +443,9 @@ First call the prototype. Then check the class leader against official timing. A
 
 ### Getting home
 
-**RETURN** at the top right of an ordinary detail goes straight to Overview, even several taps deep. It also cancels a fuel preview on Confirm. It leaves accepted changes in place. The optional automatic pit page has **DISMISS** instead.
+**RETURN** leaves accepted changes in place. On Confirm it cancels the draft. On Adjust it returns to the pit plan. Elsewhere it takes you to Overview. Automatic pit uses **DISMISS**.
 
-**Try a safe route** — Race Remaining → RACE OVERVIEW → CLASS WINDOW → RETURN. You should be back at the six cards. Try the traffic scale and restore it before handing over.
+**Try a safe route** — Race Remaining → Race Plan → Race Remaining › → CLASS WINDOW → RETURN. Check the selected widget before handing over.
 
 ## Detail pages at a glance
 
@@ -459,8 +459,8 @@ First call the prototype. Then check the class leader against official timing. A
 
 |From Overview|What to do next|
 |---|---|
-|Our Car|Check entry, driver, team points, station role and lane state. Choose CURRENT STINT or the eligible driving reference.|
-|Our Car → Head to Head|Tap the widget to switch views. As an observer use Class instead.|
+|Our Car|Check entry, driver, team points and role. Tap the centre lower card for Current Stint.|
+|Our Car → RACE / TRACK / PB|Use the eligible references or open the full view. As an observer use Class.|
 |Est. Stint Remaining|Compare observed duration with estimated time left. Read only.|
 |Race Remaining → Race Plan → Race Remaining ›|Check trips and pit lap. Choose CLASS WINDOW or RACE PLAN.|
 |Track / Air Temps|Read Weather and compare current precipitation with the surface.|
@@ -477,7 +477,7 @@ Use **RETURN** from any of these pages. If a banner hides the title, read it bef
 
 **1 · Class Leader** — Tap to open up to eight rows. Look for pinned P1 and your highlighted entry. Compare **LAST**, recent **AVG 3**, **Δ / LAP** and state. The comparison can use blended reference pace. It need not equal the difference between two last laps. Self-comparisons can be blank.
 
-**2 · RETURN**, then **Racing Ahead** or **Racing Behind** — The upper class race is for position. The **TRACK NEAREST** row is physical proximity. Read driver, class, last lap, pace delta and fight estimate. Check pit state first.
+**2 · RETURN**, then **Racing Ahead** or **Racing Behind** — Choose RACE for class position or TRACK for the nearest physical neighbour. A negative rival pace delta means the rival is faster. Compare the gap separately. Check pit state before advising the driver.
 
 |Example|Read it aloud|
 |---|---|
@@ -489,7 +489,7 @@ Use **RETURN** from any of these pages. If a banner hides the title, read it bef
 
 ### Our Car and Head to Head
 
-When this station is driving, tap **Our Car → HEAD TO HEAD**. Tap inside the widget to cycle **Racing**, **Track** and **Delta** for race, physical and driver lap references. Delta uses existing session and profile references. A missing reference can leave gaps. The link hides for spectators. A seat change on H2H can show an unavailable notice. Use class cards instead.
+While driving choose **Our Car → RACE, TRACK or PB**. PB shows the existing lap references. Tap the body to expand the full reference and tap again to cycle its views. A seat change can withdraw the reference. Use Class when observing.
 
 ## Reading the two traffic scales
 
@@ -501,7 +501,7 @@ When this station is driving, tap **Our Car → HEAD TO HEAD**. Tap inside the w
 
 A faster-class car at **−3 s** is physically behind. A **+1L** tag can mean it has completed one more lap than us and is approaching to lap us again. **−1L** means one fewer lap. Neither gives a side or a safe passing line. The strip uses lap-distance separation scaled by lap time. Heavy braking, a timing-line crossing or stale identity can distort a prediction.
 
-Use **WIDGETS** to inspect both directions on **Physical Traffic / All Classes**. Use the centre scale control and **RETURN**. Read class and position together. Class colours follow the matched car’s class, so the same colour can recur on several cars.
+Use **Class Leader → TRACK** for the expanded physical list. Compare the signed gaps with the selected traffic scale. Class colours can recur across several cars.
 
 > **Known obstruction · CORE 013** — Nearby badges overlap and the fixed OUR CAR badge can hide markers. This occurred on desktop replay, including the accepted baseline at ±5 s. Candidate observations also show crowding at ±25 s. Changing scale may help but cannot prove a clear track. Use mirrors, spotter and official timing.
 
@@ -509,11 +509,11 @@ Use **WIDGETS** to inspect both directions on **Physical Traffic / All Classes**
 
 ![Expanded physical traffic across classes on the 25-second scale](Race_Engineer/Training/expanded.png)
 
-*Training mock-up · WIDGETS opens this view. Compare #8 with #44 below our row. Closely spaced strip markers can be obscured.*
+*Earlier training illustration · The expanded physical list is now under Class Leader → TRACK.*
 
-**1 · TRACK TRAFFIC** — Tap the strip title for **±5 s** in close company or **±25 s** for a wider picture. The scale carries across pages. Read above the white **OUR CAR** row for cars ahead, below for cars behind. This is physical traffic across all classes, up to five each side. Close bars can overlap.
+**1 · TRACK TRAFFIC** — Tap the strip title for **±5 s** or **±25 s**. Read above the white OUR CAR row for ahead and below for behind. Each side holds up to five cars. Short edge ticks keep true gap positions when labels compete. Check the warning above the strip and the expanded list.
 
-**2 · WIDGETS** — Open **PHYSICAL TRAFFIC / ALL CLASSES** for the wide view and its own scale control. A car outside the scale can keep its text without a marker. Use **RETURN** to go home.
+**2 · WIDGETS** — Select Live Traffic, Wide Traffic, Pit Exit / Rejoin or Class Progress. Each column returns to Overview. Class Progress uses current order and gaps. No rejoin forecast is available yet.
 
 ### Decode one bar at a time
 
@@ -569,7 +569,7 @@ Older detail pages differ in colour, labels and signs. Use the field name, sourc
 
 *Training mock-up · Detail panels. The last lap of 100.140 s was 0.240 s slower than the 99.900 s best. This older image puts air first. The 003B candidate puts track first.*
 
-**1 · CURRENT STINT** — Open from the second header or **Our Car → CURRENT STINT**. **EST REMAINING** uses supported fuel and pace. **ELAPSED** is time seen in this run. A partial stint hides estimated progress. Read completed laps, recent three, average, best and points gained separately.
+**1 · CURRENT STINT** — Open from the second header or **Our Car → Δ STINT BEST ›**. **EST REMAINING** uses supported fuel and pace. **ELAPSED** is time seen in this run. A partial stint hides estimated progress. Read completed laps, recent three, average, best and points gained separately.
 
 **2 · RETURN** — On Our Car’s Overview card, compare last lap with this stint’s eligible best. Here **+0.24 s** means our last lap was slower. A new best can read zero because the current crossing counts. Wait for a clean crossing after a swap or pit visit.
 
@@ -652,9 +652,9 @@ Changing the litres text makes it a report **at Apply**. Ask again if the driver
 
 *Training mock-up · The draft is one litre above CURRENT. The earlier report and its age remain visible until you apply.*
 
-**1 · Open and adjust** — Tap **Fuel & Stint → UPDATE FUEL AND BURN**. Compare **LAST MANUAL**, the draft **QUANTITY** and **BURN**, and the **CURRENT** line. Tap in steps of **±1 L** and **±0.1 L/lap**. Use the keyboard for precise radio reports.
+**1 · Open and adjust** — Check LAST CONFIRMED on Fuel & Stint. Tap the fuel, burn or UPDATE FUEL & BURN card. Edit quantity by ±1 L and burn by ±0.1 L/lap. The draft reach and time remain unavailable.
 
-**2 · Keep or abandon** — Tap **APPLY ADJUSTMENTS** once. Verify CURRENT and the plugin source, report and age before returning. **DISCARD / RELOAD** replaces the draft with the latest values. **RETURN** cancels pending edits and takes you home.
+**2 · Keep or abandon** — Tap APPLY ADJUSTMENTS once. Check the report, source and age on Fuel and in the plugin. RELOAD replaces the draft. RETURN and WIDGETS both abandon pending edits.
 
 ### Why did the value change on Apply?
 
@@ -686,7 +686,7 @@ A prefilled touch draft stays tied to the instant you opened it, even if you tap
 
 **1 · Open Next Pit Stop** — Fuel toggles between zero and **MAX**. Tapping a partial quantity jumps to MAX. Tyres cycle **OFF → DRY → WET → OFF**. Check the resulting label after every tap. The plugin’s Engineer Strategy workspace offers the same local plan.
 
-**2 · ADJUST PIT PLAN** — Start at zero and use **±1 L** for litres to add. From MAX, minus starts at capacity less one. Set **TEAR-OFF** and, if eligible, **FAST REPAIR**. **NEXT PIT STOP** goes back to Pit. Changes take effect locally as you tap. RETURN is navigation only.
+**2 · ADJUST PIT PLAN** — Use ±1 L for the addition. From MAX, minus starts at capacity less one. From a custom quantity use MAX then ZERO to clear fuel only. Both taps change the plan immediately. Check tear-off and fast repair. RETURN opens Next Pit Stop.
 
 **CLEAR ALL** removes all services. **SELECT ALL** restores MAX, the last non-off compound (initially dry) and tear-off. Repair stays off. Check selections afresh on every visit. Changes to a forecast row do not programme this panel.
 
@@ -709,11 +709,11 @@ Expecting 5 L at arrival and needing 41 L on exit? Plan **36 L to add**. If the 
 *Training mock-up · Use the second row to change the addition by one litre at a time.*
 
 1. **Choose a starting point.** From Next Pit Stop tap ADJUST PIT PLAN. Check fuel and cycle to OFF for tyres on this odd-numbered stop.
-2. **Set the addition.** From zero use +1 L until the display says 36 L. If you overshoot, subtract one. A tap on the fuel label changes the selection again.
+2. **Set the addition.** From zero use +1 L until the display says 36 L. If you overshoot, subtract one. Verify the final value.
 3. **Read the switches.** Confirm tear-off on. Check remaining fast repairs in iRacing before selecting one. Leave repair off for this exercise.
 4. **Recheck both times.** Repair or an unknown rate can leave a blank. Compare the available space with the amount requested.
 5. **Check the all-services control.** With any service selected it clears everything. With none selected it restores MAX, the previous active compound and tear-off, leaving fast repair off. This will change your partial fill.
-6. **Return to Pit.** NEXT PIT STOP shows the revised plan. RETURN goes to Overview. Neither reverses your edits. Read back the actual iRacing selection separately.
+6. **Return to Pit.** Tap RETURN to see the revised plan. A second RETURN goes to Overview. Neither reverses your edits. Check the actual simulator selection separately.
 
 ## Stationary time and total loss
 
@@ -739,7 +739,7 @@ For the same fuel addition, compare the scheduled stop with an optional tyre cha
 
 ![Automatic pit controls and dismissal](Race_Engineer/auto.svg)
 
-*Training diagram · Read-only tear-off and repair states on the overlay. Adjust those separately on Adjust Pit Plan.*
+*Earlier training diagram · Check tear-off and repair on Adjust Pit Plan. The automatic overlay uses the same service body as Next Pit Stop.*
 
 ## Entry to exit
 
@@ -871,7 +871,7 @@ The operational instructions follow [accepted main 82e48718](https://github.com/
 |---|---|
 |Accepted implementation · #927 and #935|Local workspaces, observed history, fixed schedule, fuel estimates, local service and Overview. Operational sign-off remains outstanding.|
 |Implemented candidates · HOLD|[#956](https://github.com/Lalabot77/LalaRaceAssist/pull/956) addresses interruptions and storage. Dependent [#968](https://github.com/Lalabot77/LalaRaceAssist/pull/968) changes identity, display validity, resources and preview cancellation. Use RETURN on accepted main.|
-|Planned or investigated|[#929](https://github.com/Lalabot77/LalaRaceAssist/issues/929) covers remaining-race forecasts. Automatic post-stop capacity and burn defaults are a proposal only. No full spectator H2H, map or weather gallery.|
+|Planned or investigated|[#929](https://github.com/Lalabot77/LalaRaceAssist/issues/929) covers remaining-race forecasts. Automatic post-stop capacity and burn defaults are a proposal only. Full spectator H2H and qualified rejoin predictions remain unavailable.|
 |Unresolved observations|[#917](https://github.com/Lalabot77/LalaRaceAssist/issues/917) rank dropout, [#932](https://github.com/Lalabot77/LalaRaceAssist/issues/932) paused replay and [#939](https://github.com/Lalabot77/LalaRaceAssist/issues/939) traffic identity and timing require independent checks.|
 |Race control|[#931](https://github.com/Lalabot77/LalaRaceAssist/issues/931) incident limits and [#938](https://github.com/Lalabot77/LalaRaceAssist/issues/938) penalty indicators remain under investigation. Use official instructions.|
 

@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+[003C consumers](../Product/Race_Engineer_003C.md) · REPanel, RELocked and REVisibleBars are dashboard variables. LalaRE003View1–4 are graphical inputs. No new plugin exports, settings, actions or snapshot groups. Keep RE.WideTraffic and RE.TrafficScale paired.
+
 [003B dashboard consumers](../Product/Race_Engineer_003B.md) · No new exports or snapshot groups. Existing RE.Run1–4 remain formatted strings. RE.Points keeps the unknown denominator. SessionTimeOfDay, Precipitation, RelativeHumidity, WindVel and WindDir are host telemetry inputs. See the supplement for validity gates.
 
 002D keeps RE.Stops as visits. RE.Run1–4 begin at the active forecast request. While held, Run1 reports pending work or an extra visit and later rows omit start times. Receipts and manual decisions are local WPF history. No new Snapshot key or group.

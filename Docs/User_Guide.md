@@ -1,5 +1,7 @@
 # User Guide
 
+[003C dashboard](Features/Race_Engineer_Guide.md) · Select RACE, TRACK or PB under Our Car. Use WIDGETS to change the strip. No pit-exit prediction is available. Check local service choices separately in the simulator.
+
 [Race Engineer 003B](Features/Race_Engineer_Guide.md#race-stint-and-weather) · Read REAL as UTC and SIM as simulation time. On Race Plan, starts marked LOC still use local time. Tap Race Remaining again to open Race Overview.
 
 **002D candidate** · [Service Review](Features/Race_Engineer_Guide.md#correct-a-stop-in-002d) can undo an assumed service. Check actual litres and outstanding work after a short fill. A teammate’s lane visit needs review.

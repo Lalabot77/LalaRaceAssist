@@ -1,5 +1,7 @@
 # Project Index
 
+[Race Engineer 003C · Detail pages 05–14](Reviews/2026-12-23_Race_Engineer_003C/README.md) · [Approved design supplement](Product/Race_Engineer_003C.md) · [Consolidated briefing v0.4 for review](Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md).
+
 [Race Engineer 003B · Native pages 01–04](Reviews/2026-12-22_Race_Engineer_003/003B/README.md) · Owner review begins with Race Plan. [Approved revisions and property audit](Product/Race_Engineer_003B.md).
 
 [Race Engineer 003A · Detail screen comparisons](Reviews/2026-12-22_Race_Engineer_003/README.md) · Original G evidence preserved. Both TASK 002 holds remain.
@@ -35,7 +37,7 @@ For every dashboard, overlay and widget task read the [Dash Studio development s
 
 [Race Engineer planning, trials, history and dashboard](Subsystems/Race_Engineer.md) · [Interrupted observations and recovery](Subsystems/Race_Engineer.md#interrupted-observation-and-recovery--899) · [Dash Studio maintenance](Features/Race_Engineer_Dash_Studio.md)
 
-Use the [HMI Design Standard](Product/Lala_HMI_Design_Standard.pdf) for shared presentation. [Overview v0.3](Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) supersedes only the Race Engineer Overview. The [v0.2 briefing](Product/Race_Engineer_Technical_Briefing_v0.2.pdf) remains authoritative for detail pages 05 onward. See the [003B design supplement](Product/Race_Engineer_003B.md) for 01–04 and the clocks. See [#904 visual review](Reviews/2026-12-17_Race_Engineer_Overview/README.md).
+Use the [HMI Design Standard](Product/Lala_HMI_Design_Standard.pdf) for shared presentation. [Overview v0.3](Product/Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) supersedes only the Race Engineer Overview. The [v0.2 briefing](Product/Race_Engineer_Technical_Briefing_v0.2.pdf) remains the general baseline. The [003C supplement](Product/Race_Engineer_003C.md) supersedes 05–14 layouts and interactions. See the [003B design supplement](Product/Race_Engineer_003B.md) for 01–04 and the clocks. See [#904 visual review](Reviews/2026-12-17_Race_Engineer_Overview/README.md).
 
 See [Fuel per Lap validation](Subsystems/Strategy/Fuel_Planner_Tab.md#fuel-per-lap-validation) for incomplete edits, recovery and Save All. See [Strategy condition sources](Subsystems/Strategy/Fuel_Planner_Tab.md#condition-sources-885) for wet pace and fuel settings, live eligibility and profile saving.
 

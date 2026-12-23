@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+[003C dashboard checks](../Product/Race_Engineer_003C.md) · No new plugin messages. When diagnosing a disposable rendering, retain Boolean input types for RE.Overview.Box and visibility gates. Check the host log for expression errors before interpreting a blank.
+
 [003B dashboard](../Product/Race_Engineer_003B.md) · No new plugin log events. For a clear map check the selected native mode, RE.Valid, RE.Driving and circuit data availability. A missing geometry layer can leave only the header and overlays.
 
 Engineer 002B adds no production log events. For pit transitions correlate the inputs, revision and projected message with the visible frame. Snapshot columns may span callbacks.
