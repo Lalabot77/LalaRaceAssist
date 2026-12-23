@@ -38,6 +38,49 @@ try {
             throw "Unsafe or missing circuit mode $kind"
         }
     }
+    # 003D keeps automatic driver assistance independent of the selectable class projection.
+    $alerts = [IO.Compression.ZipFile]::OpenRead((Join-Path $root 'Dash Files\Lala-Alerts Overlay.simhubdash'))
+    try {
+        function Get-RejoinHash($archive, $folder) {
+            $stream = ($archive.Entries | Where-Object { $_.FullName.Replace('\','/') -eq "$folder/DashRejoinWidget.djson" }).Open()
+            try { (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+            finally { $stream.Dispose() }
+        }
+        $expected = '529d9f87a117c9964f836c3629cb542db1dc0be23d04e538ca4bbae24dcc34cb'
+        if ((Get-RejoinHash $alerts 'Lala-Alerts Overlay') -ne $expected -or
+            (Get-RejoinHash $zip 'Lala-Race Engineer') -ne $expected) { throw 'Rejoin artwork changed' }
+        $reader = [IO.StreamReader]::new(($alerts.Entries | Where-Object Name -eq 'LalaAlerts.djson').Open())
+        try { $parent = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+        $gate = (Get-DashboardItems $parent.Screens.Items | Where-Object Name -eq RejoinAssist).Bindings.Visible.Formula.Expression
+        $hostNodes = $pages['EngineerAssist.djson'].Screens.Items
+        if (!$gate -or $gate -notmatch 'changed\(20000, \[LalaLaunch.MsgCxPressed\]\)' -or
+            $hostNodes[0].FileName -ne 'DashRejoinWidget.djson' -or
+            $hostNodes[0].Bindings.Visible.Formula.Expression -cne $gate -or
+            $hostNodes[1].Bindings.Visible.Formula.Expression -cne $gate -or
+            $hostNodes[1].TriggerAction) { throw 'Rejoin gate or cancellation mismatch' }
+    } finally { $alerts.Dispose() }
+    foreach ($view in $dash.Screens | Where-Object Name -in 'Overview','Detail navigation','Automatic pit') {
+        $hostItem = @($view.Items | Where-Object FileName -eq 'EngineerAssist.djson')
+        if ($hostItem.Count -ne 1 -or $hostItem[0].Bindings.Visible.Formula.Expression -notmatch 'RE.Driving') {
+            throw "Driver assist host on $($view.Name)"
+        }
+    }
+    $gallery = @(Get-DashboardItems ($dash.Screens | Where-Object Name -eq Traffic).Items)
+    $previews = @($gallery | Where-Object Name -like 'Choice.*.Preview' | Sort-Object Left)
+    if (($previews.FileName -join ',') -ne 'EngineerTraffic.djson,EngineerTrend.djson,EngineerPitExit.djson,EngineerClassProgress.djson' -or
+        ($gallery | Where-Object TriggerAction -eq LalaLaunch.RE.TrafficScale)) { throw 'Gallery contents or scale ownership' }
+    $fuel = @(Get-DashboardItems ($dash.Screens | Where-Object Name -eq Fuel).Items)
+    if (@($fuel | Where-Object { $_.TriggerAction -eq 'LalaLaunch.RE.Preview' -and $_.Behavior.Settings.ScreenId -eq $routes['Confirm'] }).Count -ne 4) { throw 'Fuel entry routes' }
+    $controls = @(Get-DashboardItems ($dash.Screens | Where-Object Name -eq Adjust).Items)
+    foreach ($name in 'Adjust.Less.Tap','Adjust.More.Tap','Adjust.Zero.Tap','Adjust.Max.Tap') {
+        $gate = ($controls | Where-Object Name -eq $name).Bindings.IsEnabled.Formula.Expression
+        if (!$gate -or $gate -notmatch 'RE.FuelAdd' -or $gate -notmatch 'MAX') { throw "Unsafe fuel action $name" }
+    }
+    foreach ($page in $pages.Values) {
+        foreach ($svg in (Get-DashboardItems $page.Screens.Items | Where-Object SVGFile)) {
+            if (!$zip.GetEntry("Lala-Race Engineer/svg/$($svg.SVGFile)")) { throw "Missing icon $($svg.SVGFile)" }
+        }
+    }
     $clockIds = @()
     $traffic=$pages['EngineerTraffic.djson']
     if ($traffic.BaseWidth -ne 290 -or $traffic.BaseHeight -ne 693) { throw 'Incorrect traffic size' }
