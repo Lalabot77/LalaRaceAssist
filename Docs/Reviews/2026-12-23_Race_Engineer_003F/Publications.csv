@@ -1,0 +1,123 @@
+Name,Source,Unit,Eligibility,Snapshot,Runtime,Objects
+LalaLaunch.RE.Ahead.GainSec,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Ahead.Change | EngineerTrend / EngineerTrend / Trend.Ahead.NoSeries
+LalaLaunch.RE.Ahead.Licence,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerAhead / RACE / Rival.SafetyRating.Value
+LalaLaunch.RE.Ahead.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerAhead / RACE / Ahead.Caption
+LalaLaunch.RE.Ahead.Rating,EngineerComparisons.cs,iRating,both,CarOppH2H,unknown,EngineerAhead / RACE / Rival.Irating.Value
+LalaLaunch.RE.Ahead.RatingDelta,EngineerComparisons.cs,iRating,both,CarOppH2H,unknown,EngineerAhead / RACE / Rival.Irating.Value
+LalaLaunch.RE.Ahead.SafetyDelta,EngineerComparisons.cs,SR,both,CarOppH2H,unknown,EngineerAhead / RACE / Rival.SafetyRating.Source | EngineerAhead / RACE / Rival.SafetyRating.Value
+LalaLaunch.RE.Ahead.Sample1,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Ahead.Point1 | EngineerTrend / EngineerTrend / Trend.Ahead.Point2 | EngineerTrend / EngineerTrend / Trend.Ahead.Point3 | EngineerTrend / EngineerTrend / Trend.Ahead.Point4 | EngineerTrend / EngineerTrend / Trend.Ahead.Point5 | EngineerTrend / EngineerTrend / Trend.Ahead.Run1 | EngineerTrend / EngineerTrend / Trend.Ahead.Run2 | EngineerTrend / EngineerTrend / Trend.Ahead.Run3 | EngineerTrend / EngineerTrend / Trend.Ahead.Run4 | EngineerTrend / EngineerTrend / Trend.Ahead.Step1 | EngineerTrend / EngineerTrend / Trend.Ahead.Step2 | EngineerTrend / EngineerTrend / Trend.Ahead.Step3 | EngineerTrend / EngineerTrend / Trend.Ahead.Step4
+LalaLaunch.RE.Ahead.Sample2,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Ahead.Point1 | EngineerTrend / EngineerTrend / Trend.Ahead.Point2 | EngineerTrend / EngineerTrend / Trend.Ahead.Point3 | EngineerTrend / EngineerTrend / Trend.Ahead.Point4 | EngineerTrend / EngineerTrend / Trend.Ahead.Point5 | EngineerTrend / EngineerTrend / Trend.Ahead.Run1 | EngineerTrend / EngineerTrend / Trend.Ahead.Run2 | EngineerTrend / EngineerTrend / Trend.Ahead.Run3 | EngineerTrend / EngineerTrend / Trend.Ahead.Run4 | EngineerTrend / EngineerTrend / Trend.Ahead.Step1 | EngineerTrend / EngineerTrend / Trend.Ahead.Step2 | EngineerTrend / EngineerTrend / Trend.Ahead.Step3 | EngineerTrend / EngineerTrend / Trend.Ahead.Step4
+LalaLaunch.RE.Ahead.Sample3,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Ahead.Point1 | EngineerTrend / EngineerTrend / Trend.Ahead.Point2 | EngineerTrend / EngineerTrend / Trend.Ahead.Point3 | EngineerTrend / EngineerTrend / Trend.Ahead.Point4 | EngineerTrend / EngineerTrend / Trend.Ahead.Point5 | EngineerTrend / EngineerTrend / Trend.Ahead.Run1 | EngineerTrend / EngineerTrend / Trend.Ahead.Run2 | EngineerTrend / EngineerTrend / Trend.Ahead.Run3 | EngineerTrend / EngineerTrend / Trend.Ahead.Run4 | EngineerTrend / EngineerTrend / Trend.Ahead.Step1 | EngineerTrend / EngineerTrend / Trend.Ahead.Step2 | EngineerTrend / EngineerTrend / Trend.Ahead.Step3 | EngineerTrend / EngineerTrend / Trend.Ahead.Step4
+LalaLaunch.RE.Ahead.Sample4,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Ahead.Point1 | EngineerTrend / EngineerTrend / Trend.Ahead.Point2 | EngineerTrend / EngineerTrend / Trend.Ahead.Point3 | EngineerTrend / EngineerTrend / Trend.Ahead.Point4 | EngineerTrend / EngineerTrend / Trend.Ahead.Point5 | EngineerTrend / EngineerTrend / Trend.Ahead.Run1 | EngineerTrend / EngineerTrend / Trend.Ahead.Run2 | EngineerTrend / EngineerTrend / Trend.Ahead.Run3 | EngineerTrend / EngineerTrend / Trend.Ahead.Run4 | EngineerTrend / EngineerTrend / Trend.Ahead.Step1 | EngineerTrend / EngineerTrend / Trend.Ahead.Step2 | EngineerTrend / EngineerTrend / Trend.Ahead.Step3 | EngineerTrend / EngineerTrend / Trend.Ahead.Step4
+LalaLaunch.RE.Ahead.Sample5,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Ahead.Point1 | EngineerTrend / EngineerTrend / Trend.Ahead.Point2 | EngineerTrend / EngineerTrend / Trend.Ahead.Point3 | EngineerTrend / EngineerTrend / Trend.Ahead.Point4 | EngineerTrend / EngineerTrend / Trend.Ahead.Point5 | EngineerTrend / EngineerTrend / Trend.Ahead.Run1 | EngineerTrend / EngineerTrend / Trend.Ahead.Run2 | EngineerTrend / EngineerTrend / Trend.Ahead.Run3 | EngineerTrend / EngineerTrend / Trend.Ahead.Run4 | EngineerTrend / EngineerTrend / Trend.Ahead.Step1 | EngineerTrend / EngineerTrend / Trend.Ahead.Step2 | EngineerTrend / EngineerTrend / Trend.Ahead.Step3 | EngineerTrend / EngineerTrend / Trend.Ahead.Step4
+LalaLaunch.RE.Ahead.Tag,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerAhead / RACE / Rival.Irating.Source
+LalaLaunch.RE.AirChangeC,EngineerEnvironment.cs,degC,both,CarOppH2H,unknown,Lala-Race Engineer / Weather / Weather.AirChangeC
+LalaLaunch.RE.Behind.GainSec,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Behind.Change | EngineerTrend / EngineerTrend / Trend.Behind.NoSeries
+LalaLaunch.RE.Behind.Licence,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerBehind / RACE / Rival.SafetyRating.Value
+LalaLaunch.RE.Behind.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerBehind / RACE / Behind.Caption
+LalaLaunch.RE.Behind.Rating,EngineerComparisons.cs,iRating,both,CarOppH2H,unknown,EngineerBehind / RACE / Rival.Irating.Value
+LalaLaunch.RE.Behind.RatingDelta,EngineerComparisons.cs,iRating,both,CarOppH2H,unknown,EngineerBehind / RACE / Rival.Irating.Value
+LalaLaunch.RE.Behind.SafetyDelta,EngineerComparisons.cs,SR,both,CarOppH2H,unknown,EngineerBehind / RACE / Rival.SafetyRating.Source | EngineerBehind / RACE / Rival.SafetyRating.Value
+LalaLaunch.RE.Behind.Sample1,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Behind.Point1 | EngineerTrend / EngineerTrend / Trend.Behind.Point2 | EngineerTrend / EngineerTrend / Trend.Behind.Point3 | EngineerTrend / EngineerTrend / Trend.Behind.Point4 | EngineerTrend / EngineerTrend / Trend.Behind.Point5 | EngineerTrend / EngineerTrend / Trend.Behind.Run1 | EngineerTrend / EngineerTrend / Trend.Behind.Run2 | EngineerTrend / EngineerTrend / Trend.Behind.Run3 | EngineerTrend / EngineerTrend / Trend.Behind.Run4 | EngineerTrend / EngineerTrend / Trend.Behind.Step1 | EngineerTrend / EngineerTrend / Trend.Behind.Step2 | EngineerTrend / EngineerTrend / Trend.Behind.Step3 | EngineerTrend / EngineerTrend / Trend.Behind.Step4
+LalaLaunch.RE.Behind.Sample2,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Behind.Point1 | EngineerTrend / EngineerTrend / Trend.Behind.Point2 | EngineerTrend / EngineerTrend / Trend.Behind.Point3 | EngineerTrend / EngineerTrend / Trend.Behind.Point4 | EngineerTrend / EngineerTrend / Trend.Behind.Point5 | EngineerTrend / EngineerTrend / Trend.Behind.Run1 | EngineerTrend / EngineerTrend / Trend.Behind.Run2 | EngineerTrend / EngineerTrend / Trend.Behind.Run3 | EngineerTrend / EngineerTrend / Trend.Behind.Run4 | EngineerTrend / EngineerTrend / Trend.Behind.Step1 | EngineerTrend / EngineerTrend / Trend.Behind.Step2 | EngineerTrend / EngineerTrend / Trend.Behind.Step3 | EngineerTrend / EngineerTrend / Trend.Behind.Step4
+LalaLaunch.RE.Behind.Sample3,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Behind.Point1 | EngineerTrend / EngineerTrend / Trend.Behind.Point2 | EngineerTrend / EngineerTrend / Trend.Behind.Point3 | EngineerTrend / EngineerTrend / Trend.Behind.Point4 | EngineerTrend / EngineerTrend / Trend.Behind.Point5 | EngineerTrend / EngineerTrend / Trend.Behind.Run1 | EngineerTrend / EngineerTrend / Trend.Behind.Run2 | EngineerTrend / EngineerTrend / Trend.Behind.Run3 | EngineerTrend / EngineerTrend / Trend.Behind.Run4 | EngineerTrend / EngineerTrend / Trend.Behind.Step1 | EngineerTrend / EngineerTrend / Trend.Behind.Step2 | EngineerTrend / EngineerTrend / Trend.Behind.Step3 | EngineerTrend / EngineerTrend / Trend.Behind.Step4
+LalaLaunch.RE.Behind.Sample4,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Behind.Point1 | EngineerTrend / EngineerTrend / Trend.Behind.Point2 | EngineerTrend / EngineerTrend / Trend.Behind.Point3 | EngineerTrend / EngineerTrend / Trend.Behind.Point4 | EngineerTrend / EngineerTrend / Trend.Behind.Point5 | EngineerTrend / EngineerTrend / Trend.Behind.Run1 | EngineerTrend / EngineerTrend / Trend.Behind.Run2 | EngineerTrend / EngineerTrend / Trend.Behind.Run3 | EngineerTrend / EngineerTrend / Trend.Behind.Run4 | EngineerTrend / EngineerTrend / Trend.Behind.Step1 | EngineerTrend / EngineerTrend / Trend.Behind.Step2 | EngineerTrend / EngineerTrend / Trend.Behind.Step3 | EngineerTrend / EngineerTrend / Trend.Behind.Step4
+LalaLaunch.RE.Behind.Sample5,EngineerGapTrend.cs,s,both,CarOppH2H,unknown,EngineerTrend / EngineerTrend / Trend.Behind.Point1 | EngineerTrend / EngineerTrend / Trend.Behind.Point2 | EngineerTrend / EngineerTrend / Trend.Behind.Point3 | EngineerTrend / EngineerTrend / Trend.Behind.Point4 | EngineerTrend / EngineerTrend / Trend.Behind.Point5 | EngineerTrend / EngineerTrend / Trend.Behind.Run1 | EngineerTrend / EngineerTrend / Trend.Behind.Run2 | EngineerTrend / EngineerTrend / Trend.Behind.Run3 | EngineerTrend / EngineerTrend / Trend.Behind.Run4 | EngineerTrend / EngineerTrend / Trend.Behind.Step1 | EngineerTrend / EngineerTrend / Trend.Behind.Step2 | EngineerTrend / EngineerTrend / Trend.Behind.Step3 | EngineerTrend / EngineerTrend / Trend.Behind.Step4
+LalaLaunch.RE.Behind.Tag,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerBehind / RACE / Rival.Irating.Source
+LalaLaunch.RE.Board1.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerOrder / CLASS / Board1.TeamLabel
+LalaLaunch.RE.Board2.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerOrder / CLASS / Board2.TeamLabel
+LalaLaunch.RE.Board3.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerOrder / CLASS / Board3.TeamLabel
+LalaLaunch.RE.Board4.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerOrder / CLASS / Board4.TeamLabel
+LalaLaunch.RE.Board5.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerOrder / CLASS / Board5.TeamLabel
+LalaLaunch.RE.Board6.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerOrder / CLASS / Board6.TeamLabel
+LalaLaunch.RE.Board7.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerOrder / CLASS / Board7.TeamLabel
+LalaLaunch.RE.Board8.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerOrder / CLASS / Board8.TeamLabel
+LalaLaunch.RE.Leader.Licence,EngineerComparisons.cs,text,both,CarOppH2H,unknown,
+LalaLaunch.RE.Leader.Notice,EngineerComparisons.cs,text,both,CarOppH2H,unknown,
+LalaLaunch.RE.Leader.Rating,EngineerComparisons.cs,iRating,both,CarOppH2H,unknown,
+LalaLaunch.RE.Leader.RatingDelta,EngineerComparisons.cs,iRating,both,CarOppH2H,unknown,
+LalaLaunch.RE.Leader.SafetyDelta,EngineerComparisons.cs,SR,both,CarOppH2H,unknown,
+LalaLaunch.RE.Leader.Tag,EngineerComparisons.cs,text,both,CarOppH2H,unknown,
+LalaLaunch.RE.LiveAverage,EngineerEnvironment.cs,iRating,both,CarOppH2H,unknown,Lala-Race Engineer / Track Map / Circuit.Context (dynamic)
+LalaLaunch.RE.Observer,EngineerComparisons.cs,bool,team observer,CarOppH2H,unknown,EngineerDuel / PB / EngineerObserverPB | EngineerDuel / PB / Reference.Off | EngineerDuel / PB / Reference.Scope | EngineerDuel / RACE / EngineerObserverRace | EngineerDuel / RACE / Reference.Off | EngineerDuel / RACE / Reference.Scope | EngineerDuel / TRACK / EngineerObserverPhysical | EngineerDuel / TRACK / Reference.Off | EngineerDuel / TRACK / Reference.Scope | H2HStratDash / Delta / EngineerObserverPB | H2HStratDash / Delta / TitleLabel | H2HStratDash / Racing / EngineerObserverRace | H2HStratDash / Racing / TitleLabel | H2HStratDash / Track / EngineerObserverPhysical | H2HStratDash / Track / TitleLabel | Lala-Race Engineer / H2H / DriverRequired | Lala-Race Engineer / H2H / Head2Head-StratDash
+LalaLaunch.RE.Occupancy,EngineerEnvironment.cs,cars,both,CarOppH2H,unknown,Lala-Race Engineer / Track Map / Circuit.Count
+LalaLaunch.RE.PB.Ahead.Delta,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / ABDeltaMeLL
+LalaLaunch.RE.PB.Ahead.Last,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / AheadLastLap
+LalaLaunch.RE.PB.Ahead.Name,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / DriverAhead
+LalaLaunch.RE.PB.Ahead.S1,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Ahead.Sector1
+LalaLaunch.RE.PB.Ahead.S2,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Ahead.Sector2
+LalaLaunch.RE.PB.Ahead.S3,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Ahead.Sector3
+LalaLaunch.RE.PB.Ahead.S4,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Ahead.Sector4
+LalaLaunch.RE.PB.Ahead.S5,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Ahead.Sector5
+LalaLaunch.RE.PB.Ahead.S6,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Ahead.Sector6
+LalaLaunch.RE.PB.Behind.Delta,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / SBDeltaMeLL
+LalaLaunch.RE.PB.Behind.Last,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / BehindLastLap
+LalaLaunch.RE.PB.Behind.Name,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / DriverBehind
+LalaLaunch.RE.PB.Behind.S1,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Behind.Sector1
+LalaLaunch.RE.PB.Behind.S2,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Behind.Sector2
+LalaLaunch.RE.PB.Behind.S3,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Behind.Sector3
+LalaLaunch.RE.PB.Behind.S4,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Behind.Sector4
+LalaLaunch.RE.PB.Behind.S5,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Behind.Sector5
+LalaLaunch.RE.PB.Behind.S6,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / Behind.Sector6
+LalaLaunch.RE.Physical.Ahead.Delta,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerAhead / TRACK / Pace.Row1.Delta | EngineerObserverPhysical / Screen / AheadDeltaMeLL
+LalaLaunch.RE.Physical.Ahead.Gap,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerAhead / TRACK / Distance.Value | EngineerObserverPhysical / Screen / AheadRelativeSecs
+LalaLaunch.RE.Physical.Ahead.Last,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerAhead / TRACK / Pace.Row1.Rival | EngineerObserverPhysical / Screen / AheadLastLap
+LalaLaunch.RE.Physical.Ahead.Licence,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerAhead / TRACK / Rival.SafetyRating.Value
+LalaLaunch.RE.Physical.Ahead.Name,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerAhead / TRACK / Ahead.Caption | EngineerObserverPhysical / Screen / DriverAhead
+LalaLaunch.RE.Physical.Ahead.Position,EngineerComparisons.cs,ordinal,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / AheadPos
+LalaLaunch.RE.Physical.Ahead.Rating,EngineerComparisons.cs,iRating,both,CarOppH2H,unknown,EngineerAhead / TRACK / Rival.Irating.Value
+LalaLaunch.RE.Physical.Ahead.RatingDelta,EngineerComparisons.cs,iRating,both,CarOppH2H,unknown,EngineerAhead / TRACK / Rival.Irating.Value
+LalaLaunch.RE.Physical.Ahead.S1,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Ahead.Sector1
+LalaLaunch.RE.Physical.Ahead.S2,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Ahead.Sector2
+LalaLaunch.RE.Physical.Ahead.S3,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Ahead.Sector3
+LalaLaunch.RE.Physical.Ahead.S4,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Ahead.Sector4
+LalaLaunch.RE.Physical.Ahead.S5,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Ahead.Sector5
+LalaLaunch.RE.Physical.Ahead.S6,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Ahead.Sector6
+LalaLaunch.RE.Physical.Ahead.Tag,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerAhead / TRACK / Rival.Irating.Source
+LalaLaunch.RE.Physical.Behind.Delta,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerBehind / TRACK / Pace.Row1.Delta | EngineerObserverPhysical / Screen / BehindDeltaMeLL
+LalaLaunch.RE.Physical.Behind.Gap,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerBehind / TRACK / Distance.Value | EngineerObserverPhysical / Screen / BehindRelativeSecs
+LalaLaunch.RE.Physical.Behind.Last,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerBehind / TRACK / Pace.Row1.Rival | EngineerObserverPhysical / Screen / BehindLastLap
+LalaLaunch.RE.Physical.Behind.Licence,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerBehind / TRACK / Rival.SafetyRating.Value
+LalaLaunch.RE.Physical.Behind.Name,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerBehind / TRACK / Behind.Caption | EngineerObserverPhysical / Screen / DriverBehind
+LalaLaunch.RE.Physical.Behind.Position,EngineerComparisons.cs,ordinal,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / BehindPos
+LalaLaunch.RE.Physical.Behind.Rating,EngineerComparisons.cs,iRating,both,CarOppH2H,unknown,EngineerBehind / TRACK / Rival.Irating.Value
+LalaLaunch.RE.Physical.Behind.RatingDelta,EngineerComparisons.cs,iRating,both,CarOppH2H,unknown,EngineerBehind / TRACK / Rival.Irating.Value
+LalaLaunch.RE.Physical.Behind.S1,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Behind.Sector1
+LalaLaunch.RE.Physical.Behind.S2,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Behind.Sector2
+LalaLaunch.RE.Physical.Behind.S3,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Behind.Sector3
+LalaLaunch.RE.Physical.Behind.S4,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Behind.Sector4
+LalaLaunch.RE.Physical.Behind.S5,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Behind.Sector5
+LalaLaunch.RE.Physical.Behind.S6,EngineerComparisons.cs,s,both,CarOppH2H,unknown,EngineerObserverPhysical / Screen / Behind.Sector6
+LalaLaunch.RE.Physical.Behind.Tag,EngineerComparisons.cs,text,both,CarOppH2H,unknown,EngineerBehind / TRACK / Rival.Irating.Source
+LalaLaunch.RE.Race.Ahead.Delta,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / AheadDeltaMeLL
+LalaLaunch.RE.Race.Ahead.Gap,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / AheadRelativeSecs
+LalaLaunch.RE.Race.Ahead.Last,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / AheadLastLap
+LalaLaunch.RE.Race.Ahead.Name,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / DriverAhead
+LalaLaunch.RE.Race.Ahead.Position,EngineerComparisons.cs,ordinal,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / AheadPos
+LalaLaunch.RE.Race.Ahead.S1,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Ahead.Sector1
+LalaLaunch.RE.Race.Ahead.S2,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Ahead.Sector2
+LalaLaunch.RE.Race.Ahead.S3,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Ahead.Sector3
+LalaLaunch.RE.Race.Ahead.S4,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Ahead.Sector4
+LalaLaunch.RE.Race.Ahead.S5,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Ahead.Sector5
+LalaLaunch.RE.Race.Ahead.S6,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Ahead.Sector6
+LalaLaunch.RE.Race.Behind.Delta,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / BehindDeltaMeLL
+LalaLaunch.RE.Race.Behind.Gap,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / BehindRelativeSecs
+LalaLaunch.RE.Race.Behind.Last,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / BehindLastLap
+LalaLaunch.RE.Race.Behind.Name,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / DriverBehind
+LalaLaunch.RE.Race.Behind.Position,EngineerComparisons.cs,ordinal,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / BehindPos
+LalaLaunch.RE.Race.Behind.S1,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Behind.Sector1
+LalaLaunch.RE.Race.Behind.S2,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Behind.Sector2
+LalaLaunch.RE.Race.Behind.S3,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Behind.Sector3
+LalaLaunch.RE.Race.Behind.S4,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Behind.Sector4
+LalaLaunch.RE.Race.Behind.S5,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Behind.Sector5
+LalaLaunch.RE.Race.Behind.S6,EngineerComparisons.cs,s,team observer,CarOppH2H,unknown,EngineerObserverRace / Screen / Behind.Sector6
+LalaLaunch.RE.RainPercent,EngineerEnvironment.cs,percent,both,CarOppH2H,unknown,Lala-Race Engineer / Weather / Weather.Rain.Value
+LalaLaunch.RE.StartingAverage,EngineerEnvironment.cs,iRating,both,CarOppH2H,unknown,Lala-Race Engineer / Track Map / Circuit.Context (dynamic)
+LalaLaunch.RE.StartingField,EngineerEnvironment.cs,cars,both,CarOppH2H,unknown,Lala-Race Engineer / Track Map / Circuit.Count
+LalaLaunch.RE.Subject.Condition,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerDuel / PB / Reference.Scope | H2HStratDash / Delta / TitleLabel
+LalaLaunch.RE.Subject.Last,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverPhysical / Screen / PlayerLastLap | EngineerObserverRace / Screen / PlayerLastLap
+LalaLaunch.RE.Subject.Name,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / LastLap | EngineerObserverPhysical / Screen / PlayerName | EngineerObserverRace / Screen / PlayerName
+LalaLaunch.RE.Subject.Position,EngineerComparisons.cs,ordinal,team observer,CarOppH2H,unknown,EngineerObserverPhysical / Screen / PlayerPos | EngineerObserverRace / Screen / PlayerPos
+LalaLaunch.RE.Subject.Segment,EngineerComparisons.cs,ordinal,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / PlayerSectorBottom | EngineerObserverPB / Delta / PlayerSectorTop | EngineerObserverPhysical / Screen / PlayerSectorBottom | EngineerObserverPhysical / Screen / PlayerSectorTop | EngineerObserverRace / Screen / PlayerSectorBottom | EngineerObserverRace / Screen / PlayerSectorTop
+LalaLaunch.RE.Subject.Split,EngineerComparisons.cs,text,team observer,CarOppH2H,unknown,EngineerObserverPB / Delta / PlayerLastLap
+LalaLaunch.RE.TrackChangeC,EngineerEnvironment.cs,degC,both,CarOppH2H,unknown,Lala-Race Engineer / Weather / Weather.TrackChangeC

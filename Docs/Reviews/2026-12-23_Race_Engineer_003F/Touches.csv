@@ -1,0 +1,75 @@
+Screen and control,X,Y,Inactive host,Active host
+Overview/Race and service/Ahead/Ahead.Tap,256.5,233.5,pass,shield
+Overview/Race and service/Behind/Behind.Tap,256.5,655.0,pass,shield
+Overview/Race and service/Leader/Leader.Tap,675.0,233.5,pass,shield
+Overview/Race and service/Team/Team.Tap,256.5,443.5,pass,shield
+Overview/Race and service/Fuel/Fuel.Tap,675.0,443.5,pass,shield
+Overview/Race and service/Pit/Pit.Tap,675.0,655.0,pass,shield
+Overview/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Overview/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Ahead/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Ahead/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Behind/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Behind/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Our car/Ourcar.Content/Ourcar.GoTo.H2H.Tap,482.0,379.5,pass,shield
+Our car/Ourcar.Content/Ourcar.GoTo.Stint.Tap,451.5,683.5,pass,shield
+Our car/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Our car/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+H2H/Content/Head2Head-StratDash/Racing/Next active game mode screen (and cancel navigation),602.5,361.0,pass,shield
+H2H/Content/Head2Head-StratDash/Track/Next active game mode screen (and cancel navigation),601.5,362.5,pass,shield
+H2H/Content/Head2Head-StratDash/Delta/Next active game mode screen (and cancel navigation),601.5,362.5,pass,shield
+Fuel/Fuel.Content/Fuel.Fuel.Edit,183.0,195.0,pass,shield
+Fuel/Fuel.Content/Fuel.Burn.Edit,451.5,195.0,pass,shield
+Fuel/Fuel.Content/Mode.Push/Mode.Push.Tap,183.0,336.0,pass,shield
+Fuel/Fuel.Content/Mode.Normal/Mode.Normal.Tap,451.5,336.0,pass,shield
+Fuel/Fuel.Content/Mode.Save/Mode.Save.Tap,750.5,336.0,pass,shield
+Fuel/Fuel.Content/Fuel.GoTo.Confirm.Tap,332.5,664.0,pass,shield
+Fuel/Fuel.Content/Fuel.Reserve.Edit,750.5,195.0,pass,shield
+Fuel/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Fuel/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Confirm/Confirm.Content/Confirm.Litre/Confirm.LitreDown.Tap,150.0,189.0,pass,shield
+Confirm/Confirm.Content/Confirm.Litre/Confirm.LitreUp.Tap,777.0,189.0,pass,shield
+Confirm/Confirm.Content/Confirm.Burn/Confirm.BurnDown.Tap,150.0,341.0,pass,shield
+Confirm/Confirm.Content/Confirm.Burn/Confirm.BurnUp.Tap,777.0,341.0,pass,shield
+Confirm/Confirm.Content/Confirm.Apply.Tap,482.0,592.0,pass,shield
+Confirm/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Confirm/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Pit/Pit.Content/Pit.Services/Local services/Service.FuelAdd/Service.ZeroMax.Tap,183.0,205.5,pass,shield
+Pit/Pit.Content/Pit.Services/Local services/Service.Tyres/Service.Tyres.Tap,451.5,205.5,pass,shield
+Pit/Pit.Content/Pit.Services/Local services/Service.All/Service.All.Tap,750.5,205.5,pass,shield
+Pit/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Pit/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Adjust/Adjust.Content/Adjust.Litres/Adjust.Zero.Tap,119.0,210.0,pass,shield
+Adjust/Adjust.Content/Adjust.Litres/Adjust.Less.Tap,233.5,210.0,pass,shield
+Adjust/Adjust.Content/Adjust.Litres/Adjust.More.Tap,669.5,210.0,pass,shield
+Adjust/Adjust.Content/Adjust.Litres/Adjust.Max.Tap,807.5,210.0,pass,shield
+Adjust/Adjust.Content/Adjust.Tyres/Adjust.Tyres.Tap,145.5,464.0,pass,shield
+Adjust/Adjust.Content/Adjust.TearOff/Adjust.TearOff.Tap,339.0,464.0,pass,shield
+Adjust/Adjust.Content/Adjust.Repair/Adjust.Repair.Tap,563.0,464.0,pass,shield
+Adjust/Adjust.Content/Adjust.All/Adjust.All.Tap,787.5,464.0,pass,shield
+Adjust/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Adjust/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Automatic pit/Automaticpit.Content/Auto.Services/Local services/Service.FuelAdd/Service.ZeroMax.Tap,183.0,205.5,pass,shield
+Automatic pit/Automaticpit.Content/Auto.Services/Local services/Service.Tyres/Service.Tyres.Tap,451.5,205.5,pass,shield
+Automatic pit/Automaticpit.Content/Auto.Services/Local services/Service.All/Service.All.Tap,750.5,205.5,pass,shield
+Automatic pit/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Stint/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Stint/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Weather/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Weather/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Race/Content/Race.GoTo.Class.Tap,484.0,621.0,pass,shield
+Race/Content/Race.GoTo.Race Plan.Tap,484.0,708.5,pass,shield
+Race/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Race/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Traffic/Traffic.Content/Choice.1.Preview/Track traffic/Scale and guides/Traffic.Scale.Tap,182.0,146.0,pass,shield
+Traffic/Traffic.Content/Choice.1.Select,182.0,445.0,pass,shield
+Traffic/Traffic.Content/Choice.2.Select,449.0,445.0,pass,shield
+Traffic/Traffic.Content/Choice.3.Select,747.0,445.0,pass,shield
+Traffic/Traffic.Content/Choice.4.Select,1016.5,445.0,pass,shield
+Race Plan/RacePlan.Content/Plan.RaceOverview.Tap,182.5,182.0,pass,shield
+Race Plan/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Race Plan/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield
+Track Map/TrackMap.Content/Circuit.View/Static/Circuit.Static.Cycle,481.5,399.5,pass,shield
+Track Map/TrackMap.Content/Circuit.View/Dynamic/Circuit.Dynamic.Cycle,481.5,399.5,pass,shield
+Track Map/Traffic/Traffic.Panel/Track traffic/Scale and guides/Traffic.Scale.Tap,1019.0,145.5,pass,shield
+Track Map/Traffic/Traffic.Gallery.Tap,1019.0,741.5,pass,shield

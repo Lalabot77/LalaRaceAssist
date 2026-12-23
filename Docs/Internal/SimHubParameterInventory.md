@@ -1,5 +1,18 @@
 # SimHub Parameter Inventory
 
+### 003F · Engineer read-only comparisons and environment
+
+[122 exact names, units and object references](../Reviews/2026-12-23_Race_Engineer_003F/Publications.csv) · [Validity and lifecycle](../Reviews/2026-12-23_Race_Engineer_003F/Audit.md). All suffixes use LalaLaunch.RE. Source inventory only. No action or setting changes. Property Snapshot list reviewed: yes, ResolvePropertySnapshotGroup assigns every RE. key to CarOppH2H.
+
+|Family|Publication contract|
+|---|---|
+|Observer, Subject|Team observer gate, name, position, last, active segment, completed live split and surface condition. No camera or profile substitution.|
+|Race and Physical|Ahead and Behind Name, Position, Gap, Last, Delta and S1–S6. Raw rival minus team seconds. Display reverses this sign in H2H. Physical identity can survive standings loss.|
+|PB|Ahead is active driver, Behind is team. Name, Last, Delta and S1–S6 use observed references only. Team minus reference seconds. Missing sectors remain null.|
+|Ahead, Behind|Sample1–5 oldest first, GainSec from the team perspective. Completed team lap edges only.|
+|Credentials and notices|Rating, RatingDelta, Licence and Tag on class rivals, leader and physical sides. SafetyDelta and Notice on ranked sides and leader. Notice also on Board1–8.|
+|Environment|StartingField, StartingAverage, LiveAverage, Occupancy, TrackChangeC, AirChangeC and RainPercent. Fixed grid versus current roster. Independent 300-second temperature comparisons.|
+
 ### 003E · Candidate Engineer publications
 
 [All 115 exact registrations and consumers](../Reviews/2026-12-23_Race_Engineer_003E/Candidate.csv) · [Units, cadence, guards and role limits](../Reviews/2026-12-23_Race_Engineer_003E/Matrix.csv). Prefix each suffix with LalaLaunch.RE. All inherit CarOppH2H. No new action or setting. The [licensed host catalogue](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) is a separate point-in-time observation.

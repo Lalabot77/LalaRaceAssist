@@ -1,3 +1,7 @@
+## TASK 003F — RACE ENGINEER — Observer H2H, Historical Trends and Operational Properties (#881 #899 #900 #904)
+
+User-facing and internal · [Review](../Reviews/2026-12-23_Race_Engineer_003F/README.md). Gate outer Rejoin touch areas together, add observer-specific references and five-lap signed trend views, qualify ratings, timed notices, averages, occupancy and weather. 122 new RE publications inherit CarOppH2H. No shared timing, action, command or fuel change. Offline candidate only. See [v0.4 draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md).
+
 ## TASK 003E — RACE ENGINEER — Property Discovery and Read-Only Publications (#904 #881)
 
 Both user-facing and internal · [Review](../Reviews/2026-12-23_Race_Engineer_003E/README.md) · [v0.4 draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). The tablet now consumes structured plan rows, eligible history, raw rival comparisons, simultaneous reaches, original report lap and qualified service components. RE inherits CarOppH2H. No new shared behaviour, transaction or setting. [Searchable idle catalogue](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) separates host and source. Native touch interference remains a blocker.

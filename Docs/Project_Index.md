@@ -1,5 +1,7 @@
 # Project Index
 
+[003F · Observer references and operational properties](Reviews/2026-12-23_Race_Engineer_003F/README.md) · [74 touch probes](Reviews/2026-12-23_Race_Engineer_003F/Touches.csv) · [Dependencies](Reviews/2026-12-23_Race_Engineer_003F/Matrix.csv). Offline candidate only. Retain earlier evidence.
+
 [TASK 003E • Native review and known touch defect](Reviews/2026-12-23_Race_Engineer_003E/README.md) · [SimHub property catalogue and capture guide for dashboard developers](Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) · [216 field decisions](Reviews/2026-12-23_Race_Engineer_003E/Matrix.csv). Keep source registration separate from runtime evidence.
 
 [003D mobile review · Overview and 01–14](Reviews/2026-12-23_Race_Engineer_003D/README.md) · [v0.4 draft](Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) · [Illustrated PDF](Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Shared HMI v0.2](Product/HMI_Design_Standard.md). Written decisions govern conflicts. Offline only.

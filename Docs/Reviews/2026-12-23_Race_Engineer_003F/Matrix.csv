@@ -1,0 +1,222 @@
+Screen,Requirement,003E class,003F state,Source or RE family,Rule or dependency,Acceptance
+00,Header alert,A,carry 003E,LalaLaunch.RE.Message / LalaLaunch.RE.Overview.Severity,"preserve mask, style and Acknowledge",WARNING and expired
+00,Leader and cover,B,carry 003E,LalaLaunch.RE.Leader.Position / LalaLaunch.RE.Leader.GapSec / LalaLaunch.RE.Leader.FightLaps,keep player model,P1 and lost rank
+00,Optional local time,E,carry 003E,no property,explicit zone and date-aware conversion,"DST fold, skip, date change"
+00,SIM time,B,carry 003E,DataCorePlugin.GameRawData.Telemetry.SessionTimeOfDay,HHmm,verify replay-independent rollover
+00,UTC real,A,carry 003E,no property,keep existing UTC,midnight and DST
+01,Class lapping projection,E,carry 003E,LalaLaunch.RE.Leader.GapSec / LalaLaunch.RE.Leader.PaceDeltaSec,withhold until leader lap forecast,"same lap, pass and pit cycles"
+01,Original versus trial,B,carry 003E,LalaLaunch.RE.Run1 / LalaLaunch.RE.Stops,keep separate WPF schedules,mismatched revision
+01,Overall lapping projection,G,carry 003E,DataCorePlugin.GameRawData.Telemetry.CarIdxPosition / DataCorePlugin.GameRawData.Telemetry.CarIdxLapDistPct,request qualified projection outside #929,multiclass and timed finish
+01,Plan.Drivers,C,carry 003E,LalaLaunch.RE.Plan.Drivers,Plan.Rotation.Value,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Engineers,C,carry 003E,LalaLaunch.RE.Plan.Engineers,published only,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Mode,C,carry 003E,LalaLaunch.RE.Plan.Mode,Plan.Mode / Schedule.Run1.No / Schedule.Run2.No / Schedule.Run3.No / Schedule.Run4.No,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.OffsetSec,C,carry 003E,LalaLaunch.RE.Plan.OffsetSec,Plan.Offset.Value,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row1.BoxSec,C,carry 003E,LalaLaunch.RE.Plan.Row1.BoxSec,Schedule.Run1.Box,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row1.Driver,C,carry 003E,LalaLaunch.RE.Plan.Row1.Driver,Schedule.Run1.Driver,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row1.Engineer,C,carry 003E,LalaLaunch.RE.Plan.Row1.Engineer,Schedule.Run1.Engineer,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row1.Fuel,C,carry 003E,LalaLaunch.RE.Plan.Row1.Fuel,Schedule.Run1.Fuel,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row1.Laps,C,carry 003E,LalaLaunch.RE.Plan.Row1.Laps,published only,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row1.LossSec,C,carry 003E,LalaLaunch.RE.Plan.Row1.LossSec,Schedule.Run1.Loss,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row1.No,C,carry 003E,LalaLaunch.RE.Plan.Row1.No,Schedule.Run1.No,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row1.Start,C,carry 003E,LalaLaunch.RE.Plan.Row1.Start,Schedule.Run1.Start,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row1.Tyres,C,carry 003E,LalaLaunch.RE.Plan.Row1.Tyres,Schedule.Run1.Tyres,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row2.BoxSec,C,carry 003E,LalaLaunch.RE.Plan.Row2.BoxSec,Schedule.Run2.Box,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row2.Driver,C,carry 003E,LalaLaunch.RE.Plan.Row2.Driver,Schedule.Run2.Driver,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row2.Engineer,C,carry 003E,LalaLaunch.RE.Plan.Row2.Engineer,Schedule.Run2.Engineer,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row2.Fuel,C,carry 003E,LalaLaunch.RE.Plan.Row2.Fuel,Schedule.Run2.Fuel,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row2.Laps,C,carry 003E,LalaLaunch.RE.Plan.Row2.Laps,published only,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row2.LossSec,C,carry 003E,LalaLaunch.RE.Plan.Row2.LossSec,Schedule.Run2.Loss,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row2.No,C,carry 003E,LalaLaunch.RE.Plan.Row2.No,Schedule.Run2.No,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row2.Start,C,carry 003E,LalaLaunch.RE.Plan.Row2.Start,Schedule.Run2.Start,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row2.Tyres,C,carry 003E,LalaLaunch.RE.Plan.Row2.Tyres,Schedule.Run2.Tyres,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row3.BoxSec,C,carry 003E,LalaLaunch.RE.Plan.Row3.BoxSec,Schedule.Run3.Box,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row3.Driver,C,carry 003E,LalaLaunch.RE.Plan.Row3.Driver,Schedule.Run3.Driver,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row3.Engineer,C,carry 003E,LalaLaunch.RE.Plan.Row3.Engineer,Schedule.Run3.Engineer,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row3.Fuel,C,carry 003E,LalaLaunch.RE.Plan.Row3.Fuel,Schedule.Run3.Fuel,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row3.Laps,C,carry 003E,LalaLaunch.RE.Plan.Row3.Laps,published only,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row3.LossSec,C,carry 003E,LalaLaunch.RE.Plan.Row3.LossSec,Schedule.Run3.Loss,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row3.No,C,carry 003E,LalaLaunch.RE.Plan.Row3.No,Schedule.Run3.No,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row3.Start,C,carry 003E,LalaLaunch.RE.Plan.Row3.Start,Schedule.Run3.Start,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row3.Tyres,C,carry 003E,LalaLaunch.RE.Plan.Row3.Tyres,Schedule.Run3.Tyres,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row4.BoxSec,C,carry 003E,LalaLaunch.RE.Plan.Row4.BoxSec,Schedule.Run4.Box,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row4.Driver,C,carry 003E,LalaLaunch.RE.Plan.Row4.Driver,Schedule.Run4.Driver,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row4.Engineer,C,carry 003E,LalaLaunch.RE.Plan.Row4.Engineer,Schedule.Run4.Engineer,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row4.Fuel,C,carry 003E,LalaLaunch.RE.Plan.Row4.Fuel,Schedule.Run4.Fuel,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row4.Laps,C,carry 003E,LalaLaunch.RE.Plan.Row4.Laps,published only,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row4.LossSec,C,carry 003E,LalaLaunch.RE.Plan.Row4.LossSec,Schedule.Run4.Loss,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row4.No,C,carry 003E,LalaLaunch.RE.Plan.Row4.No,Schedule.Run4.No,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row4.Start,C,carry 003E,LalaLaunch.RE.Plan.Row4.Start,Schedule.Run4.Start,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Row4.Tyres,C,carry 003E,LalaLaunch.RE.Plan.Row4.Tyres,Schedule.Run4.Tyres,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Stops,C,carry 003E,LalaLaunch.RE.Plan.Stops,Plan.Stops.Value,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.TargetSec,C,carry 003E,LalaLaunch.RE.Plan.TargetSec,Plan.Target.Value,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Plan.Tyres,C,carry 003E,LalaLaunch.RE.Plan.Tyres,Plan.Tyres.Value,"hold, extra visit, terminal row, original, detach, trial isolation"
+01,Race remaining,A,carry 003E,LalaLaunch.RE.RaceRemaining / LalaLaunch.RE.RaceRemainingSec,keep current race link,lap race
+02,Continuous seat time,E,carry 003E,DataCorePlugin.GameRawData.SessionData.DriverInfo.Drivers01.UserID,new observed user spans,"swap, reconnect"
+02,"Elapsed, laps and progress",B,carry 003E,LalaLaunch.RE.StintElapsedSec / LalaLaunch.RE.StintLaps / LalaLaunch.RE.StintRemainingSec / LalaLaunch.RE.StintPartial,preserve qualified percentage,partial and zero
+02,History.BestTeam.AverageSec,C,carry 003E,LalaLaunch.RE.History.BestTeam.AverageSec,Compare.Best.Average,"partial, swap, timing gap, negative beneficial"
+02,History.BestTeam.DeltaSec,C,carry 003E,LalaLaunch.RE.History.BestTeam.DeltaSec,Compare.Best.Delta,"partial, swap, timing gap, negative beneficial"
+02,History.BestTeam.DurationSec,C,carry 003E,LalaLaunch.RE.History.BestTeam.DurationSec,Compare.Best.Duration,"partial, swap, timing gap, negative beneficial"
+02,History.BestTeam.Laps,C,carry 003E,LalaLaunch.RE.History.BestTeam.Laps,Compare.Best.Laps,"partial, swap, timing gap, negative beneficial"
+02,History.BestTeam.Name,C,carry 003E,LalaLaunch.RE.History.BestTeam.Name,Compare.Best.Driver,"partial, swap, timing gap, negative beneficial"
+02,History.Driver.AverageSec,C,carry 003E,LalaLaunch.RE.History.Driver.AverageSec,Compare.Driver.Average,"partial, swap, timing gap, negative beneficial"
+02,History.Driver.DeltaSec,C,carry 003E,LalaLaunch.RE.History.Driver.DeltaSec,Compare.Driver.Delta,"partial, swap, timing gap, negative beneficial"
+02,History.Driver.DurationSec,C,carry 003E,LalaLaunch.RE.History.Driver.DurationSec,Compare.Driver.Duration,"partial, swap, timing gap, negative beneficial"
+02,History.Driver.Laps,C,carry 003E,LalaLaunch.RE.History.Driver.Laps,Compare.Driver.Laps,"partial, swap, timing gap, negative beneficial"
+02,History.Driver.Name,C,carry 003E,LalaLaunch.RE.History.Driver.Name,Compare.Driver.Driver,"partial, swap, timing gap, negative beneficial"
+02,History.Previous.AverageSec,C,carry 003E,LalaLaunch.RE.History.Previous.AverageSec,Compare.Previous.Average,"partial, swap, timing gap, negative beneficial"
+02,History.Previous.DeltaSec,C,carry 003E,LalaLaunch.RE.History.Previous.DeltaSec,Compare.Previous.Delta,"partial, swap, timing gap, negative beneficial"
+02,History.Previous.DurationSec,C,carry 003E,LalaLaunch.RE.History.Previous.DurationSec,Compare.Previous.Duration,"partial, swap, timing gap, negative beneficial"
+02,History.Previous.Laps,C,carry 003E,LalaLaunch.RE.History.Previous.Laps,Compare.Previous.Laps,"partial, swap, timing gap, negative beneficial"
+02,History.Previous.Name,C,carry 003E,LalaLaunch.RE.History.Previous.Name,Compare.Previous.Driver,"partial, swap, timing gap, negative beneficial"
+02,Initial warning limit,F,carry 003E,DataCorePlugin.GameRawData.SessionData.WeekendInfo.WeekendOptions.IncidentWarningInitialLimit,verify event meaning,"unlimited, disabled"
+02,Next verified threshold,G,carry 003E,LalaLaunch.RE.IncidentLimit / DataCorePlugin.GameRawData.SessionData.WeekendInfo.WeekendOptions.IncidentLimit,keep -- pending #931,different event rules
+02,Pace references,A,carry 003E,LalaLaunch.RE.StintAverageSec / LalaLaunch.RE.LastThreeSec / LalaLaunch.RE.BestSec,retain timing precision,missing laps
+02,Subsequent warning limit,F,carry 003E,DataCorePlugin.GameRawData.SessionData.WeekendInfo.WeekendOptions.IncidentWarningSubsequentLimit,verify repeat interval and sanctions,prior penalties
+02,Team and current stint incidents,B,carry 003E,DataCorePlugin.GameRawData.Telemetry.PlayerCarTeamIncidentCount / LalaLaunch.RE.Incidents / LalaLaunch.RE.StintPoints,retain unknown denominator,counter reset and observer
+02,Total seat time,E,carry 003E,DataCorePlugin.GameRawData.SessionData.DriverInfo.Drivers01.UserID,sum witnessed spans only,"late join, same driver returns"
+02,Tyre age,E,carry 003E,LalaLaunch.RE.Tyres,keep unknown,service change evidence
+03–04,Actual cars on track,D,offline,"Occupancy, StartingField",Surface 2 or 3 with progress. Starting grid only.,"box, disconnected, grid, late join"
+03–04,Actual precipitation,F,offline partial,RainPercent,"Fraction converted to percent, DRY only at zero. Other bands unverified.",compare intensity to surface
+03–04,Air temperature,B,carry 003E,DataCorePlugin.GameData.AirTemperature / LalaLaunch.RE.AirC,current card,freezing
+03–04,Air trend,E,offline,AirChangeC,"Independent 300 s comparison, reset at interruption.",test both boundaries
+03–04,Class SOF,D,offline partial,"StartingAverage, LiveAverage",Arithmetic means only. No official SOF claim.,"grid, late join and substitution"
+03–04,Forecast probability,F,carry 003E,DataCorePlugin.GameRawData.SessionData.WeekendInfo.TrackPrecipitation,no probability substitution,weather schedule
+03–04,Heading map,F,carry 003E,LalaLaunch.RE.Driving / DataCorePlugin.GameRawData.Telemetry.PlayerCarIdx,keep host map and static fallback,camera change
+03–04,Humidity,B,carry 003E,DataCorePlugin.GameRawData.Telemetry.RelativeHumidity,display percent,host range
+03–04,Next sunrise,E,carry 003E,DataCorePlugin.GameRawData.Telemetry.SolarAltitude / DataCorePlugin.GameRawData.Telemetry.SessionTimeOfDay / DataCorePlugin.GameRawData.SessionData.WeekendInfo.WeekendOptions.Date / DataCorePlugin.GameRawData.SessionData.WeekendInfo.TrackLatitude / DataCorePlugin.GameRawData.SessionData.WeekendInfo.TrackLongitude,time-zone qualified solar event,no event and midnight
+03–04,Next sunset,E,carry 003E,DataCorePlugin.GameRawData.Telemetry.SolarAltitude / DataCorePlugin.GameRawData.Telemetry.SessionTimeOfDay / DataCorePlugin.GameRawData.SessionData.WeekendInfo.WeekendOptions.Date,same sim calendar service,rollover and accelerated sim
+03–04,Track temperature,B,carry 003E,DataCorePlugin.GameData.RoadTemperature / LalaLaunch.RE.TrackC,current card,compare raw and user units
+03–04,Track trend,E,offline,TrackChangeC,"Independent 300 s comparison, reset at interruption.",test both boundaries
+03–04,Wetness and rubber,B,carry 003E,DataCorePlugin.GameRawData.Telemetry.TrackWetness / LalaLaunch.RE.Surface,keep separate from rain,wet track after rain
+03–04,Wind direction,F,offline partial,WindDir,Numeric radians to degrees only. FROM and track frame unresolved.,cardinal calibration including NorthOffset
+03–04,Wind speed,B,carry 003E,DataCorePlugin.GameRawData.Telemetry.WindVel,km/h conversion,calm
+05,Ahead.ObservedLaps,C,carry 003E,LalaLaunch.RE.Ahead.ObservedLaps,Rival.CurrentStint.Value,"mismatch, held, off-track, swap, broken sample, zero"
+05,Ahead.ObservedStops,C,carry 003E,LalaLaunch.RE.Ahead.ObservedStops,Rival.TotalStops.Value,"mismatch, held, off-track, swap, broken sample, zero"
+05,Ahead.ThreeDeltaSec,C,carry 003E,LalaLaunch.RE.Ahead.ThreeDeltaSec,Pace.Row2.Delta / Pace.Value,"mismatch, held, off-track, swap, broken sample, zero"
+05,Ahead.ThreeSec,C,carry 003E,LalaLaunch.RE.Ahead.ThreeSec,Pace.Row2.Rival,"mismatch, held, off-track, swap, broken sample, zero"
+05,Last lap,B,carry 003E,LalaLaunch.RE.Ahead.LastLapSec / LalaLaunch.RE.Ahead.LastLap,"raw where available, no rounded subtraction",invalid lap and swap
+05,Last pit loss,E,carry 003E,DataCorePlugin.GameRawData.Telemetry.CarIdxOnPitRoad,compare against qualified baseline,drive through
+05,Nearest physical same class,D,offline partial,"Physical.Ahead.Name, Gap",Verified identity among five ordered CarSA slots. Unknown blocks a nearest claim.,"held rank, mixed grid, sixth slot"
+05,Opponent best lap,F,carry 003E,DataCorePlugin.GameRawData.Telemetry.CarIdxBestLapTime,withhold,compare session best versus stint
+05,Opponent laps since pit,B,carry 003E,LalaLaunch.Opp.Ahead1.LapsSincePit,"observed first, matched fallback","pit out, zero"
+05,Opponent stint average,D,carry 003E,LalaLaunch.RE.Ahead.ThreeSec,new qualified stint ledger,"out lap, incomplete interval"
+05,Race gap and fight,B,carry 003E,LalaLaunch.RE.Ahead.GapSec / LalaLaunch.RE.Ahead.FightLaps / LalaLaunch.RE.Ahead.PaceDeltaSec,preserve existing intercept,moving away
+05,Rating,B,offline,"Ahead.Rating, Tag",Verified active user and rating.,replacement and missing rating
+05,Rating and safety deltas,D,offline,"Ahead.RatingDelta, SafetyDelta",Compare before rounding. SR needs equal licence and qualified event category.,"licence, discipline and substitutions"
+05,Rival tyre age,E,carry 003E,no property,unknown,verified change
+05,Safety rating,B,offline,Ahead.Licence,Current individual licence preserved.,noncomparable class
+06,Live stint-best delta,D,carry 003E,LalaLaunch.RE.Overview.Delta / LalaLaunch.RE.BestSec,retain completed comparison,intermediate sector validity
+06,Observer PB,G,offline partial,"PB.*, Subject.Split",Owned observed references and cumulative complete live sectors only.,"wet, dry, rotations, mixed lap, sector loss"
+06,Observer RACE,G,offline,"Race.*, Subject.*","Current matching effective order, signed magnitude and whole lap offset.",release and restore rank
+06,Observer TRACK,G,offline partial,"Physical.*, Subject.*",CarSA slots independent of standings.,"camera, class exclusions, role"
+07,Behind.ObservedLaps,C,carry 003E,LalaLaunch.RE.Behind.ObservedLaps,Rival.CurrentStint.Value,"mismatch, held, off-track, swap, broken sample, zero"
+07,Behind.ObservedStops,C,carry 003E,LalaLaunch.RE.Behind.ObservedStops,Rival.TotalStops.Value,"mismatch, held, off-track, swap, broken sample, zero"
+07,Behind.ThreeDeltaSec,C,carry 003E,LalaLaunch.RE.Behind.ThreeDeltaSec,Pace.Row2.Delta / Pace.Value,"mismatch, held, off-track, swap, broken sample, zero"
+07,Behind.ThreeSec,C,carry 003E,LalaLaunch.RE.Behind.ThreeSec,Pace.Row2.Rival,"mismatch, held, off-track, swap, broken sample, zero"
+07,Last lap,B,carry 003E,LalaLaunch.RE.Behind.LastLapSec / LalaLaunch.RE.Behind.LastLap,"raw where available, no rounded subtraction",invalid lap and swap
+07,Last pit loss,E,carry 003E,DataCorePlugin.GameRawData.Telemetry.CarIdxOnPitRoad,compare against qualified baseline,drive through
+07,Nearest physical same class,D,offline partial,"Physical.Behind.Name, Gap",Verified identity among five ordered CarSA slots. Unknown blocks a nearest claim.,"held rank, mixed grid, sixth slot"
+07,Opponent best lap,F,carry 003E,DataCorePlugin.GameRawData.Telemetry.CarIdxBestLapTime,withhold,compare session best versus stint
+07,Opponent laps since pit,B,carry 003E,LalaLaunch.Opp.Behind1.LapsSincePit,"observed first, matched fallback","pit out, zero"
+07,Opponent stint average,D,carry 003E,LalaLaunch.RE.Behind.ThreeSec,new qualified stint ledger,"out lap, incomplete interval"
+07,Race gap and fight,B,carry 003E,LalaLaunch.RE.Behind.GapSec / LalaLaunch.RE.Behind.FightLaps / LalaLaunch.RE.Behind.PaceDeltaSec,preserve existing intercept,moving away
+07,Rating,B,offline,"Behind.Rating, Tag",Verified active user and rating.,replacement and missing rating
+07,Rating and safety deltas,D,offline,"Behind.RatingDelta, SafetyDelta",Compare before rounding. SR needs equal licence and qualified event category.,"licence, discipline and substitutions"
+07,Rival tyre age,E,carry 003E,no property,unknown,verified change
+07,Safety rating,B,offline,Behind.Licence,Current individual licence preserved.,noncomparable class
+08,Board1.LastSec,C,carry 003E,LalaLaunch.RE.Board1.LastSec,Board1.Last,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board1.ObservedLaps,C,carry 003E,LalaLaunch.RE.Board1.ObservedLaps,Board1.Length,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board1.TeamName,C,carry 003E,LalaLaunch.RE.Board1.TeamName,Board1.TeamLabel,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board1.ThreeDeltaSec,C,carry 003E,LalaLaunch.RE.Board1.ThreeDeltaSec,Board1.Delta,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board1.ThreeSec,C,carry 003E,LalaLaunch.RE.Board1.ThreeSec,Board1.Three,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board2.LastSec,C,carry 003E,LalaLaunch.RE.Board2.LastSec,Board2.Last,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board2.ObservedLaps,C,carry 003E,LalaLaunch.RE.Board2.ObservedLaps,Board2.Length,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board2.TeamName,C,carry 003E,LalaLaunch.RE.Board2.TeamName,Board2.TeamLabel,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board2.ThreeDeltaSec,C,carry 003E,LalaLaunch.RE.Board2.ThreeDeltaSec,Board2.Delta,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board2.ThreeSec,C,carry 003E,LalaLaunch.RE.Board2.ThreeSec,Board2.Three,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board3.LastSec,C,carry 003E,LalaLaunch.RE.Board3.LastSec,Board3.Last,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board3.ObservedLaps,C,carry 003E,LalaLaunch.RE.Board3.ObservedLaps,Board3.Length,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board3.TeamName,C,carry 003E,LalaLaunch.RE.Board3.TeamName,Board3.TeamLabel,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board3.ThreeDeltaSec,C,carry 003E,LalaLaunch.RE.Board3.ThreeDeltaSec,Board3.Delta,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board3.ThreeSec,C,carry 003E,LalaLaunch.RE.Board3.ThreeSec,Board3.Three,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board4.LastSec,C,carry 003E,LalaLaunch.RE.Board4.LastSec,Board4.Last,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board4.ObservedLaps,C,carry 003E,LalaLaunch.RE.Board4.ObservedLaps,Board4.Length,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board4.TeamName,C,carry 003E,LalaLaunch.RE.Board4.TeamName,Board4.TeamLabel,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board4.ThreeDeltaSec,C,carry 003E,LalaLaunch.RE.Board4.ThreeDeltaSec,Board4.Delta,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board4.ThreeSec,C,carry 003E,LalaLaunch.RE.Board4.ThreeSec,Board4.Three,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board5.LastSec,C,carry 003E,LalaLaunch.RE.Board5.LastSec,Board5.Last,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board5.ObservedLaps,C,carry 003E,LalaLaunch.RE.Board5.ObservedLaps,Board5.Length,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board5.TeamName,C,carry 003E,LalaLaunch.RE.Board5.TeamName,Board5.TeamLabel,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board5.ThreeDeltaSec,C,carry 003E,LalaLaunch.RE.Board5.ThreeDeltaSec,Board5.Delta,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board5.ThreeSec,C,carry 003E,LalaLaunch.RE.Board5.ThreeSec,Board5.Three,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board6.LastSec,C,carry 003E,LalaLaunch.RE.Board6.LastSec,Board6.Last,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board6.ObservedLaps,C,carry 003E,LalaLaunch.RE.Board6.ObservedLaps,Board6.Length,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board6.TeamName,C,carry 003E,LalaLaunch.RE.Board6.TeamName,Board6.TeamLabel,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board6.ThreeDeltaSec,C,carry 003E,LalaLaunch.RE.Board6.ThreeDeltaSec,Board6.Delta,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board6.ThreeSec,C,carry 003E,LalaLaunch.RE.Board6.ThreeSec,Board6.Three,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board7.LastSec,C,carry 003E,LalaLaunch.RE.Board7.LastSec,Board7.Last,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board7.ObservedLaps,C,carry 003E,LalaLaunch.RE.Board7.ObservedLaps,Board7.Length,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board7.TeamName,C,carry 003E,LalaLaunch.RE.Board7.TeamName,Board7.TeamLabel,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board7.ThreeDeltaSec,C,carry 003E,LalaLaunch.RE.Board7.ThreeDeltaSec,Board7.Delta,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board7.ThreeSec,C,carry 003E,LalaLaunch.RE.Board7.ThreeSec,Board7.Three,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board8.LastSec,C,carry 003E,LalaLaunch.RE.Board8.LastSec,Board8.Last,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board8.ObservedLaps,C,carry 003E,LalaLaunch.RE.Board8.ObservedLaps,Board8.Length,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board8.TeamName,C,carry 003E,LalaLaunch.RE.Board8.TeamName,Board8.TeamLabel,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board8.ThreeDeltaSec,C,carry 003E,LalaLaunch.RE.Board8.ThreeDeltaSec,Board8.Delta,"mismatch, held, off-track, swap, broken sample, zero"
+08,Board8.ThreeSec,C,carry 003E,LalaLaunch.RE.Board8.ThreeSec,Board8.Three,"mismatch, held, off-track, swap, broken sample, zero"
+08,Class rank and gap,A,carry 003E,LalaLaunch.RE.Board1.Rank / LalaLaunch.RE.Board1.Gap / LalaLaunch.RE.Board1.Status,"pinned P1, no duplicate",P2 and last
+08,PB flag,F,carry 003E,DataCorePlugin.GameRawData.Telemetry.CarIdxBestLapTime / DataCorePlugin.GameRawData.Telemetry.CarIdxLastLapTime,require valid completion edge,tie and invalidation
+08,PEN state,G,carry 003E,DataCorePlugin.GameRawData.SessionData.SessionInfo.Sessions01.ResultsPositions01.Incidents,#931 event-specific receipt,served versus pending
+08,Physical list identity,B,carry 003E,LalaLaunch.RE.Track.Behind1.Number / LalaLaunch.Car.Behind01.Name,retain ordered ten slots,missing entry
+08,Physical pace comparison,D,carry 003E,LalaLaunch.RE.Track.Ahead1.CarIdx / LalaLaunch.RE.Board1.ThreeSec,revalidate stable key before comparing,cross-class and swap
+08,Selection and drill-down,E,carry 003E,LalaLaunch.RE.Board1.Number / LalaLaunch.RE.Board1.Rank,read-only stable key plus generation,replacement while open
+09,ConfirmedLap,C,carry 003E,LalaLaunch.RE.ConfirmedLap,Fuel.Report.Source,"measured zero, absent band, role loss, recovery"
+09,ReachNormal,C,carry 003E,LalaLaunch.RE.ReachNormal,Mode.Normal.Reach,"measured zero, absent band, role loss, recovery"
+09,ReachPush,C,carry 003E,LalaLaunch.RE.ReachPush,Mode.Push.Reach,"measured zero, absent band, role loss, recovery"
+09,ReachSave,C,carry 003E,LalaLaunch.RE.ReachSave,Mode.Save.Reach,"measured zero, absent band, role loss, recovery"
+09–10,Balance and source,A,carry 003E,LalaLaunch.RE.Fuel / LalaLaunch.RE.FuelSource / DataCorePlugin.GameData.Fuel,existing balance for team,source withdrawal
+09–10,Burn and target,A,carry 003E,LalaLaunch.RE.Burn / LalaLaunch.RE.Target / LalaLaunch.RE.Push / LalaLaunch.RE.Normal / LalaLaunch.RE.Save,existing selector,manual burn outside bounds
+09–10,Draft exits,A,carry 003E,LalaLaunch.RE.PreviewFuel / LalaLaunch.RE.PreviewBurn / LalaLaunch.RE.Revision,"Preview, Apply, Reload via Preview, both Cancel exits",race update conflict
+09–10,Draft laps and time,D,carry 003E,LalaLaunch.RE.PreviewFuel / LalaLaunch.RE.PreviewBurn,withhold until token-aware model,stale revision
+09–10,Pit lap and time,B,carry 003E,LalaLaunch.RE.PitLap / LalaLaunch.RE.StintRemainingSec / LalaLaunch.RE.Reach,retain correction,fractional movement
+09–10,Report age,A,carry 003E,LalaLaunch.RE.Confirmed / LalaLaunch.RE.AgeSec / LalaLaunch.RE.Reminder,retain 1200 s cue,measured zero
+09–12,CONFIRM FUEL,E,carry 003E,LalaLaunch.RE.Confirmed,retain explicit Apply only,dirty state and both exits
+09–12,Decrement from MAX,D,carry 003E,LalaLaunch.RE.FuelAdd,withhold until projected headroom,near full
+09–12,Direct MAX,E,carry 003E,LalaLaunch.RE.FuelAdd,future idempotent action,MAX to MAX
+09–12,Direct ZERO,E,carry 003E,LalaLaunch.RE.FuelAdd,no chained actions,finite to zero
+09–12,Live burn edit,E,carry 003E,LalaLaunch.RE.PreviewBurn,defer synchronised edits,concurrent view
+09–12,Live fuel edit,E,carry 003E,LalaLaunch.RE.PreviewFuel,defer synchronised edits,movement once
+09–12,Reserve override,E,carry 003E,LalaLaunch.RE.Reserve,defer 0–30 percent in 5-point steps,litres parity
+11–13,Automatic activation,B,carry 003E,LalaLaunch.RE.AutoPit / LalaLaunch.RE.PitPopup / LalaLaunch.RE.Lane,DismissPit unchanged,exit then new visit
+11–13,Combined box,A,carry 003E,LalaLaunch.RE.BoxSec,keep total once,concurrent tyres
+11–13,LaneLossSec,C,carry 003E,LalaLaunch.RE.LaneLossSec,Adjust.Duration1.Value / Service.Transit.Value,"clear, repair, NEC, no rate, no lane, concurrent overhead"
+11–13,Local selections,A,carry 003E,LalaLaunch.RE.Tyres / LalaLaunch.RE.FuelAdd / LalaLaunch.RE.TearOff / LalaLaunch.RE.Repair / LalaLaunch.RE.ServiceAction,preserve ToggleServices,clear and restore
+11–13,NecPercent,C,carry 003E,LalaLaunch.RE.NecPercent,Adjust.Caption / Auto.Caption / Pit.Caption,"clear, repair, NEC, no rate, no lane, concurrent overhead"
+11–13,RefuelSec,C,carry 003E,LalaLaunch.RE.RefuelSec,Adjust.Duration3.Value,"clear, repair, NEC, no rate, no lane, concurrent overhead"
+11–13,ServiceRule,C,carry 003E,LalaLaunch.RE.ServiceRule,Adjust.Caption / Auto.Caption / Pit.Caption,"clear, repair, NEC, no rate, no lane, concurrent overhead"
+11–13,Total loss,A,carry 003E,LalaLaunch.RE.LossSec,no second transition,missing lane
+11–13,True lane transit,E,carry 003E,LalaLaunch.RE.LaneLossSec,label loss only,independent elapsed
+11–13,TyreServiceSec,C,carry 003E,LalaLaunch.RE.TyreServiceSec,Adjust.Duration2.Value,"clear, repair, NEC, no rate, no lane, concurrent overhead"
+11–14,ABS selection,F,carry 003E,DataCorePlugin.GameData.ABSLevel / DataCorePlugin.GameRawData.Telemetry.dcABS,qualify per car,zero versus unsupported
+11–14,Box elapsed,B,carry 003E,LalaLaunch.Pit.Box.Active / LalaLaunch.Pit.Box.ElapsedSec,preserve valid zero,second visit
+11–14,Brake balance,F,carry 003E,DataCorePlugin.GameData.BrakeBias / DataCorePlugin.GameRawData.Telemetry.dcBrakeBias,qualify front percentage,compare cockpit and setup
+11–14,Exit threat,G,carry 003E,LalaLaunch.RE.Bar1.Threat,no substitution,owner policy
+11–14,Lane elapsed,B,carry 003E,LalaLaunch.PitLite.Live.TimeOnPitRoadSec,current lane only,exit
+11–14,Local-plan class exit,G,carry 003E,LalaLaunch.RE.LossSec / LalaLaunch.PitExit.Valid,isolated predictor instance,two plans and no player mutation
+11–14,Local-plan overall exit,G,carry 003E,LalaLaunch.RE.LossSec / DataCorePlugin.GameRawData.Telemetry.CarIdxPosition,new qualified overall order,multiclass
+11–14,Observer phases and uncertainty,E,carry 003E,DataCorePlugin.GameRawData.Telemetry.CarIdxOnPitRoad,defer observer cycle and bounds,entry and missing samples
+11–14,Pit phase,B,carry 003E,LalaLaunch.RejoinCurrentPitPhaseName / LalaLaunch.RE.Lane,retain qualified player phase,missed box
+11–14,Player class exit,B,carry 003E,LalaLaunch.PitExit.Valid / LalaLaunch.PitExit.PredictedPositionInClass / LalaLaunch.PitExit.Ahead.GapSec / LalaLaunch.PitExit.Behind.GapSec,separate from local plan,inactive cycle
+11–14,TC selection,F,carry 003E,DataCorePlugin.GameData.TCLevel / DataCorePlugin.GameRawData.Telemetry.dcTractionControl / DataCorePlugin.GameRawData.Telemetry.dcTractionControl2,qualify per car,cut versus setting
+11–14,Time to exit,B,carry 003E,LalaLaunch.PitExit.TimeToExitSec / LalaLaunch.PitExit.ActivePitCycle,retain current cycle,stale cycle
+14,Class progress,A,carry 003E,LalaLaunch.RE.Board1.Status / LalaLaunch.RE.Board1.Rank,retain slots,order withdrawal
+14,Five-lap gap trend,E,offline,"Ahead/Behind.Sample1–5, GainSec","Coherent team line only. Entry resets, missing observations, independent histories.","both pit sides, rank loss, delayed updates"
+14,Gallery retention,F,carry 003E,no property,retain four options,"rapid taps, two displays"
+14,Live scales,A,carry 003E,LalaLaunch.RE.WideTraffic / LalaLaunch.RE.Bar1.Gap / LalaLaunch.RE.Bar1.Threat,preserve TrafficScale,dense ±5 and ±25
+Shared,External cancellation,B,carry 003E,LalaLaunch.MsgCxPressed / LalaLaunch.OverlayDashShowRejoinAssist / LalaLaunch.RejoinAlertReasonCode,preserve external MsgCx,physical binding pending
+Shared,Outer hit testing,F,offline,variable.RERejoinActive,All three outer hosts gate the original child and shield together.,"run Touches.csv at 50, 51 and during cancellation"
+05–08,Timed status,,offline partial,Notice,"OFF TRACK 5 s, IN PITS, DRIVER CHANGE 10 s, OUT LAP, CarSA LAP INVALID",test priority and expiry
+05–08,Penalty and best flags,,withheld,CarIdxBestLapTime,Require outstanding state and accepted lap events. No inferred record.,PB 5 s and class best 8 s with priority
+05–08,Tyres fitted,,withheld,CarIdxTireCompound,Mapping and confirmed service transition unavailable.,"recovery, unchanged, service swap"
+05–08,Driver tags,,offline,Tag,Existing friend and bad user sets.,rotation
+03,Absolute solar times and real countdown,,withheld,"WeekendOptions.Date, SessionTimeOfDay, SolarAltitude, SolarAzimuth","Dated clock, location, zone and progression model required.","rollover, no event and speed change"

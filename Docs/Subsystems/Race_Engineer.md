@@ -1,5 +1,13 @@
 # Race Engineer
 
+## 003F · Subject, line and venue projections
+
+[Authority, precise guards and open decisions](../Reviews/2026-12-23_Race_Engineer_003F/Audit.md) · [Registration map](../Reviews/2026-12-23_Race_Engineer_003F/Publications.csv). Supersedes the 003E driver-only display limitation for the Engineer observer branch. Existing H2HEngine driving guards, alert algorithms and profile ownership remain unchanged.
+
+EngineerContext still selects the represented team. EngineerSession observes its coherent progress before publishing the new comparison views. An extra crossing sample borrows the current class feed without refreshing service inputs, class history or alerts. Only signed raw observations enter the independent five-lap queues. Completed-lap references and partial sectors remain in memory. Never infer a lap from camera movement. Missing comparisons withdraw individually. Class order withdrawal leaves qualified physical comparisons available.
+
+Driver substitutions retain team history and replace active credentials. A grid-qualified arithmetic mean is distinct from the live mean. Occupancy counts current competing entries on track or in lane transit. Unknown coverage must stay visible. Temperature windows use session seconds. The tablet owns visual formatting and a single shared outer Rejoin activation gate. The [offline report](../Reviews/2026-12-23_Race_Engineer_003F/README.md) leaves host acceptance open.
+
 ## 003E · Read-only dashboard publications
 
 [Binding decisions and proposals](../Reviews/2026-12-23_Race_Engineer_003E/Audit.md) · [Exact keys](../Reviews/2026-12-23_Race_Engineer_003E/Candidate.csv) · [Owner review](../Reviews/2026-12-23_Race_Engineer_003E/README.md).

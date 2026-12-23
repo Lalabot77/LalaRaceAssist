@@ -1,3 +1,7 @@
+## TASK 003F — RACE ENGINEER — Observer H2H, Historical Trends and Operational Properties
+
+OWNER REVIEW · Offline #1014 HOLD. [Source identities and evidence](Reviews/2026-12-23_Race_Engineer_003F/README.md). Rejoin host routing, observer timing, trend, rating and environmental candidates pass offline checks. Native and active verification outstanding. No SimHub access. Preserve #956 and #968.
+
 ## TASK 003E — RACE ENGINEER — Property Discovery and Read-Only Publications
 
 OWNER REVIEW · [#1014 evidence](Reviews/2026-12-23_Race_Engineer_003E/README.md) · [Property search](Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md). 0b400570 adds 115 read-only Engineer properties and 110 direct uses. Build, Engineer, WPF and Strategy controls passed. Native review partial. The visible outer Rejoin host blocked covered Overview targets. Driver #942 and external dashboard findings remain separate. UKSIM released with installed identities restored. Hold #956 and #968. No production approval.

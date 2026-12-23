@@ -1,5 +1,14 @@
 # Race Engineer in Dash Studio
 
+## 003F · Maintaining the offline candidate
+
+[Review and tests](../Reviews/2026-12-23_Race_Engineer_003F/README.md) · [Bindings by object](../Reviews/2026-12-23_Race_Engineer_003F/Publications.csv) · [Source coordinates](../Reviews/2026-12-23_Race_Engineer_003F/Touches.csv) · [Dashboard developer catalogue](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md). Use the [Dash Studio standard](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md) for packaging, hierarchy and tablet checks.
+
+1. Edit the single dashboard variable RERejoinActive. Overview, Detail navigation and Automatic pit consume it. Keep the original child and inert shield together. A transparent widget can intercept touches. Do not copy changed() to individual screens.
+2. EngineerDuel and H2HStratDash select the original driver children or the three EngineerObserver children. Inspect BorderStyle formulas as well as text. Avoid local player or LapRef fallbacks. Confirm selection at both sizes and during role changes.
+3. Keep Trend slots in order. A null point hides both adjacent connectors. Use the same signed history for colour and gain. The independently live current distance may differ from the latest dot. Avoid using label position for timing.
+4. Class mean and on-track totals are independent. Preserve AVG, observed PB and raw wind labels. SR comparisons need both discipline and licence. Test inactive and late-join blanks before interpreting missing registration. The earlier native photographs document 003E only.
+
 ## 003E · Binding and test route
 
 Start with the [review and identities](../Reviews/2026-12-23_Race_Engineer_003E/README.md), [capture procedure](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) and [element map](../Reviews/2026-12-23_Race_Engineer_003E/Candidate.csv). Filter New003E, then inspect the named object. The installed DLL lacks 122 candidate properties. Pair an authorised candidate before diagnosing those blanks.
