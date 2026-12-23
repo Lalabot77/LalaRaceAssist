@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+[003D audited consumers](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md) · New display reads include matched Opp and Car slots, PitExit, PitLite.Live.TimeOnPitRoadSec, Pit.Box.Active and ElapsedSec, RejoinCurrentPitPhaseName and the original Alerts gate. REVisit is a dashboard variable. REPanel now separates Trend from Live zoom. No new plugin exports, action registrations, settings or Property Snapshot groups.
+
 [003C consumers](../Product/Race_Engineer_003C.md) · REPanel, RELocked and REVisibleBars are dashboard variables. LalaRE003View1–4 are graphical inputs. No new plugin exports, settings, actions or snapshot groups. Keep RE.WideTraffic and RE.TrafficScale paired.
 
 [003B dashboard consumers](../Product/Race_Engineer_003B.md) · No new exports or snapshot groups. Existing RE.Run1–4 remain formatted strings. RE.Points keeps the unknown denominator. SessionTimeOfDay, Precipitation, RelativeHumidity, WindVel and WindDir are host telemetry inputs. See the supplement for validity gates.

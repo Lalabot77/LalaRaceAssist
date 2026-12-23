@@ -1,5 +1,17 @@
 # Race Engineer in Dash Studio
 
+## 003D · Current editing and test route
+
+Use the [binding audit](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md), [layout plates](../Reviews/2026-12-23_Race_Engineer_003D/README.md) and [briefing](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). Earlier sections record older candidates.
+
+1. Edit RETURN B in Detail navigation. Keep the native root tap separate at 905, 6. Adjust returns to Pit. Confirm sends Cancel on RETURN and WIDGETS. Keep × DISMISS on Automatic pit. Check all three Message groups, including the full-width Overview mask. Preserve SVG filenames and the svg folder in exports.
+2. Keep the original DashRejoinWidget inside EngineerAssist. The imported RejoinAssist instance retains the original expression. Resize only its outer geometry. The transparent no-action guard mirrors the gate. Inspect the existing MsgCx source and the RE.Driving outer host. Do not wire it to RE.Acknowledge. Check no underlying service tap fires.
+3. Edit the class and physical tables in EngineerOrder. Check class pins, a held rank and a different physical car at the same position. Keep the H2H child files intact. Confirm the driver gate in both compact and expanded views.
+4. Exercise four Preview entries on Fuel. The reserve row in Confirm is informational. Keep both Cancel routes and the distance-corrected explicit Apply. In Adjust, test disabled ZERO for a custom request and disabled litre steps at MAX. Preserve repair removal when availability changes.
+5. EngineerStop owns both pit pages. REVisit defaults to 0. Only Auto.Services supplies 1 for the real timing row. The automatic strip is locked to Pit Exit. Confirm the local plan is separate from the player projection.
+6. In Traffic select a full Choice column. Inputs LalaRE003View1–4 mean Live, Gap Trend, Pit Exit and Class Progress. REPanel uses internal values 1 or 2 for Live zoom, 5 for Trend, 3 for Exit and 4 for Class. The header changes RE.WideTraffic without replacing the gallery choice. RELocked protects previews. Verify rapid repeats, ordinary RETURN and selection restoration after a visit.
+7. Run Tools/Test-EngineerDashboard.ps1 and Tools/Test-Engineer.ps1 after edits. With allocation, inspect first paint, 1200 × 800 and a smaller viewport, long names, missing data, SVG paths, map modes and export/reimport. The last native record belongs to 003C. Keep the current [identity list](../Reviews/2026-12-23_Race_Engineer_003D/Identities.md) separate.
+
 ## 003C · Editing 05–14
 
 Follow the [current route map](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) and [binding specification](../Product/Race_Engineer_003C.md). The older maps show the layout at their original commits. Select the panel in the named content layer and use Edit widget. Keep child GoTo actions inside the matching widget. The transparent root tap above the duel body opens the full reference.

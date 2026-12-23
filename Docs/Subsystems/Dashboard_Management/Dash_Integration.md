@@ -1,5 +1,7 @@
 # Dash Integration
 
+[003D dashboard integration](../../Reviews/2026-12-23_Race_Engineer_003D/README.md) · 18 root definitions, 17 embedded widgets, native SVG assets and 20 local actions. Preserve the Alerts child bytes and parent expression. The fourth display family remains Class Progress. The second is now Gap Trend. Both scales stay in Live Traffic. Driver-only Rejoin is automatic and separate from the pit projection. No licensed runtime result for this revision.
+
 [003C Engineer dashboard](../../Product/Race_Engineer_003C.md) · The template embeds fourteen widgets and retains all root IDs. REPanel is a dashboard variable. Only the established traffic-scale action changes the plugin scale. The four new named graphical inputs are presentation signals. Keep them separate from simulator and Control Mapper assignments.
 
 [003B Engineer dashboard](../../Product/Race_Engineer_003B.md) · EngineerClock and EngineerCircuit are embedded native widgets. The existing traffic and linked detail foreground remain shared. Keep the two Roboto files, licence and notice. Use the [candidate identity table](../../Reviews/2026-12-22_Race_Engineer_003/003B/Identities.md) before comparing against a desktop export.

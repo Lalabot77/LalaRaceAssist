@@ -1,3 +1,7 @@
+## TASK 003D — RACE ENGINEER — Owner revisions and v0.4 briefing
+
+OWNER REVIEW · #1014 · 8e1a1e8d · [003D plates](Reviews/2026-12-23_Race_Engineer_003D/README.md) · [Consolidated v0.4 draft](Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). Offline build, regression, package and document checks passed. No renewed SimHub slot confirmed. Runtime, paired candidate, guide imagery and owner decisions remain open. Retain TASK 003. Hold #956 and #968. No release.
+
 ## TASK 003C — RACE ENGINEER — Complete Detail Screen Redesign
 
 OWNER REVIEW · #1014 · [05–14 evidence](Reviews/2026-12-23_Race_Engineer_003C/README.md) · [Design and dependencies](Product/Race_Engineer_003C.md). Candidate `65f73863` continues 003B, with native selectors, local controls and the four-column gallery. Build, regression and static checks passed. UKSIM editor and illustrative WPF checks were partial. Native 21/21 round trip and protected file 51/51 identity confirmed. Candidate plugin deployment, real service changes, first paint, connected timing, tablet and endurance remain open. No production decision.

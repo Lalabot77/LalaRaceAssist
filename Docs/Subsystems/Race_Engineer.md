@@ -1,5 +1,15 @@
 # Race Engineer
 
+## 003D · Current display and action boundary
+
+The [v0.4 draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) supersedes earlier presentation descriptions where the owner revised them. See the [property and action map](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md). The local surface still issues 20 Engineer actions. There is no simulator command or plugin change.
+
+Race rivals, physical traffic, the automatic driver Rejoin Assist and the player pit projection are four different subjects. Check RE rank state and matched slot identity before ratings and laps since pit. The physical same-class view requires a verified first slot. A player forecast requires RE.Driving, matching indices, current rank, PitExit.Valid and agreement between Lane and ActivePitCycle. No claim of observer or local service forecast support.
+
+Fuel remains a preview transaction. Existing draft revision, progress correction and Cancel remain authoritative. Service selection is immediate and local. The dashboard guards MAX decrement and custom ZERO. The service rule, headroom and component timings need additional source contracts. Trend history is unavailable. The lane state temporarily replaces the ordinary display without changing its selection. Rejoin uses the original gated child and external cancellation separately.
+
+The earlier 003C and 003B sections below describe those checkpoints only.
+
 ## 003C · Dashboard consumers
 
 Use [the 05–14 supplement](../Product/Race_Engineer_003C.md) and [consolidated draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) for the review candidate. Earlier milestone descriptions remain historical. Race and physical targets remain separate. The RE projection owns signed gaps, rival-minus-team pace, valid order, fight laps and conflict priority. A qualified class row can supply a last-three display only when rank and number match. The native display never changes relative position to resolve a collision.

@@ -1,3 +1,7 @@
+## TASK 003D — RACE ENGINEER — Owner revisions and v0.4 briefing (#904 #881)
+
+Both user-facing and internal · [Current draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) and [HMI standard](../Product/HMI_Design_Standard.md) add RETURN B, alert style 2, five symbols, guarded driver assistance, physical and class tables, protected fuel and service controls, visit timing and a four-column gallery. [003D evidence](../Reviews/2026-12-23_Race_Engineer_003D/README.md) contains offline projections. Earlier PDFs and screenshots remain separate. No plugin change or production acceptance.
+
 ## TASK 003C — RACE ENGINEER — Complete Detail Screen Redesign (#904 #881)
 
 Both user-facing and internal · [003C](../Product/Race_Engineer_003C.md) adds native Race/Track and H2H selection, Class/Track, permanent fuel target, draft controls, shared service pages and the widget gallery. Adjust returns to Pit. The strip preserves measured anchors and suppresses overlapping labels. Added local operation and navigation coverage. [Evidence](../Reviews/2026-12-23_Race_Engineer_003C/README.md) includes the explicit data gaps. No new plugin contracts or release.

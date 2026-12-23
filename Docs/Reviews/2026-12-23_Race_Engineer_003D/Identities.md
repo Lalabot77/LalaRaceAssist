@@ -1,0 +1,72 @@
+# Source and package identities · 003D
+
+[Mobile review](README.md) · [Audit](Audit.md) · [Dependency register](../../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md#dependency-register)
+
+|Git source|Identity|
+|---|---|
+|Accepted main at preflight|f32564950c124cf0f3991f567d3dce7843625754|
+|Held #956|24f3e4afa54f6ecec7eda64531517e2d3df04393|
+|Held G #968|46c822d552b8cf98435c49c92ca9419244d6be71|
+|003C rollback|bfc908c973e558c69420d7704311a65c2ecf04e4|
+|003D audit|459a68f7742590c9782da8d29ed5a7f748550e0c|
+|First native definitions and checks|ee1da5a32fbbfa5d9156a929b05a21ceb98bc383|
+|Final dashboard and review plates|8e1a1e8d1c9dd784e42268baef4c9046541a272d|
+|Engineer template|d55e2682-4e17-5849-8375-f812f16b2ac5|
+|GitHub Alerts blob|5232a44cf8289d49b8e3a978d49f1c8f12923e68|
+
+## SHA-256
+
+|Object|Digest|
+|---|---|
+|003D dashboard|377d6c1c2cee0b132c2ed8883beb8a8f52563144be0f1d389d6965bad65e7039|
+|003C rollback|6538179d0e1d1c6cafc107fd4711b03e75ced8da02a9e2c5fe22e06771cf0c73|
+|Owner ZIP|f81329f9c74823b2b135cf4acafea22dc40d1a46d5a10f9e81f52c76a1c18bb4|
+|Source Alerts archive|ae5c7eae39120b8ba110c4a60ea4d640181e666b356e3ddd651e48202614f8c2|
+|Installed DLL|12a6a9b4790daaca08aded688182ef31a2d080e380fe7b5c2990e16125904b45|
+|Release DLL, offline only|5275c2a09c2a55c3b0a3f16bb92bb2a66720ee44875477f6ca22137bfeb11ccb|
+|Briefing v0.4 draft|aac4ebd04e3e98891064b216a761f0da779d348592e746b968b6a7b3a626bcde|
+|HMI v0.2|16ef28595e5f4d8e882fd56fe7e71962efcb043673c02878e90a9ec795bb30e9|
+|Preserved HMI v0.1|c3cc3272a462f0df64e9758488a92c7148fa59098365ebb17c78a2be584e98da|
+|Source and installed LalaAlerts.djson|c4e1e88b7e5c0d69aef76a724cb7b0f8531b00409ad13e576b1aaa85d1705f9e|
+|Source and installed DashRejoinWidget.djson|529d9f87a117c9964f836c3629cb542db1dc0be23d04e538ca4bbae24dcc34cb|
+|Source and installed Lala-Alerts Overlay.djson|ff98d08172804d5de0861e73ce510249673b75ccd1b4131d526cba3aaed8df53|
+
+## Installed comparison
+
+Read-only check of the UKSIM host last recorded as licensed SimHub 9.13.11. The installed DLL and all 12 Engineer files match the pre-003C backup. The installed template predates 003B and has three different H2H children. Neither DLL source revision nor current licensing was inferred from a file version. No launch or installation. No private settings, control assignments or user data were modified.
+
+|Relative file|003D archive|Installed|
+|---|---|---|
+|DashRejoinWidget.djson|529d9f87a117c9964f836c3629cb542db1dc0be23d04e538ca4bbae24dcc34cb|absent|
+|EngineerAhead.djson|8794fecf28748b3040a7d220adc41a3fe9f8bd8d28fc25991c04de8adc6c3e5e|absent|
+|EngineerAssist.djson|62e101e7af2ec4d6e082047d1d1033eac417482728760a267c8ccd5c86b9bb89|absent|
+|EngineerBehind.djson|7baa70b9dfa595839230746836fe7f0368fb7b0a997fe9d34b6851cb15c6e15d|absent|
+|EngineerCircuit.djson|4c0bf28a27788219856d0b0f19ef62ced227aa4af0b2f7d2481438fe58298a13|absent|
+|EngineerClassProgress.djson|2f9ef35c1fb3b3c5c70e66e803bc4d32cc682bb2e34b351776627f7521fd3f64|absent|
+|EngineerClock.djson|c081a41fe7b8caca8be9a3f21daf618c93095b37687ea897e3c83fc3232c3990|absent|
+|EngineerDuel.djson|702e8aa1c369842926938bfdd1e2a9b0472bae592428419932bb6e6b2b268a57|absent|
+|EngineerOrder.djson|fc5021f6d53920655bf1daff8ea76fd5646b4e6f5d149a83b7ddf13e3da6f873|absent|
+|EngineerPitExit.djson|e4da6b22ed59d607b5c16308d9c63d63581108475e744a7e74d4ebae4b0d7e9a|absent|
+|EngineerStop.djson|208929dc6ad63a20861e50523d6e6459692cc499726af99de841525e7337f253|absent|
+|EngineerTraffic.djson|2c8905b00ccc48ab51b4094bf480d57eafeb7bcc7890290ffecc4faf6d7be296|11dd7dd2dd37d3d1eb5922ae177eb57444270ddb120db45515402a0f61dbaeb8|
+|EngineerTrend.djson|163dd4aa56402c50fb3a175b515a29707d0e3111bb674487e672c61d37b2c89f|absent|
+|H2HStratDash.djson|a893b13524dd14c2f84edb0adf8162961558cb18167f2995066ffc12cfb09e97|a893b13524dd14c2f84edb0adf8162961558cb18167f2995066ffc12cfb09e97|
+|LICENSE-2.0.txt|cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30|cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30|
+|Lala-Race Engineer.djson|0cf8ac3a472320237edfe1ac0f389274544f4a7392886a663182fc0532dcfc39|c2c28792bb0a2035be8dcfe33fb7197e8cc458023f86d67940f592b96ea80540|
+|Lala-Race Engineer.djson.metadata|0bd068ff717c810bd7d5afe9f0f19637a5f82c6e83e185f303458457c87e1b9e|b304c73f682b6353c0c7d39fde1f359b4b1b4ac4f5bf97a2d34ac9be695b8368|
+|Lala-Race Engineer.djson.ressources|8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85|8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85|
+|NOTICE.txt|5e2b8ecdbed0ce2e85fd5aab329e87648f96810b04eac29b228d1c2e356e9028|5e2b8ecdbed0ce2e85fd5aab329e87648f96810b04eac29b228d1c2e356e9028|
+|_SHFonts/Roboto-Bold.ttf|baf44ce81636cc927fc27768437e5da853bac699e8aaf832d042f0dfed29b4b4|baf44ce81636cc927fc27768437e5da853bac699e8aaf832d042f0dfed29b4b4|
+|_SHFonts/Roboto-Regular.ttf|319cff6e7a31f0f2a41c475dca42890aa5d19fe16017e2290f8c1d4e14f76481|319cff6e7a31f0f2a41c475dca42890aa5d19fe16017e2290f8c1d4e14f76481|
+|h2hdelta.djson|2468130ea362193ebed5d3d6f1ba7dfb806d42a1f7d72ff9a2273c6dd01a2032|ec71624a0f22d504a3700273822d4beb2843e9b6aa004f0ec5a5199b5a0e54f8|
+|h2hrace.djson|7068446cf655c0fc61e0145fd02473aed5284ede0c700bb50cdb70ed9ec59839|4455c827750ff6432197a16516f560571e7eecbc3808335842242b8d3200a3f5|
+|h2htrack.djson|38714752c024e562eed7309f7417cf49fabe20a52af4e5d7e3a46ef8ee47bb74|ce149cd5dec96839246ac7b843825702b11f65d823e9025ffe0e79c3550b0f3d|
+|svg/Alert.Diamond.svg|fd48b87c7f4b7d155930705084c7fc9225e03957944796068889e6a9a4c9dba5|absent|
+|svg/Alert.Octagon.svg|17bf8741d880995ea2d2e9324320ff5ce5e139a2122cd28afc5de0e214184d2b|absent|
+|svg/Alert.Triangle.svg|720fbd2ade2b0b3ea4b3e5bfaab144bb0fffa75689afd39597b45733ddfc02b3|absent|
+|svg/Exit.Merge.svg|de7e85f17526788b44894a70c95ad7d307779c1331b5c00393b52bc67cba7054|absent|
+|svg/Return.B.svg|850e08a42699d4d74ab6701b24dbdf79e709301b19e58210fdabe8028f1d969c|absent|
+
+## Return and recovery
+
+No runtime slot acquired or retained. For a new allocation capture fresh hashes before loading the paired build. Keep the current installation separate. Use a uniquely identified temporary copy, verify native SVG assets and both levels of Rejoin, confirm the existing external MsgCx input and check export and reimport before cleanup. Restore the approved preflight state and release the allocation on #881. Roll back the candidate dashboard and its tests to the 003C revision together by reviewed revert. Preserve evidence and the held branches.
