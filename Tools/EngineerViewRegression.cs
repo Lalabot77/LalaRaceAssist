@@ -97,6 +97,10 @@ internal static class EngineerViewRegression
                 case 7:
                     publish.Invoke(session, new object[] { frame, read, traffic, null, null, null, true });
                     break;
+                case 13:
+                    publish.Invoke(session, new object[] { frame, read, traffic, null, null, null, true,
+                        Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing });
+                    break;
                 case 9:
                     publish.Invoke(session, new object[] { frame, read, traffic, null, null, null, true, Type.Missing, Type.Missing });
                     break;

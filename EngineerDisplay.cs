@@ -65,6 +65,20 @@ namespace LaunchPlugin
         internal void Register(Action<string, Func<object>> attach)
         {
             RegisterOperations(attach);
+            foreach (string name in new[] { "Observer", "Subject.Name", "Subject.Position", "Subject.Last", "Subject.Segment", "Subject.Split",
+                "Subject.Condition", "AirChangeC", "TrackChangeC", "RainPercent", "StartingField", "StartingAverage", "LiveAverage", "Occupancy" })
+                RegisterField(attach, name);
+            foreach (string side in new[] { "Ahead", "Behind" })
+                foreach (string field in new[] { "Tag", "Rating", "RatingDelta", "Licence" })
+                    RegisterField(attach, "Physical." + side + "." + field);
+            foreach (string family in new[] { "Race", "Physical", "PB" })
+                foreach (string side in new[] { "Ahead", "Behind" })
+                    foreach (string field in new[] { "Name", "Last", "Delta", "S1", "S2", "S3", "S4", "S5", "S6" })
+                        RegisterField(attach, family + "." + side + "." + field);
+            foreach (string family in new[] { "Race", "Physical" })
+                foreach (string side in new[] { "Ahead", "Behind" })
+                    foreach (string field in new[] { "Position", "Gap" })
+                        RegisterField(attach, family + "." + side + "." + field);
             foreach (string field in new[] { "Mode", "Stops", "TargetSec", "OffsetSec", "Drivers", "Engineers", "Tyres" })
                 RegisterField(attach, "Plan." + field);
             for (int i = 1; i <= 4; i++)
@@ -74,7 +88,8 @@ namespace LaunchPlugin
                 foreach (string field in new[] { "Name", "DurationSec", "Laps", "AverageSec", "DeltaSec" })
                     RegisterField(attach, "History." + kind + "." + field);
             foreach (string side in new[] { "Ahead", "Behind" })
-                foreach (string field in new[] { "ThreeSec", "ThreeDeltaSec", "ObservedLaps", "ObservedStops" })
+                foreach (string field in new[] { "ThreeSec", "ThreeDeltaSec", "ObservedLaps", "ObservedStops",
+                    "Sample1", "Sample2", "Sample3", "Sample4", "Sample5", "GainSec" })
                     RegisterField(attach, side + "." + field);
             RegisterOverview(attach);
             attach("RE.WideTraffic", () => _wide);
@@ -83,7 +98,7 @@ namespace LaunchPlugin
             {
                 RegisterField(attach, "Board" + i);
                 RegisterField(attach, "Board" + i + "Us");
-                foreach (string column in new[] { "Rank", "Number", "Driver", "Gap", "Last", "Three", "Delta", "Status",
+                foreach (string column in new[] { "Rank", "Number", "Driver", "Gap", "Last", "Three", "Delta", "Status", "Notice",
                     "TeamName", "LastSec", "ThreeSec", "ThreeDeltaSec", "ObservedLaps" })
                     RegisterField(attach, "Board" + i + "." + column);
             }
@@ -99,7 +114,8 @@ namespace LaunchPlugin
             foreach (var name in SummaryFields) RegisterField(attach, name);
             foreach (string prefix in new[] { "Ahead", "Behind", "Leader" })
                 foreach (string field in new[] { "CarIdx", "Number", "Name", "Position", "Class", "GapSec",
-                    "PaceDeltaSec", "FightLaps", "LastLapSec", "LastLap", "InPit", "Line" })
+                    "PaceDeltaSec", "FightLaps", "LastLapSec", "LastLap", "InPit", "Line", "Notice",
+                    "Tag", "Rating", "RatingDelta", "Licence", "SafetyDelta" })
                     RegisterField(attach, prefix + "." + field);
             foreach (string side in new[] { "Ahead", "Behind" })
                 for (int i = 1; i <= 5; i++)
@@ -137,6 +153,8 @@ namespace LaunchPlugin
                     key.EndsWith(".ThreeSec", StringComparison.Ordinal) ||
                     key.EndsWith(".ObservedLaps", StringComparison.Ordinal))) return null;
                 if (!Available || _published?.Fresh != true || _published.Generation != _generation) return null;
+                if ((key.StartsWith("PB.", StringComparison.Ordinal) || key.StartsWith("Race.", StringComparison.Ordinal) ||
+                    key.StartsWith("Subject.", StringComparison.Ordinal)) && !_display.ContainsKey("Observer")) return null;
                 return _display.TryGetValue(key, out var v) ? v : null;
             }
         }
@@ -147,6 +165,8 @@ namespace LaunchPlugin
             if (!_display.TryGetValue("Overview.Rank", out var rank) || rank == null) return;
             ClassField.Clear();
             foreach (var key in _display.Keys.Where(k =>
+                k.StartsWith("Race.", StringComparison.Ordinal) || k == "Subject.Position" ||
+                (k.StartsWith("Physical.", StringComparison.Ordinal) && k.EndsWith(".Position", StringComparison.Ordinal)) ||
                 k.StartsWith("Board", StringComparison.Ordinal) || k.StartsWith("H2HRace.", StringComparison.Ordinal) ||
                 k.StartsWith("Ahead.", StringComparison.Ordinal) || k.StartsWith("Behind.", StringComparison.Ordinal) ||
                 k.StartsWith("Leader.", StringComparison.Ordinal) || k.StartsWith("Overview.Ahead.", StringComparison.Ordinal) ||
@@ -232,8 +252,9 @@ namespace LaunchPlugin
 
         private sealed class Occupant
         {
-            internal string Number, Name, TeamName;
-            internal int? User, Team;
+            internal string Number, Name, TeamName, Licence;
+            internal int? User, Team, Rating, ClassId;
+            internal bool? Spectator, Pace;
         }
 
         private static Dictionary<int, Occupant> Roster(Func<string, object> read)
@@ -253,6 +274,11 @@ namespace LaunchPlugin
                     Number = Convert.ToString(read(path + "CarNumber")),
                     User = user, Team = EngineerContext.Integer(read(path + "TeamID")),
                     Name = Convert.ToString(read(path + "UserName")),
+                    Licence = Convert.ToString(read(path + "LicString")),
+                    ClassId = EngineerContext.Integer(read(path + "CarClassID")),
+                    Rating = EngineerContext.Integer(read(path + "IRating")),
+                    Spectator = EngineerContext.Flag(read(path + "IsSpectator")),
+                    Pace = EngineerContext.Flag(read(path + "CarIsPaceCar")),
                     TeamName = Convert.ToString(read(path + "TeamName"))
                 };
             }
@@ -267,7 +293,8 @@ namespace LaunchPlugin
 
         internal void Publish(EngineerFrame f, Func<string, object> read, CarSAOutputs traffic,
             OpponentsEngine opponents, string message, string surface, bool race = false, string league = null,
-            H2HEngine.H2HOutputs h2h = null)
+            H2HEngine.H2HOutputs h2h = null, Func<int,string,string> effective = null,
+            H2HEngine.FixedSectorCacheReader cache = null, Func<int,string> tag = null, bool sampleOnly = false)
         {
             if (!Available || !f.Fresh || f.Generation != _generation) return;
             ClassFeed field = null;
@@ -279,11 +306,12 @@ namespace LaunchPlugin
                     Ahead = opponents.Outputs.Ahead1, Behind = opponents.Outputs.Behind1,
                     Leader = opponents.GetCurrentClassLeader(), Gap = opponents.ClassGap, League = league
                 };
-            Project(f, read, traffic, field, message, surface, race, h2h);
+            Project(f, read, traffic, field, message, surface, race, h2h, effective, cache, tag, sampleOnly);
         }
 
         internal void Project(EngineerFrame f, Func<string, object> read, CarSAOutputs traffic,
-            ClassFeed field, string message, string surface, bool race = false, H2HEngine.H2HOutputs h2h = null)
+            ClassFeed field, string message, string surface, bool race = false, H2HEngine.H2HOutputs h2h = null,
+            Func<int,string,string> effective = null, H2HEngine.FixedSectorCacheReader cache = null, Func<int,string> tag = null, bool sampleOnly = false)
         {
             lock (Sync)
             {
@@ -306,7 +334,7 @@ namespace LaunchPlugin
                 view["StintPoints"] = stint?.Points;
                 view["Points"] = (e.Total?.ToString() ?? "--") + " / --";
                 view["Team"] = "#" + f.Number + "   --";
-                if (_lane != true) _dismissPit = false;
+                if (!sampleOnly && _lane != true) _dismissPit = false;
                 // With no indexed evidence an observer's scalar false can mean loss of the seat.
                 // Keep a disputed ON from PitObservation until its owner confirms exit.
                 bool observer = f.TeamRace == true && f.Driving != true;
@@ -367,7 +395,7 @@ namespace LaunchPlugin
 
                 int? rank = null;
                 Dictionary<int, OpponentsEngine.NativeCarRow> rows = null;
-                ClassField.Clear();
+                if (!sampleOnly) ClassField.Clear();
                 if (validEntry && field?.Player == player && field.Position > 0 && f.Rank > 0)
                 {
                     // A number or a native position alone cannot identify an occupant.
@@ -392,14 +420,27 @@ namespace LaunchPlugin
                         rank = field.Position;
                         view["Team"] = "#" + f.Number + "   P" + rank;
                         var names = rows.Keys.ToDictionary(idx => idx, idx => roster[idx].Name);
-                        ObserveClass(f, read, rows, field, names, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness"))?.ToString());
+                        if (!sampleOnly) ObserveClass(f, read, rows, field, names, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness"))?.ToString());
                         view["TeamClass"] = field.League ?? us.ClassName;
-                        Board(view, rows, field, names, read, roster, f.TeamRace == true);
+                        if (!sampleOnly) Board(view, rows, field, names, read, roster, f.TeamRace == true);
                         Race(view, field.Ahead, "Ahead", rows, names, field);
                         Race(view, field.Behind, "Behind", rows, names, field);
                         Race(view, field.Leader, "Leader", rows, names, field);
                     }
                 }
+                if (race)
+                {
+                    if (!sampleOnly) EnvironmentFields(view, f, roster, read, effective, driver);
+                    Comparisons(f, read, view, roster, rows, rank, driver, traffic, effective, cache, tag);
+                    string identity = driver ? ClassOf(roster[player], effective) : null;
+                    bool Eligible(string side) => identity != null && view.TryGetValue(side + ".CarIdx", out var car) &&
+                        ClassOf(roster[(int)car], effective) == identity;
+                    Trend(f, view, "Ahead", _front, Eligible("Ahead") ? rows : null, read);
+                    Trend(f, view, "Behind", _rear, Eligible("Behind") ? rows : null, read);
+                    _line = null;
+                }
+                // An extra line sample must not republish fuel, arbitrate alerts or advance the visit UI.
+                if (sampleOnly) return;
                 if (driver && stint?.User == f.Active) HistoryFields(view, e);
                 // H2H can retain a name on car identity alone. Use its selected subject only
                 // when that same side and car survived the current Engineer projection.

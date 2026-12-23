@@ -232,6 +232,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                InterruptComparisons();
                 Available = false;
                 // A short interruption can leave the old frame fresh in this generation.
                 _published = null;
@@ -258,6 +259,10 @@ namespace LaunchPlugin
             _generation = f.Generation;
             _dismissPit = false;
             string key = f.Event + "/" + f.Entry;
+            _references = new EngineerReferences();
+            _fieldSize = null;
+            _startingAverage = null;
+            _startClosed = false;
             _series.Clear();
             ClassField.Clear();
             Record = new EngineerEvent { Key = key };
@@ -357,6 +362,8 @@ namespace LaunchPlugin
                 if (!Loaded(f)) return;
                 // A silent host can resume with an advancing clock and no stale callback.
                 if (_lastObservation?.Fresh == false) Suspend();
+                bool discontinuity = f.Time < Clock || f.Time - Clock > 2;
+                if (discontinuity) InterruptComparisons();
                 var e = Record;
                 Clock = f.Time;
                 e.Limit = Convert.ToString(read(EngineerContext.Y + "WeekendInfo.WeekendOptions.IncidentLimit"));
@@ -368,9 +375,15 @@ namespace LaunchPlugin
                     EndObservation(EngineerFuelResult.Interrupted);
                 bool substitution = !_gap && _lastObservation?.Active > 0 && f.Active > 0 &&
                     _lastObservation.Active != f.Active && _lastObservation.Player == f.Player;
+                if (_lastObservation?.Active != f.Active || _lastObservation?.Player != f.Player || lane)
+                {
+                    _sectors.Remove(idx);
+                    _mixedWeather = true;
+                }
                 _lastObservation = f;
                 if (f.SessionState < 4)
                 {
+                    _gridSeen = f.SessionState == 3;
                     _greenSeen = true;
                     Available = false;
                     return;
@@ -390,11 +403,21 @@ namespace LaunchPlugin
                     }
                 }
                 if (reset) BreakAnchor();
+                if (lane && _lane != true && _published != null)
+                {
+                    foreach (string side in new[] { "Ahead.", "Behind." })
+                    {
+                        _display.Remove(side + "GainSec");
+                        for (int i=1; i<=5; i++) _display.Remove(side + "Sample" + i);
+                    }
+                }
                 if (!_gap && _lane.HasValue && _lane.Value != lane)
                     WithdrawGuidance(true);
                 if (_published != null)
                 {
                     if (_published.Rank != f.Rank) WithdrawClass(f);
+                    if (_published.Driving != f.Driving || f.Spectating != _published.Spectating || f.Local != _published.Local)
+                        _display.Remove("Observer");
                     if (_published.Driving == true && f.Driving != true)
                     {
                         _display.Remove("H2HRace.Ahead.Name");
@@ -413,6 +436,7 @@ namespace LaunchPlugin
                     dirty = _excludeLap = true;
                 }
 
+                double? before = Progress;
                 double? next = lap.HasValue && pct >= 0 && pct < 1 ? lap + pct : null;
                 // Ignore one-sided wrap updates until both halves agree.
                 if (_gap) { _observedEntry = false; _lane = null; Progress = null; _skewSince = null; }
@@ -542,6 +566,7 @@ namespace LaunchPlugin
                     if (!_exitProgress.HasValue) _canAssume = false;
                 }
                 if (lane || _gap || changed) _eligibleCrossing = null;
+                Crossing(f, discontinuity ? null : before, lane);
                 Boundary();
                 _greenSeen = _gap = false;
                 _lap = lap;

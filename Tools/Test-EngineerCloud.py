@@ -148,7 +148,7 @@ internal partial class OwnerCases {""",
 def run(out):
     owner_probes(out)
     for name in ("EngineerSession", "EngineerContext", "EngineerOperations", "EngineerTrial",
-                 "EngineerPlan", "EngineerOverview", "CarSASlot", "CarSAStyleResolver", "StintFuelMath",
+                 "EngineerComparisons", "EngineerEnvironment", "EngineerGapTrend", "EngineerPlan", "EngineerOverview", "CarSASlot", "CarSAStyleResolver", "StintFuelMath",
                  "PitObservation", "DriverAuthority", "PitServiceTimeModel"):
         (out / (name + ".cs")).write_text(source(name))
 
