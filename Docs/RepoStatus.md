@@ -1,3 +1,7 @@
+## TASK 002A — DASH — Main Screen Visual and Functional Baseline
+
+**PARTIAL** · [Main screen review](Reviews/2026-12-23_Strategy_Dash_002A/README.md) on accepted #1011 at `f3256495`. Two WPF instances changed together after one idle mode press. All protected files matched after restoration. Keep 19 paired playback comparisons open under #904. No production or candidate change.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.
