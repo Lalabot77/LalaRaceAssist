@@ -1,14 +1,14 @@
 # Race Engineer dashboard · Consolidated briefing v0.4
 
-**Draft for owner review · 23 December 2026 · UKSIM · TASK 003D · #904 / #1014**
+**Draft for owner review · 23 December 2026 · UKSIM · TASK 003E · #904 / #1014**
 
-[Illustrated draft PDF](Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Mobile index](../Reviews/2026-12-23_Race_Engineer_003D/README.md) · [Owner decisions](../Reviews/2026-12-23_Race_Engineer_003D/Owner-Decisions.md) · [Binding audit](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md)
+[Illustrated draft PDF](Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Mobile index](../Reviews/2026-12-23_Race_Engineer_003E/README.md) · [Owner decisions](../Reviews/2026-12-23_Race_Engineer_003D/Owner-Decisions.md) · [Binding audit](../Reviews/2026-12-23_Race_Engineer_003E/Audit.md)
 
 ## Authority and reading order
 
 The written 003D decisions supersede conflicting artwork, including draft fuel controls, pit timing rows, the Wide gallery column and combined Pit Exit / Rejoin. Keep [Overview v0.3](Race_Engineer_Overview_Technical_Briefing_v0.3.pdf), [003B](Race_Engineer_003B.md), [003C](Race_Engineer_003C.md) and [v0.2](Race_Engineer_Technical_Briefing_v0.2.pdf) for unaffected scope. See the [HMI standard](HMI_Design_Standard.md) for RETURN B and alert style 2.
 
-Read the design intent first, then the implemented behaviour and the acceptance boundary. The plates use illustrative editor values projected offline from native objects. They establish placement only. A dash means unavailable. White is neutral, cyan marks controls, violet estimates and amber cautions. Negative rival pace warns of a faster competitor. Negative team lap delta favours our car. Gap signs indicate direction.
+Read the design intent first, then the implemented behaviour and the acceptance boundary. 003E captures use the licensed native renderer with illustrative inputs. Other plates are 003D offline previews. Neither proves telemetry availability. See the [field matrix](../Reviews/2026-12-23_Race_Engineer_003E/Matrix.csv) and [catalogue](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md). A dash means unavailable. White is neutral, cyan marks controls, violet estimates and amber cautions. Negative rival pace warns of a faster competitor. Negative team lap delta favours our car. Gap signs indicate direction.
 
 ## Navigation and screen states
 
@@ -20,17 +20,17 @@ Read the design intent first, then the implemented behaviour and the acceptance 
 
 **Boundary.** Compact REAL is UTC HHmmZ. SIM is simulation HHmm. Detail clocks reuse EngineerClock wherever selectors leave room. The mask spans 1200 pixels here and 903 on detail pages. Check alert priority, acknowledgements and restoration on hardware.
 
-[![Overview · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/00.png)](../Reviews/2026-12-23_Race_Engineer_003D/00.png)
+[![Overview · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/00.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/00.jpg)
 
 ### 01 · Race Plan
 
 **Design.** Read the current run and three upcoming runs across the four rows. Keep driver and engineer separate. Tap RACE REMAINING to open the original Race view. RETURN goes home.
 
-**Implementation.** Run1–4 supply plan or working forecast text. LOCAL identifies scheduled starts. NOW marks the current estimate. Follow status comes from the original cursor and held-work text. Fuel and tyre cells describe intent. Live remaining time is separate.
+**Implementation.** Structured Plan.Row1–4 show driver, engineer, local start, fuel intent, tyres, box and loss. The current cursor supplies remaining planned stops, planned duration and the next assignments. NOW identifies a working estimate. Timing holds remove start times.
 
-**Boundary.** The table cannot reconstruct actual visits or an original schedule from forecast strings. Stops observed is unsuitable for stops left. Suppress unrecognised rows and unqualified totals. No remaining-race optimiser.
+**Boundary.** Offset compares the forecast end including service with the matching original run. Withhold it during a hold or in lane. Keep visits, trial and original separate. No lapping forecast or remaining-race optimisation.
 
-[![Race Plan · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/01.png)](../Reviews/2026-12-23_Race_Engineer_003D/01.png)
+[![Race Plan · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/01.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/01.jpg)
 
 ### 02 · Current Stint
 
@@ -38,9 +38,9 @@ Read the design intent first, then the implemented behaviour and the acceptance 
 
 **Implementation.** The large shared clocks remain. Points keeps an unknown denominator. StintPoints, eligible average, last three and best use Engineer history. An unknown team limit stays unknown even when an event disqualification limit exists.
 
-**Boundary.** Continuous drive, total drive, observed tyre age and all three historical comparison rows need qualified coverage. Current minus reference in seconds is green below zero and red above. Keep partial stints identifiable.
+**Boundary.** Previous, same-driver and best team comparisons use qualified history. Current minus reference is green below zero and red above. Suppress time across gaps and mixed-driver selection. Seat time, verified thresholds and tyre age remain open.
 
-[![Current Stint · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/02.png)](../Reviews/2026-12-23_Race_Engineer_003D/02.png)
+[![Current Stint · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/02.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/02.jpg)
 
 ### 03 · Weather
 
@@ -66,11 +66,11 @@ Read the design intent first, then the implemented behaviour and the acceptance 
 
 **Design.** RACE follows the effective class competitor ahead. TRACK requests the nearest physical same-class car. Read a positive distance as ahead, not as an advantage.
 
-**Implementation.** Rival pace minus ours below zero is red. Positive pace is green and can mean we are closing. Only qualified FightLaps can show an intercept. Racing ratings and laps since pit require the current Opp.Ahead1 identity, number and rank.
+**Implementation.** RACE pace compares eligible last-three averages before rounding. Negative rival minus team is red. Fight retains its independent blended closing model. Observed entries include drive-throughs. Ratings and fallback laps since pit require a matched Opp.Ahead1.
 
 **Boundary.** The first physical slot is shown only when its index and number match a verified class subject. Otherwise TRACK withholds it. No search through unknown-class cars. A service visit does not prove tyre age.
 
-[![Racing Ahead · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/05.png)](../Reviews/2026-12-23_Race_Engineer_003D/05.png)
+[![Racing Ahead · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/05.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/05.jpg)
 
 ### 06 · Our Car / H2H
 
@@ -88,9 +88,9 @@ Read the design intent first, then the implemented behaviour and the acceptance 
 
 **Implementation.** Rival minus team pace below zero is a faster pursuer and is red. A fight appears only with a current same-lap gap, closing direction and an existing valid FightLaps value. Rank changes invalidate the matched service and rating readouts.
 
-**Boundary.** Opp.Behind1 is checked against RE.Behind. A position and number match qualifies a published last-three display only within the current board window. No calculated deltas from rounded display strings.
+**Boundary.** Compare the raw eligible threes, independently of the eight-row window. Observed entries describe witnessed visits only. Retain the matched Opp.Behind1 fallback. No delta from rounded strings.
 
-[![Racing Behind · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/07.png)](../Reviews/2026-12-23_Race_Engineer_003D/07.png)
+[![Racing Behind · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/07.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/07.jpg)
 
 ### 08 · Class / Track
 
@@ -98,19 +98,19 @@ Read the design intent first, then the implemented behaviour and the acceptance 
 
 **Implementation.** EngineerDisplay.Window redistributes at the edges. P2 permits six following cars. Signed gaps use minutes from 60 seconds. Board provides last, eligible three-lap average, comparable delta and PIT or OUT. Physical names need a matching Car slot. Rank requires native confirmation.
 
-**Boundary.** The illustration shows TRACK. CLASS is linked from the review index. Team labels, rival stint lengths, PB, PEN and unverified physical pace remain blank or dashed. Rows are read-only until stable selection can be revalidated.
+**Boundary.** CLASS shows matched team labels, observed stint laps and raw three-lap comparisons. PB, PEN and unverified physical pace remain open. Selection needs a stable identity and revalidation.
 
-[![Class / Track · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/08.png)](../Reviews/2026-12-23_Race_Engineer_003D/08.png)
+[![Class / Track · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/08.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/08.jpg)
 
 ### 09 · Fuel and Stint
 
 **Design.** Keep target burn in the title. Select PUSH, NORMAL or SAVE. Fuel, burn, pit reserve and UPDATE open 10 with Preview. The active choice has a cyan outline.
 
-**Implementation.** Litres, litres per lap and selected reach come from the same Engineer operation. Preserve measured zero. Only the active reach is published. Confirmed and AgeSec retain their original meaning. The update cue turns amber when Reminder is true.
+**Implementation.** PUSH, NORMAL and SAVE show simultaneous reach using the same reserve and pit fraction. Selection still governs the target lap and time. Zero remains measured. The original manual report supplies its lap during this session. Age and reminder retain their meaning.
 
-**Boundary.** Without measured fuel, a missing report or a report at least 1200 seconds old can trigger Reminder. Main alert arbitration still applies. No parallel fuel solver or derived confirmation lap.
+**Boundary.** Without measured fuel, a missing report or age of at least 1200 seconds can trigger Reminder. No substituted burn band. A moving anchor cannot recover the original report lap after reload.
 
-[![Fuel and Stint · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/09.png)](../Reviews/2026-12-23_Race_Engineer_003D/09.png)
+[![Fuel and Stint · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/09.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/09.jpg)
 
 ### 10 · Fuel controls
 
@@ -126,11 +126,11 @@ Read the design intent first, then the implemented behaviour and the acceptance 
 
 **Design.** Four equal rows place services above transit, box and total pit loss, then current setup, then BEHIND / OUR CAR / AHEAD on exit. ADJUST opens 12. RETURN goes home.
 
-**Implementation.** EngineerStop shares fuel, compound and CLEAR ALL or SELECT ALL. Local estimates use BoxSec and LossSec. Loss already includes lane loss. The white centre exit card reports the separate player class projection when qualified.
+**Implementation.** EngineerStop shares local services and toggles. The rule names sequential or simultaneous operation and shows the NEC factor when applicable. Lane loss includes transition. Box includes overhead. Total loss includes both once. Class exit remains the player forecast.
 
-**Boundary.** The class forecast belongs to Opponents. It does not predict the effect of an uncommitted Engineer adjustment. Overall exit, lane transit, setup and rule text stay unavailable where unsupported.
+**Boundary.** The Opponents forecast does not consume the Engineer plan. Overall exit, true lane transit and unverified car adjustments remain unknown.
 
-[![Next Pit Stop · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/11.png)](../Reviews/2026-12-23_Race_Engineer_003D/11.png)
+[![Next Pit Stop · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/11.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/11.jpg)
 
 ### 12 · Adjust Pit Plan
 
@@ -138,9 +138,9 @@ Read the design intent first, then the implemented behaviour and the acceptance 
 
 **Implementation.** CLEAR ALL removes services. SELECT ALL restores MAX, prior compound and tear-off without selecting repair. ZERO works from MAX. MAX works from finite quantities. ±1 L works only for finite requests. No intermediate MAX on ZERO.
 
-**Boundary.** Direct ZERO from custom litres needs an idempotent action. Existing MAX decrement starts at tank capacity. Headroom is required before enabling it. Keep lane travel, tyre and fuel durations distinct from total loss.
+**Boundary.** Modelled tyre and refuel seconds are separate, even when concurrent. Direct ZERO and MAX and a headroom-aware step down remain deferred. Existing MAX decrement uses capacity.
 
-[![Adjust Pit Plan · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/12.png)](../Reviews/2026-12-23_Race_Engineer_003D/12.png)
+[![Adjust Pit Plan · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/12.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/12.jpg)
 
 ### 13 · Automatic Pit
 
@@ -166,7 +166,7 @@ Read the design intent first, then the implemented behaviour and the acceptance 
 
 Rejoin Assist remains independent of Pit Exit. The unmodified Alerts child sits inside the original RejoinAssist parent, fitted at 75% by its outer host. The outer Engineer instance requires RE.Driving. An inert shield mirrors the gate to protect underlying touches. No gallery choice selects it. Existing driver cancellation remains external.
 
-The source condition is RejoinAlertReasonCode > 50 with OverlayDashShowRejoinAssist enabled and no changed MsgCxPressed in 20000 ms. The supplied Alerts root, parent and child contain no MsgCx tap button. The existing shared MsgCx action also affects other message engines and pit fault recovery. RE.Acknowledge clears Engineer messages only. No replacement dispatcher was installed. Verify the physical tap route, touch interception and observer policy before acceptance.
+The source condition is RejoinAlertReasonCode > 50 with OverlayDashShowRejoinAssist enabled and no changed MsgCxPressed in 20000 ms. The supplied Alerts root, parent and child contain no MsgCx tap button. The existing shared MsgCx action also affects other message engines and pit fault recovery. RE.Acknowledge clears Engineer messages only. No replacement dispatcher was installed. Control Mapper routes MsgCx to the shared action. The 003E probe reproduced blocked central taps with the outer host visible and child inactive. Resolve routing before acceptance.
 
 Live Traffic retains the 270-pixel half range and original signed anchor ticks. Label overlap suppression protects a 37-pixel team half-band and uses 33-pixel separation in upstream draw priority. Pit Exit draws a different road. The upper car has a positive projected gap, the lower a negative one. Labels move closer for smaller gaps and stop at the card bounds. Numeric gaps remain visible. No traffic values substitute for missing predictions.
 
@@ -177,26 +177,26 @@ All rows require owner review before extending behaviour. Each proposal stays wi
 |Area|Owner and source|Smallest change or decision|Guard and acceptance test|
 |---|---|---|---|
 |00 · Clocks|Engineer settings and original plan instants|Optional zone, local HHmm with zone, date-aware DST. Keep UTC as default.|Test ambiguous and skipped times, day rollover and SIM independence.|
-|01 · Plan|Engineer plan cursor and actual receipts|Expose revisioned rows, remaining stops, target, service times, rotations and original offset. Lapping needs qualified leader forecasts.|Withdraw for held or mismatched revision. Test Follow edits against immutable original. Preserve #929.|
-|02 · Stint|Engineer history and incident rules|Supply verified next threshold, observed tyre changes, continuous and total drive time, prior stint, prior driver stint and best comparable team stint.|Test partial visits, unknown tyres, missing rule, driver swap and eligible samples. Retain #931.|
+|01 · Plan|Engineer plan and history|Rows, target, service and offset now published. Class and overall lapping still need qualified forecasts.|Check hold and original revision parity. Preserve #929.|
+|02 · Stint|Engineer and incident rules|Historical comparisons now published. Verify initial and subsequent incident warnings. Seat time and tyre changes need evidence.|Test counter resets, swaps and missing coverage. Retain #931.|
 |03–04 · Venue|Engineer weather and roster views|Add qualified trends, simulation-dated solar events, class SOF and true on-track count. Verify wind convention and map subject.|Test gaps, night rollover, no event, negative °C, spectators and camera changes.|
-|05–08 · Identity|Engineer with Opponents, CarSA and lap references|Publish nearest same-class physical identity, team-safe H2H, matched team, service history, rating comparisons, raw eligible times, physical pace, PB and PEN. Use a stable row selection key.|Reject stale generations, licence mismatch, duplicate numbers, missing ranks and swaps. Test P1, P2, last and mixed classes.|
-|09 · Reach|Engineer operations and StintFuelMath|Publish all three reaches and report lap from the same snapshot. Supply draft estimates only against a valid token.|Compare each to its selected result. Exercise measured zero, stale tokens and movement.|
+|05–08 · Identity|Engineer, Opponents, CarSA and LapReference|Raw comparisons, team and observed laps added. Need same-class search, observer H2H, ratings, PB, PEN and drill-down.|Reject stale generation, mismatched user, slot and rank. Test swaps.|
+|09 · Reach|Engineer operations and StintFuelMath|All reaches and in-memory report lap added. Draft estimates still need a valid token.|Test each mode, measured zero, reload, conflicts and movement.|
 |10 · Live edits|Engineer operations and plugin view|Authorise synchronised local edits, reserve in 5-point steps over 0–30% of one lap, equivalent litres and a dirty state. Only CONFIRM FUEL records fuel, progress and age.|Never write measured fuel or Strategy. Test reserve alone, conflict, movement exactly once, both exits and amber confirmation.|
-|11–12 · Services|Engineer and existing service model|Add direct ZERO and MAX, headroom-aware steps, rule name, lane transit, tyre and fuel durations. Qualify ABS, TC and brake bias by car and units.|Test no intermediate MAX, actual available litres, sequential sum, concurrent service overlap and configured NEC logic. Count overhead once.|
+|11–12 · Services|Engineer and current model|Rule, NEC, lane loss and components added. Need true transit, direct controls, headroom and verified car settings.|Check overlap, transition, overhead, no rate and repair.|
 |11–14 · Exit|Engineer projection using Opponents and local model|Add plan-specific overall and class exit, observer phases, uncertainty and verified threat flags. Keep current driver estimates distinct.|Test entry, box, exit, drive-through, stale order, missed box and competing visits. No inferred threat thresholds.|
 |14 · Trend|Engineer history keyed by side, entry and generation|Supply five completed-lap gap samples, validity and team gain or loss. Preserve independent series and broken lines.|Test side changes, absent laps, lapping and restarts. No interpolation.|
 |14 · Touch|Engineer display state if native pulses fail|Decide device scope and add atomic selection with readback only if host checks show a need.|Test repeated shortest touches, zoom, multiple renderers and restoration after visits.|
-|Rejoin · Routing|Alerts and Engineer owners|Confirm the intended external tap source and observer eligibility. Authorise any local mapping separately after reviewing shared MsgCx effects.|Exercise enablement, reason 50 versus 51, 20 s cancellation, masked taps and driver withdrawal. Preserve the child.|
+|Rejoin · Routing|Alerts and Engineer|Outer driver host blocked covered taps. Authorise a host-only fix that preserves parent cancellation and original widget.|Retest centre and edge, reason 50/51, 20 s suppression and role loss.|
 
 ## Source and verification matrix
 
 |Evidence|Result|Limit|
 |---|---|---|
-|003C bfc908c9 to 003D 8e1a1e8d|18 root definitions unchanged, 767 to 794 root items, 14 to 17 widgets, 20 local actions unchanged.|Controller behaviour and host rendering require native verification.|
+|003D bacf39e0 to 003E 0b400570|115 new Engineer fields. 110 directly consumed. Five native definitions changed. No control or layout change.|Installed DLL lacks 122 candidate names, including seven earlier fields.|
 |Visual Studio 2022 MSBuild 17.14.60|Release Any CPU, .NET Framework 4.8, C# 7.3. Zero warnings and errors.|Build DLL is separate from the installed DLL.|
-|Automated logic|464 Engineer, 23 Driver/Strategy, 240 H2H, 17 lane/weather/pace and mask arbitration passed. Local Node probe exercised 183 JS sites and 120 assertions.|Synthetic inputs, including held rank, zero, sign, selector, active visit and unavailable cases.|
-|Static integration|244 referenced RE properties in NCalc checks, 425 NCalc expressions, 20 actions. Source parent expression and child hash compared separately.|External host keys checked against source. No live availability claim.|
-|Licensed runtime|Not performed for 003D. No renewed exclusive allocation confirmed. Installed Engineer files and DLL preserved.|Need native editor, SVG, Live waiting, buttons, masks, pit visits, export and reimport. Physical tablet, connected, first paint, day/night and endurance remain open.|
+|Automated logic|482 Engineer, 23 Driver/Strategy, 240 H2H, 17 lane/weather/pace and masks passed. JS probe covered 207 sites and 120 assertions.|Synthetic WPF and Strategy passed. Driver retains six known #942 cases.|
+|Static integration|378 RE references, 441 distinct NCalc expressions, 20 actions. Geometry, routes and original child stable.|Six contract errors outside Engineer. Dynamic references need host checks.|
+|Licensed runtime|9.13.11 waiting. Native fixtures, SVG, warnings, touch and 29/29 round trip. Allocation released. Protected files matched.|Blocked central targets. Active driver, spectator, tablet, paired DLL and endurance remain open.|
 
-Property Snapshot list reviewed: yes, unchanged plugin exports and groups. Refresh guide images for all headers, alerts, 05–08 targets, 09–10 controls, 11–13 services and 14 selections after native acceptance. Retain #903, #904, #919, #929, #931 and #932. Hold #956 and #968. No merge, release or Daytona decision.
+Property Snapshot list reviewed: yes, all 115 additions inherit CarOppH2H. No new group. Refresh user guide images after acceptance. Retain #903, #904, #919, #929, #931 and #932. Hold #956 and #968. No merge or release.

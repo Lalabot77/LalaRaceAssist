@@ -1,5 +1,7 @@
 # Dash Studio development standard
 
+[Project-wide property search and repeatable export procedure](../../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) · [Native tap comparison](../../Reviews/2026-12-23_Race_Engineer_003E/Audit.md#touch-and-cancellation). Separate exported names from proven values. Test taps both inside and outside each transparent widget's bounds with the child active and inactive. Verify the parent and every covered control.
+
 Use for every Lala dashboard, overlay or widget change. Dashboard Management owns construction and binding discipline. [HMI](../../Product/HMI_Design_Standard.md) governs appearance. [Dash Integration](Dash_Integration.md) and the relevant subsystem govern meaning and validity. If an output is missing, record the dependency with its owner.
 
 [SimHub 9.13.11 experiment and images](../../Reviews/2026-12-17_Dash_Studio_Development/README.md) · [Engineer maintenance](../../Features/Race_Engineer_Dash_Studio.md) · [Audit](../../../Tools/Audit-Dashboard.py)

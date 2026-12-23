@@ -1,6 +1,15 @@
 # Race Engineer in Dash Studio
 
-## 003D · Current editing and test route
+## 003E · Binding and test route
+
+Start with the [review and identities](../Reviews/2026-12-23_Race_Engineer_003E/README.md), [capture procedure](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) and [element map](../Reviews/2026-12-23_Race_Engineer_003E/Candidate.csv). Filter New003E, then inspect the named object. The installed DLL lacks 122 candidate properties. Pair an authorised candidate before diagnosing those blanks.
+
+1. Bind Plan.Row1–4 directly. Keep pending status visible. Never parse RunLine or infer work from observed visits. Keep signed offset independent of original and trial edits.
+2. Compare eligible seconds before formatting. Green means negative current-minus-reference on Stint and positive rival-minus-team on RACE and CLASS. The fight label has a separate closing-rate gate.
+3. Check all three reach cells at once with one missing band. Confirm the report lap stays fixed while a measured anchor moves. Preserve both draft exits. Distinguish lane loss, tyre and refuel components from elapsed visit timers.
+4. Use the identical screen size and centre coordinate with the outer Rejoin host on and off. [Known obstruction](../Reviews/2026-12-23_Race_Engineer_003E/Audit.md#touch-and-cancellation) blocks acceptance. Check RETURN, mask, gallery, arm and cancellation separately. Keep the original widget intact.
+
+## 003D · Earlier editing and test route
 
 Use the [binding audit](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md), [layout plates](../Reviews/2026-12-23_Race_Engineer_003D/README.md) and [briefing](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). Earlier sections record older candidates.
 
@@ -10,7 +19,7 @@ Use the [binding audit](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md), [lay
 4. Exercise four Preview entries on Fuel. The reserve row in Confirm is informational. Keep both Cancel routes and the distance-corrected explicit Apply. In Adjust, test disabled ZERO for a custom request and disabled litre steps at MAX. Preserve repair removal when availability changes.
 5. EngineerStop owns both pit pages. REVisit defaults to 0. Only Auto.Services supplies 1 for the real timing row. The automatic strip is locked to Pit Exit. Confirm the local plan is separate from the player projection.
 6. In Traffic select a full Choice column. Inputs LalaRE003View1–4 mean Live, Gap Trend, Pit Exit and Class Progress. REPanel uses internal values 1 or 2 for Live zoom, 5 for Trend, 3 for Exit and 4 for Class. The header changes RE.WideTraffic without replacing the gallery choice. RELocked protects previews. Verify rapid repeats, ordinary RETURN and selection restoration after a visit.
-7. Run Tools/Test-EngineerDashboard.ps1 and Tools/Test-Engineer.ps1 after edits. With allocation, inspect first paint, 1200 × 800 and a smaller viewport, long names, missing data, SVG paths, map modes and export/reimport. The last native record belongs to 003C. Keep the current [identity list](../Reviews/2026-12-23_Race_Engineer_003D/Identities.md) separate.
+7. Run Tools/Test-EngineerDashboard.ps1 and Tools/Test-Engineer.ps1 after edits. With allocation, inspect first paint, 1200 × 800 and a smaller viewport, long names, missing data, SVG paths, map modes and export/reimport. The pre-003D native record belongs to 003C. Keep the historical [identity list](../Reviews/2026-12-23_Race_Engineer_003D/Identities.md) separate.
 
 ## 003C · Editing 05–14
 

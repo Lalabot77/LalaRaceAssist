@@ -1,5 +1,19 @@
 # SimHub Parameter Inventory
 
+### 003E · Candidate Engineer publications
+
+[All 115 exact registrations and consumers](../Reviews/2026-12-23_Race_Engineer_003E/Candidate.csv) · [Units, cadence, guards and role limits](../Reviews/2026-12-23_Race_Engineer_003E/Matrix.csv). Prefix each suffix with LalaLaunch.RE. All inherit CarOppH2H. No new action or setting. The [licensed host catalogue](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) is a separate point-in-time observation.
+
+|Family|Members|Meaning and unavailable state|
+|---|---|---|
+|Plan|Mode, Stops, TargetSec, OffsetSec, Drivers, Engineers, Tyres|Schedule revision and next four assignments. Stops excludes END. Signed seconds compare forecast end with matching original. Withhold offset on hold, in lane or detached.|
+|Plan.Row1–4|No, Driver, Engineer, Laps, Start, Fuel, Tyres, BoxSec, LossSec|Current cursor and next three. Local planned start, litres to fill to or MAX and service intent. No service at END. Missing rows return null.|
+|History.Previous, History.Driver, History.BestTeam|Name, DurationSec, Laps, AverageSec, DeltaSec|Completed eligible records. No timing across gaps. Current average minus reference, in seconds.|
+|Ahead, Behind|ThreeSec, ThreeDeltaSec, ObservedLaps, ObservedStops|Matched raw mean, rival minus team seconds, laps since observed exit and witnessed entries. No assumed tyre change.|
+|Board1–8|TeamName, LastSec, ThreeSec, ThreeDeltaSec, ObservedLaps|Qualified current class window. Team label needs a verified team. Withdraw on rank or identity loss.|
+|Operations at RE root|ReachPush, ReachNormal, ReachSave, ConfirmedLap|Fractional laps to pit by valid band and one-based manual observation lap. No reconstruction after reload.|
+|Service at RE root|ServiceRule, NecPercent, LaneLossSec, TyreServiceSec, RefuelSec|Configured model, NEC percent only if applicable, lane loss including transition and components before overhead. Keep BoxSec and LossSec as totals. Unknown timing stays null.|
+
 [003D audited consumers](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md) · New display reads include matched Opp and Car slots, PitExit, PitLite.Live.TimeOnPitRoadSec, Pit.Box.Active and ElapsedSec, RejoinCurrentPitPhaseName and the original Alerts gate. REVisit is a dashboard variable. REPanel now separates Trend from Live zoom. No new plugin exports, action registrations, settings or Property Snapshot groups.
 
 [003C consumers](../Product/Race_Engineer_003C.md) · REPanel, RELocked and REVisibleBars are dashboard variables. LalaRE003View1–4 are graphical inputs. No new plugin exports, settings, actions or snapshot groups. Keep RE.WideTraffic and RE.TrafficScale paired.

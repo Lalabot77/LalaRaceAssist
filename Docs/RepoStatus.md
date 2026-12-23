@@ -1,3 +1,7 @@
+## TASK 003E — RACE ENGINEER — Property Discovery and Read-Only Publications
+
+OWNER REVIEW · [#1014 evidence](Reviews/2026-12-23_Race_Engineer_003E/README.md) · [Property search](Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md). 0b400570 adds 115 read-only Engineer properties and 110 direct uses. Build, Engineer, WPF and Strategy controls passed. Native review partial. The visible outer Rejoin host blocked covered Overview targets. Driver #942 and external dashboard findings remain separate. UKSIM released with installed identities restored. Hold #956 and #968. No production approval.
+
 ## TASK 003D — RACE ENGINEER — Owner revisions and v0.4 briefing
 
 OWNER REVIEW · #1014 · 8e1a1e8d · [003D plates](Reviews/2026-12-23_Race_Engineer_003D/README.md) · [Consolidated v0.4 draft](Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). Offline build, regression, package and document checks passed. No renewed SimHub slot confirmed. Runtime, paired candidate, guide imagery and owner decisions remain open. Retain TASK 003. Hold #956 and #968. No release.

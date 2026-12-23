@@ -1,3 +1,7 @@
+## TASK 003E — RACE ENGINEER — Property Discovery and Read-Only Publications (#904 #881)
+
+Both user-facing and internal · [Review](../Reviews/2026-12-23_Race_Engineer_003E/README.md) · [v0.4 draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). The tablet now consumes structured plan rows, eligible history, raw rival comparisons, simultaneous reaches, original report lap and qualified service components. RE inherits CarOppH2H. No new shared behaviour, transaction or setting. [Searchable idle catalogue](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) separates host and source. Native touch interference remains a blocker.
+
 ## TASK 003D — RACE ENGINEER — Owner revisions and v0.4 briefing (#904 #881)
 
 Both user-facing and internal · [Current draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) and [HMI standard](../Product/HMI_Design_Standard.md) add RETURN B, alert style 2, five symbols, guarded driver assistance, physical and class tables, protected fuel and service controls, visit timing and a four-column gallery. [003D evidence](../Reviews/2026-12-23_Race_Engineer_003D/README.md) contains offline projections. Earlier PDFs and screenshots remain separate. No plugin change or production acceptance.

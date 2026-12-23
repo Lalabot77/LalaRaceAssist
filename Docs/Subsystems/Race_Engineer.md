@@ -1,6 +1,18 @@
 # Race Engineer
 
-## 003D · Current display and action boundary
+## 003E · Read-only dashboard publications
+
+[Binding decisions and proposals](../Reviews/2026-12-23_Race_Engineer_003E/Audit.md) · [Exact keys](../Reviews/2026-12-23_Race_Engineer_003E/Candidate.csv) · [Owner review](../Reviews/2026-12-23_Race_Engineer_003E/README.md).
+
+EngineerSession.Read resolves Plan fields under Sync, including detached schedules. Follow additionally needs the same ready event. The offset uses the locked forecast end minus the corresponding original end. Detachment, holds, missing original and lane states cannot provide it. A terminal END has no planned box or loss. Trials cannot drive these bindings.
+
+Projection supplies historical cohorts and matched class data. The immediate previous row never skips an incomplete stint. Driver history requires the same unmixed user. Eligible means require three samples. Current minus history favours negative. Rival minus our three favours positive. Keep the independent blended closing model for fight estimates. Never concatenate samples across an occupant change. Entry counts can include visits without service.
+
+Operations exposes three independently qualified reaches from StintFuelMath. Confirmation lap is in memory only and refers to the original quantity observation. Reporting, elapsed age, measured-zero precedence, movement correction, transactions and persisted schema are unchanged. The same PitServiceTimeResult supplies component times, current box and loss. Preserve the model's overhead and transition once. Lane loss is not a transit clock.
+
+Native tests found an Overview hit area blocked while the outer Rejoin widget was visible with its child inactive. Keep operational approval open. No shared Rejoin or cancellation change.
+
+## 003D · Prior display and action boundary
 
 The [v0.4 draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) supersedes earlier presentation descriptions where the owner revised them. See the [property and action map](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md). The local surface still issues 20 Engineer actions. There is no simulator command or plugin change.
 
