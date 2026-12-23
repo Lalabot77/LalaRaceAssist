@@ -200,7 +200,9 @@ internal static class EngineerBindings
         CheckReferences(dash);
         void Cell(string key, string signature, object input, string expected)
         {
-            string formula = Formula(dash, dash, signature);
+            string member = key.EndsWith(".PaceDeltaSec", StringComparison.Ordinal)
+                ? "Engineer" + key.Split('.')[0] : dash;
+            string formula = Formula(dash, member, signature);
             if (!Equals(Evaluate(formula, cell: key, value: input), expected))
                 throw new Exception("Engineer display mismatch for " + key);
         }
@@ -220,9 +222,9 @@ internal static class EngineerBindings
             var key = side + ".PaceDeltaSec";
             var signature = "format([LalaLaunch.RE." + key + "],";
             Cell(key, signature, null, "--");
-            Cell(key, signature, 1.25, "+1.250 s/lap");
-            Cell(key, signature, -1.25, "-1.250 s/lap");
-            Cell(key, signature, 0, "0.000 s/lap");
+            Cell(key, signature, 1.25, "+1.25s");
+            Cell(key, signature, -1.25, "-1.25s");
+            Cell(key, signature, 0, "0.00s");
         }
         Console.WriteLine("PASS 17 Engineer lane, weather and pace cases with simulated host functions");
         string header = Formula(dash, dash, "RE.Message],'')=''");

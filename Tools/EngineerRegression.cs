@@ -1523,6 +1523,27 @@ internal static class EngineerRegression
             !(bool)session.Operation("Repair") && (string)session.Operation("FuelAdd") == "MAX", "restore selections");
         Check((double)session.Operation("LossSec") - (double)session.Operation("BoxSec") == 26, "lane once");
         Check(!session.Act("Repair"), "no repair");
+        Check(session.Act("Push") && Equals(session.Operation("Mode"), "PUSH") &&
+            session.Act("Normal") && Equals(session.Operation("Mode"), "NORMAL") &&
+            session.Act("Save") && Equals(session.Operation("Mode"), "SAVE"), "003C mode controls");
+        Check(session.Act("ZeroMax") && Equals(session.Operation("FuelAdd"), "0 L") &&
+            session.Act("AddUp") && Equals(session.Operation("FuelAdd"), "1 L") &&
+            session.Act("AddDown") && Equals(session.Operation("FuelAdd"), "0 L") &&
+            session.Act("ZeroMax") && Equals(session.Operation("FuelAdd"), "MAX"), "003C local volume controls");
+        Check(session.Act("TearOff") && Equals(session.Operation("TearOff"), false) &&
+            session.Act("TearOff") && Equals(session.Operation("TearOff"), true), "003C tear-off toggle");
+        model.RepairAvailable = true;
+        Refresh();
+        Check(session.Act("Repair") && Equals(session.Operation("Repair"), true) &&
+            session.Operation("BoxSec") == null, "003C repair withdraws box time");
+        model.RepairAvailable = false;
+        Refresh();
+        Check(session.Act("Repair") && Equals(session.Operation("Repair"), false), "003C cancel unavailable repair");
+        var originalFuel = session.Operation("Fuel");
+        Check(session.Act("Preview") && session.Act("LitreDown") && session.Act("BurnUp") &&
+            session.Act("Preview") && Equals(session.Operation("PreviewFuel"), originalFuel) &&
+            Equals(session.Operation("PreviewBurn"), session.Operation("Burn")) &&
+            session.Act("Cancel") && !session.Act("Apply"), "003C reload and abandon draft");
         model.Pace = 30;
         Refresh();
         Check(ShowMessage().Contains("10 MIN"), "pit advisory");

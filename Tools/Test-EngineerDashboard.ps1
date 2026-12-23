@@ -41,12 +41,33 @@ try {
     $clockIds = @()
     $traffic=$pages['EngineerTraffic.djson']
     if ($traffic.BaseWidth -ne 290 -or $traffic.BaseHeight -ne 693) { throw 'Incorrect traffic size' }
+    $picker = @($dash.Variables.DashboardVariables | Where-Object VariableName -eq 'REPanel')
+    if ($picker.Count -ne 1 -or $picker.ValueExpression.Expression -notmatch 'RE.WideTraffic') {throw 'Selection owner'}
+    $trafficNodes = @(Get-DashboardItems $traffic.Screens.Items)
+    $stop = @(Get-DashboardItems $pages['EngineerStop.djson'].Screens.Items)
+    foreach ($action in 'ToggleServices','ZeroMax','Tyres') {
+        if (@($stop | Where-Object TriggerAction -eq "LalaLaunch.RE.$action").Count -ne 1) {throw "Stop $action"}
+    }
+    $order = @($stop | Where-Object Name -in 'Exit.Behind','Exit.Team','Exit.Ahead' | Sort-Object Left)
+    if (($order.Name -join ',') -ne 'Exit.Behind,Exit.Team,Exit.Ahead') {throw 'Pit exit sequence'}
+    foreach ($name in 'EngineerAhead','EngineerBehind','EngineerDuel','EngineerOrder') {
+        $views = $pages["$name.djson"].Screens
+        $required = if ($name -eq 'EngineerDuel') {3} else {2}
+        if ($views.Count -ne $required) {throw "Missing views $name"}
+        foreach ($view in $views) {
+            $links = @(Get-DashboardItems $view.Items | Where-Object { $_.Behavior.Settings.ScreenId })
+            if (($links.Behavior.Settings.ScreenId | Sort-Object -Unique).Count -ne $required -or
+                @($links | Where-Object { $_.Behavior.Settings.ScreenId -notin $views.ScreenId }).Count) {throw "Selector $name"}
+        }
+    }
+    if (@($trafficNodes | Where-Object Name -like 'Bar*.Anchor').Count -ne 10 -or
+        @($trafficNodes | Where-Object Name -eq 'Traffic.Priority').Count -ne 1) {throw 'Traffic priority'}
     $bars=@(Get-DashboardItems $traffic.Screens.Items | Where-Object Name -like 'Traffic.Draw*')
     if ($bars.Count -ne 10) { throw 'Missing physical traffic bars' }
     foreach ($bar in $bars) {
         $top=$bar.Bindings.Top.Formula.Expression
         $gate=$bar.Bindings.Visible.Formula.Expression
-        if ($top -notmatch 'Bar\d+\.Gap' -or $top -notmatch '270.0' -or $gate -notmatch 'WideTraffic' -or
+        if ($top -notmatch 'Bar\d+\.Gap' -or $top -notmatch '270.0' -or $gate -notmatch 'variable.REPanel' -or
             $gate -notmatch '<=' -or $top -match 'Threat') { throw 'Unbounded or displaced traffic' }
     }
     $count = 0
@@ -55,7 +76,7 @@ try {
         $nodes = @(Get-DashboardItems $screen.Items)
         $auto = $screen.Name -eq 'Automatic pit'
         $overviewPage = $screen.Name -eq 'Overview'
-        if ($screen.Name -in @('Race Plan','Stint','Weather','Track Map')) {
+        if ($screen.Name -in @('Race Plan','Stint','Weather','Track Map','Fuel','Traffic')) {
             $instance = @($nodes | Where-Object FileName -eq 'EngineerClock.djson')
             if ($instance.Count -ne 1) { throw "Clock on $($screen.Name)" }
             $clockIds += $instance[0].WidgetUniqueInstanceId
@@ -84,33 +105,45 @@ try {
             }
             if (@($nodes | Where-Object { $_.Behavior.Settings.ScreenId }).Count -ne 11) { throw 'Overview destinations' }
         }
-        if ($screen.Name -in @('Pit','Adjust','Automatic pit')) {
+        if ($screen.Name -in @('Pit','Automatic pit')) {
+            if (@($nodes | Where-Object FileName -eq 'EngineerStop.djson').Count -ne 1) {throw 'Shared services'}
+        }
+        if ($screen.Name -eq 'Confirm') {
+            if (@($nodes | Where-Object TriggerAction -eq 'LalaLaunch.RE.Cancel').Count -ne 2) {throw 'Draft escape'}
+        }
+        if ($screen.Name -eq 'Traffic') {
+            $choices = @($nodes | Where-Object TriggerSimHubInputName -like 'LalaRE003View*')
+            if (($choices.TriggerSimHubInputName | Sort-Object -Unique).Count -ne 4 -or
+                @($choices | Where-Object { $_.Behavior.Settings.ScreenId -ne $ids[0] -or $_.Height -lt 690 }).Count) {throw 'Gallery routes'}
+        }
+        if ($screen.Name -eq 'Adjust') {
             if (@($nodes | Where-Object TriggerAction -eq 'LalaLaunch.RE.ToggleServices').Count -ne 1) { throw 'Service toggle' }
         }
         if ($auto) {
             $back = $nodes | Where-Object Name -eq 'Automaticpit.Surface.Caption'
             $dismiss = @($nodes | Where-Object TriggerAction -eq 'LalaLaunch.RE.DismissPit')
             if ($back.Width -ne 1200 -or $back.Height -ne 800 -or $back.BackgroundColor -notlike '#FF*' -or
-                $dismiss.Count -ne 1 -or $dismiss[0].Top -lt 665 -or !$screen.IsOverlayLayer) { throw 'Automatic pit masking or dismissal' }
+                $dismiss.Count -ne 1 -or $dismiss[0].Top -gt 10 -or $dismiss[0].Left -ne 905 -or !$screen.IsOverlayLayer) { throw 'Automatic pit masking or dismissal' }
         }
         if ($overviewPage -or $auto -or $screen.IsForegroundLayer) {
-            $width = if ($screen.IsForegroundLayer) {903} else {1200}
+            $width = if ($screen.IsForegroundLayer -or $auto) {903} else {1200}
             $cover = @($nodes | Where-Object Name -eq 'Message.Banner')
             $mask = @($nodes | Where-Object TriggerAction -eq 'LalaLaunch.RE.Acknowledge')
             if ($cover.Count -ne 1 -or $cover[0].Width -ne $width -or $cover[0].Height -lt 94 -or
                 $cover[0].BackgroundColor -notlike '#FF*' -or $mask.Count -ne 1 -or $mask[0].Width -ne $width -or
                 $screen.Items[-1].Bindings.Visible.Formula.Expression -notmatch 'RE.Message') { throw 'Header mask' }
         } else {
-            $backButton = @($nodes | Where-Object { $_.Behavior.Settings.ScreenId -eq $ids[0] })
+            $target = if ($screen.Name -eq 'Adjust') {$routes['Pit']} else {$ids[0]}
+            $backButton = @($nodes | Where-Object { $_.Behavior.Settings.ScreenId -eq $target -and $_.Left -eq 905 -and $_.Top -lt 94 })
             if ($backButton.Count -ne 1 -or $backButton[0].Left -ne 905 -or $screen.ForegroundLayerScreenId -ne $chrome[0].ScreenId -or
                 ($screen.Name -eq 'Confirm' -and $backButton[0].TriggerAction -ne 'LalaLaunch.RE.Cancel')) { throw "Return on $($screen.Name)" }
         }
-        if (!$screen.IsForegroundLayer -and $screen.Name -notin @('Class','H2H')) {
+        if (!$screen.IsForegroundLayer -and $screen.Name -notin @('Class','H2H','Traffic')) {
             $widget=@($nodes | Where-Object FileName -eq 'EngineerTraffic.djson')
             if ($widget.Count -ne 1 -or $widget[0].Top -lt 96 -or $widget[0].Left -ne 905) {throw "Traffic panel on $($screen.Name)"}
             $trafficIds+=$widget[0].WidgetUniqueInstanceId
         }
-        if ($screen.Name -eq 'Class' -and @($nodes | Where-Object Name -like 'Board*.*').Count -ne 64) { throw 'Class rows' }
+        if ($screen.Name -eq 'Class' -and @(Get-DashboardItems $pages['EngineerOrder.djson'].Screens[0].Items | Where-Object Name -like 'Board*.Rank').Count -ne 8) { throw 'Class rows' }
         foreach ($item in $nodes) {
             $count++
             if ($null -ne $item.Left -and ($item.Left -lt 0 -or $item.Top -lt 0 -or ($item.Left + $item.Width) -gt $dash.BaseWidth -or
@@ -118,12 +151,12 @@ try {
             if ($item.Behavior -and $ids -notcontains $item.Behavior.Settings.ScreenId) { throw 'Unknown screen' }
         }
     }
-    if (($trafficIds | Sort-Object -Unique).Count -ne 15 -or ($clockIds | Sort-Object -Unique).Count -ne 4) { throw 'Widget instances' }
+    if (($trafficIds | Sort-Object -Unique).Count -ne 14 -or ($clockIds | Sort-Object -Unique).Count -ne 6) { throw 'Widget instances' }
     foreach ($page in $pages.Values) {
         foreach ($item in (Get-DashboardItems $page.Screens.Items)) {
             if ($item.SimulateKey) { throw 'Unexpected key binding' }
             if ($item.FileName -and !$pages.ContainsKey($item.FileName)) { throw "Widget missing $($item.FileName)" }
-            if ($page -eq $traffic -or $page -eq $dash) {
+            if ($page -eq $traffic -or $page -eq $dash -or $page.Metadata.Title -like 'Engineer*') {
                 if ($item.TriggerAction -and $item.TriggerAction -notmatch '^LalaLaunch\.RE\.') { throw 'External action' }
                 if ($item.Name -match '^(Element|Tap)\d+$' -or ($item.Bindings.Text -and !$item.Text.Trim())) { throw "Uneditable $($item.Name)" }
             }
