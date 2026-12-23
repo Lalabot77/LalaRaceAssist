@@ -1,6 +1,6 @@
 # Project Index
 
-[Strategy Dash Basic and Advanced · idle evidence and replay coverage](Reviews/2026-12-23_Strategy_Dash_002A/README.md)
+[Strategy Dash Basic and Advanced · 20 illustrated main-screen comparisons](Reviews/2026-12-23_Strategy_Dash_002A/README.md)
 
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 

@@ -1,6 +1,6 @@
 ## TASK 002A — DASH — Main Screen Visual and Functional Baseline
 
-**PARTIAL** · [Main screen review](Reviews/2026-12-23_Strategy_Dash_002A/README.md) on accepted #1011 at `f3256495`. Two WPF instances changed together after one idle mode press. All protected files matched after restoration. Keep 19 paired playback comparisons open under #904. No production or candidate change.
+**OWNER REVIEW** · [20 illustrated main-screen comparisons](Reviews/2026-12-23_Strategy_Dash_002A/README.md) on accepted #1011 at `f3256495`. Nine supervised passes added 19 operational contexts to the retained idle evidence under #904. Basic retained fuel advice during wet service and after player finish. Keep #1016 and #1017 open. All 3,236 protected files and both Snapshot locations matched after restoration. No production or candidate change.
 
 ## TASK 018E — CORE — Runtime Termination Reliability
 
