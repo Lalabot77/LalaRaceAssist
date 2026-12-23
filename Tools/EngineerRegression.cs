@@ -1017,6 +1017,11 @@ internal static class EngineerRegression
         for (int i=3; i<=5; i++) { laps[1]=other.Lap=i; other.LastLapSec=90+i; Tick(); }
         Check(Equals(session.Read("Board1.ThreeSec"),94d) && Equals(session.Read("Ahead.ThreeSec"),94d) &&
             session.Read("Ahead.ThreeDeltaSec")==null, "observer raw pace needs two eligible samples for comparison");
+        session.Record.Current.Pace.AddRange(new[] { 95d, 95d, 95d });
+        Tick();
+        Check(Equals(session.Read("Board1.ThreeDeltaSec"),-1d) && Equals(session.Read("Ahead.ThreeDeltaSec"),-1d),
+            "same entry raw average minus our last three without display rounding");
+        session.Record.Current.Pace.Clear();
         other.UserID=999; Tick();
         Check(session.Read("Board1.TeamName")==null && session.Read("Ahead.ThreeSec")==null, "wrong occupant removes labels and pace");
         other.UserID=2; other.LastLapSec=59.9998; laps[1]=other.Lap=2; Tick();
@@ -1551,6 +1556,10 @@ internal static class EngineerRegression
         Check(session.Act("Push") && Equals(session.Operation("Mode"), "PUSH") &&
             session.Act("Normal") && Equals(session.Operation("Mode"), "NORMAL") &&
             session.Act("Save") && Equals(session.Operation("Mode"), "SAVE"), "003C mode controls");
+        Check(Equals(session.Operation("Reach"),session.Operation("ReachSave")), "save reach parity");
+        session.Act("Push");
+        Check(Equals(session.Operation("Reach"),session.Operation("ReachPush")), "push reach parity");
+        session.Act("Save");
         Check(session.Act("ZeroMax") && Equals(session.Operation("FuelAdd"), "0 L") &&
             session.Act("AddUp") && Equals(session.Operation("FuelAdd"), "1 L") &&
             session.Act("AddDown") && Equals(session.Operation("FuelAdd"), "0 L") &&
@@ -1560,7 +1569,8 @@ internal static class EngineerRegression
         model.RepairAvailable = true;
         Refresh();
         Check(session.Act("Repair") && Equals(session.Operation("Repair"), true) &&
-            session.Operation("BoxSec") == null, "003C repair withdraws box time");
+            session.Operation("BoxSec") == null && session.Operation("TyreServiceSec")==null &&
+            session.Operation("RefuelSec")==null, "repair withdraws box and service components");
         model.RepairAvailable = false;
         Refresh();
         Check(session.Act("Repair") && Equals(session.Operation("Repair"), false), "003C cancel unavailable repair");

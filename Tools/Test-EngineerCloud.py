@@ -50,7 +50,8 @@ def check_bindings(out):
         elif isinstance(value, dict):
             for key, child in value.items():
                 if key == "Expression" and isinstance(child, str):
-                    refs.update(re.findall(r"LalaLaunch\.(RE\.[\w.]+)", child))
+                    # Dynamic $prop prefixes end in a dot. Only complete literals are registrations.
+                    refs.update(re.findall(r"""LalaLaunch\.(RE\.[\w.]*\w)(?=['"\]])""", child))
                 elif key == "TriggerAction" and str(child).startswith("LalaLaunch.RE."):
                     used.add(child[len("LalaLaunch.RE."):])
                 else:

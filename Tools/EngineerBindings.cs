@@ -200,7 +200,7 @@ internal static class EngineerBindings
         CheckReferences(dash);
         void Cell(string key, string signature, object input, string expected)
         {
-            string member = key.EndsWith(".PaceDeltaSec", StringComparison.Ordinal)
+            string member = key.EndsWith(".ThreeDeltaSec", StringComparison.Ordinal)
                 ? "Engineer" + key.Split('.')[0] : dash;
             string formula = Formula(dash, member, signature);
             if (!Equals(Evaluate(formula, cell: key, value: input), expected))
@@ -219,8 +219,8 @@ internal static class EngineerBindings
         }
         foreach (var side in new[] { "Ahead", "Behind" })
         {
-            var key = side + ".PaceDeltaSec";
-            var signature = "format([LalaLaunch.RE." + key + "],";
+            var key = side + ".ThreeDeltaSec";
+            var signature = "format([LalaLaunch.RE." + key + "],'+0.00;-0.00;0.00')+'s'";
             Cell(key, signature, null, "--");
             Cell(key, signature, 1.25, "+1.25s");
             Cell(key, signature, -1.25, "-1.25s");
