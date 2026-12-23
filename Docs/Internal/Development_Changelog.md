@@ -1,3 +1,7 @@
+## TASK 002A — DASH — Main Screen Visual and Functional Baseline (#904)
+
+Internal only. [Strategy Dash review](../Reviews/2026-12-23_Strategy_Dash_002A/README.md) adds 19 supervised operational comparisons and retains the shared idle choice across two WPF windows. The mobile review separates observed service, timing, window and finish behaviour from visibility rules and recommendations. Physical device checks remain open. No plugin, dashboard, settings contract or user workflow change.
+
 ## TASK 018E — CORE — Runtime Termination Reliability (#901)
 
 Internal only. [Termination evidence and procedure](../../Tools/Snapshot/Termination.md) add a paired journal check and bounded waits for Live to supervised ReplayGuard campaigns. Preserve the one-pass default, 7,200-second maximum, Snapshot limits and historical evidence. No plugin or Strategy changes.

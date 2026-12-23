@@ -1,3 +1,7 @@
+## TASK 002A — DASH — Main Screen Visual and Functional Baseline
+
+**OWNER REVIEW** · [20 illustrated main-screen comparisons](Reviews/2026-12-23_Strategy_Dash_002A/README.md) on accepted #1011 at `f3256495`. Nine supervised passes added 19 operational contexts to the retained idle evidence under #904. Basic retained fuel advice during wet service and after player finish. Keep #1016 and #1017 open. All 3,236 protected files and both Snapshot locations matched after restoration. No production or candidate change.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

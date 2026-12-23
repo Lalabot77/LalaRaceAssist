@@ -1,0 +1,91 @@
+# TASK 002A — DASH — Main Screen Visual and Functional Baseline
+
+**Owner review · all 20 contexts illustrated.** UKSIM · 23 December 2026 · [Draft #1015](https://github.com/Lalabot77/LalaRaceAssist/pull/1015) · [Dashboard #904](https://github.com/Lalabot77/LalaRaceAssist/issues/904) · [Programme #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
+
+[Download the ZIP](DASH-002A.zip) · [Self-contained HTML](Review.html) · [SHA-256 checksums](SHA256SUMS.txt)
+
+Extract the ZIP and open **Review.html** in a browser. Choose a phase, tap a picture and switch between modes at the same size. The review includes 19 new operational comparisons, the retained idle comparison and 12 supporting pairs. All 64 individual images are linked below. The earlier source maps and expressions are folded under the relevant runtime findings.
+
+## Where the layouts diverge
+
+|Wet service · Basic|Wet service · Advanced|
+|---|---|
+|[![Basic stays on single stint](images/16-service-basic.jpg)](images/16-service-basic.jpg)|[![Advanced shows pit stop](images/16-service-advanced.jpg)](images/16-service-advanced.jpg)|
+|At 410 / 720, PUSH TO END and +17.6 L SAFE remain dominant.|At the same stop the box estimate is 32 seconds with 24 L to go.|
+
+|Player finished · Basic|Player finished · Advanced|
+|---|---|
+|[![Basic retains fuel advice](images/19-finish-basic.jpg)](images/19-finish-basic.jpg)|[![Advanced shows result](images/19-finish-advanced.png)](images/19-finish-advanced.png)|
+|At 410 / 800, the leader banner sits above CRITICAL and −0.5 L LOW.|The same banner accompanies positions, best laps, LeaderFinished and 2.2 L end fuel.|
+
+* **Observed** · At Mugello the Advanced bar showed Open in 0.0L while both bodies said WAIT. The stable window was closed. Both bodies then changed to OPEN to L16 under continuous 1× playback. During the first timed solo qualifying lap both still exported OUT LAP. A later Basic sample read 320. A single press in the second idle window changed both clients. The retained idle test was not repeated.
+* **Source** · The [accepted dashboard](https://github.com/Lalabot77/LalaRaceAssist/blob/f32564950c124cf0f3991f567d3dce7843625754/Dash%20Files/Lala-Strategy%20Dash.simhubdash) has seven ActivityPhase visibility expressions in Basic and none in Advanced. Basic’s box band requires a session above 419. Advanced combines a native Race gate, legacy phase, raw state and time, rejoin status, stops and fractional stints. The [selected-burn bar and stable window](https://github.com/Lalabot77/LalaRaceAssist/blob/f32564950c124cf0f3991f567d3dce7843625754/Docs/Subsystems/Strategy/Fuel_Model_Subsystem.md#7-pit-window-state-machine) answer different questions. The [mode action](https://github.com/Lalabot77/LalaRaceAssist/blob/f32564950c124cf0f3991f567d3dce7843625754/LalaLaunch.cs#L165-L175) persists a shared choice.
+* **Recommended order** · Prioritise physical service and player finish. Align both modes to the [presentation exports](https://github.com/Lalabot77/LalaRaceAssist/blob/f32564950c124cf0f3991f567d3dce7843625754/Docs/Subsystems/Dashboard_Management/Dash_Integration.md) with explicit validity and overlay precedence. Separate forecasts from the stable decision and the MFD request. Preserve 1060 × 540 and shared details. Apply the Race Engineer HMI direction later, with a visible one-touch instance-local selector. Test tile navigation separately from service commands. Each phase in the HTML includes an owner question.
+
+## Capture register
+
+Numbers are **SessionType / ActivityPhase / legacy StrategyDash.Phase** in both modes. Image links show approximate replay minutes and seconds, then exact capture UTC on 23 December 2026. Replay IDs identify the telemetry.json recording stems. Playback start, a nearby indexed frame or the solo qualifying clock anchored elapsed estimates. A seek is a positioning aid only. Matched images are sequential, so values and timers can change. Window A and B denote two idle instances.
+
+|Context|Recording|Exports|Basic or A|Advanced or B|Separation|Expected comparison and limit|
+|---|---|---|---|---|---|---|
+|01 · Idle|Live · no game · No replay|0 / 0 / 0|[Basic · Live · 21:01:58.945](images/idle-simple.png)|[Advanced · Live · 21:01:38.527](images/idle-advanced.png)|20.42 s|Check mode and source labels in the shared idle role. Dual windows cover idle only.|
+|01 · Before the press · both windows show SIMPLE|Live · no game · No replay|0 / 0 / 0|[Window A · Live · 21:06:40.365](images/idle-a-before.png)|[Window B · Live · 21:06:40.478](images/idle-b-before.png)|0.11 s|Check mode and source labels in the shared idle role. Dual windows cover idle only.|
+|01 · After pressing B · both show ADVANCED|Live · no game · No replay|0 / 0 / 0|[Window A · Live · 21:06:50.949](images/idle-a-after.png)|[Window B · Live · 21:06:50.826](images/idle-b-after.png)|0.12 s|Check mode and source labels in the shared idle role. Dual windows cover idle only.|
+|02 · Offline testing|Spielberg · offline · 20260616_133857|100 / 700 / 5|[Basic · ≈00:34 · 22:03:36.090](images/02-offline-basic.jpg)|[Advanced · ≈00:15 · 22:03:16.540](images/02-offline-advanced.jpg)|19.55 s|Check learning and profile readiness. The car is in pit context.|
+|03 · Practice garage|Zandvoort · garage · 20261005_101106|200 / 10 / 5|[Basic · ≈00:19 · 22:33:27.387](images/03-practice-garage-basic.png) · name masked|[Advanced · ≈00:20 · 22:33:28.663](images/03-practice-garage-advanced.png) · name masked|1.28 s|Compare pre-lap references. The garage signal is brief.|
+|04 · Practice on track|Zandvoort · practice · 20261005_101106|200 / 310 / 5|[Basic · ≈04:54 · 21:48:25.709](images/04-practice-running-basic.png) · name masked|[Advanced · ≈04:27 · 21:47:58.775](images/04-practice-running-advanced.png) · name masked|26.93 s|Compare the first result with the reference. No learning action.|
+|05 · Qualifying garage|Zandvoort · solo qualifying · 20261005_101106|310 / 10 / 5|[Basic · ≈23:09 · 21:48:53.218](images/05-qualifying-garage-basic.jpg)|[Advanced · ≈23:17 · 21:49:00.647](images/05-qualifying-garage-advanced.jpg)|7.43 s|Check setup-based endurance. The fuel rail changes between views.|
+|06 · Qualifying outlap|Zandvoort · solo qualifying · 20261005_101106|310 / 400 / 5|[Basic · ≈24:08 · 21:49:51.464](images/06-qualifying-out-basic.jpg)|[Advanced · ≈23:49 · 21:49:33.238](images/06-qualifying-out-advanced.jpg)|18.23 s|Compare moving endurance before the line. Solo session only.|
+|07 · Qualifying flying lap|Zandvoort · solo qualifying · 20261005_101106|310 / 400 / 5|[Basic · ≈25:41 · 21:51:24.997](images/07-qualifying-flying-basic.jpg)|[Advanced · ≈26:10 · 21:51:53.393](images/07-qualifying-flying-advanced.jpg)|28.40 s|Compare the first timed attempt. No lap validity verdict.|
+|08 · Pre-race preparation|Road America · preparation · 20261220_155847|430 / 100 / 1|[Basic · ≈00:12 · 22:13:17.723](images/08-pre-race-basic.jpg)|[Advanced · ≈00:20 · 22:13:25.832](images/08-pre-race-advanced.jpg)|8.11 s|Compare plan and live classification. Unusual race duration.|
+|08 · Garage · both retain PRE RACE as the activity changes|Road America · preparation · 20261220_155847|430 / 10 / 1|[Basic · ≈00:36 · 22:13:41.731](images/08-parked-basic.jpg)|[Advanced · ≈00:37 · 22:13:42.360](images/08-parked-advanced.jpg)|0.63 s|Compare plan and live classification. Unusual race duration.|
+|09 · Gridding and start ready|Zandvoort · opening · 20261005_104221|410 / 110 / 2|[Basic · ≈00:13 · 21:55:26.589](images/09-grid-basic.jpg)|[Advanced · ≈00:35 · 21:55:48.665](images/09-grid-advanced.jpg)|22.08 s|Compare readiness and countdown. Both readings are 110.|
+|10 · Formation lap|Algarve · formation · 20260122_144613|410 / 200 / 2|[Basic · ≈00:35 · 22:08:41.279](images/10-formation-basic.jpg)|[Advanced · ≈00:27 · 22:08:32.768](images/10-formation-advanced.jpg)|8.51 s|Check the handover to formation. No negative-clock boundary test.|
+|10 · Road America · check the bottom edge of the Basic repairs field|Road America · start · 20261220_155847|430 / 200 / 2|[Basic · ≈03:10 · 22:14:59.873](images/10-formation-AM-basic.jpg)|[Advanced · ≈03:10 · 22:14:59.222](images/10-formation-AM-advanced.jpg)|0.65 s|Check the handover to formation. No negative-clock boundary test.|
+|11 · No-stop race|Zandvoort · opening · 20261005_104221|410 / 300 / 5|[Basic · ≈01:09 · 21:56:22.087](images/11-no-stop-basic.jpg)|[Advanced · ≈00:54 · 21:56:07.354](images/11-no-stop-advanced.jpg)|14.73 s|Compare finish margin and tank horizon. Estimates are settling.|
+|12 · Single stop · before window|Mugello · window transition · 20251202_221329|420 / 300 / 5|[Basic · ≈15:19 · 22:27:49.739](images/12-before-window-basic.jpg)|[Advanced · ≈15:19 · 22:27:49.096](images/12-before-window-advanced.jpg)|0.64 s|Distinguish a fuel request from an open window. Earlier UNKNOWN is a separate segment.|
+|12 · Earlier window · UNKNOWN and SET FUEL! precede a stable range|Mugello · fuel request · 20251202_221329|420 / 300 / 5|[Basic · ≈08:50 · 22:25:22.889](images/12-unknown-basic.jpg)|[Advanced · ≈08:49 · 22:25:22.233](images/12-unknown-advanced.jpg)|0.66 s|Distinguish a fuel request from an open window. Earlier UNKNOWN is a separate segment.|
+|12 · Same continuous approach · WAIT with −1.1 L and an MFD request of 19 L|Mugello · window transition · 20251202_221329|420 / 300 / 5|[Basic · ≈14:07 · 22:26:36.841](images/12-wait-basic.jpg)|[Advanced · ≈14:07 · 22:26:37.496](images/12-wait-advanced.jpg)|0.66 s|Distinguish a fuel request from an open window. Earlier UNKNOWN is a separate segment.|
+|13 · Single stop · window open|Mugello · window transition · 20251202_221329|420 / 300 / 5|[Basic · ≈15:43 · 22:28:12.808](images/13-window-open-basic.jpg)|[Advanced · ≈15:43 · 22:28:13.447](images/13-window-open-advanced.jpg)|0.64 s|Check the stable decision after opening. No commanded stop.|
+|14 · Multi-stop race · first stint|Road America · start · 20261220_155847|430 / 300 / 5|[Basic · ≈03:29 · 22:15:18.680](images/14-first-stint-basic.jpg)|[Advanced · ≈03:29 · 22:15:18.023](images/14-first-stint-advanced.jpg)|0.66 s|Compare first-stint estimates after green. Projected stops remain provisional.|
+|15 · Multi-stop race · subsequent stint|Daytona · service and return · 20261209_002845|430 / 300 / 5|[Basic · ≈18:41 · 22:21:41.301](images/15-later-stint-basic.jpg)|[Advanced · ≈18:41 · 22:21:40.656](images/15-later-stint-advanced.jpg)|0.65 s|Check continuity after service. Ordinal comes from the recording sequence.|
+|15 · After the stop · MULTI STOP before the line|Daytona · service and return · 20261209_002845|430 / 400 / 5|[Basic · ≈18:04 · 22:21:04.575](images/15-outlap-basic.jpg)|[Advanced · ≈18:04 · 22:21:03.909](images/15-outlap-advanced.jpg)|0.67 s|Check continuity after service. Ordinal comes from the recording sequence.|
+|16 · Pit entry and service|Algarve · wet stop · 20260122_144613|410 / 720 / 5|[Basic · ≈08:54 · 22:10:12.669](images/16-service-basic.jpg)|[Advanced · ≈08:54 · 22:10:12.023](images/16-service-advanced.jpg)|0.65 s|Compare entry and box progress. No individual binding uniquely tied to the blank field.|
+|16 · Approaching the wet box · both report ENTRY GOOD|Algarve · wet stop · 20260122_144613|410 / 715 / 5|[Basic · ≈08:35 · 22:09:53.447](images/16-entry-basic.jpg)|[Advanced · ≈08:35 · 22:09:52.818](images/16-entry-advanced.jpg)|0.63 s|Compare entry and box progress. No individual binding uniquely tied to the blank field.|
+|16 · Daytona · empty Basic PIT CHANGES and 58 s in Advanced|Daytona · service and return · 20261209_002845|430 / 720 / 5|[Basic · ≈15:27 · 22:18:27.249](images/16-box-basic.jpg)|[Advanced · ≈15:28 · 22:18:27.911](images/16-box-advanced.jpg)|0.66 s|Compare entry and box progress. No individual binding uniquely tied to the blank field.|
+|16 · Daytona · countdown visible again at 21 and 22 seconds|Daytona · service and return · 20261209_002845|430 / 720 / 5|[Basic · ≈16:04 · 22:19:04.440](images/16-recovery-basic.jpg)|[Advanced · ≈16:04 · 22:19:03.779](images/16-recovery-advanced.jpg)|0.66 s|Compare entry and box progress. No individual binding uniquely tied to the blank field.|
+|17 · Pit exit|Algarve · wet stop · 20260122_144613|410 / 730 / 5|[Basic · ≈09:27 · 22:10:44.783](images/17-exit-basic.jpg)|[Advanced · ≈09:27 · 22:10:45.424](images/17-exit-advanced.jpg)|0.64 s|Check service feedback and return to driving. No traffic intervention test.|
+|17 · Daytona · Advanced repeats the service delta|Daytona · service and return · 20261209_002845|430 / 725 / 5|[Basic · ≈16:36 · 22:19:36.280](images/17-leaving-basic.jpg)|[Advanced · ≈16:37 · 22:19:36.934](images/17-leaving-advanced.jpg)|0.65 s|Check service feedback and return to driving. No traffic intervention test.|
+|17 · Algarve · service banner withdrawn on the wet outlap|Algarve · wet stop · 20260122_144613|410 / 400 / 5|[Basic · ≈09:38 · 22:10:55.854](images/17-outlap-basic.jpg)|[Advanced · ≈09:37 · 22:10:55.223](images/17-outlap-advanced.jpg)|0.63 s|Check service feedback and return to driving. No traffic intervention test.|
+|18 · Final laps|Zandvoort · closing · 20261005_104221|410 / 300 / 5|[Basic · ≈20:00 · 21:58:37.418](images/18-final-basic.jpg)|[Advanced · ≈19:48 · 21:58:25.675](images/18-final-advanced.jpg)|11.74 s|Distinguish race countdown and tank laps. No forced low-fuel case.|
+|19 · Race finish and debrief|Zandvoort · closing · 20261005_104221|410 / 800 / 3|[Basic · ≈21:30 · 22:00:06.828](images/19-finish-basic.jpg)|[Advanced · ≈21:45 · 22:00:22.518](images/19-finish-advanced.png) · name masked|15.69 s|Check result precedence after the finish. No dismissal or matched cooldown.|
+|20 · Spectator or unavailable data|Daytona · team observer · 20260117_205753|430 / 20 / 5|[Basic · ≈00:36 · 22:31:02.229](images/20-spectator-basic.jpg)|[Advanced · ≈00:36 · 22:31:02.853](images/20-spectator-advanced.jpg)|0.62 s|Check driver guidance withdrawal. No stale-data recovery test.|
+
+The two idle single-window originals are 1920 × 1080. Other captures are 800 × 408 WPF window pixels. The archive preserves native dimensions. Five opaque name masks protect privacy. Original files, property views, logs, setup paths and recovery evidence remain private. Text checksums use LF.
+
+## Interaction, anomalies and limits
+
+* Both mains include a transparent title target and H2H, Strategy, Pit and Fuel rail destinations. Replay logged 64 mode actions. The flag opened SESSION with map and setup. Its red arrow returned to Basic. TIME LEFT switched to SIM TIME. Service, launch, mirror, learning and dismissal actions were not exercised. Source/repair and title/debrief overlaps remain hit-test risks.
+* [#1016](https://github.com/Lalabot77/LalaRaceAssist/issues/1016) records a Strategy BoxTimeRemain format error and 30 s retry at Daytona. Basic’s blank PIT CHANGES and later countdown are documented. Five matching expressions prevent unique attribution. [#1017](https://github.com/Lalabot77/LalaRaceAssist/issues/1017) records two opponent position getter and six separate traffic-overlay errors. The advisory findings [#943](https://github.com/Lalabot77/LalaRaceAssist/issues/943) and [#944](https://github.com/Lalabot77/LalaRaceAssist/issues/944) remain, as do the broader checks under [#950](https://github.com/Lalabot77/LalaRaceAssist/issues/950) and [#960](https://github.com/Lalabot77/LalaRaceAssist/issues/960).
+* Coverage is representative. Gridding at 110 includes three seconds remaining. No paired 120, race 700 or 710, 850 or 900. A later 420 / 900 reading is property evidence only. The first flying attempt is not proof of lap validity. Open qualifying, unclassified race 400, stale team recovery, full automatic interruption and return paths, web, physical tablet and S23 interactions remain open. No connected testing.
+
+## Verification and restoration
+
+1. **Compilation** · The existing VS 2022 MSBuild 17.14.60 Release / Any CPU build from [accepted main](https://github.com/Lalabot77/LalaRaceAssist/commit/f32564950c124cf0f3991f567d3dce7843625754) was reused. .NET Framework 4.8, C# 7.3, 13 generated WPF sources, no warnings or errors.
+2. **Automated logic** · Dashboard contract fixtures passed 14/14 and ReplayGuard self-test passed. No changes to calculations or business-logic suite.
+3. **Static and integration** · Structure and navigation audit passed. The package contains 19 definitions, 47 screens and 2,212 items. Advisory scan returned 1 with three existing Strategy error groups at five sites, ten warnings and six informational groups. HTML navigation, image comparison and width checked at five viewport sizes. Property Snapshot list reviewed: yes, RawDebug grouping unchanged.
+4. **Manual runtime** · Licensed SimHub 9.13.11 non-elevated WPF, v1.1 assembly 1.1.0.0, Strategy 1.1.1 installed, available and bundled. Automatic brightness retained at 62%. Nine supervised [guarded single passes](https://github.com/Lalabot77/LalaRaceAssist/blob/f32564950c124cf0f3991f567d3dce7843625754/Tools/Snapshot/README.md#one-guarded-test-pass) in fresh processes on eight recordings, including the short practice-garage follow-up. Both workers recorded Live exit on all nine. Snapshot protections and deadlines retained. No automated Property Snapshot capture.
+
+All 79 accepted dashboard files matched during setup. The installed definition previously lacked both Observer items. After normal shutdown the earlier DLL, local dashboard, settings, histories and profiles were restored. All 3,236 protected file hashes and both Snapshot roots matched. Test-only outputs stayed private.
+
+|SHA-256 identity|Value|
+|---|---|
+|Accepted package|`d257ca3f138e676a98d1ad7c1352d53f6fed84d35d0b1709abed07e9db5cc673`|
+|Tested definition|`7c17d17cfd523ba0aec9d341690c2eb31a0e6a7158aacb00b121cc508749c477`|
+|Accepted-main DLL|`75154d71f138c1ea2c3d596fd225ef1da2194a64100856705ad13d3862ff53a8`|
+|Installed DLL before and after|`12a6a9b4790daaca08aded688182ef31a2d080e380fe7b5c2990e16125904b45`|
+|Local definition before and after|`1fd8765f2581d2d618c92c9ee6d105f131bc04ff9b3942a4458f7b3878f78c7f`|
+
+Internal evidence only. Exclude from production packaging. Retain the TASK 001 inventory, existing draft, archive and guarded originals for owner review. No behaviour, release, plugin, dashboard, Strategy candidate or production change.
+
+RETURN TO: Lala Dashboard Development
