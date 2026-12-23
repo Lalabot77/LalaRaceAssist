@@ -51,7 +51,10 @@ def check_bindings(out):
             for key, child in value.items():
                 if key == "Expression" and isinstance(child, str):
                     # Dynamic $prop prefixes end in a dot. Only complete literals are registrations.
-                    refs.update(re.findall(r"""LalaLaunch\.(RE\.[\w.]*\w)(?=['"\]])""", child))
+                    refs.update(re.findall(r"""LalaLaunch\.(RE\.[\w.]*\w)(?=\]|['"](?!\s*\+))""", child))
+                    for prefix in re.findall(r"""LalaLaunch\.(RE\.[\w.]+)['"]\s*\+""", child):
+                        if not any(name.startswith(prefix) for name in fields):
+                            raise ValueError("Unknown dynamic RE prefix " + prefix)
                 elif key == "TriggerAction" and str(child).startswith("LalaLaunch.RE."):
                     used.add(child[len("LalaLaunch.RE."):])
                 else:
@@ -158,6 +161,9 @@ def run(out):
     display = omit(source("EngineerDisplay"), "internal void Publish(", "internal void Project(")
     (out / "EngineerDisplay.cs").write_text(display)
     tests = omit(source("Tools/EngineerRegression"), "EngineerBindings.Check();", "return 0;")
+    # This fixture passes no Opponents instance. Exercise the same null ClassFeed projection.
+    tests = tests.replace("session.Publish(f, Read, null, null, null, null, true);",
+                          "session.Project(f, Read, null, null, null, null, true);")
     tests = tests.replace("            Run();", """            Run();
             OwnerCases.Run();
             var fields = new Dictionary<string, Func<object>>();

@@ -67,7 +67,9 @@ internal static class EngineerViewRegression
             Set(model,"Normal",3.15);Set(model,"Push",3.25);Set(model,"Save",3.09);Set(model,"Pit",.93);
             Set(model,"Capacity",80d);Set(model,"Margin",.1);Set(model,"Pace",96d);
             Set(model,"TyreSeconds",24d);Set(model,"LaneLoss",29d);
-            Set(model,"Service",new Func<double,double,double?>((x,y)=>Math.Max(x/2,y)+1));
+            Set(model,"Regulation",LaunchPlugin.PitServiceRegulation.ImsaSimultaneous);
+            Set(model,"Service",new Func<double,double,LaunchPlugin.PitServiceTimeResult>((x,y)=>
+                LaunchPlugin.PitServiceTimeModel.Calculate(LaunchPlugin.PitServiceRegulation.ImsaSimultaneous,x,2,y,1,100)));
             Call(session,"SetInputs",model);
             var traffic=Activator.CreateInstance(dll.GetType("LaunchPlugin.CarSAOutputs"),5,5);
             void Property(object target,string field,object value) => target.GetType().GetProperty(field).SetValue(target,value);
