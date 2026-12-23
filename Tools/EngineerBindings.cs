@@ -196,6 +196,25 @@ internal static class EngineerBindings
     internal static void Check()
     {
         CheckDriverGuards();
+        const string rejoinPackage = "Lala-Race Engineer";
+        string active = Formula(rejoinPackage, rejoinPackage, "changed(20000, [LalaLaunch.MsgCxPressed])");
+        string host = Formula(rejoinPackage, rejoinPackage, "[variable.RERejoinActive]");
+        foreach (bool driving in new[] { false, true })
+        foreach (bool enabled in new[] { false, true })
+        foreach (int reason in new[] { 0, 50, 51 })
+        foreach (int since in new[] { 0, 19999, 20000, 20001 })
+        {
+            var inputs = new Dictionary<string, object> {
+                ["LalaLaunch.RejoinAlertReasonCode"] = reason,
+                ["LalaLaunch.OverlayDashShowRejoinAssist"] = enabled
+            };
+            // Simulate the host's changed() result. Do not implement a dashboard timer.
+            var gate = active.Replace("changed(20000, [LalaLaunch.MsgCxPressed])", since < 20000 ? "true" : "false");
+            inputs["variable.RERejoinActive"] = Evaluate(gate, driving: driving, reference: inputs);
+            if (!Equals(Evaluate(host, reference: inputs), driving && enabled && reason > 50 && since >= 20000))
+                throw new Exception("Rejoin visibility and masking");
+        }
+        Console.WriteLine("PASS 48 Rejoin host states with simulated changed()");
         const string dash = "Lala-Race Engineer";
         CheckReferences(dash);
         void Cell(string key, string signature, object input, string expected)

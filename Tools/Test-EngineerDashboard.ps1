@@ -55,13 +55,19 @@ try {
         $hostNodes = $pages['EngineerAssist.djson'].Screens.Items
         if (!$gate -or $gate -notmatch 'changed\(20000, \[LalaLaunch.MsgCxPressed\]\)' -or
             $hostNodes[0].FileName -ne 'DashRejoinWidget.djson' -or
-            $hostNodes[0].Bindings.Visible.Formula.Expression -cne $gate -or
-            $hostNodes[1].Bindings.Visible.Formula.Expression -cne $gate -or
+            @($hostNodes | Where-Object { !$_.Visible -or $_.Bindings.Visible }).Count -or
             $hostNodes[1].TriggerAction) { throw 'Rejoin gate or cancellation mismatch' }
     } finally { $alerts.Dispose() }
-    foreach ($view in $dash.Screens | Where-Object Name -in 'Overview','Detail navigation','Automatic pit') {
+    $activation = @($dash.Variables.DashboardVariables | Where-Object VariableName -eq RERejoinActive)
+    if ($activation.Count -ne 1 -or !$activation[0].EvaluateBeforeScreenRoles -or
+        $activation[0].ValueExpression.Expression -cne "($gate) and isnull([LalaLaunch.RE.Driving],false)") {
+        throw 'One shared cancellation window must gate every touch surface'
+    }
+    $hosts = @($dash.Screens | Where-Object Name -in 'Overview','Detail navigation','Automatic pit')
+    if ($hosts.Count -ne 3) { throw 'Assist host coverage' }
+    foreach ($view in $hosts) {
         $hostItem = @($view.Items | Where-Object FileName -eq 'EngineerAssist.djson')
-        if ($hostItem.Count -ne 1 -or $hostItem[0].Bindings.Visible.Formula.Expression -notmatch 'RE.Driving') {
+        if ($hostItem.Count -ne 1 -or $hostItem[0].Bindings.Visible.Formula.Expression -cne 'isnull([variable.RERejoinActive],false)') {
             throw "Driver assist host on $($view.Name)"
         }
     }
