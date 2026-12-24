@@ -87,11 +87,12 @@ print(len(screens), "root screens,", len(gates["Basic"]), "paired layers,", len(
 subprocess.run(["node", str(root / "verify.cjs")], input=json.dumps(docs).encode(), check=True)
 
 
-# Pin both offline definitions. Host verification is separate.
-assert dash["Id"] == "c322d0d4-c982-47b6-a798-d31eeee1b79e"
+# Pin the saved DEV and the action-free PREVIEW to the verified installation.
+assert sha256((root / (name + ".simhubdash")).read_bytes()).hexdigest() == "2cdf2152a501f3983bda96526d0063325ce9c171e2572900084216ebd68579d1"
+assert dash["Id"] == "217e7680-75d2-4f5a-b2c7-1e12dab0cdfd"
 with ZipFile(root / (name + ".simhubdash")) as package:
     definition = package.read(f"{name}/{name}.djson")
-    assert sha256(definition).hexdigest() == "dd953e5ea5e4cc6082892ddc36f4a6106a3228b630971a1bcd562a17d836bd89"
+    assert sha256(definition).hexdigest() == "9618bb38a0f01c8c0c408ed5fe8dddbe34415f2ba53e58202849e8834eff84c1"
 
 
 def walk(nodes):
@@ -167,8 +168,8 @@ for i, screen in enumerate(demo["Screens"]):
     assert not expected
 assert count == 214
 assert sha256(definition).hexdigest() == "893e021ece1a7a766c4e51a903b6b138302b180e69346ef47137744eb271d5c4"
-assert sha256(archive.read_bytes()).hexdigest() == "7e2fb2c1343377f31b7eb12a4c90ba91bbfc886f6b2bc5bd154c22915b34048b"
-print("PREVIEW verified against offline source, 54 screens, 214 local routes, zero operational actions")
+assert sha256(archive.read_bytes()).hexdigest() == "2214c83b3724413a875ca45a012af94c1dbaa64f79bdfe273c77ad0c7774e8b9"
+print("PREVIEW verified against native export, 54 screens, 214 local routes, zero operational actions")
 
 
 prior = root.parent / "2026-12-24_Strategy_Dash_002C"
@@ -209,7 +210,11 @@ def geometry(nodes, w=1060, h=540, top=0):
 with ZipFile(prior / (name + ".simhubdash")) as old, ZipFile(root / (name + ".simhubdash")) as new:
     key = f"{name}/{name}.djson"
     before = json.loads(old.read(key).decode("utf-8-sig"))
-    assert new.read(key + ".metadata").decode("utf8") and json.loads(new.read(key + ".metadata")) == dash["Metadata"]
+    # SimHub 9.13.11 includes two explicit nulls in the exported sidecar.
+    sidecar = json.loads(new.read(key + ".metadata").decode("utf-8-sig"))
+    assert sidecar.pop("Category") is None
+    assert sidecar["SettingsBuilder"].pop("Prefix") is None
+    assert sidecar == dash["Metadata"]
     for path in old.namelist():
         if path not in (key, key + ".metadata") and not path.endswith(".png"):
             assert old.read(path) == new.read(path), path

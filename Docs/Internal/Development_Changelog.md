@@ -1,6 +1,6 @@
 ## DASH 002D — Main Screen Design Refinement (#904)
 
-Internal only. [Strategy Dash v0.2.2](../Reviews/2026-12-24_Strategy_Dash_002D/README.md) adds timed and lap-limited headers, class pole comparisons and preparation-focused outlaps. Separates further refuelling from finish margins and prioritises pit selections, measured delivery and predicted exit. Preserves local navigation, direct controls and automatic interventions. Both editable packages passed offline checks. Native retention pending. No plugin or production changes.
+Internal only. [Strategy Dash v0.2.2](../Reviews/2026-12-24_Strategy_Dash_002D/README.md) adds timed and lap-limited headers, class pole comparisons and preparation-focused outlaps. Separates further refuelling from finish margins and prioritises pit selections, measured delivery and predicted exit. Preserves local navigation, direct controls and automatic interventions. Retained both native v0.2.2 dashboards and matching exports after offline WPF checks. Added the illustrated owner briefing and 002C comparisons. No plugin or production changes.
 
 ## TASK 002C — DASH — Complete Main Screen Presentations (#904)
 
