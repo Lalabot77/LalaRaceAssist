@@ -1,0 +1,635 @@
+Name,003E_idle,003G_idle,003G_export_type,003G_UI_idle,Driver_value,Observer_value,Subject,Freshness,Source_group,Snapshot
+LalaLaunch.RE.ActiveUserID,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.AgeSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.CarIdx,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.Class,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.FightLaps,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.GainSec,unknown,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.GapSec,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.InPit,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.LastLap,unknown,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.LastLapSec,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.Licence,unknown,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.Line,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.Name,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.Notice,unknown,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.Number,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.ObservedLaps,unknown,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.ObservedStops,unknown,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.PaceDeltaSec,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.Position,yes,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.Rating,unknown,yes,System.Object,NULL,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.RatingDelta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.SafetyDelta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.Sample1,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.Sample2,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.Sample3,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.Sample4,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.Sample5,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.Tag,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Ahead.ThreeDeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Ahead.ThreeSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.AirC,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.AirChangeC,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.AutoPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar1.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar1.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar1.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar1.Racing,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar1.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar1.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar1.Threat,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar10.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar10.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar10.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar10.Racing,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar10.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar10.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar10.Threat,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar2.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar2.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar2.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar2.Racing,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar2.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar2.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar2.Threat,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar3.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar3.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar3.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar3.Racing,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar3.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar3.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar3.Threat,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar4.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar4.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar4.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar4.Racing,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar4.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar4.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar4.Threat,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar5.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar5.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar5.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar5.Racing,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar5.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar5.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar5.Threat,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar6.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar6.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar6.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar6.Racing,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar6.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar6.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar6.Threat,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar7.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar7.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar7.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar7.Racing,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar7.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar7.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar7.Threat,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar8.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar8.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar8.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar8.Racing,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar8.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar8.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar8.Threat,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar9.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar9.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar9.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar9.Racing,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar9.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar9.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Bar9.Threat,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.FightLaps,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.GainSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.LastLap,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.LastLapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.Licence,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.Name,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.Notice,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.ObservedLaps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.ObservedStops,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.PaceDeltaSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.Position,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.Rating,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.RatingDelta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.SafetyDelta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.Sample1,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.Sample2,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.Sample3,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.Sample4,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.Sample5,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.Tag,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Behind.ThreeDeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Behind.ThreeSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.BestSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.Driver,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.Last,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.LastSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.Notice,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Board1.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.ObservedLaps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.TeamName,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.Three,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.ThreeDeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1.ThreeSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board1Us,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.Driver,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.Last,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.LastSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.Notice,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Board2.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.ObservedLaps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.TeamName,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.Three,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.ThreeDeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2.ThreeSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board2Us,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.Driver,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.Last,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.LastSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.Notice,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Board3.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.ObservedLaps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.TeamName,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.Three,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.ThreeDeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3.ThreeSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board3Us,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.Driver,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.Last,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.LastSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.Notice,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Board4.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.ObservedLaps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.TeamName,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.Three,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.ThreeDeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4.ThreeSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board4Us,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.Driver,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.Last,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.LastSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.Notice,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Board5.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.ObservedLaps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.TeamName,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.Three,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.ThreeDeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5.ThreeSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board5Us,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.Driver,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.Last,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.LastSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.Notice,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Board6.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.ObservedLaps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.TeamName,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.Three,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.ThreeDeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6.ThreeSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board6Us,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.Driver,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.Last,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.LastSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.Notice,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Board7.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.ObservedLaps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.TeamName,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.Three,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.ThreeDeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7.ThreeSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board7Us,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.Driver,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.Gap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.Last,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.LastSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.Notice,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Board8.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.ObservedLaps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.TeamName,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.Three,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.ThreeDeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8.ThreeSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Board8Us,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.BoxSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Burn,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.BurnSource,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.CameraCarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.CanAssume,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.CarNumber,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.ClassRank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.ClassRankState,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Confirmed,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.ConfirmedLap,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Driver,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.DriverCarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Driving,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Entry,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Event,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.FrameAgeSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Fuel,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.FuelAdd,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.FuelSource,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Generation,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.H2HRace.Ahead.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.H2HRace.Behind.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.H2HTrack.Ahead.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.H2HTrack.Behind.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.BestTeam.AverageSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.BestTeam.DeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.BestTeam.DurationSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.BestTeam.Laps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.BestTeam.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.Driver.AverageSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.Driver.DeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.Driver.DurationSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.Driver.Laps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.Driver.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.Previous.AverageSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.Previous.DeltaSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.Previous.DurationSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.Previous.Laps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.History.Previous.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.IncidentLimit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Incidents,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Lane,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.LaneLossSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.LastClassRank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.LastThreeSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.FightLaps,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.LastLap,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.LastLapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.Licence,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Leader.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.Name,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.Notice,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Leader.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.PaceDeltaSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.Position,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Leader.Rating,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Leader.RatingDelta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Leader.SafetyDelta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Leader.Tag,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.LiveAverage,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.LocalUserID,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.LossSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Message,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Mode,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.NecPercent,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Normal,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Observer,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Occupancy,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Overview.Ahead.Bottom,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Ahead.Context,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Ahead.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Ahead.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Ahead.Identity,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Behind.Bottom,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Behind.Context,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Behind.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Behind.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Behind.Identity,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Box,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Check,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Driver,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.FuelDetail,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.FuelDue,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.FuelLine,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Last,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Leader.Bottom,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Leader.Context,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Leader.Delta,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Leader.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Leader.Identity,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Race,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Rank,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Remaining,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Severity,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Stint,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.TeamColor,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.TeamTitle,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Overview.Weather,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.PB.Ahead.Delta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Ahead.Last,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Ahead.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Ahead.S1,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Ahead.S2,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Ahead.S3,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Ahead.S4,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Ahead.S5,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Ahead.S6,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Behind.Delta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Behind.Last,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Behind.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Behind.S1,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Behind.S2,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Behind.S3,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Behind.S4,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Behind.S5,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PB.Behind.S6,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.Delta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.Gap,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.Last,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.Licence,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.Position,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.Rating,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.RatingDelta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.S1,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.S2,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.S3,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.S4,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.S5,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.S6,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Ahead.Tag,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.Delta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.Gap,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.Last,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.Licence,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.Position,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.Rating,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.RatingDelta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.S1,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.S2,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.S3,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.S4,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.S5,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.S6,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Physical.Behind.Tag,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.PitLap,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.PitPopup,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Drivers,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Engineers,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Mode,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.OffsetSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row1.BoxSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row1.Driver,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row1.Engineer,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row1.Fuel,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row1.Laps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row1.LossSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row1.No,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row1.Start,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row1.Tyres,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row2.BoxSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row2.Driver,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row2.Engineer,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row2.Fuel,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row2.Laps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row2.LossSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row2.No,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row2.Start,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row2.Tyres,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row3.BoxSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row3.Driver,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row3.Engineer,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row3.Fuel,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row3.Laps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row3.LossSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row3.No,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row3.Start,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row3.Tyres,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row4.BoxSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row4.Driver,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row4.Engineer,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row4.Fuel,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row4.Laps,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row4.LossSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row4.No,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row4.Start,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Row4.Tyres,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Stops,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.TargetSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Plan.Tyres,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.PlayerCarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Points,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.PreviewBurn,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.PreviewFuel,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Push,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Race.Ahead.Delta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Ahead.Gap,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Ahead.Last,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Ahead.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Ahead.Position,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Ahead.S1,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Ahead.S2,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Ahead.S3,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Ahead.S4,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Ahead.S5,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Ahead.S6,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.Delta,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.Gap,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.Last,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.Position,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.S1,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.S2,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.S3,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.S4,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.S5,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Race.Behind.S6,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.RaceRemaining,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.RaceRemainingSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.RainPercent,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Reach,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.ReachNormal,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.ReachPush,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.ReachSave,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.RefuelSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Reminder,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Repair,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.RepairAvailable,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Reserve,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Revision,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.RoleKnown,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Run1,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Run2,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Run3,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Run4,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Save,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.ServiceAction,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.ServiceRule,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.StartingAverage,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.StartingField,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.StintAverageSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.StintElapsedSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.StintLaps,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.StintPartial,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.StintPoints,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.StintRemaining,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.StintRemainingSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Stops,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Storage,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Subject.Condition,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Subject.Last,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Subject.Name,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Subject.Position,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Subject.Segment,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Subject.Split,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.Surface,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Target,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Team,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.TeamClass,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.TeamID,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.TearOff,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead1.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead1.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead1.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead1.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead1.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead1.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead1.Label,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead1.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead1.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead1.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead2.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead2.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead2.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead2.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead2.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead2.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead2.Label,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead2.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead2.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead2.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead3.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead3.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead3.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead3.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead3.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead3.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead3.Label,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead3.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead3.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead3.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead4.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead4.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead4.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead4.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead4.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead4.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead4.Label,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead4.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead4.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead4.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead5.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead5.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead5.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead5.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead5.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead5.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead5.Label,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead5.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead5.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Ahead5.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind1.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind1.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind1.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind1.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind1.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind1.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind1.Label,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind1.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind1.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind1.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind2.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind2.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind2.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind2.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind2.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind2.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind2.Label,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind2.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind2.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind2.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind3.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind3.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind3.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind3.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind3.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind3.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind3.Label,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind3.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind3.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind3.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind4.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind4.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind4.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind4.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind4.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind4.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind4.Label,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind4.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind4.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind4.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind5.CarIdx,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind5.Class,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind5.Color,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind5.Distance,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind5.GapSec,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind5.InPit,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind5.Label,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind5.Line,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind5.Number,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Track.Behind5.Status,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.TrackC,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.TrackChangeC,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003F,CarOppH2H
+LalaLaunch.RE.TyreServiceSec,unknown,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Tyres,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.Valid,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
+LalaLaunch.RE.WideTraffic,yes,yes,System.Object,unexamined,unknown,unknown,unknown,unknown,003E candidate,CarOppH2H
