@@ -1,3 +1,7 @@
+## TASK 001 — WORKFLOW — Development Dashboard Retention Policy Integration (#881)
+
+Internal only. Linked replay cleanup to the [Dash Studio retention procedure](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md#development-dashboard-retention) for owner inspection. No change to plugin deployment, production packages or acceptance gates.
+
 ## TASK 018E — CORE — Runtime Termination Reliability (#901)
 
 Internal only. [Termination evidence and procedure](../../Tools/Snapshot/Termination.md) add a paired journal check and bounded waits for Live to supervised ReplayGuard campaigns. Preserve the one-pass default, 7,200-second maximum, Snapshot limits and historical evidence. No plugin or Strategy changes.
