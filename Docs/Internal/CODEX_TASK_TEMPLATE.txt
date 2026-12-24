@@ -1,4 +1,4 @@
-TASK <NNN plus optional suffix> — <CORE / STRATEGY / RACE ENGINEER> — <Descriptive Title>
+<CORE / STRATEGY / ENGINEER / DASH / WORKFLOW> <NNN plus optional continuation letter> — <Descriptive Title>
 
 State <PLANNED / RUNNING / BLOCKED / OWNER REVIEW / HOLD / CLOSED>
 Environment <desktop / laptop / Cloud and any exclusive runtime slot>
@@ -10,7 +10,7 @@ Existing authority <task scope, approved targets and revisions, issue links and 
 Owner decisions needed <batch related items with separate choices or write none>
 Execution permissions <host, required paths and operations, existing grants, one-time prompts and remaining restrictions per local handover>
 Issue or reissue the complete instruction in one self-contained copyable text block. Fill all placeholders and incorporate every applicable amendment. Do not require the recipient to reconstruct the task from earlier messages.
-Confirm current and next numbers in the programme register. Carry this title into Codex where supported, PR, updates, checkpoints and returns.
+Check #881 and confirm current and next numbers for this stream in the programme register per §1d. Carry the exact title into Codex where supported, PR titles, programme tracking, progress reports, checkpoints, cross-workstream handovers and returns.
 
 Use Docs/Internal/CODEX_CONTRACT.txt as mandatory policy.
 Use Docs/Project_Index.md as canonical entry point.
@@ -189,8 +189,8 @@ Record completed merges, closures and housekeeping on #881. Open another PR only
 
 Lead with the numbered title and state. Return changes, files, behaviour impact, four verification results and reasons, defects and risks, branch and disposition, PR, commit, installed candidate identity if applicable, evidence, owner decisions, next action and RETAIN or ARCHIVE recommendation.
 
-Checkpoint on the issue per §1c including tree state. Flag recurring permission prompts by host and operation. Report manual clicks only when observed. Return technical results to the origin, then send the reviewed programme handover per §1d to Lala Dev Control Centre.
+Checkpoint on the issue per §1c including tree state. Flag recurring permission prompts by host and operation. Report manual clicks only when observed. Return technical results to the specified review destination per §1d, normally the origin. Send the reviewed programme handover to Lala Dev Control Centre.
 
-End every Codex progress report, checkpoint, owner-review request and final return with one separate destination line. Use Lala Dev Control Centre for CORE, escalations and programme decisions, Strategy Dev for Strategy technical review or Race Eng Module Dev for Engineer technical review. Replace the placeholder. Put the complete task return in one copy/paste-ready text block with no surrounding commentary. Place the destination after archive advice as the final content line inside the block. Only the closing delimiter may follow.
+End each instruction, progress report, checkpoint, owner-review request, handover and final return with one standalone destination line. Replace the placeholder using contract §§1d and 13. Put the complete task return in one copy/paste-ready text block with no surrounding commentary. Place the destination after archive advice as the final content line inside the block. Only the closing delimiter may follow.
 
 RETURN TO: <exact ChatGPT conversation name>

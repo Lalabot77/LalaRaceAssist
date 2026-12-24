@@ -71,15 +71,21 @@ An interruption leaves the task open. Resume automatically after reset where the
 
 ## 1d. Programme and task records
 
-Use TASK NNN — WORKSTREAM — Descriptive Title for every new instruction, PR title, progress report, checkpoint and return. Explicitly request the same numbered conversation title and set it where supported. Keep the number on follow-ups. Append a letter for a bounded package (015A). Allocate sequentially within each stream and update current and next together in the programme register (Programme_Consolidation_012/Programme_Status.md, Task allocation). Check #881 for in-flight reservations. Each instruction names the execution environment and a new or existing Codex conversation.
+Use WORKSTREAM NNN — Descriptive Title for new Codex conversation titles, task instructions, PR titles, progress reports, checkpoints, completion returns, programme tracking and cross-workstream handovers. Request that exact title and set it where supported. Each instruction names the execution environment and a new or existing Codex conversation. Preserve historical titles and references.
 
-Permanent ChatGPT conversations:
+Allocate three-digit numbers sequentially and independently within each workstream. Keep the number on follow-ups and append a letter for a bounded continuation. For example, WORKFLOW 001A continues WORKFLOW 001 and leaves 002 next. Check #881 for in-flight reservations and reconcile current and next together in Programme_Consolidation_012/Programme_Status.md under Task allocation. Examples confer no allocation or acceptance.
 
-* Lala Dev Control Centre owns priorities, CORE drafting and review, cross-subsystem decisions, production acceptance and merge approval, repository housekeeping, release and Daytona readiness.
-* Strategy Dev owns Strategy requirements, task drafting and technical review.
-* Race Eng Module Dev owns Race Engineer requirements, task drafting and technical review.
+Each prefix identifies the permanent development conversation responsible for requirements, drafting and technical review. Use ENGINEER for Race Engineer tasks.
 
-Return full technical results to the origin. After technical review send the Control Centre a concise handover covering findings and verification, confirmed defects and risks, branch/PR/commit, acceptance recommendation, dependencies and owner decisions. Escalate cross-subsystem conflicts, significant blockers and scope changes immediately.
+* CORE — Lala Dev Control Centre
+* STRATEGY — Strategy Dev
+* ENGINEER — Race Eng Module Dev
+* DASH — Dashboard Dev
+* WORKFLOW — Workflow & Tools Management
+
+Session Recording supports recording acquisition. It has no independent task sequence.
+
+Normally return full technical results to the originating development conversation. Follow an explicit review destination in the instruction. Lala Dev Control Centre retains priorities, programme decisions, escalations, cross-subsystem coordination, production acceptance and merge approval, repository housekeeping, release and Daytona readiness. After technical review send the Control Centre a concise handover covering findings and verification, confirmed defects and risks, branch/PR/commit, acceptance recommendation, dependencies and owner decisions. Escalate cross-subsystem conflicts, significant blockers and scope changes immediately.
 
 Track PLANNED (allocated), RUNNING (executing), BLOCKED (dependency prevents progress), OWNER REVIEW (decision pending), HOLD (deliberately paused) or CLOSED (accepted and preserved). Record transitions on the issue and keep one concise Programme_Status.md for programme decisions. Store detail once in the relevant repository document or private evidence store. Use §1c checkpoints at handoff as well as interruption.
 
@@ -302,16 +308,12 @@ If no edge cases apply:
 
 Use brief ordinary commentary for routine progress. Use one copyable text block for each substantive handover or final return. Lead with the numbered title and state. Include changes and behaviour impact, four verification levels, defects and risks, branch disposition, PR and commit, installed DLL where applicable, evidence links, owner decisions, next action and archive recommendation. Apply §1d routing.
 
-Every Codex progress report, checkpoint, owner-review request and final return must end with a separate literal line:
+Every Codex progress report, checkpoint, owner-review request, handover and final return must end with a separate literal line:
 
 RETURN TO: <exact ChatGPT conversation name>
 
-Replace the placeholder with the destination for this review. Route CORE, escalations, programme handovers and production decisions to Lala Dev Control Centre. Route technical Strategy and Race Engineer returns to Strategy Dev and Race Eng Module Dev respectively. Use exactly one of these endings:
+Use the exact destination from §1d for this review. Route programme handovers, escalations and production decisions to Lala Dev Control Centre.
 
-RETURN TO: Lala Dev Control Centre
-RETURN TO: Strategy Dev
-RETURN TO: Race Eng Module Dev
-
-Supply each task instruction to Codex in one complete, self-contained copyable text block. Incorporate all applicable amendments when issuing or revising it. Include the numbered title, environment, conversation choice, scope, authority, references, verification, deliverables and destination so execution does not depend on earlier chat messages.
+Supply each task instruction to Codex in one complete, self-contained copyable text block. Incorporate all applicable amendments when issuing or revising it. Include the numbered title, environment, conversation choice, scope, authority, references, verification, deliverables and destination so execution does not depend on earlier chat messages. End the instruction with the standalone RETURN TO line inside the block.
 
 Put the entire Codex task return in one copy/paste-ready text block. Include all evidence references, decisions and any archive recommendation inside it. Use the destination as the final content line inside the block. Only the closing delimiter may follow it. Include no commentary outside the block.
