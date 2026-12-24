@@ -1,6 +1,10 @@
+## DASH 002D — Main Screen Design Refinement
+
+**BLOCKED for [renewed UKSIM allocation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8041936217)** · [Offline v0.2.2 and illustrated comparisons](Reviews/2026-12-24_Strategy_Dash_002D/README.md) on #1018 under #904. Session limits, class qualifying, outlap preparation, later fuel needs, pit selections and service progress refined. DEV and action-free PREVIEW v0.2.2 await native verification and installation. Last verified pair v0.2.1. Device, persistence, transitions and live gates stay open. No production change.
+
 ## TASK 002C — DASH — Complete Main Screen Presentations
 
-**OWNER REVIEW** · [DASH 002C illustrated review](Reviews/2026-12-24_Strategy_Dash_002C/README.md) under #904 and draft #1018. DEV and action-free PREVIEW v0.2.1 remain installed by owner instruction. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8037659869) after protected data verification. Offline WPF checks passed. Physical devices, persistence, automatic transitions and live behaviour remain open. No production change.
+**Design direction accepted, subject to 002D** · [DASH 002C illustrated review](Reviews/2026-12-24_Strategy_Dash_002C/README.md) under #904 and draft #1018. DEV and action-free PREVIEW v0.2.1 remain installed by owner instruction. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8037659869) after protected data verification. Offline WPF checks passed. Physical devices, persistence, automatic transitions and live behaviour remain open. No production change.
 
 ## TASK 002B — DASH — Strategy Dash Native Design Pilot
 

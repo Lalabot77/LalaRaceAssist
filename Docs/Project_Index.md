@@ -1,6 +1,8 @@
 # Project Index
 
-[Strategy Dash main screens · DASH 002C](Reviews/2026-12-24_Strategy_Dash_002C/README.md) · [Illustrated native review](Reviews/2026-12-24_Strategy_Dash_002C/Strategy_Dash_Owner_Review_v0.2.1.pdf) · Owner review
+[DASH 002D — Main Screen Design Refinement](Reviews/2026-12-24_Strategy_Dash_002D/README.md) · [Offline comparisons](Reviews/2026-12-24_Strategy_Dash_002D/Strategy_Dash_002D_Comparisons.pdf) · Native verification pending
+
+[Strategy Dash main screens · DASH 002C](Reviews/2026-12-24_Strategy_Dash_002C/README.md) · [Illustrated native review](Reviews/2026-12-24_Strategy_Dash_002C/Strategy_Dash_Owner_Review_v0.2.1.pdf) · Direction accepted
 
 [Strategy Dash native pilot · DASH 002B](Reviews/2026-12-24_Strategy_Dash_002B/README.md) · [Design briefing v0.1](Reviews/2026-12-24_Strategy_Dash_002B/Strategy_Dash_Design_Briefing_v0.1.md) · Owner review only
 

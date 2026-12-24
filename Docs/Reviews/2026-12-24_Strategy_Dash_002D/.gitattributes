@@ -1,0 +1,3 @@
+# Preserve native ZIP contents and PDF offsets on Windows.
+*.simhubdash binary
+*.pdf binary

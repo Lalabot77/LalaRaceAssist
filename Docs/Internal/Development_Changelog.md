@@ -1,3 +1,7 @@
+## DASH 002D — Main Screen Design Refinement (#904)
+
+Internal only. [Strategy Dash v0.2.2](../Reviews/2026-12-24_Strategy_Dash_002D/README.md) adds timed and lap-limited headers, class pole comparisons and preparation-focused outlaps. Separates further refuelling from finish margins and prioritises pit selections, measured delivery and predicted exit. Preserves local navigation, direct controls and automatic interventions. Both editable packages passed offline checks. Native retention pending. No plugin or production changes.
+
 ## TASK 002C — DASH — Complete Main Screen Presentations (#904)
 
 Internal only. [Strategy Dash DEV and PREVIEW v0.2.1](../Reviews/2026-12-24_Strategy_Dash_002C/README.md) retain 24 new Basic and Advanced pairs alongside the accepted pilot. DEV keeps local mode selection, real controls and guarded interventions. PREVIEW walks through 54 fixed views with local navigation only. Verified offline in WPF. Both remain installed. UKSIM released with protected files restored. No production, plugin or shared export change.
