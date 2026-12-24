@@ -1,3 +1,7 @@
+## WORKFLOW 001A — Policy and Administration Completion (#881)
+
+Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
+
 ## TASK 001 — WORKFLOW — Development Dashboard Retention Policy Integration (#881)
 
 Internal only. Linked replay cleanup to the [Dash Studio retention procedure](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md#development-dashboard-retention) for owner inspection. No change to plugin deployment, production packages or acceptance gates.
