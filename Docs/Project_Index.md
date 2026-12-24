@@ -1,5 +1,7 @@
 # Project Index
 
+[003G · Native desktop review and remaining acceptance gates](Reviews/2026-12-24_Race_Engineer_003G/README.md) · [Dashboard Dev property comparison](Reviews/2026-12-24_Race_Engineer_003G/Catalogue.md) · [Candidate retention](Reviews/2026-12-24_Race_Engineer_003G/Audit.md). UKSIM released. Active capture outstanding.
+
 [003F · Observer references and operational properties](Reviews/2026-12-23_Race_Engineer_003F/README.md) · [74 touch probes](Reviews/2026-12-23_Race_Engineer_003F/Touches.csv) · [Dependencies](Reviews/2026-12-23_Race_Engineer_003F/Matrix.csv). Offline candidate only. Retain earlier evidence.
 
 [TASK 003E • Native review and known touch defect](Reviews/2026-12-23_Race_Engineer_003E/README.md) · [SimHub property catalogue and capture guide for dashboard developers](Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) · [216 field decisions](Reviews/2026-12-23_Race_Engineer_003E/Matrix.csv). Keep source registration separate from runtime evidence.

@@ -1,5 +1,9 @@
 # Race Engineer
 
+## 003G · Paired desktop evidence
+
+[Native checks](../Reviews/2026-12-24_Race_Engineer_003G/Audit.md) · [Registration comparison](../Reviews/2026-12-24_Race_Engineer_003G/Catalogue.md). Only connector geometry changed. The same WPF Behind tap passed when inactive and stayed shielded when active. Simulated input suppression spanned page changes. Recheck onset after a counter change while reason is ineligible. No claim for mapped cancellation or active telemetry. Keep original crossing and role authorities. Candidate #1014 remains distinct from main.
+
 ## 003F · Subject, line and venue projections
 
 [Authority, precise guards and open decisions](../Reviews/2026-12-23_Race_Engineer_003F/Audit.md) · [Registration map](../Reviews/2026-12-23_Race_Engineer_003F/Publications.csv). Supersedes the 003E driver-only display limitation for the Engineer observer branch. Existing H2HEngine driving guards, alert algorithms and profile ownership remain unchanged.

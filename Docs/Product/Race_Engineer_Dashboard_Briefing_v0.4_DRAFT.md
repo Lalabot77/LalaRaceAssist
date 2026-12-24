@@ -1,14 +1,14 @@
 # Race Engineer dashboard · Consolidated briefing v0.4
 
-**Draft for owner review · 23 December 2026 · UKSIM · TASK 003F · #904 / #1014**
+**Draft for owner review · 24 December 2026 · UKSIM · TASK 003G · #904 / #1014**
 
-[Illustrated draft PDF](Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Mobile index](../Reviews/2026-12-23_Race_Engineer_003F/README.md) · [Owner decisions](../Reviews/2026-12-23_Race_Engineer_003D/Owner-Decisions.md) · [Binding audit](../Reviews/2026-12-23_Race_Engineer_003F/Audit.md)
+[Illustrated draft PDF](Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Mobile index](../Reviews/2026-12-24_Race_Engineer_003G/README.md) · [Owner decisions](../Reviews/2026-12-23_Race_Engineer_003D/Owner-Decisions.md) · [Binding audit](../Reviews/2026-12-23_Race_Engineer_003F/Audit.md)
 
 ## Authority and reading order
 
 The written 003D decisions supersede conflicting artwork, including draft fuel controls, pit timing rows, the Wide gallery column and combined Pit Exit / Rejoin. Keep [Overview v0.3](Race_Engineer_Overview_Technical_Briefing_v0.3.pdf), [003B](Race_Engineer_003B.md), [003C](Race_Engineer_003C.md) and [v0.2](Race_Engineer_Technical_Briefing_v0.2.pdf) for unaffected scope. See the [HMI standard](HMI_Design_Standard.md) for RETURN B and alert style 2.
 
-003F is offline. Its figures use fictional data. Earlier native views show 003E and remaining previews show 003D. Use the current text for behaviour. See the [field matrix](../Reviews/2026-12-23_Race_Engineer_003F/Matrix.csv) and [catalogue](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md). A dash means unavailable. White is neutral, cyan marks controls, violet estimates and amber cautions. Negative rival pace warns of a faster competitor. Negative team lap delta favours our car. Gap signs indicate direction.
+003G shows fictional WPF examples and the Automatic Pit editor. Active evidence remains open. See the [field matrix](../Reviews/2026-12-23_Race_Engineer_003F/Matrix.csv) and [catalogue](../Reviews/2026-12-24_Race_Engineer_003G/Catalogue.md). A dash means unavailable. White is neutral, cyan marks controls, violet estimates and amber cautions. Negative rival pace warns of a faster competitor. Negative team lap delta favours our car. Gap signs indicate direction.
 
 ## Navigation and screen states
 
@@ -20,7 +20,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** Compact REAL is UTC HHmmZ. SIM is simulation HHmm. Detail clocks reuse EngineerClock wherever selectors leave room. The mask spans 1200 pixels here and 903 on detail pages. Check alert priority, acknowledgements and restoration on hardware.
 
-[![Overview · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/00.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/00.jpg)
+[![003G · 00 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/00.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/00.jpg)
 
 ### 01 · Race Plan
 
@@ -30,7 +30,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** Offset compares the forecast end including service with the matching original run. Withhold it during a hold or in lane. Keep visits, trial and original separate. No lapping forecast or remaining-race optimisation.
 
-[![Race Plan · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/01.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/01.jpg)
+[![003G · 01 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/01.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/01.jpg)
 
 ### 02 · Current Stint
 
@@ -40,7 +40,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** Previous, same-driver and best team comparisons use qualified history. Current minus reference is green below zero and red above. Suppress time across gaps and mixed-driver selection. Seat time, verified thresholds and tyre age remain open.
 
-[![Current Stint · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/02.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/02.jpg)
+[![003G · 02 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/02.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/02.jpg)
 
 ### 03 · Weather
 
@@ -50,7 +50,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** Show DRY at zero. Rain bands, solar events and aviation wind direction need verified inputs. Keep numerical raw degrees and km/h. Clear interrupted temperature windows.
 
-[![003F · Weather · offline illustration](../Reviews/2026-12-23_Race_Engineer_003F/Weather.png)](../Reviews/2026-12-23_Race_Engineer_003F/Weather.png)
+[![003G · 03 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/03.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/03.jpg)
 
 [Previous illustration](../Reviews/2026-12-23_Race_Engineer_003D/03.png)
 
@@ -58,11 +58,11 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Design.** Tap the map to switch between static and driver-heading displays. Keep temperature and surface at lower left, actual on-track count at lower right and rubber state across the width.
 
-**Implementation.** EngineerCircuit retains both native generated-map objects. The heading view requires Driving. The static observer view warns that the marker is unverified. Wind stays numeric. The offline plate reserves the map area for the host.
+**Implementation.** EngineerCircuit retains both native generated-map objects. The heading view requires Driving. The static observer view warns that the marker is unverified. Wind stays numeric. The idle preview has no map geometry.
 
 **Boundary.** Use starting and live class arithmetic means. Occupancy includes lane transit and excludes stationary box or off-track entries. A late join leaves the original denominator blank. The native marker and static wind orientation need verification.
 
-[![Track Map · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/04.png)](../Reviews/2026-12-23_Race_Engineer_003D/04.png)
+[![003G · 04 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/04.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/04.jpg)
 
 ### 05 · Racing Ahead
 
@@ -72,7 +72,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** Search up to five verified CarSA slots per side using effective or verified native class. Withhold ambiguous subjects. Confirm licence discipline and class assignment after substitutions. No tyre-age inference.
 
-[![003F · Identity · offline illustration](../Reviews/2026-12-23_Race_Engineer_003F/Identity.png)](../Reviews/2026-12-23_Race_Engineer_003F/Identity.png)
+[![003G · 05 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/05.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/05.jpg)
 
 [Previous illustration](../Reviews/2026-12-23_Race_Engineer_003E/05.jpg)
 
@@ -84,7 +84,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** Discard partial and mixed laps. Show completed live splits only. No spectator profiles, camera fallback or full-history claim. Check rank withdrawal, driver return, wet and dry coverage, unavailable sectors and both sizes.
 
-[![003F · Observer · offline illustration](../Reviews/2026-12-23_Race_Engineer_003F/Observer.png)](../Reviews/2026-12-23_Race_Engineer_003F/Observer.png)
+[![003G · 06 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/06.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/06.jpg)
 
 [Previous illustration](../Reviews/2026-12-23_Race_Engineer_003D/06.png)
 
@@ -96,7 +96,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** Compare the raw eligible threes, independently of the eight-row window. Observed entries describe witnessed visits only. Retain the matched Opp.Behind1 fallback. No delta from rounded strings.
 
-[![Racing Behind · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/07.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/07.jpg)
+[![003G · 07 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/07.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/07.jpg)
 
 ### 08 · Class / Track
 
@@ -106,7 +106,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** CLASS shows matched team labels, observed stint laps and raw three-lap comparisons. PB, PEN and unverified physical pace remain open. Selection needs a stable identity and revalidation.
 
-[![Class / Track · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/08.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/08.jpg)
+[![003G · 08 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/08.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/08.jpg)
 
 ### 09 · Fuel and Stint
 
@@ -116,7 +116,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** Without measured fuel, a missing report or age of at least 1200 seconds can trigger Reminder. No substituted burn band. A moving anchor cannot recover the original report lap after reload.
 
-[![Fuel and Stint · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/09.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/09.jpg)
+[![003G · 09 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/09.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/09.jpg)
 
 ### 10 · Fuel controls
 
@@ -126,7 +126,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** The existing operation accounts for movement once from the preview observation. It cannot retain live edits or synchronise a local reserve override. Keep Apply and Reload until the full replacement is authorised.
 
-[![Fuel controls · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/10.png)](../Reviews/2026-12-23_Race_Engineer_003D/10.png)
+[![003G · 10 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/10.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/10.jpg)
 
 ### 11 · Next Pit Stop
 
@@ -136,7 +136,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** The Opponents forecast does not consume the Engineer plan. Overall exit, true lane transit and unverified car adjustments remain unknown.
 
-[![Next Pit Stop · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/11.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/11.jpg)
+[![003G · 11 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/11.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/11.jpg)
 
 ### 12 · Adjust Pit Plan
 
@@ -146,7 +146,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** Modelled tyre and refuel seconds are separate, even when concurrent. Direct ZERO and MAX and a headroom-aware step down remain deferred. Existing MAX decrement uses capacity.
 
-[![Adjust Pit Plan · native illustrative capture](../Reviews/2026-12-23_Race_Engineer_003E/12.jpg)](../Reviews/2026-12-23_Race_Engineer_003E/12.jpg)
+[![003G · 12 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/12.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/12.jpg)
 
 ### 13 · Automatic Pit
 
@@ -156,17 +156,17 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 **Boundary.** Use the qualified lane and pit cycle. A latched previous time cannot stand for a new stop. Zero in-box time is valid only while active. The Pit Exit display is temporary. Verify dismissal, next-visit rearm and restoration in SimHub.
 
-[![Automatic Pit · reference and illustrative object preview](../Reviews/2026-12-23_Race_Engineer_003D/13.png)](../Reviews/2026-12-23_Race_Engineer_003D/13.png)
+[![003G · 13 · editor example](../Reviews/2026-12-24_Race_Engineer_003G/13.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/13.jpg)
 
 ### 14 · Widget Gallery
 
 **Design.** Tap a whole column to select and return home. RETURN preserves the prior selection. Live Traffic contains both ±5 s and ±25 s. Gap Trend replaces the former Wide column. Pit Exit and Class Progress complete the set.
 
-**Implementation.** Live retains true positions and qualified priority. Gap Trend samples signed class distances at our coherent completed lap. Show two to five points per side. Positive team gain is green. Leave breaks for missing laps. Pit Exit and Class Progress stay separate.
+**Implementation.** Live retains true positions and qualified priority. Gap Trend samples signed class distances at our coherent completed lap. Show two to five points per side. Positive team gain is green. Use straight connectors between adjacent samples. Leave breaks for missing laps. Pit Exit and Class Progress stay separate.
 
 **Boundary.** The lane view temporarily overrides the strip. No synthetic threats or inferred gain. Desired trend order runs oldest to latest across five completed laps, independently reset per target, with breaks for missing observations. Check rapid taps and propagation on physical displays.
 
-[![003F · Trend · offline illustration](../Reviews/2026-12-23_Race_Engineer_003F/Trend.png)](../Reviews/2026-12-23_Race_Engineer_003F/Trend.png)
+[![003G · 14 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/14.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/14.jpg)
 
 [Previous illustration](../Reviews/2026-12-23_Race_Engineer_003D/14.png)
 
@@ -174,7 +174,7 @@ The written 003D decisions supersede conflicting artwork, including draft fuel c
 
 Rejoin Assist stays independent of Pit Exit. RERejoinActive combines Driving with the original Alerts condition once. Overview, Detail navigation and Automatic pit gate their entire outer host. When active, the unchanged child and inert shield mask the underlying controls together. Cancellation remains external.
 
-The source condition is RejoinAlertReasonCode > 50 with OverlayDashShowRejoinAssist enabled and no changed MsgCxPressed in 20000 ms. The supplied Alerts root, parent and child contain no MsgCx tap button. The existing shared MsgCx action also affects other message engines and pit fault recovery. RE.Acknowledge clears Engineer messages only. No replacement dispatcher was installed. Control Mapper routes MsgCx to the shared action. The 003E probe reproduced blocked central taps with the outer host visible and child inactive. Verify the new gate against all 74 source intersections before acceptance.
+The source condition is RejoinAlertReasonCode > 50 with OverlayDashShowRejoinAssist enabled and no changed MsgCxPressed in 20000 ms. The supplied Alerts root, parent and child contain no MsgCx tap button. The existing shared MsgCx action also affects other message engines and pit fault recovery. RE.Acknowledge clears Engineer messages only. No replacement dispatcher was installed. Control Mapper routes MsgCx to the shared action. The 003E probe reproduced blocked central taps with the outer host visible and child inactive. 003G cleared the blocked Behind tap. Verify gate onset, mapped input and all 74 intersections.
 
 Live Traffic retains the 270-pixel half range and original signed anchor ticks. Label overlap suppression protects a 37-pixel team half-band and uses 33-pixel separation in upstream draw priority. Pit Exit draws a different road. The upper car has a positive projected gap, the lower a negative one. Labels move closer for smaller gaps and stop at the card bounds. Numeric gaps remain visible. No traffic values substitute for missing predictions.
 
@@ -201,10 +201,10 @@ All rows require owner review before extending behaviour. Each proposal stays wi
 
 |Evidence|Result|Limit|
 |---|---|---|
-|003E 2769234e to 003F dce47477|122 new Engineer keys and three shared observer widgets. Original driver children and navigation retained.|Runtime registration and host evaluation remain unverified.|
-|Visual Studio 2022 MSBuild 17.14.60|Release Any CPU, .NET Framework 4.8, C# 7.3. Zero warnings and errors.|Build DLL is separate from the installed DLL.|
-|Automated logic|822 Engineer, 48 Rejoin, 240 driver reference, 23 Driver/Strategy and 17 display checks passed. JS covered 248 sites and 137 assertions.|Synthetic WPF and Strategy passed. Six known Driver #942 findings.|
-|Static integration|492 RE references, 610 NCalc expressions, 20 actions. Original widget and 103 control definitions unchanged.|Six external contract errors. 74 intersections need native testing.|
-|Licensed runtime|NOT RUN by direction. No access or deployment for 003F. Earlier photographs and export are historical only.|Require Dev Control allocation, paired candidate, physical input and live driver and spectator checks.|
+|003F b28ebbea to 003G 1af8dce5|Straight segments in EngineerTrend. The other 31 payloads match. All 634 RE keys listed in the idle host.|Registration alone cannot qualify the subject or freshness.|
+|Visual Studio MSBuild 17.14.60|Release Any CPU, .NET Framework 4.8, C# 7.3. Zero warnings or errors.|Incremental output matches installed candidate.|
+|Automated logic|822 Engineer, 48 Rejoin, 240 driver reference, 23 Driver/Strategy and 17 display checks passed.|Inherited #942 cases remain separate.|
+|Static integration|492 RE references, 610 NCalc expressions, 20 actions. JS covered 256 sites and 199 assertions.|74 source intersections. Six prior external findings outside Engineer.|
+|Licensed 9.13.11|Idle DEV, illustrative WPF and editor. Behind passed inactive. Mask returned after simulated cancellation. Export and isolated reimport matched.|Verify activation delay, mapped cancellation, priority, hardware, first paint and supervised active roles.|
 
-Property Snapshot list reviewed: yes, all 122 new RE keys inherit CarOppH2H. Retain #903, #904, #919, #929, #931 and #932. Hold #1014, #956 and #968. No merge or release.
+Property Snapshot list reviewed. RE. inherits CarOppH2H. No capture. UKSIM released. Retain #903, #904, #919, #929, #931 and #932. Hold #1014, #956 and #968. No merge or release.

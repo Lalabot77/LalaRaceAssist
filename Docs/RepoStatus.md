@@ -1,3 +1,7 @@
+## TASK 003G — RACE ENGINEER — Native Dashboard Acceptance and Active Property Qualification
+
+OWNER REVIEW · [003G evidence](Reviews/2026-12-24_Race_Engineer_003G/README.md). #1014 draft HOLD. UKSIM Live desktop retest passed the original inactive obstruction point. Resolve onset timing, real MsgCx, active properties, service, presentation timing and tablet coverage before acceptance. Candidate DLL and Engineer DEV/PREVIEW v0.1.1 retained. UKSIM released. Preserve #956 and #968.
+
 ## TASK 003F — RACE ENGINEER — Observer H2H, Historical Trends and Operational Properties
 
 OWNER REVIEW · Offline #1014 HOLD. [Source identities and evidence](Reviews/2026-12-23_Race_Engineer_003F/README.md). Rejoin host routing, observer timing, trend, rating and environmental candidates pass offline checks. Native and active verification outstanding. No SimHub access. Preserve #956 and #968.

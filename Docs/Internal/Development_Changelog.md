@@ -1,3 +1,7 @@
+## TASK 003G — RACE ENGINEER — Native Dashboard Acceptance and Active Property Qualification (#881 #904)
+
+User-facing · Gap Trend now joins adjacent valid observations with straight segments. Missing data still breaks the line. Internal · [WPF evidence, package identities and idle catalogue](../Reviews/2026-12-24_Race_Engineer_003G/README.md). No plugin, action, lifecycle or timing change. Rejoin activation timing remains under review. Active telemetry outstanding.
+
 ## TASK 003F — RACE ENGINEER — Observer H2H, Historical Trends and Operational Properties (#881 #899 #900 #904)
 
 User-facing and internal · [Review](../Reviews/2026-12-23_Race_Engineer_003F/README.md). Gate outer Rejoin touch areas together, add observer-specific references and five-lap signed trend views, qualify ratings, timed notices, averages, occupancy and weather. 122 new RE publications inherit CarOppH2H. No shared timing, action, command or fuel change. Offline candidate only. See [v0.4 draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md).

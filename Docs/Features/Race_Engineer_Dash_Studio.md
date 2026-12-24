@@ -1,5 +1,13 @@
 # Race Engineer in Dash Studio
 
+## 003G · Reproduce the desktop review
+
+[Screen links](../Reviews/2026-12-24_Race_Engineer_003G/README.md) · [Checksums and timing caveat](../Reviews/2026-12-24_Race_Engineer_003G/Audit.md) · [Catalogue](../Reviews/2026-12-24_Race_Engineer_003G/Catalogue.md). Choose Engineer DEV v0.1.1 with the paired DLL for real bindings. PREVIEW v0.1.1 pins the strip to Gap Trend and removes command dispatch. Its values are separate illustration scenarios. No map or active telemetry is supplied. Preserve both existing Strategy templates.
+
+* Keep one rectangle per adjacent valid pair in EngineerTrend. Its centre is the midpoint, its width the Euclidean distance and its angle atan2 of vertical change over 60 design units in degrees. Keep the two-endpoint visibility check. Check both strip and Gallery after export.
+* For illustrative substitutions only, parenthesise negative NCalc literals to avoid double minus. Resolve each isnull fallback separately. Never substitute one numeric sentinel globally. Inspect the host log and the rendered text. Restore unchanged real property references in DEV.
+* Use the [74-target checklist](../Reviews/2026-12-24_Race_Engineer_003G/Touches.csv). Test actual envelope edges and mapped cancellation with a stable counter on a fresh allocation. A forced overlay or a disabled action cannot verify visit dismissal or service safety. Review both clock and input overlap before acceptance.
+
 ## 003F · Maintaining the offline candidate
 
 [Review and tests](../Reviews/2026-12-23_Race_Engineer_003F/README.md) · [Bindings by object](../Reviews/2026-12-23_Race_Engineer_003F/Publications.csv) · [Source coordinates](../Reviews/2026-12-23_Race_Engineer_003F/Touches.csv) · [Dashboard developer catalogue](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md). Use the [Dash Studio standard](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md) for packaging, hierarchy and tablet checks.
