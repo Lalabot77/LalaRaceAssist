@@ -1,6 +1,6 @@
 ## TASK 002C — DASH — Complete Main Screen Presentations (#904)
 
-Internal only. [Native development dashboard](../Reviews/2026-12-24_Strategy_Dash_002C/README.md) adds 24 Basic and Advanced phase pairs, guarded pit and rejoin interventions and a static visual review. Keeps local mode navigation and separates the stable window, forecast and MFD request. No production template, plugin or shared export change. Native host verification is pending.
+Internal only. [Strategy Dash DEV and PREVIEW v0.2.1](../Reviews/2026-12-24_Strategy_Dash_002C/README.md) retain 24 new Basic and Advanced pairs alongside the accepted pilot. DEV keeps local mode selection, real controls and guarded interventions. PREVIEW walks through 54 fixed views with local navigation only. Verified offline in WPF. Both remain installed. UKSIM released with protected files restored. No production, plugin or shared export change.
 
 ## TASK 002B — DASH — Strategy Dash Native Design Pilot (#904)
 

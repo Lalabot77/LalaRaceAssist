@@ -1,6 +1,6 @@
 ## TASK 002C — DASH — Complete Main Screen Presentations
 
-**BLOCKED for UKSIM** · [Native main screens and static pairs](Reviews/2026-12-24_Strategy_Dash_002C/README.md) continue the accepted #1018 pilot at `f2c5baeb` under #904. [Exclusive allocation requested](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8034119610). No 002C installation yet. Retain only the latest development dashboard at review under the owner exception. Device, persistence, automatic transitions and runtime gates remain open. No production change.
+**OWNER REVIEW** · [DASH 002C illustrated review](Reviews/2026-12-24_Strategy_Dash_002C/README.md) under #904 and draft #1018. DEV and action-free PREVIEW v0.2.1 remain installed by owner instruction. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8037659869) after protected data verification. Offline WPF checks passed. Physical devices, persistence, automatic transitions and live behaviour remain open. No production change.
 
 ## TASK 002B — DASH — Strategy Dash Native Design Pilot
 

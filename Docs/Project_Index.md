@@ -1,6 +1,6 @@
 # Project Index
 
-[Strategy Dash main screens · DASH 002C](Reviews/2026-12-24_Strategy_Dash_002C/README.md) · [Basic and Advanced pairs](Reviews/2026-12-24_Strategy_Dash_002C/Main-screen-pairs.pdf) · Awaiting UKSIM
+[Strategy Dash main screens · DASH 002C](Reviews/2026-12-24_Strategy_Dash_002C/README.md) · [Illustrated native review](Reviews/2026-12-24_Strategy_Dash_002C/Strategy_Dash_Owner_Review_v0.2.1.pdf) · Owner review
 
 [Strategy Dash native pilot · DASH 002B](Reviews/2026-12-24_Strategy_Dash_002B/README.md) · [Design briefing v0.1](Reviews/2026-12-24_Strategy_Dash_002B/Strategy_Dash_Design_Briefing_v0.1.md) · Owner review only
 

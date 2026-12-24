@@ -1,7 +1,7 @@
 // Exercise the actual native visibility functions and field expressions with no SimHub process.
 const assert = require("node:assert/strict")
 const docs = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
-const main = docs.find(d => d.Metadata.Title === "Lala-Strategy-DEV-002C")
+const main = docs.find(d => d.Metadata.Title === "Lala-Strategy Dash DEV")
 const expr = (i, key="Text") => i.Bindings[key].Formula.Expression
 const compile = f => new Function("$prop", f)
 const read = data => id => data[id.replace(/^LalaLaunch\./, "")]
