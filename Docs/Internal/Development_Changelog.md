@@ -1,3 +1,7 @@
+## TASK 002B — DASH — Strategy Dash Native Design Pilot (#904)
+
+Internal only. [Strategy Dash pilot](../Reviews/2026-12-24_Strategy_Dash_002B/README.md) adds separate bound and action-free development dashboards for Idle, Configuration, gridding and formation. Includes 002A comparisons, native editing evidence, binding review and provisional phase designs. No production dashboard or plugin changes.
+
 ## TASK 018E — CORE — Runtime Termination Reliability (#901)
 
 Internal only. [Termination evidence and procedure](../../Tools/Snapshot/Termination.md) add a paired journal check and bounded waits for Live to supervised ReplayGuard campaigns. Preserve the one-pass default, 7,200-second maximum, Snapshot limits and historical evidence. No plugin or Strategy changes.
