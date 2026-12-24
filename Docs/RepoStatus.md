@@ -1,6 +1,10 @@
+## TASK 002C — DASH — Complete Main Screen Presentations
+
+**BLOCKED for UKSIM** · [Native main screens and static pairs](Reviews/2026-12-24_Strategy_Dash_002C/README.md) continue the accepted #1018 pilot at `f2c5baeb` under #904. [Exclusive allocation requested](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8034119610). No 002C installation yet. Retain only the latest development dashboard at review under the owner exception. Device, persistence, automatic transitions and runtime gates remain open. No production change.
+
 ## TASK 002B — DASH — Strategy Dash Native Design Pilot
 
-**OWNER REVIEW** · [Six native layouts and illustrated briefing v0.1](Reviews/2026-12-24_Strategy_Dash_002B/README.md) under #904. Offline editing, import and local mode return were demonstrated. Review desktop header clearance, phone readability and fuel labels before wider construction. UKSIM restored and released. No production change.
+**CLOSED for design** · [Six native layouts and illustrated briefing v0.1](Reviews/2026-12-24_Strategy_Dash_002B/README.md) under #904. Offline editing, import and local mode return were demonstrated. Review desktop header clearance, phone readability and fuel labels before wider construction. UKSIM restored and released. No production change.
 
 ## TASK 018E — CORE — Runtime Termination Reliability
 
