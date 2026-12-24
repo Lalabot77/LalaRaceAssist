@@ -61,7 +61,19 @@ for(let side of ['Ahead','Behind']){
 for(const side of ['Ahead','Behind']){
  let name='EngineerTrend/EngineerTrend/Trend.'+side+'.'
  for(let [i,x] of [2,0,null,4,1].entries())pin('RE.'+side+'.Sample'+(i+1),x)
- eq(name+'Point1/Top',135);eq(name+'Point2/Top',95);eq(name+'Step1/Height',40)
+ eq(name+'Point1/Top',135);eq(name+'Point2/Top',95);// 003G straight connectors rotate about the midpoint.
+ for(const [u,v] of [[0,4],[4,0],[2,2],[2,0],[0,2]]){
+  for(let [i,x] of [u,v,null,4,0].entries())pin('RE.'+side+'.Sample'+(i+1),x)
+  let prop=k=>run(name+'Connector1/'+k),w=prop('Width'),rad=prop('Rotation')*Math.PI/180
+  let mid=prop('Top')+1,dy=w*Math.sin(rad)/2
+  for(let [actual,expected] of [[prop('Left')+w/2,46],[w*Math.cos(rad),60],[mid-dy,100+20*u],[mid+dy,100+20*v]]){
+   a.ok(Math.abs(actual-expected)<1e-6);count++
+  }
+ }
+ for(const points of [[null,null,null,null,null],[3,null,null,null,null],[3,null,4,null,null]]){
+  for(let [i,x] of points.entries())pin('RE.'+side+'.Sample'+(i+1),x)
+  for(const k of ['Top','Left','Width','Rotation']){a.ok(Number.isFinite(run(name+'Connector1/'+k)));count++}
+ }
  pin('RE.'+side+'.GainSec',1);eq(name+'Change/Text','GAIN  1.00 s')
  pin('RE.'+side+'.GainSec',-1);eq(name+'Change/Text','LOSS  1.00 s')
 }
