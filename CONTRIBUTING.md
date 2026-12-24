@@ -38,7 +38,7 @@ This project uses strict engineering discipline.
 
 ## Pull Requests
 
-Use TASK NNN — WORKSTREAM — Title per contract §1d. Each PR must include:
+Use WORKSTREAM NNN — Title with any continuation letter per [contract §1d](Docs/Internal/CODEX_CONTRACT.txt). Each PR must include:
 
 * Clear description of change
 * Behaviour impact (yes/no)
