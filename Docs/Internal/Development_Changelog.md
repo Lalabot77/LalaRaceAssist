@@ -1,3 +1,7 @@
+## WORKFLOW 002E — Passive Replay Observation and SDK Qualification (#881)
+
+Internal evidence only. [Recorded 1× and manual Live](../../Tools/LalaDevelopmentTools/Qualification_002E.md) corroborated externally. No safe manager read contract established. No change to executable behaviour, guard policy or production.
+
 ## WORKFLOW 002D — Development Plugin Loading and Passive Live Qualification (#881)
 
 Internal only. Added an independent x86 development DLL and [offline tests](../../Tools/LalaDevelopmentTools/README.md). [UKSIM qualification](../Reviews/2026-12-25_Workflow_002D/README.md) verified load, idle callback delivery, removal and restart. No frame was available to confirm transport mode. No production, Snapshot, guard or release change.

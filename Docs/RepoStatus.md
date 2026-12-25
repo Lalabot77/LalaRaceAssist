@@ -1,3 +1,7 @@
+## WORKFLOW 002E — Passive Replay Observation and SDK Qualification
+
+**OWNER REVIEW** · [One supervised pass](../Tools/LalaDevelopmentTools/Qualification_002E.md) with the unchanged 002D observer. Native Live confirmed after 16.490 s. Active property values obscured. DataCore still displayed Replay after Live. UKSIM recovered and released. No control or Snapshot credit.
+
 ## WORKFLOW 002D — Development Plugin Loading and Passive Live Qualification
 
 **OWNER REVIEW** · [#881 evidence](Reviews/2026-12-25_Workflow_002D/README.md). Standalone lifecycle passed. Passive idle qualification partial, with a refreshing sequence and no frame. UKSIM restored and released without the development DLL. No playback credit or change to production holds.
