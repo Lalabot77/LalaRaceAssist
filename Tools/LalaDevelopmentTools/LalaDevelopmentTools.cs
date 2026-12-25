@@ -20,10 +20,16 @@ namespace Lala.Development
 
         private Guid instance;
         private Observation current = Observation.Retired;
-        private int attached;
+        private int attached, sampling;
+        private readonly object publication = new object();
+        private TransportProbe probe;
+        internal string EvidenceDirectory = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "LalaDevelopmentTools", "Evidence");
         private readonly string[] names = {
             "Replay.Available", "Replay.Version", "Replay.ObservationState",
-            "Replay.FrameMode", "Replay.Sequence"
+            "Replay.FrameMode", "Replay.Sequence",
+            "Replay.ManagerMode", "Replay.ManagerState", "Replay.StatusState"
         };
 
         private Observation Latest => Volatile.Read(ref current);
@@ -46,6 +52,13 @@ namespace Lala.Development
                 attached++;
                 this.AttachDelegate(names[4], () => Latest.Sequence);
                 attached++;
+                this.AttachDelegate(names[5], () => Latest.ManagerMode(Stopwatch.GetTimestamp()));
+                attached++;
+                this.AttachDelegate(names[6], () => Latest.ManagerState(Stopwatch.GetTimestamp()));
+                attached++;
+                this.AttachDelegate(names[7], () => Latest.StatusState(Stopwatch.GetTimestamp()));
+                attached++;
+                probe = new TransportProbe(instance, EvidenceDirectory);
                 Volatile.Write(ref current, Observation.Waiting);
                 Log(Observation.Event.Started, 0);
             }
@@ -58,29 +71,48 @@ namespace Lala.Development
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
-            Observation previous = Latest;
+            var previous = Latest;
             long now = Stopwatch.GetTimestamp();
-            if (!previous.Due(now)) return;
+            if (!previous.Due(now) || Interlocked.Exchange(ref sampling, 1) != 0) return;
             try
             {
-                // Only sample the supplied normalised frame on its own callback.
-                var frame = data?.NewData;
-                var sample = previous.Next(now, pluginManager != null, frame != null, frame?.ReplayMode);
-                Interlocked.CompareExchange(ref current, sample, previous);
+                var session = Volatile.Read(ref probe);
+                if (session == null || Latest != previous) return;
+                var row = session.Capture(pluginManager, data, now, previous.Sequence + 1);
+                var next = previous.Next(now, row.CallbackManager, row.HasFrame, row.FrameRaw, row);
+                row.FrameMode = next.Mode(now);
+                row.FrameState = next.State(now);
+                row.ReadMs = (Stopwatch.GetTimestamp() - now) * 1000.0 / Stopwatch.Frequency;
+                lock (publication)
+                {
+                    if (probe != session || Latest != previous) return;
+                    session.Append(row);
+                    Volatile.Write(ref current, next);
+                }
             }
             catch (Exception)
             {
-                // Retire once instead of retrying a failing read every update.
+                // Individual SDK faults are recorded privately by the probe.
                 if (Interlocked.CompareExchange(ref current, Observation.Retired, previous) == previous)
                     Log(Observation.Event.SampleFault, previous.Sequence);
             }
+            finally { Volatile.Write(ref sampling, 0); }
         }
 
         public void End(PluginManager pluginManager)
         {
-            var last = Interlocked.Exchange(ref current, Observation.Retired);
+            TransportProbe session;
+            Observation last;
+            lock (publication)
+            {
+                last = Interlocked.Exchange(ref current, Observation.Retired);
+                session = probe;
+                probe = null;
+            }
             if (attached == 0) return;
             Detach();
+            try { session?.Finish(); }
+            catch (Exception) { Log(Observation.Event.ExportFault, last.Sequence); }
             Log(Observation.Event.Ended, last.Sequence);
         }
 

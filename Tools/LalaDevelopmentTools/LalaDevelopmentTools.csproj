@@ -33,6 +33,7 @@
       <Private>False</Private>
     </Reference>
     <Compile Include="Observation.cs" />
+    <Compile Include="TransportProbe.cs" />
     <Compile Include="LalaDevelopmentTools.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

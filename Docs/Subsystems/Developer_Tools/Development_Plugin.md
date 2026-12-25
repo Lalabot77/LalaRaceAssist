@@ -1,27 +1,42 @@
 # Development plugin observation contract
 
-[Lala Development Tools](../../../Tools/LalaDevelopmentTools/README.md) owns only the five delegates below. These are disposable development diagnostics outside the LalaLaunch property catalogue, dashboard contracts and Property Snapshot groups. No production code acquires them. Disabling or removing the plugin leaves no required provider.
+[Lala Development Tools](../../../Tools/LalaDevelopmentTools/README.md) 0.2.0.0 adds experimental read-only SDK observations to the [002E frame baseline](../../../Tools/LalaDevelopmentTools/Qualification_002E.md). The separate assembly owns eight delegates. These are internal diagnostics outside production exports, dashboard contracts and LalaLaunch Snapshot groups. No production dependency or transport control.
 
 ## Read boundary
 
-The installed SDK example uses `IDataPlugin` with Init, DataUpdate and End. The [vendor SDK guidance](https://github.com/SHWotever/SimHub/wiki/Plugin-and-extensions-SDKs) limits support to examples. Treat the normalised frame string as a declared field of information whose transport semantics remain unqualified. The callback supplies a PluginManager argument, distinct from its GameManager. The plugin checks only the argument's presence and reads `GameData.NewData?.ReplayMode` on the callback itself when available. No polling of mutable SDK objects, cross-thread waits or dependency on a UI dispatcher.
+The [vendor SDK guidance](https://github.com/SHWotever/SimHub/wiki/Plugin-and-extensions-SDKs) covers the supplied examples. Reading the manager on the existing IDataPlugin.DataUpdate thread is an authorised experiment. Public declarations do not guarantee lifetime, thread safety or operational support. There is no dispatcher, worker thread, event subscription or polling outside callbacks.
 
-A registered delegate reads an immutable local observation. Sampling starts on the first callback and is limited by a monotonic half-second interval. Sequence counts accepted samples including missing data. On a property read two seconds or more after a sample, state becomes Stale and mode becomes Unknown without needing another callback. Waiting has no sample. A frozen display cannot detect its own staleness. Individual reads may span samples.
+Each accepted sample reads the supplied NewData frame, DataCorePlugin.GameData.ReplayMode via GetPropertyValue, the callback manager's current GameManager, its ReplayMode, GetReplayStatus() and associated public fields. A second mode read brackets status access. This is not an atomic snapshot. A detected change invalidates the published manager mode. No inference crosses sources. Native simulator replay is a separate signal.
 
-|SimHub property|Type|Meaning|
+Sampling is limited to once per half second by Stopwatch. Re-entrant calls skip sampling. An in-flight read publishes only to its original active session. No lock spans an SDK read. Weak references compare successive non-null objects without extending their lifetime. First, Same, Changed, PreviousCollected and Absent are identity observations. A change of wrapper alone proves no change of underlying playback. A missing callback leaves the last record to age. Delegates compute Stale after two seconds without a sample. A frozen display needs an independent observer.
+
+## Development properties
+
+All names have the prefix `LalaDevelopmentTools.Replay.`. No settings or persistent binding required.
+
+|Suffix|Type|Meaning|
 |---|---|---|
-|LalaDevelopmentTools.Replay.Available|Boolean|True after all registrations until retirement. Independent of data validity.|
-|LalaDevelopmentTools.Replay.Version|String|Assembly and file version, 0.1.0.0.|
-|LalaDevelopmentTools.Replay.ObservationState|String|Waiting, NoCallbackManager, NoFrame, NoMode, Unrecognised, Reported, Stale or Retired. First missing input wins.|
-|LalaDevelopmentTools.Replay.FrameMode|String|Exact Live, Record or Replay only for a fresh Reported frame. Otherwise Unknown.|
-|LalaDevelopmentTools.Replay.Sequence|Int64|Starts at zero for each active lifetime. Retirement clears the cache.|
+|Available|Boolean|True after initialisation until retirement. Data may still be unavailable.|
+|Version|String|Independent assembly and file version.|
+|Sequence|Int64|Accepted samples, including missing inputs. Zero while waiting or retired.|
+|ObservationState|String|Waiting, NoCallbackManager, NoFrame, NoMode, Unrecognised, Reported, Stale or Retired. FrameFault isolates a failed frame read.|
+|FrameMode|String|Exact Live, Record or Replay from a fresh Reported frame. Otherwise Unknown.|
+|ManagerState|String|Observed for two matching recognised reads, Changing on mismatch, Unknown on unreadable mode, Unavailable for no callback manager, NoManager or Fault for absent or failed GameManager. Also Waiting, Stale or Retired.|
+|ManagerMode|String|Live, Record or Replay for fresh Observed manager state. Otherwise Unknown.|
+|StatusState|String|Absent, Fault, Unavailable, Uncertain, OutsideReplay, Inconsistent, Incomplete or Populated. Also Waiting, Stale or Retired.|
 
-`NoFrame` means absent GameData or NewData. `NoMode` covers null or empty strings. A recognised value does not establish SimHub transport state or distinguish native simulator replay. No direct GameManager, ReplayStatus, filename, progression or acknowledgement claim. Never infer Live from idle, a null property, GameRunning or IsGameReplay.
+OutsideReplay means a status object exists outside Replay. Inspect its private fields for retained or empty values. Populated is a basic file, position, timing and pause completeness check. Validate range, identity, progress and faults independently. Position and speed are raw SDK integers. Neither a present object nor one non-throwing read proves that playback is running. No value is substituted for another source.
+
+## Private history
+
+Init creates an instance-specific header in `%LOCALAPPDATA%\LalaDevelopmentTools\Evidence\<guid>.pending`. Each sample adds a bounded value-only row to memory. Retain the initial sample and the last 2,048 at most (about 17 minutes at 2 Hz, 2,049 rows maximum). An initial sequence gap marks rollover. End retires publication, detaches delegates, writes the retained rows once and renames the file to .csv. No callback file I/O. A crash or failed export can leave only a header or partial pending file. Require a complete CSV, matching instance, sequence and Ended evidence. Archive privately before removal.
+
+Each row carries UTC, monotonic elapsed milliseconds, instance, sequence, managed thread ID, measured read time, callback manager and frame presence, raw and normalised frame mode, frame state, independent DataCore value, manager identity and modes, status identity and validity, basename, metadata presence/car/track/description, position, total records, timestamp flags, multiplier, pause, range and faults. Blank nullable fields are unknown. A sample start is not the instant of a transition. Treat captures as private untrusted text. Parse with Import-Csv, never publish the raw file.
+
+Each failed field records the exception type and bounded message privately. Subsequent attempts for that field and mode key are suppressed for the instance. Pre-mode reads use the Unknown key. Unaffected fields continue. No repeated shared-log exception messages.
 
 ## Lifecycle and shared log
 
-Init generates a GUID, attaches five delegates and rolls back completed registrations on failure. End retires the cache before detaching delegates in reverse order and clearing the manager reference. An in-flight sample uses compare-and-exchange to avoid replacing a retired state. A failed sample retires observation until another lifecycle. No event subscriptions or worker threads. A host detach failure leaves delegate removal uncertain and requires review.
+Init rolls back partial registration. End retires before detach. A detach failure makes cleanup uncertain. The fixed format is `[LalaDevTools] <event> v=0.2.0.0 id=<32 hex> samples=<decimal>`. Events are Started, InitFault, SampleFault, CleanupFault, ExportFault and Ended. SampleFault retires an unexpected whole-sampler failure. ExportFault leaves evidence unqualified. Ended alone cannot prove a successful export.
 
-`[LalaDevTools] <event> v=0.1.0.0 id=<32 hex> samples=<decimal>` uses Started, Ended, InitFault, SampleFault or CleanupFault. Only lifecycle and fault paths log. The count on Ended is the last cached sequence, zero if already retired. No exception details, host strings, paths, mode names or user input are interpolated. Logger failure cannot establish successful cleanup.
-
-[ReplayGuard](../../../Tools/Snapshot/ReplayGuard.ps1) and [successive campaigns](../../../Tools/Snapshot/Campaign.ps1) consume the shared log. Test the complete line, including variable fields, after any vocabulary or parser change. The offline fixture feeds fault and normal lines to both parsers, including fragmented successive input. Native Live and wrap controls must still trigger. Never use these development lines as native playback, Snapshot, finish, shutdown or worker evidence.
+[ReplayGuard](../../../Tools/Snapshot/ReplayGuard.ps1) and [successive campaigns](../../../Tools/Snapshot/Campaign.ps1) read the shared log. The fixture checks normal and fault lines, including fragmented input and native positive controls. Never use development messages as native transport or worker acknowledgement.

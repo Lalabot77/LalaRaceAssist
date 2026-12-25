@@ -1,6 +1,6 @@
 # SimHub Parameter Inventory
 
-The five optional `LalaDevelopmentTools.Replay.*` properties have a [separate development inventory](../Subsystems/Developer_Tools/Development_Plugin.md). They are outside the production exports and LalaLaunch Snapshot grouping below.
+The eight optional `LalaDevelopmentTools.Replay.*` properties have a [separate development inventory](../Subsystems/Developer_Tools/Development_Plugin.md). They are outside the production exports and LalaLaunch Snapshot grouping below.
 
 CORE 021 clears the unfinished `Fuel.Pit.Box.EntryFuel` and `Fuel.Pit.AddedSoFar` gauge and invalidates interrupted fuel intervals. No binding names or units change. `Fuel.*` (including this gauge) remains in FuelStrategy and `Pit.*` remains in PitPitExit. [Boundaries](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle).
 

@@ -1,3 +1,7 @@
+## WORKFLOW 002F — Experimental Replay SDK Access and Diagnostic Evidence Qualification
+
+**RUNNING** · [Experimental 0.2.0.0](../Tools/LalaDevelopmentTools/Qualification_002F.md) adds read-only manager observations and a bounded private CSV. Runtime qualification pending. No production change.
+
 ## WORKFLOW 002E — Passive Replay Observation and SDK Qualification
 
 **OWNER REVIEW** · [One supervised pass](../Tools/LalaDevelopmentTools/Qualification_002E.md) with the unchanged 002D observer. Native Live confirmed after 16.490 s. Active property values obscured. DataCore still displayed Replay after Live. UKSIM recovered and released. No control or Snapshot credit.

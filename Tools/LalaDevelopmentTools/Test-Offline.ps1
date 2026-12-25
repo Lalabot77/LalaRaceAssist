@@ -1,4 +1,4 @@
-# PowerShell 7, fresh process. No host assemblies, SDK calls, guard workers or file writes.
+# PowerShell 7, fresh process. No host assemblies, SDK calls, or guard workers. Synthetic exports use a fresh temp folder.
 $ErrorActionPreference = 'Stop'
 $guard = Join-Path $PSScriptRoot '../Snapshot'
 . "$guard/Campaign.ps1"
@@ -13,10 +13,32 @@ if ((Get-StopReason 'Replay mode : Live' 1 10 $true) -ne 'returned to Live') { t
 
 $double = @"
 namespace GameReaderCommon {
+    public enum ReplayModes { Live, Replay, Record }
+    public class ReplayMetadata { public string CarModel, TrackName, Description; }
+    public class Status {
+        public int Position, TotalRecords = 9460, RangeMin, RangeMax = 9460, ReplaySpeedMultiplier = 1;
+        public string FileName = "case.telemetry.json";
+        public bool HasTimestamps = true, UseTimestamps = true, IsPaused;
+        public ReplayMetadata Metadata = new ReplayMetadata { Description = "text, with \"quotes\"\nand newline" };
+    }
+    public class GameManager {
+        public ReplayModes Value;
+        public Status Current;
+        public bool FailStatus, Change;
+        public int Attempts;
+        public ReplayModes ReplayMode => Value;
+        public Status GetReplayStatus() {
+            Attempts++;
+            if (FailStatus) throw new InvalidOperationException("Replay restarted");
+            if (Change) Value = ReplayModes.Live;
+            return Current;
+        }
+    }
     public class GameData { public Frame NewData; }
     public class Frame {
         public bool Throw;
-        public string ReplayMode => Throw ? throw new Exception("Replay mode : Live") : "Live";
+        public string Value = "Live";
+        public string ReplayMode => Throw ? throw new Exception("Replay mode : Live") : Value;
     }
 }
 namespace SimHub {
@@ -30,7 +52,9 @@ namespace SimHub.Plugins {
     public interface IDataPlugin { PluginManager PluginManager {get;} }
     public class PluginManager {
         public Dictionary<string,Delegate> Props = new Dictionary<string,Delegate>();
-        public int Limit = 5;
+        public int Limit = 8;
+        public GameManager GameManager;
+        public object GetPropertyValue(string name) => "Replay";
         public bool CleanupFault;
         public void DetachDelegate(string key, Type plugin) {
             Props.Remove(key);
@@ -46,13 +70,14 @@ namespace SimHub.Plugins {
     }
 }
 "@
-# Combine the two product files with in-memory doubles, keeping assembly attributes first.
-$files = 'Observation.cs','LalaDevelopmentTools.cs' | ForEach-Object { Join-Path $PSScriptRoot $_ }
+# Combine the development sources with in-memory doubles, keeping assembly attributes first.
+$files = 'Observation.cs','LalaDevelopmentTools.cs','TransportProbe.cs' | ForEach-Object { Join-Path $PSScriptRoot $_ }
 $src = $files | ForEach-Object { Get-Content -Raw -LiteralPath $_ }
 $obs = $src[0].Substring($src[0].IndexOf('namespace Lala.Development'))
+$obs += $src[2].Substring($src[2].IndexOf('namespace Lala.Development'))
 $fixture = @"
 public static class Checks {
-    public static void Run() {
+    public static void Run(string folder) {
         long hz = System.Diagnostics.Stopwatch.Frequency;
         var s = Observation.Waiting.Next(0, true, true, "Live");
         if (s.Mode(0) != "Live" || s.Due(hz/2-1) || !s.Due(hz/2) ||
@@ -61,20 +86,20 @@ public static class Checks {
             s.Next(hz,false,true,"Live").State(hz) != "NoCallbackManager" ||
             s.Next(hz,true,true,"Replay restarted").Mode(hz) != "Unknown" ||
             Observation.Retired.Due(5*hz)) throw new Exception("invalidation");
-        var p = new LalaDevelopmentTools();
+        var p = new LalaDevelopmentTools { EvidenceDirectory = folder };
         var m = new PluginManager();
         GameData data = null;
         p.Init(null);
         m.Limit = 2;
         p.Init(m);
         if (m.Props.Count != 0) throw new Exception("partial registration");
-        m.Limit = 5;
+        m.Limit = 8;
         p.Init(m);
         p.Init(m);
         var active = (Func<bool>)m.Props["Replay.Available"];
         var state = (Func<string>)m.Props["Replay.ObservationState"];
         var seq = (Func<long>)m.Props["Replay.Sequence"];
-        if (m.Props.Count != 5 || !active() || state() != "Waiting") throw new Exception("init");
+        if (m.Props.Count != 8 || !active() || state() != "Waiting") throw new Exception("init");
         p.DataUpdate(m, ref data);
         if (seq() != 1 || state() != "NoFrame") throw new Exception("null data");
         p.End(m);
@@ -84,22 +109,119 @@ public static class Checks {
         p.Init(m);
         data = new GameData { NewData = new Frame { Throw = true } };
         for (int i = 0; i < 1000; i++) p.DataUpdate(m, ref data);
-        if (active()) throw new Exception("fault still active");
+        if (!active() || state() != "FrameFault" || seq() != 1) throw new Exception("fault isolation");
         m.CleanupFault = true;
         p.End(m);
         if (m.Props.Count != 0) throw new Exception("detach");
+
+        var id = Guid.NewGuid();
+        var q = new TransportProbe(id, folder);
+        var a = new GameManager();
+        m.GameManager = a;
+        var idle = q.Capture(m, null, 0, 1);
+        if (idle.Mode != "Live" || idle.StatusState != "Absent" || idle.ManagerId != "First")
+            throw new Exception("idle");
+        var sample = Observation.Waiting.Next(0, true, false, null, idle);
+        if (sample.ManagerMode(0) != "Live" || sample.Mode(0) != "Unknown" ||
+            sample.ManagerMode(2*hz) != "Unknown" || sample.StatusState(2*hz) != "Stale")
+            throw new Exception("independent manager freshness");
+        q.Append(idle);
+        for (int i=2; i<=TransportProbe.Capacity; i++) q.Append(q.Capture(m, null, i*hz, i));
+        a.Current = new Status { Position = 300 };
+        a.Value = ReplayModes.Replay;
+        data = new GameData { NewData = new Frame { Value = "Replay" } };
+        var activeRow = q.Capture(m, data, 2049*hz, 2049);
+        if (activeRow.FrameRaw != "Replay" || activeRow.ManagerId != "Same" ||
+            activeRow.StatusState != "Populated" || activeRow.StatusId != "First" ||
+            activeRow.Position != 300 || activeRow.Speed != 1) throw new Exception("playback");
+        q.Append(activeRow);
+        a.Value = ReplayModes.Live;
+        var after = q.Capture(m, null, 2050*hz, 2050);
+        if (after.DataCore != "Replay" || after.Mode != "Live" ||
+            after.StatusState != "OutsideReplay" || after.StatusId != "Same") throw new Exception("retained");
+        q.Append(after);
+        q.Finish();
+        var other = new GameManager { Current = new Status(), Value = ReplayModes.Record };
+        m.GameManager = other;
+        var swap = q.Capture(m, null, 0, 1);
+        if (swap.Mode != "Record" || swap.ManagerId != "Changed" || swap.StatusId != "Changed")
+            throw new Exception("replacement");
+        GC.KeepAlive(a);
+        other.Current.Position = 9999;
+        other.Value = ReplayModes.Replay;
+        if (q.Capture(m, null, 0, 1).StatusState != "Inconsistent") throw new Exception("position");
+        other.Change = true;
+        if (q.Capture(m, null, 0, 1).ManagerState != "Changing") throw new Exception("transition");
+        other.Change = false;
+        other.FailStatus = true;
+        int attempts = other.Attempts;
+        var fault = q.Capture(m, null, 0, 1);
+        if (fault.Mode != "Live" || fault.StatusState != "Fault" ||
+            !fault.Faults.Contains("InvalidOperationException")) throw new Exception("status isolation");
+        for (int i=0; i<1000; i++) q.Capture(m, null, 0, 1);
+        if (other.Attempts != attempts + 1) throw new Exception("retry");
+        if (q.Capture(null, null, 0, 1).HasManager) throw new Exception("callback");
+        m.GameManager = null;
+        if (q.Capture(m, null, 0, 1).ManagerState != "NoManager") throw new Exception("manager");
+
+        // Use the real callback and normal End path to verify what survives a transition.
+        m.CleanupFault = false;
+        m.GameManager = a;
+        p.Init(m);
+        var mode = (Func<string>)m.Props["Replay.ManagerMode"];
+        var status = (Func<string>)m.Props["Replay.StatusState"];
+        var frame = (Func<string>)m.Props["Replay.FrameMode"];
+        GameData empty = null;
+        p.DataUpdate(m, ref empty);
+        if (mode() != "Live" || frame() != "Unknown" || status() != "OutsideReplay")
+            throw new Exception("idle delegates");
+        Thread.Sleep(520);
+        a.Value = ReplayModes.Replay;
+        p.DataUpdate(m, ref data);
+        if (mode() != "Replay" || frame() != "Replay" || status() != "Populated")
+            throw new Exception("active delegates");
+        Thread.Sleep(520);
+        a.Value = ReplayModes.Live;
+        p.DataUpdate(m, ref empty);
+        if (mode() != "Live" || frame() != "Unknown") throw new Exception("return");
+        p.End(m);
+        if (mode() != "Unknown" || status() != "Retired") throw new Exception("retired delegates");
+
+        // Force an export failure using only a fixture-owned file.
+        p.Init(m);
+        var pending = Directory.GetFiles(folder, "*.pending").Single();
+        File.Move(pending, Path.ChangeExtension(pending, ".csv"));
+        p.End(m);
     }
 }
 "@
-$code = "using System.Globalization; using System.Collections.Generic; using SimHub; " + $src[1] + $obs + $double +
+$code = "using System.Globalization; using System.Collections.Generic; using System.IO; using System.Text; using System.Linq; using SimHub; " + $src[1] + $obs + $double +
     "namespace Lala.Development { $fixture }"
 Add-Type -TypeDefinition $code
-[Lala.Development.Checks]::Run()
+$folder = Join-Path ([io.path]::GetTempPath()) ("LalaFixture-" + [guid]::NewGuid().ToString("N"))
+[Lala.Development.Checks]::Run($folder)
+$rows = @(Import-Csv -LiteralPath (Get-ChildItem $folder -Filter '*.csv'|Sort-Object Length -Descending|Select-Object -First 1).FullName)
+if ($rows.Count -ne 2049 -or $rows[0].Sequence -ne 1 -or $rows[1].Sequence -ne 3 -or
+    $rows[-2].ManagerMode -ne 'Replay' -or $rows[-2].FrameRaw -ne 'Replay' -or $rows[-2].Position -ne 300 -or
+    $rows[-2].Description -ne 'text, with "quotes" and newline' -or $rows[-1].ManagerMode -ne 'Live' -or
+    $rows[-1].DataCore -ne 'Replay' -or $rows[-1].StatusState -ne 'OutsideReplay') { throw 'bounded CSV' }
+"PASS private synthetic export, ring rollover, Replay and retained post-Live rows, replacements and per-field faults"
+$session = @(Get-ChildItem $folder -Filter '*.csv' | Where-Object {
+    @(Get-Content -LiteralPath $_.FullName).Count -eq 4
+})
+if ($session.Count -ne 1) { throw 'missing callback history' }
+$actual = @(Import-Csv -LiteralPath $session[0].FullName)
+if (($actual.ManagerMode -join ',') -ne 'Live,Replay,Live' -or
+    ($actual.FrameMode -join ',') -ne 'Unknown,Replay,Unknown' -or
+    ($actual.FrameState -join ',') -ne 'NoFrame,Reported,NoFrame' -or
+    $actual[-1].StatusState -ne 'OutsideReplay' -or $actual[-1].DataCore -ne 'Replay' -or
+    ($actual.Instance | Sort-Object -Unique) -ne $session[0].BaseName) { throw 'callback history' }
+"PASS lifecycle CSV retained active manager and frame evidence after Live"
 $lines = [SimHub.Logging]::Current
-if ($lines.Count -ne 8) { throw 'Unexpected log count' }
+if ($lines.Count -ne 12) { throw 'Unexpected log count' }
 $campaign = New-Campaign 2
 foreach ($message in $lines) {
-    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault) v=0\.1\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
+    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExportFault) v=0\.2\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
         throw 'Unexpected payload'
     }
     $line = '[2026-12-25 12:00:00,000] INFO - ' + $message + [Environment]::NewLine

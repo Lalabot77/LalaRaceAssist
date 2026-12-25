@@ -1,8 +1,8 @@
 # Lala Development Tools
 
-**Internal development only · WORKFLOW 002D · owner review.** A separate SimHub plugin for inspecting callback availability during supervised qualification. Lala Race Assist runs independently. No replay or recording control, actions, capture, persistent settings, UI, network, timer, service or installation target.
+**Internal development only · WORKFLOW 002F · experimental qualification.** A separate SimHub plugin for comparing callback, DataCore and transport observations during supervised qualification. Lala Race Assist runs independently. No replay or recording control, actions, capture, persistent settings, UI, network, timer, service or installation target.
 
-Background in the preserved studies [002](https://github.com/Lalabot77/LalaRaceAssist/blob/287364c9425024614d4f991dee89ef38d09bca34/Docs/Internal/Audits/Replay_Workflow_002/README.md) · [002A](https://github.com/Lalabot77/LalaRaceAssist/blob/824ac5ceadbe69e63869432978dd5434b538dd7b/Docs/Internal/Audits/Replay_Workflow_002/Control_002A.md) · [002B](https://github.com/Lalabot77/LalaRaceAssist/blob/cef59313edf50845681442f9f516149206d404a8/Docs/Internal/Audits/Replay_Workflow_002/Installed_002B.md) · [002C](https://github.com/Lalabot77/LalaRaceAssist/blob/2d42a68839d16b876ffcc86edd7478b02e6527f7/Docs/Internal/Audits/Replay_Workflow_002/Design_002C.md). This implements Stage A and the safe subset of B. See the [observation contract](../../Docs/Subsystems/Developer_Tools/Development_Plugin.md) and [UKSIM evidence](../../Docs/Reviews/2026-12-25_Workflow_002D/README.md).
+Background in the preserved studies [002](https://github.com/Lalabot77/LalaRaceAssist/blob/287364c9425024614d4f991dee89ef38d09bca34/Docs/Internal/Audits/Replay_Workflow_002/README.md) · [002A](https://github.com/Lalabot77/LalaRaceAssist/blob/824ac5ceadbe69e63869432978dd5434b538dd7b/Docs/Internal/Audits/Replay_Workflow_002/Control_002A.md) · [002B](https://github.com/Lalabot77/LalaRaceAssist/blob/cef59313edf50845681442f9f516149206d404a8/Docs/Internal/Audits/Replay_Workflow_002/Installed_002B.md) · [002C](https://github.com/Lalabot77/LalaRaceAssist/blob/2d42a68839d16b876ffcc86edd7478b02e6527f7/Docs/Internal/Audits/Replay_Workflow_002/Design_002C.md). 002F authorises experimental public SDK reads without transport writes. See the [observation contract](../../Docs/Subsystems/Developer_Tools/Development_Plugin.md) and [UKSIM evidence](../../Docs/Reviews/2026-12-25_Workflow_002D/README.md).
 
 ## Build and verify offline
 
@@ -13,20 +13,20 @@ $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer
 $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
 if (!$msbuild) { throw 'Visual Studio MSBuild required' }
 $dir = 'Tools\LalaDevelopmentTools'
-& $msbuild "$dir\LalaDevelopmentTools.csproj" /t:Rebuild /p:Configuration=Release
+& $msbuild "$dir\LalaDevelopmentTools.csproj" /t:Rebuild /p:Configuration=Release /p:OutputPath=bin\002F\Release\ /p:IntermediateOutputPath=obj\002F\Release\
 if ($LASTEXITCODE) { throw 'Build failed' }
 pwsh -NoProfile -File "$dir\Test-Offline.ps1"
 if ($LASTEXITCODE) { throw 'Offline checks failed' }
-Get-ChildItem "$dir\bin\Release"
-Get-FileHash "$dir\bin\Release\LalaDevelopmentTools.dll" -Algorithm SHA256
+Get-ChildItem "$dir\bin\002F\Release"
+Get-FileHash "$dir\bin\002F\Release\LalaDevelopmentTools.dll" -Algorithm SHA256
 ```
 
 The classic library builds as x86 for this 32-bit host, C# 7.3, with independent bin and obj folders. Recheck host bitness and references on upgrades. Set the MSBuild property `SimHubInstallPath` or environment variable `SIMHUB_INSTALL_PATH` for a non-default installation. The default is SimHub under Program Files (x86).
 
-* Assembly and file version **0.1.0.0** come from `Observation.Version`. The type is `Lala.Development.LalaDevelopmentTools`.
+* Assembly and file version **0.2.0.0** come from `Observation.Version`. The type is `Lala.Development.LalaDevelopmentTools`.
 * Framework references are System and mscorlib 4.0.0.0. Host references on 9.13.11 are SimHub.Plugins, GameReaderCommon and SimHub.Logging 1.0.0.0 plus log4net 2.0.15.0 for the logger return type. All four host references have Copy Local disabled.
-* Only `bin/Release/LalaDevelopmentTools.dll` is eligible for authorised temporary installation. Never copy SDK libraries or include this directory, its DLL or qualification evidence in production packages. The production solution and explicit source list exclude the tool. There is no project reference in either direction or change to the [release checklist](../../Docs/Internal/Release_Checklist.md).
-* The [offline fixture](Test-Offline.ps1) compiles the two source files against in-memory doubles. It checks lifecycle, failures, sample timing and actual default and successive parser logic. It neither loads the host nor starts guard workers. Use a fresh process to avoid type reuse.
+* Only `bin/002F/Release/LalaDevelopmentTools.dll` is eligible for authorised temporary installation. Never copy SDK libraries or include this directory, its DLL or qualification evidence in production packages. The production solution and explicit source list exclude the tool. There is no project reference in either direction or change to the [release checklist](../../Docs/Internal/Release_Checklist.md).
+* The [offline fixture](Test-Offline.ps1) compiles the three source files against in-memory doubles. It checks lifecycle, failures, sample timing, replacement, stale and retained data, private CSV recovery and actual default and successive parser logic. It neither loads the host nor starts guard workers. Use a fresh process to avoid type reuse.
 
 ## Temporary qualification and recovery
 
@@ -34,11 +34,13 @@ Only with a dedicated allocation and local supervision under [host protection](.
 
 1. Preserve private verified copies and inventories of settings including activation and backups, bindings, profiles, learning, histories, dashboards including DEV, PREVIEW and Engineer assets, overlays, relevant data and candidate. Protect both [Snapshot](../Snapshot/README.md) locations and inventory recording names, lengths and write times. Preserve existing logs. Stop on a pre-existing development DLL or uncertain ownership.
 2. Review the exact commit, output and dependencies. Copy only the verified new DLL beside the executable without overwrite, then verify its hash and identity. Start SimHub normally in Live. Enable only **Lala Development Tools**. Activation can restart the entire plugin manager, including Lala Race Assist. Never activate during a session.
-3. Check plugin discovery, paired instance evidence, existing plugin status, licensed idle UI and Available properties. Abort on unexpected activity, mismatched identity or errors. No transport operation is needed. Close normally. Require matching Ended, host Final Exit and actual process exit. Save the log before restarting.
+3. Check plugin discovery, paired instance evidence, existing plugin status, licensed idle UI and Available properties. Abort on unexpected activity, mismatched identity or errors. Verify the private pending header and the three new manager properties. For 002F qualify an idle export before a guarded pass. Keep raw files in private evidence storage. Close normally. Require matching Ended, host Final Exit and actual process exit. Save the log before restarting.
 4. Remove only the matching temporary DLL to private storage. Compare the closed installation to baseline. Preserve session changes, including rotated backups, and restore only attributable differences from verified originals after checking for concurrent changes. Hold and investigate ambiguous differences. Recheck hashes, both Snapshot destinations and the recording inventory.
 5. Repeat startup and shutdown without the development DLL. Check the original candidate, absence of a missing dependency or development load, responsiveness and process exit. Reconcile again, return to the original state and release the reservation promptly on #881. Keep raw evidence and binaries private.
 
 ## Qualification decisions
+
+[002F qualification](Qualification_002F.md) compares sampled source values with native boundaries. Use the separate 002F output directories above to preserve the 0.1.0.0 build.
 
 [25 December 2026](../../Docs/Reviews/2026-12-25_Workflow_002D/README.md) · Loading, idle property delivery, orderly removal and independent restart passed on UKSIM. The callback manager argument was present but there was no normalised frame. Neither authoritative mode nor replay status is available from this path at idle. Direct manager access requires a supported thread, lifetime, nullability and freshness contract. The 002D run gave no playback or transition credit.
 

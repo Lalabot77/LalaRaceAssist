@@ -97,7 +97,7 @@ Core systems describe product capabilities before diving into implementation det
 - [Monitor System](Systems/Monitor_System.md)
 - [Driver Tagging](Systems/Driver_Tagging.md)
 - [Developer Tools](Systems/Developer_Tools.md)
-- [Lala Development Tools · standalone development plugin](../Tools/LalaDevelopmentTools/README.md) · [Observation contract](Subsystems/Developer_Tools/Development_Plugin.md) · [UKSIM qualification](Reviews/2026-12-25_Workflow_002D/README.md)
+- [Lala Development Tools · standalone development plugin](../Tools/LalaDevelopmentTools/README.md) · [Observation contract](Subsystems/Developer_Tools/Development_Plugin.md) · [UKSIM qualification](Reviews/2026-12-25_Workflow_002D/README.md) · [Experimental replay SDK](../Tools/LalaDevelopmentTools/Qualification_002F.md)
 
 ## User and feature documentation
 
