@@ -1,3 +1,7 @@
+## DASH 003A — Fuel Detail Screen Audit and Design (#904)
+
+Internal only. [Offline audit and illustrated proposal](../Reviews/2026-12-25_Strategy_Dash_003A/README.md) on draft #1018. Reviewed v0.2.2 against production Fuel, the original tank and Burn Analysis. Recorded litre and lap differences, service projection limits and the Exit binding conflict. No dashboard, plugin, installed or production change. DASH 003B awaits owner direction.
+
 ## DASH 002D — Main Screen Design Refinement (#904)
 
 Internal only. [Strategy Dash v0.2.2](../Reviews/2026-12-24_Strategy_Dash_002D/README.md) adds timed and lap-limited headers, class pole comparisons and preparation-focused outlaps. Separates further refuelling from finish margins and prioritises pit selections, measured delivery and predicted exit. Preserves local navigation, direct controls and automatic interventions. Retained both native v0.2.2 dashboards and matching exports after offline WPF checks. Added the illustrated owner briefing and 002C comparisons. No plugin or production changes.

@@ -1,3 +1,7 @@
+## DASH 003A — Fuel Detail Screen Audit and Design (#904)
+
+**OWNER REVIEW** · [Offline audit and illustrated proposal](Reviews/2026-12-25_Strategy_Dash_003A/README.md) on draft #1018. Reviewed v0.2.2 against production Fuel, the original tank and Burn Analysis. Recorded litre and lap differences, service projection limits and the Exit binding conflict. No dashboard, plugin, installed or production change. DASH 003B awaits owner direction.
+
 ## DASH 002D — Main Screen Design Refinement
 
 **OWNER REVIEW** · [Native v0.2.2 and illustrated comparisons](Reviews/2026-12-24_Strategy_Dash_002D/README.md) on #1018 under #904. Session limits, class qualifying, outlap preparation, later fuel needs, pit selections and service progress refined. DEV saved and reopened. All 54 action-free PREVIEW screens rendered offline. Both retained with matching exports. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8049925282). Device, persistence, transitions and live gates stay open. No production change.
