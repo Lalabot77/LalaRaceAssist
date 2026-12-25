@@ -1,3 +1,7 @@
+## DASH 003B — Fuel Detail Implementation and Gauge Redesign (#904)
+
+**OWNER REVIEW** · [Offline v0.3.0](Reviews/2026-12-25_Strategy_Dash_003B/README.md) on draft #1018. 003A direction accepted with revised gauge scope. Shared Fuel and local Burn Analysis implemented in DEV. Action-free PREVIEW checked statically. Two passive tank concepts await owner approval. Exclusive UKSIM allocation requested. Native construction, retention, device and live checks outstanding. No production or plugin changes.
+
 ## DASH 003A — Fuel Detail Screen Audit and Design (#904)
 
 **OWNER REVIEW** · [Offline audit and illustrated proposal](Reviews/2026-12-25_Strategy_Dash_003A/README.md) on draft #1018. Reviewed v0.2.2 against production Fuel, the original tank and Burn Analysis. Recorded litre and lap differences, service projection limits and the Exit binding conflict. No dashboard, plugin, installed or production change. DASH 003B awaits owner direction.

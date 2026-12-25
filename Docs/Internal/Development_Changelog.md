@@ -1,3 +1,7 @@
+## DASH 003B — Fuel Detail Implementation and Gauge Redesign (#904)
+
+Internal only. [DEV and PREVIEW v0.3.0](../Reviews/2026-12-25_Strategy_Dash_003B/README.md) on draft #1018. Added phase-specific Fuel, signed litre margins with pending service states, direct source selection, explicit MAX / ZERO toggle and separate Burn Analysis with five resets and local navigation. Reserved the tank rail. [Gauge audit and options](../Reviews/2026-12-25_Strategy_Dash_003B/Gauge.md) await owner decision. Offline checks only. Installed and production assets unchanged by this work.
+
 ## DASH 003A — Fuel Detail Screen Audit and Design (#904)
 
 Internal only. [Offline audit and illustrated proposal](../Reviews/2026-12-25_Strategy_Dash_003A/README.md) on draft #1018. Reviewed v0.2.2 against production Fuel, the original tank and Burn Analysis. Recorded litre and lap differences, service projection limits and the Exit binding conflict. No dashboard, plugin, installed or production change. DASH 003B awaits owner direction.

@@ -1,5 +1,7 @@
 # Project Index
 
+[DASH 003B — Fuel Detail Implementation and Gauge Redesign](Reviews/2026-12-25_Strategy_Dash_003B/README.md) · [Illustrated owner review](Reviews/2026-12-25_Strategy_Dash_003B/Owner-review.pdf) · [Tank audit](Reviews/2026-12-25_Strategy_Dash_003B/Gauge.md) · Offline v0.3.0, native work pending
+
 [DASH 002D — Main Screen Design Refinement](Reviews/2026-12-24_Strategy_Dash_002D/README.md) · [Native comparisons](Reviews/2026-12-24_Strategy_Dash_002D/Strategy_Dash_002D_Comparisons.pdf) · [Owner review](Reviews/2026-12-24_Strategy_Dash_002D/Strategy_Dash_Owner_Review_v0.2.2.pdf)
 
 [Strategy Dash main screens · DASH 002C](Reviews/2026-12-24_Strategy_Dash_002C/README.md) · [Illustrated native review](Reviews/2026-12-24_Strategy_Dash_002C/Strategy_Dash_Owner_Review_v0.2.1.pdf) · Direction accepted
