@@ -1,3 +1,7 @@
+## STRATEGY 020A — Fuel Calculation Integrity · OWNER REVIEW
+
+Cloud candidate 6f94cce on a0c7a37, branch `codex/881-strategy-020a-fuel-integrity` for #881 / #901 / #904. [DASH 003 contract](Subsystems/Strategy/DASH_003_Fuel_Contract.md) · [Regression scope and outstanding checks](../Tools/Fuel020A/README.md). Ten baseline reproductions and 123 candidate checks. Portable Strategy subset, CORE 020–022 synthetic checks and static integration passed within scope. Visual Studio compilation and full Windows Strategy verification outstanding. No manual SimHub, deployment or acceptance. Retain all candidates and production holds. 020B and one-way MAX excluded.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

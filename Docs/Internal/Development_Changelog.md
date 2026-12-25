@@ -1,3 +1,7 @@
+## STRATEGY 020A — Fuel Calculation Integrity (#881 / #901 / #904)
+
+User-facing and internal candidate. Remove unsupported stable burn and false empty PUSH balance. Keep real zero distinct from setup, select eligible wet pace and each saved extremum independently, identify simulator and derived fallback and publish matching reserve, requirement and validity for [DASH 003](../Subsystems/Strategy/DASH_003_Fuel_Contract.md). Legacy margins retain their units and request semantics. No change to dashboard packages, command actions or actual uplift. [Cloud verification and Windows gates](../../Tools/Fuel020A/README.md).
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
