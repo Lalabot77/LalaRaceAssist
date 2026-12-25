@@ -1,3 +1,7 @@
+## WORKFLOW 002C — Development-Only Replay Plugin Feasibility and Offline Design (#881)
+
+Internal only. [Offline design](Audits/Replay_Workflow_002/Design_002C.md) separates a proposed passive observer from any later Live request and identifies the independent evidence needed to qualify termination. No implementation, host access or change to production or supervision.
+
 ## WORKFLOW 002B — Installed SimHub Replay Control Discovery (#881)
 
 Internal only. [UKSIM discovery](Audits/Replay_Workflow_002/Installed_002B.md) records the visible actions, public SDK declarations, accessibility limits and idle Live evidence. No playback or change to the supervised procedure.
