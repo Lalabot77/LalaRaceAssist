@@ -1,3 +1,7 @@
+## DASH 003C — Fuel Gauge Implementation and Native Verification (#904)
+
+Internal only. [Native v0.3.1](../Reviews/2026-12-25_Strategy_Dash_003C/README.md) on draft #1018. Added the passive shared tank with blue measurement, distinct setup, violet expected volume, RES and space-limited WILL ADD. Kept TO GO separate. Red and green comparisons are illustrative pending Strategy support. Native disconnected navigation verified and development pair retained. No commands, replay, shared code or production changes.
+
 ## DASH 003B — Fuel Detail Implementation and Gauge Redesign (#904)
 
 Internal only. [DEV and PREVIEW v0.3.0](../Reviews/2026-12-25_Strategy_Dash_003B/README.md) on draft #1018. Added phase-specific Fuel, signed litre margins with pending service states, direct source selection, explicit MAX / ZERO toggle and separate Burn Analysis with five resets and local navigation. Reserved the tank rail. [Gauge audit and options](../Reviews/2026-12-25_Strategy_Dash_003B/Gauge.md) await owner decision. Offline checks only. Installed and production assets unchanged by this work.

@@ -1,3 +1,7 @@
+## DASH 003C — Fuel Gauge Implementation and Native Verification (#904)
+
+**OWNER REVIEW** · [v0.3.1 native review](Reviews/2026-12-25_Strategy_Dash_003C/README.md) · Draft #1018. DEV saved and reopened. Both local Fuel and Burn Analysis return paths exercised offline. PREVIEW fixed comparisons only. Both exports matched the retained development pair. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8063960467). Protected comparisons, one-way MAX, devices, simultaneous clients and live operation remain open. No production or shared plugin changes.
+
 ## DASH 003B — Fuel Detail Implementation and Gauge Redesign (#904)
 
 **OWNER REVIEW** · [Offline v0.3.0](Reviews/2026-12-25_Strategy_Dash_003B/README.md) on draft #1018. 003A direction accepted with revised gauge scope. Shared Fuel and local Burn Analysis implemented in DEV. Action-free PREVIEW checked statically. Two passive tank concepts await owner approval. Exclusive UKSIM allocation requested. Native construction, retention, device and live checks outstanding. No production or plugin changes.
