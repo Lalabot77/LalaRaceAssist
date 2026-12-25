@@ -1,0 +1,63 @@
+using System;
+using System.Collections.Generic;
+namespace LaunchPlugin
+{
+class PluginManager : Dictionary<string,double> { }
+class Probe
+{
+    class GameData { public object NewData = new object(); }
+    class Model
+    {
+        public double? AvgLapTimeDry, AvgLapTimeWet, AvgFuelPerLapDry, AvgFuelPerLapWet, MaxFuelPerLapWet, MinFuelPerLapWet, MaxFuelPerLapDry, MinFuelPerLapDry;
+        public double WetPaceMultiplier=115, MaxFuelOverride=0, FuelPerLap=0;
+        public string EstimatedLapTime="";
+        public Model ResolveTrackByNameOrKey(string key)=>this;
+        public void SetLiveFuelPerLap(double value){}
+    }
+    enum PitFuelControlData { Live, Plan }
+    class Control { public PitFuelControlData Data=PitFuelControlData.Plan; }
+    Control _pitFuelControlEngine=new Control();
+    Model ActiveProfile=new Model(), FuelCalculator=new Model();
+    PluginManager PluginManager=new PluginManager();
+    string CurrentTrackKey="",CurrentTrackName="",_stableFuelPerLapSource="None",LiveFuelPerLap_StableSource="",ProjectionLapTime_StableSource="";
+    bool _isWetMode=false;
+    double EffectiveLiveMaxTank=0, LiveFuelPerLap=0, Confidence=0, _stableFuelPerLap, _stableFuelPerLapConfidence, LiveFuelPerLap_Stable, LiveFuelPerLap_StableConfidence;
+    const double StableFuelPerLapDeadband=.03,FuelReadyConfidenceDefault=30;
+    double GetFuelReadyConfidenceThreshold()=>30;
+    double GetProjectionLapSeconds(GameData d)=>0;
+    double ClampToRange(double v,double min,double max,double def)=>Math.Max(min,Math.Min(v,max));
+    double SafeReadDouble(PluginManager pm,string key,double fallback)=>pm.TryGetValue(key,out var v)?v:fallback;
+    // METHODS
+    static int count;
+    static void Check(bool value,string label){if(!value)throw new Exception(label);count++;}
+    static void Main(){new Probe().Run();Console.WriteLine("PASS "+count);}
+    void Run()
+    {
+        var t=ActiveProfile;
+        UpdateStableFuelPerLap(false,0);
+#if BASELINE
+        Check(LiveFuelPerLap_Stable==.1,"cold floor");
+        UpdateStableFuelPerLap(false,.04);
+        Check(LiveFuelPerLap_Stable==.1,"low burn clipped");
+        Check(Push(0,3,10)==0,"empty push");
+        t.AvgFuelPerLapDry=3; UpdateStableFuelPerLap(false,0);
+        LiveFuelPerLap=3.01;Confidence=90;UpdateStableFuelPerLap(false,0);
+        Check(LiveFuelPerLap_Stable==3 && LiveFuelPerLap_StableSource=="Live","deadband relabel");
+        t.MaxFuelPerLapDry=3.2;
+        Check(!TryGetProfilePushSaveBurnsForCurrentCondition(out _,out _),"lone push rejected");
+        t.AvgLapTimeDry=100000;t.AvgLapTimeWet=111000;_isWetMode=true;
+        Check(GetProfileAvgLapSeconds()==100,"wet ignored");
+        t.AvgLapTimeWet=null;
+        Check(GetProfileAvgLapSeconds()==100,"multiplier absent");
+        ResolveDataGovernedBurnAndPaceBasis(null,3,true,out var burn,out _,out var src,out _);
+        Check(burn==3 && src=="DEFAULT","saved sim mislabel");
+        PluginManager["DataCorePlugin.GameData.MaxFuel"]=double.PositiveInfinity;
+        Check(double.IsInfinity(ComputeLiveMaxFuelFromSimhub(PluginManager)),"infinite cap");
+        UpdateStableFuelPerLap(true,0);
+        Check(LiveFuelPerLap_Stable>0,"history survives condition loss");
+#else
+        // CANDIDATE
+#endif
+    }
+}
+}
