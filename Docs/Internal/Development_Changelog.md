@@ -1,3 +1,7 @@
+## WORKFLOW 002D — Development Plugin Loading and Passive Live Qualification (#881)
+
+Internal only. Added an independent x86 development DLL and [offline tests](../../Tools/LalaDevelopmentTools/README.md). [UKSIM qualification](../Reviews/2026-12-25_Workflow_002D/README.md) verified load, idle callback delivery, removal and restart. No frame was available to confirm transport mode. No production, Snapshot, guard or release change.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.

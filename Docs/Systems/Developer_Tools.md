@@ -1,5 +1,7 @@
 # Developer Tools
 
+[Lala Development Tools](../../Tools/LalaDevelopmentTools/README.md) is an optional, separately installed development plugin. Its [passive observations](../Subsystems/Developer_Tools/Development_Plugin.md) are independent of the production tools described here.
+
 Developer Tools are for diagnosing problems, collecting support evidence, and maintaining the plugin. They include debug options, Property Snapshot, trace logging, diagnostic CSVs, and log/message inventories.
 
 Most drivers should leave these tools alone during normal racing. Turn them on when you are investigating a specific issue or when support asks for evidence. Extra diagnostics can be valuable, but they can also produce noise if you collect them without a clear question.

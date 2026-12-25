@@ -1,3 +1,7 @@
+## WORKFLOW 002D — Development Plugin Loading and Passive Live Qualification
+
+**OWNER REVIEW** · [#881 evidence](Reviews/2026-12-25_Workflow_002D/README.md). Standalone lifecycle passed. Passive idle qualification partial, with a refreshing sequence and no frame. UKSIM restored and released without the development DLL. No playback credit or change to production holds.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.
