@@ -41,6 +41,17 @@ namespace LaunchPlugin
         public double TelemetryRequestedFuelLitres;
     }
 
+    // Read only on a driver press. Unknown telemetry must not inherit planner or display defaults.
+    internal sealed class PitFuelMaxSnapshot
+    {
+        public bool? FuelEnabled;
+        public bool? AutoFuel;
+        public bool ServiceClear;
+        public double Capacity;
+        public double Fuel;
+        public double Request;
+    }
+
     internal sealed class PitFuelControlEngine
     {
         private const double OverrideArmStopsThreshold = 1.10;
@@ -250,6 +261,37 @@ namespace LaunchPlugin
             _suppressManualOverrideUntilUtc = DateTime.MinValue;
             ClearObservedExternalState();
             QueueOwnedMirrorExpectation(null, false);
+        }
+
+        private static string MaxCommand => string.Format("#fuel +{0}$", MaxFuelOvershootLitres);
+
+        internal void SetMax(PitFuelMaxSnapshot input, Func<string, string, string, bool> send)
+        {
+            const string action = "Pit.FuelControl.SetMax";
+            if (input == null || IsAutoModeActive || AutoArmed || input.FuelEnabled != true ||
+                input.AutoFuel != false || !input.ServiceClear)
+                return;
+
+            // Ordered comparisons also reject NaN. A stored request may exceed free space.
+            if (!(input.Capacity > 0 && input.Capacity <= double.MaxValue &&
+                  input.Fuel >= 0 && input.Fuel <= input.Capacity &&
+                  input.Request >= 0 && input.Request <= double.MaxValue))
+                return;
+
+            if (input.Fuel >= input.Capacity - 0.05)
+            {
+                PublishSelectionFeedback(action, "FUEL MAX");
+                return;
+            }
+
+            if (!send(action, MaxCommand, "MAX REQUEST SENT")) return;
+
+            // Supersede only the old numeric target. Neither +500 nor headroom predicts PitSvFuel.
+            // Keep the normal settle window, then let the existing MFD takeover logic decide.
+            _hasPendingOwnedRequestedFuelLitres = false;
+            _pendingOwnedRequestedFuelLitres = -1;
+            _pendingOwnedRequestedFuelLitresQueuedUtc = DateTime.MinValue;
+            _suppressManualOverrideUntilUtc = DateTime.UtcNow.AddMilliseconds(PluginSendSuppressionMs);
         }
 
         public void SetPush() => SetSource(PitFuelControlSource.Push, "Pit.FuelControl.SetPush");
@@ -506,7 +548,7 @@ namespace LaunchPlugin
             bool useMax = OverrideActive;
             bool showMaxFeedback = IsMaxStyleFeedbackRequest(roundedTarget, snapshot, useMax);
             string commandText = useMax
-                ? string.Format("#fuel +{0}$", MaxFuelOvershootLitres)
+                ? MaxCommand
                 : string.Format("#fuel {0}$", roundedTarget);
             PitFuelControlMode feedbackMode = ResolveEffectiveMode();
             string feedback = BuildFeedbackText(isAutoUpdate, showMaxFeedback, roundedTarget, feedbackMode);
