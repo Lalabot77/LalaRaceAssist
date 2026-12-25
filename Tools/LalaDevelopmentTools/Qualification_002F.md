@@ -21,3 +21,11 @@ The 002E DataCore display retained Replay after native Live. The public display,
 - `IsShiftAssistReplayActive` can contribute to optional replay audio suppression. This does not prove a missed alert. Review diagnostic suppression and telemetry freshness separately from audio. No direct evidence that this property alone enables or disables Property Snapshot recording.
 
 No changes to Lala Race Assist, Snapshot routing, guard workers or release packaging.
+
+## Offline qualification · 25 December 2026
+
+Source `e7aa4730898f844aef35e85e38c2b6b3552f64b8`, Visual Studio 2022 MSBuild 17.14.60+43b635718, .NET Framework 4.8, C# 7.3, Release x86. Zero warnings and errors. One 19,456-byte DLL, version 0.2.0.0, SHA-256 `CE95F96B76D6E5616846DECB562D6FC32329DEC79A1AF48CC23B27077A12B5B0`. Verified the separate private copy and original reference. The compiled member list contains the expected read accessors and no transport setter or action registration. Production solution, project, manifests, release and ReplayGuard remain unchanged.
+
+The isolated callback fixture recovered three ordered CSV rows with manager Live → Replay → Live, frame Unknown → Replay → Unknown and a retained post-Live status. Synthetic only. Additional cases covered absent and replaced managers and status objects, Record, out-of-range position, mode changes during reads, read fault isolation and retry suppression, stale delegates, failed export, rollback and disposal. The history test retained the initial sample plus 2,048 latest rows after rollover. Both guard parsers ignored all 12 fixture lines and their native controls still triggered. Default guard self-test passed.
+
+The three recording hashes match 002B. The Pit Entries index still contains 9,460 increasing entries through 158.2704278 seconds. No installed qualification credit at this checkpoint.
