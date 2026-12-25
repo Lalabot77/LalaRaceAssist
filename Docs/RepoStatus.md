@@ -1,3 +1,7 @@
+## CORE 024A — Pit Control MAX Implementation and Regression (#881)
+
+**OWNER REVIEW** · Independent candidate from `a0c7a370`. [One-way MAX](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) and [offline evidence](../Tools/PitMax024/README.md). Windows build, STRATEGY 020A capacity comparison and live MFD acceptance remain open. Stall and ambiguous service excluded pending 020B. No dashboard package or production change.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

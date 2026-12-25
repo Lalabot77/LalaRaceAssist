@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+CORE 024A uses the existing `[LalaPlugin:PitCommand]` raw-command log with `action=Pit.FuelControl.SetMax` and `delivery=unverified effect-confirmed=false` on dispatch. Contention uses `reason=transport-busy`. A host read exception emits `[LalaPlugin:PitFuelControl] blocked action=SetMax telemetry=<exception type>` without sending.
+
 CORE 021 retains the existing PACE and fuel lap messages. A lower lap number after a witnessed restart can be valid under the same session token. A lap message does not establish a Summary write or a finish. No new message.
 
 Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.

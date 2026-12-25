@@ -1,3 +1,7 @@
+## CORE 024A — Pit Control MAX Implementation and Regression (#881)
+
+Both user-facing and internal. Added [MAN-only SetMax](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) with explicit permitted capacity and service checks, driver epoch validation and nonblocking exclusion during MAX dispatch. Existing toggle and ZERO mappings remain intact. [Regression results and acceptance limits](../../Tools/PitMax024/README.md).
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
