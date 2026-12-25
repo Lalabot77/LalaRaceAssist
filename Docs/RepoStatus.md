@@ -1,6 +1,6 @@
 ## WORKFLOW 002F — Experimental Replay SDK Access and Diagnostic Evidence Qualification
 
-**RUNNING** · [Experimental 0.2.0.0](../Tools/LalaDevelopmentTools/Qualification_002F.md) adds read-only manager observations and a bounded private CSV. Runtime qualification pending. No production change.
+**HOLD before playback** · [Experimental 0.2.0.0](../Tools/LalaDevelopmentTools/Qualification_002F.md) reported Live without frame data in all 272 idle samples. Export, independent removal, restart and recovery passed. UKSIM released. Zero replay attempts. No production change.
 
 ## WORKFLOW 002E — Passive Replay Observation and SDK Qualification
 

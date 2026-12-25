@@ -29,3 +29,19 @@ Source `e7aa4730898f844aef35e85e38c2b6b3552f64b8`, Visual Studio 2022 MSBuild 17
 The isolated callback fixture recovered three ordered CSV rows with manager Live → Replay → Live, frame Unknown → Replay → Unknown and a retained post-Live status. Synthetic only. Additional cases covered absent and replaced managers and status objects, Record, out-of-range position, mode changes during reads, read fault isolation and retry suppression, stale delegates, failed export, rollback and disposal. The history test retained the initial sample plus 2,048 latest rows after rollover. Both guard parsers ignored all 12 fixture lines and their native controls still triggered. Default guard self-test passed.
 
 The three recording hashes match 002B. The Pit Entries index still contains 9,460 increasing entries through 158.2704278 seconds. No installed qualification credit at this checkpoint.
+
+## Idle Live experiment · 25 December 2026
+
+Licensed SimHub 9.13.11, new verified process. Activation restarted the plugin manager and LalaLaunch initialised again. After activation the host was waiting for data, Live visibly selected, Snapshot OFF and GameRunning 0. Available Properties showed version 0.2.0.0, Available true and sequence advancing from 223 to 251. No playback, recording or guard arming in this check.
+
+|State|Native evidence|DataCore|Callback|Manager|Status|File, progress, timing, pause|
+|---|---|---|---|---|---|---|
+|Idle Live|Live selected, no transition event required or credited|UI null, CSV blank|NoFrame / Unknown|Observed / Live|Absent|Unavailable|
+
+The instance-matched normal shutdown CSV contained 272 consecutive samples over 138.233 seconds. All had a callback manager and the same GameManager after first access, both mode reads Live, no status object and no recorded read faults. No status member access can be credited on this run. One managed callback thread was observed. This establishes a working idle read context for this installation only.
+
+Sample gaps ranged from 500.002 to 517.399 ms, averaging 510.084 ms. First read took 2.8871 ms. Subsequent reads averaged 0.0083 ms, maximum 0.0225 ms. SimHub attributed 11.464 ms to 8,323 DataUpdate calls, and 0.003 s to End. Timing includes no playback load. Normal Final Exit and process exit were verified. No relevant exception was logged.
+
+Restored the 52 changed settings, cache and backup files after private preservation and removal of the verified DLL. A fresh production-only process showed Lala Race Assist v1.1 Loaded and Monitor Ready, handled 1,564 callbacks and exited normally without a development dependency. Restored the 39 attributable restart changes. Both reconciliations matched all 3,496 protected hashes, both Snapshot destinations and the 147-file recording inventory. The original candidate was unchanged. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8075742435) with SimHub closed and no worker active.
+
+**HOLD before playback** at owner request. Zero of three attempts consumed. No observation of active playback, return, retained values or transition timing on 0.2.0.0. No SDK control recommendation can be qualified from idle. Resume only with current supervision, fresh allocation, protection and a clear start cue. Manual Live takes priority over repositioning windows. The history does not depend on screen visibility.
