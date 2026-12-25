@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="540" viewBox="0 0 1060 540">
+<title>gauge · static design study</title>
+<rect x="0" y="0" width="1060" height="540" rx="0" fill="#06151D" stroke="none" stroke-width="1.5"/>
+<rect x="12" y="27" width="112" height="484" rx="7" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<text x="68" y="56" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="#FFFFFF" text-anchor="middle">12.0 L</text>
+<text x="68" y="79" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">MAX 60 L</text>
+<rect x="15" y="85" width="106" height="344" rx="0" fill="#193543" stroke="#426473" stroke-width="1.5"/>
+<rect x="15" y="360.2" width="106" height="68.8" rx="0" fill="#087DCA" stroke="none" stroke-width="1.5"/>
+<rect x="15" y="245.53" width="106" height="114.67" rx="0" fill="#8D57D6" stroke="none" stroke-width="1.5"/>
+<rect x="15" y="342.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="100" y="342.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="15" y="256.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="100" y="256.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="15" y="170.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="100" y="170.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="15" y="359.2" width="106" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="68" y="450" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">RES 2.0 L</text>
+<text x="68" y="474" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B7A5FF" text-anchor="middle">WILL ADD</text>
+<text x="68" y="502" font-family="Arial,sans-serif" font-weight="700" font-size="25" fill="#B7A5FF" text-anchor="middle">20.0 L</text>
+<text x="136" y="83" font-family="Arial,sans-serif" font-weight="700" font-size="19" fill="#39D9F5" text-anchor="start">REQUEST</text>
+<text x="136" y="124" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" text-anchor="start">MFD 20 L</text>
+<text x="136" y="153" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#B4C6CE" text-anchor="start">Space 48 L</text>
+<text x="136" y="457" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#FFC247" text-anchor="start">FIXED</text>
+<text x="136" y="480" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#FFC247" text-anchor="start">EXAMPLE</text>
+<rect x="274" y="27" width="112" height="484" rx="7" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<text x="330" y="56" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="#FFFFFF" text-anchor="middle">20.0 L</text>
+<text x="330" y="79" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">MAX 60 L</text>
+<rect x="277" y="85" width="106" height="344" rx="0" fill="#193543" stroke="#426473" stroke-width="1.5"/>
+<rect x="277" y="314.33" width="106" height="114.67" rx="0" fill="#087DCA" stroke="none" stroke-width="1.5"/>
+<rect x="277" y="245.53" width="106" height="68.8" rx="0" fill="#8D57D6" stroke="none" stroke-width="1.5"/>
+<rect x="277" y="342.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="362" y="342.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="277" y="256.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="362" y="256.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="277" y="170.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="362" y="170.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="277" y="313.33" width="106" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="330" y="450" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">RES 2.0 L</text>
+<text x="330" y="474" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B7A5FF" text-anchor="middle">TO GO</text>
+<text x="330" y="502" font-family="Arial,sans-serif" font-weight="700" font-size="25" fill="#B7A5FF" text-anchor="middle">12.0 L</text>
+<text x="398" y="83" font-family="Arial,sans-serif" font-weight="700" font-size="19" fill="#39D9F5" text-anchor="start">IN BOX</text>
+<text x="398" y="124" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" text-anchor="start">Added 8 L</text>
+<text x="398" y="153" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#B4C6CE" text-anchor="start">Will add 20 L</text>
+<text x="398" y="457" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#FFC247" text-anchor="start">FIXED</text>
+<text x="398" y="480" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#FFC247" text-anchor="start">EXAMPLE</text>
+<rect x="536" y="27" width="112" height="484" rx="7" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<text x="592" y="56" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="#FFFFFF" text-anchor="middle">12.0 L</text>
+<text x="592" y="79" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">MAX 60 L</text>
+<rect x="539" y="85" width="106" height="344" rx="0" fill="#193543" stroke="#426473" stroke-width="1.5"/>
+<rect x="539" y="360.2" width="106" height="68.8" rx="0" fill="#087DCA" stroke="none" stroke-width="1.5"/>
+<rect x="539" y="245.53" width="106" height="114.67" rx="0" fill="#8D57D6" stroke="none" stroke-width="1.5"/>
+<rect x="539" y="199.67" width="106" height="45.86" rx="0" fill="#FF4545" stroke="none" stroke-width="1.5"/>
+<rect x="539" y="342.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="624" y="342.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="539" y="256.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="624" y="256.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="539" y="170.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="624" y="170.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="539" y="359.2" width="106" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="592" y="450" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">RES 2.0 L</text>
+<text x="592" y="474" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B7A5FF" text-anchor="middle">WILL ADD</text>
+<text x="592" y="502" font-family="Arial,sans-serif" font-weight="700" font-size="25" fill="#B7A5FF" text-anchor="middle">20.0 L</text>
+<text x="660" y="83" font-family="Arial,sans-serif" font-weight="700" font-size="19" fill="#39D9F5" text-anchor="start">SHORT</text>
+<text x="660" y="124" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" text-anchor="start">Need 40 L</text>
+<text x="660" y="153" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#B4C6CE" text-anchor="start">8 L short</text>
+<text x="660" y="457" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#FFC247" text-anchor="start">FIXED</text>
+<text x="660" y="480" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#FFC247" text-anchor="start">EXAMPLE</text>
+<rect x="798" y="27" width="112" height="484" rx="7" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<text x="854" y="56" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="#FFFFFF" text-anchor="middle">12.0 L</text>
+<text x="854" y="79" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">MAX 60 L</text>
+<rect x="801" y="85" width="106" height="344" rx="0" fill="#193543" stroke="#426473" stroke-width="1.5"/>
+<rect x="801" y="360.2" width="106" height="68.8" rx="0" fill="#087DCA" stroke="none" stroke-width="1.5"/>
+<rect x="801" y="245.53" width="106" height="114.67" rx="0" fill="#8D57D6" stroke="none" stroke-width="1.5"/>
+<rect x="801" y="245.53" width="106" height="22.94" rx="0" fill="#35E879" stroke="none" stroke-width="1.5"/>
+<rect x="801" y="342.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="886" y="342.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="801" y="256.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="886" y="256.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="801" y="170.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="886" y="170.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="801" y="359.2" width="106" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="854" y="450" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">RES 2.0 L</text>
+<text x="854" y="474" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B7A5FF" text-anchor="middle">WILL ADD</text>
+<text x="854" y="502" font-family="Arial,sans-serif" font-weight="700" font-size="25" fill="#B7A5FF" text-anchor="middle">20.0 L</text>
+<text x="922" y="83" font-family="Arial,sans-serif" font-weight="700" font-size="19" fill="#39D9F5" text-anchor="start">SURPLUS</text>
+<text x="922" y="124" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" text-anchor="start">Need 28 L</text>
+<text x="922" y="153" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#B4C6CE" text-anchor="start">4 L spare</text>
+<text x="922" y="457" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#FFC247" text-anchor="start">FIXED</text>
+<text x="922" y="480" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#FFC247" text-anchor="start">EXAMPLE</text>
+</svg>

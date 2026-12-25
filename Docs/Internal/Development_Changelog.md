@@ -1,3 +1,7 @@
+## DASH 004A — Pit Detail Screen Audit and Design (#904)
+
+Internal only. [Audited production Pit, AutoPit and embedded traffic](../Reviews/2026-12-25_Strategy_Dash_004A/README.md) and proposed shared service controls, tank refinements, timing, traffic and debrief presentation. Draft #1018 awaits owner decisions. No implementation, host access or production change.
+
 ## DASH 003C — Fuel Gauge Implementation and Native Verification (#904)
 
 Internal only. [Native v0.3.1](../Reviews/2026-12-25_Strategy_Dash_003C/README.md) on draft #1018. Added the passive shared tank with blue measurement, distinct setup, violet expected volume, RES and space-limited WILL ADD. Kept TO GO separate. Red and green comparisons are illustrative pending Strategy support. Native disconnected navigation verified and development pair retained. No commands, replay, shared code or production changes.

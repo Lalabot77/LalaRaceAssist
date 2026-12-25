@@ -1,3 +1,7 @@
+## DASH 004A — Pit Detail Screen Audit and Design (#904)
+
+**OWNER REVIEW** · [Pit and AutoPit design](Reviews/2026-12-25_Strategy_Dash_004A/README.md) · Draft #1018. 003C accepted for design. This offline review changes no behaviour or installation. STRATEGY 020A, 020B and CORE 024A remain open. WORKFLOW retains runtime priority.
+
 ## DASH 003C — Fuel Gauge Implementation and Native Verification (#904)
 
 **OWNER REVIEW** · [v0.3.1 native review](Reviews/2026-12-25_Strategy_Dash_003C/README.md) · Draft #1018. DEV saved and reopened. Both local Fuel and Burn Analysis return paths exercised offline. PREVIEW fixed comparisons only. Both exports matched the retained development pair. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8063960467). Protected comparisons, one-way MAX, devices, simultaneous clients and live operation remain open. No production or shared plugin changes.
