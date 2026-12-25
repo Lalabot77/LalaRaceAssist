@@ -23,7 +23,35 @@ code = ''.join(method('private '+x+'(') for x in [
     'bool TryNormalizeDriverCarMaxFuelPct','double ComputeLiveMaxFuelFromSimhub',
     'double ResolveRuntimeLiveMaxTankCapacity','static bool TryResolveDataGovernedProjectedLapsRemaining'])
 code += cut('private static bool IsFuelStableSourceLive(', 'private PlannerLiveSessionMatchSnapshot BuildLiveSessionMatchSnapshot(')
-code += 'double Push(double Pit_FuelOnExit,double pushFuel,double LiveLapsRemainingInRace_Stable){ double '+cut('Pit_PushDeltaAfterStop = (Pit_FuelOnExit', ';')+';return Pit_PushDeltaAfterStop;}'
+code += 'double Push(double Pit_FuelOnExit,double pushFuel,double LiveLapsRemainingInRace_Stable){ double '+cut('Pit_PushDeltaAfterStop = (', ';')+';return Pit_PushDeltaAfterStop;}'
+if not baseline:
+    code += method('private double GetProjectionLapSeconds(')
+    code += cut('private sealed class ConditionPace', 'private readonly List<double> _recentLapTimes')
+    code += cut('private bool ResolveRuntimeRefuelBasis(', 'private void ResetRuntimeRefuelOutputsInvalid(')
+    code += cut('private bool HasFuelAuthority()', 'private void AttachCore(')
+    code += method('private static string ClassifyRefuelSourceToken(')
+    code += method('private double ResolvePreRaceCurrentFuelLitres(')
+    code += method('private void UpdateLiveMaxFuel(')
+    code += method('private bool HasFreshLiveMaxFuelFallback(')
+    code += cut('private struct RuntimeRefuelEvaluation','private static bool TryResolveDataGovernedProjectedLapsRemaining(')
+    code += method('private static double ApplyEma(')
+    code += method('private void ResetSmoothedOutputs(')
+    code += method('private void UpdateSmoothedFuelOutputs(')
+    code += cut('private bool? _stableBurnWet;', 'private double _stableFuelPerLapConfidence')
+    code += '''void Calculate(double currentFuel, double requestedAddLitres, double capacity, double laps, double contingency, bool lapReserve){
+        double stableFuelPerLap=LiveFuelPerLap_Stable, stableLapsRemaining=laps, simLapsRemaining=laps, projectionLapSeconds=100,
+            projectionSessionTimeRemain=0, LiveProjectedDriveTimeAfterZero=0, fallbackFuelPerLap=0;
+        double Contingency_Laps=contingency, Contingency_Litres=contingency;
+        string Contingency_Source="planner";
+        var resolvedContingency=new {IsConfiguredInLaps=lapReserve};
+        var data=new GameData();
+        bool savedData=_pitFuelControlEngine.Data==PitFuelControlData.Plan;
+        FuelBasis runtimeBasis, planBasis;
+        Pit_FuelOnExit=currentFuel+Math.Min(requestedAddLitres,Math.Max(0,capacity-currentFuel));
+    ''' + cut('FuelRate normalRate =','double fuelSaveRate =') + cut('bool inLaps = resolvedContingency.', '\n            }\n\n            // --- Pit window') + '''
+        _guidance=new FuelGuidance(++_guidanceRevision,currentFuel,true,capacity,"LIVE",true,true,false,savedData,runtimeBasis,planBasis);
+    }'''
+
 with tempfile.TemporaryDirectory() as temp:
     p=Path(temp)
     (p/'Test.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><LangVersion>7.3</LangVersion><DefineConstants>'+('BASELINE' if baseline else 'CANDIDATE')+'</DefineConstants></PropertyGroup></Project>')
