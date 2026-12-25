@@ -1,3 +1,7 @@
+## WORKFLOW 002B — Installed SimHub Replay Control Discovery (#881)
+
+Internal only. [UKSIM discovery](Audits/Replay_Workflow_002/Installed_002B.md) records the visible actions, public SDK declarations, accessibility limits and idle Live evidence. No playback or change to the supervised procedure.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
