@@ -1,10 +1,10 @@
 # Development plugin observation contract
 
-[Lala Development Tools](../../../Tools/LalaDevelopmentTools/README.md) 0.2.0.0 adds experimental read-only SDK observations to the [002E frame baseline](../../../Tools/LalaDevelopmentTools/Qualification_002E.md). The separate assembly owns eight delegates. These are internal diagnostics outside production exports, dashboard contracts and LalaLaunch Snapshot groups. No production dependency or transport control.
+[Lala Development Tools](../../../Tools/LalaDevelopmentTools/README.md) 0.3.0.0 retains the experimental SDK observations added to the [002E frame baseline](../../../Tools/LalaDevelopmentTools/Qualification_002E.md). The separate assembly owns eight delegates. These are internal diagnostics outside production exports, dashboard contracts and LalaLaunch Snapshot groups. No production dependency. The [002G trial](../../../Tools/LalaDevelopmentTools/Qualification_002G.md) adds a disabled-by-default Live assignment outside the property delegates.
 
 ## Read boundary
 
-The [vendor SDK guidance](https://github.com/SHWotever/SimHub/wiki/Plugin-and-extensions-SDKs) covers the supplied examples. Reading the manager on the existing IDataPlugin.DataUpdate thread is an authorised experiment. Public declarations do not guarantee lifetime, thread safety or operational support. There is no dispatcher, worker thread, event subscription or polling outside callbacks.
+The [vendor SDK guidance](https://github.com/SHWotever/SimHub/wiki/Plugin-and-extensions-SDKs) covers the supplied examples. Reading the manager on the existing IDataPlugin.DataUpdate thread is an authorised experiment. Public declarations do not guarantee lifetime, thread safety or operational support. Only the one-shot trial uses asynchronous dispatcher work for revalidation and the setter. No worker or polling service.
 
 Each accepted sample reads the supplied NewData frame, DataCorePlugin.GameData.ReplayMode via GetPropertyValue, the callback manager's current GameManager, its ReplayMode, GetReplayStatus() and associated public fields. A second mode read brackets status access. This is not an atomic snapshot. A detected change invalidates the published manager mode. No inference crosses sources. Native simulator replay is a separate signal.
 
@@ -29,7 +29,7 @@ OutsideReplay means a status object exists outside Replay. Inspect its private f
 
 ## Private history
 
-Init creates an instance-specific header in `%LOCALAPPDATA%\LalaDevelopmentTools\Evidence\<guid>.pending`. Each sample adds a bounded value-only row to memory. Retain the initial sample and the last 2,048 at most (about 17 minutes at 2 Hz, 2,049 rows maximum). An initial sequence gap marks rollover. End retires publication, detaches delegates, writes the retained rows once and renames the file to .csv. No callback file I/O. A crash or failed export can leave only a header or partial pending file. Require a complete CSV, matching instance, sequence and Ended evidence. Archive privately before removal.
+Init creates an instance-specific header in `%LOCALAPPDATA%\LalaDevelopmentTools\Evidence\<guid>.pending`. Each sample adds a bounded value-only row to memory. Retain the initial sample and the last 2,048 at most (about 17 minutes at 2 Hz, 2,049 rows maximum). An initial sequence gap marks rollover. End retires publication, detaches delegates, writes the retained rows once and renames the file to .csv. The observer adds Reader to the CSV. Only the trial checks and claims its private marker during callback processing. Trial events export separately at End. A crash or failed export can leave only a header or partial pending file. Require a complete CSV, matching instance, sequence and Ended evidence. Archive privately before removal.
 
 Each row carries UTC, monotonic elapsed milliseconds, instance, sequence, managed thread ID, measured read time, callback manager and frame presence, raw and normalised frame mode, frame state, independent DataCore value, manager identity and modes, status identity and validity, basename, metadata presence/car/track/description, position, total records, timestamp flags, multiplier, pause, range and faults. Blank nullable fields are unknown. A sample start is not the instant of a transition. Treat captures as private untrusted text. Parse with Import-Csv, never publish the raw file.
 
@@ -37,6 +37,6 @@ Each failed field records the exception type and bounded message privately. Subs
 
 ## Lifecycle and shared log
 
-Init rolls back partial registration. End retires before detach. A detach failure makes cleanup uncertain. The fixed format is `[LalaDevTools] <event> v=0.2.0.0 id=<32 hex> samples=<decimal>`. Events are Started, InitFault, SampleFault, CleanupFault, ExportFault and Ended. SampleFault retires an unexpected whole-sampler failure. ExportFault leaves evidence unqualified. Ended alone cannot prove a successful export.
+Init rolls back partial registration. End retires before detach. A detach failure makes cleanup uncertain. The fixed format is `[LalaDevTools] <event> v=0.3.0.0 id=<32 hex> samples=<decimal>`. Events are Started, InitFault, SampleFault, CleanupFault, ExportFault and Ended. SampleFault retires an unexpected whole-sampler failure. ExportFault leaves evidence unqualified. Ended alone cannot prove a successful export.
 
 [ReplayGuard](../../../Tools/Snapshot/ReplayGuard.ps1) and [successive campaigns](../../../Tools/Snapshot/Campaign.ps1) read the shared log. The fixture checks normal and fault lines, including fragmented input and native positive controls. Never use development messages as native transport or worker acknowledgement.

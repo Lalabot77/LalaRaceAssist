@@ -1,3 +1,7 @@
+## WORKFLOW 002G — Experimental Explicit SDK Return-to-Live Qualification (#881)
+
+[0.3.0.0](../Tools/LalaDevelopmentTools/Qualification_002G.md) adds an explicitly armed single Live assignment on the WPF dispatcher. Offline checks passed. Runtime pending. No production change.
+
 ## WORKFLOW 002F — Experimental Replay SDK Access and Diagnostic Evidence Qualification
 
 **OWNER REVIEW** · [Experimental 0.2.0.0](../Tools/LalaDevelopmentTools/Qualification_002F.md) tracked Live → Replay → Live. DataCore retained Replay. The desktop click failed and timely takeover remains unverified. One supervised pass, recovery verified, UKSIM released. No production change.

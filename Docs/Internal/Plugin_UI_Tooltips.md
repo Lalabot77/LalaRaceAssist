@@ -1,6 +1,6 @@
 # Plugin UI Tooltips
 
-[Lala Development Tools](../../Tools/LalaDevelopmentTools/README.md) registers passive properties only. WORKFLOW 002F adds no settings panel, bindings or production tooltips.
+[Lala Development Tools](../../Tools/LalaDevelopmentTools/README.md) registers passive properties only. WORKFLOW 002G adds a private one-shot trial with no settings panel, bindings or production tooltips.
 
 Replay restarts preserve profile locks. [Fuel lifecycle](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) requires no new control or tooltip.
 
