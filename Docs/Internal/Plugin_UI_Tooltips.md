@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+Race Plan → Recovery · [004 candidate](../Reviews/2026-12-26_Race_Engineer_004/README.md). Minus and plus adjust one minute. HHmmZ entry requires checking the displayed date. Edits clear acknowledgement. Earlier service corrections before the recovery anchor cannot advance the current schedule. No operational writer.
+
 [003E read-only publications](../Reviews/2026-12-23_Race_Engineer_003E/Audit.md) · Existing Property Snapshot group CarOppH2H includes the new RE fields. Its UI label and controls are unchanged. No new local-time, edit or confirmation setting.
 
 [003C dashboard](../Product/Race_Engineer_003C.md) · The new selectors are native dashboard controls. No plugin tooltip or local-time setting was added. A gallery selection does not change Strategy or send a simulator command.

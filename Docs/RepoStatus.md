@@ -1,3 +1,7 @@
+## ENGINEER 004 — Race Plan Recovery and RESUME FROM NOW
+
+DRAFT HOLD · [Dependent candidate](Reviews/2026-12-26_Race_Engineer_004/README.md) on #1014. Qualified synthetic authority only. The native plugin has no recovery authority provider. [Isolated logic and WPF compilation](Reviews/2026-12-26_Race_Engineer_004/Verification.md) passed. No authoritative Windows build, runtime, release or Daytona acceptance. The proposal below describes the historical 003H baseline.
+
 ## ENGINEER 003H — Dashboard Owner Review and v0.4 Briefing
 
 OWNER REVIEW · [003H documentation](Reviews/2026-12-26_Race_Engineer_003H/README.md) on #1014. Written decisions cover 00–14. No change to 003G functionality or transfer of historical acceptance. 003G released UKSIM. DASH 004B holds runtime. Fixed-schedule recovery is proposed only. Retain ENGINEER 002 and 003 and independent holds on #956, #968 and #1014.

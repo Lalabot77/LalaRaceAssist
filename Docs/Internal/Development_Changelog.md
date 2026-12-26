@@ -1,3 +1,7 @@
+## ENGINEER 004 — Race Plan Recovery and RESUME FROM NOW (#881 #900)
+
+Both user-facing and internal, candidate only. [Recovery](../Reviews/2026-12-26_Race_Engineer_004/README.md) adds the plugin panel, optional event checkpoint, DATA GAP rows and prospective fixed schedule transaction. Timing gaps now withhold endpoint lap totals. Operational writes remain gated on the common CORE decision. [Verification](../Reviews/2026-12-26_Race_Engineer_004/Verification.md) includes isolated WPF compilation and separate process restarts. No release notes, new action, shared setting, fuel or command change.
+
 ## ENGINEER 003H — Dashboard Owner Review and v0.4 Briefing (#881 #900 #904)
 
 Documentation only · [003H](../Reviews/2026-12-26_Race_Engineer_003H/README.md) updates the v0.4 design draft and PDF, screen and dependency matrices, illustrative pit and Gallery layouts and outstanding acceptance cases. No executable, dashboard, registration, settings, runtime or operational guide change.
