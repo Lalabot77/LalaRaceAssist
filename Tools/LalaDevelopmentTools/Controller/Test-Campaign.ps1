@@ -120,6 +120,34 @@ if ($KeepEvidence) {
 $root=$successRoot
 Write-Record "$($ctx.run)/native/SimHub.txt" 'altered' -Replace
 if ((Get-EvidenceDigest $ctx.run) -ceq (Read-Record "$($ctx.run)/timed.sha256")) { throw 'Accepted altered evidence' }
+# A transient Windows sharing violation on the idle advertisement may clear.
+# A persistent lock, corrupt JSON or a stale sample still inhibits dispatch.
+& {
+    $readOriginal=(Get-Command Read-Record).ScriptBlock
+    $counter=@{reads=0}
+    function Read-Record($Path) {
+        $counter.reads++
+        if ($counter.reads -eq 1) { throw [IO.IOException]::new('test sharing',-2147024864) }
+        & $readOriginal $Path
+    }
+    $temp="$root/idle.json"
+    $o=$ctx.offer
+    $o.tick=Get-Tick
+    $o.utc=[datetime]::UtcNow.Ticks
+    $o.expires=$o.tick+10*$frequency
+    Write-Record $temp (ConvertTo-Wire $o)
+    $copy=$ctx.Clone()
+    $copy.home=$root
+    Assert-Idle $copy
+    if ($counter.reads -ne 2) { throw 'Expected fresh observation' }
+    $held=[IO.File]::Open($temp,'Open','ReadWrite','None')
+    try { Expect-Refusal { Assert-Idle $copy } } finally { $held.Dispose() }
+    if ($counter.reads -ne 4) { throw 'Sharing wait not bounded' }
+    $o.tick-=2*$frequency
+    Write-Record $temp (ConvertTo-Wire $o) -Replace
+    Expect-Refusal { Assert-Idle $copy }
+}
+'PASS transient idle replacement, persistent lock refusal and original freshness bound'
 $valid=Get-Content -Raw "$PSScriptRoot/single.json"
 foreach ($invalid in @(
     $valid.Replace('"schema": 1','"schema": 1,"schema": 1'),

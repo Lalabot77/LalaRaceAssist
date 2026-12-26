@@ -154,7 +154,16 @@ function Update-Pulse($C) {
 }
 
 function Assert-Idle($C) {
-    $o=Read-Record "$($C.home)/idle.json"|ConvertFrom-Json
+    # ReplaceFile can briefly hold the idle snapshot exclusively on Windows.
+    # Re-observe only this read-only advertisement, never a request or intent.
+    $path="$($C.home)/idle.json"
+    try { $raw=Read-Record $path }
+    catch [IO.IOException] {
+        if (($_.Exception.GetBaseException().HResult -band 0xffff) -ne 32) { throw }
+        Start-Sleep -Milliseconds 10
+        $raw=Read-Record $path
+    }
+    $o=$raw|ConvertFrom-Json
     $now=Get-Tick
     if ($o.hostId -ne $C.hostId -or $o.hostStart -ne $C.started -or $o.instance -cne $C.instance -or
         $o.version -cne '0.5.0.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or

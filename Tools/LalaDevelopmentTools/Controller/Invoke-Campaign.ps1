@@ -36,7 +36,13 @@ function Assert-ClosedBaseline($Folder) {
     foreach ($entry in $entries) {
         $key=$entry.Relative
         if (!$seen.Add($key) -or $key -notmatch '^(LaunchPlugin\.dll|(Logs|PluginsData|DashTemplates)\\.+)$' -or
-            $key.Contains('..') -or $key.Contains(':') -or $key.Contains('/')) { throw 'Invalid protected inventory' }
+            $key.Contains(':') -or $key.Contains('/')) { throw 'Invalid protected inventory' }
+        # Windows rejects or normalises trailing dots and spaces. Interior dots
+        # are ordinary filename characters, including adjacent dots in PNG names.
+        foreach ($part in $key.Split('\')) {
+            if (!$part -or $part.EndsWith('.') -or $part.EndsWith(' ') -or
+                $part.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { throw 'Invalid protected inventory' }
+        }
         foreach ($base in $install,"$Folder/Restore") {
             Assert-Local "$base/$key"
             if ((Get-FileHash -LiteralPath "$base/$key").Hash -ne $entry.SHA256) { throw "Unreconciled file $key" }

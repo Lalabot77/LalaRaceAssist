@@ -11,8 +11,6 @@ $run="$private/runs/$($source.Directory.Name)"
 $tools="$test/Controller"
 foreach ($folder in "$private/runs","$test/install/Replays","$test/install/Logs","$test/install/PluginsData","$test/install/DashTemplates",
     "$test/backup/Restore","$test/backup/Snapshot",$tools) { [void][IO.Directory]::CreateDirectory($folder) }
-Copy-Item -LiteralPath $source.DirectoryName -Destination "$private/runs" -Recurse
-Copy-Item -LiteralPath "$run/claim.json" -Destination "$private/outstanding.json"
 Copy-Item -LiteralPath "$PSScriptRoot/../PairState.ps1" -Destination $test
 Copy-Item -LiteralPath "$PSScriptRoot/Invoke-Campaign.ps1","$PSScriptRoot/single.json" -Destination $tools
 # Bind the copied entry point to synthetic storage, a pinned synthetic family and closed process boundary.
@@ -22,28 +20,46 @@ $library+=@'
 
 $root="$test/private"
 $install="$test/install"
+function Assert-PrivateRoot { if ($root -ne "$test/private") { throw 'Test root only' } }
 function Get-Recording { @{digest='synthetic'} }
 function Get-Process { return }
 function Start-ReplayLauncher { throw 'Forbidden during recovery' }
 '@
 [IO.File]::WriteAllText("$tools/Campaign.ps1",$library)
-$config=Read-Record "$run/config.original.json" 32768|ConvertFrom-Json
+$config=Read-Record "$($source.DirectoryName)/config.original.json" 32768|ConvertFrom-Json
 if (!$config.synthetic) { throw 'Synthetic only' }
 $plan=$config.plan
 $json=ConvertTo-Wire $plan
 Write-Record "$test/config.json" $json
 Write-Record "$test/install/LaunchPlugin.dll" 'synthetic'
 Copy-Item -LiteralPath "$test/install/LaunchPlugin.dll" -Destination "$test/backup/Restore"
-[pscustomobject]@{Relative='LaunchPlugin.dll';SHA256=(Get-FileHash "$test/install/LaunchPlugin.dll").Hash}|
-    Export-Csv "$test/backup/protected.csv" -NoTypeInformation
+$asset='DashTemplates\ControlCenter\ControlCenterBackgound..png'
+foreach ($base in "$test/install","$test/backup/Restore") {
+    [void][IO.Directory]::CreateDirectory("$base/DashTemplates/ControlCenter")
+    Write-Record "$base/$asset" 'synthetic asset'
+}
+$records=foreach ($key in 'LaunchPlugin.dll',$asset) {
+    [pscustomobject]@{Relative=$key;SHA256=(Get-FileHash -LiteralPath "$test/install/$key").Hash}
+}
 @("$test/install\Logs\LalaPluginData","$test\SimHub\Logs\LalaPluginData") | ForEach-Object {
     [pscustomobject]@{Path=$_;Relative='.';Rolling='False';Shots='False'}
 } | Export-Csv "$test/backup/Snapshot/manifest.csv" -NoTypeInformation
-Write-Record "$private/$($plan.campaignId).preflight.json" (ConvertTo-Wire @{
-    campaignId=$plan.campaignId;config=Get-Digest $json;folder="$test/backup";family='synthetic'
-    manifest=(Get-FileHash "$test/backup/protected.csv").Hash;inventory=Get-Digest ''
-})
 $entry="$tools/Invoke-Campaign.ps1"
+$prepare=@{Configuration="$test/config.json";Protection="$test/backup";Prepare=$true;AllocatedAndSupervised=$true}
+foreach ($bad in 'DashTemplates\..\LaunchPlugin.dll','Logs\.\x','Logs\\x','Logs\','Logs\x.','Logs\.. \x',
+    'Logs\file:stream','PluginsData\/x','C:\Logs\x','\\other\share\x','Logs\x*','Other\file','launchplugin.dll') {
+    @($records[0],[pscustomobject]@{Relative=$bad;SHA256=$records[1].SHA256}) |
+        Export-Csv "$test/backup/protected.csv" -NoTypeInformation
+    try { & $entry @prepare; throw "Accepted invalid key $bad" }
+    catch { if ($_.Exception.Message -ne 'Invalid protected inventory') { throw } }
+    if (Test-Path "$private/$($plan.campaignId).preflight.json") { throw 'Ticket on refusal' }
+}
+$records|Export-Csv "$test/backup/protected.csv" -NoTypeInformation
+# Stage the synthetic timed evidence only after the closed preflight has passed.
+& $entry @prepare
+Copy-Item -LiteralPath $source.DirectoryName -Destination "$private/runs" -Recurse
+Copy-Item -LiteralPath "$run/claim.json" -Destination "$private/outstanding.json"
+'PASS closed preflight with interior double dot and 13 invalid or duplicate keys'
 & $entry -Configuration "$test/config.json" -Reconciled
 Start-Sleep -Milliseconds 50
 $stamp=[datetime]::Now.ToString('yyyy-MM-dd HH:mm:ss,fff')

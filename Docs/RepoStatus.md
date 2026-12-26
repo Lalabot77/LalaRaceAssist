@@ -1,3 +1,7 @@
+## WORKFLOW 002IA — Closed-host qualification stop (#881)
+
+The [authorised candidate](../Tools/LalaDevelopmentTools/Qualification_002IA.md#closed-host-preflight) stopped before deployment on an existing double-dot filename. The laptop was reconciled and released without dispatch. The follow-up checks individual path components and handles a transient idle read conflict. No change to the DLL, guard budgets or start and stop counts. Supervised runtime remains unverified.
+
 ## WORKFLOW 002IA — Local Controller Implementation and Single-Replay Qualification (#881)
 
 Offline only. The [PowerShell controller](../Tools/LalaDevelopmentTools/Controller/README.md) binds a single Spielberg permission to Development Tools 0.5.0.0. It requires two independent guard journals and SDK clearance. Retain 0.4 and its completed manual pair separately. CLI forwarding, installed timing, original restart and recovery remain unverified for IA. Exclusive allocation and current supervision required. No production or Snapshot change.
