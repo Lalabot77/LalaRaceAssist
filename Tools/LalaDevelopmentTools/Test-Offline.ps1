@@ -12,9 +12,31 @@ if (!$reason) { throw 'Guard parser missing' }
 if ((Get-StopReason 'Replay mode : Live' 1 10 $true) -ne 'returned to Live') { throw 'Guard control' }
 
 $double = @"
+namespace System.Windows {
+    public class Application {
+        public static Application Current = new Application();
+        public FakeQueue Dispatcher = new FakeQueue();
+    }
+    public class FakeQueue {
+        public Action Pending;
+        public bool HasShutdownStarted, HasShutdownFinished;
+        public bool CheckAccess() => true;
+        public void BeginInvoke(Action work) {
+            if(Pending!=null) throw new Exception("duplicate queue");
+            Pending=work;
+        }
+    }
+}
+namespace Lala.Development {
+    internal static class TestClock {
+        internal static long Now;
+        internal static long Frequency => System.Diagnostics.Stopwatch.Frequency;
+        internal static long GetTimestamp() => Now;
+    }
+}
 namespace GameReaderCommon {
     public enum ReplayModes { Live, Replay, Record }
-    public class ReplayMetadata { public string CarModel, TrackName, Description; }
+    public class ReplayMetadata { public string CarModel, TrackName, Description, GameAndReader; }
     public class Status {
         public int Position, TotalRecords = 9460, RangeMin, RangeMax = 9460, ReplaySpeedMultiplier = 1;
         public string FileName = "case.telemetry.json";
@@ -26,7 +48,16 @@ namespace GameReaderCommon {
         public Status Current;
         public bool FailStatus, Change;
         public int Attempts;
-        public ReplayModes ReplayMode => Value;
+        public bool IgnoreWrite, ThrowWrite;
+        public int Writes;
+        public ReplayModes ReplayMode {
+            get => Value;
+            set {
+                Writes++;
+                if (value!=ReplayModes.Live || ThrowWrite) throw new InvalidOperationException("Replay restarted");
+                if (!IgnoreWrite) { Value=value; Current=null; }
+            }
+        }
         public Status GetReplayStatus() {
             Attempts++;
             if (FailStatus) throw new InvalidOperationException("Replay restarted");
@@ -71,12 +102,82 @@ namespace SimHub.Plugins {
 }
 "@
 # Combine the development sources with in-memory doubles, keeping assembly attributes first.
-$files = 'Observation.cs','LalaDevelopmentTools.cs','TransportProbe.cs' | ForEach-Object { Join-Path $PSScriptRoot $_ }
+$files = 'Observation.cs','LalaDevelopmentTools.cs','TransportProbe.cs','LiveTrial.cs' | ForEach-Object { Join-Path $PSScriptRoot $_ }
 $src = $files | ForEach-Object { Get-Content -Raw -LiteralPath $_ }
 $obs = $src[0].Substring($src[0].IndexOf('namespace Lala.Development'))
 $obs += $src[2].Substring($src[2].IndexOf('namespace Lala.Development'))
+$obs += $src[3].Substring($src[3].IndexOf('namespace Lala.Development')).Replace('Stopwatch.', 'TestClock.')
 $fixture = @"
 public static class Checks {
+    private static void Trial(string folder, string scenario) {
+        var id = Guid.NewGuid();
+        var probe = new TransportProbe(id, folder);
+        var a = new GameManager();
+        var m = new PluginManager { GameManager = a };
+        var ui = System.Windows.Application.Current.Dispatcher;
+        ui.Pending = null;
+        var clk = Stopwatch.Frequency;
+        var start = Stopwatch.GetTimestamp();
+        var path = Path.Combine(folder, id.ToString("N"));
+        Action<GameData,int> sample = (data, n) => {
+            TestClock.Now = start + n * clk / 2;
+            var row = probe.Capture(m, data, TestClock.Now, n + 1);
+            row.FrameMode = row.FrameRaw ?? "Unknown";
+            probe.Append(row);
+            probe.Consider(row, m);
+        };
+        sample(null, 0);
+        if (scenario != "off") File.WriteAllText(path+".arm", "");
+        if (scenario == "expired") File.SetLastWriteTimeUtc(path+".arm", DateTime.UtcNow.AddSeconds(-16));
+        var frame = new GameData { NewData = new Frame { Value = "Replay" } };
+        var status = new Status { FileName = "20260616_133857.telemetry.json",
+            Metadata = new ReplayMetadata { GameAndReader = "IRacing", CarModel = "McLaren 720S GT3 EVO",
+                TrackName = "spielberg gp", Description = "Pit Entries" } };
+        a.Current = status;
+        a.Value = ReplayModes.Replay;
+        a.ThrowWrite = scenario == "exception";
+        a.IgnoreWrite = scenario == "noack";
+        if (scenario == "wrong") status.FileName = "other.telemetry.json";
+        if (scenario == "record") a.Value = ReplayModes.Record;
+        if (scenario == "paused") status.IsPaused = true;
+        if (scenario == "speed") status.ReplaySpeedMultiplier = 2;
+        if (scenario == "timing") status.UseTimestamps = false;
+        if (scenario == "missing") a.Current = null;
+        for (int i=1; i<=21; i++) {
+            status.Position = scenario == "frozen" ? 20 : 30*i-10;
+            if (i==12 && scenario=="gap") continue;
+            sample(frame, i);
+        }
+        if (a.Writes!=0) throw new Exception("synchronous write");
+        if (scenario=="shutdown") probe.Trial.Stop();
+        if (scenario=="live") a.Value=ReplayModes.Live;
+        if (scenario=="switch") status.Metadata.Description="Other";
+        if (scenario=="stale") TestClock.Now += clk;
+        if (scenario=="replace") m.GameManager=new GameManager();
+        ui.Pending?.Invoke();
+        for(int i=22;i<=28;i++) {
+            status.Position=30*i-10;
+            sample(a.Value==ReplayModes.Live?null:frame,i);
+        }
+        bool wrote=scenario=="ok" || scenario=="exception" || scenario=="noack";
+        if (a.Writes!=(wrote?1:0) || m.GameManager.Writes!=a.Writes) throw new Exception("one-shot "+scenario);
+        probe.Trial.Stop();
+        probe.Finish();
+        var lines=File.ReadAllText(path+".events.csv");
+        if (wrote!=lines.Contains(",Invoking,") || (scenario=="exception")!=lines.Contains(",SetterFault,") ||
+            (scenario=="ok"||scenario=="noack")!=lines.Contains(",Returned,") || lines.Contains("Replay restarted") ||
+            !lines.Contains(","+(wrote?"Admitted":scenario=="off"?"Disarmed":
+            scenario=="shutdown"?"RefusedDispatch":scenario=="live"||scenario=="replace"?"RefusedMode":
+            scenario=="switch"?"RefusedStatus":scenario=="stale"?"RefusedFinal":scenario=="gap"?"Expired":
+            scenario=="frozen"?"RefusedProgress":"RefusedEntry") + ",")) throw new Exception("trial events "+scenario+lines);
+        string last=File.ReadAllLines(path+".csv").Last();
+        if (scenario=="ok" && (!last.Contains("\"Live\"") || !last.Contains("\"Absent\"")) ||
+            scenario=="noack" && !last.Contains("\"Populated\"")) throw new Exception("acknowledgement evidence");
+    }
+    public static void Trials(string folder) {
+        foreach (string scenario in "ok off expired wrong record paused speed timing missing frozen gap shutdown live switch stale replace exception noack".Split(' '))
+            Trial(folder,scenario);
+    }
     public static void Run(string folder) {
         long hz = System.Diagnostics.Stopwatch.Frequency;
         var s = Observation.Waiting.Next(0, true, true, "Live");
@@ -221,7 +322,7 @@ $lines = [SimHub.Logging]::Current
 if ($lines.Count -ne 12) { throw 'Unexpected log count' }
 $campaign = New-Campaign 2
 foreach ($message in $lines) {
-    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExportFault) v=0\.2\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
+    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExportFault) v=0\.3\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
         throw 'Unexpected payload'
     }
     $line = '[2026-12-25 12:00:00,000] INFO - ' + $message + [Environment]::NewLine
@@ -235,3 +336,8 @@ if ((Update-Campaign $campaign ("Replay restarted" + [Environment]::NewLine) 1 (
     throw 'Campaign control'
 }
 "PASS lifecycle, faults, 2 Hz boundary, staleness, $($lines.Count) lines, both guard parsers"
+[Lala.Development.Checks]::Trials((Join-Path $folder 'trial'))
+$events = @(Get-ChildItem "$folder/trial" -Filter '*.events.csv' | ForEach-Object { Import-Csv $_.FullName })
+if (@($events | Where-Object Event -eq Invoking).Count -ne 3 -or
+    @($events | Where-Object Event -eq SetterFault).Count -ne 1) { throw 'Trial event totals' }
+"PASS 18 one-shot scenarios including exception, no acknowledgement and preserved history"

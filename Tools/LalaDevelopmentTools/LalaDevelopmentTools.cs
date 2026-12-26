@@ -13,7 +13,7 @@ namespace Lala.Development
 {
     [PluginName("Lala Development Tools")]
     [PluginAuthor("Lala")]
-    [PluginDescription("Development only. Passive callback diagnostics. No playback controls.")]
+    [PluginDescription("Development only. Replay diagnostics and an explicitly armed single Live trial.")]
     public sealed class LalaDevelopmentTools : IDataPlugin
     {
         public PluginManager PluginManager { get; set; }
@@ -89,6 +89,7 @@ namespace Lala.Development
                     session.Append(row);
                     Volatile.Write(ref current, next);
                 }
+                session.Consider(row, pluginManager);
             }
             catch (Exception)
             {
@@ -107,6 +108,7 @@ namespace Lala.Development
             {
                 last = Interlocked.Exchange(ref current, Observation.Retired);
                 session = probe;
+                session?.Trial.Stop();
                 probe = null;
             }
             if (attached == 0) return;

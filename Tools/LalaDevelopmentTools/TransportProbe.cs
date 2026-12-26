@@ -19,14 +19,14 @@ namespace Lala.Development
         internal bool FrameFault, CallbackManager, HasFrame, HasManager, HasStatus, HasMetadata;
         internal string FrameRaw, FrameState, FrameMode, DataCore, ManagerId, StatusId;
         internal string Mode = "Unknown", ModeAfter, ManagerState = "Unavailable";
-        internal string StatusState = "Unavailable", File, Car, Track, Description, Faults;
+        internal string StatusState = "Unavailable", File, Car, Track, Description, Faults, Reader;
         internal int? Position, Total, Speed, Min, Max;
         internal bool? Timestamps, UseTimestamps, Paused;
 
         internal const string Header =
             "Utc,ElapsedMs,Instance,Sequence,Thread,ReadMs,CallbackManager,HasFrame,FrameRaw,FrameState,FrameMode,DataCore," +
             "HasManager,ManagerIdentity,ManagerMode,ModeAfter,ManagerState,HasStatus,StatusIdentity,StatusState," +
-            "File,HasMetadata,Car,Track,Description,Position,TotalRecords,HasTimestamps,UseTimestamps,Speed,IsPaused,RangeMin,RangeMax,Faults";
+            "File,HasMetadata,Car,Track,Description,Position,TotalRecords,HasTimestamps,UseTimestamps,Speed,IsPaused,RangeMin,RangeMax,Faults,Reader";
 
         internal string Csv(Guid instance, long origin)
         {
@@ -35,7 +35,7 @@ namespace Lala.Development
                 instance.ToString("N"), Sequence, Thread, ReadMs, CallbackManager, HasFrame, FrameRaw, FrameState,
                 FrameMode, DataCore, HasManager, ManagerId, Mode, ModeAfter, ManagerState, HasStatus, StatusId,
                 StatusState, File, HasMetadata, Car, Track, Description, Position, Total, Timestamps, UseTimestamps,
-                Speed, Paused, Min, Max, Faults
+                Speed, Paused, Min, Max, Faults, Reader
             };
             return string.Join(",", Array.ConvertAll(values, v => "\"" +
                 (Convert.ToString(v, CultureInfo.InvariantCulture) ?? "").Replace("\"", "\"\"") + "\""));
@@ -53,12 +53,17 @@ namespace Lala.Development
         private readonly string pending;
         private readonly HashSet<string> disabled = new HashSet<string>();
         private WeakReference manager, status;
+        internal readonly LiveTrial Trial;
+
+        internal void Consider(TransportSample row, PluginManager plugin) =>
+            Trial.Observe(row, plugin, manager, status);
 
         internal TransportProbe(Guid id, string directory)
         {
             instance = id;
             Directory.CreateDirectory(directory);
             pending = Path.Combine(directory, id.ToString("N") + ".pending");
+            Trial = new LiveTrial(pending, origin);
             using (var writer = new StreamWriter(new FileStream(pending, FileMode.CreateNew, FileAccess.Write),
                 new UTF8Encoding(false)))
                 writer.WriteLine(TransportSample.Header);
@@ -71,7 +76,7 @@ namespace Lala.Development
             history.Enqueue(row);
         }
 
-        // Only after detaching this session from publication. No file I/O in DataUpdate.
+        // Only after detaching this session from publication. Sample history is written once at End.
         internal void Finish()
         {
             using (var writer = new StreamWriter(pending, true, new UTF8Encoding(false)))
@@ -80,6 +85,7 @@ namespace Lala.Development
                 foreach (var row in history) writer.WriteLine(row.Csv(instance, origin));
             }
             File.Move(pending, Path.ChangeExtension(pending, ".csv"));
+            Trial.Export();
         }
 
         private static string Clip(string value, int limit = 180)
@@ -172,6 +178,7 @@ namespace Lala.Development
                 row.HasMetadata = meta != null;
                 if (row.HasMetadata)
                 {
+                    row.Reader = Read(row, "Reader", () => Clip(meta.GameAndReader));
                     row.Car = Read(row, "Car", () => Clip(meta.CarModel));
                     row.Track = Read(row, "Track", () => Clip(meta.TrackName));
                     row.Description = Read(row, "Description", () => Clip(meta.Description));
