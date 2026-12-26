@@ -132,7 +132,9 @@ internal static class EngineerRecoveryCases
             distance=11.75; Tick(50);
             check(session.Act("OpenFuel") && session.Act("CloseFuel"),"movement during navigation");
             distance=12; Tick(51);
-            check(Step("ConfirmFuel"),"explicit confirmation after movement");
+            check(session.Act("OpenFuel") && session.Act("ConfirmFuel"),"explicit confirmation after movement");
+            Tick(51);
+            check(!session.Act("ConfirmFuel"),"a repeated delivery cannot move the observation");
             Near("Fuel",23.5);
             Near("Confirmed",25);
             Near("ConfirmedLap",12);
@@ -226,8 +228,12 @@ internal static class EngineerRecoveryCases
                 check(session.Storage=="Unsaved" && new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).PitReservePercent==0,
                     "expired before replace");
                 session.BeforeWrite=null;
-                commit=false;
                 session.Act("Clear");
+                session.Flush();
+                check(new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).Operations.Max,
+                    "new epoch cannot replay a withdrawn reserve on an ordinary save");
+                commit=false;
+                check(session.AdjustFuel(session.EditToken,"ReserveUp"),"exercise denied commit admission");
                 session.Flush();
                 check(new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).Operations.Max,"ordinary save guarded too");
             }

@@ -74,6 +74,7 @@ namespace LaunchPlugin
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public int? PitReservePercent;
         [JsonIgnore] internal bool ProtectedReserve;
+        [JsonIgnore] internal long? ReserveEpoch;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string RecoveryChecksum;
 
@@ -375,6 +376,7 @@ namespace LaunchPlugin
                     Storage = "Reserve held";
                     return false;
                 }
+                if (saved.ProtectedReserve) saved.ReserveEpoch = AuthorityFor(f);
                 _reservePercent = saved.PitReservePercent;
                 Record = saved;
                 _returning = saved.Recovery != null && !saved.Recovery.Superseded;
@@ -410,7 +412,9 @@ namespace LaunchPlugin
 
         private bool ProtectReserve()
         {
-            if (ReserveCommit == null || !QualifiedEpoch().HasValue) return false;
+            var epoch = QualifiedEpoch();
+            if (ReserveCommit == null || !epoch.HasValue) return false;
+            Record.ReserveEpoch = epoch;
             Record.ProtectedReserve = true; // keep protecting ordinary saves after a reset to inherited
             Record.PitReservePercent = _reservePercent;
             return true;
@@ -421,8 +425,8 @@ namespace LaunchPlugin
             if (!snapshot.ProtectedReserve) { commit(); return; }
             lock (Sync)
             {
-                EngineerPlan.Require(_store == store && epoch.HasValue && QualifiedEpoch() == epoch &&
-                    snapshot.PitReservePercent == _reservePercent && snapshot.Operations.Revision == Ops.Revision &&
+                EngineerPlan.Require(_store == store && epoch.HasValue && snapshot.ReserveEpoch == epoch &&
+                    QualifiedEpoch() == epoch && snapshot.PitReservePercent == _reservePercent && snapshot.Operations.Revision == Ops.Revision &&
                     ReserveCommit != null && ReserveCommit(epoch.Value, commit), "Event reserve write withdrawn.");
             }
         }

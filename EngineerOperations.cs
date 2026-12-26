@@ -41,15 +41,18 @@ namespace LaunchPlugin
         // A working observation never enters the legacy event snapshot through an ordinary save.
         private double? _workingFuel, _workingAt, _workingBurn;
         private double? _pendingQuantity, _pendingProgress, _pendingTime;
-        private bool _dirty, _fromReport;
+        private bool _dirty, _fromReport, _tabletReported;
         private string _tabletToken;
         private EngineerFrame _consumedFrame;
         private long _editGeneration;
-        private bool Editable => EditProgress.HasValue && _published.Active > 0 && _published.Local > 0 &&
+        private bool Editable => EditProgress.HasValue && _lastObservation?.Fresh == true &&
+            _published.Local == _lastObservation.Local && _published.Active == _lastObservation.Active &&
+            _published.Spectating == _lastObservation.Spectating && _published.Driving == _lastObservation.Driving &&
+            _published.Active > 0 && _published.Local > 0 &&
             _published.Driving.HasValue && _published.Spectating.HasValue &&
             (_published.Driving == false || (_published.Spectating == false && _published.Local == _published.Active));
         private bool CanConfirm => Editable && !_inputs.Measured.HasValue && Balance.HasValue &&
-            Burn >= .01 && !(_pendingQuantity.GetValueOrDefault(Balance ?? 0) > _inputs.Capacity) &&
+            Burn >= .01 && !((_pendingQuantity ?? Balance) > _inputs.Capacity) &&
             (_dirty || Ops.ReportedAt != Clock);
         private void ClearPending()
         {
@@ -264,8 +267,11 @@ namespace LaunchPlugin
         {
             // Native triggers carry no revision or delivery ID. Bind to entry and consume
             // at most one successful edit per published frame, including concurrent taps.
-            if (_tabletToken != EditToken || _consumedFrame == _published || !AdjustFuel(_tabletToken, action))
+            if (_tabletToken != EditToken || _consumedFrame == _published ||
+                (action == "ConfirmFuel" && _tabletReported) || !AdjustFuel(_tabletToken, action))
                 return false;
+            if (action == "ConfirmFuel") _tabletReported = true;
+            else if (_dirty) _tabletReported = false;
             _consumedFrame = _published;
             _tabletToken = EditToken;
             return true;
@@ -293,6 +299,7 @@ namespace LaunchPlugin
                 switch (action)
                 {
                     case "OpenFuel":
+                        _tabletReported = false;
                         _tabletToken = Editable ? EditToken : null;
                         return _tabletToken != null;
                     case "FuelPlus": case "FuelMinus": case "RatePlus": case "RateMinus":
@@ -344,7 +351,7 @@ namespace LaunchPlugin
 
         private static readonly string[] OperationsFields =
         {
-            "ReportAge", "FuelEditorReady", "FuelDirty", "CanConfirm", "FuelEditable", "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
+            "ReportAge", "FuelEditorReady", "FuelDirty", "CanConfirm", "TabletCanConfirm", "FuelEditable", "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
             "ReservePercent", "ReserveLocal", "Reserve", "Mode", "Push", "Normal", "Save", "Target", "Reach", "PitLap", "StintRemaining",
             "StintRemainingSec", "FuelAdd", "Tyres", "TearOff", "Repair", "RepairAvailable", "BoxSec", "LossSec",
             "CanAssume", "Revision", "ServiceAction", "ConfirmedLap", "ReachPush", "ReachNormal", "ReachSave",
@@ -381,6 +388,7 @@ namespace LaunchPlugin
                     case "FuelEditorReady": return Editable && _tabletToken == EditToken;
                     case "FuelDirty": return _dirty;
                     case "CanConfirm": return CanConfirm;
+                    case "TabletCanConfirm": return CanConfirm && !_tabletReported && _tabletToken == EditToken;
                     case "FuelEditable": return Editable;
                     case "Fuel": return fuel;
                     case "Burn": case "Normal": return burn;
