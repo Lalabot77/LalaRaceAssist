@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+[CORE 026C admission](../Subsystems/Recovery_Authority.md) adds no control or tooltip. Production Engineer remains disconnected.
+
 [CORE 026B](../Subsystems/Recovery_Authority.md) adds no control, status or tooltip. Operational recovery remains disabled.
 
 Replay restarts preserve profile locks. [Fuel lifecycle](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) requires no new control or tooltip.

@@ -1,6 +1,10 @@
+## CORE 026C — Recovery Commit Admission and Storage Qualification
+
+**OWNER REVIEW** · [Shared admission](Subsystems/Recovery_Authority.md) depends on [#1029](https://github.com/Lalabot77/LalaRaceAssist/pull/1029) at `d21645ce`. [Offline trials](../Tools/Recovery026C/README.md) cover both withdrawal orders with disposable 004A storage. No production caller, host clearance, Engineer integration, storage change or operational recovery. Windows, connected and integrated writer qualification remain open.
+
 ## CORE 026B — Passive Recovery Authority Publication
 
-**OWNER REVIEW** · Dependent on [#1027](https://github.com/Lalabot77/LalaRaceAssist/pull/1027) at `03c2c694`. The [contract](Subsystems/Recovery_Authority.md) records owner approval of irreversible admission. [Offline verification](../Tools/Recovery026B/README.md) covers the passive publisher. All host observations remain denied with the current source gaps. No Engineer consumption, storage integration, runtime or operational enablement. CORE 026C follows acceptance for admission and storage qualification only.
+**Accepted offline** · Dependent on [#1027](https://github.com/Lalabot77/LalaRaceAssist/pull/1027) at `03c2c694`. The [contract](Subsystems/Recovery_Authority.md) records owner approval of irreversible admission. [Offline verification](../Tools/Recovery026B/README.md) covers the passive publisher. All host observations remain denied with the current source gaps. No Engineer consumption, storage integration, runtime or operational enablement. The dependent 026C draft remains separate.
 
 ## CORE 026A — Offline Recovery Authority Contract Fixture
 

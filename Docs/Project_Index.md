@@ -1,6 +1,6 @@
 # Project Index
 
-[Recovery authority contract and admission decision](Subsystems/Recovery_Authority.md) · [CORE 026B passive verification](../Tools/Recovery026B/README.md) · [Original design and matrix](../Tools/Recovery026/Contract.md) · [CORE 026A offline fixtures](../Tools/Recovery026/README.md)
+[Recovery authority contract](Subsystems/Recovery_Authority.md) · [CORE 026C admission and storage qualification](../Tools/Recovery026C/README.md) · [CORE 026B passive verification](../Tools/Recovery026B/README.md) · [Original design and matrix](../Tools/Recovery026/Contract.md) · [CORE 026A offline fixtures](../Tools/Recovery026/README.md)
 
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 

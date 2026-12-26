@@ -2,7 +2,7 @@
 
 For operating procedures see the [Race Engineer team guide](../Features/Race_Engineer_Guide.md).
 
-[CORE recovery authority](Recovery_Authority.md) observes the existing resolved frame. Engineer does not consume this publication. Operational recovery remains disabled. The owner decision on irreversible admission applies to future transaction qualification only.
+[CORE recovery authority](Recovery_Authority.md) observes the existing resolved frame. [Commit admission and storage qualification](../../Tools/Recovery026C/README.md) use a disposable Engineer writer. Production Engineer consumes neither publication nor admission. Operational recovery remains disabled.
 
 ## Actual fuel for future Follow work
 

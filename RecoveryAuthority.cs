@@ -3,8 +3,8 @@ using System.Diagnostics;
 
 namespace LaunchPlugin
 {
-    // Passive evidence only. No command, persistence or operational permission.
-    internal sealed class RecoveryAuthority
+    // Evidence publication. No command, persistence or operational permission.
+    internal sealed partial class RecoveryAuthority
     {
         internal enum Mode { Unknown, Live, Replay, Record, Fault }
         internal enum Status { Unknown, Absent, Present, Fault }

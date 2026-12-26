@@ -1,0 +1,102 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using LaunchPlugin;
+
+internal static partial class Trials
+{
+    const int Now = 36653;
+    const string Key = "live-2401-2-team/77-77";
+    static int serial;
+    sealed class Race
+    {
+        internal readonly Source Source = new Source();
+        internal readonly EngineerSession Session = new EngineerSession();
+        internal readonly string Folder, PathName;
+        internal double Measured = 48.2;
+        private static string Bytes(string path) => File.Exists(path) ? Convert.ToBase64String(File.ReadAllBytes(path)) : null;
+        internal string Primary => Bytes(PathName);
+        internal string Backup => Bytes(PathName+".bak");
+        internal EngineerEvent Disk() => new EngineerStore(Folder,Key).Read(Key);
+
+        internal Race(bool restore = true)
+        {
+            Probe.Reset();
+            Folder = Directory.CreateDirectory("trial-" + ++serial).FullName;
+            string seed = Directory.GetFiles("seed", "*.json").Single();
+            PathName = Path.Combine(Folder,Path.GetFileName(seed));
+            Session.Gate = Source.Gate;
+            Session.RecoveryAuthority = f => Source.Gate.ReadFor(f).Qualified ? 1 : (long?)null;
+            if (!restore) return;
+            File.Copy(seed,PathName);
+            Source.Arm(Now);
+            Tick();
+            Session.Drain();
+            Source.Feed(Now);
+            Tick();
+            Session.Drain();
+            Check(Session.FollowKey == null && Disk().Recovery.Gaps.Single().Unverified == 5 &&
+                Probe.Replaced == 1, "detached restore and durable DATA GAP");
+            Probe.Reset();
+        }
+
+        internal void Tick()
+        {
+            object Read(string path)
+            {
+                if (path == EngineerContext.T+"CarIdxLapCompleted") return new[] { 0 };
+                if (path == EngineerContext.T+"CarIdxLapDistPct") return new[] { 0.0 };
+                if (path == EngineerContext.T+"CarIdxOnPitRoad") return new[] { false };
+                return null;
+            }
+            var f = Source.Current;
+            Session.Update(f, Folder, Read, false);
+            Session.SetInputs(new EngineerInputs { Normal=3.2, Capacity=73.6, Pace=106, Pit=0, Margin=1, Measured=Measured });
+            Session.Project(f, Read, null, null, null, null, true);
+        }
+
+        internal Guid Queue(string operation)
+        {
+            if (operation == "save")
+            {
+                Check(Session.Confirm(Session.EditToken,45,3.2), "queue ordinary save");
+                return Guid.Empty;
+            }
+            var p = operation == "Undo" ? Session.InspectRecovery(null,true) : Session.InspectRecovery("0435Z");
+            Check(p != null && p.Block == null && !Session.RequestRecovery(p,false), "requires explicit acknowledgement");
+            Check(Session.RequestRecovery(p,true), "queue " + operation);
+            return p.Request;
+        }
+
+        internal void Apply()
+        {
+            var id = Queue("Apply");
+            Session.Drain();
+            Check(Probe.Replaced == 1 && Disk().Recovery.Audit.Single().Request == id &&
+                Session.FollowKey == null, "Apply detached");
+            Session.SelectUndoForTest();
+            Probe.Reset();
+        }
+    }
+
+    public static void Main()
+    {
+        Authority();
+        Console.WriteLine("Admission checks " + _checks);
+        foreach (string op in new[] { "save","Apply","Undo" })
+        {
+            foreach (string stage in new[] { "writing","prepared","admitted","replace","replaced" })
+                Ordering(op,stage);
+            SameEvent(op);
+            foreach (string fault in new[] { "partial","missingTemp","changedTemp","revision","expiry","restart" })
+                Failure(op,fault);
+            if (op != "save")
+                foreach (string fault in new[] { "ack","material" }) Failure(op,fault);
+        }
+        Replacement();
+        Provenance();
+        Console.WriteLine("CORE 026C PASS " + _checks);
+    }
+}
