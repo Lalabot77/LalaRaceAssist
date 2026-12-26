@@ -86,7 +86,7 @@ if ($Reconciled -or $OriginalRestartVerified) {
         Write-Record "$run/recovery/before-restart.json" (ConvertTo-Wire $check)
         return
     }
-    $report=Read-Record "$run/summary.json"|ConvertFrom-Json
+    $report=Read-Record "$run/summary.json" 32768|ConvertFrom-Json
     if ($report.evidence -eq 'PASS') {
         if ((Get-EvidenceDigest $run) -cne (Read-Record "$run/timed.sha256")) { throw 'Timed evidence changed' }
         Assert-Seal "$run/01-$($report.requestId)"
@@ -110,7 +110,7 @@ if ($Reconciled -or $OriginalRestartVerified) {
     $report.overall=if (!$report.firstFailure -and !$report.shutdownFailure -and $report.transport -eq 'PASS' -and
         $report.assertions -eq 'PASS' -and $report.exit -eq 'PASS' -and $report.evidence -eq 'PASS' -and
         $Intervention -eq 'None' -and $Controls -ne 'Obstructed') { 'PASS' } else { 'FAIL' }
-    Write-Record "$run/final.json" (ConvertTo-Wire $report)
+    Write-Record "$run/final.json" (ConvertTo-Wire $report) -Limit 32768
     [IO.File]::Move("$root/outstanding.json","$run/recovery/reconciled-claim.json")
     $report
     if ($report.overall -ne 'PASS') { exit 1 }
@@ -134,14 +134,7 @@ try {
     Confirm-Shutdown $c
     Confirm-Export $c
 } catch {
-    Stop-FailedRun $c $_.Exception.Message
-    try {
-        if ($c.children) { Confirm-Shutdown $c }
-        if ($c.target -and $c.target.HasExited) {
-            [IO.File]::Copy($log,"$run/native/failure.txt")
-            if ($c.permission) { Read-Exchange $c }
-        } else { throw 'Host exit unverified. Immediate supervised action required.' }
-    } catch { $c.shutdownFailure=$_.Exception.Message; Write-Warning $c.shutdownFailure }
+    Complete-Failure $c $_.Exception.Message
 } finally {
     Save-Summary $c
 }

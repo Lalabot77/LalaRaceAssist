@@ -1,8 +1,9 @@
 # Exercise both postflight parameter sets on a copy of a retained synthetic run.
 # No installation, process launch, or real claim. Run Test-Campaign -KeepEvidence first.
+param([switch]$FailedCampaign)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
-$source=Get-ChildItem "$PSScriptRoot/../bin/002IA/Offline" -Recurse -Filter timed.sha256 |
+$source=Get-ChildItem "$PSScriptRoot/../bin/002IA1/Offline" -Recurse -Filter timed.sha256 |
     Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
 if (!$source -or !(Test-Path "$($source.DirectoryName)/guards/primary.close")) { throw 'Require synthetic evidence' }
 $test=Join-Path ([IO.Path]::GetTempPath()) ("Lala-recovery-"+[guid]::NewGuid())
@@ -65,6 +66,21 @@ Start-Sleep -Milliseconds 50
 $stamp=[datetime]::Now.ToString('yyyy-MM-dd HH:mm:ss,fff')
 Write-Record "$test/restart.txt" "[$stamp] INFO - Starting SimHub v9.13.11 synthetic Initializing LaunchPlugin.LalaLaunch plugin LaunchPlugin.LalaLaunch::DataUpdate 5calls Final Exit"
 $post=@{Configuration="$test/config.json";OriginalRestartVerified=$true;RestartLog="$test/restart.txt";Intervention='None';Controls='Retained'}
+if ($FailedCampaign) {
+    $timed=Read-Record "$run/summary.json" 32768|ConvertFrom-Json
+    $timed.firstFailure=@{category='TransportUncertainty';message='synthetic timeout'}
+    $timed.evidence='FAIL'
+    $timed.transport='UNKNOWN'
+    $timed.overall='FAIL'
+    Write-Record "$run/summary.json" (ConvertTo-Wire $timed) -Limit 32768 -Replace
+    $report=& $entry @post
+    if ($LASTEXITCODE -ne 1 -or $report.overall -ne 'FAIL' -or $report.firstFailure.message -ne 'synthetic timeout' -or
+        $report.recovery -ne 'PASS' -or $report.release -ne 'READY' -or (Test-Path "$private/outstanding.json")) {
+        throw 'Incorrect recovered failure'
+    }
+    'PASS verified recovery leaves failed playback failed'
+    exit 0
+}
 Write-Record "$run/native/SimHub.txt" 'changed' -Replace
 try { & $entry @post; throw 'Accepted incomplete evidence' } catch { if ($_.Exception.Message -ne 'Timed evidence changed') { throw } }
 Copy-Item -LiteralPath "$($source.DirectoryName)/native/SimHub.txt" -Destination "$run/native/SimHub.txt" -Force

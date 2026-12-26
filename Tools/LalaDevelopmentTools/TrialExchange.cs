@@ -111,7 +111,10 @@ namespace Lala.Development
         private long simulatorCheck;
         private long previous, issuedOffer, armedAt, lastCheck, intent, count, samples;
         private int clearance, stopped, departed;
-        private volatile bool failed;
+        private volatile bool failed, aborted;
+        internal Observation.Event? Retirement =>
+            failed ? Observation.Event.ExchangeFault :
+            aborted ? Observation.Event.ExchangeAborted : (Observation.Event?)null;
         private Permission bound;
         internal Permission Armed => Volatile.Read(ref bound);
 
@@ -245,7 +248,6 @@ namespace Lala.Development
             Stop();
             if (!worker.Join(1500)) throw new TimeoutException();
             trial.Export();
-            if (failed) throw new IOException("Exchange incomplete");
         }
 
         private void Publish(Receipt item)
@@ -305,6 +307,7 @@ namespace Lala.Development
             Directory.CreateDirectory(output);
             Volatile.Write(ref bound, p);
             Check();
+            if (aborted) return;
             trial.Record("Received", idle.sequence);
             trial.Record("Armed", idle.sequence);
         }
@@ -313,7 +316,15 @@ namespace Lala.Development
         {
             var p = bound;
             var now = Stopwatch.GetTimestamp();
-            if (File.Exists(request) || File.Exists(Path.Combine(run, "abort")) ||
+            if (File.Exists(Path.Combine(run, "abort")))
+            {
+                // Revoke immediately, drain already queued evidence, then report
+                // cancellation independently of either CSV operation.
+                aborted = true;
+                Stop();
+                return;
+            }
+            if (File.Exists(request) ||
                 now >= simulatorCheck && LiveTrial.SimulatorPresent() ||
                 now >= p.entryUntil && Volatile.Read(ref departed) == 0 ||
                 now >= p.invokeUntil && !trial.Returned) throw new InvalidDataException();
@@ -376,10 +387,10 @@ namespace Lala.Development
                 }
             }
             catch (Exception) { Fail(); }
-            if (failed)
+            if (failed || aborted)
             {
                 try { Write(Path.Combine(home, idle.offer + ".rejected.json"), idle); }
-                catch (Exception) { /* Silence also invalidates the campaign. */ }
+                catch (Exception) { failed = true; }
             }
         }
     }

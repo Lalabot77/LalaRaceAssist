@@ -97,7 +97,7 @@ Core systems describe product capabilities before diving into implementation det
 - [Monitor System](Systems/Monitor_System.md)
 - [Driver Tagging](Systems/Driver_Tagging.md)
 - [Developer Tools](Systems/Developer_Tools.md)
-- [Lala Development Tools · standalone development plugin](../Tools/LalaDevelopmentTools/README.md) · [Observation contract](Subsystems/Developer_Tools/Development_Plugin.md) · [UKSIM qualification](Reviews/2026-12-25_Workflow_002D/README.md) · [Experimental replay SDK](../Tools/LalaDevelopmentTools/Qualification_002F.md) · [Explicit Live trial](../Tools/LalaDevelopmentTools/Qualification_002G.md) · [Successive Live laptop qualification](../Tools/LalaDevelopmentTools/Qualification_002H.md) · [002I architecture](../Tools/LalaDevelopmentTools/Controller_002I.md) · [002IA local controller](../Tools/LalaDevelopmentTools/Controller/README.md)
+- [Lala Development Tools · standalone development plugin](../Tools/LalaDevelopmentTools/README.md) · [Observation contract](Subsystems/Developer_Tools/Development_Plugin.md) · [UKSIM qualification](Reviews/2026-12-25_Workflow_002D/README.md) · [Experimental replay SDK](../Tools/LalaDevelopmentTools/Qualification_002F.md) · [Explicit Live trial](../Tools/LalaDevelopmentTools/Qualification_002G.md) · [Successive Live laptop qualification](../Tools/LalaDevelopmentTools/Qualification_002H.md) · [002I architecture](../Tools/LalaDevelopmentTools/Controller_002I.md) · [002IA local controller](../Tools/LalaDevelopmentTools/Controller/README.md) · [002IA1 dispatch and failure reporting](../Tools/LalaDevelopmentTools/Qualification_002IA.md#002ia1-offline-correction)
 
 ## User and feature documentation
 

@@ -1,3 +1,7 @@
+## WORKFLOW 002IA1 — CLI Dispatch Acknowledgement and Failure Reporting Correction (#881)
+
+[Laptop offline verification passed](../../Tools/LalaDevelopmentTools/Qualification_002IA.md#002ia1-offline-correction). The controller records launcher status and requires matching native Replay and advancing SDK evidence before the original deadline. Failure reports keep both worker outcomes, first failure, late observations and recovery separate. Development Tools 0.5.1.0 distinguishes abort, exchange failure and export errors. The prior supervised run remains failed. Fresh authority required for one Spielberg pass. No allocation taken, production change or 002IB execution.
+
 ## WORKFLOW 002IA — Supervised Spielberg runtime (#881)
 
 [Runtime failed, recovery passed](../../Tools/LalaDevelopmentTools/Qualification_002IA.md#supervised-spielberg-runtime) at `bf97f95c`. One CLI dispatch consumed the allocation. The controller aborted on launcher exit −1. The host logged Replay 219 ms after the failure timestamp. No SDK invocation or transport confirmation. Both guards confirmed normal exit. Original G restart and reconciliation passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8099217004). Hold 002IB. No production change.

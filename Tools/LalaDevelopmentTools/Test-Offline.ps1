@@ -416,7 +416,7 @@ $baseline = [datetime]::UtcNow
 $paired = New-PairState $baseline
 $campaign = New-Campaign 2
 foreach ($message in $lines) {
-    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExportFault) v=0\.5\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
+    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExchangeAborted|ExchangeFault|ExportFault) v=0\.5\.1\.0 id=[0-9a-f]{32} samples=\d+$') {
         throw 'Unexpected payload'
     }
     $line = '[2026-12-25 12:00:00,000] INFO - ' + $message + [Environment]::NewLine

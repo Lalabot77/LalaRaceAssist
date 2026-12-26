@@ -4,7 +4,7 @@
 
 Background in the preserved studies [002](https://github.com/Lalabot77/LalaRaceAssist/blob/287364c9425024614d4f991dee89ef38d09bca34/Docs/Internal/Audits/Replay_Workflow_002/README.md) · [002A](https://github.com/Lalabot77/LalaRaceAssist/blob/824ac5ceadbe69e63869432978dd5434b538dd7b/Docs/Internal/Audits/Replay_Workflow_002/Control_002A.md) · [002B](https://github.com/Lalabot77/LalaRaceAssist/blob/cef59313edf50845681442f9f516149206d404a8/Docs/Internal/Audits/Replay_Workflow_002/Installed_002B.md) · [002C](https://github.com/Lalabot77/LalaRaceAssist/blob/2d42a68839d16b876ffcc86edd7478b02e6527f7/Docs/Internal/Audits/Replay_Workflow_002/Design_002C.md). 002F authorises experimental public SDK reads without transport writes. See the [observation contract](../../Docs/Subsystems/Developer_Tools/Development_Plugin.md) and [UKSIM evidence](../../Docs/Reviews/2026-12-25_Workflow_002D/README.md).
 
-[WORKFLOW 002I](Controller_002I.md) records the accepted architecture. The launcher returned −1 before the original host logged Replay. The controller aborted. Investigate offline before another qualification.
+[WORKFLOW 002I](Controller_002I.md) records the accepted architecture. The launcher returned −1 before the original host logged Replay. The controller aborted. The [002IA1 offline correction](Qualification_002IA.md#002ia1-offline-correction) treats the code as diagnostic and requires positive native and advancing SDK evidence inside the original start window. Fresh Command Centre authority is required.
 
 ## Build and verify offline
 
@@ -15,7 +15,7 @@ $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer
 $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
 if (!$msbuild) { throw 'Visual Studio MSBuild required' }
 $dir = 'Tools\LalaDevelopmentTools'
-& $msbuild "$dir\LalaDevelopmentTools.csproj" /t:Rebuild /p:Configuration=Release /p:OutputPath=bin\002IA\Release\ /p:IntermediateOutputPath=obj\002IA\Release\
+& $msbuild "$dir\LalaDevelopmentTools.csproj" /t:Rebuild /p:Configuration=Release /p:OutputPath=bin\002IA1\Release\ /p:IntermediateOutputPath=obj\002IA1\Release\
 if ($LASTEXITCODE) { throw 'Build failed' }
 pwsh -NoProfile -File "$dir\Test-Offline.ps1"
 if ($LASTEXITCODE) { throw 'Offline checks failed' }
@@ -23,19 +23,25 @@ pwsh -NoProfile -File "$dir\Test-PairGuard.ps1"
 if ($LASTEXITCODE) { throw 'Pair guard checks failed' }
 pwsh -NoProfile -File "$dir\Controller\Test-Wire.ps1"
 if ($LASTEXITCODE) { throw 'Wire checks failed' }
+pwsh -NoProfile -File "$dir\Controller\Test-Dispatch.ps1"
+if ($LASTEXITCODE) { throw 'Dispatch checks failed' }
 pwsh -NoProfile -File "$dir\Controller\Test-Campaign.ps1" -KeepEvidence
+if ($LASTEXITCODE) { throw 'Controller checks failed' }
+pwsh -NoProfile -File "$dir\Controller\Test-Campaign.ps1" -DelayedReplay -KeepEvidence
 if ($LASTEXITCODE) { throw 'Controller checks failed' }
 pwsh -NoProfile -File "$dir\Controller\Test-Recovery.ps1"
 if ($LASTEXITCODE) { throw 'Synthetic recovery checks failed' }
-Get-ChildItem "$dir\bin\002IA\Release"
-Get-FileHash "$dir\bin\002IA\Release\LalaDevelopmentTools.dll" -Algorithm SHA256
+pwsh -NoProfile -File "$dir\Controller\Test-Recovery.ps1" -FailedCampaign
+if ($LASTEXITCODE) { throw 'Failed campaign recovery checks failed' }
+Get-ChildItem "$dir\bin\002IA1\Release"
+Get-FileHash "$dir\bin\002IA1\Release\LalaDevelopmentTools.dll" -Algorithm SHA256
 ```
 
 The classic library builds as x86 for this 32-bit host, C# 7.3, with independent bin and obj folders. Recheck host bitness and references on upgrades. Set the MSBuild property `SimHubInstallPath` or environment variable `SIMHUB_INSTALL_PATH` for a non-default installation. The default is SimHub under Program Files (x86).
 
-* Assembly and file version **0.5.0.0** come from `Observation.Version`. The type is `Lala.Development.LalaDevelopmentTools`.
+* Assembly and file version **0.5.1.0** come from `Observation.Version`. The type is `Lala.Development.LalaDevelopmentTools`.
 * Framework references are System.Runtime.Serialization, WindowsBase, PresentationFramework, System, System.Core and mscorlib 4.0.0.0. Host references on 9.13.11 are SimHub.Plugins, GameReaderCommon and SimHub.Logging 1.0.0.0 plus log4net 2.0.15.0 for the logger return type. All four host references have Copy Local disabled.
-* Only `bin/002IA/Release/LalaDevelopmentTools.dll` is eligible for authorised temporary installation. Never copy SDK libraries or include this directory, its DLL or qualification evidence in production packages. The production solution and explicit source list exclude the tool. There is no project reference in either direction or change to the [release checklist](../../Docs/Internal/Release_Checklist.md).
+* Only `bin/002IA1/Release/LalaDevelopmentTools.dll` is eligible for authorised temporary installation. Never copy SDK libraries or include this directory, its DLL or qualification evidence in production packages. The production solution and explicit source list exclude the tool. There is no project reference in either direction or change to the [release checklist](../../Docs/Internal/Release_Checklist.md).
 * The [offline fixture](Test-Offline.ps1) compiles shared logic with the test-only 002H adapter against in-memory doubles. It checks lifecycle, failures, sample timing, replacement, stale and retained data, private CSV recovery and actual default and successive parser logic. It neither loads the host nor starts guard workers. Use a fresh process to avoid type reuse.
 
 ## Temporary qualification and recovery
@@ -52,7 +58,7 @@ Only with a dedicated allocation and local supervision under [host protection](.
 
 [002F qualification](Qualification_002F.md) recorded 50 advancing Replay samples and ten subsequent Live samples with absent status and retained DataCore Replay. The visible Live click attempt failed. Timely takeover was not verified. No SDK control tested.
 
-[002G qualification](Qualification_002G.md) demonstrated a single Live return. Replay Controls stayed visible until approximately host exit. Preserve 0.1 through 0.4 and use the separate 002IA outputs above.
+[002G qualification](Qualification_002G.md) demonstrated a single Live return. Replay Controls stayed visible until approximately host exit. Preserve prior outputs through 0.5.0.0 and use the separate 002IA1 outputs above.
 
 [002H laptop evidence](Qualification_002H.md#workflow-002h--command-centre-runtime-allocation) confirmed two one-shot SDK returns with fresh recording identity in one process. Retained Controls did not block the second recording. The Replay highlight and DataCore value persisted after transport stopped. Both guards confirmed exit and the original G installation was restored.
 

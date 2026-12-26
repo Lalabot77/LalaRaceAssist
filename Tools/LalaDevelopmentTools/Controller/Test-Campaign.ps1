@@ -1,5 +1,5 @@
 #requires -Version 7.4
-param([switch]$LossChild,[string]$Folder,[switch]$LossOnly,[switch]$KeepEvidence)
+param([switch]$LossChild,[string]$Folder,[switch]$LossOnly,[switch]$KeepEvidence,[switch]$DelayedReplay)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
 if ($LossChild) {
@@ -42,8 +42,17 @@ function Start-Workers($C) {
 }
 function Assert-Host($C) { if ($C.hostId -ne $PID) { throw 'Wrong target' } }
 function Start-ReplayLauncher($C) {
-    $fixture.Start()
-    [pscustomobject]@{Id=100;StartTime=[datetime]::Now;HasExited=$true;ExitCode=0}
+    if (++$C.starts -ne 1) { throw 'Duplicate CLI dispatch' }
+    $fake=[pscustomobject]@{Id=100;StartTime=[datetime]::Now;ExitCode=0;tick=$C.dispatch.tick}
+    if ($DelayedReplay) {
+        $fake.ExitCode=-1
+        $fake|Add-Member ScriptProperty HasExited { (Get-Tick)-$this.tick -ge 0.784*$frequency }
+        $fixture.StartAt([long]($C.dispatch.tick+1.022*$frequency))
+    } else {
+        $fake|Add-Member NoteProperty HasExited $true
+        $fixture.StartAt($C.dispatch.tick)
+    }
+    $fake
 }
 
 function New-TestRun {
@@ -52,6 +61,7 @@ function New-TestRun {
     $ctx.instance=$fixture.Instance
     $ctx.home="$root/instances/$($ctx.instance)"
     $ctx.header=(Read-Record "$root/Evidence/$($ctx.instance).pending").Trim().Split(',')
+    $ctx.starts=0
     $ctx.recording=@{digest=('A'*64);files=@()}
     $ctx.logStart=(Get-Item $log).CreationTimeUtc.Ticks
     $ctx
@@ -86,10 +96,16 @@ if (!$LossOnly) {
     $summary=Save-Summary $ctx
     if ((Get-EvidenceDigest $ctx.run) -cne (Read-Record "$($ctx.run)/timed.sha256")) { throw 'Incomplete manifest' }
     if ($fixture.Writes -ne 1 -or $summary.overall -ne 'UNKNOWN' -or $summary.transport -ne 'PASS') { throw 'Integrated path' }
+    $expectedCode=if ($DelayedReplay) { -1 } else { 0 }
+    if ($ctx.starts -ne 1 -or $summary.launcher.exitCode -ne $expectedCode -or
+        $summary.delivery -ne 'CONFIRMED' -or !$summary.workers.primary.complete -or !$summary.workers.reserve.complete -or
+        ($DelayedReplay -and $ctx.launch.observed -ge $ctx.replay)) { throw 'Delivery acknowledgement' }
+    "PASS exit $expectedCode, Replay $([math]::Round(($ctx.replay-$ctx.dispatch.tick)*1000/$frequency)) ms, confirmed $([math]::Round(($ctx.deliveryTick-$ctx.dispatch.tick)*1000/$frequency)) ms"
     $ctx.events|Format-Table phase,sequence,@{l='ms from dispatch';e={[math]::Round(1000*($_.tick-$ctx.dispatch.tick)/$frequency,2)}}
     "PASS synthetic sequence, $($ctx.samples.Count) observations, one start, one setter, two detached guards, native and SDK confirmation, shutdown and End"
 }
 $successRoot=$root
+if (!$DelayedReplay) {
 foreach ($iteration in 1..3) {
     $root="$successRoot/death-$iteration"
     New-TestWorkers $root
@@ -109,14 +125,17 @@ foreach ($iteration in 1..3) {
     }
     "PASS both independent processes observed exit 37 after parent loss and completed normal close using host doubles"
 }
+}
 if ($LossOnly) { return }
 if ($KeepEvidence) {
-    $destination="$PSScriptRoot/../bin/002IA/Offline/$($ctx.plan.campaignId)"
+    $destination="$PSScriptRoot/../bin/002IA1/Offline/$($ctx.plan.campaignId)"
     [void][IO.Directory]::CreateDirectory($destination)
     foreach ($part in 'runs','instances','Evidence','death-1','death-2','death-3') {
+        if ($DelayedReplay -and $part -like 'death-*') { continue }
         Copy-Item -LiteralPath "$successRoot/$part" -Destination $destination -Recurse
     }
 }
+if ($DelayedReplay) { return }
 $root=$successRoot
 Write-Record "$($ctx.run)/native/SimHub.txt" 'altered' -Replace
 if ((Get-EvidenceDigest $ctx.run) -ceq (Read-Record "$($ctx.run)/timed.sha256")) { throw 'Accepted altered evidence' }
@@ -191,19 +210,16 @@ $ctx.slot="$root/out-of-order"
 $path="$($ctx.home)/out/$($ctx.id)/event-001.json"
 Write-Record $path ((Read-Record $path).Replace('"Received"','"Armed"')) -Replace
 Expect-Refusal { Read-Exchange $ctx }
-$ctx.launched=$false
-$ctx.launcher.ExitCode=1
-$ctx.slot=$root
-Expect-Refusal { Update-Launcher $ctx }
+$ctx.launchExited=$false
 $ctx.launcher.HasExited=$false
 $ctx.permission.entryUntil=(Get-Tick)-1
 Expect-Refusal { Update-Launcher $ctx }
 Expect-Refusal { Write-Record "$root/too-big" ('a'*8193) }
 $testLock=[IO.File]::Open("$root/locked",'CreateNew','Write','None')
 try { Expect-Refusal { Read-Record "$root/locked" } } finally { $testLock.Dispose() }
-'PASS profile validation, pair inhibition, claim/dispatch reuse, nine missing phases, order, stale and conflicting evidence, failed and hung launcher, atomic seal, blocked reads'
+'PASS profile validation, pair inhibition, claim/dispatch reuse, nine missing phases, order, stale and conflicting evidence, hung launcher, atomic seal, blocked reads'
 
-foreach ($case in 'partial','malformed','key','host','start','instance','nonce','recording','profile','ordinal','expired','future','duplicate','abort','output','stale','intent') {
+foreach ($case in 'partial','malformed','key','host','start','instance','nonce','recording','profile','ordinal','expired','future','duplicate','abort','output','stale','intent','historyCollision','eventsCollision') {
     $root=Join-Path ([IO.Path]::GetTempPath()) ("Lala-negative-"+[guid]::NewGuid())
     $log="$root/SimHub.txt"
     $fixture=[Lala.Development.Fixture]::new($root)
@@ -237,11 +253,18 @@ foreach ($case in 'partial','malformed','key','host','start','instance','nonce',
         if ($case -eq 'malformed') { $wire='not json' }
         if ($case -eq 'key') { $wire=$wire.Replace('"schema":1','"schema":1,"schema":1') }
         Write-Record "$name.request.json" $wire
-        if ($case -in 'duplicate','abort','intent') {
+        if ($case -in 'duplicate','abort','intent','historyCollision','eventsCollision') {
             $until=(Get-Tick)+$frequency
             while (!(Test-Path "$out/event-002.json") -and (Get-Tick) -lt $until) { Start-Sleep -Milliseconds 30 }
             if (!(Test-Path "$out/event-002.json")) { throw 'Expected Armed' }
             switch ($case) {
+                { $_ -in 'historyCollision','eventsCollision' } {
+                    $csv="$root/Evidence/$($fixture.Instance)"
+                    $blocked=if ($case -eq 'historyCollision') { "$csv.csv" } else { "$csv.events.csv" }
+                    $remaining=if ($case -eq 'historyCollision') { "$csv.events.csv" } else { "$csv.csv" }
+                    Write-Record $blocked 'preserved'
+                    Write-Record "$($ctx.run)/abort" 'stop'
+                }
                 duplicate { Write-Record "$name.request.json" $wire }
                 abort { Write-Record "$($ctx.run)/abort" 'stop' }
                 intent { Write-Record "$($ctx.slot)/start-intent.json" (ConvertTo-Wire ([ordered]@{binding=$p;digest='bad';tick=Get-Tick})) }
@@ -253,9 +276,14 @@ foreach ($case in 'partial','malformed','key','host','start','instance','nonce',
         if (!(Test-Path $rejected) -or !(Test-Path "$name.claimed.json") -or $fixture.Writes -or
             (Test-Path "$out/event-003.json")) { throw "Failed refusal $case" }
     } finally { $fixture.End() }
+    $collision=$case -like '*Collision'
+    if ($collision -and ((Read-Record $blocked) -ne 'preserved' -or !(Import-Csv $remaining))) { throw "Lost evidence $case" }
+    $expectedEvent=if ($collision -or $case -eq 'abort') { 'ExchangeAborted' } else { 'ExchangeFault' }
+    $lines=Get-Content -Raw -LiteralPath $log
+    if ($lines -notmatch "LalaDevTools\] $expectedEvent " -or $collision -ne ($lines -match 'ExportFault')) { throw "Incorrect retirement event $case" }
 }
-'PASS 17 worker refusal fixtures with SDK doubles, exclusive consumed slot, no setter, bounded End'
+'PASS 17 worker refusals and two independent CSV collisions with SDK doubles, exclusive consumed slot, no setter, bounded End'
 $overflow=[Lala.Development.Fixture]::new((Join-Path $root 'overflow'))
 try { $overflow.Saturate() } finally { $overflow.End() }
-if ($overflow.Writes -or !([SimHub.Logging]::Current -match "ExportFault .* id=$($overflow.Instance) ")) { throw 'Overflow not signalled' }
+if ($overflow.Writes -or !([SimHub.Logging]::Current -match "ExchangeFault .* id=$($overflow.Instance) ")) { throw 'Overflow not signalled' }
 'PASS queue saturation cancelled and joined the worker'

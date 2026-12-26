@@ -2,6 +2,8 @@
 
 **ACCEPTED at `180e6fb6` · Laptop · offline architecture only · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881).** The owner accepted [002H at 5121dcd9](https://github.com/Lalabot77/LalaRaceAssist/blob/5121dcd96c5d07aedd5fac330a64b59489f68d72/Tools/LalaDevelopmentTools/Qualification_002H.md). Its single allocation is consumed. The original proposal is retained below. See [002IA](Controller/README.md) for the authorised offline implementation and separate runtime gate. No implementation, runtime, deployment, production integration or unattended operation is authorised here. Retain the independent laptop branch, desktop candidate and [draft #1021](https://github.com/Lalabot77/LalaRaceAssist/pull/1021). UKSIM remains unverified.
 
+**002IA1 amendment.** Following the [failed single](Qualification_002IA.md#supervised-spielberg-runtime), the [controller](Controller/README.md) supersedes the clean-exit rule below. Any recorded exit code still requires complete timely native and SDK proof. A missing exit, invalid process, contradiction or timeout fails. All protection limits remain in force.
+
 **Recommendation.** Build one short-pass controller in PowerShell 7. Use two supervised qualification gates. First prove that the installed CLI starts Spielberg in the intended process. Only after review qualify automatic local sequencing to Zandvoort. Retain the early one-shot Live permission and SDK timing that worked in 002H. The controller issues the conditional permission before playback. It should never have to win a scheduling race at second ten.
 
 ## What can be reused

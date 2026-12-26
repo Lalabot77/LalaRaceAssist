@@ -25,7 +25,8 @@ namespace Lala.Development
             loop.Start();
         }
 
-        public void Start() { begin = true; }
+        private long replayAt;
+        public void StartAt(long tick) { replayAt = tick; begin = true; }
 
         private void Native(string text)
         {
@@ -39,7 +40,7 @@ namespace Lala.Development
             long started = 0;
             while (!stop)
             {
-                if (begin && started == 0)
+                if (begin && started == 0 && Stopwatch.GetTimestamp() >= replayAt)
                 {
                     Native("Replay mode : Replay");
                     started = Stopwatch.GetTimestamp();

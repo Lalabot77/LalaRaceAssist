@@ -115,6 +115,8 @@ namespace Lala.Development
             Detach();
             try { session?.Finish(); }
             catch (Exception) { Log(Observation.Event.ExportFault, last.Sequence); }
+            var retirement = session?.Trial.Retirement;
+            if (retirement.HasValue) Log(retirement.Value, last.Sequence);
             Log(Observation.Event.Ended, last.Sequence);
         }
 

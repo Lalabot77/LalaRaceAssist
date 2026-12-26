@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'; . "$PSScriptRoot/Campaign.ps1"; $ctx=@{plan=Read-
 $p=New-Permission $ctx
 $env:IARequest=ConvertTo-Wire $p
 $env:IAIntent=ConvertTo-Wire ([ordered]@{binding=$p;digest=Get-Digest $env:IARequest;tick=Get-Tick})
-$env:IAPath=(Resolve-Path "$PSScriptRoot/../bin/002IA/Release/LalaDevelopmentTools.dll").Path
+$env:IAPath=(Resolve-Path "$PSScriptRoot/../bin/002IA1/Release/LalaDevelopmentTools.dll").Path
 $check=@'
 $ErrorActionPreference="Stop"
 $a=[Reflection.Assembly]::LoadFile($env:IAPath)

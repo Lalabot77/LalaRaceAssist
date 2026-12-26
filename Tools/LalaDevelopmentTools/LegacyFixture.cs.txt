@@ -23,6 +23,7 @@ namespace Lala.Development
             second = new LiveTrial(Path.ChangeExtension(pending, ".2." + Guid.NewGuid().ToString("N") + ".arm"), origin, true);
         }
 
+        internal Observation.Event? Retirement => null;
         internal void Stop() { first.Stop(); second.Stop(); }
         internal void Export() { first.Export(); second.Export(); }
 

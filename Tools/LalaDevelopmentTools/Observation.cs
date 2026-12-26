@@ -7,7 +7,7 @@ namespace Lala.Development
     // Retain no mutable host objects or unbounded host strings.
     internal sealed class Observation
     {
-        internal const string Version = "0.5.0.0";
+        internal const string Version = "0.5.1.0";
         internal static readonly Observation Waiting = new Observation(0, 0, "Waiting", "Unknown");
         internal static readonly Observation Retired = new Observation(0, 0, "Retired", "Unknown");
 
@@ -53,7 +53,7 @@ namespace Lala.Development
             ? State(now) : Transport.StatusState;
 
         // Only fixed event names, generated hex IDs and numeric counts reach the shared host log.
-        internal enum Event { Started, InitFault, SampleFault, CleanupFault, ExportFault, Ended }
+        internal enum Event { Started, InitFault, SampleFault, CleanupFault, ExchangeAborted, ExchangeFault, ExportFault, Ended }
 
         internal static string Line(Event kind, Guid instance, long sequence) =>
             "[LalaDevTools] " + kind + " v=" + Version + " id=" + instance.ToString("N") +

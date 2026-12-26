@@ -166,7 +166,7 @@ function Assert-Idle($C) {
     $o=$raw|ConvertFrom-Json
     $now=Get-Tick
     if ($o.hostId -ne $C.hostId -or $o.hostStart -ne $C.started -or $o.instance -cne $C.instance -or
-        $o.version -cne '0.5.0.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
+        $o.version -cne '0.5.1.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
         $o.tick -gt $now -or $now-$o.tick -ge $frequency -or $o.expires -le $now -or
         [math]::Abs(([datetime]::UtcNow.Ticks-$o.utc)/1e7-($now-$o.tick)/$frequency) -gt 1 -or
         $o.offer -cnotmatch '\A[a-f0-9]{32}\z' -or ($C.offer -and $o.offer -cne $C.offer.offer) -or
@@ -192,7 +192,10 @@ function Assert-Workers($C) {
 function Read-Native($C) {
     foreach ($name in 'primary','reserve') {
         $file="$($C.run)/guards/$name.receipts"
-        if (![IO.File]::Exists($file)) { continue }
+        if (![IO.File]::Exists($file)) {
+            if ($C.native[$name].Count) { throw 'Missing prior native receipt' }
+            continue
+        }
         $rows=@([IO.File]::ReadAllLines($file))
         if ($rows.Count -gt 2 -or $rows.Count -lt $C.native[$name].Count) { throw 'Invalid receipt count' }
         for ($i=0;$i -lt $rows.Count;$i++) {
@@ -203,6 +206,7 @@ function Read-Native($C) {
             $observed=[datetime]::Parse($parts[0]).ToUniversalTime().Ticks
             $elapsed=[double]$parts[1]
             $tick=[long]$C.guard.Origin+[long]($frequency*$elapsed)
+            if (!$i -and $tick -ge $C.permission.entryUntil) { throw 'Late native acknowledgement' }
             if ($utc -lt $C.dispatch.utc-10000 -or $observed -lt $utc-100000 -or $observed-$utc -gt 2e7 -or
                 $tick -lt $C.dispatch.tick -or $tick -gt (Get-Tick)) { throw 'Out of window native event' }
             if ($i -lt $C.native[$name].Count) {
@@ -217,8 +221,8 @@ function Read-Native($C) {
     }
 }
 
-function Read-Exchange($C) {
-    if ([IO.File]::Exists("$($C.home)/$($C.offer.offer).rejected.json")) { throw 'Exchange rejected or unavailable' }
+function Read-Exchange($C,[switch]$CollectOnly) {
+    if (!$CollectOnly -and [IO.File]::Exists("$($C.home)/$($C.offer.offer).rejected.json")) { throw 'Exchange rejected or unavailable' }
     foreach ($kind in 'event','sample') {
         $items=if ($kind -eq 'event') { 'events' } else { 'samples' }
         $folder=if ($kind -eq 'event') { 'acknowledgements' } else { 'observations' }
@@ -247,7 +251,10 @@ function Read-Exchange($C) {
                     $row.Faults -or $row.ManagerMode -cne $row.ModeAfter -or $row.ManagerState -cne 'Observed') { throw 'SDK continuity' }
                 if ($row.ManagerMode -ceq 'Replay') {
                     $r=$C.permission.expected
-                    if (!$C.dispatch -or $v.tick -lt $C.dispatch.tick -or $C.cleared -or $row.File -cne "$($r.file).json" -or
+                    if (!$C.dispatch -or $v.tick -lt $C.dispatch.tick -or $C.cleared -or
+                        $row.StatusState -cne 'Populated' -or $row.FrameMode -cne 'Replay' -or
+                        $row.HasStatus -ne 'True' -or $row.HasFrame -ne 'True' -or [int]$row.Position -lt 0 -or
+                        ($C.progress.Count -and $row.StatusIdentity -cne 'Same') -or $row.File -cne "$($r.file).json" -or
                         $row.Reader -cne 'IRacing' -or $row.Car -cne $r.car -or $row.Track -cne $r.track -or
                         $row.Description -cne $r.description -or [int]$row.TotalRecords -ne $r.records -or
                         $row.UseTimestamps -ne 'True' -or $row.HasTimestamps -ne 'True' -or $row.IsPaused -ne 'False' -or
@@ -273,18 +280,40 @@ function Assert-Timing($C) {
     if (($n -lt 2 -and $now-$p.issued -ge 2*$frequency) -or
         ($n -ge 2 -and $C.events[1].tick-$p.issued -ge 2*$frequency)) { throw 'Permission timeout' }
     if ($now-$last -ge 2*$frequency) { throw 'SDK silence' }
-    if ($now -ge $p.entryUntil -and (!$C.launched -or !$C.replay -or !$C.progress.Count)) { throw 'Entry timeout' }
+    if ([IO.File]::Exists("$($C.run)/abort")) { throw 'Campaign aborted' }
     $first=$C.replay
     if ($C.progress.Count -and (!$first -or $C.progress[0].tick -lt $first)) { $first=$C.progress[0].tick }
-    if ($first) {
-        if ($now-$first -ge 3*$frequency -and ($n -lt 4 -or $C.progress.Count -lt 2 -or
-            !$C.native.primary.Count -or !$C.native.reserve.Count)) { throw 'Missing playback acknowledgement' }
-        if (!$C.sealed -and $now-$first -ge 13*$frequency) { throw 'Return unconfirmed. Select Live immediately.' }
+    $a=$C.native.primary
+    $b=$C.native.reserve
+    for ($i=0;$i -lt [math]::Min($a.Count,$b.Count);$i++) {
+        if ($a[$i].utc -ne $b[$i].utc) { throw 'Native journals disagree' }
+    }
+    if (!$C.deliveryTick) {
+        if ($now -ge $p.entryUntil) { throw 'Playback acknowledgement timeout' }
+        if ($first -and $now-$first -ge 3*$frequency) { throw 'Missing playback acknowledgement' }
+        if ($now -ge $p.invokeUntil -or $a.Count -gt 1 -or $b.Count -gt 1 -or $C.cleared -or $n -gt 4) {
+            throw 'Permission expired or premature transition'
+        }
+        # Even a clean process exit needs independent playback evidence.
+        if ($C.launchExited -and $a.Count -eq 1 -and $b.Count -eq 1 -and $n -eq 4 -and $C.progress.Count -ge 2) {
+            if ($C.events[2].sequence -ne $C.progress[0].sequence -or
+                $C.events[3].sequence -ne $C.progress[1].sequence -or
+                $C.progress[1].position -le $C.progress[0].position -or
+                $C.progress[1].tick -le $C.progress[0].tick -or
+                $now-$last -ge $frequency) { throw 'Playback evidence mismatch' }
+            $C.deliveryTick=$now
+            Add-Decision $C PlaybackConfirmed @{exitCode=$C.launch.exitCode;first=$C.progress[0];second=$C.progress[1]}
+        }
+    }
+    if ($C.deliveryTick -and ($a.Count -gt 1 -or $b.Count -gt 1 -or $C.cleared) -and
+        $now-$C.progress[0].tick -lt 9.65*$frequency) { throw 'Premature Live' }
+    if ($first -and !$C.sealed -and $now-$first -ge 13*$frequency) {
+        throw 'Return unconfirmed. Select Live immediately.'
     }
 }
 
 function Test-Transport($C) {
-    if ($C.events.Count -ne 9 -or $C.cleared -lt 2 -or $C.progress.Count -lt 2 -or !$C.launched -or
+    if ($C.events.Count -ne 9 -or $C.cleared -lt 2 -or $C.progress.Count -lt 2 -or !$C.deliveryTick -or
         $C.native.primary.Count -ne 2 -or $C.native.reserve.Count -ne 2) { return $false }
     $events=$C.events
     $first=$C.progress[0]
@@ -331,22 +360,33 @@ function Invoke-StartOnce($C) {
     if ([IO.File]::Exists("$($C.run)/abort") -or [IO.File]::Exists("$($C.home)/$($C.offer.offer).rejected.json") -or
         (Get-Tick)+4*$frequency -ge $C.permission.entryUntil) { throw 'Dispatch withdrawn' }
     $C.dispatch=@{tick=Get-Tick;utc=[datetime]::UtcNow.Ticks}
-    $C.launcher=Start-ReplayLauncher $C
-    $C.launch=@{id=$C.launcher.Id;created=$C.launcher.StartTime.ToUniversalTime().Ticks;dispatch=$C.dispatch}
+    $C.launch=@{dispatch=$C.dispatch;state='CreationPending'}
+    try {
+        $process=Start-ReplayLauncher $C
+        if (!$process -or $process.Id -eq $C.hostId) { throw 'Invalid launcher process' }
+        $C.launcher=$process
+    } catch {
+        $C.launch.state='CreationUnconfirmed'
+        throw
+    }
+    $C.launch=@{id=$C.launcher.Id;created=$C.launcher.StartTime.ToUniversalTime().Ticks;dispatch=$C.dispatch;state='Created'}
+    Add-Decision $C LauncherCreated $C.launch
     Add-Decision $C Dispatch $C.launch
     Assert-Host $C
 }
 
-function Update-Launcher($C) {
-    if (!$C.launcher -or $C.launched) { return }
-    $now=Get-Tick
+function Update-Launcher($C,[switch]$CollectOnly) {
+    if (!$C.launcher -or $C.launchExited) { return }
     if ($C.launcher.HasExited) {
+        $now=Get-Tick
+        $C.launchExited=$true
+        $C.launch.state='Exited'
         $C.launch.exitCode=$C.launcher.ExitCode
         $C.launch.observed=$now
         Write-Record "$($C.slot)/launcher.json" (ConvertTo-Wire $C.launch)
-        if ($C.launch.exitCode -ne 0 -or $now -ge $C.permission.entryUntil) { throw 'Launcher failed' }
-        $C.launched=$true
-    } elseif ($now -ge $C.permission.entryUntil) { throw 'Launcher did not exit' }
+        Add-Decision $C LauncherExited $C.launch
+        if (!$CollectOnly -and $now -ge $C.permission.entryUntil) { throw 'Late launcher exit' }
+    } elseif (!$CollectOnly -and (Get-Tick) -ge $C.permission.entryUntil) { throw 'Launcher did not exit' }
 }
 
 function Assert-Host($C) {
@@ -374,13 +414,13 @@ function Connect-Observer($C) {
     $settings=Get-Content -Raw "$install/PluginsData/Common/LalaPlugin/GlobalSettings.json"|ConvertFrom-Json
     if ($settings.EnablePropertySnapshot -ne $false -or $settings.PropertySnapshotRollingActive -ne $false) { throw 'Snapshot must be off' }
     $dll="$install/LalaDevelopmentTools.dll"
-    $candidate="$PSScriptRoot/../bin/002IA/Release/LalaDevelopmentTools.dll"
+    $candidate="$PSScriptRoot/../bin/002IA1/Release/LalaDevelopmentTools.dll"
     if ((Get-FileHash $exe).Hash -ne 'B43112A9C31DD578A65D60F03EA73DB538C9460B4F2B26A4E035D99CE546EC14' -or
         (Get-FileHash "$install/LaunchPlugin.dll").Hash -ne '4D78AF546CE9D03B699B848D5754FBC57978367715FE47DEF36155FD66E04FAD' -or
         (Get-FileHash $dll).Hash -ne (Get-FileHash $candidate).Hash) { throw 'Installed binary mismatch' }
     $lines=Get-Content -LiteralPath $log
     $startup=@($lines -cmatch 'Starting SimHub v9\.13\.11 ')
-    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.5\.0\.0 id=[a-f0-9]{32} samples=0$')
+    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.5\.1\.0 id=[a-f0-9]{32} samples=0$')
     if ($startup.Count -ne 1 -or !$match.Count -or $lines -match 'Replay mode : Replay|Replay restarted|Property snapshot\b|Final Exit|\] ERROR -' -or
         $match[-1] -cnotmatch ' id=([a-f0-9]{32}) samples=0$') { throw 'Host log preflight' }
     $C.instance=$Matches[1]
@@ -401,7 +441,7 @@ function Set-Result($C,$Verdict) {
         "$([IO.Path]::GetRelativePath($slot,$_.FullName)) $((Get-FileHash $_.FullName).Hash)"
     }
     $result=[ordered]@{campaignId=$C.plan.campaignId;requestId=$C.id;ordinal=1;verdict=$Verdict
-        family=$C.recording.digest;expected=$C.plan.recordings[0];observed=$C.progress.Count
+        launcher=$C.launch;deliveryTick=$C.deliveryTick;family=$C.recording.digest;expected=$C.plan.recordings[0];observed=$C.progress.Count
         observedIdentity=$(if ($C.progress.Count) { $C.permission.expected })
         first=$C.progress[0];last=$C.progress[-1];native=$C.native;dispatch=$C.dispatch
         invocations=@($C.events|Where-Object phase -eq Invoking).Count;phases=@($C.events|Select-Object phase,tick,utc,sequence)
@@ -468,22 +508,98 @@ function Invoke-Sequence($C) {
     }
 }
 
+function Read-GuardOutcomes($C) {
+    $C.workers=@{}
+    $index=0
+    foreach ($role in 'primary','reserve') {
+        $path="$($C.run)/guards/$role"
+        $status=@{exited=$null;exitCode=$null;outcome='UNKNOWN';stderrBytes=$null;complete=$false}
+        $C.workers[$role]=$status
+        $child=if ($C.children) { $C.children[$index] }
+        $index++
+        try {
+            if ($child) {
+                $status.pid=$child.Id
+                $status.exited=$child.HasExited
+                if ($status.exited) { $status.exitCode=$child.ExitCode }
+            }
+        } catch { $status.processError=$_.Exception.GetType().Name }
+        try {
+            $status.outcome=(Read-Record "$path.result").Trim()
+            $status.stderrBytes=(Get-Item -LiteralPath "$path.err").Length
+            $status.complete=$status.exited -and $status.exitCode -eq 0 -and $status.stderrBytes -eq 0 -and
+                $status.outcome -cmatch ' campaign complete exit=True$'
+        } catch { $status.resultError=$_.Exception.GetType().Name }
+        $C.verdicts[$role]=$status.outcome
+    }
+}
+
 function Confirm-Shutdown($C) {
-    $end=(Get-Tick)+36*$frequency
-    while (@($C.children|Where-Object { !$_.HasExited }).Count) {
-        if ((Get-Tick) -ge $end) { throw 'Blocked guard or host shutdown' }
-        Update-Pulse $C
-        Start-Sleep -Milliseconds 100
+    if (!$C.closeDeadline) { $C.closeDeadline=(Get-Tick)+36*$frequency }
+    try {
+        while ($C.children -and @($C.children|Where-Object { !$_.HasExited }).Count) {
+            if ((Get-Tick) -ge $C.closeDeadline) { throw 'Blocked guard or host shutdown' }
+            Update-Pulse $C
+            Start-Sleep -Milliseconds 100
+        }
+    } finally {
+        Read-GuardOutcomes $C
+        if ($C.target) {
+            $C.hostExited=$C.target.HasExited
+            $C.exit=if ($C.hostExited -and !(Get-Process SimHubWPF -ErrorAction SilentlyContinue)) { 'PASS' } else { 'FAIL' }
+        }
     }
-    if (!$C.target.HasExited -or (Get-Process SimHubWPF -ErrorAction SilentlyContinue)) { throw 'Host still open. Intervene immediately.' }
-    $C.exit='PASS'
-    foreach ($name in 'primary','reserve') {
-        $path="$($C.run)/guards/$name"
-        $C.verdicts[$name]=(Read-Record "$path.result").Trim()
-        if ($C.verdicts[$name] -cnotmatch ' campaign complete exit=True$' -or (Get-Item "$path.err").Length) { throw "Guard failure $name $($C.verdicts[$name]) $(Get-Content -LiteralPath "$path.err" -Raw)" }
-    }
-    if ($C.children[0].ExitCode -ne 0 -or $C.children[1].ExitCode -ne 0) { throw 'Worker exit failure' }
+    if ($C.exit -ne 'PASS') { throw 'Host still open. Intervene immediately.' }
+    if (!$C.workers.primary.exited -or !$C.workers.reserve.exited) { throw 'Worker exit unverified' }
+    if ($C.failure) { return } # Abort is a protection outcome, independent of process exit.
+    if (!$C.workers.primary.complete -or !$C.workers.reserve.complete) { throw 'Guard did not complete successfully' }
     Test-PairJournals @(Get-Content "$($C.run)/guards/primary.events") @(Get-Content "$($C.run)/guards/reserve.events")
+}
+
+# Retrospective observations never advance delivery, authorise another command,
+# or replace the first failure and the immutable per-recording result.
+function Save-FailureEvidence($C) {
+    $C.evidence='FAIL'
+    try { Update-Launcher $C -CollectOnly } catch { $C.collectionErrors+='launcher' }
+    if ($C.exit -ne 'PASS') { $C.collectionErrors+='host exit unverified'; return }
+    try {
+        $copy="$($C.run)/native/failure.txt"
+        [IO.File]::Copy($log,$copy)
+        $C.nativeLog='native/failure.txt'
+        if ($C.guard) {
+            $raw=[IO.File]::ReadAllBytes($copy)
+            $offset=[int]$C.guard.Offset
+            $tail=$utf8.GetString($raw,$offset,$raw.Length-$offset)
+            $C.nativeTail=@([regex]::Matches($tail,'(?m)^\[([\d :,.-]+)\] INFO - Replay mode : (\w+)\r?$') |
+                Select-Object -First 5 | ForEach-Object { @{stamp=$_.Groups[1].Value;mode=$_.Groups[2].Value} })
+            $C.finalExit=$tail -match '\] INFO - Final Exit'
+            $C.retirement=@([regex]::Matches($tail,'\[LalaDevTools\] (\w+) ')|ForEach-Object { $_.Groups[1].Value })
+        }
+    } catch { $C.collectionErrors+='native log' }
+    if (!$C.instance) { return }
+    foreach ($suffix in '.csv','.events.csv','.pending') {
+        $name="$($C.instance)$suffix"
+        try {
+            $from="$root/Evidence/$name"
+            if ([IO.File]::Exists($from)) {
+                $to="$($C.run)/observer/$name"
+                if (![IO.File]::Exists($to)) { [IO.File]::Copy($from,$to) }
+                $C.exports+=$suffix
+            }
+        } catch { $C.collectionErrors+="observer $suffix" }
+    }
+    if (!$C.permission) { return }
+    $C.rejected=[IO.File]::Exists("$($C.home)/$($C.offer.offer).rejected.json")
+    try { Read-Native $C } catch { $C.collectionErrors+='native receipts' }
+    try { Read-Exchange $C -CollectOnly } catch { $C.collectionErrors+='exchange' }
+}
+
+function Complete-Failure($C,$Message) {
+    try { Stop-FailedRun $C $Message }
+    catch { $C.collectionErrors+='abort or result publication' }
+    try { Confirm-Shutdown $C }
+    catch { $C.shutdownFailure=$_.Exception.Message; Write-Warning $C.shutdownFailure }
+    try { Save-FailureEvidence $C } catch { $C.collectionErrors+='failure evidence' }
 }
 
 function Confirm-Export($C) {
@@ -496,7 +612,7 @@ function Confirm-Export($C) {
     $tail=$utf8.GetString($raw,[int]$C.guard.Offset,$raw.Length-[int]$C.guard.Offset)
     $instance=$C.instance
     if ($tail -match '\[LalaDevTools\] (?!Ended)|\] ERROR -|Replay restarted|Property snapshot\b|Starting SimHub v' -or
-        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.5\.0\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
+        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.5\.1\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
     $total=[int]$Matches[1]
     $modes=[regex]::Matches($tail,'(?m)^\[([^\]]+)\] INFO - Replay mode : (Replay|Live)\r?$')
     if ($modes.Count -ne 2) { throw 'Native transition count' }
@@ -517,6 +633,10 @@ function Confirm-Export($C) {
     }
     Add-Decision $C EndVerified $total
     Assert-Seal $C.slot
+    $C.exports=@('.csv','.events.csv')
+    $C.nativeLog='native/SimHub.txt'
+    $C.finalExit=$true
+    $C.retirement=@('Ended')
     $C.evidence='PASS'
 }
 
@@ -534,6 +654,7 @@ function New-Run($Plan,$HostId) {
         [void][IO.Directory]::CreateDirectory($folder)
     }
     @{plan=$Plan;run=$run;slot=$slot;id=$id;hostId=$HostId;number=0;events=@();samples=@();progress=@();cleared=0
+        workers=@{};exports=@();collectionErrors=@();nativeTail=@();retirement=@()
         native=@{primary=@();reserve=@()};verdicts=@{};category='HostSafety';transport='SKIPPED';assertions='UNKNOWN'
         exit='UNKNOWN';evidence='UNKNOWN';pulse=0;sealed=$false}
 }
@@ -542,7 +663,7 @@ function Stop-FailedRun($C,$Message) {
     $C.failure=@{category=$C.category;message=$Message;utc=[datetime]::UtcNow.Ticks}
     Write-Warning "STOP. Check Live immediately and verify normal closure. $Message"
     try { Write-Record "$($C.run)/abort" (ConvertTo-Wire $C.failure) }
-    catch { Write-Warning 'Abort publication failed' }
+    catch { $C.collectionErrors+='abort'; Write-Warning 'Abort publication failed' }
     if ($C.target -and (!$C.children -or ($C.children[0].HasExited -and $C.children[1].HasExited)) -and
         !$C.target.HasExited -and $C.target.Path -eq $exe -and
         $C.target.Id -eq $C.hostId -and $C.target.StartTime.ToUniversalTime().Ticks -eq $C.started) {
@@ -559,13 +680,19 @@ function Stop-FailedRun($C,$Message) {
 function Save-Summary($C) {
     $summary=[ordered]@{campaignId=$C.plan.campaignId;requestId=$C.id;overall=$(if ($C.failure) {'FAIL'} else {'UNKNOWN'})
         firstFailure=$C.failure;shutdownFailure=$C.shutdownFailure;transport=$C.transport;assertions=$C.assertions
-        guards=$C.verdicts;exit=$C.exit;evidence=$C.evidence;hostSafety='UNKNOWN';recovery='UNKNOWN';release='UNKNOWN'
+        dispatch=$C.dispatch;launcher=$C.launch;deliveryTick=$C.deliveryTick
+        delivery=$(if ($C.deliveryTick) {'CONFIRMED'} elseif ($C.dispatch) {'UNKNOWN'} else {'SKIPPED'})
+        native=@{receipts=$C.native;retrospective=$C.nativeTail;log=$C.nativeLog;finalExit=$C.finalExit}
+        plugin=@{phases=@($C.events|ForEach-Object phase);samples=$C.samples.Count;advancingSamples=$C.progress.Count
+            rejected=$C.rejected;retirement=$C.retirement;exports=$C.exports}
+        workers=$C.workers;collectionErrors=$C.collectionErrors
+        guards=$C.verdicts;hostExited=$C.hostExited;exit=$C.exit;evidence=$C.evidence;hostSafety='UNKNOWN';recovery='UNKNOWN';release='UNKNOWN'
         orderedResults=@("01-$($C.id)/result.json");manualIntervention='UNKNOWN';replayControls='UNKNOWN'}
     if ($C.replay) {
         $summary.entryMargin=($C.permission.entryUntil-$C.replay)/$frequency
         if ($C.native.primary.Count -eq 2) { $summary.liveMargin=25-($C.native.primary[1].received-$C.replay)/$frequency }
     }
-    Write-Record "$($C.run)/summary.json" (ConvertTo-Wire $summary)
+    Write-Record "$($C.run)/summary.json" (ConvertTo-Wire $summary) -Limit 32768
     if (!$C.failure -and $C.evidence -eq 'PASS') {
         Write-Record "$($C.run)/timed.sha256" (Get-EvidenceDigest $C.run)
     }

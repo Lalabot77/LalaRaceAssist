@@ -79,13 +79,16 @@ namespace Lala.Development
         // Only after detaching this session from publication. Sample history is written once at End.
         internal void Finish()
         {
-            using (var writer = new StreamWriter(pending, true, new UTF8Encoding(false)))
+            try
             {
-                if (first != null && history.Peek() != first) writer.WriteLine(first.Csv(instance, origin));
-                foreach (var row in history) writer.WriteLine(row.Csv(instance, origin));
+                using (var writer = new StreamWriter(pending, true, new UTF8Encoding(false)))
+                {
+                    if (first != null && history.Peek() != first) writer.WriteLine(first.Csv(instance, origin));
+                    foreach (var row in history) writer.WriteLine(row.Csv(instance, origin));
+                }
+                File.Move(pending, Path.ChangeExtension(pending, ".csv"));
             }
-            File.Move(pending, Path.ChangeExtension(pending, ".csv"));
-            Trial.Export();
+            finally { Trial.Export(); }
         }
 
         private static string Clip(string value, int limit = 180)
