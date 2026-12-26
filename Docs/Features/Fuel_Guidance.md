@@ -1,5 +1,13 @@
 # Fuel Model
 
+### Reading the fuel figures
+
+Current shows the margin on board. Plan includes the full enabled request, even when it will not fit. WillAdd includes only what fits now. None tells you how much more fuel the crew will deliver during a stop. A minus sign means a shortage. Reserve is included once in the litre margins. Pit lap margins use laps and exclude that tactical reserve.
+
+A measured empty tank is zero. Setup fuel is a preparation estimate. Without supported burn there is no endurance estimate. SAVED can use simulator burn when the matching profile average is missing. A derived PUSH or SAVE rate is an estimate. In qualifying, tank endurance does not guarantee timed attempts or a return lap.
+
+[Dashboard data and availability](../Subsystems/Strategy/DASH_003_Fuel_Contract.md)
+
 This page explains the driver-facing fuel-learning model in Lala Race Assist Plugin.
 
 ![Fuel model and strategy fuel context](../Images/StrategyDashFuelMidStint.png)

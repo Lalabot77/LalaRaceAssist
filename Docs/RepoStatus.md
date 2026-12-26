@@ -1,3 +1,7 @@
+## STRATEGY 020A — Fuel Calculation Integrity · OWNER REVIEW
+
+Cloud candidate 6f94cce on a0c7a37, branch `codex/881-strategy-020a-fuel-integrity` for #881 / #901 / #904. [DASH 003 contract](Subsystems/Strategy/DASH_003_Fuel_Contract.md) · [Regression scope and outstanding checks](../Tools/Fuel020A/README.md). Ten baseline reproductions and 123 candidate checks. Portable Strategy subset, CORE 020–022 synthetic checks and static integration passed within scope. Visual Studio compilation and full Windows Strategy verification outstanding. No manual SimHub, deployment or acceptance. Retain all candidates and production holds. 020B and one-way MAX excluded.
+
 ## CORE 024A — Pit Control MAX Implementation and Regression (#881)
 
 **OWNER REVIEW** · Independent candidate from `a0c7a370`. [One-way MAX](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) and [offline evidence](../Tools/PitMax024/README.md). Windows build, STRATEGY 020A capacity comparison and live MFD acceptance remain open. Stall and ambiguous service excluded pending 020B. No dashboard package or production change.

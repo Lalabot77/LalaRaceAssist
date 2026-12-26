@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+namespace SimHub { class Logging {public static Logging Current=new Logging();public void Info(string text){} } }
+namespace LaunchPlugin
+{
+class PluginManager : Dictionary<string,double> { }
+class Probe
+{
+    class Data {public TimeSpan LastLapTime=TimeSpan.Zero;}
+    class GameData { public Data NewData = new Data(); }
+    class Model
+    {
+        public double? AvgLapTimeDry, AvgLapTimeWet, AvgFuelPerLapDry, AvgFuelPerLapWet, MaxFuelPerLapWet, MinFuelPerLapWet, MaxFuelPerLapDry, MinFuelPerLapDry;
+        public double WetPaceMultiplier=115, MaxFuelOverride=0, FuelPerLap=0;
+        public string EstimatedLapTime="";
+        public Model ResolveTrackByNameOrKey(string key)=>this;
+        public void UpdateLiveDisplay(double value){}
+        public void SetLiveFuelPerLap(double value){}
+    }
+    enum PitFuelControlData { Live, Plan }
+    enum PitFuelControlSource { Norm, Stby, Push, Save }
+    class Control { public PitFuelControlSource Source=PitFuelControlSource.Stby; public PitFuelControlData Data=PitFuelControlData.Plan; }
+    Control _pitFuelControlEngine=new Control();
+    Model ActiveProfile=new Model(), FuelCalculator=new Model();
+    PluginManager PluginManager=new PluginManager();
+    string CurrentTrackKey="",CurrentTrackName="",_stableFuelPerLapSource="None",LiveFuelPerLap_StableSource="",ProjectionLapTime_StableSource="";
+    bool _isWetMode=false;
+    double EffectiveLiveMaxTank=0, LiveFuelPerLap=0, Confidence=0, _stableFuelPerLap, _stableFuelPerLapConfidence, LiveFuelPerLap_Stable, LiveFuelPerLap_StableConfidence;
+    const double StableFuelPerLapDeadband=.03,FuelReadyConfidenceDefault=30;
+    double GetFuelReadyConfidenceThreshold()=>30;
+#if BASELINE
+    double GetProjectionLapSeconds(GameData d)=>0;
+#else
+    const int FuelPersistMinLaps=2,LapTimeSampleCount=6,LapTimeConfidenceSwitchOn=50;
+    const double StableLapTimeDeadband=.3;
+    double _stableProjectionLapTime, ProjectionLapTime_Stable, PaceConfidence=0, Pace_StintAvgLapTimeSec=0, Pace_Last5LapAvgSec=0,_lastProjectionLapSeconds;
+    string _stableProjectionLapTimeSource="",_lastProjectionLapSource="";
+    DateTime _lastProjectionLapLogUtc;
+#endif
+    double ClampToRange(double v,double min,double max,double def)=>Math.Max(min,Math.Min(v,max));
+    double SafeReadDouble(PluginManager pm,string key,double fallback)=>pm.TryGetValue(key,out var v)?v:fallback;
+#if CANDIDATE
+    bool? _lastIsWetTyres=false;
+    int _freshDrySamplesInWindow=0,_freshWetSamplesInWindow=0;
+    double _avgDryFuelPerLap=0,_avgWetFuelPerLap=0,_maxDryFuelPerLap=0,_maxWetFuelPerLap=0,_minDryFuelPerLap=0,_minWetFuelPerLap=0;
+    double Fuel_Setup_FuelLevel=20;
+    bool Fuel_Setup_FuelLevelValid=true;
+    double _lastValidLiveMaxFuel,LiveCarMaxFuel,_lastAnnouncedMaxFuel;
+    DateTime _lastValidLiveMaxFuelUtc;
+    const double LiveMaxFuelFallbackWindowSeconds=30,LiveMaxFuelJitterThreshold=.1;
+    void LogLiveMaxFuelHealth(double v,string reason){}
+    class Frame {public bool Fresh=true,ObserverFuelUnavailable=false,Driving=true,Spectating=false,Samples=true;public Frame Current=>this;}
+    Frame _driverAuthority=new Frame(),_engineer=new Frame(),_fuelFrame=new Frame();
+    Dictionary<string,Func<object>> props=new Dictionary<string,Func<object>>();
+    void AttachCore(string key,Func<object> read)=>props.Add(key,read);
+    double Fuel_Delta_LitresCurrent,Fuel_Delta_LitresCurrentPush,Fuel_Delta_LitresCurrentSave,Fuel_Delta_LitresWillAdd,
+        Fuel_Delta_LitresWillAddPush,Fuel_Delta_LitresWillAddSave,Fuel_Delta_LitresPlan,Fuel_Delta_LitresPlanPush,
+        Fuel_Delta_LitresPlanSave,Fuel_Delta_AfterStop_Selected;
+    double Pit_FuelOnExit,Fuel_MaxTank,LiveLapsRemainingInRace_Stable,LiveLapsRemainingInRace,LiveLapsRemainingInRace_S,
+        LiveLapsRemainingInRace_Stable_S,Pit_DeltaAfterStop,Pit_PushDeltaAfterStop,Pit_FuelSaveDeltaAfterStop,
+        Pit_TotalNeededToEnd,Pit_DeltaAfterStop_S,Pit_PushDeltaAfterStop_S,Pit_FuelSaveDeltaAfterStop_S,Pit_TotalNeededToEnd_S;
+    bool _smoothedProjectionValid,_smoothedPitValid,_pendingSmoothingReset;
+    double _smoothedLiveLapsRemainingState,_smoothedPitDeltaState,_smoothedPitPushDeltaState,_smoothedPitFuelSaveDeltaState,_smoothedPitTotalNeededState;
+    const double SmoothedAlpha=.2;
+#endif
+    // METHODS
+    static int count;
+    static void Check(bool value,string label){if(!value)throw new Exception(label);count++;}
+    static void Main(){new Probe().Run();Console.WriteLine("PASS "+count);}
+    void Run()
+    {
+        var t=ActiveProfile;
+        UpdateStableFuelPerLap(false,0);
+#if BASELINE
+        Check(LiveFuelPerLap_Stable==.1,"cold floor");
+        UpdateStableFuelPerLap(false,.04);
+        Check(LiveFuelPerLap_Stable==.1,"low burn clipped");
+        Check(Push(0,3,10)==0,"empty push");
+        t.AvgFuelPerLapDry=3; UpdateStableFuelPerLap(false,0);
+        LiveFuelPerLap=3.01;Confidence=90;UpdateStableFuelPerLap(false,0);
+        Check(LiveFuelPerLap_Stable==3 && LiveFuelPerLap_StableSource=="Live","deadband relabel");
+        t.MaxFuelPerLapDry=3.2;
+        Check(!TryGetProfilePushSaveBurnsForCurrentCondition(out _,out _),"lone push rejected");
+        t.AvgLapTimeDry=100000;t.AvgLapTimeWet=111000;_isWetMode=true;
+        Check(GetProfileAvgLapSeconds()==100,"wet ignored");
+        t.AvgLapTimeWet=null;
+        Check(GetProfileAvgLapSeconds()==100,"multiplier absent");
+        ResolveDataGovernedBurnAndPaceBasis(null,3,true,out var burn,out _,out var src,out _);
+        Check(burn==3 && src=="DEFAULT","saved sim mislabel");
+        PluginManager["DataCorePlugin.GameData.MaxFuel"]=double.PositiveInfinity;
+        Check(double.IsInfinity(ComputeLiveMaxFuelFromSimhub(PluginManager)),"infinite cap");
+        UpdateStableFuelPerLap(true,0);
+        Check(LiveFuelPerLap_Stable>0,"history survives condition loss");
+#else
+        bool Near(double a,double expected)=>Math.Abs(a-expected)<1e-8;
+        Check(LiveFuelPerLap_Stable==0,"cold");
+        foreach(double bad in new[]{double.NaN,double.PositiveInfinity,-1d,0}){
+            UpdateStableFuelPerLap(false,bad);Check(LiveFuelPerLap_Stable==0,"unsupported");
+        }
+        UpdateStableFuelPerLap(false,.04);Check(LiveFuelPerLap_Stable==.04,"low");
+        UpdateStableFuelPerLap(false,0);Check(LiveFuelPerLap_Stable==0 && LiveFuelPerLap_StableSource=="Held","withdraw history");
+        t.AvgFuelPerLapDry=3;UpdateStableFuelPerLap(false,0);
+        Check(LiveFuelPerLap_Stable==3 && LiveFuelPerLap_StableSource=="Profile","profile");
+        LiveFuelPerLap=_avgDryFuelPerLap=3.01;Confidence=90;_freshDrySamplesInWindow=1;UpdateStableFuelPerLap(false,0);
+        Check(LiveFuelPerLap_Stable==3.01 && LiveFuelPerLap_StableSource=="Live","new authority");
+        _avgDryFuelPerLap=3.02;UpdateStableFuelPerLap(false,0);
+        Check(LiveFuelPerLap_Stable==3.01,"same authority deadband");
+        _isWetMode=true;_lastIsWetTyres=true;UpdateStableFuelPerLap(true,0);
+        Check(LiveFuelPerLap_Stable==0,"condition invalidates");
+        t.AvgLapTimeDry=100000;t.AvgLapTimeWet=111000;
+        Check(GetProfileAvgLapSeconds()==111,"wet");
+        t.AvgLapTimeWet=null;
+        Check(Near(GetProfileAvgLapSeconds(),115) && _wetPaceDerived,"115");
+        t.WetPaceMultiplier=120;
+        Check(GetProfileAvgLapSeconds()==120 && GetProfileAvgLapSeconds()==120 && t.AvgLapTimeWet==null,"no write or double");
+        var game=new GameData();
+        Check(GetProjectionLapSeconds(game)==120 && ProjectionLapTime_StableSource=="profile.wetDerived","derived projection");
+        t.AvgLapTimeWet=120100;
+        Check(GetProjectionLapSeconds(game)==120.1 && ProjectionLapTime_StableSource=="profile.avg","wet replaces derived inside deadband");
+        _conditionPace.Accept(true,105);PaceConfidence=80;
+        Check(GetProjectionLapSeconds(game)==105 && ProjectionLapTime_StableSource=="pace.stint","eligible wet live");
+        _conditionPace.Transition();
+        Check(GetProjectionLapSeconds(game)==120.1,"retained pace withdrawn");
+        t.AvgLapTimeWet=null;
+        t.AvgLapTimeDry=null;Check(GetProfileAvgLapSeconds()==0,"no pace");
+        Check(GetProjectionLapSeconds(game)==0,"no held projection");
+        ResolveDataGovernedBurnAndPaceBasis(null,3,true,out var burn,out _,out var src,out _);
+        Check(burn==3 && src=="SIM","saved fallback");
+        Check(!ResolveRuntimeRefuelBasis(null,0,true,out _,out _,out _,out _),"no normal");
+        t.AvgFuelPerLapWet=3;t.MaxFuelPerLapWet=3.2;t.MinFuelPerLapWet=2.8;
+        var norm=new FuelRate(3,"PROFILE");
+        foreach(bool high in new[]{false,true})foreach(bool low in new[]{false,true}){
+            t.MaxFuelPerLapWet=high?3.2:0;t.MinFuelPerLapWet=low?2.8:0;
+            var p=SavedExtreme(norm,true);var q=SavedExtreme(norm,false);
+            Check(Near(p.Value,high?3.2:3.06) && p.Source==(high?"PROFILE":"DERIVED_PROFILE"),"push");
+            Check(Near(q.Value,low?2.8:2.91) && q.Source==(low?"PROFILE":"DERIVED_PROFILE"),"save");
+        }
+        t.MaxFuelPerLapWet=2;t.MinFuelPerLapWet=4;
+        Check(SavedExtreme(norm,true).Source=="DERIVED_PROFILE" && SavedExtreme(norm,false).Source=="DERIVED_PROFILE" && t.MinFuelPerLapWet==4,"inverted unchanged");
+        Check(Push(0,3,10)==-10 && Push(3,3,10)==-9 && Push(0,3,0)==0,"laps");
+        Check(Push(0,0,10)==0 && Push(0,3,double.NaN)==0 && Push(double.NaN,3,10)==0,"invalid");
+        Check(ResolvePreRaceCurrentFuelLitres(0,true,out var source)==0 && source=="live","empty before setup");
+        Check(ResolvePreRaceCurrentFuelLitres(double.NaN,true,out source)==20 && source=="setup","setup");
+        string driver="DataCorePlugin.GameRawData.SessionData.DriverInfo.";
+        PluginManager[driver+"DriverCarFuelMaxLtr"]=80;
+        foreach(double pct in new[]{.75,75}){
+            PluginManager[driver+"DriverCarMaxFuelPct"]=pct;
+            UpdateLiveMaxFuel(PluginManager);Check(ResolveRuntimeLiveMaxTankCapacity()==60 && !_liveCapacityHeld,"restricted");
+        }
+        PluginManager.Clear();PluginManager["DataCorePlugin.GameData.MaxFuel"]=double.PositiveInfinity;
+        UpdateLiveMaxFuel(PluginManager);Check(EffectiveLiveMaxTank==60 && _liveCapacityHeld,"held cap");
+        _lastValidLiveMaxFuelUtc=DateTime.UtcNow.AddMinutes(-1);UpdateLiveMaxFuel(PluginManager);
+        Check(ResolveRuntimeLiveMaxTankCapacity()==0,"expired");
+        FuelCalculator.MaxFuelOverride=50;Check(ResolveRuntimeLiveMaxTankCapacity()==50,"override");
+        FuelCalculator.MaxFuelOverride=double.NaN;Check(ResolveRuntimeLiveMaxTankCapacity()==0,"bad override");
+        PluginManager["DataCorePlugin.GameData.CarSettings_MaxFUEL"]=49;
+        Check(ComputeLiveMaxFuelFromSimhub(PluginManager)==49,"car settings");
+        Check(TryResolveDataGovernedProjectedLapsRemaining("PROFILE",100,10,0,900,50,out var distance) && distance==9.5,"timed");
+        Check(TryResolveDataGovernedProjectedLapsRemaining("DEFAULT",0,0,10,0,0,out distance) && distance==10,"lap limited");
+        Check(!TryResolveDataGovernedProjectedLapsRemaining("DEFAULT",0,0,0,900,0,out _),"missing pace");
+        Check(EvaluateRuntimeRefuelNeed(10,3,12,2,60,48).NextLitres==20 && EvaluateRuntimeRefuelNeed(30,3,12,2,60,48).NextLitres==48,"next stop");
+        _isWetMode=false;_lastIsWetTyres=false;_avgDryFuelPerLap=4;_maxDryFuelPerLap=4.3;_minDryFuelPerLap=3.8;
+        UpdateStableFuelPerLap(false,0);t.MaxFuelPerLapDry=3.2;t.MinFuelPerLapDry=2.8;
+        AttachFuelGuidance();
+        object Get(string key)=>props["Fuel.Guidance."+key]();
+        foreach(var mode in new[]{PitFuelControlData.Live,PitFuelControlData.Plan})
+        foreach(PitFuelControlSource choice in Enum.GetValues(typeof(PitFuelControlSource))){
+            _pitFuelControlEngine.Data=mode;_pitFuelControlEngine.Source=choice;
+            Calculate(12,50,60,10,2,false);
+            bool saved=mode==PitFuelControlData.Plan;
+            double rate=choice==PitFuelControlSource.Push?(saved?3.2:4.3):choice==PitFuelControlSource.Save?(saved?2.8:3.8):(saved?3:4);
+            Check(Near(Fuel_Delta_AfterStop_Selected,62-rate*10-2),"selected intent");
+            Check(Near(Fuel_Delta_LitresCurrent,-30) && Near(Fuel_Delta_LitresWillAdd,18),"runtime independence");
+            Check(ResolveRuntimeRefuelBasis(null,0,true,out var r,out _,out _,out _) && Near(r,rate),"recommendation");
+            foreach(string row in new[]{"Push","Norm","Save"}){
+                string key="Plan."+row+".";
+                Check(Near((double)Get(key+"Total"),(double)Get(key+"Rate")*10+2) && (string)Get(key+"Status")=="VALID","bound rate");
+            }
+        }
+        Calculate(12,20,60,9.5,.5,true);
+        Check(Near((double)Get("Plan.Push.Reserve"),1.6) && Near((double)Get("Plan.Save.Total"),28),"lap reserve");
+        Calculate(12,20,60,10,2,false);
+        Check(Fuel_Delta_LitresPlan==0 && (string)Get("Plan.Norm.Status")=="VALID","zero margin");
+        Calculate(61,0,60,20,2,false);
+        Check((double)Get("Tank")==61 && !(bool)Get("SpaceValid") && (double)Get("Plan.Norm.Total")==62,"above cap");
+        var b=_guidance.Runtime;
+        foreach(double f in new[]{0d,60d,61d,double.NaN,double.PositiveInfinity}){
+            var g=new FuelGuidance(1,f,true,60,"LIVE",true,true,false,false,b,b);
+            Check(g.Feasible==(f<=60),"space");
+            Check((g.MarginStatus("WillAdd",b.Norm)=="VALID")==g.Feasible,"feasibility");
+        }
+        var unknown=new FuelGuidance(1,0,true,0,"NONE",null,false,false,false,b,b);
+        Check(unknown.MarginStatus("Current",b.Norm)=="VALID" && unknown.MarginStatus("Plan",b.Norm)=="UNAVAILABLE","request independence");
+        var degraded=new FuelBasis(10,"SIM",norm,new FuelRate(3,"SIM"),norm,1,false,false);
+        Check(degraded.Status(degraded.Norm)=="DEGRADED","supported fallback");
+        _measuredFuelAvailable=true;_fuelFillEvidence=true;Fuel_MaxTank=60;Pit_FuelOnExit=0;
+        LiveLapsRemainingInRace_Stable=10;Pit_PushDeltaAfterStop=Push(0,3,10);
+        UpdateSmoothedFuelOutputs(0);Check(Pit_PushDeltaAfterStop_S==-10,"first EMA");
+        _driverAuthority.Samples=false;Check((long)Get("Revision")==0,"driver loss");_driverAuthority.Samples=true;
+        _engineer.Spectating=true;Check(!(bool)Get("EnduranceValid"),"observer");_engineer.Spectating=false;
+        InvalidateGuidance("STALE");Check((long)Get("Revision")==0 && (string)Get("Runtime.Push.CurrentStatus")=="UNAVAILABLE","interrupt");
+        InvalidateGuidance("PENDING");Check((string)Get("State")=="PENDING","session");
+        Check(props.Count==49,"registration count");
+        var off=new FuelGuidance(12,0,true,60,"LIVE",false,false,false,true,b,b);
+        Check(off.RequestState=="OFF" && off.MarginStatus("Plan",b.Norm)=="VALID","disabled is zero");
+        foreach(string cap in new[]{"HELD","OVERRIDE"}){
+            var g=new FuelGuidance(2,0,true,60,cap,true,true,false,true,b,b);
+            Check(g.MarginStatus("WillAdd",b.Norm)=="DEGRADED" && g.MarginStatus("Current",b.Norm)=="VALID","cap dependency");
+        }
+        var missing=new FuelGuidance(2,0,false,60,"LIVE",true,true,true,true,b,b);
+        Check(double.IsNaN(missing.Tank) && missing.MarginStatus("Current",b.Norm)=="UNAVAILABLE","missing is not zero");
+        _guidance=off;_engineer.Fresh=false;
+        Check((string)Get("State")=="STALE" && (long)Get("Revision")==0,"stale frame");
+        _engineer.Fresh=true;_fuelFrame=null;
+        Check((long)Get("Revision")==0,"lost lifecycle");
+        _fuelFrame=new Frame();InvalidateGuidance("PENDING");
+        Calculate(0,0,60,0,1,true);
+        Check(double.IsNaN((double)Get("Plan.Norm.Total")) && (string)Get("Plan.Norm.Status")=="UNAVAILABLE","no distance");
+        _lastIsWetTyres=null;UpdateStableFuelPerLap(false,0);
+        Check(LiveFuelPerLap_Stable==0,"unknown condition");
+        Console.WriteLine(props.Count+" registered guidance fields");
+
+#endif
+    }
+}
+}

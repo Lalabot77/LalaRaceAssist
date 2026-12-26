@@ -1,3 +1,7 @@
+## STRATEGY 020A — Fuel Calculation Integrity (#881 / #901 / #904)
+
+User-facing and internal candidate. Remove unsupported stable burn and false empty PUSH balance. Keep real zero distinct from setup, select eligible wet pace and each saved extremum independently, identify simulator and derived fallback and publish matching reserve, requirement and validity for [DASH 003](../Subsystems/Strategy/DASH_003_Fuel_Contract.md). Legacy margins retain their units and request semantics. No change to dashboard packages, command actions or actual uplift. [Cloud verification and Windows gates](../../Tools/Fuel020A/README.md).
+
 ## CORE 024A — Pit Control MAX Implementation and Regression (#881)
 
 Both user-facing and internal. Added [MAN-only SetMax](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) with explicit permitted capacity and service checks, driver epoch validation and nonblocking exclusion during MAX dispatch. Existing toggle and ZERO mappings remain intact. [Regression results and acceptance limits](../../Tools/PitMax024/README.md).

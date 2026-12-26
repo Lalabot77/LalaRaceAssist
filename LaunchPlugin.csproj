@@ -105,6 +105,7 @@
     <Compile Include="EnumEqualsConverter.cs" />
     <Compile Include="FuelCalcs.cs" />
     <Compile Include="FuelProjectionMath.cs" />
+    <Compile Include="FuelGuidance.cs" />
     <Compile Include="EngineerView.xaml.cs">
       <DependentUpon>EngineerView.xaml</DependentUpon>
     </Compile>
