@@ -1,10 +1,10 @@
 # Lala Development Tools
 
-**Internal development only · [WORKFLOW 002IA](Controller/README.md) · offline candidate.** The independent development DLL observes SDK state and starts disarmed. A single private controller request can conditionally authorise one Live assignment for Spielberg. The controller alone can dispatch the CLI. No installation, host trial, second replay or unattended authority. Preserve the [qualified 0.4 pair](Qualification_002H.md) separately.
+**Internal development only · [WORKFLOW 002IA](Controller/README.md) · [single runtime failed, host recovered](Qualification_002IA.md#supervised-spielberg-runtime).** The independent development DLL observes SDK state and starts disarmed. A single private controller request can conditionally authorise one Live assignment for Spielberg. The controller alone can dispatch the CLI. The single allocation is consumed. No further live operation authorised. Preserve the [qualified 0.4 pair](Qualification_002H.md) separately.
 
 Background in the preserved studies [002](https://github.com/Lalabot77/LalaRaceAssist/blob/287364c9425024614d4f991dee89ef38d09bca34/Docs/Internal/Audits/Replay_Workflow_002/README.md) · [002A](https://github.com/Lalabot77/LalaRaceAssist/blob/824ac5ceadbe69e63869432978dd5434b538dd7b/Docs/Internal/Audits/Replay_Workflow_002/Control_002A.md) · [002B](https://github.com/Lalabot77/LalaRaceAssist/blob/cef59313edf50845681442f9f516149206d404a8/Docs/Internal/Audits/Replay_Workflow_002/Installed_002B.md) · [002C](https://github.com/Lalabot77/LalaRaceAssist/blob/2d42a68839d16b876ffcc86edd7478b02e6527f7/Docs/Internal/Audits/Replay_Workflow_002/Design_002C.md). 002F authorises experimental public SDK reads without transport writes. See the [observation contract](../../Docs/Subsystems/Developer_Tools/Development_Plugin.md) and [UKSIM evidence](../../Docs/Reviews/2026-12-25_Workflow_002D/README.md).
 
-[WORKFLOW 002I](Controller_002I.md) records the accepted architecture. CLI forwarding and installed behaviour await a supervised qualification.
+[WORKFLOW 002I](Controller_002I.md) records the accepted architecture. The launcher returned −1 before the original host logged Replay. The controller aborted. Investigate offline before another qualification.
 
 ## Build and verify offline
 

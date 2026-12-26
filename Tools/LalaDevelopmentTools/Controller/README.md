@@ -1,6 +1,6 @@
 # WORKFLOW 002IA — Local controller
 
-**Laptop · offline candidate · no runtime allocation.** See the [offline qualification](../Qualification_002IA.md). Continue the [accepted design](../Controller_002I.md) from 180e6fb6 and keep [002H](../Qualification_002H.md) separate. This is supervised development tooling. It cannot qualify production authority, overnight operation or a second recording.
+**Laptop · [single runtime failed](../Qualification_002IA.md#supervised-spielberg-runtime) · allocation consumed · laptop released.** See the [offline qualification](../Qualification_002IA.md). Continue the [accepted design](../Controller_002I.md) from 180e6fb6 and keep [002H](../Qualification_002H.md) separate. This is supervised development tooling. It cannot qualify production authority, overnight operation or a second recording.
 
 ## Offline use
 

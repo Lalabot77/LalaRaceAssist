@@ -1,3 +1,7 @@
+## WORKFLOW 002IA — Supervised Spielberg runtime (#881)
+
+[Runtime failed, recovery passed](../../Tools/LalaDevelopmentTools/Qualification_002IA.md#supervised-spielberg-runtime) at `bf97f95c`. One CLI dispatch consumed the allocation. The controller aborted on launcher exit −1. The host logged Replay 219 ms after the failure timestamp. No SDK invocation or transport confirmation. Both guards confirmed normal exit. Original G restart and reconciliation passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8099217004). Hold 002IB. No production change.
+
 ## WORKFLOW 002IA — Closed-host qualification stop (#881)
 
 The [authorised candidate](../../Tools/LalaDevelopmentTools/Qualification_002IA.md#closed-host-preflight) stopped before deployment on an existing double-dot filename. The laptop was reconciled and released without dispatch. The follow-up checks individual path components and handles a transient idle read conflict. No change to the DLL, guard budgets or start and stop counts. Supervised runtime remains unverified.
