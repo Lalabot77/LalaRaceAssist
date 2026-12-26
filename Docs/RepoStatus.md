@@ -1,3 +1,7 @@
+## WORKFLOW 002IB2 — CLI Process Identity and Forwarding Lifecycle Investigation (#881)
+
+[Offline investigation](../Tools/LalaDevelopmentTools/Investigation_002IB2.md) · OWNER REVIEW. Both 002IB1 stops reached the independent extra-process check before Replay. Archived observations cannot identify the competing process or distinguish count from elapsed presence. Keep the guards unchanged. Separate approval required for observation. Windows file access remains open. No implementation or runtime change. 002IB unqualified, 002J and 003 on HOLD.
+
 ## WORKFLOW 002IB1 — Supervised runtime disposition (#881)
 
 [Two separately authorised attempts failed](../Tools/LalaDevelopmentTools/Qualification_002IB.md#002ib1-supervised-campaigns) at `29999fdb`. Both workers reported a competing process after each Spielberg dispatch. No Replay, setter or second start observed. Corrected admission remains unverified. No observed Windows access failure. Both independent original G restarts and recoveries passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8103225620). Hold for offline launcher investigation. Evidence only.
