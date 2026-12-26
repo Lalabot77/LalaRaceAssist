@@ -1,3 +1,7 @@
+## WORKFLOW 002IB3 — CLI Forwarding Process Observation (#881)
+
+[Optional process witness and worker traces](../../Tools/LalaDevelopmentTools/Observation_002IB3.md) · offline PASS. One supervised observation authorised. Unchanged v0.6.1.0, protection and deadlines. Internal only. Successive replay unqualified.
+
 ## WORKFLOW 002IB2 — CLI Process Identity and Forwarding Lifecycle Investigation (#881)
 
 [Offline investigation](../../Tools/LalaDevelopmentTools/Investigation_002IB2.md) · OWNER REVIEW. Both 002IB1 stops reached the independent extra-process check before Replay. Archived observations cannot identify the competing process or distinguish count from elapsed presence. Keep the guards unchanged. Separate approval required for observation. Windows file access remains open. No implementation or runtime change. 002IB unqualified, 002J and 003 on HOLD.

@@ -100,7 +100,7 @@ function Get-PairChunk($Stream,$Buffer) {
     [Text.Encoding]::UTF8.GetString($Buffer,0,$count)
 }
 
-function Invoke-PairClose($Target,$Plan,$Worker,$Reason) {
+function Invoke-PairClose($Target,$Plan,$Worker,$Reason,$ClosureTicks=$null) {
     if ($Worker -eq 'reserve' -and $Reason -eq 'campaign complete') { [void]$Target.WaitForExit(12000) }
     for ($i=0;$i -lt 2 -and !$Target.HasExited;$i++) {
         $Target.Refresh()
@@ -110,6 +110,7 @@ function Invoke-PairClose($Target,$Plan,$Worker,$Reason) {
             if ($Target.HasExited) { return $Reason }
             return 'host changed'
         }
+        if ($null -ne $ClosureTicks) { $ClosureTicks[$i]=[Diagnostics.Stopwatch]::GetTimestamp() }
         [void]$Target.CloseMainWindow()
         [void]$Target.WaitForExit(10000)
     }

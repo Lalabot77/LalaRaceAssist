@@ -109,6 +109,14 @@ if ($AllowSecond) {
 
 $peer=if ($Worker -eq 'primary') { 'reserve' } else { 'primary' }
 $reason='monitor error'
+# Opt-in only. No file writes or inter-process calls in the polling path.
+$trace=$null
+if ($controlled -and $env:LALA_PROCESS_OBSERVATION) {
+    $trace=[Collections.Generic.List[string]]::new(4096)
+    $trace.Add("binding,$PID,$($plan.HostId),$($plan.Started),$origin,$hz,$([datetime]::UtcNow.Ticks)")
+    $traceLost=$false
+    $closureTicks=[long[]]::new(2)
+}
 $stream=$null
 try {
     $arm=[datetime]::new([long]$plan.UtcTicks,[DateTimeKind]::Utc)
@@ -146,14 +154,39 @@ try {
             if ((Get-Item $log).CreationTimeUtc.Ticks -ne $plan.LogStart -or
                 $target.MainWindowHandle.ToInt64() -ne $plan.Window -or
                 (Get-Process iRacingSim* -ErrorAction SilentlyContinue)) { $reason='host context changed'; break }
-            # A short-lived second process is possible only while forwarding the CLI.
+            # Preserve the existing count/time/phase rule. Name alone cannot identify a launcher.
+            if ($trace) { $prePoll=[Diagnostics.Stopwatch]::GetTimestamp() }
             $others=@(Get-Process SimHubWPF | Where-Object Id -ne $plan.HostId)
-            if ($others.Count) {
-                if (!$extraSince) { $extraSince=$clock }
-                if ($others.Count -ne 1 -or $clock-$extraSince -ge $hz -or $state.Phase -eq 'Settling') {
-                    $reason='competing process'; break
+            if ($trace) { $postPoll=[Diagnostics.Stopwatch]::GetTimestamp() }
+            try {
+                if ($others.Count) {
+                    if (!$extraSince) { $extraSince=$clock }
+                    if ($others.Count -ne 1 -or $clock-$extraSince -ge $hz -or $state.Phase -eq 'Settling') {
+                        $reason='competing process'; break
+                    }
+                } else { $extraSince=0 }
+            } finally {
+                if ($trace) {
+                    try {
+                        $decision=[Diagnostics.Stopwatch]::GetTimestamp()
+                        $elapsedExtra=if ($extraSince) { $clock-$extraSince } else { 0 }
+                        $predicate='continue'
+                        if ($reason -eq 'competing process') {
+                            $predicate=if ($others.Count -ne 1) { 'multiple' }
+                                elseif ($elapsedExtra -ge $hz) { 'threshold' } else { 'settlement' }
+                        }
+                        $keys=''
+                        foreach ($extra in $others) {
+                            if ($keys.Length -gt 1024) { $traceLost=$true; break }
+                            try { $birth=$extra.StartTime.ToUniversalTime().Ticks } catch { $birth='unknown' }
+                            $keys+="$($extra.Id)/$birth "
+                        }
+                        if ($trace.Count -lt 4096) {
+                            $trace.Add("poll,$clock,$prePoll,$postPoll,$decision,$($state.Phase),$($others.Count),$extraSince,$elapsedExtra,$predicate,$keys,$([datetime]::UtcNow.Ticks),$([Diagnostics.Stopwatch]::GetTimestamp())")
+                        } else { $traceLost=$true }
+                    } catch { $traceLost=$true }
                 }
-            } else { $extraSince=0 }
+            }
             if (!$peerProcess -and [IO.File]::Exists("$Evidence/$peer.ready")) {
                 $r=[IO.File]::ReadAllText("$Evidence/$peer.ready").Split(' ')
                 $peerProcess=Get-Process -Id $r[0]
@@ -214,9 +247,16 @@ try {
     }
 } finally {
     # Normal close only. A peer failure or missed boundary takes the emergency path without settling.
-    try { $reason=Invoke-PairClose $target $plan $Worker $reason }
+    try { $reason=Invoke-PairClose $target $plan $Worker $reason $closureTicks }
     catch { $reason="normal closure fault ($reason)" }
     if ($stream) { $stream.Dispose() }
+    if ($trace) {
+        try {
+            $trace.Add("close,$($closureTicks[0]),$($closureTicks[1])")
+            $trace.Add("end,$([Diagnostics.Stopwatch]::GetTimestamp()),$([datetime]::UtcNow.Ticks),$reason,$($target.HasExited),$traceLost")
+            [IO.File]::WriteAllLines("$Evidence/$Worker.polls",$trace)
+        } catch { } # A missing footer invalidates diagnostics, never suppress the guard verdict.
+    }
     [IO.File]::WriteAllText("$Evidence/$Worker.result.tmp","$([datetime]::UtcNow.ToString('o')) $reason exit=$($target.HasExited)")
     [IO.File]::Move("$Evidence/$Worker.result.tmp","$Evidence/$Worker.result")
     if (!$target.HasExited) { throw 'Host still open. Intervene immediately.' }

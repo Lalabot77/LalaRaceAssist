@@ -77,6 +77,7 @@ function Open-SecondGate($C) {
     }
     & "$root/PairGuard.ps1" -Evidence "$($C.run)/guards" -AllowSecond | Out-Null
 }
+function Assert-Witness($C) { } # Host doubles only. The OS witness has its own fixture.
 function Assert-Host($C) {
     if ($C.hostId -ne $PID) { throw 'Wrong target' }
     if ($LossChild -and $C.transition -and $C.native.primary.Count -and $C.native.reserve.Count) {
@@ -248,6 +249,8 @@ foreach ($iteration in 1..6) {
         while (![IO.File]::Exists($result) -and (Get-Tick) -lt $end) { Start-Sleep -Milliseconds 50 }
         $outcome=if (Test-Path $result) { [IO.File]::ReadAllText($result) }
         if (!$outcome -or $outcome -notmatch 'controller exited exit=True' -or
+            ($env:LALA_PROCESS_OBSERVATION -and
+                (Get-Content "$guardPath/$name.polls" -Tail 1) -notmatch ',controller exited,True,False$') -or
             (Get-Item "$guardPath/$name.err").Length) { throw "Controller loss $name $(Get-ChildItem $guardPath -Name) $(Get-Content "$guardPath/*.err") $(Get-Content $result -ErrorAction SilentlyContinue)" }
     }
     "PASS both independent processes observed exit 37 after parent loss at $stage and completed normal close using host doubles"

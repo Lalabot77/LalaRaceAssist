@@ -403,6 +403,17 @@ function Start-ReplayLauncher($C) {
     [Diagnostics.Process]::Start($start)
 }
 
+# No dependency in ordinary operation. An opted-in diagnostic run must
+# have a live independently bound witness before arming and before dispatch.
+function Assert-Witness($C) {
+    if (!$env:LALA_PROCESS_OBSERVATION) { return }
+    $fields=[IO.File]::ReadAllText("$env:LALA_PROCESS_OBSERVATION/witness.ready").Split(' ')
+    $watch=Get-Process -Id $fields[0]
+    if ($fields.Count -ne 5 -or $watch.HasExited -or $watch.StartTime.ToUniversalTime().Ticks -ne $fields[1] -or
+        $fields[2] -ne $PID -or [long]$fields[3] -ne (Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks -or
+        $fields[4] -cne $C.plan.campaignId -or $C.plan.profile -cne 'single') { throw 'Diagnostic witness lost' }
+}
+
 function Invoke-StartOnce($C) {
     if ($C.dispatch -or $C.events.Count -ne 2 -or $C.ordinal -ne $C.permission.ordinal -or $C.plan.profile -cne $C.permission.profile) { throw 'Start refused' }
     if ($C.first) {
@@ -410,6 +421,7 @@ function Invoke-StartOnce($C) {
         if ((Get-Tick)+4*$frequency -ge $C.betweenDeadline -or $C.offer.offer -ceq $C.first.offer.offer -or
             $C.id -ceq $C.first.id -or $C.permission.gateTick -ne $C.secondGate) { throw 'Second start refused' }
     }
+    Assert-Witness $C
     $intent=[ordered]@{binding=$C.permission;digest=$C.digest;tick=Get-Tick}
     Write-Record "$($C.slot)/start-intent.json" (ConvertTo-Wire $intent)
     Assert-Idle $C
@@ -634,6 +646,7 @@ function Invoke-Sequence($C) {
     if ($C.offer.sequence -le $initial) { throw 'No fresh idle sample' }
     Add-Decision $C Idle $C.offer
     $C.category='HostSafety'
+    Assert-Witness $C
     $C.children=@(Start-Workers $C)
     $C.planText=Read-Record "$($C.run)/guards/plan.json"
     $C.guard=$C.planText|ConvertFrom-Json
