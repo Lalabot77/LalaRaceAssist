@@ -371,7 +371,7 @@ namespace LaunchPlugin
                     Storage = "Recovery held";
                     return false;
                 }
-                if (saved.ProtectedReserve && (ReserveCommit == null || !AuthorityFor(f).HasValue || !progress.HasValue))
+                if (saved.ProtectedReserve && (AdmitReserve == null || !AuthorityFor(f).HasValue || !progress.HasValue))
                 {
                     Storage = "Reserve held";
                     return false;
@@ -406,14 +406,14 @@ namespace LaunchPlugin
             catch (Exception) { /* A failed read is handled by Loaded on the next update. */ }
         }
 
-        // No production binding. A synthetic provider must own permission THROUGH the
-        // irreversible operation. A passive epoch read alone cannot give that guarantee.
-        internal Func<long, Action, bool> ReserveCommit { private get; set; }
+        // Synthetic only. Admission returns the bound write or null, never a passive
+        // eligibility result. CORE 026B supplies no production admission API.
+        internal Func<long, Action, Action> AdmitReserve { private get; set; }
 
         private bool ProtectReserve()
         {
             var epoch = QualifiedEpoch();
-            if (ReserveCommit == null || !epoch.HasValue) return false;
+            if (AdmitReserve == null || !epoch.HasValue) return false;
             Record.ReserveEpoch = epoch;
             Record.ProtectedReserve = true; // keep protecting ordinary saves after a reset to inherited
             Record.PitReservePercent = _reservePercent;
@@ -423,12 +423,16 @@ namespace LaunchPlugin
         private void CommitSnapshot(EngineerStore store, EngineerEvent snapshot, long? epoch, Action commit)
         {
             if (!snapshot.ProtectedReserve) { commit(); return; }
+            Action admitted;
             lock (Sync)
             {
                 EngineerPlan.Require(_store == store && epoch.HasValue && snapshot.ReserveEpoch == epoch &&
-                    QualifiedEpoch() == epoch && snapshot.PitReservePercent == _reservePercent && snapshot.Operations.Revision == Ops.Revision &&
-                    ReserveCommit != null && ReserveCommit(epoch.Value, commit), "Event reserve write withdrawn.");
+                    QualifiedEpoch() == epoch && snapshot.PitReservePercent == _reservePercent &&
+                    snapshot.Operations.Revision == Ops.Revision, "Event reserve write withdrawn.");
+                admitted = AdmitReserve?.Invoke(epoch.Value, commit);
             }
+            EngineerPlan.Require(admitted != null, "No admission for event reserve.");
+            admitted();
         }
 
         private void Save(EngineerCheckpoint retired = null, long? epoch = null)
@@ -439,7 +443,7 @@ namespace LaunchPlugin
             if (Record.ProtectedReserve)
             {
                 epoch = epoch ?? QualifiedEpoch();
-                if (!epoch.HasValue || ReserveCommit == null) { _failed = true; return; }
+                if (!epoch.HasValue || AdmitReserve == null) { _failed = true; return; }
             }
             StampObservation();
             _saveVersion++;

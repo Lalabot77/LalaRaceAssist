@@ -15,6 +15,7 @@ namespace LaunchPlugin
         private readonly DispatcherTimer _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         private string _edit, _feedbackToken, _initialQuantity;
         private string _initialBurn, _shownToken;
+        private bool _entryRejected;
         private readonly Brush _selected = new SolidColorBrush(Color.FromRgb(8, 99, 123));
         private readonly Brush _idle = new SolidColorBrush(Color.FromRgb(16, 61, 75));
 
@@ -46,6 +47,7 @@ namespace LaunchPlugin
         private void BeginEdit()
         {
             if (_edit != null) return;
+            _entryRejected = false;
             _edit = _shownToken;
             _initialQuantity = Quantity.Text;
             _initialBurn = Burn.Text;
@@ -61,6 +63,7 @@ namespace LaunchPlugin
             double litres = 0, burn = 0;
             bool accepted = (!amount || Parse(Quantity.Text, out litres)) && (!rate || Parse(Burn.Text, out burn)) &&
                 _state.EditFuel(token, amount ? (double?)litres : null, rate ? (double?)burn : null);
+            _entryRejected = !accepted;
             Refresh();
             Feedback.Text = accepted ? "Working values changed. Confirm the driver report separately." :
                 "Entry rejected. Check the current values, source and team progress.";
@@ -95,7 +98,14 @@ namespace LaunchPlugin
                 action == "RatePlus" || action == "RateMinus" || action == "ReserveUp" ||
                 action == "ReserveDown" || action == "InheritReserve")
             {
-                if (!FinishEdit()) return;
+                // Focus can leave invalid or superseded text on the same press.
+                // Never turn that press into a report of the newly refreshed values.
+                if (!FinishEdit() || _entryRejected)
+                {
+                    _entryRejected = false;
+                    Feedback.Text = "Entry rejected. Review the displayed values before trying again.";
+                    return;
+                }
                 if (!_state.AdjustFuel(_shownToken, action))
                     Feedback.Text = "Unavailable, at limit or changed. Check the current working values.";
                 else if (action == "ConfirmFuel") Feedback.Text = "Local fuel confirmation recorded.";

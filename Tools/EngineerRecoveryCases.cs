@@ -182,10 +182,14 @@ internal static class EngineerRecoveryCases
         {
             reserve=.05;
             bool commit=true;
-            Func<long,Action,bool> gate=(stamp,write) => {
-                if (!commit || epoch!=stamp) return false;
-                write();
-                return true;
+            Func<long,Action,Action> gate=(stamp,write) => {
+                if (!commit || epoch!=stamp) return null;
+                bool used=false;
+                return () => {
+                    if (used) throw new InvalidOperationException("repeat admission");
+                    used=true;
+                    write();
+                };
             };
             if (phase=="reserve-save")
             {
@@ -196,7 +200,7 @@ internal static class EngineerRecoveryCases
                 check(!legacyEvent.PitReservePercent.HasValue && legacyEvent.Operations.Max,"no passive piggyback on service write");
                 Restart(2);
                 check(Equals(session.Operation("ReserveLocal"),false),"legacy file without percentage");
-                session.ReserveCommit=gate;
+                session.AdmitReserve=gate;
                 check(session.AdjustFuel(session.EditToken,"ReserveDown"),"qualified zero");
                 session.Flush();
                 check(new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).PitReservePercent==0,"durable explicit zero");
@@ -208,7 +212,7 @@ internal static class EngineerRecoveryCases
             session.Flush();
             Tick(phase=="reserve-read" ? 4 : 6);
             check(!session.Available && session.Storage=="Reserve held","restore blocked without commit boundary");
-            session.ReserveCommit=gate;
+            session.AdmitReserve=gate;
             Tick(phase=="reserve-read" ? 4 : 6);
             session.Flush();
             check(Equals(session.Operation("ReservePercent"),0d) && session.Record.Operations.Max &&
