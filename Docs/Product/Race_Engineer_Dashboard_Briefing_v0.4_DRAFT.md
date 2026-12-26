@@ -1,5 +1,7 @@
 # Race Engineer dashboard · Consolidated briefing v0.4
 
+**ENGINEER 005 · Screens 09–10** · [Illustrated v0.4 with candidate addendum](Race_Engineer_Dashboard_Briefing_v0.4_005.pdf) · [09 comparison](../Reviews/2026-12-26_Race_Engineer_005/09-compare.png) · [10 comparison](../Reviews/2026-12-26_Race_Engineer_005/10-compare.png). Pages 22–24 supersede the historical implementation notes on pages 12–13. Offline projections only. Preserve all other design decisions.
+
 **Owner design review complete · 26 December 2026 · ENGINEER 003H · Draft #1014 on HOLD**
 
 [003H illustrated PDF · historical](Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Review package](../Reviews/2026-12-26_Race_Engineer_003H/README.md) · [Screen matrix](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md) · [Dependencies](../Reviews/2026-12-26_Race_Engineer_003H/Dependencies.md) · [Acceptance](../Reviews/2026-12-26_Race_Engineer_003H/Acceptance.md) · [Recovery proposal](../Reviews/2026-12-26_Race_Engineer_003H/Recovery.md)
@@ -116,7 +118,7 @@ Accepted main a0c7a370 defines production behaviour. Current below means the [00
 
 **Design.** Keep target burn, source and clocks in the header. Centre fuel, burn and reserve. Show percentage and equivalent litres. Compare observed actual minus valid target only on a common basis, in L/lap. Positive overburn red, negative saving green. PUSH / NORMAL / SAVE show one-decimal reaches and active cyan border plus dot.
 
-**Current.** RE.Mode, Target, BurnSource, FuelSource, Reserve and ReachPush / ReachNormal / ReachSave use EngineerOperations and StintFuelMath. RE.Confirmed and ConfirmedLap preserve original report evidence where known. RE.AgeSec and Reminder exist. The confirmation lap is not durable.
+**Current.** RE.Mode, Target, BurnSource, FuelSource, Reserve and ReachPush / ReachNormal / ReachSave use EngineerOperations and StintFuelMath. RE.Confirmed and ConfirmedLap preserve original report evidence where known. RE.AgeSec and Reminder exist. The confirmation lap is not durable. 005 adds the report clock and effective reserve percentage. Actual minus target stays unavailable pending comparable observed burn.
 
 **Boundary.** Keep target pit lap, laps and time to pit. Remove repetitive EST/CALC only. Show amount, original lap and age. Without measurement retain the missing-report reminder and highlight overdue in amber at 20 minutes. Measured zero wins over any estimate.
 
@@ -126,7 +128,7 @@ Accepted main a0c7a370 defines production behaviour. Current below means the [00
 
 **Design.** Latest target uses ±1 L quantity and ±0.05 L/lap burn to two decimals. Reserve changes by five percentage points over 0–30% of one lap, with equivalent litres. Live Engineer edits persist through RETURN and WIDGETS. Only CONFIRM FUEL records amount, progress and report time. Show target pit lap, laps and time to pit.
 
-**Current.** Current 003G fallback uses RE.Preview, LitreUp/Down and BurnUp/Down at ±0.10 L/lap. Reload refreshes the draft. Apply commits it. Both exits invoke RE.Cancel and discard unapplied edits. Reserve is inherited read-only. Keep this intact pending transaction approval.
+**005 candidate.** Immediate working values, separate CONFIRM FUEL and INHERIT % replace draft controls. Movement settles at the previous rate. Both exits keep the edits. An override follows the event in memory. Restart and store admission remain synthetic only.
 
 **Boundary.** Amber on quantity or burn changes or when due. Reserve alone neither dirties fuel nor resets age. Reject stale revision and correct movement exactly once. Measured data remains authoritative. No ASSUME FULL or shared reserve write.
 

@@ -1,5 +1,7 @@
 # Lala Race Assist Plugin
 
+[ENGINEER 005 · Local fuel candidate](Docs/Reviews/2026-12-26_Race_Engineer_005/README.md) · [Operator steps](Docs/Features/Race_Engineer_Guide.md#confirm-fuel-by-touch). Match the DLL and tablet. Edits affect estimates immediately. Confirm reports separately. Offline draft #1030 on HOLD.
+
 [Race Plan recovery candidate](Docs/Reviews/2026-12-26_Race_Engineer_004/README.md) · Offline verification only. Keep the schedule detached after missing coverage. [004A checkpoint and confirmation checks](Docs/Reviews/2026-12-26_Race_Engineer_004/004A.md) passed offline. Operational recovery requires CORE 026.
 
 [Race Engineer 003C review](Docs/Reviews/2026-12-23_Race_Engineer_003C/README.md) · [Consolidated dashboard briefing for owner review](Docs/Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). The approved designs are implemented through the widget gallery. Review data limitations before testing.
@@ -12,7 +14,7 @@ Engineer 002D candidate · [Review a pit service](Docs/Features/Race_Engineer_Gu
 
 Use the matching dashboard for [Race Engineer display integrity](Docs/Reviews/2026-12-19_Race_Engineer_002/G.md). In its driver reference, dashes can mean the comparison is still waiting for a valid lap or sector.
 
-[Race Engineer development limits](Docs/Reviews/2026-12-19_Race_Engineer_002/README.md) include interrupted tracking and self leadership. Follow requires continuous coverage from before green. Reopen fuel drafts after changing roles. After a stale interval, check tracking coverage and reopen fuel edits. Operational acceptance remains open.
+[Race Engineer development limits](Docs/Reviews/2026-12-19_Race_Engineer_002/README.md) include interrupted tracking and self leadership. Follow requires continuous coverage from before green. Reopen the fuel editor after changing roles. After a stale interval, check tracking coverage and reopen fuel edits. Operational acceptance remains open.
 
 [Calibrate fuel in practice](Docs/Features/Fuel_Guidance.md#learn-validate-and-lock). Validate and lock consumption for each track condition and refuel rate for the car. A qualifying replay fill can update an unlocked rate.
 [Calibrate fuel in practice](Docs/Features/Fuel_Guidance.md#learn-validate-and-lock). Validate and lock consumption for each track condition and refuel rate for the car. The lock leaves measured fuel added available to Pit Debrief and Session Summary. A qualifying replay fill can update an unlocked rate. Include the grid and green flag when repeating a race in replay.

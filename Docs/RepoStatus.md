@@ -1,3 +1,7 @@
+## ENGINEER 005 — Local Fuel, Burn and Pit Reserve Management
+
+DRAFT HOLD · [#1030 evidence](Reviews/2026-12-26_Race_Engineer_005/README.md) on #1026. Local edits, prospective burn and independent reports on Screens 09–10 and WPF. Isolated markup, 881 Engineer, 61 inherited and 118 new process checks passed. Event reserve restoration only under synthetic admission. CORE 026C, observed burn, Windows, native and operational acceptance remain open.
+
 ## ENGINEER 004A — Recovery Checkpoint and Preview Integrity
 
 DRAFT HOLD · [#1026 continuation](Reviews/2026-12-26_Race_Engineer_004/004A.md) on the accepted offline 004 baseline. Both defects reproduced and corrected. 881 Engineer checks and 61 separate-process checks passed. CORE 026 authority, Windows compilation and licensed acceptance remain open.

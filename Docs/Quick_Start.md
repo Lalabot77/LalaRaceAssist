@@ -1,16 +1,18 @@
 # Quick Start
 
+**Engineer 005 candidate** · Start with [a driver report](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard). Verify the source, adjust working values and press CONFIRM FUEL only for a genuine report. RETURN and WIDGETS keep the edits. Check the reserve after reconnecting.
+
 **After an absence** · Keep Follow detached. Verify the current driver, fuel and open work with the team. [Race Plan recovery](Features/Race_Engineer_Guide.md#after-an-absence) is an offline candidate with live Apply disabled.
 
-On [003C](Reviews/2026-12-23_Race_Engineer_003C/README.md), use WIDGETS to choose a strip and Class Leader → TRACK to inspect physical traffic. RETURN on Adjust goes to Next Pit Stop. Confirm exits discard unapplied edits.
+On [003C](Reviews/2026-12-23_Race_Engineer_003C/README.md), use WIDGETS to choose a strip and Class Leader → TRACK to inspect physical traffic. RETURN on Adjust goes to Next Pit Stop.
 
 On the [003B review dashboard](Reviews/2026-12-22_Race_Engineer_003/003B/README.md), tap Track / Air Temps for Weather or Track Conditions for Track Map. RETURN brings you home. Dashes mean unavailable.
 
-On the 002B candidate, wait for fresh fuel guidance after entering or leaving pit lane. On Confirm, leaving through WIDGETS or RETURN discards the draft. Reopen it to make a new report.
+On the 002B candidate, wait for fresh fuel guidance after entering or leaving pit lane.
 
 In Race Engineer, use current class rivals for order and the traffic strip for physical proximity. Wait for a new class comparison after rank loss. A zero sector difference in the driver reference requires a valid comparison.
 
-In Race Engineer, wait for a fresh update after tracking resumes. Treat missing durations as unobserved. To use Follow, start tracking before green and keep it on through the pit stop. Reopen a draft after changing roles. After a stale display, reopen the draft and check coverage. OUR CAR on the leader line has no comparison gap.
+In Race Engineer, wait for a fresh update after tracking resumes. Treat missing durations as unobserved. To use Follow, start tracking before green and keep it on through the pit stop. Reopen the fuel editor after changing roles or losing coverage. OUR CAR on the leader line has no comparison gap.
 
 This install-first path gets Lala Race Assist running, verifies the plugin and dashboards, and points you to the v1.1 documentation structure.
 

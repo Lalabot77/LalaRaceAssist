@@ -1,3 +1,7 @@
+## ENGINEER 005 — Local Fuel, Burn and Pit Reserve Management (#900 #904 #881 #1030)
+
+User-facing and internal · [Candidate review](../Reviews/2026-12-26_Race_Engineer_005/README.md). Fuel and rate changes now update estimates immediately. Only CONFIRM FUEL records a report. Both exits retain changes. A local pit fraction feeds reach and recovery advice independently of the plan. New RE actions and fields stay local. Synthetic reserve admission only. No production recovery, shared setting, command, log or release change.
+
 ## ENGINEER 004A — Recovery Checkpoint and Preview Integrity (#881 #900 #1026)
 
 Both user-facing and internal · [004A evidence](../Reviews/2026-12-26_Race_Engineer_004/004A.md). Fresh qualified Follow can replace a retired checkpoint. WPF and the event writer reject acknowledged decisions after material fuel or feasibility changes. Synthetic authority only. No export, log, dashboard, shared calculation or release change.

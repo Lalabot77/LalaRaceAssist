@@ -1,5 +1,20 @@
 # SimHub Parameter Inventory
 
+## 005 · Engineer fuel
+
+[005 candidate](../Reviews/2026-12-26_Race_Engineer_005/README.md). Prefix properties and actions with `LalaLaunch.RE.`. Property Snapshot list reviewed: yes. ResolvePropertySnapshotGroup already assigns every RE.* field to CarOppH2H. No new group or logger.
+
+|Publication|Meaning when ready|
+|---|---|
+|Fuel, Burn, FuelSource, BurnSource|Immediate litres and adopted L/lap. MEASURED wins. WORKING EST indicates an outstanding change. EST, ASSUMED EST and UNKNOWN retain separate meanings.|
+|Confirmed, ConfirmedLap, AgeSec, ReportAge|Original L, lap if known, session seconds and HH:mm:ss. No lap inference after restore.|
+|FuelDirty, Reminder|Pending quantity or rate. Independent reminder without measurement for missing report or age ≥1200 s.|
+|FuelEditable, FuelEditorReady, CanConfirm, TabletCanConfirm|Local eligibility, current tablet revision, eligible report, and tablet report gate. Null or missing gives no permission.|
+|ReservePercent, ReserveLocal, Reserve|Effective percentage points, local override flag and L from adopted burn. Explicit zero differs from inherited.|
+|Mode, ReachPush/Normal/Save, Reach, Target, PitLap, StintRemaining/Sec|Existing calculation and units use the effective reserve once. No actual burn comparison publication.|
+
+New local actions OpenFuel and CloseFuel bind and release tablet input. FuelMinus/Plus adjust 1 L, RateMinus/Plus adjust 0.05 L/lap, ReserveDown/Up move on the 0–30% grid and InheritReserve clears the override. ConfirmFuel records the report. Legacy Preview and Cancel only affect a compatibility snapshot. Legacy LitreUp/Down, BurnUp/Down and Apply reject without changing the transaction.
+
 ### 004 · Engineer coverage
 
 [Candidate](../Reviews/2026-12-26_Race_Engineer_004/README.md). RE.StintLaps and the represented team’s ObservedLaps withhold cross-gap endpoint differences when TimingGap is set. In synthetic fixed Follow, RE.Plan.OffsetSec compares the fixed entry with the corresponding original pit entry. Existing hold guards apply. No new dashboard registrations or actions. Property Snapshot list reviewed: yes, RE.* remains in CarOppH2H.
