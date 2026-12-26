@@ -27,6 +27,7 @@ code += 'double Push(double Pit_FuelOnExit,double pushFuel,double LiveLapsRemain
 if not baseline:
     code += method('private double GetProjectionLapSeconds(')
     code += method('private static double ReadFuelNumber(')
+    code += method('private static double FuelHalfStep(')
     code += method('private static bool HasMeasuredFuel(')
     code += cut('private const double FuelNoiseEps =', ';') + ';'
     code += method('private bool IsRefuelSelected(')

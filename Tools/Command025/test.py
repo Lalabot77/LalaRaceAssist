@@ -33,7 +33,7 @@ def build(out):
                  PitFuelControlModeCycle PitFuelControlSourceCycle TryPreparePitAction TriggerCustomMessageSlot""".split()
     members += """PitFuelControlSetMax ReadPitFuelMaxSnapshot NormalizeSessionTypeName
                   IsOfflineTestingSession ResolvePitFuelControlSuppression IsFinitePositive IsFiniteNonNegative HasMeasuredFuel ReadFuelNumber
-                  TryNormalizeDriverCarMaxFuelPct ComputeLiveMaxFuelFromSimhub SafeReadDouble""".split()
+                  TryNormalizeDriverCarMaxFuelPct ComputeLiveMaxFuelFromSimhub FuelHalfStep SafeReadDouble""".split()
     for mark in ['_pitCommandEngine.Authority = _driverAuthority;', '_driverAuthority.Observe(_engineer.Current);',
                  'this.AddAction("Pit.ClearAll", (a, b) => PitClearAll());',
                  'this.AddAction("Pit.FuelControl.SetPush", (a, b) => PitFuelControlSetPush());',

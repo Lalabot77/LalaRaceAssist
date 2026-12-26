@@ -48,6 +48,7 @@ namespace LaunchPlugin
         public bool? AutoFuel;
         public bool ServiceClear;
         public double Capacity;
+        public double HeadroomUncertainty;
         public double Fuel;
         public double Request;
     }
@@ -272,7 +273,10 @@ namespace LaunchPlugin
                   input.Request >= 0 && input.Request <= double.MaxValue))
                 return;
 
-            if (input.Fuel >= input.Capacity - 0.05)
+            // Send only when the entire source interval clears the full-tank limit.
+            const double fullTolerance = 0.05;
+            if (input.Fuel >= input.Capacity - fullTolerance ||
+                !(input.Capacity - input.Fuel - fullTolerance > input.HeadroomUncertainty))
             {
                 PublishSelectionFeedback(action, "FUEL MAX");
                 return;

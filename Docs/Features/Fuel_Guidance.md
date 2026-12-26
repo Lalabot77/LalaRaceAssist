@@ -8,6 +8,8 @@ A capacity estimate can support a degraded WillAdd figure while MAX stays unavai
 
 [Dashboard data and availability](../Subsystems/Strategy/DASH_003_Fuel_Contract.md)
 
+The two fuel readings can differ by up to 0.02 L, including a difference of exactly 0.02 L at the precision supplied. If only one reading is zero, the plugin treats the measurement as unavailable.
+
 This page explains the driver-facing fuel-learning model in Lala Race Assist Plugin.
 
 ![Fuel model and strategy fuel context](../Images/StrategyDashFuelMidStint.png)

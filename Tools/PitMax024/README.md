@@ -1,6 +1,6 @@
 # CORE 024A — Pit Control MAX Implementation and Regression
 
-[CORE 024B combined verification](Integration.md) adds 86 checks to the original 293. This checkout runs both groups with the same command. The original evidence and gates below describe #1020.
+[CORE 024B combined verification](Integration.md) adds 86 checks to the original 293. [CORE 024D](Integration.md#precision-boundaries) adds 2,034 precision checks. This checkout runs all three groups with the same command. The original evidence and gates below describe #1020.
 
 [Action and authority contract](../../Docs/Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) · [Tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 

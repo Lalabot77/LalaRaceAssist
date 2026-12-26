@@ -214,7 +214,7 @@ This distinction is important. A slow pit entry is different from missing the bo
 
 ### Pit commands
 
-In MAN, with fuel already selected, [one-way MAX](Features/Pit_Assist.md#one-way-max) requests as much as permitted on every eligible press. Use it before reaching the stall. Check the MFD after sending. ZERO remains a separate action and MAX / ZERO still alternates.
+In MAN, with fuel already selected, [one-way MAX](Features/Pit_Assist.md#one-way-max) requests as much as permitted on every eligible press. Use it before reaching the stall. If free space cannot be confirmed above 0.05 L, MAX makes no request. Check the MFD after sending. ZERO remains a separate action and MAX / ZERO still alternates.
 
 Pit commands allow the plugin or dashboard bindings to help set fuel, tyres, and related service choices. They are powerful because a correct command at the right time reduces cockpit workload. They are also worth testing because service rules, button bindings, and old local setups can cause confusion if you assume they are correct without verification.
 

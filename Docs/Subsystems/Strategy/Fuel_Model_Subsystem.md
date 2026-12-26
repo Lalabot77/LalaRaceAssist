@@ -2,11 +2,15 @@
 
 ## Capacity and measurement
 
-CORE 024B combines [STRATEGY 020A](../../../Tools/Fuel020A/README.md) and [one-way MAX](../Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max). Fuel Model owns the calculation in `ComputeLiveMaxFuelFromSimhub`. All consumers use finite positive base litres. Prefer DriverInfo with an explicit restriction, then GameData MaxFuel, then CarSettings_MaxFUEL. Values in (0, 1] are fractions and values in (1, 100] are percentages. Apply the factor once at full precision. A positive fraction below 1% keeps its exact value for guidance and cannot authorise MAX. No upward clamp.
+CORE 024B combines [STRATEGY 020A](../../../Tools/Fuel020A/README.md) and [one-way MAX](../Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max). Fuel Model owns the calculation in `ComputeLiveMaxFuelFromSimhub`. All consumers use finite positive base litres. Prefer DriverInfo with an explicit restriction, then GameData MaxFuel, then CarSettings_MaxFUEL. Values in (0, 1] are fractions and values in (1, 100] are percentages. Apply the factor once at full precision. A restriction below the source encoding of 1% keeps its exact value for guidance and cannot authorise MAX.
+
+[CORE 024D](../../../Tools/PitMax024/Integration.md#precision-boundaries) compares the minimum against `0.01f` only for a boxed Single. All other numeric inputs use the Double limit. A Double equal to the widened Single boundary is below the Double limit. No inference from displayed digits and no upward clamp.
 
 Without a usable factor, only a supported GameData base can supply a fresh unrestricted estimate. The existing LIVE token identifies the current feed. Its internal assumption flag degrades capacity-dependent WillAdd margins. The 30 s hold includes the boundary. Once it expires runtime guidance can use a finite positive configured override. Neither path grants a press permission. The display jitter filter and rounded Fuel.MaxTank never determine MAX headroom.
 
 A poll requires finite nonnegative NewData.Fuel and GameData.Fuel, agreement on empty versus nonempty and agreement within the existing 0.02 L fuel noise tolerance. MAX independently reads raw FuelLevel and checks GameData.Fuel when present. Missing and contradictory measurements cannot become an empty tank. Preserve a measured over-capacity value for Current and intent, but invalidate space and achievable margins. A genuine zero remains valid even with setup fuel available.
+
+For agreement only, allow the sum of half a representable step per reading at its source precision. Include subtraction uncertainty near empty. Never widen by as much as the threshold itself. Compare zero separately first. This leaves measured quantities, accounting and all other fuel noise checks unchanged.
 
 The poll invalidates the old revision before recalculation and commits the new immutable guidance before the fuel controller processes the crossing. Expired identity withdraws the old revision before a matching refresh. DATA changing during calculation also cancels publication. [Combined checks](../../../Tools/PitMax024/Integration.md).
 

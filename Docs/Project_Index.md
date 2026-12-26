@@ -1,5 +1,7 @@
 # Project Index
 
+[CORE 024D — Precision Boundary Correction](../Tools/PitMax024/Integration.md#precision-boundaries) · [Measurement agreement](Subsystems/Strategy/Fuel_Model_Subsystem.md#capacity-and-measurement) · [MAX eligibility](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max)
+
 [CORE 024B — Combined Command and Fuel Integrity Integration](../Tools/PitMax024/Integration.md) · [Fuel capacity and validity](Subsystems/Strategy/Fuel_Model_Subsystem.md#capacity-and-measurement) · [49 guidance bindings](Subsystems/Strategy/DASH_003_Fuel_Contract.md)
 
 [One-way MAN MAX](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) · [CORE 024A fixtures and live gates](../Tools/PitMax024/README.md)

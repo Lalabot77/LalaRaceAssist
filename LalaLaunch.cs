@@ -8025,7 +8025,19 @@ namespace LaunchPlugin
         private const string GlobalSettingsLegacyFileName = "LalaLaunch.GlobalSettings_V2.json";
 
         private readonly Dictionary<string, Func<object>> _attachedCoreGetters = new Dictionary<string, Func<object>>(StringComparer.Ordinal);
-        private static bool HasMeasuredFuel(PluginManager pm, double fuel, bool requireHost = true)
+
+        // Half the spacing of adjacent values at the source exponent. A boxed Single
+        // retains 24 significant bits even after widening to Double (53 bits).
+        private static double FuelHalfStep(double value, bool single = false)
+        {
+            if (!(value > 0) || double.IsInfinity(value)) return 0;
+            double next = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(value) + 1);
+            double half = (next - value) * 0.5;
+            return single ? Math.Max(half * (1L << 29), 0.5 * float.Epsilon) : half;
+        }
+
+        private static bool HasMeasuredFuel(PluginManager pm, double fuel, bool requireHost = true,
+            bool single = false)
         {
             if (!IsFiniteNonNegative(fuel)) return false;
             try
@@ -8034,8 +8046,14 @@ namespace LaunchPlugin
                 // A press has its own raw FuelLevel. Veto contradictory host evidence if present.
                 if (value == null) return !requireHost;
                 double host = EngineerContext.Numeric(value) ?? double.NaN;
-                return IsFiniteNonNegative(host) && (fuel == 0) == (host == 0) &&
-                    Math.Abs(host - fuel) <= FuelNoiseEps;
+                if (!IsFiniteNonNegative(host) || (fuel == 0) != (host == 0)) return false;
+                double gap = Math.Abs(host - fuel);
+                if (gap <= FuelNoiseEps) return true;
+                double uncertainty = FuelHalfStep(fuel, single) + FuelHalfStep(host, value is float);
+                // Subtraction is exact within a factor of two (Sterbenz). Near empty
+                // the difference itself can otherwise round up by half a step.
+                if (Math.Min(host, fuel) < gap) uncertainty += FuelHalfStep(gap);
+                return uncertainty < FuelNoiseEps && gap - FuelNoiseEps <= uncertainty;
             }
             catch (Exception) { return false; }
         }
@@ -11233,7 +11251,7 @@ namespace LaunchPlugin
 
             _lastFuelRuntimeHealthCheckUtc = DateTime.UtcNow;
             bool hasCap = TryGetRuntimeLiveCapForStrategy(out var runtimeCap, out var runtimeSource);
-            double rawCap = ComputeLiveMaxFuelFromSimhub(pluginManager, out _);
+            double rawCap = ComputeLiveMaxFuelFromSimhub(pluginManager, out _, out _);
             bool strategyDisplayMissing = FuelCalculator != null &&
                                           FuelCalculator.IsLiveSessionActive &&
                                           FuelCalculator.IsLiveTankDisplayUnavailable;
@@ -11662,15 +11680,16 @@ namespace LaunchPlugin
 
                 const string t = EngineerContext.T;
                 var phase = _pit?.CurrentPitPhase;
-                double fuel = ReadFuelNumber(pm, t + "FuelLevel");
-                if (!HasMeasuredFuel(pm, fuel, requireHost: false)) return null;
+                double fuel = ReadFuelNumber(pm, t + "FuelLevel", out bool single);
+                if (!HasMeasuredFuel(pm, fuel, requireHost: false, single: single)) return null;
                 return new PitFuelMaxSnapshot
                 {
                     FuelEnabled = EngineerContext.Flag(pm.GetPropertyValue(t + "dpFuelFill")),
                     AutoFuel = EngineerContext.Flag(pm.GetPropertyValue(t + "dpAutoFuel")),
-                    Capacity = ComputeLiveMaxFuelFromSimhub(pm, out _, requireRestriction: true),
+                    Capacity = ComputeLiveMaxFuelFromSimhub(pm, out _, out double capError, requireRestriction: true),
+                    HeadroomUncertainty = capError + FuelHalfStep(fuel, single),
                     Fuel = fuel,
-                    Request = ReadFuelNumber(pm, t + "PitSvFuel"),
+                    Request = ReadFuelNumber(pm, t + "PitSvFuel", out _),
                     // No in-stall edits until STRATEGY 020B establishes service semantics.
                     ServiceClear = _pitObservation.Learn && !_actualFuel.Open && !_isRefuelling &&
                         (phase == PitPhase.None || phase == PitPhase.EnteringPits ||
@@ -25457,25 +25476,44 @@ namespace LaunchPlugin
             return IsFinitePositive(normalizedPct) && normalizedPct <= 1;
         }
 
-        private static double ReadFuelNumber(PluginManager pm, string key)
+        private static double ReadFuelNumber(PluginManager pm, string key, out bool single)
         {
-            try { return EngineerContext.Numeric(pm?.GetPropertyValue(key)) ?? double.NaN; }
+            single = false;
+            try
+            {
+                object value = pm?.GetPropertyValue(key);
+                single = value is float;
+                return EngineerContext.Numeric(value) ?? double.NaN;
+            }
             catch (Exception) { return double.NaN; }
         }
 
         private double ComputeLiveMaxFuelFromSimhub(PluginManager pluginManager, out bool assumed,
-            bool requireRestriction = false)
+            out double capError, bool requireRestriction = false)
         {
             const string driver = EngineerContext.Y + "DriverInfo.";
-            double raw = ReadFuelNumber(pluginManager, driver + "DriverCarMaxFuelPct");
+            capError = 0;
+            double raw = ReadFuelNumber(pluginManager, driver + "DriverCarMaxFuelPct", out bool singlePct);
             assumed = !TryNormalizeDriverCarMaxFuelPct(raw, out double factor);
-            // The legacy 1% floor could overstate permission. Never admit those inputs to MAX.
-            if (requireRestriction && (assumed || factor < 0.01)) return 0;
+            // Only the Single encoding of 1% gets the Single boundary. Never promote
+            // a smaller Double, or change the factor used to calculate capacity.
+            double minimumFactor = singlePct ? (double)0.01f : 0.01;
+            if (requireRestriction && (assumed || factor < minimumFactor)) return 0;
 
-            double litres = assumed ? 0 : ReadFuelNumber(pluginManager, driver + "DriverCarFuelMaxLtr");
-            if (!IsFinitePositive(litres)) litres = ReadFuelNumber(pluginManager, EngineerContext.G + "MaxFuel");
-            if (!IsFinitePositive(litres)) litres = ReadFuelNumber(pluginManager, EngineerContext.G + "CarSettings_MaxFUEL");
+            bool singleBase = false;
+            double litres = assumed ? 0 : ReadFuelNumber(pluginManager, driver + "DriverCarFuelMaxLtr", out singleBase);
+            if (!IsFinitePositive(litres)) litres = ReadFuelNumber(pluginManager, EngineerContext.G + "MaxFuel", out singleBase);
+            if (!IsFinitePositive(litres)) litres = ReadFuelNumber(pluginManager, EngineerContext.G + "CarSettings_MaxFUEL", out singleBase);
             double permitted = assumed ? litres : litres * factor;
+            if (requireRestriction && IsFinitePositive(permitted))
+            {
+                // Bound the product of the two source intervals, including percent
+                // conversion and final multiplication. Used only to withhold MAX.
+                double baseError = FuelHalfStep(litres, singleBase);
+                double factorError = FuelHalfStep(raw, singlePct);
+                if (raw > 1) factorError = factorError / 100 + FuelHalfStep(factor);
+                capError = baseError * factor + (litres + baseError) * factorError + FuelHalfStep(permitted);
+            }
             return IsFinitePositive(permitted) ? permitted : 0;
         }
 
@@ -25487,7 +25525,7 @@ namespace LaunchPlugin
             var pm = PluginManager;
             if (pm != null)
             {
-                double computed = ComputeLiveMaxFuelFromSimhub(pm, out _);
+                double computed = ComputeLiveMaxFuelFromSimhub(pm, out _, out _);
                 if (computed > 0.0)
                 {
                     capLitres = computed;
@@ -25529,7 +25567,7 @@ namespace LaunchPlugin
 
         private void UpdateLiveMaxFuel(PluginManager pluginManager)
         {
-            double computedMaxFuel = ComputeLiveMaxFuelFromSimhub(pluginManager, out _liveCapacityAssumed);
+            double computedMaxFuel = ComputeLiveMaxFuelFromSimhub(pluginManager, out _liveCapacityAssumed, out _);
             _liveCapacityHeld = !IsFinitePositive(computedMaxFuel);
 
             if (computedMaxFuel > 0.0)

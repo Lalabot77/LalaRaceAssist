@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+CORE 024D retains the existing MAX controls and wording. [FUEL MAX](../Features/Pit_Assist.md#one-way-max) also covers remaining space indistinguishable from 0.05 L at the input precision.
+
 CORE 024B keeps the existing settings and bindings. A selected but unsupported numeric fuel target displays N/A. An estimated capacity may support degraded guidance while one-way MAX remains blocked.
 
 CORE 024A adds a Controls & Events action only. [One-way MAX](../Features/Pit_Assist.md#one-way-max) has no new plugin control or tooltip. Existing Fuel 0 and toggle labels retain their meanings.

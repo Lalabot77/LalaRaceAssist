@@ -391,6 +391,9 @@ namespace LaunchPlugin
             checks = 0;
             new Fixture(true).Combined();
             Console.WriteLine("CORE 024B PASS: " + checks + " combined checks");
+            checks = 0;
+            new Fixture(true).Precision();
+            Console.WriteLine("CORE 024D PASS: " + checks + " precision checks");
         }
     }
 }

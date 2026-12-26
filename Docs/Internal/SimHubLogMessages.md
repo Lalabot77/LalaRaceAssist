@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+CORE 024D adds no log messages. At the full-tank boundary the controller publishes `FUEL MAX` without a dispatch attempt.
+
 CORE 024B retains the existing target-invalid and blocked-action diagnostics. A missing numeric target cannot produce a fuel send. No new periodic logging. See [combined verification](../../Tools/PitMax024/Integration.md).
 
 CORE 024A uses the existing `[LalaPlugin:PitCommand]` raw-command log with `action=Pit.FuelControl.SetMax` and `delivery=unverified effect-confirmed=false` on dispatch. Contention uses `reason=transport-busy`. A host read exception emits `[LalaPlugin:PitFuelControl] blocked action=SetMax telemetry=<exception type>` without sending.

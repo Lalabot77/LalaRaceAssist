@@ -21,7 +21,7 @@ def build(tmp):
     assert host.count('this.AddAction("Pit.FuelControl.SetMax", (a, b) => PitFuelControlSetMax());') == 1
     members = """PitFuelControlSetMax ReadPitFuelMaxSnapshot NormalizeSessionTypeName IsOfflineTestingSession
         ResolvePitFuelControlSuppression ResolvePitCommandTransportMode TryNormalizeDriverCarMaxFuelPct
-        ComputeLiveMaxFuelFromSimhub ReadFuelNumber IsFinitePositive IsFiniteNonNegative HasMeasuredFuel SafeReadDouble
+        ComputeLiveMaxFuelFromSimhub ReadFuelNumber FuelHalfStep IsFinitePositive IsFiniteNonNegative HasMeasuredFuel SafeReadDouble
         SafeReadBool TryCoerceBool BuildPitFuelControlSnapshot UpdateLiveMaxFuel HasFreshLiveMaxFuelFallback
         ResolveRuntimeLiveMaxTankCapacity IsRefuelSelected TryReadRawMfdSelectedFuelRequestLitres
         HasFuelAuthority PublishFuelGuidance InvalidateGuidance AttachFuelGuidance""".split()

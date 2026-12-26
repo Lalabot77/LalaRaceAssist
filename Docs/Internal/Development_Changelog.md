@@ -1,3 +1,7 @@
+## CORE 024D — Precision Boundary Correction (#881, #1024)
+
+Driver-facing and internal. [Draft #1028](../../Tools/PitMax024/Integration.md#precision-boundaries) accepts nominal 0.02 L agreement and the source encoding of 1% without rounding quantities. Withhold one-way MAX when remaining space could be 0.05 L or less. Genuine-zero agreement, command authority, accounting and publication contracts remain unchanged.
+
 ## CORE 024B — Combined Command and Fuel Integrity Integration (#881, #1024)
 
 Driver-facing and internal. Integrated 025C, 024A and STRATEGY 020A in that order. Only one-way MAX takes exclusive transport admission. A supported GameData estimate without explicit restriction degrades WillAdd and cannot authorise MAX. Matched measurements preserve zero. Invalid numeric targets no longer send an apparent zero or change the committed AUTO selection. The fuel poll finishes publication before the controller processes a crossing. [Integration evidence and remaining gates](../../Tools/PitMax024/Integration.md).

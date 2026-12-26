@@ -53,6 +53,97 @@ namespace LaunchPlugin
                 burn > 0 ? basis : null, burn > 0 ? basis : null);
         }
 
+        // Recreate the 024C grids from decimal inputs, then cast once at the simulated feed.
+        void Precision()
+        {
+            _engineer.Current = _fuelFrame = Driver();
+            AttachFuelGuidance();
+            var pm = PluginManager;
+            string tank = D + "DriverCarFuelMaxLtr", pct = D + "DriverCarMaxFuelPct";
+            const string raw = T + "FuelLevel", host = G + "Fuel";
+            pm[pct] = 1d;
+
+            object Encode(decimal value, bool single) => single ? (object)(float)value : (double)value;
+            void Agreement(decimal a, decimal b, bool rawSingle, bool hostSingle, bool accept)
+            {
+                pm[raw] = Encode(a, rawSingle);
+                pm[host] = Encode(b, hostSingle);
+                Poll((double)a); // GameReaderCommon NewData.Fuel is Double.
+                string id = $"agreement {a}/{b} single={rawSingle}/{hostSingle}";
+                Check(accept ? (double)Get("Tank") == (double)a : double.IsNaN((double)Get("Tank")), id);
+                Press(accept, id);
+            }
+            void Space(decimal capacity, decimal room, bool single, bool send)
+            {
+                pm[host] = pm[raw] = Encode(capacity - room, single);
+                Press(send, $"headroom {capacity}/{room} single={single}");
+                Check(_pitCommandEngine.DisplayText == (send ? "MAX REQUEST SENT" : "FUEL MAX"), "feedback");
+            }
+
+            foreach (bool single in new[] { false, true })
+            {
+                pm[tank] = 120d;
+                for (int i = 1; i <= 100; i++)
+                {
+                    Agreement(i, i + .02m, false, single, true);
+                    Agreement(i + .02m, i, single, false, true);
+                }
+                foreach (decimal start in new[] { .009m, 1.24m, 32.01m, 48m, 99.95m })
+                {
+                    decimal step = single ? .00002m : .000000000001m;
+                    Agreement(start, start + .02m - step, single, single, true);
+                    Agreement(start, start + .02m, single, single, true);
+                    Agreement(start, start + .02m + step, single, single, false);
+                }
+                Agreement(0, 0, single, single, true);
+                Agreement(0, .000001m, single, single, false);
+                Agreement(.000001m, 0, single, single, false);
+
+                for (int i = 1; i <= 100; i++)
+                {
+                    pm[tank] = Encode(i, single);
+                    Space(i, .05m, single, false);
+                }
+                foreach (decimal capacity in new[] { 1m, 60m, 99.9m, 100m, 210m })
+                {
+                    pm[tank] = Encode(capacity, single);
+                    decimal step = single ? .00004m : .000000000001m;
+                    Space(capacity, .05m - step, single, false);
+                    Space(capacity, .05m, single, false);
+                    Space(capacity, .05m + step, single, true);
+                }
+            }
+
+            pm[tank] = 120d;
+            pm[host] = pm[raw] = 0d;
+            void Restriction(object value, bool eligible)
+            {
+                pm[pct] = value;
+                Poll(0);
+                Check((double)Get("Capacity") == 120 * Convert.ToDouble(value), "unrounded product");
+                Press(eligible, "restriction " + value);
+            }
+            long d = BitConverter.DoubleToInt64Bits(.01);
+            int f = BitConverter.ToInt32(BitConverter.GetBytes(.01f), 0);
+            Restriction(BitConverter.Int64BitsToDouble(d - 1), false);
+            Restriction(.01d, true);
+            Restriction(BitConverter.Int64BitsToDouble(d + 1), true);
+            Restriction(BitConverter.ToSingle(BitConverter.GetBytes(f - 1), 0), false);
+            Restriction(.01f, true);
+            Restriction(BitConverter.ToSingle(BitConverter.GetBytes(f + 1), 0), true);
+            Restriction((double).01f, false); // No evidence that this Double was a Single.
+            Restriction(.005f, false);
+
+            // An upward-rounded restriction can itself create apparent headroom.
+            foreach (object restriction in new object[] { .6f, 60.1f })
+            {
+                pm[pct] = restriction;
+                decimal cap = restriction.Equals(.6f) ? 72m : 72.12m;
+                Space(cap, .05m, false, false);
+                Space(cap, .05002m, false, true);
+            }
+        }
+
         void Combined()
         {
             _engineer.Current = _fuelFrame = Driver();

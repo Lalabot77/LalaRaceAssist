@@ -158,7 +158,7 @@ class Probe
         FuelCalculator.MaxFuelOverride=50;Check(ResolveRuntimeLiveMaxTankCapacity()==50,"override");
         FuelCalculator.MaxFuelOverride=double.NaN;Check(ResolveRuntimeLiveMaxTankCapacity()==0,"bad override");
         PluginManager["DataCorePlugin.GameData.CarSettings_MaxFUEL"]=49;
-        Check(ComputeLiveMaxFuelFromSimhub(PluginManager,out bool assumed)==49 && assumed,"car settings");
+        Check(ComputeLiveMaxFuelFromSimhub(PluginManager,out bool assumed,out _)==49 && assumed,"car settings");
         Check(TryResolveDataGovernedProjectedLapsRemaining("PROFILE",100,10,0,900,50,out var distance) && distance==9.5,"timed");
         Check(TryResolveDataGovernedProjectedLapsRemaining("DEFAULT",0,0,10,0,0,out distance) && distance==10,"lap limited");
         Check(!TryResolveDataGovernedProjectedLapsRemaining("DEFAULT",0,0,0,900,0,out _),"missing pace");

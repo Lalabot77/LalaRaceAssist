@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+CORE 024D keeps all 49 `Fuel.Guidance.*` names and units. [Measurement agreement](../Subsystems/Strategy/Fuel_Model_Subsystem.md#capacity-and-measurement) includes a nominal 0.02 L difference. Existing FuelStrategy and PitPitExit snapshot groups still apply.
+
 [CORE 024A](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) adds `LalaLaunch.Pit.FuelControl.SetMax` as an action only. Mode 1 (MAN) includes STBY. Existing `Pit.Command.*` feedback and `Pit.FuelControl.*` remain in PitPitExit. No new property, numeric confirmation or change to the legacy toggle phase.
 
 CORE 021 clears the unfinished `Fuel.Pit.Box.EntryFuel` and `Fuel.Pit.AddedSoFar` gauge and invalidates interrupted fuel intervals. No binding names or units change. `Fuel.*` (including this gauge) remains in FuelStrategy and `Pit.*` remains in PitPitExit. [Boundaries](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle).

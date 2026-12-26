@@ -86,7 +86,7 @@ These actions replace any old dashboard bindings that directly called `IRacingEx
 
 Use MAX as the active driver in MAN with fuel selected and iRacing AutoFuel off. STBY works. Every eligible tap requests maximum fuel without cycling modes or changing the selected strategy. No request is sent with 0.05 L or less free, uncertain capacity, in the stall, during service or while service status is unclear. Tap again only when eligible. Blocked taps are never queued.
 
-A fuel estimate on the dash does not enable MAX. If a selected numeric target shows **N/A**, wait for a supported calculation before making a new selection.
+MAX needs an explicit restriction of at least 1%. If telemetry precision leaves the tank within the 0.05 L full tolerance, the plugin shows **FUEL MAX** without sending. A fuel estimate on the dash does not enable MAX. If a selected numeric target shows **N/A**, wait for a supported calculation before making a new selection.
 
 **MAX REQUEST SENT** reports an attempt. Verify the MFD. Simulator saturation and repeated requests still need live qualification. Existing dashboard packages retain their current actions.
 

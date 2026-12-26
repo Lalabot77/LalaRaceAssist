@@ -48,7 +48,17 @@ The combined fixture supplies synthetic time, a runtime basis and no saved profi
 
 **Manual SimHub.** Not performed. No deployment, runtime slot, simulator input or production merge. STRATEGY 020B remains deferred. Keep #1024 open.
 
-## Remaining qualification
+## Precision boundaries
+
+CORE 024C qualified rollback `fce588078c5a5efad9b871647ecbd37a1c3e78eb` on Windows. [Original observations](https://github.com/Lalabot77/LalaRaceAssist/pull/1028#issuecomment-8102994393) · [CORE 024D follow-up and Windows evidence](https://github.com/Lalabot77/LalaRaceAssist/pull/1028).
+
+Installed assembly metadata on UKSIM declares GameReaderCommon fuel and capacity properties as Double. PluginManager.GetPropertyValue returns Object. Retain an actual boxed Single tag at the read. Do not guess the original type of a Double. No live property types were sampled.
+
+The [combined fixture](Combined.cs) recreates decimal inputs before casting to each source type. Run `python -B Tools/PitMax024/test.py` to repeat 293 MAX, 86 combined and 2,034 precision checks with the native sender removed. The original 1–100 L grid now accepts all 100 nominal 0.02 L gaps per type and admits zero MAX attempts at nominal 0.05 L space. Check both feed directions, separate zero, fractional inputs near empty, adjacent representable restrictions, a widened Single carried as Double, and genuinely distinct cases on each side. Preserve the measured product even at the Single encoding of 1%.
+
+For a press, propagate half-step uncertainties through the selected base times the factor. Include the cross term, percentage conversion when applicable, product rounding and the raw fuel reading. Only dispatch if space clears 0.05 L after that allowance. No change to the guidance quantity, legacy toggle, accounting, timing or transport. The [connected gate](https://github.com/Lalabot77/LalaRaceAssist/issues/903) still needs actual feed types, scheduling, MFD saturation and takeover.
+
+## Windows and connected checklist
 
 1. Record the actual combined head and clean status. Locate Visual Studio MSBuild with vswhere. Rebuild `LaunchPlugin.sln /t:Rebuild /p:Configuration=Release "/p:Platform=Any CPU"`. Confirm Framework 4.8, C# 7.3, x86 target, WPF generated sources and SimHub references. Record warnings, errors and SHA-256 of the DLL used after any suite rebuild.
 2. Repeat the checks above on that revision, including three command and MAX runs. Run the native Tools/Refuel020, Lifecycle021 and ActualFuel022 test.py runners and Tools/Test-Driver.ps1, Test-Engineer.ps1 and Test-Strategy.ps1. Compare to the same main and preserve known findings. Verify the built controllers with inert transport, especially manual and AUTO targets, unknown inputs, service veto, expiry, feedback, and shared versus exclusive admission.
