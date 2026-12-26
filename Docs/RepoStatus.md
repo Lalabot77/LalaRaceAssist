@@ -1,3 +1,7 @@
+## WORKFLOW 002H — Post-Termination Lifecycle and Repeatability (#881)
+
+[0.4.0.0](../Tools/LalaDevelopmentTools/Qualification_002H.md) separates two one-shot SDK Live permissions and adds an isolated two-worker proposal for supervised testing with Snapshot off. Offline build and fixtures passed. Command Centre guard review pending. No UKSIM allocation, production or Snapshot changes.
+
 ## WORKFLOW 002G — Experimental Explicit SDK Return-to-Live Qualification (#881)
 
 [0.3.0.0](../Tools/LalaDevelopmentTools/Qualification_002G.md) adds an explicitly armed single Live assignment on the WPF dispatcher. Offline checks passed. UKSIM PARTIAL. One request stopped telemetry playback without owner fallback. Replay Controls remained visible. Restored and released. No production change.
