@@ -1559,6 +1559,7 @@ internal static class EngineerRegression
         RoleBoundary(folder);
         RollingStart(folder);
         FollowThroughPit(folder);
+        EngineerRecoveryCases.Run(System.IO.Path.Combine(folder,"recovery004"), Check);
         ServiceEvidence(folder);
         Reconciliation(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));

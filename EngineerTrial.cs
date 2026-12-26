@@ -45,7 +45,7 @@ namespace LaunchPlugin
         private EngineerFrame _serviceEntry, _exitFrame;
         private bool _uncertainVisit;
         private int _advanced;
-        internal bool TimingHeld => FollowKey != null && Record?.Actual.Count > 0 &&
+        internal bool TimingHeld => FollowKey != null && Record?.Actual.Count > (_fixedSchedule ? _anchorVisits : 0) &&
             (Record.Current == null || Record.Actual.Last().Decision?.Advances != true);
 
         private void BeginService(EngineerFrame frame)
@@ -98,12 +98,15 @@ namespace LaunchPlugin
             if (assume) _advanced++;
         }
 
+        internal bool IsPreAnchor(EngineerStint visit) => _fixedSchedule && Record.Actual.IndexOf(visit) < _anchorVisits;
+
         internal void Reconcile(EngineerStint visit, int revision, string choice, string fuel, string tyres, double? litres)
         {
             lock (Sync)
             {
                 EngineerPlan.Require(FollowKey != null && Ready && Record.Current != null && _lane == false &&
-                    revision == ForecastRevision && Record.Actual.Contains(visit) && visit?.Decision != null,
+                    revision == ForecastRevision && Record.Actual.Contains(visit) && visit?.Decision != null &&
+                    (!_fixedSchedule || (QualifiedEpoch() == _followingEpoch && _visit == null && Equals(Read("Lane"), false))),
                     "Select a completed visit on the current forecast.");
                 var prior = visit.Decision;
                 EngineerPlan.Require(choice != null, "Select a decision.");
@@ -126,7 +129,12 @@ namespace LaunchPlugin
                     prior.Choice == "Pending" && fuel == "Unknown" && tyres == "Unknown" && !litres.HasValue),
                     "Only attest an observed normal box visit without a service report.");
                 visit.Decision = next;
-                if (visit != Record.Actual.Last())
+                if (IsPreAnchor(visit))
+                {
+                    // The decision predates the prospective anchor. Never replay it as a new visit.
+                    FixedBoundary();
+                }
+                else if (visit != Record.Actual.Last())
                 {
                     // Later assignments may now address a different stop. Never re-map them silently.
                     Detach();
@@ -148,6 +156,7 @@ namespace LaunchPlugin
         private List<EngineerRun> Project(EngineerPlan plan, bool follow, bool observedBoundary = false)
         {
             if (!follow) return plan.Schedule();
+            EngineerPlan.Require(!_fixedSchedule, "Detach the fixed schedule before replanning.");
             EngineerPlan.Require((observedBoundary || Ready) && Record.FromStart && !Record.Actual.Any(a => a.Partial || !a.End.HasValue) &&
                 Record.Current?.Partial != true, "Follow needs uninterrupted coverage from race start.");
             int n = Record.Actual.Count > 0 || Record.Current != null ? _advanced + 1 : 0;
@@ -217,7 +226,7 @@ namespace LaunchPlugin
         {
             if (FollowKey == null) return;
             if (_inLane == (Record.Current == null) && _fixed == LockedRuns && _completed == Record.Actual.Count &&
-                Record.Current?.Partial != true && !_gap) return;
+                (_fixedSchedule || Record.Current?.Partial != true) && !_gap) return;
             Reproject();
         }
 
@@ -228,15 +237,19 @@ namespace LaunchPlugin
                 if (_gap) throw new InvalidDataException();
                 // Update has a fresh frame. Entry invalidates fuel inputs before the next
                 // publication, but the observed history still anchors this schedule.
+                if (_fixedSchedule) { FixedBoundary(); return; }
                 Runs = Project(Forecast, true, observedBoundary: true);
                 ForecastRevision++;
                 UpdateDrift();
+                CaptureSchedule();
             }
             catch (InvalidDataException) { Detach(); }
         }
 
         private void ClearFollowContext()
         {
+            _fixedSchedule = false;
+            _undo = null;
             _advanced = 0;
             _serviceEntry = _exitFrame = null;
         }

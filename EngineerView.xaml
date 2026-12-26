@@ -171,6 +171,45 @@
                         <Button Content="DETACH" Click="SetFollow" ToolTip="Return to the offline schedule."/>
                         <TextBlock x:Name="DriftLabel" VerticalAlignment="Center"/>
                     </WrapPanel>
+                    <Expander x:Name="RecoveryPanel" Visibility="Collapsed" Foreground="#39D9F5" FontWeight="Bold">
+                        <StackPanel Margin="6" TextElement.FontWeight="Normal">
+                            <TextBlock x:Name="RecoveryFacts" FontSize="18"/>
+                            <Border Background="#342F23" BorderThickness="4,0,0,0" BorderBrush="#FFC247">
+                                <TextBlock x:Name="Coverage" Foreground="#FFC247" FontWeight="Bold" Margin="10,7"/>
+                            </Border>
+                            <TextBlock x:Name="Outstanding" Foreground="#FFC247"/>
+                            <WrapPanel x:Name="DeadlineControls">
+                                <TextBlock Style="{StaticResource Label}" VerticalAlignment="Center" Text="NEXT PIT · UTC"/>
+                                <Button Content="−" Tag="-1" Click="AdjustPit" ToolTip="One minute earlier"/>
+                                <TextBox x:Name="Deadline" Width="104" FontSize="21" FontWeight="Bold" Foreground="#39D9F5"
+                                    TextChanged="DeadlineEdited" ToolTip="Enter HHmmZ. Check the UTC date below."/>
+                                <Button Content="+" Tag="1" Click="AdjustPit" ToolTip="One minute later"/>
+                                <TextBlock x:Name="TimeToPit" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="FuelReach" Foreground="#B6A6FF"/>
+                            <Border Background="#103337" BorderThickness="1" BorderBrush="#22636A">
+                                <TextBlock x:Name="RangeCheck" FontWeight="Bold"/>
+                            </Border>
+                            <TextBlock x:Name="PreviewLabel" Style="{StaticResource Label}"/>
+                            <DataGrid x:Name="RecoveryRows" Height="130" IsReadOnly="True" SelectionMode="Single">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Row" Binding="{Binding Row}"/>
+                                    <DataGridTextColumn Header="Driver" Width="*" Binding="{Binding Driver}"/>
+                                    <DataGridTextColumn Header="Original pit" Width="*" Binding="{Binding Original}"/>
+                                    <DataGridTextColumn Header="Working pit" Width="*" Binding="{Binding Working}"/>
+                                    <DataGridTextColumn Header="Status" Width="1.4*" Binding="{Binding Status}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock x:Name="RecoveryResult" Foreground="#FFC247"/>
+                            <CheckBox x:Name="AcceptGap" Foreground="#F2F6F8" Margin="6" Click="AcknowledgeRecovery"
+                                Content="I acknowledge the gap. Unverified work stays open."/>
+                            <WrapPanel HorizontalAlignment="Right">
+                                <Button x:Name="Stay" Content="STAY DETACHED" Click="CancelRecovery"/>
+                                <Button x:Name="Resume" Background="#007D9E" Content="RESUME FROM NOW" Click="CommitRecovery" IsEnabled="False"/>
+                                <Button x:Name="UndoAnchor" Content="UNDO RECOVERY" Click="CommitRecovery" IsEnabled="False"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Expander>
                     <Expander x:Name="ServiceReview" Foreground="#39D9F5" Visibility="Collapsed" Header="SERVICE REVIEW    /    Follow">
                         <StackPanel>
                             <WrapPanel>
@@ -243,6 +282,7 @@
                             <DataGridTextColumn Header="Elapsed" Width="92" Binding="{Binding Elapsed}"/>
                             <DataGridTextColumn Header="Local" Width="150" Binding="{Binding Local}"/>
                             <DataGridTextColumn Header="Fill L / tyres" Width="120" Binding="{Binding Stop}"/>
+                            <DataGridTextColumn Header="Fixed pit UTC" Width="134" Binding="{Binding FixedPit}"/>
                             <DataGridTextColumn Header="Pit" Binding="{Binding Pit}"/>
                             <DataGridTextColumn Header="Status" Width="140" Binding="{Binding Status}"/>
                         </DataGrid.Columns>
@@ -287,6 +327,11 @@
                         <TextBox x:Name="Filter" Width="165" ToolTip="Filter observed driver name"/>
                         <TextBlock Text="Filter driver  /  Team points during each run" VerticalAlignment="Center"/>
                     </WrapPanel>
+                    <ItemsControl x:Name="HistoryGaps">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate><TextBlock Text="{Binding Summary}" Foreground="#FFC247"/></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <DataGrid x:Name="HistoryTable" SelectedValuePath="Item" SelectionMode="Single" IsReadOnly="True" Height="188" SelectionChanged="ChooseStint">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="No" Width="68" Binding="{Binding No}"/>
@@ -308,7 +353,7 @@
                     </WrapPanel>
                     <TextBlock x:Name="Stints" Foreground="#39D9F5"/>
                     <TextBlock x:Name="Trend"/>
-                    <TextBlock Style="{StaticResource Label}" Text="DRIVER CHANGES"/>
+                    <TextBlock Style="{StaticResource Label}" Text="DRIVER OBSERVATIONS · gaps do not establish change times"/>
                     <TextBlock x:Name="Drivers"/>
                 </StackPanel>
             </Border>

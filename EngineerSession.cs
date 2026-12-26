@@ -46,6 +46,7 @@ namespace LaunchPlugin
         // Keep endpoints for real pit edges, but never time across an unobserved interval.
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
         public bool TimingGap;
+        internal int? ObservedLaps => TimingGap ? null : LastLap - FirstLap;
         internal double? Elapsed(double? until) => TimingGap ? null : until - Start;
         [JsonRequired] public List<double> Pace = new List<double>();
         [JsonIgnore] public double? Average => Pace.Count >= 3 ? Pace.Average() : (double?)null;
@@ -68,6 +69,24 @@ namespace LaunchPlugin
         [JsonRequired] public double Through;
         [JsonRequired] public List<EngineerStint> Actual = new List<EngineerStint>();
         [JsonRequired] public List<EngineerDriverChange> Drivers = new List<EngineerDriverChange>();
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public EngineerCheckpoint Recovery;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string RecoveryChecksum;
+
+        internal string Checksum()
+        {
+            if (Recovery == null) return null;
+            using (var sha = SHA256.Create())
+                return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(Recovery))));
+        }
+
+        internal string Encode()
+        {
+            RecoveryChecksum = Checksum();
+            return JsonConvert.SerializeObject(this);
+        }
+
         public EngineerStint Current;
         public int? Total;
         public string Limit;
@@ -100,7 +119,10 @@ namespace LaunchPlugin
                 if (File.Exists(_path + ".bak") || File.Exists(_path + ".tmp")) throw new InvalidDataException();
                 return new EngineerEvent { Key = key };
             }
-            var doc = JsonConvert.DeserializeObject<EngineerEvent>(File.ReadAllText(_path));
+            var bytes = File.ReadAllBytes(_path);
+            EngineerEvent doc;
+            using (var reader = new StreamReader(new MemoryStream(bytes)))
+                doc = JsonConvert.DeserializeObject<EngineerEvent>(reader.ReadToEnd());
             if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Operations == null || doc.Actual == null || doc.Drivers == null ||
                 !(doc.Through >= 0 && doc.Through < double.PositiveInfinity) || !doc.Operations.Valid() || doc.Trips < 0 ||
                 doc.Operations.Quantity.HasValue != doc.Operations.ReportedAt.HasValue || doc.Operations.ReportedAt > doc.Through ||
@@ -114,6 +136,10 @@ namespace LaunchPlugin
                     doc.Actual.Any(a => a.Start > doc.Current.Start || a.End > doc.Current.Start))) ||
                 doc.Actual.Any(s => s == null || !ValidStint(s)) || (doc.Current != null && !ValidStint(doc.Current)))
                 throw new InvalidDataException();
+            if (doc.Checksum() != doc.RecoveryChecksum) throw new InvalidDataException("Recovery data changed.");
+            doc.Recovery?.Validate(doc);
+            _committed = doc.Recovery;
+            using (var sha = SHA256.Create()) _identity = Convert.ToBase64String(sha.ComputeHash(bytes));
             return doc;
         }
 
@@ -130,7 +156,21 @@ namespace LaunchPlugin
             s.Start >= 0 && s.Start < double.PositiveInfinity && (!s.End.HasValue || s.End >= s.Start) &&
             !(s.Points < 0 || s.InitialPoints < 0 || s.FirstLap < 0 || s.LastLap < 0) && s.Pace != null && s.Pace.All(x => x > 20 && x < 900);
 
+        private string _identity;
+        private string Identity()
+        {
+            using (var sha = SHA256.Create())
+            using (var file = File.OpenRead(_path)) return Convert.ToBase64String(sha.ComputeHash(file));
+        }
+
         internal void Save(string snapshot)
+        {
+            Prepare(snapshot, false);
+            Commit();
+        }
+
+        private string _pendingIdentity;
+        internal void Prepare(string snapshot, bool checkRevision)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path));
             string tmp = _path + ".tmp";
@@ -140,8 +180,28 @@ namespace LaunchPlugin
                 file.Write(json, 0, json.Length);
                 file.Flush(true);
             }
+            if (checkRevision && (_identity == null || Identity() != _identity))
+                throw new InvalidDataException("Event changed on disk.");
+            using (var sha = SHA256.Create()) _pendingIdentity = Convert.ToBase64String(sha.ComputeHash(json));
+        }
+
+        // Accessed only on the existing ordered writer. An ordinary observation save
+        // must never publish a new identity after the replacement write failed.
+        private EngineerCheckpoint _committed;
+        internal void Commit(EngineerCheckpoint next = null, EngineerCheckpoint retired = null)
+        {
+            if (retired != null)
+                EngineerPlan.Require(_committed?.Superseded == true && _committed.PlanId == retired.PlanId &&
+                    _committed.Revision == retired.Revision && next.PlanId != retired.PlanId &&
+                    next.Revision > retired.Revision, "Prior checkpoint retirement was not committed.");
+            else if (_committed != null && next != null)
+                EngineerPlan.Require(next.PlanId == _committed.PlanId && (!_committed.Superseded || next.Superseded),
+                    "Checkpoint identity changed outside replacement.");
+            string tmp = _path + ".tmp";
             if (File.Exists(_path)) File.Replace(tmp, _path, _path + ".bak");
             else File.Move(tmp, _path);
+            _identity = _pendingIdentity;
+            _committed = next;
         }
     }
 
@@ -232,12 +292,13 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                EndObservation(EngineerFuelResult.Interrupted);
+                InterruptRecovery();
                 InterruptComparisons();
                 Available = false;
                 // A short interruption can leave the old frame fresh in this generation.
                 _published = null;
                 _entryFrame = _lastObservation = null;
-                EndObservation(EngineerFuelResult.Interrupted);
                 _guidancePending = _visitPending = false;
                 _greenSeen = _awaitingFirstLine = false;
                 _gap = true;
@@ -255,6 +316,8 @@ namespace LaunchPlugin
         private void Open(EngineerFrame f, string folder)
         {
             Suspend();
+            _returning = false;
+            RecoveryMessage = null;
             _failed = false;
             _generation = f.Generation;
             _dismissPit = false;
@@ -287,7 +350,7 @@ namespace LaunchPlugin
             Progress = null;
         }
 
-        private bool Loaded(EngineerFrame f)
+        private bool Loaded(EngineerFrame f, double? progress)
         {
             if (_loading == null) return true;
             if (!_loading.IsCompleted) return false;
@@ -295,7 +358,13 @@ namespace LaunchPlugin
             {
                 var saved = _loading.GetAwaiter().GetResult();
                 if (saved.Through > f.Time) throw new InvalidDataException();
+                if (saved.Recovery != null && (!AuthorityFor(f).HasValue || !(progress >= saved.Recovery.Progress)))
+                {
+                    Storage = "Recovery held";
+                    return false;
+                }
                 Record = saved;
+                _returning = saved.Recovery != null && !saved.Recovery.Superseded;
                 _driver = Record.Drivers.LastOrDefault()?.User;
                 Storage = "Local";
             }
@@ -311,15 +380,24 @@ namespace LaunchPlugin
         internal void Flush()
         {
             System.Threading.Tasks.Task pending;
-            lock (Sync) pending = _tail;
+            lock (Sync)
+            {
+                // Plugin End may be the final callback, without an explicit Suspend.
+                if (!_committing && !_returning && Record?.Recovery != null && Clock > Record.Recovery.Through)
+                    Save();
+                pending = _tail;
+            }
             try { pending.GetAwaiter().GetResult(); }
             catch (Exception) { /* A failed read is handled by Loaded on the next update. */ }
         }
 
-        private void Save()
+        private void Save(EngineerCheckpoint retired = null, long? epoch = null)
         {
             var store = _store;
             if (store == null || _loading != null) return;
+            if (retired == null && Record.Recovery != null && !QualifiedEpoch().HasValue) return;
+            StampObservation();
+            _saveVersion++;
             var snapshot = Record.Snapshot();
             _tail = _tail.ContinueWith(_ =>
             {
@@ -327,10 +405,32 @@ namespace LaunchPlugin
                 try
                 {
                     BeforeWrite?.Invoke();
-                    store.Save(JsonConvert.SerializeObject(snapshot));
+                    if (snapshot.Recovery == null) store.Save(snapshot.Encode());
+                    else
+                    {
+                        snapshot.Recovery.Validate(snapshot);
+                        store.Prepare(snapshot.Encode(), true);
+                        if (retired == null) store.Commit(snapshot.Recovery);
+                        else lock (Sync)
+                        {
+                            EngineerPlan.Require(_store == store && epoch.HasValue && QualifiedEpoch() == epoch,
+                                "Authority changed while replacing the checkpoint.");
+                            store.Commit(snapshot.Recovery, retired);
+                        }
+                    }
                 }
                 catch (Exception) { failed = true; }
-                lock (Sync) if (ReferenceEquals(_store, store)) _failed = failed;
+                lock (Sync)
+                {
+                    if (_store != store) return;
+                    _failed = failed;
+                    if (failed && retired != null && Record.Recovery?.PlanId == snapshot.Recovery.PlanId)
+                    {
+                        Record.Recovery = retired;
+                        _loadedPlan = Guid.Empty;
+                        Detach();
+                    }
+                }
             }, System.Threading.Tasks.TaskScheduler.Default);
         }
 
@@ -359,11 +459,19 @@ namespace LaunchPlugin
                 int? lap = completed >= 0 ? completed : null;
                 if (_generation != f.Generation || Record == null || Record.Key != f.Event + "/" + f.Entry)
                     Open(f, folder);
-                if (!Loaded(f)) return;
+                double? next = lap.HasValue && pct >= 0 && pct < 1 ? lap + pct : null;
+                if (!Loaded(f, next)) return;
+                if (Record.Recovery != null && (!AuthorityFor(f).HasValue || f.Time < Record.Through ||
+                    (_returning && !(next >= Record.Recovery.Progress))))
+                {
+                    Suspend();
+                    return;
+                }
                 // A silent host can resume with an advancing clock and no stale callback.
                 if (_lastObservation?.Fresh == false) Suspend();
                 bool discontinuity = f.Time < Clock || f.Time - Clock > 2;
-                if (discontinuity) InterruptComparisons();
+                if (discontinuity && Record.Recovery != null && RecoveryAuthority != null) Suspend();
+                else if (discontinuity) InterruptComparisons();
                 var e = Record;
                 Clock = f.Time;
                 e.Limit = Convert.ToString(read(EngineerContext.Y + "WeekendInfo.WeekendOptions.IncidentLimit"));
@@ -380,6 +488,9 @@ namespace LaunchPlugin
                     _sectors.Remove(idx);
                     _mixedWeather = true;
                 }
+                if (e.Recovery != null && _lastObservation != null && (_lastObservation.Active != f.Active ||
+                    _lastObservation.Local != f.Local || _lastObservation.Player != f.Player ||
+                    _lastObservation.Spectating != f.Spectating || _lastObservation.Driving != f.Driving)) _decision++;
                 _lastObservation = f;
                 if (f.SessionState < 4)
                 {
@@ -437,7 +548,6 @@ namespace LaunchPlugin
                 }
 
                 double? before = Progress;
-                double? next = lap.HasValue && pct >= 0 && pct < 1 ? lap + pct : null;
                 // Ignore one-sided wrap updates until both halves agree.
                 if (_gap) { _observedEntry = false; _lane = null; Progress = null; _skewSince = null; }
                 if (next.HasValue && (!Progress.HasValue || (next >= Progress && next - Progress < 0.5)))
@@ -566,6 +676,7 @@ namespace LaunchPlugin
                     if (!_exitProgress.HasValue) _canAssume = false;
                 }
                 if (lane || _gap || changed) _eligibleCrossing = null;
+                if (_fixedSchedule && QualifiedEpoch() != _followingEpoch) Detach();
                 Crossing(f, discontinuity ? null : before, lane);
                 Boundary();
                 _greenSeen = _gap = false;
@@ -573,7 +684,7 @@ namespace LaunchPlugin
                 _lane = lane;
                 e.Total = points;
                 e.Through = Clock.Value;
-                if (dirty) Save();
+                if (dirty || (_returning && QualifiedEpoch().HasValue && Clock > Record.Recovery.Through)) Save();
             }
         }
     }

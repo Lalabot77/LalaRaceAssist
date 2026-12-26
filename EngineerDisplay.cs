@@ -324,7 +324,7 @@ namespace LaunchPlugin
                 view["RaceRemainingSec"] = time >= 0 && time < 604800 ? time : null;
                 view["RaceRemaining"] = race ? Duration(time) : "--";
                 view["StintElapsedSec"] = stint?.Elapsed(Clock);
-                view["StintLaps"] = stint?.LastLap - stint?.FirstLap;
+                view["StintLaps"] = stint?.ObservedLaps;
                 view["StintPartial"] = stint?.Partial;
                 view["StintAverageSec"] = stint?.Average;
                 view["LastThreeSec"] = stint?.LastThree;
@@ -520,7 +520,7 @@ namespace LaunchPlugin
             bool team = row.CarIdx == field.Player;
             view[prefix + "ThreeSec"] = team ? ours : observation.RawThree;
             view[prefix + "ThreeDeltaSec"] = team ? null : observation.RawThree - ours;
-            view[prefix + "ObservedLaps"] = team ? stint?.LastLap - stint?.FirstLap : observation.ObservedLaps;
+            view[prefix + "ObservedLaps"] = team ? stint?.ObservedLaps : observation.ObservedLaps;
             if (!team && !prefix.StartsWith("Board", StringComparison.Ordinal))
                 view[prefix + "ObservedStops"] = observation.Entries;
         }

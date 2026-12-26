@@ -1,5 +1,7 @@
 # Quick Start
 
+**After an absence** · Keep Follow detached. Verify the current driver, fuel and open work with the team. [Race Plan recovery](Features/Race_Engineer_Guide.md#after-an-absence) is an offline candidate with live Apply disabled.
+
 On [003C](Reviews/2026-12-23_Race_Engineer_003C/README.md), use WIDGETS to choose a strip and Class Leader → TRACK to inspect physical traffic. RETURN on Adjust goes to Next Pit Stop. Confirm exits discard unapplied edits.
 
 On the [003B review dashboard](Reviews/2026-12-22_Race_Engineer_003/003B/README.md), tap Track / Air Temps for Weather or Track Conditions for Track Map. RETURN brings you home. Dashes mean unavailable.

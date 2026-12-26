@@ -57,6 +57,7 @@ namespace LaunchPlugin
                 _historyOwner = record;
                 Filter.Text = "";
             }
+            HistoryGaps.ItemsSource = record?.Recovery?.Gaps;
             var current = record?.Current;
             Stints.Text = EngineerSession.Comparison(record);
             Drivers.Text = record == null ? "No observations" : string.Join("     →     ", record.Drivers.Select(d =>
@@ -76,7 +77,7 @@ namespace LaunchPlugin
             {
                 No = i + 1, Driver = s.Mixed ? "Mixed" : s.Driver ?? "—",
                 Time = EngineerSession.Duration(s.Elapsed(s.End)),
-                Laps = s.LastLap - s.FirstLap, Average = EngineerSession.RacingTime(s.Average), Best = EngineerSession.RacingTime(s.Best),
+                Laps = s.ObservedLaps, Average = EngineerSession.RacingTime(s.Average), Best = EngineerSession.RacingTime(s.Best),
                 Last3 = EngineerSession.RacingTime(s.LastThree), Points = s.Points?.ToString() ?? "—",
                 Plan = !s.Partial && record.Key == _state.FollowKey && i == 0 && i < _state.Runs.Count && s.End.HasValue ?
                     (s.End.Value - s.Start - _state.Runs[i].Seconds).ToString("+0;-0;0") + " s" : "—",
@@ -116,7 +117,7 @@ namespace LaunchPlugin
         {
             if (record == null) return "No observed history";
             var rows = record.Actual.Where(s => s.User > 0 && !s.Mixed && !s.Partial && s.End.HasValue);
-            return "Complete single-driver runs only · team points during those intervals\n" +
+            return (record.Recovery?.Gaps.Count > 0 ? "PARTIAL HISTORY · incomplete driver totals\n" : "") + "Complete single-driver runs only · team points during those intervals\n" +
                 string.Join("\n", rows.GroupBy(s => s.User).Select(group =>
                     group.Last().Driver + "   " + EngineerSession.Duration(group.Sum(s => s.End.Value - s.Start)) +
                     "   /   " + (group.All(s => s.LastLap >= s.FirstLap) ? group.Sum(s => s.LastLap - s.FirstLap).ToString() : "—") +

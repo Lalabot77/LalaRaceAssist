@@ -1,5 +1,7 @@
 # First proposal · RESUME FROM NOW
 
+**Historical proposal.** [ENGINEER 004 decisions and implementation](../2026-12-26_Race_Engineer_004/README.md) supersede the open recovery questions below. Local verified observers are eligible under the same shared authority. Unresolved past work can remain open after explicit acknowledgement. Prospective undo requires an unchanged decision interval. Operational writes remain unavailable.
+
 [Owner review](README.md) · [Dependencies](Dependencies.md) · [Acceptance gates](Acceptance.md)
 
 **Decision requested, no implementation authorised.** Give the operator a way to attach a fixed remaining schedule to a verified present observation after a gap. Put it in the Engineer plugin only. Screen 01 reflects the result. Keep ordinary Follow, original plan, Strategy, measured ledgers and driver behaviour intact. Do not solve a new race or take work from #929.
