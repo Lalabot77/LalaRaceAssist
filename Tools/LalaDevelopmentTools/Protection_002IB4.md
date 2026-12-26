@@ -60,3 +60,49 @@ Recommend retaining **two seconds from dispatch for the verified launcher only**
 A future qualification needs fresh Command Centre authority, exclusive laptop access, current owner supervision, fresh protection, licensed original G, Snapshot OFF, two healthy workers and the independent witness active before arming. Follow the [single handoff](Controller/README.md) and [witness procedure](Observation_002IB3.md#boundaries-and-use). Require one Spielberg dispatch, both independent identity decisions, valid launcher lifecycle, native and SDK recording and advancing proof at recorded 1×, one conditional SDK Live, independent transport confirmation, five-second settlement, normal closure, protected recovery and independent original-only restart. Retain fallback and every existing deadline including 90 s single, 120 s pair, Live before Replay +25 s or gate +40 s whichever is earlier and intermediate cap 35 s. Any failure stops progress. No automatic repeat.
 
 No runtime requested from the laptop by these tests. No installation, production or dashboard changes, Snapshot migration or merge. Paired runtime on HOLD. 002IB unqualified. 002J and 003 on HOLD. Next independent number 003.
+
+## Offline verification and candidate
+
+**OWNER REVIEW · Laptop · 2026-12-26.** Tested source [`3804de5e377e34695623a1c9f05c2e346d3baaf6`](https://github.com/Lalabot77/LalaRaceAssist/commit/3804de5e377e34695623a1c9f05c2e346d3baaf6) on `codex/881-workflow-002h-laptop`. Parent `f4d7060f02d57fd2c736397a737e4fe88fe9fa16` retains the 002IB3 investigation, the 002IB1 correction and accepted 002IA1 evidence. This verification record changes documentation only.
+
+1. **Compilation PASS.** Visual Studio MSBuild 18.12.3 rebuilt the existing Development Tools Release project for .NET Framework 4.8, C# 7.3. Zero warnings and errors. The v0.6.1.0 DLL matches the prior SHA-256. No compiled component changed.
+2. **Automated logic PASS in separate fixtures.** Both poll trace modes, synthetic single and pair, one-shot logic, dispatch, entry transitions, shutdown, loss, evidence and recovery cases passed as detailed below. Combined runs also exposed Windows file-access failures. Preserve those failures in the reliability assessment.
+3. **Static and integration checks PASS within offline scope.** PowerShell parse and checkout hashes, scoped diff and whitespace checks, local documentation links, both wire profiles, private evidence checks and real isolated Windows child enumeration. The worker, observer and controller exercises use distinct fixtures. No single offline run reproduces the complete installed environment.
+4. **Manual SimHub runtime NOT PERFORMED.** No reservation, installation, SimHub launch or actual replay dispatch. No runtime acceptance for this correction or the pair. Property Snapshot list reviewed: no, because no SimHub property or export changed.
+
+### Regression evidence
+
+* Guard parser and timing checks covered split and invalid native events, stale or duplicate phases, original host change, peer loss, start, Live, intermediate, final settlement and absolute cutoffs, reserve fallback and blocked normal shutdown. The first empty sample after either identity cutoff required an OS exit strictly before that cutoff. Equal, later or absent timestamps stopped progress. A retired slot refused reuse.
+* The dispatch fixture rejected missing playback after exit codes 0, −1 and 7, preserved late native evidence and the original failure, and accepted valid delayed confirmation within the unchanged limits. The independent process witness exercised five children, including overlapping lifetimes, parent loss and a short child of about 106 ms whose detailed CIM metadata was unavailable. Missing metadata gives no worker identity credit.
+* Both workers verified the real sleeping child in the exact and delayed exercises above. The fixture requests an abort after observing retirement. In the exact case one worker saw the abort and the other saw the host double exit first. Both reported exit. This checks normal close handling without asserting delivery. A development-only peer simulation originally collided with its own result file. The disposable adapter now allows that peer to leave without writing a competing result.
+* The SDK logic suite passed 18 one-shot and 15 paired-request scenarios. The standard synthetic single saw Replay at +18 ms and delivery confirmation at +919 ms with exit 0. The delayed single saw Replay at +1,026 ms and confirmation at +2,141 ms with exit −1. Each used one start, one conditional setter, native and SDK confirmation, normal closure and End. The first single also covered 17 refusal cases, two export collisions, queue saturation, stale and out-of-order input, blocked reads and evidence alteration.
+* Both independent guards detected unexpected controller exit in six loss fixtures (three initial, intermediate Live, second Replay and incomplete transition). The separate forwarding exercise also tested controller death while the verified child was present. The default [Test-Campaign](Controller/Test-Campaign.ps1) still includes the six loss cases. Use `-SkipLoss -KeepEvidence` and `-LossOnly` together as separate test invocations to reproduce the split coverage.
+* The synthetic delayed-context pair used two distinct permissions, dispatches and setters, with intermediate Live of 16.909 s. SDK sequence progression was 12 → 13 → 14 and 66 → 67 → 68. Archived A and B receipts both bound to their own intents. A presented for B failed. Stale evidence, duplicate or third starts, missing intermediate evidence, expiry and altered second evidence were rejected. Consumed, Wrong, Missing and Setter fault cases preserved the first result. NoStatus, NoFrame and NoMetadata stopped without advancement or a setter. This preserves the 002IB1 transition in the fixture.
+* Both protected recovery fixtures passed, including the 13 invalid or duplicate keys, interrupted evidence, independent restart record and preservation of a failed playback verdict after recovery. The independent restart here is simulated.
+
+### Reliability exceptions and scope of review
+
+**Windows file-access contention remains OPEN.** Separate synthetic runs stopped on denied heartbeat file moves at worker startup (including delayed publication and controller-loss fixtures), during a single and during a pair after the first result was sealed. A different intermediate loss exercise stopped on the existing clock-change check. Neither a clean combined run nor long-duration reliability is claimed. The successful cases above used fresh isolated test directories. No heartbeat, clock, retry or contention policy was changed. Preserve the private successful and failed evidence separately.
+
+Request fresh Command Centre authority for **one supervised single** using the existing Spielberg profile and independent process witness. Require both verified identities, actual lifecycle evidence and full automatic playback and return, including protected recovery. A protective stop is a failed qualification. Retain the existing conversation, worktrees, both branches, draft PR #1021 and private archives. No paired allocation or merge requested.
+
+### SHA-256 of the laptop checkout
+
+Hashes below cover the Windows files as tested, including line endings. The DLL is a local build output. The executable candidate is pinned by the source commit above.
+
+|Relative to this folder|SHA-256|
+|---|---|
+|`Forwarding.ps1`|`B70A64F3EE31C71C61EAC44E60F7068EC020FC24D35EAB0498F09551B3572333`|
+|`PairGuard.ps1`|`73CB0A1A565B5401AA01FE7D0A1B5AF27A0FFE92428CE758D1DE0A8264B80506`|
+|`Controller/Campaign.ps1`|`56BA3D510FEA912B0279FA429CAC6002CB476B1FAC12AD0064DB4D9436FDDDD5`|
+|`Controller/Watch-Forwarding.ps1`|`10E953A4FB4EE2C4D326294A1353316C1A8454CDF86800AEDF626868C0B02634`|
+|`Controller/Test-Campaign.ps1`|`77C5DF61C58A7FF53B0CF7541E1BCF8B676319CD37A2A1F407AA55D85FD2C676`|
+|`Controller/Test-Workers.ps1`|`8D5F81AB4C86394FFA47F2579713646E48A11D2AEA7DB431C456E42440C26F04`|
+|`Controller/Test-Host.ps1`|`4BF78C971251FF8B6D9786EC31EA37FC30E13C4ED21EE3D36ED10D11CFA0EF63`|
+|`Controller/Test-ForwardWorkers.ps1`|`4B0F3378EBB1EE8C8036CF5AD06C637D890A25330C0EA051D3A74995315E768E`|
+|`Controller/Test-PollTrace.ps1`|`4AF7C799E55C505143DA9C5AE10FC59FA783D34B9686F41E8CB5FEDCCF2233CD`|
+|`Controller/Test-Recovery.ps1`|`D385CF6CD5EC504CD2409DE5196D31FA2DBB0FD1BA9F966764FEF9B206F922B2`|
+|`PairState.ps1`|`B62D482EE975181DC222FD85458949FF3575BDD5E70AD92691B0E0B11DB5931F`|
+|`Controller/Start-Observation.ps1`|`35F11084DABEEB65A0348328B0FE7C3075C753CB42A01FBD173FEDD6698CC65D`|
+|`Controller/Invoke-Campaign.ps1`|`254031F16A2D003F72C8C425165D61A21B21A50B244DBEA2C9824949D66C8839`|
+|`bin/002IB1/Release/LalaDevelopmentTools.dll`|`0190F7B31C72DB37B465F797E290867FC8B34E1CFF082C4C6A26CEE25A5DBFD3`|
