@@ -274,6 +274,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
   - the obsolete direct-transport note has been removed from the Pit Commands binding UI,
   - no `Pit command transport` combo/tooltip is exposed; pit/custom commands use fixed plugin-owned direct window-message transport.
 - `DashesTabView.xaml` now includes a collapsed `Custom Messages` expander in the Bindings tab with 10 rows; each row has a `Label` textbox tooltip (friendly feedback name), `Message` textbox tooltip (message text to send), and a binding row for `LalaLaunch.CustomMessage01..10`.
+  - Pit/PitExit snapshots include the [label and configured flag](SimHubParameterInventory.md#custom-message-buttons) for each slot. The flag reflects nonblank Message input. Both editor tooltips are unchanged.
 - `GlobalSettingsView.xaml` `Mute Shift Assist sound in replay` tooltip says replay sessions suppress only Shift Assist audio while lights, learning, and other Shift Assist logic continue normally.
 - `GlobalSettingsView.xaml` `Shift Assist Debug CSV` tooltip explains per-tick diagnostic CSV logging.
 - `GlobalSettingsView.xaml` `Shift Assist Debug Max Hz` textbox tooltip documents valid range (1..60 Hz).

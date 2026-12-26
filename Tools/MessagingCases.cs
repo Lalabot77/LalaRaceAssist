@@ -90,6 +90,7 @@ namespace LaunchPlugin
         }
         static int Main()
         {
+            new CustomMessageCases().Run();
             Console.WriteLine("category\tid\tstatus");
             var file = MessageDefinitionStore.GetFilePath();
             if (File.Exists(file)) throw new Exception("requires fresh fixture");

@@ -142,6 +142,8 @@ Each slot has:
 - message text content,
 - its own bindable plugin action (`LalaLaunch.CustomMessage01` ... `LalaLaunch.CustomMessage10`).
 
+A dashboard can [show your label and whether the slot has a message](../Internal/SimHubParameterInventory.md#custom-message-buttons). Enter some text in **Message** to configure a slot. A default label alone leaves it unconfigured. The indicator can stay on even when iRacing chat is unavailable.
+
 Custom message slot values persist across SimHub restarts. Slot collection changes save immediately; slot text edits use a short debounce and are flushed on normal runtime/shutdown so settled edits are retained.
 
 Use these for common race-chat messages you want on hardware buttons, keyboard keys, or dashboard virtual buttons, without exposing chat transport details in normal workflow.

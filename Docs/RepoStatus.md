@@ -1,3 +1,7 @@
+## CORE 027 — Custom Message Metadata Exports
+
+**OWNER REVIEW · Cloud** · [Button contract](Internal/SimHubParameterInventory.md#custom-message-buttons) from `a0c7a370`. The [isolated C# 7.3 fixture](../Tools/CustomMessageCases.cs) verified all ten pairs against synthetic settings and captured registrations, including edits, reload, missing rows and Pit/PitExit grouping. Messaging retained 14 passes and six known outcomes. No Visual Studio solution build or SimHub execution on this host. Native property discovery and display remain unverified. No dashboard rollout.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

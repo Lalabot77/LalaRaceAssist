@@ -8167,6 +8167,28 @@ namespace LaunchPlugin
             }
         }
 
+        private void AttachCustomMessageExports()
+        {
+            // AttachCore getters return object. Box both flags once at registration.
+            object configured = true;
+            object unconfigured = false;
+            for (int slotNumber = 1; slotNumber <= CustomPitMessageSlotCount; slotNumber++)
+            {
+                int index = slotNumber - 1;
+                string prefix = $"Pit.CustomMessage{slotNumber:00}";
+
+                CustomMessageSlot ReadSlot()
+                {
+                    var slots = Settings?.CustomMessages;
+                    return slots != null && index < slots.Count ? slots[index] : null;
+                }
+
+                AttachCore(prefix + ".Name", () => ReadSlot()?.Name ?? string.Empty);
+                AttachCore(prefix + ".Configured", () =>
+                    string.IsNullOrWhiteSpace(ReadSlot()?.MessageText) ? unconfigured : configured);
+            }
+        }
+
         private void AttachDashboardVersionExports(string propertyKey)
         {
             AttachCore("Dashboards." + propertyKey + ".ExpectedVersion", () => ResolveDashboardExpectedVersion(propertyKey));
@@ -9100,6 +9122,7 @@ namespace LaunchPlugin
             AttachCore("OfflineDataModule", () => Settings?.OfflineDataModule == true ? 1 : 0);
             AttachCore("PitScreenActive", () => _pitScreenActive);
             AttachCore("PitScreenMode", () => _pitScreenMode);
+            AttachCustomMessageExports();
             AttachCore("Pit.Command.DisplayText", () => _pitCommandEngine.DisplayText);
             AttachCore("Pit.Command.Active", () => _pitCommandEngine.Active);
             AttachCore("Pit.Command.Severity", () => _pitCommandEngine.Severity);

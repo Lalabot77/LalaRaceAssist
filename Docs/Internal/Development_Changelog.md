@@ -1,3 +1,7 @@
+## CORE 027 — Custom Message Metadata Exports (#881)
+
+Both dashboard-facing and internal. Added [ten read-only label and configured pairs](SimHubParameterInventory.md#custom-message-buttons) to the existing Pit/PitExit snapshot group. Bindings edits appear on the next read. Existing actions, send checks, feedback, settings schema and dashboard packages are unchanged. The [Messaging fixture](../../Tools/Test-Messaging.py) checks these getters independently of MSGV1.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
