@@ -124,12 +124,21 @@
                         <TextBlock x:Name="Anchor"/>
                         <WrapPanel VerticalAlignment="Center">
                             <TextBlock VerticalAlignment="Center" Text="Litres"/>
-                            <TextBox x:Name="Quantity" ToolTip="Report fuel aboard at the moment you apply."/>
+                            <TextBox x:Name="Quantity" ToolTip="Working litres at entry. Press Enter or leave the field to adopt. Confirm separately."/>
                             <TextBlock VerticalAlignment="Center" Text="L/lap"/>
-                            <TextBox x:Name="Burn" ToolTip="Adopted burn in litres per lap to two decimal places."/>
-                            <Button x:Name="ConfirmFuel" Content="APPLY" Tag="Apply" Background="#08637B"/>
-                            <Button Content="RESET" Tag="Reset"/>
+                            <TextBox x:Name="Burn" ToolTip="Prospective litres per lap. Enter or leave the field to adopt two decimals."/>
+                            <Button x:Name="ConfirmFuel" Content="CONFIRM FUEL" Tag="ConfirmFuel" Background="#08637B"/>
+                            <Button Content="−1 L" Tag="FuelMinus"/>
+                            <Button Content="+1 L" Tag="FuelPlus"/>
+                            <Button Content="−0.05" Tag="RateMinus"/>
+                            <Button Content="+0.05" Tag="RatePlus"/>
                             <Button x:Name="Full" Content="ASSUME FULL" Tag="AssumeFull"/>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <TextBlock x:Name="ReserveStatus" VerticalAlignment="Center"/>
+                            <Button Content="−5%" Tag="ReserveDown"/>
+                            <Button Content="+5%" Tag="ReserveUp"/>
+                            <Button Content="INHERIT" Tag="InheritReserve" ToolTip="Use the plugin pit-entry reserve. Leaves the last report unchanged."/>
                         </WrapPanel>
                         <TextBlock x:Name="Feedback" Foreground="#FFC247"/>
                     </StackPanel>

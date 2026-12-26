@@ -62,7 +62,7 @@ def check_bindings(out):
                     visit(child)
 
     with ZipFile(ROOT / "Dash Files/Lala-Race Engineer.simhubdash") as archive:
-        # Both native exits must abandon a preview. Navigation remains local to the screen.
+        # Both exits retire tablet input without discarding working values. Navigation remains local to the screen.
         screens = json.loads(archive.read("Lala-Race Engineer/Lala-Race Engineer.djson"))["Screens"]
         ids = {screen["ScreenId"]: screen["Name"] for screen in screens}
         def buttons(items):
@@ -73,8 +73,8 @@ def check_bindings(out):
         confirm, = [screen for screen in screens if screen["Name"] == "Confirm"]
         exits = [(ids[b["Behavior"]["Settings"]["ScreenId"]], b.get("TriggerAction"))
                  for b in buttons(confirm["Items"])]
-        if sorted(exits) != [("Overview", "LalaLaunch.RE.Cancel"), ("Traffic", "LalaLaunch.RE.Cancel")]:
-            raise ValueError(f"Confirm exit does not cancel the draft: {exits}")
+        if sorted(exits) != [("Overview", "LalaLaunch.RE.CloseFuel"), ("Traffic", "LalaLaunch.RE.CloseFuel")]:
+            raise ValueError(f"Confirm exit does not close the tablet: {exits}")
         for name in archive.namelist():
             if name.endswith(".djson"):
                 visit(json.loads(archive.read(name).decode("utf-8-sig")))

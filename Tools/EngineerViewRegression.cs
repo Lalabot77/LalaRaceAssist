@@ -45,6 +45,7 @@ internal static class EngineerViewRegression
             Set(frame,"Received",Stopwatch.GetTimestamp());
             Set(frame,"Event","demo"); Set(frame,"Entry","team"); Set(frame,"Player",0);
             Set(frame,"Generation",1); Set(frame,"SessionState",4); Set(frame,"Number","42");
+            Set(frame,"Local",8); Set(frame,"Driving",false); Set(frame,"Spectating",true);
             Set(frame,"Active",7); Set(frame,"Rank",3); Set(frame,"Driver","Example driver"); Set(frame,"Replay",true); Set(frame,"Time",16342d);
             double fraction=.62;
             Func<string,object> read = key => {
@@ -161,14 +162,16 @@ internal static class EngineerViewRegression
             Call(session,"Act","Clear");
             Call(control,"Refresh");
             if(!((string)((Button)control.FindName("Tyres")).Content).Contains("OFF"))throw new Exception("service to WPF");
+            Call(control,"Refresh");
             Call(control,"BeginEdit");
             ((TextBox)control.FindName("Quantity")).Text="38.25";
             ((TextBox)control.FindName("Burn")).Text="3.19";
+            Call(control,"FinishEdit");
             Tap(control,"ConfirmFuel");
             if((double)Call(session,"Operation","Fuel")!=38.25)throw new Exception("WPF fuel");
-            Call(session,"Act","Preview");
-            Call(session,"Act","LitreDown");
-            Call(session,"Act","Apply");
+            Call(session,"Act","OpenFuel");
+            Call(session,"Act","FuelMinus");
+            Call(session,"Act","CloseFuel");
             Call(control,"Refresh");
             if(!((TextBlock)control.FindName("Amount")).Text.StartsWith("37."))throw new Exception("dashboard fuel");
             Call(control,"BeginEdit");
@@ -176,13 +179,15 @@ internal static class EngineerViewRegression
             fraction=.87;
             Set(frame,"Time",16367d);
             Call(session,"Update",frame,null,read,false);
+            Call(control,"FinishEdit");
             Tap(control,"ConfirmFuel");
-            if(Math.Abs((double)Call(session,"Operation","Fuel")-36.45)>.001 ||
+            if(Math.Abs((double)Call(session,"Operation","Fuel")-36.4525)>.001 ||
                 (double)Call(session,"Operation","AgeSec")!=25)throw new Exception("moving WPF burn correction");
             Call(control,"BeginEdit");
             ((TextBox)control.FindName("Quantity")).Text="0";
             fraction=.88;
             Call(session,"Update",frame,null,read,false);
+            Call(control,"FinishEdit");
             Tap(control,"ConfirmFuel");
             if((double)Call(session,"Operation","Fuel")!=0)throw new Exception("fresh keyboard zero");
             var record=Read(session,"Record");

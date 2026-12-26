@@ -344,7 +344,7 @@ namespace LaunchPlugin
 
         private static readonly string[] OperationsFields =
         {
-            "FuelDirty", "CanConfirm", "FuelEditable", "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
+            "ReportAge", "FuelEditorReady", "FuelDirty", "CanConfirm", "FuelEditable", "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
             "ReservePercent", "ReserveLocal", "Reserve", "Mode", "Push", "Normal", "Save", "Target", "Reach", "PitLap", "StintRemaining",
             "StintRemainingSec", "FuelAdd", "Tyres", "TearOff", "Repair", "RepairAvailable", "BoxSec", "LossSec",
             "CanAssume", "Revision", "ServiceAction", "ConfirmedLap", "ReachPush", "ReachNormal", "ReachSave",
@@ -377,6 +377,8 @@ namespace LaunchPlugin
                 switch (field)
                 {
                     case "ServiceAction": return AnyService(o) ? "CLEAR ALL" : "SELECT ALL";
+                    case "ReportAge": return Duration(age);
+                    case "FuelEditorReady": return Editable && _tabletToken == EditToken;
                     case "FuelDirty": return _dirty;
                     case "CanConfirm": return CanConfirm;
                     case "FuelEditable": return Editable;
