@@ -156,6 +156,14 @@ Canonical log wording and meaning live in `Docs/Internal/SimHubLogMessages.md`; 
   - telemetry suppression diagnostics are transition/throttled `Enable Debug Logging` details (no per-tick spam), with explicit always-on suppression-clear transition logging.
 - tyre mode transitions, one-shot command sends, and truth-mirror / AUTO-cancel reasons.
 
+## Command expiry and recovery
+
+DriverAuthority checks the outgoing bound frame under its lock when replacing it. At two seconds without session-time advancement that frame is stale. The next fresh binding retires the old command epoch even when no callback or getter reported expiry. A change in spectator evidence also invalidates the ticket, including unknown solo spectator state. Regular advancing updates keep the ticket if identity and authority remain valid.
+
+A manual press carries its initial epoch through built-in inputs, custom slot reads and manual fuel/tyre preparation. Configuration permission alone cannot authorise a send. Transport checks the ticket before Escape, T, each character and Enter. Toggle confirmation checks again after the wait and after the telemetry read. On authority loss, no retry or cleanup input is queued. Already posted keys cannot be recalled. A fresh deliberate press can proceed once eligible.
+
+An armed AUTO fuel controller continues to use its committed source during a manual selection. If the ticket expires, a concurrent or later lap crossing cannot inherit the rejected selection. New AUTO decisions use current inputs. Existing feedback still distinguishes window, chat, send and confirmation failures. See [CORE 025C](../../../Tools/Command025/README.md) for the offline boundary and held MAX integration.
+
 ## Dependencies / ordering assumptions
 - This subsystem owns transport + command dispatch and must remain the only authority for pit/custom command sends.
 - Dashboards are consumers only; they should bind plugin actions and read exports, not reimplement command logic.

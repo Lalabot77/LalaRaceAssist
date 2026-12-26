@@ -1,3 +1,7 @@
+## CORE 025C — Command Authority Expiry Correction
+
+**OWNER REVIEW · HOLD** · [#1024](https://github.com/Lalabot77/LalaRaceAssist/issues/1024) · [Isolated evidence and integration requirements](../Tools/Command025/README.md). Outstanding manual work loses its original ticket on freshness expiry or intervening veto. Independent AUTO decisions retain their current inputs. Main baseline `a0c7a370`. The temporary #1020 overlay includes a MAX-only exclusivity adjustment. Windows release build, native regressions and connected #903 acceptance remain open. No installation or production acceptance.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

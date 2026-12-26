@@ -25,7 +25,11 @@ namespace LaunchPlugin
             bool samples = solo || (owner && frame.Driving == true);
             bool changed = _generation != frame.Generation;
             Revoked = (Controls && (!controls || changed)) || (Samples && !samples);
-            if (changed || Revoked || _frame.Active != frame.Active || _frame.Local != frame.Local ||
+            // Silence can expire the outgoing frame without any intervening observation
+            // or command check. Never let an in-flight ticket bridge that gap.
+            bool recovered = _frame.Bound && !_frame.Fresh && frame.Fresh;
+            if (changed || Revoked || recovered || _frame.Spectating != frame.Spectating ||
+                _frame.Active != frame.Active || _frame.Local != frame.Local ||
                 _frame.Replay != frame.Replay || _frame.Bound != frame.Bound ||
                 _frame.SimulatorPlayback != frame.SimulatorPlayback || _frame.Player != frame.Player)
                 _authorityEpoch++;

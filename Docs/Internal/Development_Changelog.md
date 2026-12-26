@@ -1,3 +1,9 @@
+## CORE 025C — Command Authority Expiry Correction (#1024)
+
+Both driver-facing and internal. [Pit commands](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#command-expiry-and-recovery) retire stale command tickets on recovery and retain the original authority through preparation. An interrupted press cannot submit the remaining characters, Enter or delayed confirmation after recovery. Already posted input remains possible. No change to the two-second threshold, bindings, settings, message vocabulary or transport.
+
+A lap crossing during a manual fuel change exposed a second path for a rejected selection to affect AUTO. The armed controller keeps its committed source during the send. [Qualification](../../Tools/Command025/README.md) covers the current checkout and isolated CORE 024A integration. Keep all holds.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.

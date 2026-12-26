@@ -27,6 +27,7 @@ Fuel per Lap keeps its override tooltip. The [validation message](../Subsystems/
 - L40: Close without copying.
 
 ## DashesTabView.xaml
+- Pit Commands and Custom Messages retain the existing labels and bindings. The [interrupted press guidance](../Features/Pit_Assist.md#runtime-caveat) applies across bindings. No retry setting or new tooltip.
 - The plugin top-level tabs now run `OVERVIEW`, `STRATEGY`, `PROFILES`, `LAUNCH SYSTEM`, `BINDINGS`, `SETTINGS`. The Bindings tab uses expander groups for General / Dash Controls, Launch, Pit Commands, and Custom Messages.
 - `Bindings` contains only the common dash bindings for `Acknowledge` (`LalaLaunch.MsgCx`), `Toggle Pit Screen Popup`, `Plugin Quick Reset` (`LalaLaunch.PrimaryDashMode`), `Toggle Strategy Dash Mode` (`LalaLaunch.StrategyDash.ModeToggle`), `Cycle Declutter Mode`, `Toggle Dark Mode`, plus `League Class Toggle` (existing plugin action `LalaLaunch.LeagueClass.ToggleEnabled`).
 - `Toggle Strategy Dash Mode` tooltip says the binding toggles the Strategy Dash between Advanced and Simple and that current state is exported as `LalaLaunch.StrategyDash.AdvancedMode` (`true` = Advanced, `false` = Simple).

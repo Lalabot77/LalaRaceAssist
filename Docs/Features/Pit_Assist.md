@@ -148,6 +148,8 @@ Use these for common race-chat messages you want on hardware buttons, keyboard k
 
 ### Runtime caveat
 
+If telemetry stops advancing for two seconds or you lose driver authority during a pit command or custom message, the plugin stops the remaining steps. It cannot undo keys already sent. After recovery, check the pit settings and chat box before pressing again. The interrupted press does not retry automatically.
+
 LalaLaunch injects iRacing pit/custom chat messages directly (no dedicated user macro-hotkey setup required).
 
 Transport is plugin-owned and fixed to direct iRacing window-message delivery. **Bindings → Pit Commands** no longer exposes Auto/Legacy/Direct transport choices, and the legacy foreground `SendInput` path is no longer part of the normal workflow.

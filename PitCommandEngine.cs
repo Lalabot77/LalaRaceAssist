@@ -73,10 +73,11 @@ namespace LaunchPlugin
         public bool FuelSetMaxToggleState { get; private set; }
         public bool Active => !string.IsNullOrWhiteSpace(DisplayText) && DateTime.UtcNow < _messageUntilUtc;
 
-        public bool Execute(PitCommandAction action, PluginManager pluginManager, double tankSpaceLitres, PitCommandTransportMode transportMode)
+        public bool Execute(PitCommandAction action, PluginManager pluginManager, double tankSpaceLitres, PitCommandTransportMode transportMode,
+            int? expectedGeneration = null)
         {
             int? generation = ReadAuthority();
-            if (!generation.HasValue) return false;
+            if (!generation.HasValue || (expectedGeneration.HasValue && generation != expectedGeneration)) return false;
             LastAction = action.ToString();
             if (action == PitCommandAction.FuelSetMax)
             {
@@ -127,10 +128,11 @@ namespace LaunchPlugin
             return true;
         }
 
-        public bool ExecuteCustomMessage(string actionName, string messageText, string feedbackLabel, PitCommandTransportMode transportMode)
+        public bool ExecuteCustomMessage(string actionName, string messageText, string feedbackLabel, PitCommandTransportMode transportMode,
+            int? expectedGeneration = null)
         {
             int? generation = ReadAuthority();
-            if (!generation.HasValue) return false;
+            if (!generation.HasValue || (expectedGeneration.HasValue && generation != expectedGeneration)) return false;
             LastAction = string.IsNullOrWhiteSpace(actionName) ? "CustomMessage" : actionName.Trim();
             string normalized = NormalizeCustomMessage(messageText);
             LastRaw = normalized;
@@ -158,10 +160,11 @@ namespace LaunchPlugin
             return true;
         }
 
-        public bool ExecuteRawPitCommand(string actionName, string rawCommandText, string feedbackLabel, PitCommandTransportMode transportMode)
+        public bool ExecuteRawPitCommand(string actionName, string rawCommandText, string feedbackLabel, PitCommandTransportMode transportMode,
+            int? expectedGeneration = null)
         {
             int? generation = ReadAuthority();
-            if (!generation.HasValue) return false;
+            if (!generation.HasValue || (expectedGeneration.HasValue && generation != expectedGeneration)) return false;
             LastAction = string.IsNullOrWhiteSpace(actionName) ? "PitRawCommand" : actionName.Trim();
             LastRaw = rawCommandText ?? string.Empty;
 
@@ -228,6 +231,7 @@ namespace LaunchPlugin
             Thread.Sleep(ConfirmationDelayMs);
             if (ReadAuthority() != generation) return false;
             bool? after = ReadToggleState(action, pluginManager);
+            if (ReadAuthority() != generation) return false;
             bool expected = !before.Value;
             if (!after.HasValue || after.Value != expected)
             {

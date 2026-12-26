@@ -1,5 +1,7 @@
 # Project Index
 
+[Pit command authority](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#command-expiry-and-recovery) · [CORE 025C regression and MAX integration](../Tools/Command025/README.md)
+
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)

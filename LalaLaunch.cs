@@ -392,39 +392,51 @@ namespace LaunchPlugin
         public void PitToggleFastRepair() => ExecutePitCommand(PitCommandAction.ToggleFastRepair);
         public void PitToggleAutoFuel() => ExecutePitCommand(PitCommandAction.ToggleAutoFuel);
         public void PitWindshield() => ExecutePitCommand(PitCommandAction.Windshield);
+
+        // Capture before logging, configuration or snapshot reads. An offline
+        // configuration press can never become a send when telemetry returns.
+        private bool TryPreparePitAction(out Func<string, string, string, bool> send, out Func<bool> stillCurrent)
+        {
+            int? generation = _driverAuthority.CommandGeneration();
+            stillCurrent = () => generation.HasValue && _driverAuthority.CommandGeneration() == generation;
+            send = (action, raw, feedback) => generation.HasValue &&
+                _pitCommandEngine.ExecuteRawPitCommand(action, raw, feedback, ResolvePitCommandTransportMode(), generation.Value);
+            return _driverAuthority.CanConfigure;
+        }
+
         public void PitFuelControlSourceCycle()
         {
-            if (!_driverAuthority.CanConfigure) return;
+            if (!TryPreparePitAction(out var send, out var stillCurrent)) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSourceCycle action received");
-            _pitFuelControlEngine.SourceCycle();
+            _pitFuelControlEngine.SourceCycle(send, stillCurrent);
         }
 
         public void PitFuelControlModeCycle()
         {
-            if (!_driverAuthority.CanConfigure) return;
+            if (!TryPreparePitAction(out var send, out _)) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlModeCycle action received");
-            _pitFuelControlEngine.ModeCycle();
+            _pitFuelControlEngine.ModeCycle(send);
         }
 
         public void PitFuelControlSetPush()
         {
-            if (!_driverAuthority.CanConfigure) return;
+            if (!TryPreparePitAction(out var send, out var stillCurrent)) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetPush action received");
-            _pitFuelControlEngine.SetPush();
+            _pitFuelControlEngine.SetPush(send, stillCurrent);
         }
 
         public void PitFuelControlSetNorm()
         {
-            if (!_driverAuthority.CanConfigure) return;
+            if (!TryPreparePitAction(out var send, out var stillCurrent)) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetNorm action received");
-            _pitFuelControlEngine.SetNorm();
+            _pitFuelControlEngine.SetNorm(send, stillCurrent);
         }
 
         public void PitFuelControlSetSave()
         {
-            if (!_driverAuthority.CanConfigure) return;
+            if (!TryPreparePitAction(out var send, out var stillCurrent)) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSetSave action received");
-            _pitFuelControlEngine.SetSave();
+            _pitFuelControlEngine.SetSave(send, stillCurrent);
         }
 
         public void PitFuelControlSetDataLive()
@@ -511,31 +523,33 @@ namespace LaunchPlugin
             SimHub.Logging.Current.Info($"[LalaPlugin:MonitorSystem] MonitorSystemToggle -> Enabled={Settings.MonitorSystemEnabled}");
         }
 
-        public void PitTyreControlModeCycle() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.ModeCycle(); }
-        public void PitTyreControlSetOff() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.SetOff(); }
-        public void PitTyreControlSetDry() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.SetDry(); }
-        public void PitTyreControlSetWet() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.SetWet(); }
+        public void PitTyreControlModeCycle() { if (TryPreparePitAction(out var send, out _)) _pitTyreControlEngine.ModeCycle(send); }
+        public void PitTyreControlSetOff() { if (TryPreparePitAction(out var send, out _)) _pitTyreControlEngine.SetOff(send); }
+        public void PitTyreControlSetDry() { if (TryPreparePitAction(out var send, out _)) _pitTyreControlEngine.SetDry(send); }
+        public void PitTyreControlSetWet() { if (TryPreparePitAction(out var send, out _)) _pitTyreControlEngine.SetWet(send); }
         public void PitTyreControlSetAuto() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.SetAuto(); }
         public void TriggerCustomMessageSlot(int slotNumber)
         {
+            int? generation = _driverAuthority.CommandGeneration();
+            if (!generation.HasValue) return;
             string customActionName = $"CustomMessage{slotNumber:00}";
             if (Settings == null || Settings.CustomMessages == null)
             {
-                _pitCommandEngine.ExecuteCustomMessage(customActionName, string.Empty, PitCommandEngine.BuildPitCommandFailText(PitCommandFailReason.Send), ResolvePitCommandTransportMode());
+                _pitCommandEngine.ExecuteCustomMessage(customActionName, string.Empty, PitCommandEngine.BuildPitCommandFailText(PitCommandFailReason.Send), ResolvePitCommandTransportMode(), generation.Value);
                 return;
             }
 
             int index = slotNumber - 1;
             if (index < 0 || index >= Settings.CustomMessages.Count)
             {
-                _pitCommandEngine.ExecuteCustomMessage(customActionName, string.Empty, PitCommandEngine.BuildPitCommandFailText(PitCommandFailReason.Send), ResolvePitCommandTransportMode());
+                _pitCommandEngine.ExecuteCustomMessage(customActionName, string.Empty, PitCommandEngine.BuildPitCommandFailText(PitCommandFailReason.Send), ResolvePitCommandTransportMode(), generation.Value);
                 return;
             }
 
             var slot = Settings.CustomMessages[index];
             if (slot == null)
             {
-                _pitCommandEngine.ExecuteCustomMessage(customActionName, string.Empty, PitCommandEngine.BuildPitCommandFailText(PitCommandFailReason.Send), ResolvePitCommandTransportMode());
+                _pitCommandEngine.ExecuteCustomMessage(customActionName, string.Empty, PitCommandEngine.BuildPitCommandFailText(PitCommandFailReason.Send), ResolvePitCommandTransportMode(), generation.Value);
                 return;
             }
 
@@ -543,7 +557,7 @@ namespace LaunchPlugin
                 ? $"Custom Msg {slotNumber}"
                 : slot.Name.Trim();
 
-            _pitCommandEngine.ExecuteCustomMessage(customActionName, slot.MessageText, feedbackLabel, ResolvePitCommandTransportMode());
+            _pitCommandEngine.ExecuteCustomMessage(customActionName, slot.MessageText, feedbackLabel, ResolvePitCommandTransportMode(), generation.Value);
         }
 
         // Compatibility aliases retained for existing dash bindings.
@@ -553,7 +567,9 @@ namespace LaunchPlugin
 
         private bool ExecutePitCommand(PitCommandAction action)
         {
-            return _pitCommandEngine.Execute(action, PluginManager, Pit_TankSpaceAvailable, ResolvePitCommandTransportMode());
+            int? generation = _driverAuthority.CommandGeneration();
+            return generation.HasValue && _pitCommandEngine.Execute(action, PluginManager, Pit_TankSpaceAvailable,
+                ResolvePitCommandTransportMode(), generation.Value);
         }
 
         private bool SendPitFuelControlCommand(string actionName, string messageText, string feedbackLabel)
