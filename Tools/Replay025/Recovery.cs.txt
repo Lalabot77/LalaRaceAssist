@@ -1,0 +1,269 @@
+using System;
+using System.IO;
+using System.Linq;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        void Beep(bool expected, string label)
+        {
+            int plays = _shiftAssistAudio.Plays, stops = _shiftAssistAudio.Stops;
+            TriggerShiftAssistTestBeep();
+            Check(_shiftAssistAudio.Plays == plays + (expected ? 1 : 0) &&
+                  _shiftAssistAudio.Stops == stops + (expected ? 0 : 1) &&
+                  _shiftAssistAudioIssuedPulse == expected, label);
+        }
+
+        static void Sequence(string pass, int idle, int active, int last, int retentionMs)
+        {
+            var p = new Probe();
+            var waiting = new Evidence("Live", null, null, null, running: false, frame: false);
+            // Run-length controls preserve the reported sample counts. Intermediate
+            // clocks, subject, IsReplay and simulator flag are synthetic controls.
+            for (int i = 0; i < idle; i++) p.Tick(waiting, 0, elapsed: 500);
+            p.Beep(true, "idle positive control");
+            for (int i = 0; i < active; i++)
+                p.Tick(new Evidence("Replay", "Replay", "Replay", true, false,
+                    file: "Pit Entries", position: i == active-1 ? last : (int?)null, paused: false),
+                    10 + i * .5, elapsed: 500);
+            p.Beep(false, "active replay muted");
+            int generation = p.Frame.Generation;
+            for (int i = 0; i < 10; i++)
+            {
+                p.Tick(Offline, 0, elapsed: 500);
+                Check(!p.CanSend && !p.Frame.Bound && !p.Engineer.Available &&
+                      !p.IsLiveSessionActive && p._fuelFrame == null, "no frame revokes availability");
+            }
+            p.Beep(false, "retained mode suppresses idle test");
+            p.Settings.ShiftAssistMuteInReplay = false;
+            p.Beep(true, "mute disabled");
+            p.Settings.ShiftAssistMuteInReplay = true;
+            p.Settings.ShiftAssistBeepVolumePct = 0;
+            int issued = p._shiftAssistAudio.Plays;
+            p.TriggerShiftAssistTestBeep();
+            Check(p._shiftAssistAudio.Plays == issued && p._shiftAssistAudioIssuedPulse,
+                  "zero volume early return leaves prior pulse, no new play");
+            p.Settings.ShiftAssistBeepVolumePct = 100;
+
+            // First valid Live is an unresolved counterfactual in both reports.
+            p.Tick(Retained, 40, publish:false);
+            Check(p.Frame.Generation == generation + 1 && p.Frame.Fresh && p.Frame.Replay == true &&
+                  p.Frame.Driving == true && !p.CanSend, "retained recovery binds replay and vetoes dispatch");
+            Check(!p.transition && !p.continuous && p.forced == 0 && p.snapshots == 2 &&
+                  p.Engineer.Storage == "Replay", "retained recovery seeds without a replay edge");
+            Check(p.Engineer.Read("Team") == null, "new generation waits for publication");
+            p.Publish();
+            Check(p.Engineer.Read("Team") != null, "fresh replay-classified team can publish");
+            p.Tick(Retained, 40.125);
+            Check(p.continuous && !p.CanSend, "retained mode alone does not disable fuel continuity");
+            p.Beep(false, "retained test blocked on valid Live");
+            p.Tick(Live, 40.25, publish:false);
+            Check(p.transition && p.forced == 1 && !p.continuous && p.Frame.Generation == generation+2 &&
+                  p.CanSend && p.Engineer.Read("Team") == null, "delayed edge, new live binding");
+#if GUIDANCE
+            Check(p.guidanceWithdrawals > 0 && p._pendingSmoothingReset, "020A requests withdrawal");
+#endif
+            p.Beep(true, "audio recovers immediately after clear");
+            p.Engineer.Flush();
+            p.Tick(Live, 40.375, publish:false);
+            Check(!p.transition && p.forced == 1 && !p.continuous && p.Engineer.Storage == "Local" &&
+                  p.Engineer.Read("Team") == null, "outside seed, no premature live paint");
+            p.Publish();
+            p.Tick(Live, 40.5);
+            Check(p.continuous && p.Engineer.Read("Team") != null, "new live publication");
+            p.Engineer.Flush();
+            Console.WriteLine($"  {pass} {idle}/{active}/10 (reported >= {retentionMs} ms): idle mute, delayed edge, two rebindings");
+        }
+
+        static void Sources()
+        {
+            void Row(string name, Evidence evidence, bool? replay, bool command, bool snapshot, bool beep)
+            {
+                var caseProbe = new Probe();
+                caseProbe.Tick(evidence, 20);
+                Check(caseProbe.Frame.Replay == replay && caseProbe.CanSend == command &&
+                      caseProbe._lastSnapshotReplayActive == snapshot, name + " classification");
+                caseProbe.Beep(beep, name + " audio");
+                caseProbe.Engineer.Flush();
+            }
+            Row("live", Live, false, true, false, true);
+            Row("replay", Replay, true, false, true, false);
+            Row("retained", Retained, true, false, true, false);
+            Row("false live", FalseLive, false, true, false, true);
+            Row("manager alone", new Evidence("Live", null, null, null), null, false, false, true);
+            Row("text Live alone", new Evidence("Live", "Live", "Live", null), null, false, false, true);
+            Row("IsReplay alone", new Evidence(null, null, null, true), true, false, false, true);
+            Row("conflicting Live", new Evidence("Live", "Live", "Live", true), true, false, false, true);
+            Row("simulator veto", new Evidence("Live", "Live", 0, false, true), false, false, true, false);
+            Row("missing simulator", new Evidence(null, null, null, false), false, true, false, true);
+            Row("numeric nonzero", new Evidence(null, null, 2, false), true, false, true, false);
+            Row("Record text", new Evidence("Record", "Record", "Record", false), false, true, false, true);
+            Row("unknown", new Evidence("Changing", null, "unknown", null), null, false, false, true);
+            Row("mode throws", new Evidence("Fault", null, new IOException(), false, true), null, false, false, false);
+            Row("missing frame", new Evidence("Replay", null, null, false, frame:false), null, false, false, true);
+            Row("stopped game", new Evidence("Live", "Live", "Replay", true, running:false), null, false, false, false);
+
+            var p = new Probe();
+            p.Tick(Replay, 20);
+            int generation = p.Frame.Generation;
+            // Manager loss, replacement and changes are invisible to the production readers.
+            foreach (string manager in new[] { null, "Changing", "Fault", "Record", "Live", "Replay" })
+            {
+                p.Tick(new Evidence(manager, "Replay", "Replay", true, false), 20.125);
+                Check(!p.CanSend && p.Frame.Generation == generation && !p.transition, "manager isolation");
+            }
+            p.Tick(new Evidence("Replay", "Replay", null, null), 20.25);
+            Check(!p.Frame.Fresh && !p.CanSend && p.transition && !p.Engineer.Available,
+                  "mode loss withdraws and yields a false snapshot edge");
+            p.Tick(Replay, 20.375);
+            Check(p.transition && !p.continuous, "missing then restored re-interrupts");
+
+            var immediate = new Probe();
+            immediate.Tick(Replay, 10);
+            immediate.Tick(Offline, 0);
+            immediate.Tick(Live, 10.25, publish:false);
+            Check(immediate.CanSend && immediate.transition && immediate.forced == 1 &&
+                  immediate.Engineer.Read("Team") == null && !immediate.continuous, "first frame already clear");
+            immediate.Engineer.Flush();
+
+            var delayed = new Probe();
+            delayed.Tick(Replay, 10);
+            delayed.Tick(new Evidence("Live", null, "Replay", true, frame:false), 0);
+            Check(!delayed.Frame.Bound && !delayed.Engineer.Available && delayed._fuelFrame == null,
+                  "running without NewData withdraws too");
+            delayed.Tick(new Evidence("Live", "Live", null, null), 11);
+            Check(!delayed.Frame.Bound && !delayed.CanSend && !delayed.continuous &&
+                  delayed.Engineer.Read("Team") == null, "first callback lacks classification");
+            delayed.Tick(Live, 11.125, publish:false);
+            Check(delayed.CanSend && !delayed.continuous && delayed.Engineer.Read("Team") == null,
+                  "first qualified binding not itself a publication");
+            delayed.Engineer.Flush();
+            delayed.Tick(Live, 11.25, publish:false);
+            Check(delayed.Engineer.Read("Team") == null, "load cannot publish");
+            delayed.Publish();
+            Check(delayed.Engineer.Read("Team") != null, "first publication after load");
+            delayed.Engineer.Flush();
+        }
+
+        static void Storage()
+        {
+            foreach (var e in new[] { Replay, Retained, Live, FalseLive })
+            {
+                var p = new Probe();
+                p.Tick(e, 50);
+                p.Engineer.Flush();
+                p.Tick(e, 50.25);
+                p.Engineer.Flush();
+                var files = Directory.GetFiles(p.folder, "*.json");
+                bool local = e == Live || e == FalseLive;
+                Check(files.Length == (local ? 1 : 0), "event persistence boundary");
+                Check(p.Engineer.Record.Key == (local ? "live-" : "replay-") + "32-1-team/34-07",
+                      "exact storage identity");
+                if (!local) continue;
+                string key = p.Engineer.Record.Key;
+                var saved = new EngineerStore(p.folder, key).Read(key);
+                Check(saved.Drivers.Count == 1 && saved.Drivers[0].User == 7 &&
+                      saved.Current != null && saved.Actual.Count == 0, "real JSON cold read");
+                if (e == FalseLive)
+                {
+                    Check(p.CanSend && p._driverAuthority.RunWhileCurrent(
+                        p._driverAuthority.CommandGeneration().Value, () => true), "false live reaches inert authority stage");
+                    var bytes = File.ReadAllBytes(files[0]);
+                    p.Tick(Replay, 50.375);
+                    p.Tick(Replay, 50.5, lane:true);
+                    p.Engineer.Flush();
+                    Check(!p.CanSend && p.Engineer.Storage == "Replay" &&
+                          File.ReadAllBytes(files[0]).SequenceEqual(bytes), "correction isolates future replay writes");
+                }
+                else
+                {
+                    p.Tick(Offline, 0);
+                    p.Tick(Live, 51);
+                    p.Engineer.Flush();
+                    p.Tick(Live, 51.125);
+                    p.Engineer.Flush();
+                    Check(p.Engineer.Record.Key == key && p.Engineer.Record.Current.Partial &&
+                          p.Engineer.Record.Drivers.Count == 1, "matching live reload keeps partial coverage");
+                }
+            }
+            Console.WriteLine("  False Live with matched driver: command gate open, sandbox live JSON created");
+        }
+
+        static void Recovery()
+        {
+            var p = new Probe();
+            p.Tick(Replay, 10);
+            int gen = p.Frame.Generation;
+            p.Tick(Replay, 10.25, elapsed:1750);
+            Check(p.Frame.Fresh && p.Engineer.Read("Team") != null, "constant values, advancing clock");
+            var paused = new Evidence("Replay", "Replay", "Replay", true, false, file:"A", position:25, paused:true);
+            p.Tick(paused, 10.25, elapsed:1999, publish:false);
+            Check(p.Frame.Fresh && p.Engineer.Read("Team") != null, "1999 ms");
+            p.Tick(paused, 10.25, elapsed:1);
+            Check(!p.Frame.Fresh && p.Engineer.Read("Team") == null && !p.CanSend, "2000 ms frozen");
+            p.Tick(Replay, 10.375, publish:false);
+            Check(p.Frame.Generation == gen && p.Engineer.Read("Team") == null, "thaw before publication");
+#if COMPARISON
+            p.Engineer.Publish(p.Frame, p.PluginManager.GetPropertyValue, null, null, null, null, true, sampleOnly:true);
+            Check(p.Engineer.Read("Team") == null, "extra crossing cannot publish");
+#endif
+            p.Publish();
+            Check(p.Engineer.Read("Team") != null, "qualified thaw");
+            p.Tick(new Evidence("Replay", "Replay", "Replay", true, false, file:"B", position:1, paused:false), 10.5);
+            Check(p.Frame.Generation == gen && !p.transition && p.continuous, "coherent file swap invisible");
+            // A pause label alone does not veto a progressing frame.
+            p.Tick(paused, 10.625, elapsed:2100);
+            Check(p.Frame.Fresh && p.Frame.Generation == gen && p.continuous, "pause label is external");
+            var history = p.Engineer.Record;
+            p.Tick(Replay, 11.5);
+            Check(p.Engineer.Record == history && p.Frame.Generation == gen && !p.continuous, "small seek interrupts fuel only");
+            p.Tick(Replay, 16.5);
+            Check(p.Frame.Generation == gen, "exactly five seconds");
+            p.Tick(Replay, 21.501);
+            Check(p.Frame.Generation == ++gen && p.Engineer.Record != history, "over five seconds");
+            p.Tick(Replay, 11.5);
+            Check(p.Frame.Generation == ++gen, "rewind");
+            p.V[T+"SessionNum"] = 2;
+            p.Tick(Replay, 11.625);
+            Check(p.Frame.Generation == ++gen, "new session");
+            p.V[Row+"TeamID"] = 55;
+            p.Tick(Replay, 11.75);
+            Check(!p.Frame.Bound && !p.Engineer.Available, "entry conflict");
+
+            p = new Probe();
+            p.Tick(Replay, 20);
+            Check(p.Engineer.Act("Preview"), "open editor");
+            string token = p.Engineer.EditToken;
+            Check(Equals(p.Engineer.Read("Message"), "FUEL UPDATE REQUIRED"), "alert before gap");
+            Clock025.Milliseconds += 2100;
+            p.Engineer.Acknowledge();
+            Check(!p.Frame.Fresh && p.Engineer.Read("Team") == null && !p.Engineer.Act("Apply"), "silence ages getters");
+            p.Tick(Replay, 20.125, elapsed:0, publish:false);
+            Check(p.Engineer.Read("Team") == null, "silent resume before publish");
+            p.Publish();
+#if HELD
+            Check(Equals(p.Engineer.Read("Message"), "FUEL UPDATE REQUIRED") &&
+                  p.Engineer.Operation("PreviewBurn") == null, "withdrawn alert press ignored and draft gone");
+#endif
+            bool revived = p.Engineer.Confirm(token, 25, 3);
+#if HELD
+            Check(!revived && p.Engineer.Record.Current.TimingGap, "old edit rejected after silence");
+#else
+            Check(revived, "characterise baseline edit revival");
+#endif
+            p.Engineer.Suspend();
+            p.Tick(Replay, 20.25, publish:false);
+            bool early = p.Engineer.Read("Team") != null;
+#if HELD
+            Check(p.Engineer.Read("Message") == null && !p.Engineer.Act("Select"), "no old alert or early action");
+            Check(!early && p.Engineer.EditToken == "", "short suspension waits for publish");
+#else
+            Check(early, "characterise old publication revival");
+#endif
+            p.Publish();
+            Check(p.Engineer.Read("Team") != null, "fresh projection follows recovery");
+            Console.WriteLine($"  Silent old token accepted={revived}, short-gap early team={early}");
+        }
+    }
+}
