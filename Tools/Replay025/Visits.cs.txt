@@ -1,0 +1,364 @@
+using System;
+using System.Linq;
+using System.IO;
+using S = LaunchPlugin.SessionSummaryRuntime;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        static Probe Started()
+        {
+            var p = new Probe();
+            p.Tick(Replay, 9.875, state:3);
+            p.Tick(Replay, 10);
+            p.Engineer.SetPlan(new EngineerPlan {
+                Start = new DateTime(2027, 1, 30), Count = 5, Capacity = 80, Burn = 4, Cadence = 1,
+                TyreTime = 12, Pace = 100, Reserve = 4, Lane = 25, Rate = 2,
+                Roster = { new EngineerDuty { Driver = "A" }, new EngineerDuty { Driver = "B" } }
+            }, true, true);
+            Check(p.Engineer.FollowKey != null && p.Engineer.LockedRuns == 1, "pre-green Follow");
+            return p;
+        }
+
+        static void Roles()
+        {
+            var p = new Probe();
+            p.Tick(Live, 10);
+            p.Engineer.Flush();
+            p.Tick(Live, 10.125);
+            int epoch = p._driverAuthority.CommandGeneration().Value;
+            int gen = p.Frame.Generation;
+            string key = p.Frame.Entry;
+            p.V[T+"CamCarIdx"] = 53;
+            p.Tick(Live, 10.25, lane:true);
+            Check(p.CanSend && p.Frame.Generation == gen && p.Frame.Entry == key &&
+                  p.Engineer.Record.Trips == 1, "camera independent");
+            p.V[Row+"UserID"] = 8;
+            p.V[G+"Spectating"] = true;
+            p.Tick(Live, 10.375, indexed:true, publish:false);
+            Check(p.Frame.Generation == gen && p.Frame.Entry == key && p.Frame.Driving == false &&
+                  !p.CanSend && !p._driverAuthority.Samples && !p._pitObservation.Learn &&
+                  p._pitObservation.Lane, "held team visit during substitution");
+            Check(!p._driverAuthority.RunWhileCurrent(epoch, () => throw new Exception("stale stage")),
+                  "old epoch veto");
+#if HELD
+            Check(p.Engineer.Read("Team") == null && p.Engineer.EditToken == "", "withdraw former driver before projection");
+#endif
+            p.Publish();
+            p.Tick(Live, 10.50, lane:true, indexed:true);
+            p.Tick(Live, 10.625, indexed:false);
+            Check(p.Engineer.Record.Trips == 1 && p.completions == 0 && p.learned == 0, "one observed team trip");
+            p.V[Row+"UserID"] = 7;
+            p.V[G+"Spectating"] = false;
+            p.Tick(Live, 10.75);
+            Check(p.CanSend && !p._driverAuthority.RunWhileCurrent(epoch, () => true), "new driver epoch");
+            var sim = new Evidence("Live", "Live", "Live", false, true);
+            p.Tick(sim, 10.875);
+            Check(!p.CanSend && p.Frame.Generation == gen && !p.continuous && p.transition, "simulator veto independent");
+            p.Tick(Live, 11);
+            p.V[Y+"DriverInfo.Drivers02.CarIdx"] = 0;
+            p.Tick(Live, 11.125);
+            Check(!p.Frame.Bound && !p.CanSend && !p.Engineer.Available, "ambiguous roster");
+            p.Engineer.Flush();
+
+            p = new Probe();
+            p.Tick(Live, 11);
+            epoch = p._driverAuthority.CommandGeneration().Value;
+            Clock025.Milliseconds += 1999;
+            Check(p.CanSend, "last live binding before expiry");
+            Clock025.Milliseconds++;
+            Check(!p.CanSend && !p._driverAuthority.RunWhileCurrent(epoch, () => true), "silence expires dispatch");
+            p.Tick(Live, 11.125);
+            Check(p.CanSend && p._driverAuthority.RunWhileCurrent(epoch, () => true),
+                  "otherwise identical fresh resume reuses prior command epoch");
+            p.Tick(Offline, 0);
+            p.Tick(Live, 12);
+            Check(p.CanSend && !p._driverAuthority.RunWhileCurrent(epoch, () => true), "reconnect never revives epoch");
+            p.Engineer.Flush();
+        }
+
+        // Synthetic 2.5 L over 2.5 s. Both actual measurement and rate qualification
+        // consume real per-frame production logic. No profile saving or timer simulation.
+        void Fill(double start, double fuel, string gap = null, Evidence initial = null)
+        {
+            var signal = initial ?? Replay;
+            Tick(signal, start, currentFuel:fuel);
+            Tick(signal, start+.125, true, currentFuel:fuel);
+            Tick(signal, start+.25, true, true, fuel);
+            for (int i=1; i<=20; i++)
+            {
+                if (i == 10)
+                {
+                    if (gap == "clear") signal = Live;
+                    if (gap == "silent") Clock025.Milliseconds += 1975; // Next tick adds 125 ms.
+                    if (gap == "frozen") Tick(signal, start+.25+9*.125, true, true, fuel+9*.125, elapsed:2100);
+                    if (gap == "absent frame") Tick(Offline, 0);
+                }
+                Tick(signal, start+.25+i*.125, true, true, fuel+i*.125);
+            }
+            Tick(signal, start+2.8125, true, false, fuel+2.5);
+            Tick(signal, start+2.875, currentFuel:fuel+2.5);
+        }
+
+        static void Services()
+        {
+            var p = Started();
+            p.Fill(10.125, 10);
+            var session = p.Engineer;
+            Check(p.learned == 1 && p.saveRequests == 1 && p.effectiveRate == 1 && p.completions == 1 && p.litres == 2.5, "paired real service");
+            Check(session.Record.Trips == 1 && session.Record.Actual.Count == 1, "single entry");
+            int rev = session.ForecastRevision;
+#if HELD
+            var first = session.Record.Actual.Single();
+            Check(first.Decision.Choice == "Assumed" && first.ActualFuelAdded == 2.5 &&
+                  first.Decision.Tyres == "Unknown" && session.LockedRuns == 2, "one assumption");
+            session.ObserveService(p.Frame, false, EngineerFuelResult.Completed, 70);
+            session.ObserveService(p.Frame, true, EngineerFuelResult.Completed, 70);
+            Check(first.ActualFuelAdded == 2.5 && session.ForecastRevision == rev, "duplicates do not advance");
+#endif
+            p.Tick(Replay, 13, currentFuel:12.5);
+            Check(session.ForecastRevision == rev && p.completions == 1 && p.learned == 1, "repeat exit");
+            p.Fill(13.125, 12.5);
+            Check(p.learned == 2 && p.completions == 2 && session.Record.Trips == 2 &&
+                  session.Record.Actual.Count == 2, "fresh approach inside cooldown");
+#if HELD
+            Check(session.Record.Actual.Last().Decision.Choice == "Assumed" &&
+                  session.LockedRuns == 3 && session.Runs[2].Start == 6, "two services count elapsed once");
+            var original = session.Original;
+            var second = session.Record.Actual.Last();
+            int prior = session.ForecastRevision;
+            session.Reconcile(second, prior, "Partial", "Partial", "Unknown", 2);
+            bool rejected = false;
+            try { session.Reconcile(second, prior, "Deviation", "Unknown", "Unknown", null); }
+            catch (InvalidDataException) { rejected = true; }
+            Check(rejected && session.TimingHeld && session.LockedRuns == 2 && second.ActualFuelAdded == 2.5 &&
+                  original == session.Original, "revision fence, partial reopens without rewriting evidence");
+#endif
+            p = Started();
+            p.Tick(Replay, 10.125, true);
+            p.Tick(Replay, 10.25, true, true);
+            p.Tick(Replay, 10.375);
+            Check(p.completions == 1 && p.litres == 0 && p.learned == 0, "zero measured");
+#if HELD
+            Check(p.Engineer.Record.Actual.Single().Decision.Choice == "Pending" &&
+                  p.Engineer.TimingHeld && p.Engineer.LockedRuns == 1, "no uplift holds service");
+#else
+            Check(p.Engineer.FollowKey == null, "baseline detaches during entry withdrawal");
+#endif
+            p = Started();
+            p.Tick(Replay, 10.125, true);
+            p.Tick(Replay, 10.25);
+            Check(p.Engineer.Record.Trips == 1 && p.completions == 0, "drive-through is not fuel");
+#if HELD
+            Check(p.Engineer.TimingHeld && p.Engineer.LockedRuns == 1, "drive-through pending");
+            p = Started();
+            p.V[Row+"UserID"] = 8;
+            p.V[G+"Spectating"] = true;
+            p.Tick(Replay, 10.125);
+            p.Tick(Replay, 10.25, true, indexed:true);
+            p.Tick(Replay, 10.375, true, true, indexed:true);
+            p.Tick(Replay, 10.50, indexed:false);
+            Check(p.Engineer.Record.Actual.Single().Decision.Basis == "Observer · box unverified" &&
+                  p.Engineer.LockedRuns == 1 && p.completions == 0, "observer cannot assume automatically");
+#endif
+        }
+
+        static void FuelControls()
+        {
+            foreach (string gap in new[] { "silent", "frozen", "absent frame" })
+            {
+                var p = Started();
+                var original = p.Engineer.Record;
+                p.Fill(10.125, 10, gap);
+                bool silent = gap == "silent";
+                Check(p.saveRequests == (silent ? 1 : 0) && p.completions == (silent ? 1 : 0) &&
+                      p.learned == p.saveRequests, "gap treatment " + gap);
+                if (silent) Check(p.effectiveRate == 1 && p.litres == 2.5, "rate across silence");
+#if HELD
+                Check(p.Engineer.FollowKey == null && original.Actual.Single().Decision == null &&
+                      original.Actual.Single().FuelResult == EngineerFuelResult.Interrupted, "gap evidence " + gap);
+#endif
+                Console.WriteLine($"  {gap}: save requests {p.saveRequests}, completed uplifts {p.completions}");
+            }
+            foreach (bool clear in new[] { false, true })
+            {
+                var p = new Probe();
+                p.Tick(Replay, 9.875);
+                p.Tick(Offline, 0);
+                p.Tick(Retained, 10);
+                p.Fill(10.125, 10, clear ? "clear" : null, Retained);
+                p.Engineer.Flush();
+                Check(p.CanSend == clear && p.forced == (clear ? 1 : 0) &&
+                      p.completions == (clear ? 0 : 1) && p.saveRequests == (clear ? 0 : 1),
+                      "retained across fill vs delayed correction in box");
+                Check(clear || (p.Engineer.Storage == "Replay" &&
+                      Directory.GetFiles(p.folder, "*.json").Length == 0), "retained history stays transient");
+            }
+            var locked = Started();
+            locked.ActiveProfile.RefuelRate = 2;
+            locked.ActiveProfile.RefuelRateLocked = true;
+            locked.Fill(10.125, 10);
+            Check(locked.effectiveRate == 2 && locked.saveRequests == 0 && locked.litres == 2.5, "usable lock");
+            var first = Started();
+            first.ActiveProfile.RefuelRateLocked = true;
+            first.Fill(10.125, 10);
+            first.Fill(13.125, 12.5);
+            Check(first.saveRequests == 1 && first.completions == 2 && first.ActiveProfile.RefuelRate == 1,
+                  "locked first fill once");
+
+            var epoch = Started();
+            epoch.Tick(Replay, 10.125, completedLaps:2);
+            epoch._lastCompletedFuelLap = 2;
+            epoch.Tick(Replay, 8, completedLaps:1);
+            Check(!epoch.continuous && epoch._lastCompletedFuelLap == 2, "rewind alone retains watermark");
+            epoch.Tick(Replay, 8.125, state:3);
+            epoch.Tick(Replay, 8.25);
+            Check(!epoch.continuous && epoch._lastCompletedFuelLap == -1, "witnessed grid restart");
+            epoch.Tick(Replay, 8.75);
+            Check(epoch.continuous, "half-second included");
+            epoch.Tick(Replay, 9.251);
+            Check(!epoch.continuous, "over half-second interrupts");
+            epoch.Tick(Replay, 9.251, currentFuel:11);
+            Check(!epoch.continuous, "frozen session movement interrupts");
+        }
+
+        static void Gaps()
+        {
+            // Lost approach before a box, and a completed box before a lost exit.
+            foreach (bool leftBox in new[] { false, true })
+            {
+                var p = Started();
+                var session = p.Engineer;
+                var original = session.Record;
+#if HELD
+                var preview = session.Preview(true, null, null, 98, null, null, null);
+#endif
+                p.Tick(Replay, 10.125, true);
+                if (leftBox)
+                {
+                    p.Tick(Replay, 10.25, true, true);
+                    p.Tick(Replay, 10.375, true, true, 10.25);
+                    p.Tick(Replay, 10.5, true, false, 10.25);
+                }
+                p.Tick(Offline, 0);
+                p.Tick(Replay, 10.625, true, true, 10.25, publish:false);
+                Check(session.Read("Team") == null && session.Record != original &&
+                      session.Record.Trips == 0 && session.Record.Actual.Count == 0, "no replay history reused");
+                p.Publish();
+                p.Tick(Replay, 10.75, currentFuel:10.25);
+                Check(p.completions == (leftBox ? 1 : 0) && p.learned == 0 &&
+                      session.Record.Trips == 0 && session.FollowKey == null, "late exit cannot complete old visit");
+#if HELD
+                var visit = original.Actual.Single();
+                Check(visit.LaneSeconds == null && visit.Decision == null &&
+                      visit.ActualFuelAdded == (leftBox ? .25 : (double?)null), "preserve only witnessed uplift");
+                bool rejected = false;
+                try { session.Apply(preview); }
+                catch (InvalidDataException) { rejected = true; }
+                Check(rejected && session.FollowKey == null, "old trial cannot restore Follow");
+#endif
+            }
+            foreach (string kind in new[] { "lost", "frozen", "silent", "offline", "authority", "edge" })
+            {
+                var p = Started();
+                p.Tick(Replay, 10.125, true);
+                p.Tick(Replay, 10.25, true, true);
+                p.Tick(Replay, 10.375, true, true, 10.25);
+                var session = p.Engineer;
+                var previous = session.Record;
+                var original = session.Original;
+                int revision = session.ForecastRevision;
+                Check(p._actualFuel.Open && previous.Trips == 1, "in service");
+                if (kind == "offline") p.Tick(Offline, 0);
+                if (kind == "lost")
+                {
+                    p.V[Y+"DriverInfo.DriverCarIdx"] = 4;
+                    p.Tick(Replay, 10.375, true, true, 10.25);
+                    p.V[Y+"DriverInfo.DriverCarIdx"] = 0;
+                }
+                if (kind == "frozen") p.Tick(Replay, 10.375, true, true, 10.25, elapsed:2000);
+                if (kind == "silent") Clock025.Milliseconds += 1975; // Next tick adds 125 ms.
+                if (kind == "authority") p.V[Row+"UserID"] = 8;
+                var next = kind == "edge" ? Live : Replay;
+                p.Tick(next, 10.5, true, true, 10.5, publish:false);
+                p.Engineer.Flush();
+                p.Tick(next, 10.625, currentFuel:10.5);
+                p.Engineer.Flush();
+                Check(p.learned == 0 && session.Original == original, "no learning or plan replacement " + kind);
+                if (kind == "silent")
+                {
+                    // Session time stayed inside 0.5 s and every delivered frame was fresh.
+                    Check(p.completions == 1 && p.litres == .5, "silent wall gap still completes CORE 022");
+                    Console.WriteLine("  Silent 2100 ms / session +125 ms: CORE 022 completed 0.5 L");
+                }
+                else Check(p.completions == 0 && !p._actualFuel.Open, "interrupted visit " + kind);
+#if HELD
+                if (kind == "authority")
+                    Check(previous.Actual.Single().Decision?.Choice == "Pending" &&
+                          previous.Trips == 1, "substitution cannot assume");
+                else
+                {
+                    Check(session.FollowKey == null && session.ForecastRevision == revision+1 &&
+                          previous.Actual.Single().LaneSeconds == null && previous.Actual.Single().Decision == null,
+                          "gap retires Follow, cannot reconstruct service " + kind);
+                    session.Suspend();
+                    Check(session.ForecastRevision == revision+1, "repeat detachment");
+                }
+                Check(previous.Actual.Single().FuelResult == EngineerFuelResult.Interrupted, "owner interruption " + kind);
+#endif
+            }
+        }
+
+#if PIT995
+        static void Discontinuities()
+        {
+#if BOX996
+            var box = new Probe();
+            S.Interrupt();
+            S.ObserveFrame("1:32", "Car", "Track", true, 3, 4, 0, false, 0, 0);
+            Check(S.ObserveFrame("1:32", "Car", "Track", true, 4, 5, 0, true, 0, 0) &&
+                S.CaptureGreen("1:32", "Name", new FuelCalcs(), 10, true, 20, true), "box green");
+            box.Tick(Replay, 10);
+            box.Tick(Replay, 10.125, true);
+            box.Tick(Replay, 10.25, true, true);
+            box.Tick(Replay, 10.375, token:false);
+            Check(box._summaryPitStopIndex == 0, "no Summary stop across interruption");
+            box.Fill(10.5, 10);
+            Check(box._summaryPitStopIndex == 1, "one Summary service after rearm");
+            S.Interrupt();
+#endif
+            foreach (string kind in new[] { "clock", "lap", "mode", "token", "offline" })
+            {
+                var p = new Probe();
+                p.Tick(Replay, 10, completedLaps:2);
+                p.Tick(Replay, 10.125, true, completedLaps:2);
+                p.Tick(Replay, 10.25, true, true, completedLaps:3);
+                p._pitDebrief.StartPitEntry(20, 2, "test", 0, 0, 0, 1);
+                Check(p._pitLite.Armed && p._pitDebrief.StateText == "COLLECTING", "armed before " + kind);
+                p._pit._pitRoadTimer.Start();
+                p._pit._pitStopTimer.Start();
+                p._pit._wasInPitStall = true;
+                p._pit._paceDeltaState = PitEngine.PaceDeltaState.AwaitingPitLap;
+                var mode = kind == "mode" ? new Evidence("Replay", "Replay", null, true, false) : Replay;
+                p.Tick(kind == "offline" ? Offline : mode, kind == "clock" ? 8 : 10.375,
+                       completedLaps:kind == "lap" ? 2 : 3, token:kind != "token");
+                Check(!p._pit._pitRoadTimer.IsRunning && !p._pit._pitStopTimer.IsRunning &&
+                      !p._pit._wasInPitStall && p._pit._paceDeltaState == PitEngine.PaceDeltaState.Idle &&
+                      !p._pitLite.Armed && !p._pitLite.ExitSeenThisLap &&
+                      !p._pitLite.ConsumeCandidate(out _, out _) && p._pitDebrief.StateText == "EMPTY",
+                      "pre-exit pending discard " + kind);
+                p.Tick(Replay, 11, true, completedLaps:3);
+                Check(!p._pitLite.Armed, "late in-lane recovery withheld");
+                p.Tick(Replay, 11.125, completedLaps:3);
+                p.Tick(Replay, 11.25, true, completedLaps:3);
+                p.Tick(Replay, 11.375, true, true, completedLaps:4);
+                p.Tick(Replay, 11.5, completedLaps:4);
+                p.Tick(Replay, 11.625, completedLaps:5);
+                Check(p._pitLite.ConsumeCandidate(out double loss, out _) && loss == 20 &&
+                      !p._pitLite.ConsumeCandidate(out _, out _), "fresh visit once " + kind);
+            }
+        }
+#endif
+    }
+}

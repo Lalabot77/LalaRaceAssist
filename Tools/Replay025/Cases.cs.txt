@@ -1,0 +1,64 @@
+using System;
+using S = LaunchPlugin.SessionSummaryRuntime;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        static int checks;
+        static void Check(bool ok, string message)
+        {
+            if (!ok) throw new Exception(message);
+            checks++;
+        }
+
+        static readonly Evidence Live = new Evidence("Live", "Live", "Live", false, false);
+        static readonly Evidence Replay = new Evidence("Replay", "Replay", "Replay", true, false,
+            file: "A", position: 24, paused: false);
+        static readonly Evidence Offline = new Evidence("Live", null, "Replay", null, running: false, frame: false);
+        static readonly Evidence Retained = new Evidence("Live", "Live", "Replay", false, false);
+        static readonly Evidence FalseLive = new Evidence("Replay", "Replay", "Live", false, false,
+            file: "B", position: 50, paused: false);
+
+        static void Summary()
+        {
+            foreach (string key in new[] { "consistent", "absent", "change" })
+            {
+                var p = new Probe();
+                p.SetEvidence(key == "absent" ? new Evidence("Replay", "Replay", "Replay", null) : Replay);
+                bool initial = p.SummaryFlag(p.PluginManager);
+                Check(initial == (key != "absent"), "IsReplay defaults independently of ReplayMode");
+#if SUMMARY_971
+                S.Interrupt();
+                S.ObserveFrame(key, key, "Track", initial, 3, 4, 0, false, 0, 0);
+                Check(S.ObserveFrame(key, key, "Track", initial, 4, 5, 0, true, 0, 0) &&
+                      S.CaptureGreen(key, "Name", new FuelCalcs(), 10, true, 20, true), "green");
+#else
+                S.OnRaceSessionStart(key, "Race", key, "Track", "Name", "Preset", new FuelCalcs(), initial, 10, 5);
+#endif
+                if (key == "change") p.SetEvidence(Retained);
+                bool final = p.SummaryFlag(p.PluginManager);
+                S.OnDriverCheckered(key, 4, 1, 0, null, final, 405);
+                S.OnDriverCheckered(key, 4, 1, 0, null, final, 406);
+            }
+        }
+
+        static void Main(string[] args)
+        {
+            Sequence("002F", 263, 50, 1521, 4678);
+            Sequence("002G", 350, 20, 602, 5122);
+            Sources();
+            Storage();
+            Recovery();
+            Roles();
+            Services();
+            Gaps();
+            FuelControls();
+#if PIT995
+            Discontinuities();
+#endif
+            Summary();
+            Console.WriteLine(args[0] + " checks " + checks);
+        }
+    }
+}

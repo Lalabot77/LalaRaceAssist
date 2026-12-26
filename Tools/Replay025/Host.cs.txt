@@ -1,0 +1,261 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+
+namespace SimHub
+{
+    static class Logging
+    {
+        internal static class Current
+        {
+            public static void Debug(string text) { }
+            public static void Info(string text) { }
+            public static void Warn(string text) { }
+        }
+    }
+}
+
+namespace LaunchPlugin
+{
+    static class Clock025
+    {
+        public const long Frequency = 1000;
+        public static long Milliseconds = 10000;
+        public static long GetTimestamp() => Milliseconds;
+    }
+
+    // No upstream traffic or timings. Trip if a test unintentionally enters a live adapter.
+    public partial class OpponentsEngine
+    {
+        public int CurrentNativePlayerCarIdx => throw new InvalidOperationException();
+        public IEnumerable<NativeCarRow> CurrentClassRows(double time) => throw new InvalidOperationException();
+        public OpponentsEngine Outputs => throw new InvalidOperationException();
+        public OpponentTargetOutput Ahead1, Behind1;
+        public OpponentTargetOutput GetCurrentClassLeader() => throw new InvalidOperationException();
+        public bool TryGetEffectivePositionInClassByCarIdx(int idx, out int pos) => throw new InvalidOperationException();
+        public double? ClassGap(NativeCarRow row) => throw new InvalidOperationException();
+    }
+
+    public class PitEngine
+    {
+        public PitPhase CurrentPitPhase;
+        public TimeSpan TimeOnPitRoad = TimeSpan.FromSeconds(30);
+        public double PitStopElapsedSec = 10;
+        public bool IsOnPitRoad;
+#if PIT995
+        public enum PaceDeltaState { Idle, AwaitingPitLap }
+        public PaceDeltaState _paceDeltaState;
+        public bool _wasInPitStall;
+        public TimeSpan _lastPitStopDuration;
+        public System.Diagnostics.Stopwatch _pitRoadTimer = new System.Diagnostics.Stopwatch();
+        public System.Diagnostics.Stopwatch _pitStopTimer = new System.Diagnostics.Stopwatch();
+        // INSERT TRAVEL
+#endif
+    }
+
+    // External transport evidence is a test input only. Production never reads
+    // this object's manager, file, pause, status, position or frame mode.
+    sealed class Evidence
+    {
+        public readonly string Manager, FrameMode, File;
+        public readonly int? Position;
+        public readonly bool? Paused;
+        public readonly object Mode, IsReplay, Simulator;
+        public readonly bool GameRunning, HasFrame;
+        public Evidence(string manager, string frameMode, object mode, object replay,
+                        object simulator = null, bool running = true, bool frame = true,
+                        string file = null, int? position = null, bool? paused = null)
+        {
+            Manager = manager; FrameMode = frameMode; Mode = mode; IsReplay = replay;
+            Simulator = simulator; GameRunning = running; HasFrame = frame;
+            File = file; Position = position; Paused = paused;
+        }
+    }
+
+    sealed class PluginManager
+    {
+        internal readonly Dictionary<string, object> Values = new Dictionary<string, object>();
+        internal object GetPropertyValue(string key)
+        {
+            Values.TryGetValue(key, out var value);
+            if (value is Exception fault) throw fault;
+            return value;
+        }
+    }
+
+    partial class Probe
+    {
+        sealed class Options
+        {
+            public bool ShiftAssistMuteInReplay = true, ShiftAssistBeepSoundEnabled = true;
+            public int ShiftAssistBeepVolumePct = 100;
+        }
+        sealed class Audio
+        {
+            public int Plays, Stops;
+            public void HardStop() { Stops++; }
+            public bool TryPlayBeep(out DateTime issued)
+            {
+                Plays++;
+                issued = DateTime.UnixEpoch;
+                return true;
+            }
+        }
+        readonly Audio _shiftAssistAudio = new Audio();
+        bool _shiftAssistBeepPrimaryLatched, _shiftAssistBeepUrgentLatched, _shiftAssistBeepLatched;
+        bool _shiftAssistAudioIssuedPulse;
+        DateTime _shiftAssistBeepUntilUtc, _shiftAssistBeepPrimaryUntilUtc, _shiftAssistBeepUrgentUntilUtc;
+        int GetShiftAssistBeepDurationMs() => 100;
+        bool IsShiftAssistLightEnabled() => true;
+        bool ResolveShiftAssistCombinedLightLatch() => _shiftAssistBeepPrimaryLatched || _shiftAssistBeepUrgentLatched;
+        bool IsVerboseDebugLoggingOn => false;
+        readonly Options Settings = new Options();
+        readonly PluginManager PluginManager = new PluginManager();
+        readonly EngineerContext _engineer = new EngineerContext();
+        readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        readonly PitObservation _pitObservation = new PitObservation();
+        readonly PitEngine _pit = new PitEngine();
+        readonly PitCycleLite _pitLite;
+        readonly PitDebriefEngine _pitDebrief = new PitDebriefEngine();
+        readonly PitFuelMeasurement _actualFuel = new PitFuelMeasurement();
+        readonly EngineerSession Engineer = new EngineerSession();
+        readonly string folder;
+        bool _pitDebriefWasInBox, _pitExitEntrySeenLast, _pitExitExitSeenLast;
+        int _lastSavedLap;
+        int _lastCompletedFuelLap, _lastLeaderAuthorityCompletedPlayerLap, _lastLeaderSampleCarIdx;
+        int _lastLeaderSampleLap, _lapsSincePitExit;
+        double _lapStartFuel, _lastLapDistPct, _lastAnnouncedMaxFuel;
+        bool _wasInPitThisLap, _hadOffTrackThisLap;
+        object _latchedIncidentReason;
+        DateTime _lastPitLaneSeenUtc;
+        void ResetPitRefuelGaugeValues() { }
+        sealed class CarProfile
+        {
+            public string ProfileName = "fixture";
+            public double RefuelRate;
+            public bool RefuelRateLocked;
+        }
+        readonly CarProfile ActiveProfile = new CarProfile();
+        Probe ProfilesViewModel => this;
+        int saveRequests;
+        bool TrySaveProfiles(CarProfile profile) { saveRequests++; return true; }
+        int learned, forced, snapshots, guidanceWithdrawals;
+        double effectiveRate;
+        double LiveCarMaxFuel = 80;
+        void SetLastRefuelRate(double rate) { learned++; effectiveRate = rate; }
+        bool _hasSnapshotReplayState, _lastSnapshotReplayActive;
+        string _lastSnapshotCar = "", _lastSnapshotTrack = "", _lastSnapshotIdentityDecision = "";
+        Probe FuelCalculator => this;
+        bool IsLiveSessionActive;
+        void SetLiveSession(string car, string track, bool force = false)
+        {
+            IsLiveSessionActive = car.Length > 0 && track.Length > 0;
+            if (IsLiveSessionActive) snapshots++;
+            if (force) forced++;
+        }
+        void UpdateLiveDisplay(double capacity) { }
+        void InvalidateGuidance(string reason) { guidanceWithdrawals++; }
+        bool IsRaceSession(string type) => type == "Race";
+        // INSERT METHODS
+
+        const string T = EngineerContext.T, G = EngineerContext.G, Y = EngineerContext.Y;
+        const string Row = Y + "DriverInfo.Drivers01.";
+        Dictionary<string, object> V => PluginManager.Values;
+        EngineerFrame Frame => _engineer.Current;
+        bool CanSend => _driverAuthority.CommandGeneration().HasValue;
+        bool continuous, transition;
+        bool _pendingSmoothingReset;
+        PitFuelMeasurement.Result result;
+        int completions, _summaryPitStopIndex;
+        string _currentSessionToken = "1:32";
+        double? litres;
+        Probe()
+        {
+            _pitLite = new PitCycleLite(_pit);
+            folder = Directory.CreateDirectory(Guid.NewGuid().ToString("N")).FullName;
+            V[T+"PlayerCarIdx"] = V[T+"CamCarIdx"] = V[Y+"DriverInfo.DriverCarIdx"] = V[Row+"CarIdx"] = 0;
+            V[Y+"WeekendInfo.TeamRacing"] = true;
+            V[Y+"WeekendInfo.SubSessionID"] = 32;
+            V[T+"SessionNum"] = 1;
+            V[G+"Spectating"] = false;
+            V[T+"IsOnTrack"] = V[T+"IsOnTrackCar"] = true;
+            V[Row+"TeamID"] = 34;
+            V[Row+"UserID"] = V[Y+"DriverInfo.DriverUserID"] = 7;
+            V[Row+"CarNumber"] = "07";
+            V[Row+"UserName"] = "Driver A";
+            V[T+"CarIdxLapDistPct"] = new[] { 0.1 };
+            V[T+"CarIdxTrackSurface"] = new[] { 3 };
+            V[T+"PlayerCarTeamIncidentCount"] = 0;
+        }
+
+        void SetEvidence(Evidence e)
+        {
+            V[G+"ReplayMode"] = e.Mode;
+            V[G+"IsReplay"] = e.IsReplay;
+            V[T+"IsReplayPlaying"] = e.Simulator;
+        }
+
+        // Explicit publication allows reads on both sides of the 250 ms group.
+        void Publish()
+        {
+            Engineer.SetInputs(new EngineerInputs { Capacity = 80, Normal = 4 });
+            Engineer.Publish(Frame, PluginManager.GetPropertyValue, null, null, null, null, true);
+        }
+
+        void Tick(Evidence e, double sessionTime, bool lane = false, bool stall = false,
+                  double currentFuel = 10, int state = 4, int completedLaps = 0,
+                  bool publish = true, int elapsed = 125, bool? indexed = null, bool token = true)
+        {
+            Clock025.Milliseconds += elapsed;
+            SetEvidence(e);
+            var pluginManager = PluginManager;
+            var data = new { GameRunning = e.GameRunning, NewData = e.HasFrame ? e : null };
+            V[T+"SessionTime"] = sessionTime;
+            V[T+"SessionState"] = state;
+            V[T+"CarIdxLapCompleted"] = new[] { completedLaps };
+            V[T+"CarIdxOnPitRoad"] = new[] { indexed ?? lane };
+            // INSERT CONTEXT
+            if (_driverAuthority.Revoked) _pitLite.ResetCycle();
+            // INSERT DISCONNECT
+                return;
+            }
+
+            int snapshotSessionState = state;
+            bool sessionTokenChanged = false, sessionTypeChanged = false, hasUsableSessionToken = token;
+            string currentSessionToken = "1:32", normalizedSnapshotSessionType = "Race";
+            string sessionTypeRefreshReason = "", snapshotCarName = "Car", snapshotTrackLabel = "Track";
+            // INSERT MODE
+            transition = replayTransition;
+            // INSERT REFRESH
+            var pitSubject = Frame;
+            double speedKph = stall ? 0 : 50;
+            _pitObservation.Update(pitSubject, lane, indexed ?? lane, speedKph);
+            Engineer.Update(pitSubject, folder, pluginManager.GetPropertyValue, _pitObservation.Lane);
+            // INSERT PIT
+            // INSERT FLOW
+            continuous = flowContinuous;
+            bool wasInLane = _pit.IsOnPitRoad;
+            bool inLane = _pit.IsOnPitRoad = _pitObservation.Lane;
+            _pit.CurrentPitPhase = stall ? PitPhase.InBox : inLane && _pit.CurrentPitPhase == PitPhase.InBox
+                ? PitPhase.LeavingBox : PitPhase.None;
+            bool onPitSurface = true;
+            object stallSignal = stall;
+            // INSERT ACTUAL
+            result = fuelVisit;
+            if (result == PitFuelMeasurement.Result.Completed)
+            {
+                completions++;
+                litres = _actualFuel.Litres;
+            }
+            // INSERT SERVICE
+            // INSERT BOX
+            bool isInPitStall = stall;
+            double lastLapSec = 90 + completedLaps, avgUsed = 90;
+            // INSERT LITE
+            bool? service = stall;
+            // INSERT LEARN
+            if (publish) Publish();
+        }
+    }
+}
