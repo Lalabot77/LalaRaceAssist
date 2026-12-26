@@ -201,6 +201,8 @@ def run(out):
     processes("cold", "save", "return", "receipt")
     processes("replacement", "replace", "replacement-return")
     processes("interrupted", "failure", "failure-return")
+    for phase in ("materiality", "admission", "queued"):
+        processes(phase, phase)
     check_bindings(out)
     if "--compile-view" in sys.argv:
         compile_view(out, env)

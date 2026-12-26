@@ -13,7 +13,8 @@ internal static class EngineerRecoveryCases
         long? epoch = 1;
         int driver = 1, camera = 0, team = 77, generation = 1, local = 2;
         bool replay = false, indexed = true;
-        double? capacity = 73.6;
+        double? capacity = 73.6, pace = 106, push = null;
+        double normal = 3.2, reserve = 1;
         string race = Event;
         double? measured = null;
         double pct = 0;
@@ -37,7 +38,8 @@ internal static class EngineerRecoveryCases
             session.Update(f, folder, Read, lane);
             if (publish)
             {
-                session.SetInputs(new EngineerInputs { Normal = 3.2, Capacity = capacity, Pace = 106, Pit = 0, Margin = 1, Measured = measured });
+                session.SetInputs(new EngineerInputs { Normal = normal, Capacity = capacity, Pace = pace, Pit = 0,
+                    Margin = reserve, Measured = measured, Push = push });
                 session.Project(f, Read, null, null, null, null, true);
             }
             return f;
@@ -90,6 +92,121 @@ internal static class EngineerRecoveryCases
             Count = 20, Capacity = 73.6, Burn = 3.2, Pace = 106, Reserve = 3.2, Lane = 32.8, Rate = 2,
             Roster = { new EngineerDuty { Driver = "Michael" }, new EngineerDuty { Driver = "Andy", Runs = 2 } }
         };
+        if (phase == "admission" || phase == "queued" || phase == "materiality")
+        {
+            Restart(0);
+            Tick(1);
+            session.SetPlan(plan,true,true);
+            session.Flush();
+            session.Suspend();
+            local = driver;
+            capacity = 83.2;
+            push = 3.3;
+            measured = 48.2;
+            Tick(Now);
+            session.Flush();
+            RecoveryPreview Evidence() => session.InspectRecovery("0435Z");
+            var sufficient = Evidence();
+            check(sufficient.Margin.Value.TotalSeconds == 104 && sufficient.Block == null, "B Daytona positive control");
+            if (phase == "queued")
+            {
+                session.BeforeWrite = () => { measured = 44; Tick(Now + 1); };
+                check(session.RequestRecovery(sufficient,true), "B11 queued against sufficient fuel");
+                session.Flush();
+                check(session.FollowKey == null && session.Record.Recovery.Audit.Count == 0 &&
+                    new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).Recovery.Audit.Count == 0,
+                    "B11 shortfall during write must veto durable Apply");
+                return;
+            }
+            Tick(Now + 1);
+            check(sufficient.SameDecision(Evidence()), "B1 forward time");
+            measured = 48.1;
+            Tick(Now + 2);
+            check(sufficient.SameDecision(Evidence()), "B2 same reach and margin class");
+            measured = 44;
+            Tick(Now + 2);
+            var shortfall = Evidence();
+            check(shortfall.Margin < TimeSpan.Zero, "B shortfall boundary reached");
+            if (phase == "admission")
+            {
+                bool accepted = session.RequestRecovery(sufficient,true);
+                check(!accepted && session.FollowKey == null, "B10 obsolete positive margin must not admit Apply");
+                check(!session.RequestRecovery(shortfall,false) && session.RequestRecovery(shortfall,true),
+                    "B10 revised advisory requires explicit acknowledgement");
+                session.Flush();
+                check(session.Record.Recovery.Audit.Single().Request == shortfall.Request,
+                    "B10 only the renewed request committed");
+                return;
+            }
+            check(!sufficient.SameDecision(shortfall), "B3 fuel margin becomes insufficient");
+            measured = 48.1;
+            Tick(Now + 2);
+            check(!shortfall.SameDecision(Evidence()), "B4 shortfall becomes margin");
+            pace = 98;
+            Tick(Now + 2);
+            var slowReach = Evidence();
+            check(slowReach.Laps == sufficient.Laps && slowReach.Margin < TimeSpan.Zero &&
+                !sufficient.SameDecision(slowReach), "B3 sign changes with identical complete laps");
+            pace = null;
+            Tick(Now + 2);
+            check(!slowReach.SameDecision(Evidence()) && !Evidence().Reach.HasValue, "B5 lost qualified reach");
+            pace = 106;
+            measured = 52;
+            Tick(Now + 2);
+            check(Evidence().Margin > TimeSpan.Zero && !sufficient.SameDecision(Evidence()), "B9 extra usable lap");
+            measured = 48.1;
+            capacity = 73.6;
+            Tick(Now + 2);
+            var infeasible = Evidence();
+            check(!sufficient.SameDecision(infeasible) && infeasible.Warning.Contains("may exceed"),
+                "B7 following interval now exceeds range");
+            capacity = null;
+            Tick(Now + 2);
+            check(!sufficient.SameDecision(Evidence()) && !infeasible.SameDecision(Evidence()) &&
+                Evidence().Warning == "Check fuel range", "B8 both known states differ from unavailable capacity");
+            capacity = 83.3;
+            normal = 3.20001;
+            Tick(Now + 2);
+            check(sufficient.SameDecision(Evidence()), "B2 sub-display burn and same range capacity");
+            normal = 3.19;
+            Tick(Now + 2);
+            check(Evidence().Laps == sufficient.Laps && !sufficient.SameDecision(Evidence()), "B9 changed adopted burn");
+            normal = 3.2;
+            reserve = .9;
+            Tick(Now + 2);
+            check(!sufficient.SameDecision(Evidence()), "B9 changed reserve");
+            reserve = 1;
+            measured = null;
+            Tick(Now + 2);
+            check(Evidence().Fuel.HasValue && !sufficient.SameDecision(Evidence()), "B6 measured becomes estimated");
+            measured = 0;
+            Tick(Now + 2);
+            var zero = Evidence();
+            check(zero.Fuel == 0 && !zero.Reach.HasValue && zero.FuelSource == "MEASURED", "B5 measured zero");
+            measured = .1;
+            Tick(Now + 2);
+            check(!zero.SameDecision(Evidence()), "B5 zero differs from positive below reserve");
+            measured = null;
+            pct = .1;
+            Tick(Now + 2);
+            check(!Evidence().Fuel.HasValue && !zero.SameDecision(Evidence()), "B5 known to unknown");
+            check(session.Confirm(session.EditToken,48.1,3.2), "B1 fresh report");
+            session.Flush();
+            var report = Evidence();
+            Tick(Now + 3);
+            check(report.SameDecision(Evidence()), "B1 advancing report age alone");
+            check(session.Act("Push"), "B9 mode selection");
+            session.Flush();
+            check(!report.SameDecision(Evidence()) && !session.RequestRecovery(report,true), "B9 changed operating mode");
+            var stable = Evidence();
+            pct = .101;
+            Tick(Now + 4);
+            check(stable.SameDecision(Evidence()) && stable.Fuel != Evidence().Fuel, "B2 ordinary progress and fuel use");
+            check(session.RequestRecovery(stable,true), "B1 unchanged decision can apply");
+            session.Flush();
+            check(session.LockedRuns == 16 && session.Record.Recovery.Audit.Count == 1, "B1 durable after forward movement");
+            return;
+        }
         if (phase == "replacement-return" || phase == "failure-return")
         {
             Restart(Now);

@@ -102,6 +102,8 @@ namespace LaunchPlugin
         }
     }
 
+    internal enum FollowingRange { Unknown, WithinPlan, MayExceed }
+
     internal sealed class RecoveryPreview
     {
         internal readonly Guid Request = Guid.NewGuid();
@@ -112,12 +114,32 @@ namespace LaunchPlugin
         internal double Progress, Time;
         internal DateTime Now;
         internal DateTime? Pit, Following, Reach;
-        internal double? Fuel, Burn, Laps;
-        internal string FuelSource, BurnSource, Warning, Block;
+        internal double? Fuel, Burn, Laps, Reserve, Capacity, FollowingLaps;
+        internal double ReserveFraction;
+        internal string FuelSource, BurnSource, Mode, Block;
+        internal double? ReportAge;
+        internal FollowingRange Range;
+        internal string Warning => Range == FollowingRange.MayExceed ? "Following stint may exceed planned fuel range" :
+            Range == FollowingRange.WithinPlan ? "Within planned fuel range" : "Check fuel range";
         internal bool Undo;
         internal TimeSpan? Margin => Reach - Pit;
         internal TimeSpan? Interval => Following - Pit;
-        internal bool SameDecision(RecoveryPreview other) => other != null && Source == other.Source &&
+        // Use the adopted two-decimal burn and whole-lap range. Report age, sub-lap
+        // progress and signed seconds can move without changing the decision.
+        private double? WholeLaps => Laps.HasValue ? Math.Floor(Laps.Value) : (double?)null;
+        private double? AdoptedBurn => Burn.HasValue ? Math.Round(Burn.Value, 2, MidpointRounding.AwayFromZero) : (double?)null;
+        private bool? Sufficient => Margin.HasValue ? Margin >= TimeSpan.Zero : (bool?)null;
+
+        internal bool SameDecision(RecoveryPreview other) => SameContext(other) &&
+            FuelSource == other.FuelSource && Fuel.HasValue == other.Fuel.HasValue && (Fuel == 0) == (other.Fuel == 0) &&
+            Mode == other.Mode && BurnSource == other.BurnSource && AdoptedBurn == other.AdoptedBurn &&
+            ReserveFraction == other.ReserveFraction && WholeLaps == other.WholeLaps &&
+            Reach.HasValue == other.Reach.HasValue && Sufficient == other.Sufficient &&
+            Range == other.Range && FollowingLaps == other.FollowingLaps;
+
+        // The prospective undo window has no original fuel advice of its own.
+        // Its displayed preview still goes through SameDecision at Apply and commit.
+        internal bool SameContext(RecoveryPreview other) => other != null && Source == other.Source &&
             Decision == other.Decision && Revision == other.Revision && Operations == other.Operations && Visits == other.Visits &&
             Index == other.Index && Epoch == other.Epoch && Frame.Generation == other.Frame.Generation &&
             Frame.Local == other.Frame.Local && Frame.Driving == other.Frame.Driving &&
@@ -279,14 +301,14 @@ namespace LaunchPlugin
                     _published.Local != f.Local || _published.Player != f.Player || _published.Entry != f.Entry)
                     p.Epoch = null;
                 if (!p.Epoch.HasValue)
-                    p.Block = "Waiting for qualified CORE 025 authority";
+                    p.Block = "Waiting for qualified CORE 026 authority";
                 else if (_failed || c.Superseded || p.Progress < c.Progress ||
                     ((Original != null || Forecast != null) && _loadedPlan != c.PlanId))
                     p.Block = "Review storage, progress and plan revisions";
                 else if (Record.Current == null || _lane != false || !Equals(Read("Lane"), false) ||
                     _visit != null || _observedEntry || _visitPending)
                     p.Block = "Resolve active visit or pending measurement";
-                else if (undo ? !_fixedSchedule || _undo == null || !_undo.SameDecision(p) ||
+                else if (undo ? !_fixedSchedule || _undo == null || !_undo.SameContext(p) ||
                     p.Pit <= p.Now || c.Audit.Last().Before <= p.Now :
                     FollowKey != null || (pit.HasValue && !(p.Pit > p.Now && (!p.Following.HasValue || p.Pit < p.Following))))
                     p.Block = undo ? "Reconciliation required" : "Enter a future UTC time before the following stop";
@@ -299,8 +321,12 @@ namespace LaunchPlugin
         {
             p.Fuel = Balance;
             p.FuelSource = !p.Fuel.HasValue ? "UNKNOWN" : _inputs.Measured.HasValue ? "MEASURED" :
-                Ops.Assumed ? "ASSUMED EST" : Ops.ConfirmationLap.HasValue ? "DRIVER REPORT · " +
-                Duration(Clock - Ops.ReportedAt) + " ago" : "EST";
+                Ops.Assumed ? "ASSUMED EST" : Ops.ConfirmationLap.HasValue ? "DRIVER REPORT" : "EST";
+            if (p.FuelSource == "DRIVER REPORT") p.ReportAge = Clock - Ops.ReportedAt;
+            p.Mode = Ops.Mode;
+            p.ReserveFraction = _inputs.Margin;
+            p.Reserve = Operation("Reserve") as double?;
+            p.Capacity = _inputs.Capacity;
             p.Burn = Ops.Mode == "SAVE" ? Economy : Ops.Mode == "PUSH" ? Push : Burn;
             p.BurnSource = !p.Burn.HasValue ? "UNKNOWN" : Ops.Mode != "NORMAL" ? Ops.Mode : Ops.Burn.HasValue ? "MANUAL" :
                 p.Frame.Driving == false ? "PROFILE" : "INHERITED";
@@ -308,15 +334,15 @@ namespace LaunchPlugin
             double? seconds = Operation("StintRemainingSec") as double?;
             if (seconds >= 0 && seconds < 604800) p.Reach = p.Now.AddSeconds(seconds.Value);
             if (!p.Interval.HasValue) return;
-            p.Warning = "Check fuel range";
             var current = p.Source.Rows[p.Index];
             var next = p.Source.Rows[p.Index + 1];
             var tank = current.FillTo ?? _inputs.Capacity;
             if (!(tank > 0 && _inputs.Capacity >= tank)) return;
             var range = StintFuelMath.Calculate(tank.Value - p.Source.Forecast.Reserve,
                 next.Burn, next.Burn, next.Burn, 0, 0).Stable;
-            if (range * next.Pace + current.Loss < p.Interval.Value.TotalSeconds)
-                p.Warning = "Following stint may exceed planned fuel range";
+            p.FollowingLaps = range;
+            p.Range = range * next.Pace + current.Loss < p.Interval.Value.TotalSeconds
+                ? FollowingRange.MayExceed : FollowingRange.WithinPlan;
         }
 
         private bool Current(RecoveryPreview preview)

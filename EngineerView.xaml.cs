@@ -170,7 +170,7 @@ namespace LaunchPlugin
             RecoveryRows.Visibility = ready ? Visibility.Visible : Visibility.Collapsed;
             if (!ready)
             {
-                RecoveryFacts.Text = "Read only · qualified checkpoint and CORE 025 authority required";
+                RecoveryFacts.Text = "Read only · qualified checkpoint and CORE 026 authority required";
                 RecoveryRows.ItemsSource = null;
                 PreviewLabel.Text = FuelReach.Text = RangeCheck.Text = RecoveryResult.Text = "";
                 return;
@@ -179,7 +179,10 @@ namespace LaunchPlugin
             string Delta(TimeSpan? span) => EngineerSession.Duration(span?.TotalSeconds);
             RecoveryFacts.Text = "Last observed   " + RecoveryPreview.Z(gap.StartUtc) + " · " + Show(gap.LastDriver) +
                 "      Current   " + Show(p.Frame.Driver) + " · " + (p.Frame.Driving == true ? "Driver" : "Observer") +
-                "\nFuel   " + Show(p.Fuel) + " L · " + p.FuelSource + "      Burn   " + Show(p.Burn,"0.00") + " L/lap · " + p.BurnSource;
+                "\nFuel   " + Show(p.Fuel) + " L · " + p.FuelSource +
+                (p.ReportAge.HasValue ? " · " + EngineerSession.Duration(p.ReportAge) + " ago" : "") +
+                "      Burn   " + Show(p.Burn,"0.00") + " L/lap · " + p.BurnSource +
+                "      Reserve   " + Show(p.Reserve,"0.000") + " L      Capacity   " + Show(p.Capacity) + " L";
             _settingPit = true;
             Deadline.Text = _editedPit ?? RecoveryPreview.Z(p.Pit);
             _settingPit = false;
@@ -189,7 +192,8 @@ namespace LaunchPlugin
             RangeCheck.Foreground = p.Margin < TimeSpan.Zero ? Brushes.Orange : Brushes.LightCyan;
             RangeCheck.Text = !p.Source.Rows[p.Index].PitUtc.HasValue ? "END OF PLAN · no future stop" :
                 (p.Margin < TimeSpan.Zero ? "Fuel shortfall   " + Delta(-p.Margin) : "Fuel margin   " + Delta(p.Margin)) +
-                (p.Interval.HasValue ? "      Between stops   " + Delta(p.Interval) + " · " + p.Warning : "");
+                (p.Interval.HasValue ? "      Between stops   " + Delta(p.Interval) + " · " + p.Warning +
+                    (p.FollowingLaps.HasValue ? " · " + Show(p.FollowingLaps,"0") + " laps estimated" : "") : "");
             PreviewLabel.Text = (following ? "FIXED SCHEDULE" : "WORKING FORECAST / PREVIEW") +
                 "    ·    Original r" + c.OriginalRevision + " preserved    ·    Working r" + c.Revision;
             RecoveryResult.Text = p.Block ?? _state.RecoveryMessage ?? "Only the next pit changes. Later stops stay fixed.";
