@@ -2512,7 +2512,7 @@ namespace LaunchPlugin
         private bool? _stableBurnWet;
         private bool? _stablePaceWet;
         private bool _wetPaceDerived;
-        private bool _liveCapacityHeld;
+        private bool _liveCapacityHeld, _liveCapacityAssumed;
         private bool? _fuelFillEvidence;
         private volatile FuelGuidance _guidance;
         private long _guidanceRevision;
@@ -2882,7 +2882,7 @@ namespace LaunchPlugin
                     return false;
                 }
 
-                double value = Convert.ToDouble(raw, CultureInfo.InvariantCulture);
+                double value = EngineerContext.Numeric(raw) ?? double.NaN;
                 if (!IsFiniteNonNegative(value))
                 {
                     return false;
@@ -4554,8 +4554,8 @@ namespace LaunchPlugin
             // --- 1) Gather required data ---
             UpdateLiveMaxFuel(pluginManager);
             double currentFuel = data.NewData?.Fuel ?? 0.0;
-            _measuredFuelAvailable = HasFuelAuthority() && IsFiniteNonNegative(data.NewData?.Fuel ?? double.NaN) &&
-                IsFiniteNonNegative(SafeReadDouble(pluginManager, "DataCorePlugin.GameData.Fuel", double.NaN));
+            _measuredFuelAvailable = HasFuelAuthority() &&
+                HasMeasuredFuel(pluginManager, data.NewData?.Fuel ?? double.NaN);
             double rawLapPct = data.NewData?.TrackPositionPercent ?? 0.0;
             double fallbackFuelPerLap = SafeReadDouble(pluginManager, "DataCorePlugin.Computed.Fuel_LitersPerLap", 0);
             if (!IsFinitePositive(fallbackFuelPerLap)) fallbackFuelPerLap = 0;
@@ -6017,6 +6017,11 @@ namespace LaunchPlugin
 
             UpdateSmoothedFuelOutputs(requestedAddLitresForSmooth);
 
+            // Complete this sample before the controller reads it, including a crossing on this poll.
+            _lastFuelLevel = currentFuel;
+            PublishFuelGuidance(currentFuel, maxTankCapacity, hasRawMfdSelectedFuelRequest,
+                savedData, runtimeBasis, planBasis);
+
             if (_driverAuthority.Controls)
             {
                 _pitFuelControlEngine.OnTelemetryTick();
@@ -6044,16 +6049,6 @@ namespace LaunchPlugin
             }
 
             // --- 4) Update "last" values for next tick ---
-            _lastFuelLevel = currentFuel;
-            if (!HasFuelAuthority() || savedData != (_pitFuelControlEngine?.Data == PitFuelControlData.Plan))
-            {
-                InvalidateGuidance("STALE");
-                return;
-            }
-            string capacitySource = EffectiveLiveMaxTank > 0 ? (_liveCapacityHeld ? "HELD" : "LIVE") : "OVERRIDE";
-            _guidance = new FuelGuidance(++_guidanceRevision, currentFuel, _measuredFuelAvailable,
-                maxTankCapacity, capacitySource, _fuelFillEvidence, hasRawMfdSelectedFuelRequest,
-                _lastIsWetTyres, savedData, runtimeBasis, planBasis);
             _lastLapDistPct = rawLapPct; // keep original scale; we normalize on read
             if (_lapStartFuel < 0) _lapStartFuel = currentFuel;
         }
@@ -8030,11 +8025,40 @@ namespace LaunchPlugin
         private const string GlobalSettingsLegacyFileName = "LalaLaunch.GlobalSettings_V2.json";
 
         private readonly Dictionary<string, Func<object>> _attachedCoreGetters = new Dictionary<string, Func<object>>(StringComparer.Ordinal);
+        private static bool HasMeasuredFuel(PluginManager pm, double fuel, bool requireHost = true)
+        {
+            if (!IsFiniteNonNegative(fuel)) return false;
+            try
+            {
+                object value = pm.GetPropertyValue(EngineerContext.G + "Fuel");
+                // A press has its own raw FuelLevel. Veto contradictory host evidence if present.
+                if (value == null) return !requireHost;
+                double host = EngineerContext.Numeric(value) ?? double.NaN;
+                return IsFiniteNonNegative(host) && (fuel == 0) == (host == 0) &&
+                    Math.Abs(host - fuel) <= FuelNoiseEps;
+            }
+            catch (Exception) { return false; }
+        }
+
         private bool HasFuelAuthority()
         {
             var frame = _engineer.Current;
             return _fuelFrame != null && _driverAuthority.Samples && frame.Fresh &&
                 frame.Spectating == false && frame.Driving == true && !frame.ObserverFuelUnavailable;
+        }
+
+        private void PublishFuelGuidance(double currentFuel, double capacity, bool readable,
+            bool savedData, FuelBasis runtime, FuelBasis plan)
+        {
+            if (!HasFuelAuthority() || savedData != (_pitFuelControlEngine?.Data == PitFuelControlData.Plan))
+            {
+                InvalidateGuidance("STALE");
+                return;
+            }
+            string source = EffectiveLiveMaxTank > 0 ? (_liveCapacityHeld ? "HELD" : "LIVE") : "OVERRIDE";
+            _guidance = new FuelGuidance(++_guidanceRevision, currentFuel, _measuredFuelAvailable,
+                capacity, source, _fuelFillEvidence, readable, _lastIsWetTyres, savedData, runtime, plan,
+                assumedCapacity: source == "LIVE" && _liveCapacityAssumed);
         }
 
         private void InvalidateGuidance(string state)
@@ -11209,7 +11233,7 @@ namespace LaunchPlugin
 
             _lastFuelRuntimeHealthCheckUtc = DateTime.UtcNow;
             bool hasCap = TryGetRuntimeLiveCapForStrategy(out var runtimeCap, out var runtimeSource);
-            double rawCap = ComputeLiveMaxFuelFromSimhub(pluginManager);
+            double rawCap = ComputeLiveMaxFuelFromSimhub(pluginManager, out _);
             bool strategyDisplayMissing = FuelCalculator != null &&
                                           FuelCalculator.IsLiveSessionActive &&
                                           FuelCalculator.IsLiveTankDisplayUnavailable;
@@ -11638,13 +11662,15 @@ namespace LaunchPlugin
 
                 const string t = EngineerContext.T;
                 var phase = _pit?.CurrentPitPhase;
+                double fuel = ReadFuelNumber(pm, t + "FuelLevel");
+                if (!HasMeasuredFuel(pm, fuel, requireHost: false)) return null;
                 return new PitFuelMaxSnapshot
                 {
                     FuelEnabled = EngineerContext.Flag(pm.GetPropertyValue(t + "dpFuelFill")),
                     AutoFuel = EngineerContext.Flag(pm.GetPropertyValue(t + "dpAutoFuel")),
-                    Capacity = ComputeLiveMaxFuelFromSimhub(pm, requireRestriction: true),
-                    Fuel = EngineerContext.Numeric(pm.GetPropertyValue(t + "FuelLevel")) ?? double.NaN,
-                    Request = EngineerContext.Numeric(pm.GetPropertyValue(t + "PitSvFuel")) ?? double.NaN,
+                    Capacity = ComputeLiveMaxFuelFromSimhub(pm, out _, requireRestriction: true),
+                    Fuel = fuel,
+                    Request = ReadFuelNumber(pm, t + "PitSvFuel"),
                     // No in-stall edits until STRATEGY 020B establishes service semantics.
                     ServiceClear = _pitObservation.Learn && !_actualFuel.Open && !_isRefuelling &&
                         (phase == PitPhase.None || phase == PitPhase.EnteringPits ||
@@ -11672,14 +11698,16 @@ namespace LaunchPlugin
                 PluginManager?.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.dpAutoFuel") ?? false);
             snapshot.TelemetryFuelFillEnabled = SafeReadBool(PluginManager, "DataCorePlugin.GameRawData.Telemetry.dpFuelFill", false);
 
+            var sample = CurrentGuidance;
+            bool saved = _pitFuelControlEngine.Data == PitFuelControlData.Plan;
             double normNeedLitres = -Fuel_Delta_LitresCurrent;
             double pushNeedLitres = -Fuel_Delta_LitresCurrentPush;
             double saveNeedLitres = -Fuel_Delta_LitresCurrentSave;
 
-            if (_pitFuelControlEngine.Data == PitFuelControlData.Plan)
+            if (saved && sample?.Measured == true)
             {
                 double stableLapsRemaining = LiveLapsRemainingInRace_Stable;
-                double currentFuel = Math.Max(0.0, _lastFuelLevel);
+                double currentFuel = sample.Tank;
                 if (TryResolvePlanNormNeed(_currentTickGameData, stableLapsRemaining, currentFuel, out double planNormNeed))
                 {
                     normNeedLitres = planNormNeed;
@@ -11692,14 +11720,20 @@ namespace LaunchPlugin
                 }
             }
 
-            snapshot.TargetNormLitres = Math.Max(0.0, normNeedLitres);
-            snapshot.TargetPushLitres = Math.Max(0.0, pushNeedLitres);
-            snapshot.TargetSaveLitres = Math.Max(0.0, saveNeedLitres);
             snapshot.StopsRequiredToEnd = Pit_StopsRequiredToEnd;
             snapshot.CurrentFuelLitres = Math.Max(0.0, _lastFuelLevel);
             snapshot.TankSpaceLitres = Math.Max(0.0, Pit_TankSpaceAvailable);
             snapshot.MaxTankLitres = Math.Max(0.0, ResolveRuntimeLiveMaxTankCapacity());
             snapshot.TelemetryRequestedFuelLitres = SafeReadDouble(PluginManager, "DataCorePlugin.GameRawData.Telemetry.PitSvFuel", 0.0);
+
+            // The legacy margin exports use 0 for both unavailable and genuinely balanced.
+            // Check the operands that feed numeric control, independent of MFD request validity.
+            var basis = sample?.Measured == true && sample.Data == (saved ? "SAVED" : "LIVE") &&
+                sample == CurrentGuidance && saved == (_pitFuelControlEngine.Data == PitFuelControlData.Plan)
+                ? sample.Runtime : null;
+            snapshot.TargetNormLitres = basis?.Norm.Valid == true ? Math.Max(0, normNeedLitres) : double.NaN;
+            snapshot.TargetPushLitres = basis?.Push.Valid == true ? Math.Max(0, pushNeedLitres) : double.NaN;
+            snapshot.TargetSaveLitres = basis?.Save.Valid == true ? Math.Max(0, saveNeedLitres) : double.NaN;
             return snapshot;
         }
 
@@ -12250,6 +12284,8 @@ namespace LaunchPlugin
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
+            // A matching refresh must not revive a publication that expired in silence.
+            if (_guidance != null && !_engineer.Current.Fresh) InvalidateGuidance("STALE");
             _engineer.Update(data.GameRunning && data.NewData != null
                 ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null);
             if (!_engineer.Current.Fresh) Engineer.Suspend();
@@ -12377,7 +12413,6 @@ namespace LaunchPlugin
                 return;
             }
 
-            _fuelFillEvidence = null;
             _isRefuelSelected = IsRefuelSelected(pluginManager);
             _liveTireChangeCount = ResolveLiveSelectedTireChangeCount(pluginManager, out _liveTireChangeCountHasEvidence);
             if (_liveTireChangeCount < 0) _liveTireChangeCount = 0;
@@ -23531,16 +23566,14 @@ namespace LaunchPlugin
 
         private bool IsRefuelSelected(PluginManager pluginManager)
         {
+            _fuelFillEvidence = null;
             try
             {
                 var raw = pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.dpFuelFill");
                 if (raw != null)
                 {
-                    bool selected = Convert.ToBoolean(raw);
-                    if (!(raw is double d && (double.IsNaN(d) || double.IsInfinity(d))) &&
-                        !(raw is float f && (float.IsNaN(f) || float.IsInfinity(f))))
-                        _fuelFillEvidence = selected;
-                    return selected;
+                    _fuelFillEvidence = EngineerContext.Flag(raw);
+                    return _fuelFillEvidence ?? true;
                 }
             }
             catch
@@ -25419,53 +25452,31 @@ namespace LaunchPlugin
 
         private bool TryNormalizeDriverCarMaxFuelPct(double rawPct, out double normalizedPct)
         {
-            normalizedPct = 0.0;
-            if (double.IsNaN(rawPct) || double.IsInfinity(rawPct) || rawPct <= 0.0)
-            {
-                return false;
-            }
-
-            // iRacing generally emits this as 0..1, but defensive support for 0..100
-            // prevents early-session authority loss if a percent-style value appears.
-            normalizedPct = rawPct > 1.0 ? (rawPct / 100.0) : rawPct;
-            if (double.IsNaN(normalizedPct) || double.IsInfinity(normalizedPct) || normalizedPct <= 0.0)
-            {
-                return false;
-            }
-
-            normalizedPct = Math.Min(1.0, Math.Max(0.01, normalizedPct));
-            return true;
+            // Fractions or percent. Never raise a small restriction to a minimum.
+            normalizedPct = rawPct > 1 ? rawPct / 100.0 : rawPct;
+            return IsFinitePositive(normalizedPct) && normalizedPct <= 1;
         }
 
-        private double ComputeLiveMaxFuelFromSimhub(PluginManager pluginManager, bool requireRestriction = false)
+        private static double ReadFuelNumber(PluginManager pm, string key)
         {
-            double rawPct = SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.SessionData.DriverInfo.DriverCarMaxFuelPct", 0.0);
-            double normalizedPct;
-            bool hasPct = TryNormalizeDriverCarMaxFuelPct(rawPct, out normalizedPct);
+            try { return EngineerContext.Numeric(pm?.GetPropertyValue(key)) ?? double.NaN; }
+            catch (Exception) { return double.NaN; }
+        }
 
-            if (requireRestriction && (!hasPct || rawPct > 100.0)) return 0.0;
+        private double ComputeLiveMaxFuelFromSimhub(PluginManager pluginManager, out bool assumed,
+            bool requireRestriction = false)
+        {
+            const string driver = EngineerContext.Y + "DriverInfo.";
+            double raw = ReadFuelNumber(pluginManager, driver + "DriverCarMaxFuelPct");
+            assumed = !TryNormalizeDriverCarMaxFuelPct(raw, out double factor);
+            // The legacy 1% floor could overstate permission. Never admit those inputs to MAX.
+            if (requireRestriction && (assumed || factor < 0.01)) return 0;
 
-            // Earliest restricted-cap seam from DriverInfo (available pre-grid).
-            double driverInfoBaseMaxFuel = SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.SessionData.DriverInfo.DriverCarFuelMaxLtr", 0.0);
-            if (IsFinitePositive(driverInfoBaseMaxFuel) && hasPct)
-            {
-                double earlyRestricted = driverInfoBaseMaxFuel * normalizedPct;
-                return earlyRestricted > 0.0 ? earlyRestricted : 0.0;
-            }
-
-            // Later GameData seam remains valid fallback when DriverInfo is missing.
-            double gameDataBaseMaxFuel = SafeReadDouble(pluginManager, "DataCorePlugin.GameData.MaxFuel", 0.0);
-            if (!IsFinitePositive(gameDataBaseMaxFuel))
-            {
-                gameDataBaseMaxFuel = SafeReadDouble(pluginManager, "DataCorePlugin.GameData.CarSettings_MaxFUEL", 0.0);
-            }
-
-            if (!IsFinitePositive(gameDataBaseMaxFuel))
-                return 0.0;
-
-            double fallbackPct = hasPct ? normalizedPct : 1.0;
-            double detected = gameDataBaseMaxFuel * fallbackPct;
-            return detected > 0.0 ? detected : 0.0;
+            double litres = assumed ? 0 : ReadFuelNumber(pluginManager, driver + "DriverCarFuelMaxLtr");
+            if (!IsFinitePositive(litres)) litres = ReadFuelNumber(pluginManager, EngineerContext.G + "MaxFuel");
+            if (!IsFinitePositive(litres)) litres = ReadFuelNumber(pluginManager, EngineerContext.G + "CarSettings_MaxFUEL");
+            double permitted = assumed ? litres : litres * factor;
+            return IsFinitePositive(permitted) ? permitted : 0;
         }
 
         public bool TryGetRuntimeLiveCapForStrategy(out double capLitres, out string source)
@@ -25476,7 +25487,7 @@ namespace LaunchPlugin
             var pm = PluginManager;
             if (pm != null)
             {
-                double computed = ComputeLiveMaxFuelFromSimhub(pm);
+                double computed = ComputeLiveMaxFuelFromSimhub(pm, out _);
                 if (computed > 0.0)
                 {
                     capLitres = computed;
@@ -25518,7 +25529,7 @@ namespace LaunchPlugin
 
         private void UpdateLiveMaxFuel(PluginManager pluginManager)
         {
-            double computedMaxFuel = ComputeLiveMaxFuelFromSimhub(pluginManager);
+            double computedMaxFuel = ComputeLiveMaxFuelFromSimhub(pluginManager, out _liveCapacityAssumed);
             _liveCapacityHeld = !IsFinitePositive(computedMaxFuel);
 
             if (computedMaxFuel > 0.0)

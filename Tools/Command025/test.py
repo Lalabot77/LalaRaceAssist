@@ -1,5 +1,4 @@
-"""CORE 025C. Compile the checkout alone, or with the pinned #1020 integration in a temporary directory."""
-import argparse
+"""CORE 024B. Run the 025C tests and MAX contention against this combined checkout."""
 from pathlib import Path
 import re
 import subprocess
@@ -7,13 +6,6 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-BASE = "a0c7a37041b4a420c2621bf3f466c76e8a8524d4"
-MAX = "20f7687c7d46a5790ffc068258e0effa7f23c5c8"
-
-
-def pinned(ref, path):
-    return subprocess.check_output(["git", "--no-lazy-fetch", "show", ref + ":" + path],
-                                   cwd=ROOT).decode("utf-8-sig").replace("\r\n", "\n")
 
 
 def once(src, old, new):
@@ -22,46 +14,15 @@ def once(src, old, new):
     return src.replace(old, new)
 
 
-def source(name, overlay, tmp):
-    path = name + ".cs"
-    current = (ROOT / path).read_text(encoding="utf-8-sig")
-    if not overlay:
-        return current
-    base, candidate = pinned(BASE, path), pinned(MAX, path)
-    if candidate == base:
-        return current
-    if name == "PitFuelControlEngine":
-        # Resolve the adjacency conflict by retaining the three corrected entry
-        # points immediately following #1020's inserted SetMax.
-        def selectors(text):
-            return text[text.index("        public void SetPush("):text.index("        public void SetDataLive(")]
-        candidate = once(candidate, selectors(base), selectors(current))
-        base = once(base, selectors(base), selectors(current))
-    for label, code in [("ours", current), ("base", base), ("max", candidate)]:
-        (tmp / label).write_bytes(code.encode())
-    merged = subprocess.check_output(["git", "merge-file", "-p", "ours", "base", "max"], cwd=tmp).decode()
-    # Explicit integration requirement. #1020 uses expectedGeneration.HasValue
-    # for exclusivity. Legacy manual commands now carry tickets too.
-    if name == "PitCommandEngine":
-        i = merged.index("public bool ExecuteRawPitCommand(")
-        merged = merged[:i] + once(merged[i:], "int? expectedGeneration = null)",
-                                   "int? expectedGeneration = null, bool exclusive = false)")
-        merged = once(merged, "exclusive: expectedGeneration.HasValue", "exclusive: exclusive")
-    if name == "LalaLaunch":
-        merged = once(merged, "ResolvePitCommandTransportMode(), generation.Value));",
-                      "ResolvePitCommandTransportMode(), generation.Value, exclusive: true));")
-    return merged
-
-
 def member(src, name):
     result, = re.findall(r"^        (?:private|public) [\w ]+ " + name +
                          r"\([^{;]*?\)\n        \{\n[\s\S]*?^        \}$", src, re.M)
     return result
 
 
-def build(overlay, out):
+def build(out):
     def src(name):
-        return source(name, overlay, out)
+        return (ROOT / (name + ".cs")).read_text(encoding="utf-8-sig")
 
     def emit(name, code):
         (out / (name + ".cs")).write_text(code, encoding="utf-8")
@@ -70,15 +31,14 @@ def build(overlay, out):
     members = """ExecutePitCommand SendPitFuelControlCommand SendPitTyreControlCommand
                  ResolvePitCommandTransportMode PitFuelControlSetPush PitFuelControlSetSave PitFuelControlSetNorm
                  PitFuelControlModeCycle PitFuelControlSourceCycle TryPreparePitAction TriggerCustomMessageSlot""".split()
-    if overlay:
-        members += """PitFuelControlSetMax ReadPitFuelMaxSnapshot NormalizeSessionTypeName
-                      IsOfflineTestingSession ResolvePitFuelControlSuppression
-                      TryNormalizeDriverCarMaxFuelPct ComputeLiveMaxFuelFromSimhub SafeReadDouble""".split()
+    members += """PitFuelControlSetMax ReadPitFuelMaxSnapshot NormalizeSessionTypeName
+                  IsOfflineTestingSession ResolvePitFuelControlSuppression IsFinitePositive IsFiniteNonNegative HasMeasuredFuel ReadFuelNumber
+                  TryNormalizeDriverCarMaxFuelPct ComputeLiveMaxFuelFromSimhub SafeReadDouble""".split()
     for mark in ['_pitCommandEngine.Authority = _driverAuthority;', '_driverAuthority.Observe(_engineer.Current);',
                  'this.AddAction("Pit.ClearAll", (a, b) => PitClearAll());',
                  'this.AddAction("Pit.FuelControl.SetPush", (a, b) => PitFuelControlSetPush());',
-                 'this.AddAction("Pit.ToggleAutoFuel", (a, b) => PitToggleAutoFuel());'] + (
-                 ['this.AddAction("Pit.FuelControl.SetMax", (a, b) => PitFuelControlSetMax());'] if overlay else []):
+                 'this.AddAction("Pit.ToggleAutoFuel", (a, b) => PitToggleAutoFuel());',
+                 'this.AddAction("Pit.FuelControl.SetMax", (a, b) => PitFuelControlSetMax());']:
         if launch.count(mark) != 1:
             raise ValueError(mark)
     actions = [re.findall(r"^        public void " + name + r"\(\) => .*;$", launch, re.M)[0]
@@ -87,6 +47,7 @@ def build(overlay, out):
     if len(actions) != 9:
         raise ValueError("Review tyre entry points")
     emit("Actions", "using System; using SimHub.Plugins; namespace LaunchPlugin { partial class Probe {\n" +
+         re.search(r"private const double FuelNoiseEps = [^;]+;", launch).group() + "\n" +
          "\n".join(actions + [member(launch, name) for name in members]) + "\n}}")
     for name in ["DriverAuthority", "PitObservation", "PitFuelMeasurement", "PitFuelControlEngine",
                  "PitTyreControlEngine", "EngineerContext", "PitCommandEngine"]:
@@ -129,7 +90,7 @@ def build(overlay, out):
     packs = sdk.parents[1] / "packs" / "Microsoft.NETCore.App.Ref"
     ref = max(packs.glob("8.0.*"), key=lambda p: int(p.name.split(".")[-1])) / "ref/net8.0"
     result = subprocess.run(["dotnet", sdk / "Roslyn/bincore/csc.dll", "-nologo", "-langversion:7.3",
-                             "-nowarn:0649", "-out:Command.dll", "-define:" + ("MAX" if overlay else "BASE"),
+                             "-nowarn:0649", "-out:Command.dll", "-define:MAX",
                              *["-r:" + str(p) for p in sorted(ref.glob("*.dll"))], *sorted(out.glob("*.cs"))], cwd=out)
     if result.returncode:
         raise SystemExit(result.returncode)
@@ -139,10 +100,5 @@ def build(overlay, out):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--overlay", action="store_true", help="also run the pinned CORE 024A integration")
-    args = parser.parse_args()
-    for overlay in ([False, True] if args.overlay else [False]):
-        print("checkout" + (" + #1020 " + MAX if overlay else ""), flush=True)
-        with tempfile.TemporaryDirectory(prefix="command025c-") as directory:
-            build(overlay, Path(directory))
+    with tempfile.TemporaryDirectory(prefix="command024b-") as directory:
+        build(Path(directory))

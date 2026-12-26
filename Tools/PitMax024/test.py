@@ -21,10 +21,19 @@ def build(tmp):
     assert host.count('this.AddAction("Pit.FuelControl.SetMax", (a, b) => PitFuelControlSetMax());') == 1
     members = """PitFuelControlSetMax ReadPitFuelMaxSnapshot NormalizeSessionTypeName IsOfflineTestingSession
         ResolvePitFuelControlSuppression ResolvePitCommandTransportMode TryNormalizeDriverCarMaxFuelPct
-        ComputeLiveMaxFuelFromSimhub SafeReadDouble""".split()
-    (tmp / 'Host.cs').write_text('using System; using SimHub.Plugins; namespace LaunchPlugin { partial class Fixture {\n' +
-                                '\n'.join(member(host, name) for name in members) + '\n}}')
-    for name in ['EngineerContext', 'PitObservation', 'PitFuelMeasurement', 'DriverAuthority', 'PitFuelControlEngine', 'PitCommandEngine']:
+        ComputeLiveMaxFuelFromSimhub ReadFuelNumber IsFinitePositive IsFiniteNonNegative HasMeasuredFuel SafeReadDouble
+        SafeReadBool TryCoerceBool BuildPitFuelControlSnapshot UpdateLiveMaxFuel HasFreshLiveMaxFuelFallback
+        ResolveRuntimeLiveMaxTankCapacity IsRefuelSelected TryReadRawMfdSelectedFuelRequestLitres
+        HasFuelAuthority PublishFuelGuidance InvalidateGuidance AttachFuelGuidance""".split()
+    fields = host[host.index('private bool _liveCapacityHeld'):host.index('private double _stableFuelPerLapConfidence')]
+    for key in ('FuelNoiseEps', 'LiveMaxFuelFallbackWindowSeconds', 'LiveMaxFuelJitterThreshold'):
+        fields += re.search(r'private const double ' + key + r' = [^;]+;', host).group() + '\n'
+    fields += re.search(r'private FuelGuidance CurrentGuidance => [^;]+;', host).group()
+    assert host.index('if (_guidance != null && !_engineer.Current.Fresh) InvalidateGuidance("STALE");') < host.index('_engineer.Update(data.GameRunning')
+    assert host.index('PublishFuelGuidance(currentFuel,') < host.index('_pitFuelControlEngine.OnLapCross();')
+    (tmp / 'Host.cs').write_text('using System; using System.Globalization; using SimHub.Plugins; namespace LaunchPlugin { partial class Fixture {\n' +
+                                fields + '\n'.join(member(host, name) for name in members).replace('DateTime.UtcNow', 'Fixture.Now') + '\n}}')
+    for name in ['FuelGuidance', 'EngineerContext', 'PitObservation', 'PitFuelMeasurement', 'DriverAuthority', 'PitFuelControlEngine', 'PitCommandEngine']:
         src = (root / (name + '.cs')).read_text()
         if name == 'PitCommandEngine':
             start = src.index('        private bool TryPostMessageChatCommand(')
@@ -42,6 +51,7 @@ def build(tmp):
             assert 'user32' not in src and 'PostVirtualKey' not in src
         src = src.replace('DateTime.UtcNow', 'Fixture.Now').replace('Stopwatch.GetTimestamp()', 'Fixture.Ticks')
         (tmp / (name + '.cs')).write_text(src)
+    (tmp / 'Combined.cs').write_bytes((here / 'Combined.cs').read_bytes())
     (tmp / 'Fixture.cs').write_bytes((here / 'Fixture.cs').read_bytes())
     (tmp / 'Test.csproj').write_text("""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
 <TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><LangVersion>7.3</LangVersion>

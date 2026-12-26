@@ -78,17 +78,19 @@ namespace LaunchPlugin
         internal readonly double Tank, Capacity;
         internal readonly string CapacitySource, RequestState, Condition, Data;
         internal readonly FuelBasis Runtime, Plan;
+        internal readonly bool AssumedCapacity;
         internal bool Measured => Tank >= 0 && Tank < double.PositiveInfinity;
         internal bool Feasible => Measured && Capacity > 0 && Tank <= Capacity;
         internal bool RequestKnown => RequestState == "ON" || RequestState == "OFF";
 
         internal FuelGuidance(long revision, double fuel, bool measured, double capacity,
             string capacitySource, bool? enabled, bool requestReadable, bool? wet, bool saved,
-            FuelBasis runtime, FuelBasis plan)
+            FuelBasis runtime, FuelBasis plan, bool assumedCapacity = false)
         {
             Revision = revision;
             Tank = measured && fuel >= 0 && fuel < double.PositiveInfinity ? fuel : double.NaN;
             Capacity = capacity > 0 && capacity < double.PositiveInfinity ? capacity : 0;
+            AssumedCapacity = assumedCapacity;
             CapacitySource = Capacity > 0 ? capacitySource : "NONE";
             RequestState = enabled == false ? "OFF" : enabled == true && requestReadable ? "ON" : "UNAVAILABLE";
             Condition = wet.HasValue ? (wet.Value ? "WET" : "DRY") : "UNKNOWN";
@@ -104,7 +106,7 @@ namespace LaunchPlugin
             var basis = plan ? Plan : Runtime;
             if (!Measured || basis == null || !row.Valid || (achievable && !Feasible) ||
                 ((plan || achievable) && !RequestKnown)) return "UNAVAILABLE";
-            if (achievable && (CapacitySource == "HELD" || CapacitySource == "OVERRIDE")) return "DEGRADED";
+            if (achievable && (AssumedCapacity || CapacitySource == "HELD" || CapacitySource == "OVERRIDE")) return "DEGRADED";
             return basis.Status(row);
         }
     }

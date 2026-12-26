@@ -4,7 +4,10 @@ using System.Linq;
 namespace SimHub { class Logging {public static Logging Current=new Logging();public void Info(string text){} } }
 namespace LaunchPlugin
 {
-class PluginManager : Dictionary<string,double> { }
+class PluginManager : Dictionary<string,object>
+{
+    public object GetPropertyValue(string key) => TryGetValue(key, out var v) ? v : null;
+}
 class Probe
 {
     class Data {public TimeSpan LastLapTime=TimeSpan.Zero;}
@@ -39,7 +42,7 @@ class Probe
     DateTime _lastProjectionLapLogUtc;
 #endif
     double ClampToRange(double v,double min,double max,double def)=>Math.Max(min,Math.Min(v,max));
-    double SafeReadDouble(PluginManager pm,string key,double fallback)=>pm.TryGetValue(key,out var v)?v:fallback;
+    double SafeReadDouble(PluginManager pm,string key,double fallback)=>pm.TryGetValue(key,out var v)?Convert.ToDouble(v):fallback;
 #if CANDIDATE
     bool? _lastIsWetTyres=false;
     int _freshDrySamplesInWindow=0,_freshWetSamplesInWindow=0;
@@ -155,7 +158,7 @@ class Probe
         FuelCalculator.MaxFuelOverride=50;Check(ResolveRuntimeLiveMaxTankCapacity()==50,"override");
         FuelCalculator.MaxFuelOverride=double.NaN;Check(ResolveRuntimeLiveMaxTankCapacity()==0,"bad override");
         PluginManager["DataCorePlugin.GameData.CarSettings_MaxFUEL"]=49;
-        Check(ComputeLiveMaxFuelFromSimhub(PluginManager)==49,"car settings");
+        Check(ComputeLiveMaxFuelFromSimhub(PluginManager,out bool assumed)==49 && assumed,"car settings");
         Check(TryResolveDataGovernedProjectedLapsRemaining("PROFILE",100,10,0,900,50,out var distance) && distance==9.5,"timed");
         Check(TryResolveDataGovernedProjectedLapsRemaining("DEFAULT",0,0,10,0,0,out distance) && distance==10,"lap limited");
         Check(!TryResolveDataGovernedProjectedLapsRemaining("DEFAULT",0,0,0,900,0,out _),"missing pace");
@@ -185,6 +188,17 @@ class Probe
         Calculate(61,0,60,20,2,false);
         Check((double)Get("Tank")==61 && !(bool)Get("SpaceValid") && (double)Get("Plan.Norm.Total")==62,"above cap");
         var b=_guidance.Runtime;
+        Calculate(0,70,60,10,2,false);
+        Check(Near(Fuel_Delta_LitresCurrent,-42) && Near(Fuel_Delta_LitresWillAdd,18) &&
+              Near(Fuel_Delta_LitresPlan,38),"enabled empty tank, clipped vs intent");
+        Calculate(0,70,60,10,2,false,enabled:false);
+        Check((string)Get("Request")=="OFF" && Near(Fuel_Delta_LitresWillAdd,-42) &&
+              Near(Fuel_Delta_LitresPlan,-32),"stored quantity ignored when OFF");
+        Calculate(0,0,60,10,2,false,missing:true);
+        Check(double.IsNaN((double)Get("Tank")) && (string)Get("Runtime.Norm.CurrentStatus")=="UNAVAILABLE" &&
+              (string)Get("Plan.Norm.Status")=="UNAVAILABLE","missing host is not zero");
+        Calculate(0,0,60,10,2,false);
+        Check((double)Get("Tank")==0 && (string)Get("Request")=="ON" && (bool)Get("EnduranceValid"),"measured zeros");
         foreach(double f in new[]{0d,60d,61d,double.NaN,double.PositiveInfinity}){
             var g=new FuelGuidance(1,f,true,60,"LIVE",true,true,false,false,b,b);
             Check(g.Feasible==(f<=60),"space");

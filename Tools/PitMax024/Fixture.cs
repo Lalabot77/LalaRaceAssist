@@ -64,14 +64,14 @@ namespace LaunchPlugin
             TeamRace = false, Driving = true, Replay = false, Spectating = false, SimulatorPlayback = false
         };
 
-        Fixture()
+        Fixture(bool combined = false)
         {
             Attempts.Clear();
             failure = null;
             during = null;
             _driverAuthority.Observe(Driver());
             _pitCommandEngine.Authority = _driverAuthority;
-            _pitFuelControlEngine = new PitFuelControlEngine(() => mirror,
+            _pitFuelControlEngine = new PitFuelControlEngine(() => combined ? BuildPitFuelControlSnapshot() : mirror,
                 (a, r, f) => _pitCommandEngine.ExecuteRawPitCommand(a, r, f, Direct),
                 _pitCommandEngine.PublishActionFeedback);
             PluginManager[Session] = "Race";
@@ -388,6 +388,9 @@ namespace LaunchPlugin
             new Fixture().Legacy();
             new Fixture().Failures();
             Console.WriteLine("CORE 024A PASS: " + checks + " checks, native transport removed");
+            checks = 0;
+            new Fixture(true).Combined();
+            Console.WriteLine("CORE 024B PASS: " + checks + " combined checks");
         }
     }
 }
