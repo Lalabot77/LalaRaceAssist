@@ -418,6 +418,17 @@ namespace LaunchPlugin
             _pitFuelControlEngine.ModeCycle(send);
         }
 
+        public void PitFuelControlSetMax()
+        {
+            int? generation = _driverAuthority.CommandGeneration();
+            if (!generation.HasValue) return;
+            var input = ReadPitFuelMaxSnapshot();
+            if (_driverAuthority.CommandGeneration() != generation) return;
+            _pitFuelControlEngine.SetMax(input, (action, raw, feedback) =>
+                _pitCommandEngine.ExecuteRawPitCommand(action, raw, feedback,
+                    ResolvePitCommandTransportMode(), generation.Value, exclusive: true));
+        }
+
         public void PitFuelControlSetPush()
         {
             if (!TryPreparePitAction(out var send, out var stillCurrent)) return;
@@ -8629,6 +8640,7 @@ namespace LaunchPlugin
             this.AddAction("Pit.Windshield", (a, b) => PitWindshield());
             this.AddAction("Pit.FuelControl.SourceCycle", (a, b) => PitFuelControlSourceCycle());
             this.AddAction("Pit.FuelControl.ModeCycle", (a, b) => PitFuelControlModeCycle());
+            this.AddAction("Pit.FuelControl.SetMax", (a, b) => PitFuelControlSetMax());
             this.AddAction("Pit.FuelControl.SetPush", (a, b) => PitFuelControlSetPush());
             this.AddAction("Pit.FuelControl.SetNorm", (a, b) => PitFuelControlSetNorm());
             this.AddAction("Pit.FuelControl.SetSave", (a, b) => PitFuelControlSetSave());
@@ -11636,6 +11648,40 @@ namespace LaunchPlugin
             if (!string.IsNullOrWhiteSpace(CurrentTrackName) && !CurrentTrackName.Equals("unknown", StringComparison.OrdinalIgnoreCase))
                 return CurrentTrackName;
             return "unknown";
+        }
+
+        private PitFuelMaxSnapshot ReadPitFuelMaxSnapshot()
+        {
+            var pm = PluginManager;
+            if (pm == null) return null;
+            try
+            {
+                string session = NormalizeSessionTypeName(Convert.ToString(
+                    pm.GetPropertyValue("DataCorePlugin.GameData.SessionTypeName") ?? string.Empty));
+                if (IsOfflineTestingSession(session) || ResolvePitFuelControlSuppression(session, out _)) return null;
+
+                const string t = EngineerContext.T;
+                var phase = _pit?.CurrentPitPhase;
+                return new PitFuelMaxSnapshot
+                {
+                    FuelEnabled = EngineerContext.Flag(pm.GetPropertyValue(t + "dpFuelFill")),
+                    AutoFuel = EngineerContext.Flag(pm.GetPropertyValue(t + "dpAutoFuel")),
+                    Capacity = ComputeLiveMaxFuelFromSimhub(pm, requireRestriction: true),
+                    Fuel = EngineerContext.Numeric(pm.GetPropertyValue(t + "FuelLevel")) ?? double.NaN,
+                    Request = EngineerContext.Numeric(pm.GetPropertyValue(t + "PitSvFuel")) ?? double.NaN,
+                    // No in-stall edits until STRATEGY 020B establishes service semantics.
+                    ServiceClear = _pitObservation.Learn && !_actualFuel.Open && !_isRefuelling &&
+                        (phase == PitPhase.None || phase == PitPhase.EnteringPits ||
+                         phase == PitPhase.ApproachingBox || phase == PitPhase.ExitingPits) &&
+                        EngineerContext.Flag(pm.GetPropertyValue(t + "PitstopActive")) == false &&
+                        EngineerContext.Flag(pm.GetPropertyValue(t + "PlayerCarInPitStall")) == false
+                };
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Warn($"[LalaPlugin:PitFuelControl] blocked action=SetMax telemetry={ex.GetType().Name}");
+                return null;
+            }
         }
 
         private PitFuelControlSnapshot BuildPitFuelControlSnapshot()
@@ -25580,11 +25626,13 @@ namespace LaunchPlugin
             return true;
         }
 
-        private double ComputeLiveMaxFuelFromSimhub(PluginManager pluginManager)
+        private double ComputeLiveMaxFuelFromSimhub(PluginManager pluginManager, bool requireRestriction = false)
         {
             double rawPct = SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.SessionData.DriverInfo.DriverCarMaxFuelPct", 0.0);
             double normalizedPct;
             bool hasPct = TryNormalizeDriverCarMaxFuelPct(rawPct, out normalizedPct);
+
+            if (requireRestriction && (!hasPct || rawPct > 100.0)) return 0.0;
 
             // Earliest restricted-cap seam from DriverInfo (available pre-grid).
             double driverInfoBaseMaxFuel = SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.SessionData.DriverInfo.DriverCarFuelMaxLtr", 0.0);

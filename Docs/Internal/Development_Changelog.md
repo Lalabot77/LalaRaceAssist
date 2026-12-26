@@ -1,3 +1,7 @@
+## CORE 024A — Pit Control MAX Implementation and Regression (#881)
+
+Both user-facing and internal. Added [MAN-only SetMax](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) with explicit permitted capacity and service checks, driver epoch validation and nonblocking exclusion during MAX dispatch. Existing toggle and ZERO mappings remain intact. [Regression results and acceptance limits](../../Tools/PitMax024/README.md).
+
 ## CORE 025C — Command Authority Expiry Correction (#1024)
 
 Both driver-facing and internal. [Pit commands](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#command-expiry-and-recovery) retire stale command tickets on recovery and retain the original authority through preparation. An interrupted press cannot submit the remaining characters, Enter or delayed confirmation after recovery. Already posted input remains possible. No change to the two-second threshold, bindings, settings, message vocabulary or transport.

@@ -20,6 +20,20 @@ It combines:
 
 This is the canonical technical document for the pit/custom command stack and replaces ad-hoc split references across unrelated subsystem pages.
 
+## One-way MAN MAX
+
+[CORE 024A fixture and acceptance gates](../../../Tools/PitMax024/README.md) · [Driver binding guide](../../Features/Pit_Assist.md#one-way-max)
+
+Bind one press to **`LalaLaunch.Pit.FuelControl.SetMax`**. Gate both visibility and enabled state with the existing live-driver and session guards and `Pit.FuelControl.Mode == 1` (`ModeText == MAN`). Keep unknown states disabled. The plugin enforces eligibility even for hardware presses. Use `Pit.Command.Active`, `DisplayText` and `Severity` for feedback. No fallback to a stored second action, toggle phase prediction, automatic enable, mode cycle or dashboard-side litre calculation. Older builds retain the accurately labelled MAX / ZERO toggle and dedicated ZERO.
+
+- A press reads fresh command authority before telemetry. Require the same epoch after reading, at raw dispatch and throughout the direct transport. Offline Testing, suppressed contexts, replay, observer and stale identities cannot send.
+- MAN requires enabled `dpFuelFill`, explicitly disabled `dpAutoFuel` and no plugin AUTO ownership. SOURCE STBY, PUSH, NORM and SAVE and either DATA selection are eligible. A press leaves selection, override hysteresis and `Pit.Command.FuelSetMaxToggleState` alone.
+- Use the existing live capacity calculation with its restriction required. Accept DriverInfo or the existing live GameData base with a valid DriverCarMaxFuelPct. Do not use the planner, last-valid cap or an assumed unrestricted multiplier. Require finite nonnegative measured FuelLevel within that capacity and finite nonnegative PitSvFuel. Genuine zero is valid. At or below 0.05 L space publish `FUEL MAX` without sending. The raw request may exceed headroom. Neither WillAdd nor remaining delivery is a replacement command amount.
+- Service must be explicitly inactive and outside the stall. Require undisputed pit observation, no open CORE 022 measurement or refuelling indication, and a clear phase (None, EnteringPits, ApproachingBox or ExitingPits). Hold all in-stall edits, missed box, departure from the box and ambiguous transitions pending STRATEGY 020B. These are read-only vetoes.
+- Each eligible invocation sends the existing positive override payload `#fuel +500$` once through ExecuteRawPitCommand. MAX has exclusive access during the native chat sequence. A collision fails immediately as transport-busy. Legacy sends retain shared access with each other. No queued command or retry.
+- `MAX REQUEST SENT` means attempted delivery only. Failure retains the existing reason and severity. A successful attempt supersedes an earlier pending numeric target and starts normal 900 ms mirror suppression. No MAX litres are inferred for LastSentFuelLitres or a pending expectation. The previous numeric confirmation expiry remains 3000 ms from queueing for numeric sends. Subsequent external changes still use normal MFD takeover, including a possible STBY remap after a late change. Raw MAX acknowledgement, saturation and timing require live evidence.
+- STRATEGY 020A coordination must preserve the distinction between permitted capacity, measured level, raw request, space-limited add and delivered fuel. MAX adds no publication or competing calculation. Compare validity against that candidate before integration.
+
 ## Inputs (source + cadence)
 - Driver actions from SimHub Controls & Events / dash touch bindings.
 - Live telemetry/state confirmation inputs used by stateful pit toggles (fuel/tyres/repair/auto-fuel).

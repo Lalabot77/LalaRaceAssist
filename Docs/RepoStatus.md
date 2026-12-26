@@ -1,3 +1,7 @@
+## CORE 024A — Pit Control MAX Implementation and Regression (#881)
+
+**OWNER REVIEW** · Independent candidate from `a0c7a370`. [One-way MAX](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) and [offline evidence](../Tools/PitMax024/README.md). Windows build, STRATEGY 020A capacity comparison and live MFD acceptance remain open. Stall and ambiguous service excluded pending 020B. No dashboard package or production change.
+
 ## CORE 025C — Command Authority Expiry Correction
 
 **OWNER REVIEW · HOLD** · [#1024](https://github.com/Lalabot77/LalaRaceAssist/issues/1024) · [Isolated evidence and integration requirements](../Tools/Command025/README.md). Outstanding manual work loses its original ticket on freshness expiry or intervening veto. Independent AUTO decisions retain their current inputs. Main baseline `a0c7a370`. The temporary #1020 overlay includes a MAX-only exclusivity adjustment. Windows release build, native regressions and connected #903 acceptance remain open. No installation or production acceptance.

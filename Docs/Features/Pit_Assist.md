@@ -60,6 +60,7 @@ Technical contract note: this page is driver-facing usage guidance. The canonica
 - `LalaLaunch.Pit.Windshield`
 - `LalaLaunch.Pit.FuelControl.SourceCycle`
 - `LalaLaunch.Pit.FuelControl.ModeCycle`
+- `LalaLaunch.Pit.FuelControl.SetMax`
 - `LalaLaunch.Pit.FuelControl.SetPush`
 - `LalaLaunch.Pit.FuelControl.SetNorm`
 - `LalaLaunch.Pit.FuelControl.SetSave`
@@ -74,6 +75,20 @@ Technical contract note: this page is driver-facing usage guidance. The canonica
 - `LalaLaunch.Pit.TyreControl.SetAuto`
 
 These actions replace any old dashboard bindings that directly called `IRacingExtraProperties` pit-command actions.
+
+### One-way MAX
+
+|Button|SimHub Controls & Events action|
+|---|---|
+|MAX| `LalaLaunch.Pit.FuelControl.SetMax` |
+|MAX / ZERO TOGGLE| `LalaLaunch.Pit.FuelSetMax` |
+|ZERO| `LalaLaunch.Pit.FuelSetZero` |
+
+Use MAX as the active driver in MAN with fuel selected and iRacing AutoFuel off. STBY works. Every eligible tap requests maximum fuel without cycling modes or changing the selected strategy. No request is sent with 0.05 L or less free, uncertain capacity, in the stall, during service or while service status is unclear. Tap again only when eligible. Blocked taps are never queued.
+
+**MAX REQUEST SENT** reports an attempt. Verify the MFD. Simulator saturation and repeated requests still need live qualification. Existing dashboard packages retain their current actions.
+
+### Other fuel bindings
 
 Pit Fuel Control behavior notes for these bindings:
 - `LalaLaunch.Pit.FuelSetMax` is now a true transport toggle: press sequence alternates **MAX**, **ZERO**, **MAX**, **ZERO** ...

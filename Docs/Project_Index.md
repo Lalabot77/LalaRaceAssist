@@ -1,5 +1,7 @@
 # Project Index
 
+[One-way MAN MAX](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) · [CORE 024A fixtures and live gates](../Tools/PitMax024/README.md)
+
 [Pit command authority](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#command-expiry-and-recovery) · [CORE 025C regression and MAX integration](../Tools/Command025/README.md)
 
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)

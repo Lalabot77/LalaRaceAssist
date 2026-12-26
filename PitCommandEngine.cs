@@ -161,7 +161,7 @@ namespace LaunchPlugin
         }
 
         public bool ExecuteRawPitCommand(string actionName, string rawCommandText, string feedbackLabel, PitCommandTransportMode transportMode,
-            int? expectedGeneration = null)
+            int? expectedGeneration = null, bool exclusive = false)
         {
             int? generation = ReadAuthority();
             if (!generation.HasValue || (expectedGeneration.HasValue && generation != expectedGeneration)) return false;
@@ -179,7 +179,7 @@ namespace LaunchPlugin
             string transportUsed;
             string reason;
             string fallbackFrom;
-            bool transportAttempted = TryInjectChatCommand(generation.Value, normalized, transportMode, out transportUsed, out reason, out fallbackFrom);
+            bool transportAttempted = TryInjectChatCommand(generation.Value, normalized, transportMode, out transportUsed, out reason, out fallbackFrom, exclusive: exclusive);
             if (ReadAuthority() != generation) return false;
             if (!transportAttempted)
             {
@@ -468,7 +468,11 @@ namespace LaunchPlugin
             }
         }
 
-        private bool TryInjectChatCommand(int generation, string command, PitCommandTransportMode transportMode, out string transportUsed, out string reason, out string fallbackFrom)
+        // Legacy sends retain their existing concurrency. A one-way MAX must never interleave
+        // chat characters with another send. No command waits or gets queued on contention.
+        private readonly ReaderWriterLockSlim _dispatch = new ReaderWriterLockSlim(LockRecursionPolicy.SupportsRecursion);
+
+        private bool TryInjectChatCommand(int generation, string command, PitCommandTransportMode transportMode, out string transportUsed, out string reason, out string fallbackFrom, bool exclusive = false)
         {
             transportUsed = "none";
             reason = "unknown";
@@ -487,8 +491,21 @@ namespace LaunchPlugin
             }
 
             transportUsed = "postmessage";
-            bool chatStateMutated;
-            return TryPostMessageChatCommand(generation, command, out reason, out chatStateMutated);
+            if (_dispatch.IsWriteLockHeld || (exclusive && _dispatch.IsReadLockHeld) ||
+                !(exclusive ? _dispatch.TryEnterWriteLock(0) : _dispatch.TryEnterReadLock(0)))
+            {
+                reason = "transport-busy";
+                return false;
+            }
+            try
+            {
+                return TryPostMessageChatCommand(generation, command, out reason, out _);
+            }
+            finally
+            {
+                if (exclusive) _dispatch.ExitWriteLock();
+                else _dispatch.ExitReadLock();
+            }
         }
 
         private bool TryPostMessageChatCommand(int generation, string command, out string reason, out bool chatStateMutated)

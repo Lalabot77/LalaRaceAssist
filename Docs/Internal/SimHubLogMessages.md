@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+CORE 024A uses the existing `[LalaPlugin:PitCommand]` raw-command log with `action=Pit.FuelControl.SetMax` and `delivery=unverified effect-confirmed=false` on dispatch. Contention uses `reason=transport-busy`. A host read exception emits `[LalaPlugin:PitFuelControl] blocked action=SetMax telemetry=<exception type>` without sending.
+
 CORE 025C keeps the existing pit command messages. An action-entry log can precede cancellation during preparation. A posted prefix or attempt cannot establish simulator acceptance. An expired ticket does not retry or generate a new generic timeout warning.
 
 CORE 021 retains the existing PACE and fuel lap messages. A lower lap number after a witnessed restart can be valid under the same session token. A lap message does not establish a Summary write or a finish. No new message.
