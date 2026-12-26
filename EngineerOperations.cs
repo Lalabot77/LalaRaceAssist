@@ -156,7 +156,7 @@ namespace LaunchPlugin
                 var adopted = Math.Round(burn, 2, MidpointRounding.AwayFromZero);
                 if (!(Progress >= origin && quantity >= (Progress - origin) * adopted)) return false;
                 ClearWorking();
-                Ops.Anchor = _inputs.Measured ?? quantity;
+                Ops.Anchor = quantity;
                 Ops.AtProgress = origin;
                 Ops.Burn = adopted;
                 Ops.Assumed = assumed;
