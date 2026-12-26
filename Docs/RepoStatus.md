@@ -1,3 +1,11 @@
+## CORE 024D — Precision Boundary Correction
+
+**Draft #1028 · production HOLD.** [024C Windows evidence](https://github.com/Lalabot77/LalaRaceAssist/pull/1028#issuecomment-8102994393) accepted within scope at rollback `fce58807`. [024D precision checks](../Tools/PitMax024/Integration.md#precision-boundaries) cover agreement, minimum restriction and full-tank admission. See [#1028](https://github.com/Lalabot77/LalaRaceAssist/pull/1028) for the qualification of the corrected revision. Keep #1024 open for separately authorised #903. STRATEGY 020B remains deferred.
+
+## CORE 024B — Combined Command and Fuel Integrity Integration
+
+**OWNER REVIEW · production HOLD** · [Ancestry, verification and open gates](../Tools/PitMax024/Integration.md) · [publication contract](Subsystems/Strategy/DASH_003_Fuel_Contract.md). Combined Cloud candidate on main `a0c7a370`. Retain original drafts #1025, #1020 and #1022. The accepted 025D Windows evidence covers the correction and a temporary MAX overlay. The combined revision still needs its own Windows qualification and separately authorised #903 checks. No runtime allocation, deployment or production acceptance. STRATEGY 020B remains deferred.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

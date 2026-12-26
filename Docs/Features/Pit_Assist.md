@@ -60,6 +60,7 @@ Technical contract note: this page is driver-facing usage guidance. The canonica
 - `LalaLaunch.Pit.Windshield`
 - `LalaLaunch.Pit.FuelControl.SourceCycle`
 - `LalaLaunch.Pit.FuelControl.ModeCycle`
+- `LalaLaunch.Pit.FuelControl.SetMax`
 - `LalaLaunch.Pit.FuelControl.SetPush`
 - `LalaLaunch.Pit.FuelControl.SetNorm`
 - `LalaLaunch.Pit.FuelControl.SetSave`
@@ -74,6 +75,22 @@ Technical contract note: this page is driver-facing usage guidance. The canonica
 - `LalaLaunch.Pit.TyreControl.SetAuto`
 
 These actions replace any old dashboard bindings that directly called `IRacingExtraProperties` pit-command actions.
+
+### One-way MAX
+
+|Button|SimHub Controls & Events action|
+|---|---|
+|MAX| `LalaLaunch.Pit.FuelControl.SetMax` |
+|MAX / ZERO TOGGLE| `LalaLaunch.Pit.FuelSetMax` |
+|ZERO| `LalaLaunch.Pit.FuelSetZero` |
+
+Use MAX as the active driver in MAN with fuel selected and iRacing AutoFuel off. STBY works. Every eligible tap requests maximum fuel without cycling modes or changing the selected strategy. No request is sent with 0.05 L or less free, uncertain capacity, in the stall, during service or while service status is unclear. Tap again only when eligible. Blocked taps are never queued.
+
+MAX needs an explicit restriction of at least 1%. If telemetry precision leaves the tank within the 0.05 L full tolerance, the plugin shows **FUEL MAX** without sending. A fuel estimate on the dash does not enable MAX. If a selected numeric target shows **N/A**, wait for a supported calculation before making a new selection.
+
+**MAX REQUEST SENT** reports an attempt. Verify the MFD. Simulator saturation and repeated requests still need live qualification. Existing dashboard packages retain their current actions.
+
+### Other fuel bindings
 
 Pit Fuel Control behavior notes for these bindings:
 - `LalaLaunch.Pit.FuelSetMax` is now a true transport toggle: press sequence alternates **MAX**, **ZERO**, **MAX**, **ZERO** ...
@@ -147,6 +164,8 @@ Custom message slot values persist across SimHub restarts. Slot collection chang
 Use these for common race-chat messages you want on hardware buttons, keyboard keys, or dashboard virtual buttons, without exposing chat transport details in normal workflow.
 
 ### Runtime caveat
+
+If telemetry stops advancing for two seconds or you lose driver authority during a pit command or custom message, the plugin stops the remaining steps. It cannot undo keys already sent. After recovery, check the pit settings and chat box before pressing again. The interrupted press does not retry automatically.
 
 LalaLaunch injects iRacing pit/custom chat messages directly (no dedicated user macro-hotkey setup required).
 

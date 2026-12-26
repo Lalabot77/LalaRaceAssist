@@ -101,7 +101,7 @@ The exact chosen source is published and logged so downstream behavior stays exp
 
 ### 4) Stable projection selection
 The subsystem selects a runtime projection lap time and then stabilizes it so dashes and fuel math do not oscillate constantly.
-The exported source label reflects whether the runtime is using live pace, profile-backed pace, session PB, or a deeper fallback path.
+[STRATEGY 020A guidance](DASH_003_Fuel_Contract.md) uses fresh matching-condition pace at the existing confidence gate. Condition changes retire live authority. For wet profile fallback use learned wet seconds first, otherwise dry seconds × the track WetPaceMultiplier divided by 100 (default 115). Never apply WetFuelMultiplier here. Dry uses dry pace. No estimate is persisted. LIVE retains the eligible planner and telemetry fallbacks. SAVED requires profile pace for time conversion. Direct remaining laps need no conversion.
 
 ### 5) Timed-race projection support
 
@@ -132,24 +132,22 @@ The stable-source export is owned by `GetProjectionLapSeconds(...)` and is popul
 
 | Raw token | Assigned where | Condition that produces it | Suggested driver-facing label |
 | --- | --- | --- | --- |
-| `pace.stint` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) | Pace confidence is at/above switch threshold and `Pace_StintAvgLapTimeSec > 0`; live candidate resolves to stint average. | `LIVE STINT` |
-| `pace.last5` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) | Pace confidence is at/above switch threshold, stint average is unavailable/non-positive, and `Pace_Last5LapAvgSec > 0`; live candidate resolves to last-5 average. | `LIVE AVG5` |
+| `pace.stint` | GetProjectionLapSeconds | Trusted matching-condition mean with fresh acceptance | LIVE STINT |
+| `profile.wetDerived` | GetProfileAvgLapSeconds | Dry profile converted once with wet pace factor | DRY × WET PACE |
 | `profile.avg` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) | Live-pace candidate is not eligible and `GetProfileAvgLapSeconds() > 0`. | `PROFILE` |
 | `fuelcalc.estimated` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) | Live and profile candidates are unavailable, and `FuelCalculator.EstimatedLapTime` parses to a positive duration. | `PLANNER EST` |
 | `telemetry.lastlap` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) | Estimator was not available/valid, and telemetry last-lap time is positive. | `LAST LAP` |
-| `fallback.none` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) + reset path | No valid live/profile/estimator candidate exists and there is no prior stable value to hold; also set on reset/initialization. | `NO DATA` |
+| `fallback.none` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) + reset path | No valid live/profile/estimator candidate exists; also set on reset/initialization. | `NO DATA` |
 
-Hold behavior notes (still from code, not extra tokens):
-- If current candidate is invalid (`<=0`) but previous stable value exists, stable value and its previous source token are held.
-- If current candidate is valid but inside stable deadband, stable value is held and source token can remain previous stable source.
-- Therefore dash consumers should treat the token as the provenance of the *currently published stable value*, not strictly “this tick’s fresh candidate”.
+A missing candidate clears the stable pace. The existing rounding and deadband can hold only within the same source and condition. The live stream used by other displays and persistence is unchanged.
 
 ### Dash-facing source text companion export
 - `Fuel.ProjectionLapTime_StableSource` remains the canonical diagnostic provenance token.
 - `Fuel.ProjectionLapTime_StableSourceText` is a plugin-owned presentation helper for dashboards.
 - Mapping contract:
   - `pace.stint` → `LIVE STINT`
-  - `pace.last5` → `LIVE AVG5`
+  - Legacy `pace.last5` → `LIVE AVG5`
+  - `profile.wetDerived` → `DRY × WET PACE`
   - `profile.avg` → `PROFILE`
   - `fuelcalc.estimated` → `PLANNER EST`
   - `telemetry.lastlap` → `LAST LAP`

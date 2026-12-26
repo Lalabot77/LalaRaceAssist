@@ -1,5 +1,11 @@
 # Plugin UI Tooltips
 
+CORE 024D retains the existing MAX controls and wording. [FUEL MAX](../Features/Pit_Assist.md#one-way-max) also covers remaining space indistinguishable from 0.05 L at the input precision.
+
+CORE 024B keeps the existing settings and bindings. A selected but unsupported numeric fuel target displays N/A. An estimated capacity may support degraded guidance while one-way MAX remains blocked.
+
+CORE 024A adds a Controls & Events action only. [One-way MAX](../Features/Pit_Assist.md#one-way-max) has no new plugin control or tooltip. Existing Fuel 0 and toggle labels retain their meanings.
+
 Replay restarts preserve profile locks. [Fuel lifecycle](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) requires no new control or tooltip.
 
 Expand Planning Inputs to edit assumptions. Strategy → What If remains available offline. Race Plan snapshots the available Strategy basis. Build updates the working schedule. Save Original adds a version. Follow locks observed rows. What If accepts optional future overrides and requires Preview before Apply. Toggle Services clears the local plan or restores maximum fuel, the remembered compound and tear-off. Fast repair stays off on restore.
@@ -27,6 +33,7 @@ Fuel per Lap keeps its override tooltip. The [validation message](../Subsystems/
 - L40: Close without copying.
 
 ## DashesTabView.xaml
+- Pit Commands and Custom Messages retain the existing labels and bindings. The [interrupted press guidance](../Features/Pit_Assist.md#runtime-caveat) applies across bindings. No retry setting or new tooltip.
 - The plugin top-level tabs now run `OVERVIEW`, `STRATEGY`, `PROFILES`, `LAUNCH SYSTEM`, `BINDINGS`, `SETTINGS`. The Bindings tab uses expander groups for General / Dash Controls, Launch, Pit Commands, and Custom Messages.
 - `Bindings` contains only the common dash bindings for `Acknowledge` (`LalaLaunch.MsgCx`), `Toggle Pit Screen Popup`, `Plugin Quick Reset` (`LalaLaunch.PrimaryDashMode`), `Toggle Strategy Dash Mode` (`LalaLaunch.StrategyDash.ModeToggle`), `Cycle Declutter Mode`, `Toggle Dark Mode`, plus `League Class Toggle` (existing plugin action `LalaLaunch.LeagueClass.ToggleEnabled`).
 - `Toggle Strategy Dash Mode` tooltip says the binding toggles the Strategy Dash between Advanced and Simple and that current state is exported as `LalaLaunch.StrategyDash.AdvancedMode` (`true` = Advanced, `false` = Simple).

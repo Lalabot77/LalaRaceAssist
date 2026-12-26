@@ -1,5 +1,7 @@
 # Lala Race Assist Plugin
 
+[Manual pit fuel bindings](Docs/Features/Pit_Assist.md#one-way-max) distinguish the new one-way MAX request from the existing MAX / ZERO toggle. Live acceptance is pending.
+
 [Calibrate fuel in practice](Docs/Features/Fuel_Guidance.md#learn-validate-and-lock). Validate and lock consumption for each track condition and refuel rate for the car. The lock leaves measured fuel added available to Pit Debrief and Session Summary. A qualifying replay fill can update an unlocked rate. Include the grid and green flag when repeating a race in replay.
 
 Lala Race Assist is a SimHub plugin for iRacing that provides driver dashboards, strategy planning, race-awareness context, pit assistance, rejoin support, Standing Start Assist review, Shift Assist cueing, and profile-backed persistence. The plugin owns the learning, calculations, settings, actions, exports, and saved data; dashboards are presentation and control surfaces for those plugin-owned contracts.
