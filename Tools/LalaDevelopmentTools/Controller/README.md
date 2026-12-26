@@ -1,6 +1,6 @@
 # WORKFLOW 002IA — Local controller
 
-**Laptop · [single runtime failed](../Qualification_002IA.md#supervised-spielberg-runtime) · allocation consumed · laptop released.** [002IA1](../Qualification_002IA.md#002ia1-offline-correction) awaits fresh Command Centre authority for one supervised Spielberg run. Continue the [accepted design](../Controller_002I.md) from 180e6fb6 and keep [002H](../Qualification_002H.md) separate. This is supervised development tooling. It cannot qualify production authority, overnight operation or a second recording.
+**Laptop · [002IA1 supervised single and recovery passed](../Qualification_002IA.md#002ia1-supervised-spielberg-qualification) · allocation consumed · laptop released.** The [first runtime](../Qualification_002IA.md#supervised-spielberg-runtime) failed. The corrected controller confirmed transport despite the same launcher exit of −1. Further runtime requires fresh authority. 002IB remains on hold. Continue the [accepted design](../Controller_002I.md) from 180e6fb6 and keep [002H](../Qualification_002H.md) separate. This is supervised development tooling. It cannot qualify production authority, overnight operation or a second recording.
 
 ## Offline use
 

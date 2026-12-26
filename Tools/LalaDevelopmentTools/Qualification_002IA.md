@@ -1,6 +1,6 @@
 # WORKFLOW 002IA — Offline qualification
 
-**Current status** · [002IA1 correction verified offline](#002ia1-offline-correction). The following 002IA sections document the earlier candidates and consumed allocation. The original supervised failure stands.
+**Current status** · [002IA1 supervised single PASS](#002ia1-supervised-spielberg-qualification) · protected recovery PASS · laptop released · 002IB on hold. The earlier 002IA sections preserve the previous failure.
 
 **Laptop · offline checks passed · [supervised Spielberg runtime failed and recovery passed](#supervised-spielberg-runtime).** [Source 41a431c9a5f166be9c7c1068cb8951d6e48f8aa4](https://github.com/Lalabot77/LalaRaceAssist/commit/41a431c9a5f166be9c7c1068cb8951d6e48f8aa4) on `codex/881-workflow-002h-laptop`. [Accepted architecture](Controller_002I.md) and rollback parent `180e6fb6ae4f5af2641f94ae6f024f30f36c4de7`. [Prior supervised evidence](Qualification_002H.md) at `5121dcd96c5d07aedd5fac330a64b59489f68d72` belongs to a different candidate and manual starts. Retain both branches and [draft #1021](https://github.com/Lalabot77/LalaRaceAssist/pull/1021).
 
@@ -153,3 +153,55 @@ SHA-256 of the Release output and tested Windows checkout bytes (CRLF for the fi
 Request fresh Command Centre authority for **one** supervised Spielberg run using this source and DLL. The [commissioning and recovery instructions](Controller/README.md#commissioning-after-separate-allocation-only) apply. Reconfirm exclusive laptop availability, current licence and owner fallback. Protect the closed installation afresh, preserve earlier copies, G, dashboards and recordings, and keep Snapshot off. Require both independent guards before one dispatch. Allow one conditional SDK Live, zero planned owner interaction and zero further Codex turns through guarded closure. Intervene immediately on doubt or at about playback +15 s without confirmation. STOP on failure. No retry or repeated assignment for Controls. Require normal close, protected reconciliation, independent original G restart, second reconciliation and explicit release.
 
 Keep 002IB on hold. Preserve both branches and worktrees, the existing conversation, private evidence and draft #1021. No production change or merge. UKSIM remains unverified. CORE 025 retains production replay-state authority. Next independent WORKFLOW number 003.
+
+## 002IA1 supervised Spielberg qualification
+
+**PASS · 26 December 2026 UTC · [laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8100055455) · allocation consumed.** The [tested HEAD 381592f6851b1970cdfc36d8d94e27b621ecbdd4](https://github.com/Lalabot77/LalaRaceAssist/commit/381592f6851b1970cdfc36d8d94e27b621ecbdd4) includes [source 887ba0b5](https://github.com/Lalabot77/LalaRaceAssist/commit/887ba0b5aad25799bdcb0dc9cd9310f03a873669) and the [verified artefacts](#exact-artefacts). Development Tools 0.5.1.0 SHA-256 `314B2BF4A6C5C2CF31FEC541EA69C09B2CA767C4B441CFF88F5C1A948FDDBF21` matched the local build, temporary installation and archived DLL. This result covers one controller-managed start and termination on the original licensed laptop installation. The [earlier failure](#supervised-spielberg-runtime) remains recorded.
+
+### Authority and configuration
+
+Command Centre allocated one supervised pass. The owner confirmed physical presence and immediate fallback. [Exclusive reservation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8099954400) covered closed preparation through final reconciliation. Fresh verified copies matched the previous 2,020 protected hashes. Both Snapshot switches were off, close-to-tray was off and no simulator was running. SimHub 9.13.11 displayed Licensed, Live and Waiting for data. Original G was Loaded and Monitor Ready. Only the temporary development plugin was enabled at discovery. After manager recreation, its Started record, pending evidence and fresh idle offer agreed.
+
+Used [single.json](Controller/single.json) with a fresh private campaign ID. The PowerShell controller bound the host and recording family and issued one conditional permission. The plugin accepted that request only. Both independent guard processes bound the same original PID, start time, gate and native log offset before dispatch. The controller alone dispatched `-startreplay IRacing 20260616_133857.telemetry` once. The plugin alone could perform the conditional SDK Live assignment. No user input, additional Codex turn, retry, guard change or deadline extension during the timed phase.
+
+### Measured sequence
+
+UTC stamps below distinguish native log times, plugin events and controller observations. The launcher observation is a monotonic offset from dispatch. The exact OS exit time was unavailable.
+
+|UTC or offset|Evidence|
+|---|---|
+|18:17:38.027|Guard gate opened with the unchanged 90 s budget.|
+|18:17:39.769|Controller recorded both workers ready, about 299 ms before dispatch.|
+|18:17:39.836|Received and Armed, about 63 ms after issue.|
+|18:17:40.068671|Single dispatch at gate +2.042 s. Transient launcher created about 7 ms later.|
+|18:17:41.014|Native Replay at dispatch +0.945 s. Reserve and primary observed it about 33 and 39 ms later.|
+|Dispatch +1.008 s|Controller observed launcher exit −1. Neither guard triggered its transient-process limit.|
+|18:17:41.472 / 41.982|RecordingConfirmed and Advancing at positions 27 and 58.|
+|Dispatch +2.045 s|All playback evidence accepted at gate +4.087 s, about 10.913 s before the start deadline.|
+|18:17:51.169|Queued at position 609, sample 89.|
+|18:17:51.175|Admitted and Invoking on the dispatcher. Native Live logged in the same millisecond. Returned once.|
+|18:17:51.177 / 51.296|Primary and reserve independently received native Live.|
+|18:17:51.681 / 52.197|Two fresh Live samples with absent status. SdkCleared at sequence 91.|
+|18:17:52.268|TransportConfirmed about 11.254 s after native Replay, inside the 13 s controller limit.|
+|18:17:56.368 / 56.628 / 56.640|Normal close started, Ended at 99 samples and native Final Exit.|
+|18:17:56.776|Both workers reported campaign complete and confirmed exit. End verification completed about 18.964 s after gate.|
+
+The original host stayed bound throughout. The native Replay interval was **10.161 s**. Twenty consecutive unpaused SDK Replay observations matched IRacing, the Spielberg GP McLaren 720S GT3 EVO recording, Pit Entries, full range 0–9,460, recorded timestamps and 1×. Position rose from 27 to 609 over 9.695 s. Sample gaps ranged from 500.2 to 517.9 ms. The sole invocation came 9.705 s after the first SDK Replay sample. The setter returned in about 0.286 ms. The controller journal observed the nine plugin phases about 38–161 ms after their event ticks. Transport credit required the separate native and SDK evidence.
+
+Both workers read the same native log independently. They agreed on both transition stamps, each completed its own five-second settle, exited with code zero and produced no stderr. Native Live arrived about 14.84 s inside the playback +25 s limit and well before gate +40 s. The controller returned timed code 2 pending recovery. The final report recorded delivery CONFIRMED, transport, assertions, evidence, exit and recovery PASS, host SAFE and overall PASS.
+
+### Limits and retained state
+
+The launcher again returned −1 and the console again showed the rolling-appender diagnostic. This time the controller observed the exit after the native Replay stamp. The [offline analysis](#why-the-controller-stopped) still applies. Neither the reason for −1 nor a causal link to logging is established. The native log remained usable. One rotated backup was absent and was restored.
+
+The owner confirmed **no intervention** and **Replay Controls retained with fallback accessible**. No extra Live assignment was made. After native Live, all ten remaining samples showed manager Live, absent ReplayStatus and no frame, while DataCore still reported Replay through sample 99. The toolbar highlight was not independently recorded during the timed phase. These observations leave production replay-state authority with CORE 025. They do not establish successive automatic playback.
+
+### Evidence and recovery
+
+The sealed first result had 37 evidence references. The controller retained 33 online observations, all nine ordered phases, both native journals, one invocation, the matching 99-row history with no field faults, event CSV, Ended and Final Exit. No ExportFault, exchange fault or rejection. Verified private copies covered 74 timed files, 44 exchange files and 79 final files including recovery. The final copy includes the timed records. Raw files, recording data and recovery material remain private.
+
+After actual host and worker exit the verified temporary DLL was archived outside the installation. Archived and reconciled 57 changed or new files including activation settings and the iRacing database written 116 ms after native Replay. Restored the missing rotated log. The first closed comparison passed. Independent original-only restart displayed Licensed, Live, Loaded and Monitor Ready with no development load. The responsive host recorded 1,395 production callbacks and closed normally. Archived and reconciled 49 restart changes. Both comparisons covered 2,020 protected hashes, both Snapshot locations, all 12 Engineer package files, 156 recording inventory entries and six selected family hashes. The original candidate remained intact. The outstanding claim was reconciled. Verified actual lock release and closed installation after final PASS.
+
+Compilation, automated logic and static integration PASS carry forward from the [unchanged verified source](#verification-at-the-corrected-source). Manual SimHub runtime PASS within this single allocation. Property Snapshot list reviewed: no, because this continuation publishes evidence only and changes no SimHub property. No production, dashboard or guard changes.
+
+**Disposition** · owner review. Hold 002IB pending separate authority. Recommended next scope is offline design and testing of ordered Spielberg then Zandvoort in the same host, distinct permissions and start gates, first-result preservation and mandatory stop on uncertainty. Review the retained Controls and launcher behaviour before any separately allocated pair. Preserve both branches, draft #1021, the existing conversation, worktrees, binaries and private recovery copies. UKSIM remains unavailable and unverified. Next independent WORKFLOW number 003.

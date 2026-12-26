@@ -1,3 +1,7 @@
+## WORKFLOW 002IA1 — Supervised Spielberg qualification (#881)
+
+[Runtime and protected recovery PASS](../../Tools/LalaDevelopmentTools/Qualification_002IA.md#002ia1-supervised-spielberg-qualification) at `381592f6`. One CLI dispatch, launcher −1, confirmed 1× progression, one SDK assignment and native Live after 10.161 s. Both guards completed. No intervention. Controls remained accessible and DataCore retained Replay after manager clearance. Original G restart passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8100055455). Allocation consumed. Hold 002IB. Evidence only.
+
 ## WORKFLOW 002IA1 — CLI Dispatch Acknowledgement and Failure Reporting Correction (#881)
 
 [Laptop offline verification passed](../../Tools/LalaDevelopmentTools/Qualification_002IA.md#002ia1-offline-correction). The controller records launcher status and requires matching native Replay and advancing SDK evidence before the original deadline. Failure reports keep both worker outcomes, first failure, late observations and recovery separate. Development Tools 0.5.1.0 distinguishes abort, exchange failure and export errors. The prior supervised run remains failed. Fresh authority required for one Spielberg pass. No allocation taken, production change or 002IB execution.
