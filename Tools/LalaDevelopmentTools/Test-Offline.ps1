@@ -127,8 +127,8 @@ public static class Checks {
             probe.Consider(row, m);
         };
         sample(null, 0);
-        if (scenario != "off") File.WriteAllText(path+".arm", "");
-        if (scenario == "expired") File.SetLastWriteTimeUtc(path+".arm", DateTime.UtcNow.AddSeconds(-16));
+        if (scenario != "off") File.WriteAllText(path+".1.arm", "");
+        if (scenario == "expired") File.SetLastWriteTimeUtc(path+".1.arm", DateTime.UtcNow.AddSeconds(-16));
         var frame = new GameData { NewData = new Frame { Value = "Replay" } };
         var status = new Status { FileName = "20260616_133857.telemetry.json",
             Metadata = new ReplayMetadata { GameAndReader = "IRacing", CarModel = "McLaren 720S GT3 EVO",
@@ -163,7 +163,7 @@ public static class Checks {
         if (a.Writes!=(wrote?1:0) || m.GameManager.Writes!=a.Writes) throw new Exception("one-shot "+scenario);
         probe.Trial.Stop();
         probe.Finish();
-        var lines=File.ReadAllText(path+".events.csv");
+        var lines=File.ReadAllText(path+".1.events.csv");
         if (wrote!=lines.Contains(",Invoking,") || (scenario=="exception")!=lines.Contains(",SetterFault,") ||
             (scenario=="ok"||scenario=="noack")!=lines.Contains(",Returned,") || lines.Contains("Replay restarted") ||
             !lines.Contains(","+(wrote?"Admitted":scenario=="off"?"Disarmed":
@@ -177,6 +177,86 @@ public static class Checks {
     public static void Trials(string folder) {
         foreach (string scenario in "ok off expired wrong record paused speed timing missing frozen gap shutdown live switch stale replace exception noack".Split(' '))
             Trial(folder,scenario);
+    }
+    public static void Pairs(string folder) {
+        foreach(string scenario in "ok implicit wrong stale priorManager swapStatus pending fail noack invalid expired shutdown1 shutdown2 duplicate lostBaseline".Split(' ')) {
+            var path=Path.Combine(folder,scenario);
+            var id=Guid.NewGuid();
+            var prefix=Path.Combine(path,id.ToString("N"));
+            var q=new TransportProbe(id,path);
+            var a=new GameManager();
+            var m=new PluginManager { GameManager=a };
+            var ui=System.Windows.Application.Current.Dispatcher;
+            ui.Pending=null;
+            var frame=new GameData { NewData=new Frame { Value="Replay" } };
+            int seq=0;
+            TestClock.Now=Stopwatch.GetTimestamp();
+            Action sample=()=>{
+                TestClock.Now+=Stopwatch.Frequency/2;
+                var row=q.Capture(m,a.Value==ReplayModes.Replay?frame:null,TestClock.Now,++seq);
+                row.FrameMode=row.FrameRaw??"Unknown";
+                q.Append(row);
+                q.Consider(row,m);
+            };
+            sample();
+            File.WriteAllText(prefix+".1.arm","");
+            a.Value=ReplayModes.Replay;
+            var old=new Status { FileName="20260616_133857.telemetry.json",
+                Metadata=new ReplayMetadata { GameAndReader="IRacing",CarModel="McLaren 720S GT3 EVO",
+                    TrackName="spielberg gp",Description="Pit Entries" } };
+            a.Current=old;
+            for(int i=0;i<=20;i++){old.Position=20+30*i;sample();}
+            var one=ui.Pending??throw new Exception("first queue");
+            ui.Pending=null;
+            if(scenario=="shutdown1")q.Trial.Stop();
+            a.ThrowWrite=scenario=="fail";
+            a.IgnoreWrite=scenario=="noack";
+            if(scenario!="pending")one();
+            if(scenario=="invalid")a.Current=old;
+            sample();
+            if(Directory.GetFiles(path,"*.ready").Length!=0)throw new Exception("premature second offer");
+            if(scenario=="pending")one();
+            if(scenario=="noack"||scenario=="fail"){a.Value=ReplayModes.Live;a.Current=null;}
+            sample();
+            var ready=Directory.GetFiles(path,"*.ready").SingleOrDefault();
+            bool denied="pending fail noack invalid shutdown1".Split(' ').Contains(scenario);
+            if(denied!=(ready==null))throw new Exception("baseline "+scenario);
+            if(scenario=="lostBaseline"){
+                a.Current=old;sample();a.Current=null;
+                if(File.Exists(ready)||!File.Exists(Path.ChangeExtension(ready,".withdrawn")))
+                    throw new Exception("stale offer");
+            }
+            for(int i=0;i<26;i++)sample();
+            if(scenario=="duplicate")File.WriteAllText(prefix+".1.arm","");
+            if(ready!=null && scenario!="implicit" && scenario!="duplicate"){
+                var marker=Path.ChangeExtension(ready,".arm");
+                File.WriteAllText(marker,"");
+                if(scenario=="expired")File.SetLastWriteTimeUtc(marker,DateTime.UtcNow.AddSeconds(-16));
+            }
+            if(scenario=="priorManager")m.GameManager=a=new GameManager();
+            var next=new Status { FileName="20261005_104221.telemetry.json",TotalRecords=83938,RangeMax=83938,
+                Metadata=new ReplayMetadata { GameAndReader="IRacing",CarModel="Caterham 420R",TrackName="zandvoort 2023 gp" } };
+            if(scenario=="wrong")next.Metadata.TrackName="spielberg gp";
+            a.Value=ReplayModes.Replay;
+            a.Current=scenario=="stale"?old:next;
+            for(int i=0;i<=20;i++){
+                if(i==8 && scenario=="swapStatus")a.Current=new Status {
+                    FileName=next.FileName,TotalRecords=83938,RangeMax=83938,Metadata=next.Metadata };
+                a.Current.Position=20+30*i;
+                sample();
+            }
+            if(scenario=="shutdown2")q.Trial.Stop();
+            ui.Pending?.Invoke();
+            for(int i=0;i<8;i++)sample();
+            q.Trial.Stop();
+            q.Finish();
+            int expected=scenario=="ok"?2:scenario=="shutdown1"||scenario=="pending"||scenario=="priorManager"?0:1;
+            if(a.Writes!=expected)throw new Exception("writes "+scenario+" "+a.Writes);
+            if(scenario!="ok" && ui.Pending!=null && scenario!="shutdown2")throw new Exception("queued "+scenario);
+            if(scenario=="ok" && (Directory.GetFiles(path,"*.used").Length!=2 ||
+                Directory.GetFiles(path,"*.events.csv").Length!=2 || Directory.GetFiles(path,"*.accepted").Length!=1 || a.Value!=ReplayModes.Live))
+                throw new Exception("separate histories");
+        }
     }
     public static void Run(string folder) {
         long hz = System.Diagnostics.Stopwatch.Frequency;
@@ -320,12 +400,16 @@ if (($actual.ManagerMode -join ',') -ne 'Live,Replay,Live' -or
 "PASS lifecycle CSV retained active manager and frame evidence after Live"
 $lines = [SimHub.Logging]::Current
 if ($lines.Count -ne 12) { throw 'Unexpected log count' }
+. "$PSScriptRoot/PairState.ps1"
+$baseline = [datetime]::UtcNow
+$paired = New-PairState $baseline
 $campaign = New-Campaign 2
 foreach ($message in $lines) {
-    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExportFault) v=0\.3\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
+    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExportFault) v=0\.4\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
         throw 'Unexpected payload'
     }
     $line = '[2026-12-25 12:00:00,000] INFO - ' + $message + [Environment]::NewLine
+    if ((Update-PairGuard $paired $line 1 $baseline.AddSeconds(1) $true) -or $paired.Journal.Count) { throw 'Pair parser collision' }
     if (Get-StopReason $line 1 10 $true) { throw 'Default parser collision' }
     for ($i=0; $i -lt $line.Length; $i++) {
         if (Update-Campaign $campaign $line.Substring($i,1) 1 ([datetime]'2026-12-25')) { throw 'Campaign collision' }
@@ -335,9 +419,21 @@ if ($campaign.Events.Count -or $campaign.Pending -or $campaign.Phase -ne 'Live')
 if ((Update-Campaign $campaign ("Replay restarted" + [Environment]::NewLine) 1 ([datetime]'2026-12-25')) -ne 'unexpected wrap') {
     throw 'Campaign control'
 }
-"PASS lifecycle, faults, 2 Hz boundary, staleness, $($lines.Count) lines, both guard parsers"
+"PASS lifecycle, faults, 2 Hz boundary, staleness, $($lines.Count) lines, default, successive and pair parsers"
 [Lala.Development.Checks]::Trials((Join-Path $folder 'trial'))
 $events = @(Get-ChildItem "$folder/trial" -Filter '*.events.csv' | ForEach-Object { Import-Csv $_.FullName })
 if (@($events | Where-Object Event -eq Invoking).Count -ne 3 -or
     @($events | Where-Object Event -eq SetterFault).Count -ne 1) { throw 'Trial event totals' }
 "PASS 18 one-shot scenarios including exception, no acknowledgement and preserved history"
+[Lala.Development.Checks]::Pairs((Join-Path $folder 'pairs'))
+$pair = Join-Path $folder 'pairs/ok'
+$journals = @(Get-ChildItem $pair -Filter '*.events.csv')
+foreach ($journal in $journals) {
+    $entries = @(Import-Csv $journal.FullName)
+    if (@($entries | Where-Object Event -eq Invoking).Count -ne 1 -or
+        @($entries | Where-Object Event -eq Returned).Count -ne 1) { throw 'single assignment' }
+}
+$history = @(Import-Csv (Get-ChildItem $pair -Filter '*.csv' | Where-Object Name -NotMatch 'events').FullName)
+if ($history.Count -ne 79 -or $history[21].TotalRecords -ne 9460 -or $history[22].StatusState -ne 'Absent' -or
+    $history[50].TotalRecords -ne 83938 -or $history[-1].ManagerMode -ne 'Live') { throw 'pair history' }
+"PASS 15 pair scenarios, independent permissions, dispatcher cancellation and two request histories"
