@@ -181,6 +181,7 @@
     <Compile Include="StintFuelMath.cs" />
     <Compile Include="EngineerOperations.cs" />
     <Compile Include="EngineerContext.cs" />
+    <Compile Include="RecoveryAuthority.cs" />
     <Compile Include="LalaLaunch.cs" />
     <Compile Include="LeagueClassResolver.cs" />
     <Compile Include="PitCycleLite.cs" />

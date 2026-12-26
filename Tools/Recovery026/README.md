@@ -1,6 +1,8 @@
 # CORE 026A — Offline Recovery Authority Contract Fixture
 
-**OWNER REVIEW · Cloud · Evidence only · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8101473995)**
+**Accepted offline · Cloud · Evidence only · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8101473995)**
+
+The [canonical contract](../../Docs/Subsystems/Recovery_Authority.md) records the subsequent owner decision approving irreversible admission. The original report below preserves the experimental question and limits at the time of 026A.
 
 **Keep operational recovery disabled.** The fixture qualifies exact observations, irreversible expiry and revocation **before the writer wins admission**. It also demonstrates why a final boolean check cannot protect a later file operation. The stronger promise that a withdrawal can cancel any operation until the instant the filesystem replaces the file remains unqualified.
 

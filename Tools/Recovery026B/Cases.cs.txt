@@ -1,0 +1,359 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using LaunchPlugin;
+using static LaunchPlugin.RecoveryAuthority;
+
+internal sealed class Manager
+{
+    internal const string T = EngineerContext.T, G = EngineerContext.G, Y = EngineerContext.Y;
+    internal const string D = Y + "DriverInfo.", Row = D + "Drivers01.";
+    internal readonly Dictionary<string, object> Fields = new Dictionary<string, object>
+    {
+        [T+"SessionNum"] = 2, [T+"SessionTime"] = 1.0, [T+"SessionState"] = 4,
+        [Y+"WeekendInfo.SubSessionID"] = 2401, [Y+"WeekendInfo.TeamRacing"] = true,
+        [T+"PlayerCarIdx"] = 0, [Row+"CarIdx"] = 0, [D+"DriverUserID"] = 2,
+        [Row+"TeamID"] = 77, [Row+"UserID"] = 2, [Row+"CarNumber"] = "077",
+        [G+"Spectating"] = false, [G+"IsReplay"] = false, [G+"ReplayMode"] = "Live",
+        [T+"IsReplayPlaying"] = false, [T+"IsOnTrack"] = true, [T+"IsOnTrackCar"] = true
+    };
+    internal Action OnRead;
+    internal List<string> Keys = new List<string>();
+    internal object GetPropertyValue(string key)
+    {
+        OnRead?.Invoke();
+        Keys.Add(key);
+        return Fields.TryGetValue(key, out var value) ? value : null;
+    }
+}
+
+internal sealed class Data
+{
+    internal bool GameRunning = true, Fault;
+    internal Data NewData;
+    internal string ReplayMode => Fault ? throw new Exception() : "Live";
+}
+
+internal static class Cases
+{
+    static int checks;
+    static void Check(bool ok, string name)
+    {
+        if (!ok) throw new InvalidOperationException(name);
+        checks++;
+    }
+
+    static Transport Row(Mode before = Mode.Live, Mode after = Mode.Live, Mode normalized = Mode.Live,
+        Status status = Status.Absent, long manager = 1, long recording = 0, bool? pause = false,
+        bool? seek = false, bool? restore = false, bool? continuous = true, bool? race = true,
+        bool running = true, bool frame = true) =>
+        new Transport(running, frame, normalized, before, after, status, manager, recording,
+            pause, seek, restore, continuous, race);
+
+    sealed class Rig
+    {
+        internal readonly Manager Provider = new Manager();
+        internal readonly RecoveryAuthority Gate;
+        internal readonly EngineerContext Context;
+        internal EngineerFrame Frame => Context.Current;
+        internal long Now = Stopwatch.Frequency * 10;
+        internal void At(int ms) => Now = Stopwatch.Frequency * 10 + ms * Stopwatch.Frequency / 1000;
+
+        internal Rig()
+        {
+            Gate = new RecoveryAuthority(() => Now);
+            Context = new EngineerContext { Timestamp = () => Now };
+            Gate.Start(Provider);
+        }
+
+        internal Callback Begin() => Gate.Begin(Provider);
+        internal EngineerFrame Resolve(Callback c, double time)
+        {
+            Provider.Fields[Manager.T+"SessionTime"] = time;
+            return Context.Update(Provider.GetPropertyValue, c.Lifetime, c.Sequence);
+        }
+
+        internal Observation Feed(double time, Transport? row = null, Action<EngineerFrame> change = null)
+        {
+            var c = Begin();
+            var f = Resolve(c, time);
+            change?.Invoke(f);
+            Gate.Publish(c, f, row ?? Row());
+            return Gate.ReadFor(f);
+        }
+
+        internal object Arm(double time = 1)
+        {
+            Check(Feed(time-.125).Reasons == Block.Seed, "seed");
+            var obs = Feed(time);
+            Check(obs.Qualified && obs.Callback.Sequence == Frame.CallbackSequence &&
+                obs.Callback.Lifetime == Frame.CallbackLifetime, "advance");
+            return obs.Interval;
+        }
+    }
+
+    static void Vetoes()
+    {
+        void Reject(Block why, Transport? row = null, Action<EngineerFrame> change = null)
+        {
+            var r = new Rig();
+            var old = r.Arm();
+            var obs = r.Feed(1.125, row, change);
+            Check(!obs.Qualified && obs.Interval == null && (obs.Reasons & why) == why, "veto " + why);
+            Check(r.Arm(2) != old, "withdrawal permanent");
+        }
+        foreach (var row in new[] { Row(before:Mode.Replay, after:Mode.Replay), Row(after:Mode.Record),
+            Row(normalized:Mode.Replay), Row(status:Status.Present) })
+            Reject(Block.Host | Block.Conflict, row);
+        foreach (var row in new[] { default(Transport), Row(manager:0), Row(status:Status.Unknown),
+            Row(before:Mode.Record, after:Mode.Record), Row(normalized:Mode.Unknown), Row(after:Mode.Unknown) })
+            Reject(Block.Host, row);
+        Reject(Block.Fault | Block.Host, Row(status:Status.Fault));
+        Reject(Block.Fault | Block.Host, Row(before:Mode.Fault));
+        Reject(Block.MissingData, Row(running:false));
+        Reject(Block.MissingData, Row(frame:false));
+        Reject(Block.Continuity, Row(continuous:false));
+        Reject(Block.Continuity, Row(continuous:null));
+        Reject(Block.Race, Row(race:null));
+        Reject(Block.Race, Row(race:false));
+        Reject(Block.Host | Block.Conflict, change:f => f.DataCoreMode = "Replay");
+        Reject(Block.Host, change:f => f.DataCoreMode = "live");
+        foreach (bool? value in new bool?[] { true, null })
+        {
+            Reject(Block.Pause, Row(pause:value));
+            Reject(Block.Seek, Row(seek:value));
+            Reject(Block.Restore, Row(restore:value));
+            Reject(Block.Playback, change:f => f.SimulatorPlayback = value);
+            Reject(Block.Host, change:f => f.DataCoreIsReplay = value);
+            Reject(Block.Host, change:f => f.Replay = value);
+        }
+        foreach (var change in new Action<EngineerFrame>[] { f => f.Entry = null, f => f.Team++,
+            f => f.Number = "77", f => f.Local = null, f => f.Active = 0, f => f.DriverIndex = 1,
+            f => f.Player = -1, f => f.Spectating = true, f => f.Driving = null, f => f.SessionState = 5,
+            f => f.Generation = 0, f => f.Time = null, f => f.Time = double.PositiveInfinity,
+            f => f.Time = double.NaN, f => f.Event = "replay-2401-2-team" })
+            Reject(Block.Subject, change:change);
+        Reject(Block.Clock, change:f => f.Received++);
+        var malformed = new Rig();
+        malformed.Provider.Fields[Manager.D+"DriverCarIdx"] = 64;
+        Check(malformed.Feed(1).Reasons == Block.Subject && malformed.Frame.Bound,
+            "malformed optional slot blocks recovery only");
+        var liveOnly = new Rig();
+        var missing = liveOnly.Feed(1, new Transport(false,false,Mode.Unknown,Mode.Live,Mode.Live,Status.Absent,1));
+        Check(!missing.Qualified && missing.Source.Before == Mode.Live &&
+            missing.Reasons.HasFlag(Block.MissingData), "manager Live alone");
+    }
+
+    static void Deadlines()
+    {
+        foreach (bool read in new[] { false, true })
+        foreach (bool frozen in new[] { false, true })
+        foreach (int ms in new[] { 1999, 2000, 2001, 60000 })
+        {
+            var r = new Rig();
+            var old = r.Arm();
+            r.At(1940);
+            Check(r.Gate.ReadFor(r.Frame).Interval == old, "origin");
+            if (frozen)
+            {
+                var same = r.Feed(1);
+                Check(same.Interval == old && same.Received > same.Frame.Advanced, "two clocks");
+            }
+            r.At(ms);
+            if (read)
+            {
+                var obs = r.Gate.ReadFor(r.Frame);
+                var ages = Block.AdvanceExpired | (frozen && ms < 3940 ? Block.None : Block.CallbackExpired);
+                Check(obs.Reasons == (ms < 2000 ? Block.None : ages), "exact expiry");
+            }
+            var fresh = r.Feed(1.125);
+            Check(ms < 2000 ? fresh.Interval == old : fresh.Reasons == Block.Seed, "outgoing deadlines");
+            r.At(ms + 3);
+            var resumed = r.Feed(1.25);
+            Check(resumed.Qualified && (resumed.Interval == old) == (ms < 2000), "no revival");
+        }
+        foreach (double dt in new[] { -.01, 0, .5, .501, 2, 2.001, 5, 5.001 })
+        {
+            var r = new Rig();
+            var old = r.Arm();
+            var next = r.Feed(1+dt);
+            Check((next.Interval == old) == (dt >= 0 && dt <= 2), "delta " + dt);
+            Check(next.Frame.Generation == (dt < 0 || dt > 5 ? 2 : 1), "resolver reset");
+        }
+        var edge = new Rig();
+        edge.Arm();
+        edge.At(1999);
+        var c = edge.Begin();
+        edge.At(2000);
+        var f = edge.Resolve(c,2);
+        edge.Gate.Publish(c,f,Row());
+        Check(edge.Gate.ReadFor(f).Reasons == Block.Seed, "expiry during collection");
+        Check(edge.Feed(2).Reasons == Block.Seed, "duplicate seed");
+        c = edge.Begin();
+        edge.At(4000);
+        f = edge.Resolve(c,3);
+        edge.Gate.Publish(c,f,Row());
+        Check(edge.Gate.ReadFor(f).Reasons == Block.CallbackExpired, "stalled acquisition");
+        edge.At(100);
+        Check(edge.Gate.ReadFor(f).Reasons == Block.Clock && edge.Begin().Lifetime == null, "clock regression");
+    }
+
+    static void Binding()
+    {
+        foreach (var change in new Action<EngineerFrame>[] { f => f.Event = "live-2402-2-team",
+            f => f.Generation++, f => f.Player++, f => f.Local = f.Active = 6,
+            f => { f.Team = 88; f.Entry = "88-077"; }, f => { f.Entry = "77-88"; f.Number = "88"; },
+            f => { f.Local = 3; f.Driving = false; f.Spectating = true; } })
+        {
+            var r = new Rig();
+            var old = r.Arm();
+            Check(r.Feed(1.125, change:change).Reasons == Block.Seed, "subject changed");
+            Check(r.Arm(2) != old, "A-B-A");
+        }
+        foreach (var row in new[] { Row(manager:2), Row(recording:2) })
+        {
+            var r = new Rig();
+            r.Arm();
+            Check(r.Feed(1.125,row).Reasons == Block.Seed, "source replacement");
+        }
+        var a = new Rig();
+        var fields = a.Provider.Fields;
+        fields[Manager.G+"Spectating"] = true;
+        fields[Manager.D+"DriverUserID"] = 3;
+        var interval = a.Arm();
+        var prior = a.Frame;
+        fields[Manager.T+"CamCarIdx"] = 5;
+        Check(a.Feed(2).Interval == interval && a.Frame.Driving == false, "observer camera");
+        Check(a.Gate.ReadFor(prior).Reasons == Block.WrongFrame, "prior callback");
+        fields[Manager.D+"Drivers02.CarIdx"] = 0;
+        Check(!a.Feed(3).Qualified && !a.Frame.Bound, "ambiguous roster");
+        fields.Remove(Manager.D+"Drivers02.CarIdx");
+        Check(a.Arm(4) != interval, "ambiguity revoked");
+        fields[Manager.Row+"CarNumber"] = "77";
+        Check(!a.Feed(5).Qualified && !a.Frame.Bound, "resolver entry conflict");
+
+        var b = new Rig();
+        var first = b.Arm();
+        var other = new Rig();
+        Check(other.Arm() != first && !b.Gate.ReadFor(other.Frame).Qualified, "different lifetime");
+        var gate = b.Gate;
+        var original = b.Frame;
+        var clone = new EngineerContext().Update(b.Provider.GetPropertyValue, original.CallbackLifetime, original.CallbackSequence);
+        Check(!gate.ReadFor(clone).Qualified && gate.ReadFor(original).Interval == first, "wrong object");
+        var pending = b.Begin();
+        Check(gate.ReadFor(original).Reasons == Block.Pending && gate.ReadFor(original).Frame.Event == null, "pending");
+        var late = b.Resolve(pending,1.125);
+        Check(b.Feed(2).Reasons == Block.Seed, "overlap retired");
+        gate.Publish(pending,late,Row());
+        Check(gate.ReadFor(b.Frame).Reasons == Block.Seed, "late completion ignored");
+        var result = b.Feed(3);
+        Check(result.Qualified && result.Interval != first, "new interval");
+        b.Frame.Active = 42;
+        Check(!gate.ReadFor(b.Frame).Qualified && result.Frame.Active == 2, "immutable");
+        b.Frame.Active = 2;
+        Check(!gate.ReadFor(b.Frame).Qualified, "mutation cannot revive");
+        gate.Publish(b.Begin(),original,Row());
+        Check(gate.ReadFor(original).Reasons == Block.WrongFrame, "retained frame");
+        pending = b.Begin();
+        gate.Start(b.Provider);
+        var next = b.Begin();
+        gate.Publish(pending,b.Resolve(pending,4),Row());
+        Check(gate.ReadFor(b.Frame).Reasons == Block.Pending, "retired provider completion");
+        gate.Publish(next,b.Resolve(next,5),Row());
+        Check(next.Sequence == 1 && next.Lifetime != pending.Lifetime &&
+            gate.ReadFor(b.Frame).Reasons == Block.Seed, "restart");
+        Check(b.Feed(6).Qualified, "new provider advance");
+        gate.Begin(other.Provider);
+        Check(gate.ReadFor(b.Frame).Reasons == Block.Provider && b.Begin().Lifetime == null, "provider mismatch");
+        gate.Start(b.Provider);
+        b.Arm(7);
+        gate.End();
+        Check(gate.ReadFor(b.Frame).Reasons == Block.Inactive && !b.Feed(8).Qualified, "end");
+    }
+
+    static void Adapter()
+    {
+        var host = new Host();
+        var m = new Manager();
+        var data = new Data { NewData = new Data() };
+        Check(!default(Observation).Qualified && !host.ReadRecoveryFor(null).Qualified, "default denied");
+        host.Init(m);
+        Check(host.ReadRecoveryFor(host.Frame).Reasons == Block.Inactive, "startup");
+        var baseline = new EngineerContext();
+        baseline.Update(m.GetPropertyValue);
+        string expected = string.Join(",", m.Keys);
+        m.Keys.Clear();
+        bool pending = false;
+        m.OnRead = () => { pending = host.ReadRecoveryFor(host.Frame).Reasons == Block.Pending; };
+        host.Update(m,data);
+        Check(pending && string.Join(",", m.Keys) == expected, "pending before same property reads");
+        m.OnRead = null;
+        m.Fields[Manager.T+"SessionTime"] = 2.0;
+        host.Update(m,data);
+        var obs = host.ReadRecoveryFor(host.Frame);
+        Check(!obs.Qualified && obs.Source.Normalized == Mode.Live && obs.Frame.DataCore == Mode.Live &&
+            obs.Frame.IsReplay == false && obs.Frame.Event == "live-2401-2-team" &&
+            obs.Reasons == (Block.Host | Block.Pause | Block.Seek | Block.Restore | Block.Continuity | Block.Race),
+            "no invented host clearance");
+        Check(host._driverAuthority.Samples && host._driverAuthority.Controls &&
+            host._driverAuthority.CommandGeneration().HasValue, "driver independence");
+        m.Fields[Manager.G+"ReplayMode"] = "Replay";
+        host.Update(m,data);
+        obs = host.ReadRecoveryFor(host.Frame);
+        Check(obs.Reasons.HasFlag(Block.Conflict) && obs.Frame.IsReplay == false &&
+            obs.Frame.Replay == true && host.Frame.Event.StartsWith("replay-"), "preserve folded replay");
+        data.NewData.Fault = true;
+        host.Update(m,data);
+        Check(host.ReadRecoveryFor(host.Frame).Reasons.HasFlag(Block.Fault), "normalized getter failed");
+        m.OnRead = () => throw new Exception();
+        host.Update(m,new Data { NewData = new Data() });
+        Check(host.ReadRecoveryFor(host.Frame).Reasons.HasFlag(Block.Fault), "resolver fault");
+        host.Update(m,new Data());
+        Check(host.ReadRecoveryFor(host.Frame).Reasons.HasFlag(Block.MissingData) && host.Suspensions == 2,
+            "missing data");
+        host.Update(m,new Data { GameRunning = false, NewData = new Data() });
+        Check(!host.ReadRecoveryFor(host.Frame).Source.Running, "stopped");
+        host.End();
+        Check(host.ReadRecoveryFor(host.Frame).Reasons == Block.Inactive, "shutdown");
+    }
+
+    // Informational only. Excludes all SDK calls, resolver work and consumers.
+    static void Cost()
+    {
+        var gate = new RecoveryAuthority();
+        var provider = new object();
+        gate.Start(provider);
+        const int count = 100000;
+        for (int run = 0; run < 2; run++)
+        {
+            var watch = Stopwatch.StartNew();
+            long bytes = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < count; i++)
+            {
+                var c = gate.Begin(provider);
+                var frame = new EngineerFrame(c.Lifetime,c.Sequence) {
+                    Received = Stopwatch.GetTimestamp(), Time = i, Event = "live-1-2-team",
+                    Entry = "77-077", Team = 77, Number = "077", Player = 0, Generation = 1,
+                    Active = 2, Local = 2, TeamRace = true, SessionState = 4, Driving = true,
+                    Spectating = false, DataCoreMode = "Live", DataCoreIsReplay = false,
+                    Replay = false, SimulatorPlayback = false
+                };
+                gate.Publish(c,frame,new Transport(true,true,ParseMode("Live")));
+            }
+            bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+            watch.Stop();
+            if (run == 1) Console.WriteLine("{0} denied publications including frame: {1:F2} ms, {2} B/frame",
+                count, watch.Elapsed.TotalMilliseconds, bytes / count);
+        }
+    }
+
+    public static void Main()
+    {
+        Vetoes();
+        Deadlines();
+        Binding();
+        Adapter();
+        Console.WriteLine("CORE 026B PASS " + checks);
+        Cost();
+    }
+}

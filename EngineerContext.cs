@@ -7,6 +7,19 @@ namespace LaunchPlugin
     // One immutable-by-convention publication per host frame. No driver references or writes.
     internal sealed class EngineerFrame
     {
+        // Bound at creation. A retained frame cannot be relabelled as a later callback.
+        internal readonly object CallbackLifetime;
+        internal readonly long CallbackSequence;
+        internal string DataCoreMode;
+        internal bool? DataCoreIsReplay;
+        internal bool SourceFault, InvalidDriverIndex;
+        internal EngineerFrame() { }
+        internal EngineerFrame(object lifetime, long sequence)
+        {
+            CallbackLifetime = lifetime;
+            CallbackSequence = sequence;
+        }
+
         internal string Event, Entry, Number, Driver, Status = "Offline";
         internal int? Team, Local, Active, Player, Camera, DriverIndex;
         internal bool? TeamRace, Replay, SimulatorPlayback, Driving, Spectating;
@@ -21,7 +34,8 @@ namespace LaunchPlugin
             (TeamRace == true && (Driving != true || !Fresh)));
         internal bool Bound => Entry != null;
         internal double Age => (Stopwatch.GetTimestamp() - Received) / (double)Stopwatch.Frequency;
-        internal bool Fresh => Bound && Age < 2;
+        internal const int FreshSeconds = 2;
+        internal bool Fresh => Bound && Age < FreshSeconds;
     }
 
     internal sealed class EngineerContext
@@ -76,9 +90,11 @@ namespace LaunchPlugin
             return n >= 0 && n < 64 ? n : null;
         }
 
-        internal void Update(Func<string, object> read)
+        internal void Update(Func<string, object> read) => Update(read, null, 0);
+
+        internal EngineerFrame Update(Func<string, object> read, object lifetime, long sequence)
         {
-            var f = new EngineerFrame { Received = Timestamp() };
+            var f = new EngineerFrame(lifetime, sequence) { Received = Timestamp() };
             try
             {
                 if (read == null)
@@ -91,22 +107,27 @@ namespace LaunchPlugin
             catch (Exception)
             {
                 // A missing SimHub source must never interrupt driver updates.
-                f = new EngineerFrame { Status = "Source error", Received = f.Received };
+                f = new EngineerFrame(lifetime, sequence) { Status = "Source error", SourceFault = true, Received = f.Received };
             }
             f.Generation = _generation;
             Current = f;
+            return f;
         }
 
         private string Resolve(EngineerFrame f, Func<string, object> read)
         {
             f.Player = Slot(read(T + "PlayerCarIdx"));
             f.Camera = Slot(read(T + "CamCarIdx"));
-            f.DriverIndex = Slot(read(D + "DriverCarIdx"));
+            var driverIndex = read(D + "DriverCarIdx");
+            f.DriverIndex = Slot(driverIndex);
+            f.InvalidDriverIndex = driverIndex != null && !f.DriverIndex.HasValue;
             f.Local = Integer(read(D + "DriverUserID"));
             f.TeamRace = Flag(read(Y + "WeekendInfo.TeamRacing"));
             f.Spectating = Flag(read(G + "Spectating"));
             var mode = read(G + "ReplayMode");
-            f.Replay = Flag(read(G + "IsReplay")) ?? Flag(mode);
+            f.DataCoreMode = mode as string;
+            f.DataCoreIsReplay = Flag(read(G + "IsReplay"));
+            f.Replay = f.DataCoreIsReplay ?? Flag(mode);
             // iRacing playback can switch on at a live relief change. Keep it independent of the host session.
             f.SimulatorPlayback = Flag(read(T + "IsReplayPlaying"));
             if (Flag(mode) == true ||
