@@ -166,7 +166,13 @@ def run(out):
     # This fixture passes no Opponents instance. Exercise the same null ClassFeed projection.
     tests = tests.replace("session.Publish(f, Read, null, null, null, null, true);",
                           "session.Project(f, Read, null, null, null, null, true);")
-    tests = tests.replace("            Run();", """            Run();
+    tests = tests.replace("            Run();", """            if (args.Length == 2)
+            {
+                EngineerRecoveryCases.Run(args[0], Check, args[1]);
+                Console.WriteLine("PASS recovery process " + args[1] + " (" + checks + " checks)");
+                return 0;
+            }
+            Run();
             OwnerCases.Run();
             var fields = new Dictionary<string, Func<object>>();
             new EngineerContext().Register(fields.Add);
@@ -188,6 +194,9 @@ def run(out):
 </Project>""")
     env = dict(os.environ, TMPDIR=str(out), DOTNET_CLI_TELEMETRY_OPTOUT="1")
     subprocess.run(["dotnet", "run", "--configuration", "Release"], cwd=out, env=env, check=True)
+    for phase in ("save", "return", "receipt"):
+        subprocess.run(["dotnet", "bin/Release/net8.0/Regression.dll", str(out / "cold"), phase],
+                       cwd=out, env=env, check=True)
     check_bindings(out)
     if "--compile-view" in sys.argv:
         compile_view(out, env)

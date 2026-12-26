@@ -6,7 +6,7 @@ using LaunchPlugin;
 
 internal static class EngineerRecoveryCases
 {
-    internal static void Run(string folder, Action<bool,string> check)
+    internal static void Run(string folder, Action<bool,string> check, string phase = null)
     {
         const string Event = "live-2401-2-team";
         const int Last = 24653, Now = Last + 12000;
@@ -59,6 +59,32 @@ internal static class EngineerRecoveryCases
             check(false,name);
         }
 
+        // The Cloud runner waits for full process exit between each phase.
+        if (phase == "return" || phase == "receipt")
+        {
+            driver = 2;
+            local = 3;
+            Restart(phase == "return" ? Now : Now + 60);
+            var checkpoint = session.Record.Recovery;
+            check(session.FollowKey == null && session.Record.Actual.Count == 0, "cold restart detached");
+            if (phase == "return")
+            {
+                check(checkpoint.Gaps.Single().Unverified == 5 && session.Confirm(session.EditToken,48,3.2), "cold report");
+                session.Flush();
+                var request = session.InspectRecovery("0435Z");
+                check(request.Margin.Value.TotalSeconds == 104 && session.RequestRecovery(request,true), "cold apply");
+                session.Flush();
+                check(session.LockedRuns == 16, "cold durable publication");
+            }
+            else
+            {
+                check(checkpoint.Audit.Single().Index == 15 && checkpoint.Gaps.Count == 2 &&
+                    RecoveryPreview.Z(checkpoint.Rows[15].PitUtc) == "0435Z" &&
+                    RecoveryPreview.Z(checkpoint.Rows[16].PitUtc) == "0520Z", "cold receipt and fixed rows");
+            }
+            return;
+        }
+
         var plan = new EngineerPlan {
             Source = "Daytona 24 · GT3 #77", Start = new DateTime(2027,1,30,18,1,8,DateTimeKind.Utc),
             Count = 20, Capacity = 73.6, Burn = 3.2, Pace = 106, Reserve = 3.2, Lane = 32.8, Rate = 2,
@@ -73,6 +99,7 @@ internal static class EngineerRecoveryCases
         session.Flush();
         check(new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).Recovery.Through == Last,
             "End flush persists final qualified observation without suspend");
+        if (phase == "save") return;
         session.Suspend();
         session.Flush();
         var key = session.Record.Key;
