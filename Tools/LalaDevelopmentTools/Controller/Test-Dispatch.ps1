@@ -38,7 +38,7 @@ function New-Wait([int]$Code) {
     Write-Record "$($c.run)/guards/plan.json" $c.planText
     $c.header=('Instance,Sequence,ManagerIdentity,ManagerMode,ModeAfter,ManagerState,StatusState,FrameMode,'+
         'HasStatus,HasFrame,StatusIdentity,File,Reader,Car,Track,Description,TotalRecords,UseTimestamps,HasTimestamps,'+
-        'IsPaused,Speed,RangeMin,RangeMax,Position').Split(',')
+        'IsPaused,Speed,RangeMin,RangeMax,Position,CallbackManager,HasManager,FrameState,FrameRaw,DataCore,HasMetadata').Split(',')
     Set-Time 1847
     $c.permission=New-Permission $c
     $c.permission.utc=(Get-Stamp 1847).Ticks
@@ -81,8 +81,9 @@ function Add-PlaybackRow($C,$Number,$File='20260616_133857.telemetry.json',$Spee
     $seq=80+$Number
     $event=if ($Number -eq 1) { 'RecordingConfirmed' } else { 'Advancing' }
     $C.events+=@{phase=$event;sequence=$seq;tick=Get-Tick}
-    $csv="$($C.instance),$seq,Same,Replay,Replay,Observed,Populated,Replay,True,True,Same,$File,IRacing,"+
-        "McLaren 720S GT3 EVO,spielberg gp,Pit Entries,9460,$Timestamps,True,False,$Speed,0,9460,$(30*$Number)"
+    $identity=if ($Number -eq 1) { 'First' } else { 'Same' }
+    $csv="$($C.instance),$seq,Same,Replay,Replay,Observed,Populated,Replay,True,True,$identity,$File,IRacing,"+
+        "McLaren 720S GT3 EVO,spielberg gp,Pit Entries,9460,$Timestamps,True,False,$Speed,0,9460,$(30*$Number),True,True,Reported,Replay,Replay,True"
     $v=@{binding=$C.permission;digest=$C.digest;outcome='Observed';phase='Observation';number=$Number
         tick=Get-Tick;sequence=$seq;utc=(Get-Stamp $clock.ms).Ticks;csv=$csv}
     $sample='sample-{0:D3}.json' -f $Number
@@ -196,7 +197,7 @@ foreach ($missing in $false,$true) {
         Write-Record "$($c.run)/guards/$role.result" 'synthetic controller abort exit=True'
     }
     Write-Record $log ("[2026-12-26 17:36:18,726] INFO - Replay mode : Replay"+[Environment]::NewLine+
-        "[2026-12-26 17:36:21,104] INFO - [LalaDevTools] ExchangeAborted v=0.6.0.0"+[Environment]::NewLine+
+        "[2026-12-26 17:36:21,104] INFO - [LalaDevTools] ExchangeAborted v=0.6.1.0"+[Environment]::NewLine+
         "[2026-12-26 17:36:21,119] INFO - Final Exit") -Replace
     Write-Record "$($c.home)/$($c.offer.offer).rejected.json" '{}'
     Complete-Failure $c 'synthetic original failure' 3>$null
@@ -210,3 +211,52 @@ foreach ($missing in $false,$true) {
         !(Test-Path "$($c.run)/native/failure.txt")) { throw 'Incomplete failure report' }
 }
 'PASS both guard outcomes and exits, missing primary, rejected exchange, preserved late log and original failure'
+
+
+# Reconstruct the 002IB ordering with synthetic IDs and the original relative
+# timestamps. An old rejection must be collectible even though it is never an
+# admissible phase. No real evidence directory or host is required.
+$c=New-Wait -1
+$epoch=[datetime]::new(2026,12,26,19,15,58,[DateTimeKind]::Utc)
+$c.permission.utc=(Get-Stamp 1847).Ticks
+$c.wire=ConvertTo-Wire $c.permission
+$c.digest=Get-Digest $c.wire
+$c.dispatch.utc=(Get-Stamp 2040).Ticks
+$c.dispatch.tick=$origin+[long](2.040*$frequency)
+$c.header+=@('Utc')
+$source="$($c.home)/out/$($c.id)"
+foreach ($number in 1,2) {
+    $mode=if ($number -eq 1) { 'Live' } else { 'Replay' }
+    $seq=166+$number
+    Set-Time @(2314,2830)[$number-1]
+    $row=@($c.instance,$seq,'Same',$mode,$mode,'Observed','Absent','Unknown','False','False','Absent')+
+        (@('')*13)+@('True','True','NoFrame','','','False',(Get-Stamp $clock.ms).ToString('o'))
+    if ($row.Count -ne $c.header.Count) { throw 'Fixture header' }
+    $v=@{binding=$c.permission;digest=$c.digest;phase='Observation';outcome='Observed';number=$number
+        tick=Get-Tick;utc=(Get-Stamp $clock.ms).Ticks;sequence=$seq;csv=($row -join ',')}
+    Write-Record "$source/sample-00$number.json" (ConvertTo-Wire $v)
+    Read-Exchange $c
+}
+if ($c.progress.Count -or $c.transition.sequence -ne 168 -or $c.events.Count -ne 2 -or $c.deliveryTick) {
+    throw 'Incomplete transition credited'
+}
+Set-Time 2831
+$reject=@{binding=$c.permission;digest=$c.digest;phase='Rejected';outcome='Rejected';reason='RefusedEntry'
+    number=3;sequence=168;utc=(Get-Stamp 2831).Ticks;tick=Get-Tick}
+Write-Record "$source/event-003.json" (ConvertTo-Wire $reject)
+Set-Time 2894
+foreach ($role in 'primary','reserve') { Add-ReplayReceipt $c 2838 $role }
+Set-Time 2948
+$c.failure=@{category='TransportUncertainty';message='Exchange rejected or unavailable';utc=(Get-Stamp 2948).Ticks}
+Save-RejectedExchange $c
+$record=Read-Record "$($c.run)/$($c.failureEvidence)" 32768|ConvertFrom-Json
+if ($record.failure.category -ne 'TransportUncertainty' -or $record.event.reason -ne 'RefusedEntry' -or
+    $record.event.sequence -ne 168 -or $record.observation.sequence -ne 168 -or $record.observation.csv -cne $v.csv -or
+    $record.observation.digest -cne $c.digest -or $record.observation.binding.requestId -cne $c.id -or
+    !$record.native.primary.Count -or !$record.native.reserve.Count -or $c.deliveryTick -or $c.collectionErrors.Count) {
+    throw 'Lost failure evidence'
+}
+Set-Time 5830
+Set-FreshIdle $c
+Refuse 'Missing playback' { Assert-Timing $c }
+'PASS 002IB 167 Live, 168 manager Replay without context, earlier SDK clock, rejected event and matching observation with both receipts'

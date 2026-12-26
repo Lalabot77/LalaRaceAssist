@@ -15,6 +15,7 @@ namespace Lala.Development
         private readonly long origin;
         private readonly List<string> events = new List<string>();
         private long previous, start, expires;
+        private long confirmUntil = long.MaxValue;
         private int position, consumed, stopped, returned;
         private readonly bool second;
         internal bool Consumed => Volatile.Read(ref consumed) != 0;
@@ -103,16 +104,18 @@ namespace Lala.Development
             {
                 long gap = r.Tick - previous;
                 previous = r.Tick;
+                bool hadConfirmation = tracking;
                 if (!tracking)
                 {
                     if (!Baseline(r, gap)) return;
                     if (CleanLive(r))
                     {
+                        if (start != 0) { Reject("RefusedEntry", r.Sequence); return; }
                         idle = true;
                         return;
                     }
                     if (!Enter(r)) return;
-                    start = r.Tick;
+                    if (start == 0) start = r.Tick;
                     tracking = true;
                     Note("RecordingConfirmed", r.Sequence);
                 }
@@ -123,15 +126,15 @@ namespace Lala.Development
                 long now = Stopwatch.GetTimestamp();
                 double seconds = (r.Tick - start) / (double)Hz;
                 if (gap <= 0 || gap >= Hz || now < r.Tick || now - r.Tick > Hz / 4 ||
-                    now >= expires || seconds > 11)
+                    now >= expires || (!advancing && now >= confirmUntil) || seconds > 11)
                 { Reject("Expired", r.Sequence); return; }
-                if (seconds > 0 && !advancing)
+                if (hadConfirmation && !advancing)
                 {
                     advancing = true;
                     Note("Advancing", r.Sequence);
                 }
                 position = r.Position.Value;
-                if (seconds < 9.65) return;
+                if (!advancing || seconds < 9.65) return;
                 if (position < 550 || position > 690 || !Valid() || SimulatorPresent())
                 { Reject("RefusedContext", r.Sequence); return; }
                 if (Interlocked.Exchange(ref consumed, 1) != 0) return;

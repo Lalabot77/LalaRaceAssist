@@ -88,13 +88,64 @@ namespace Lala.Development
         private bool Baseline(TransportSample r, long gap) => true;
         private void Revoke(long seq) { Stop(); }
         private bool Valid() => Exchange.Valid(start);
+        private bool sawStatus;
+        private int? lastEntryPosition;
+
+        // A manager can enter Replay before the first frame or status. Check
+        // every available field even when some other part is still missing.
+        private static bool Conflicts(string actual, string expected) =>
+            !string.IsNullOrEmpty(actual) && actual != expected;
+
+        internal enum Admission { Reject, Wait, Confirm }
+
+        internal Admission Classify(TransportSample r, Permission p, long now)
+        {
+            if (p == null || p.ordinal != (second ? 2 : 1) || r.Tick < p.issued ||
+                now < r.Tick || now >= p.entryUntil || now >= p.invokeUntil ||
+                !r.CallbackManager || !r.HasManager || r.ManagerId != "Same" ||
+                r.ManagerState != "Observed" || r.Mode != "Replay" || r.ModeAfter != "Replay" ||
+                r.Faults != null || r.FrameFault || Conflicts(r.DataCore, "Replay") ||
+                (r.HasFrame ? r.FrameState != "Reported" && r.FrameState != "NoMode" :
+                    r.FrameState != "NoFrame") || Conflicts(r.FrameRaw, "Replay") ||
+                (r.FrameMode != "Replay" && r.FrameMode != "Unknown"))
+                return Admission.Reject;
+
+            if (start == 0)
+            {
+                start = r.Tick;
+                confirmUntil = Math.Min(p.entryUntil, start + 3 * Hz);
+            }
+            if (now >= confirmUntil) return Admission.Reject;
+
+            var expected = p.expected;
+            if (!r.HasStatus)
+                return !sawStatus && r.StatusState == "Absent" && r.StatusId == "Absent" &&
+                    !r.HasMetadata && r.Position == null && r.File == null ? Admission.Wait : Admission.Reject;
+
+            // Bind freshness at the first non-null status, even without a frame.
+            if (sawStatus ? r.StatusId != "Same" : second ?
+                r.StatusId != "Changed" && r.StatusId != "PreviousCollected" : r.StatusId != "First")
+                return Admission.Reject;
+            sawStatus = true;
+            if ((r.StatusState != "Populated" && r.StatusState != "Incomplete") ||
+                Conflicts(r.File, expected.file + ".json") || Conflicts(r.Reader, p.reader) ||
+                Conflicts(r.Car, expected.car) || Conflicts(r.Track, expected.track) ||
+                Conflicts(r.Description, expected.description) ||
+                r.Total != expected.records || r.Min != 0 || r.Max != expected.records ||
+                r.Timestamps != true || r.UseTimestamps != true || r.Speed != 1 || r.Paused != false ||
+                !r.Position.HasValue || r.Position < 0 || r.Position > 65 || r.Position < lastEntryPosition)
+                return Admission.Reject;
+            lastEntryPosition = r.Position;
+            return r.HasFrame && r.FrameState == "Reported" && Expected(r) ?
+                Admission.Confirm : Admission.Wait;
+        }
+
         private bool Enter(TransportSample r)
         {
             var permission = Exchange.Armed;
-            if (!idle || permission == null || r.Tick < permission.issued || r.Tick >= permission.entryUntil ||
-                Stopwatch.GetTimestamp() >= permission.entryUntil || !Expected(r) || r.Position > 65 ||
-                (second && r.StatusId != "Changed" && r.StatusId != "PreviousCollected"))
-            { Reject("RefusedEntry", r.Sequence); return false; }
+            var decision = idle ? Classify(r, permission, Stopwatch.GetTimestamp()) : Admission.Reject;
+            if (decision == Admission.Reject) Reject("RefusedEntry", r.Sequence);
+            if (decision != Admission.Confirm) return false;
             expires = permission.invokeUntil;
             return true;
         }
@@ -224,7 +275,12 @@ namespace Lala.Development
             bool clean = LiveTrial.CleanLive(row);
             if (previous != 0 && (gap <= 0 || gap >= Hz || row.ManagerId != "Same") ||
                 Stopwatch.GetTimestamp() - row.Tick > Hz / 4)
-            { trial.Record("SampleGap", row.Sequence); Fail(); return; }
+            {
+                if (Armed != null) QueueSample(row);
+                trial.Record("SampleGap", row.Sequence);
+                Fail();
+                return;
+            }
             previous = row.Tick;
             // Only a sealed-result handoff can request this boundary. Switch on
             // the sampling thread, then let the worker retire the old binding
@@ -239,8 +295,7 @@ namespace Lala.Development
                 Enqueue(new Receipt { phase = "NextSlot", tick = row.Tick });
             }
             if (!clean) Interlocked.Exchange(ref departed, 1);
-            Enqueue(new Receipt { phase = "Observation", tick = row.Tick, sequence = row.Sequence,
-                utc = row.Utc.Ticks, thread = row.Thread, csv = row.Csv(id, origin) });
+            QueueSample(row);
             if (!trial.Consumed)
             {
                 trial.Observe(row, plugin, manager, status);
@@ -251,6 +306,10 @@ namespace Lala.Development
             { trial.Record("UnconfirmedLive", row.Sequence); Fail(); return; }
             if (++clearance == 2) trial.Record("SdkCleared", row.Sequence);
         }
+
+        private void QueueSample(TransportSample row) =>
+            Enqueue(new Receipt { phase = "Observation", tick = row.Tick, sequence = row.Sequence,
+                utc = row.Utc.Ticks, thread = row.Thread, csv = row.Csv(id, origin) });
 
         internal bool Valid(long first)
         {

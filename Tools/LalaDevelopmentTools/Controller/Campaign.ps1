@@ -179,7 +179,7 @@ function Assert-Idle($C) {
     $o=Read-Idle $C
     $now=Get-Tick
     if ($o.hostId -ne $C.hostId -or $o.hostStart -ne $C.started -or $o.instance -cne $C.instance -or
-        $o.version -cne '0.6.0.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
+        $o.version -cne '0.6.1.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
         $o.tick -gt $now -or $now-$o.tick -ge $frequency -or $o.expires -le $now -or
         [math]::Abs(([datetime]::UtcNow.Ticks-$o.utc)/1e7-($now-$o.tick)/$frequency) -gt 1 -or
         $o.offer -cnotmatch '\A[a-f0-9]{32}\z' -or ($C.offer -and $o.offer -cne $C.offer.offer) -or
@@ -244,8 +244,48 @@ function Read-Native($C) {
     }
 }
 
-function Read-Exchange($C,[switch]$CollectOnly) {
-    if (!$CollectOnly -and [IO.File]::Exists("$($C.home)/$($C.offer.offer).rejected.json")) { throw 'Exchange rejected or unavailable' }
+# Independently validate partial SDK evidence. A partial sample starts the
+# existing clocks but cannot contribute to either positive progress sample.
+function Test-RecordingContext($C,$Row) {
+    $r=$C.permission.expected
+    if ($Row.CallbackManager -cne 'True' -or $Row.HasManager -cne 'True' -or
+        $Row.HasFrame -cnotin 'True','False' -or $Row.HasStatus -cnotin 'True','False' -or
+        $Row.HasMetadata -cnotin 'True','False' -or ($Row.DataCore -and $Row.DataCore -cne 'Replay') -or
+        ($Row.FrameRaw -and $Row.FrameRaw -cne 'Replay') -or
+        ($Row.HasFrame -ceq 'True' -and $Row.FrameState -cnotin 'Reported','NoMode') -or
+        ($Row.HasFrame -ceq 'False' -and $Row.FrameState -cne 'NoFrame') -or
+        $Row.FrameMode -cnotin 'Unknown','Replay') { throw 'Unsafe Replay context' }
+    if ($Row.HasStatus -ceq 'False') {
+        if ($C.statusSeen -or $Row.StatusState -cne 'Absent' -or $Row.StatusIdentity -cne 'Absent' -or
+            $Row.HasMetadata -cne 'False' -or $Row.File -or $Row.Position) { throw 'Unexpected absent status' }
+        return $false
+    }
+    if (($C.statusSeen -and $Row.StatusIdentity -cne 'Same') -or
+        (!$C.statusSeen -and $C.first -and $Row.StatusIdentity -cnotin 'Changed','PreviousCollected') -or
+        (!$C.statusSeen -and !$C.first -and $Row.StatusIdentity -cne 'First') -or
+        $Row.StatusState -cnotin 'Populated','Incomplete' -or
+        ($Row.File -and $Row.File -cne "$($r.file).json") -or ($Row.Reader -and $Row.Reader -cne 'IRacing') -or
+        ($Row.Car -and $Row.Car -cne $r.car) -or ($Row.Track -and $Row.Track -cne $r.track) -or
+        ($Row.Description -and $Row.Description -cne $r.description) -or
+        $Row.TotalRecords -cne [string]$r.records -or $Row.RangeMax -cne [string]$r.records -or
+        $Row.UseTimestamps -cne 'True' -or $Row.HasTimestamps -cne 'True' -or
+        $Row.IsPaused -cne 'False' -or $Row.Speed -cne '1' -or $Row.RangeMin -cne '0' -or
+        $Row.Position -cnotmatch '^[0-9]+$' -or (!$C.progress.Count -and [int]$Row.Position -gt 65) -or
+        ($C.statusSeen -and [int]$Row.Position -lt $C.lastPosition) -or
+        ($C.progress.Count -and [int]$Row.Position -le $C.progress[-1].position)) {
+        throw 'Recording or advancement mismatch'
+    }
+    $C.statusSeen=$true
+    $C.lastPosition=[int]$Row.Position
+    return $Row.HasFrame -ceq 'True' -and $Row.FrameState -ceq 'Reported' -and
+        $Row.FrameMode -ceq 'Replay' -and $Row.DataCore -ceq 'Replay' -and
+        $Row.StatusState -ceq 'Populated' -and $Row.HasMetadata -ceq 'True' -and
+        $Row.File -and $Row.Reader -and $Row.Car -and $Row.Track -and
+        [string]$Row.Description -ceq [string]$r.description
+}
+
+function Read-Exchange($C) {
+    if ([IO.File]::Exists("$($C.home)/$($C.offer.offer).rejected.json")) { throw 'Exchange rejected or unavailable' }
     foreach ($kind in 'event','sample') {
         $items=if ($kind -eq 'event') { 'events' } else { 'samples' }
         $folder=if ($kind -eq 'event') { 'acknowledgements' } else { 'observations' }
@@ -273,21 +313,14 @@ function Read-Exchange($C,[switch]$CollectOnly) {
                 if ($row.Instance -cne $C.instance -or $row.Sequence -ne $v.sequence -or $row.ManagerIdentity -ne 'Same' -or
                     $row.Faults -or $row.ManagerMode -cne $row.ModeAfter -or $row.ManagerState -cne 'Observed') { throw 'SDK continuity' }
                 if ($row.ManagerMode -ceq 'Replay') {
-                    $r=$C.permission.expected
-                    if (!$C.dispatch -or $v.tick -lt $C.dispatch.tick -or $C.cleared -or
-                        $row.StatusState -cne 'Populated' -or $row.FrameMode -cne 'Replay' -or
-                        $row.HasStatus -ne 'True' -or $row.HasFrame -ne 'True' -or [int]$row.Position -lt 0 -or
-                        ($C.first -and !$C.progress.Count -and $row.StatusIdentity -cnotin 'Changed','PreviousCollected') -or
-                        ($C.progress.Count -and $row.StatusIdentity -cne 'Same') -or $row.File -cne "$($r.file).json" -or
-                        $row.Reader -cne 'IRacing' -or $row.Car -cne $r.car -or $row.Track -cne $r.track -or
-                        [string]$row.Description -cne [string]$r.description -or [int]$row.TotalRecords -ne $r.records -or
-                        $row.UseTimestamps -ne 'True' -or $row.HasTimestamps -ne 'True' -or $row.IsPaused -ne 'False' -or
-                        $row.Speed -ne '1' -or $row.RangeMin -ne '0' -or [int]$row.RangeMax -ne $r.records -or
-                        (!$C.progress.Count -and [int]$row.Position -gt 65) -or
-                        ($C.progress.Count -and [int]$row.Position -le $C.progress[-1].position)) { throw 'Recording or advancement mismatch' }
-                    $C.progress+=@{tick=$v.tick;position=[int]$row.Position;sequence=$v.sequence}
+                    if (!$C.dispatch -or $v.tick -lt $C.dispatch.tick -or $C.cleared) { throw 'Unexpected Replay' }
+                    if (!$C.transition) { $C.transition=@{tick=$v.tick;sequence=$v.sequence} }
+                    if (Test-RecordingContext $C $row) {
+                        $C.progress+=@{tick=$v.tick;position=[int]$row.Position;sequence=$v.sequence}
+                    } elseif ($C.progress.Count) { throw 'Lost recording context' }
                 } elseif ($row.ManagerMode -ceq 'Live' -and $row.StatusState -ceq 'Absent' -and
                     $row.HasFrame -eq 'False' -and !$row.File -and !$row.Position) {
+                    if ($C.transition -and !$C.progress.Count) { throw 'Replay reverted during entry' }
                     if ($C.progress.Count) { $C.cleared++ }
                 } else { throw 'Unexpected SDK state' }
             }
@@ -306,6 +339,7 @@ function Assert-Timing($C) {
     if ($now-$last -ge 2*$frequency) { throw 'SDK silence' }
     if ([IO.File]::Exists("$($C.run)/abort")) { throw 'Campaign aborted' }
     $first=$C.replay
+    if ($C.transition -and (!$first -or $C.transition.tick -lt $first)) { $first=$C.transition.tick }
     if ($C.progress.Count -and (!$first -or $C.progress[0].tick -lt $first)) { $first=$C.progress[0].tick }
     $a=$C.native.primary
     $b=$C.native.reserve
@@ -331,7 +365,7 @@ function Assert-Timing($C) {
         }
     }
     if ($C.deliveryTick -and ($a.Count -gt 1 -or $b.Count -gt 1 -or $C.cleared) -and
-        $now-$C.progress[0].tick -lt 9.65*$frequency) { throw 'Premature Live' }
+        $now-$C.transition.tick -lt 9.65*$frequency) { throw 'Premature Live' }
     if ($first -and !$C.sealed -and $now-$first -ge 13*$frequency) {
         throw 'Return unconfirmed. Select Live immediately.'
     }
@@ -347,7 +381,7 @@ function Test-Transport($C) {
     if ($events[2].sequence -ne $first.sequence -or $events[3].sequence -ne $C.progress[1].sequence -or
         $events[8].sequence -ne $last.sequence+2 -or $call.sequence -ne $last.sequence -or
         $last.position -lt 550 -or $last.position -gt 690 -or
-        ($last.tick-$first.tick)/$frequency -lt 9.65 -or ($last.tick-$first.tick)/$frequency -gt 11 -or
+        ($last.tick-$C.transition.tick)/$frequency -lt 9.65 -or ($last.tick-$C.transition.tick)/$frequency -gt 11 -or
         $call.tick -ge $C.permission.invokeUntil -or $events[7].tick -gt $C.samples[-$C.cleared].tick) { throw 'SDK timing mismatch' }
     foreach ($i in 0,1) {
         if ($C.native.primary[$i].utc -ne $C.native.reserve[$i].utc) { throw 'Native journals disagree' }
@@ -446,13 +480,13 @@ function Connect-Observer($C) {
     $settings=Get-Content -Raw "$install/PluginsData/Common/LalaPlugin/GlobalSettings.json"|ConvertFrom-Json
     if ($settings.EnablePropertySnapshot -ne $false -or $settings.PropertySnapshotRollingActive -ne $false) { throw 'Snapshot must be off' }
     $dll="$install/LalaDevelopmentTools.dll"
-    $candidate="$PSScriptRoot/../bin/002IB/Release/LalaDevelopmentTools.dll"
+    $candidate="$PSScriptRoot/../bin/002IB1/Release/LalaDevelopmentTools.dll"
     if ((Get-FileHash $exe).Hash -ne 'B43112A9C31DD578A65D60F03EA73DB538C9460B4F2B26A4E035D99CE546EC14' -or
         (Get-FileHash "$install/LaunchPlugin.dll").Hash -ne '4D78AF546CE9D03B699B848D5754FBC57978367715FE47DEF36155FD66E04FAD' -or
         (Get-FileHash $dll).Hash -ne (Get-FileHash $candidate).Hash) { throw 'Installed binary mismatch' }
     $lines=Get-Content -LiteralPath $log
     $startup=@($lines -cmatch 'Starting SimHub v9\.13\.11 ')
-    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.6\.0\.0 id=[a-f0-9]{32} samples=0$')
+    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.6\.1\.0 id=[a-f0-9]{32} samples=0$')
     if ($startup.Count -ne 1 -or !$match.Count -or $lines -match 'Replay mode : Replay|Replay restarted|Property snapshot\b|Final Exit|\] ERROR -' -or
         $match[-1] -cnotmatch ' id=([a-f0-9]{32}) samples=0$') { throw 'Host log preflight' }
     $C.instance=$Matches[1]
@@ -475,7 +509,7 @@ function Set-Result($C,$Verdict) {
     $result=[ordered]@{campaignId=$C.plan.campaignId;requestId=$C.id;ordinal=$C.ordinal;verdict=$Verdict
         launcher=$C.launch;deliveryTick=$C.deliveryTick;family=$C.recording.digest;expected=$C.plan.recordings[$C.ordinal-1];observed=$C.progress.Count
         observedIdentity=$(if ($C.progress.Count) { $C.permission.expected })
-        first=$C.progress[0];last=$C.progress[-1];native=$C.native;dispatch=$C.dispatch
+        transition=$C.transition;first=$C.progress[0];last=$C.progress[-1];native=$C.native;dispatch=$C.dispatch
         invocations=@($C.events|Where-Object phase -eq Invoking).Count;phases=@($C.events|Select-Object phase,tick,utc,sequence)
         assertions=$C.assertions;fallback='UNKNOWN';failure=$C.failure;evidence=$hashes}
     Write-Record "$slot/result.json" (ConvertTo-Wire $result) -Limit 32768
@@ -562,7 +596,7 @@ function Start-SecondSlot($C) {
     $C.offer=$candidate.offer
     $C.native=@{primary=@();reserve=@()}
     $C.events=@(); $C.samples=@(); $C.progress=@(); $C.cleared=0
-    foreach ($key in 'dispatch','launcher','launch','launchExited','permission','wire','digest','deliveryTick','replay','resultHash') {
+    foreach ($key in 'dispatch','launcher','launch','launchExited','permission','wire','digest','deliveryTick','replay','resultHash','transition','statusSeen','lastPosition') {
         $C.Remove($key)
     }
     $C.sealed=$false; $C.transport='SKIPPED'; $C.assertions='UNKNOWN'
@@ -702,6 +736,51 @@ function Confirm-Shutdown($C) {
     Test-PairJournals @(Get-Content "$($C.run)/guards/primary.events") @(Get-Content "$($C.run)/guards/reserve.events")
 }
 
+# Collect independently of live admission and immutable slot results. In
+# particular, a rejected event must not prevent reading its matching sample.
+function Save-RejectedExchange($C) {
+    $dir="$($C.run)/failure-$($C.ordinal)"
+    [void][IO.Directory]::CreateDirectory($dir)
+    $samples=@{}
+    $reason=$latest=$null
+    foreach ($kind in 'event','sample') {
+        $limit=if ($kind -eq 'event') { 12 } else { 96 }
+        for ($i=1;$i -le $limit;$i++) {
+            $name='{0}-{1:D3}.json' -f $kind,$i
+            $path="$($C.home)/out/$($C.id)/$name"
+            if (![IO.File]::Exists($path)) { continue }
+            try {
+                $raw=Read-Record $path
+                $v=$raw|ConvertFrom-Json
+                if ($v.number -ne $i -or $v.digest -cne $C.digest -or
+                    (ConvertTo-Wire $v.binding) -cne $C.wire -or
+                    $v.tick -lt $C.permission.issued -or $v.tick -gt (Get-Tick) -or
+                    [math]::Abs(($v.utc-$C.permission.utc)/1e7-($v.tick-$C.permission.issued)/$frequency) -gt 1) {
+                    throw 'Unbound failure record'
+                }
+                Write-Record "$dir/$name" $raw
+                if ($kind -eq 'event') {
+                    if (!$reason -and $v.outcome -cin 'Rejected','Faulted') { $reason=$v }
+                } else {
+                    $row=$v.csv|ConvertFrom-Csv -Header $C.header
+                    if ($v.phase -cne 'Observation' -or $row.Instance -cne $C.instance -or
+                        $row.Sequence -ne $v.sequence -or $samples.ContainsKey([string]$v.sequence)) {
+                        throw 'Unbound observation'
+                    }
+                    $samples[[string]$v.sequence]=$v
+                    $latest=$v
+                }
+            } catch { $C.collectionErrors+="failure $name" }
+        }
+    }
+    $match=if ($reason) { $samples[[string]$reason.sequence] } else { $latest }
+    if ($reason -and !$match) { $C.collectionErrors+='missing rejection sample' }
+    $report=[ordered]@{failure=$C.failure;ordinal=$C.ordinal;requestId=$C.id;digest=$C.digest
+        event=$reason;observation=$match;native=$C.native}
+    Write-Record "$dir/admission.json" (ConvertTo-Wire $report) -Limit 32768
+    $C.failureEvidence="failure-$($C.ordinal)/admission.json"
+}
+
 # Retrospective observations never advance delivery, authorise another command,
 # or replace the first failure and the immutable per-recording result.
 function Save-FailureEvidence($C) {
@@ -737,7 +816,7 @@ function Save-FailureEvidence($C) {
     if (!$C.permission) { return }
     $C.rejected=[IO.File]::Exists("$($C.home)/$($C.offer.offer).rejected.json")
     try { Read-Native $C } catch { $C.collectionErrors+='native receipts' }
-    try { Read-Exchange $C -CollectOnly } catch { $C.collectionErrors+='exchange' }
+    try { Save-RejectedExchange $C } catch { $C.collectionErrors+='exchange' }
 }
 
 function Complete-Failure($C,$Message) {
@@ -758,7 +837,7 @@ function Confirm-Export($C) {
     $tail=$utf8.GetString($raw,[int]$C.guard.Offset,$raw.Length-[int]$C.guard.Offset)
     $instance=$C.instance
     if ($tail -match '\[LalaDevTools\] (?!Ended)|\] ERROR -|Replay restarted|Property snapshot\b|Starting SimHub v' -or
-        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.6\.0\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
+        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.6\.1\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
     $total=[int]$Matches[1]
     $modes=[regex]::Matches($tail,'(?m)^\[([^\]]+)\] INFO - Replay mode : (Replay|Live)\r?$')
     $cycles=if ($C.first) { $C.first; $C } else { $C }
@@ -786,7 +865,7 @@ function Confirm-Export($C) {
     }
     if ($C.first) {
         Assert-FirstResult $C
-        for ($seq=$C.first.events[8].sequence;$seq -lt $C.progress[0].sequence;$seq++) {
+        for ($seq=$C.first.events[8].sequence;$seq -lt $C.transition.sequence;$seq++) {
             $row=$rows[$seq-1]
             if ([long]$row.Sequence -ne $seq -or $row.ManagerIdentity -cne 'Same' -or $row.ManagerMode -cne 'Live' -or
                 $row.ModeAfter -cne 'Live' -or $row.StatusState -cne 'Absent' -or $row.HasFrame -cne 'False' -or
@@ -845,7 +924,7 @@ function Stop-FailedRun($C,$Message) {
 
 function Save-Summary($C) {
     $summary=[ordered]@{campaignId=$C.plan.campaignId;requestId=$C.id;overall=$(if ($C.failure) {'FAIL'} else {'UNKNOWN'})
-        firstFailure=$C.failure;shutdownFailure=$C.shutdownFailure;transport=$C.transport;assertions=$C.assertions
+        firstFailure=$C.failure;failureEvidence=$C.failureEvidence;shutdownFailure=$C.shutdownFailure;transport=$C.transport;assertions=$C.assertions
         dispatch=$C.dispatch;launcher=$C.launch;deliveryTick=$C.deliveryTick
         delivery=$(if ($C.deliveryTick) {'CONFIRMED'} elseif ($C.dispatch) {'UNKNOWN'} else {'SKIPPED'})
         native=@{receipts=$C.native;retrospective=$C.nativeTail;log=$C.nativeLog;finalExit=$C.finalExit}

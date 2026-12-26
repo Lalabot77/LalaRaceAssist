@@ -28,6 +28,7 @@ namespace Lala.Development
 
         private long replayAt;
         private bool second;
+        public string InitialContext { get; set; }
         public void SecondAt(long tick) { second = true; StartAt(tick); }
         public void StartAt(long tick) { replayAt = tick; begin = true; }
 
@@ -41,6 +42,9 @@ namespace Lala.Development
         {
             var ui = System.Windows.Application.Current.Dispatcher;
             long started = 0;
+            int before = 0;
+            Status status = null;
+            ReplayMetadata metadata = null;
             while (!stop)
             {
                 if (begin && game.Current == null && Stopwatch.GetTimestamp() >= replayAt)
@@ -48,19 +52,26 @@ namespace Lala.Development
                     begin = false;
                     Native("Replay mode : Replay");
                     started = Stopwatch.GetTimestamp();
-                    game.Current = second ? new Status {
+                    before = game.Attempts;
+                    status = second ? new Status {
                         FileName = "20261005_104221.telemetry.json", TotalRecords = 83938, RangeMax = 83938,
                         Metadata = new ReplayMetadata { GameAndReader = "IRacing", CarModel = "Caterham 420R",
                             TrackName = "zandvoort 2023 gp" } } : new Status { FileName = "20260616_133857.telemetry.json",
                         Metadata = new ReplayMetadata { GameAndReader = "IRacing", CarModel = "McLaren 720S GT3 EVO",
                             Description = "Pit Entries", TrackName = "spielberg gp" } };
+                    metadata = status.Metadata;
                     game.Value = ReplayModes.Replay;
                 }
                 var data = new GameData();
-                if (game.Current != null)
+                if (game.Value == ReplayModes.Replay)
                 {
-                    game.Current.Position = (int)((Stopwatch.GetTimestamp() - started) * 60 / Stopwatch.Frequency);
-                    data.NewData = new Frame { Value = "Replay" };
+                    int n = game.Attempts - before;
+                    bool partial = InitialContext == "Delayed" && n == 0;
+                    manager.CoreMode = partial && !second ? null : "Replay";
+                    status.Position = (int)((Stopwatch.GetTimestamp() - started) * 60 / Stopwatch.Frequency);
+                    status.Metadata = InitialContext == "NoMetadata" || (partial && second) ? null : metadata;
+                    game.Current = InitialContext == "NoStatus" || (partial && !second) ? null : status;
+                    if (!partial && InitialContext != "NoFrame") data.NewData = new Frame { Value = "Replay" };
                 }
                 plugin.DataUpdate(manager, ref data);
                 if (ui.Pending != null)
@@ -76,6 +87,90 @@ namespace Lala.Development
 
         private TrialExchange Exchange => ((TransportProbe)typeof(LalaDevelopmentTools)
             .GetField("probe", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(plugin)).Trial;
+
+        // Exercise the real entry classifier with explicit clocks. No dispatcher
+        // or SDK process is required, and no trial may consume a waiting request.
+        public static void CheckTransitions()
+        {
+            long hz = Stopwatch.Frequency;
+            var p = new Permission { ordinal = 1, issued = hz, entryUntil = 15 * hz,
+                invokeUntil = 30 * hz, reader = "IRacing",
+                expected = new Recording { file = "20260616_133857.telemetry", records = 9460,
+                    car = "McLaren 720S GT3 EVO", track = "spielberg gp", description = "Pit Entries" } };
+            Func<TransportSample> row = () => new TransportSample {
+                Sequence = 168, Tick = 2 * hz, CallbackManager = true, HasManager = true,
+                Mode = "Replay", ModeAfter = "Replay", ManagerId = "Same", ManagerState = "Observed",
+                FrameMode = "Unknown", FrameState = "NoFrame", StatusState = "Absent", StatusId = "Absent" };
+            Action<TransportSample> frame = r => {
+                r.HasFrame = true; r.FrameRaw = r.DataCore = r.FrameMode = "Replay"; r.FrameState = "Reported";
+            };
+            Action<TransportSample> status = r => {
+                r.HasStatus = true; r.StatusState = "Populated"; r.StatusId = "First";
+                r.File = p.expected.file + ".json"; r.Speed = 1; r.Timestamps = r.UseTimestamps = true;
+                r.Paused = false; r.Min = 0; r.Max = r.Total = p.expected.records; r.Position = 1;
+            };
+            Action<TransportSample> meta = r => {
+                r.HasMetadata = true; r.Reader = p.reader; r.Track = p.expected.track;
+                r.Car = p.expected.car; r.Description = p.expected.description;
+            };
+            Action<LiveTrial,TransportSample,LiveTrial.Admission> check = (t,r,want) => {
+                var got = t.Classify(r,p,r.Tick);
+                if (got != want || t.Consumed || t.Returned) throw new Exception("Entry " + got + " expected " + want);
+            };
+            foreach (string order in new[] { "FSM", "SFM", "SMF" })
+            {
+                var t = new LiveTrial(null,0,false);
+                var r = row();
+                check(t,r,LiveTrial.Admission.Wait);
+                foreach (char c in order)
+                {
+                    r.Tick += hz/4;
+                    if (r.HasStatus) r.StatusId = "Same";
+                    if (c == 'F') frame(r);
+                    if (c == 'S') status(r);
+                    if (c == 'M') meta(r);
+                    check(t,r,r.HasFrame && r.HasMetadata ? LiveTrial.Admission.Confirm : LiveTrial.Admission.Wait);
+                }
+            }
+            foreach (var change in new Action<TransportSample>[] {
+                r => r.ManagerId = "Changed", r => r.ModeAfter = "Live", r => r.Mode = "Record",
+                r => r.Faults = "fault", r => r.DataCore = "Live", r => r.FrameMode = "Record",
+                r => r.File = "wrong", r => r.Track = "wrong", r => r.Paused = true,
+                r => r.Speed = 2, r => r.UseTimestamps = false, r => r.Position = 66 })
+            {
+                var r = row(); status(r); change(r);
+                check(new LiveTrial(null,0,false),r,LiveTrial.Admission.Reject);
+            }
+            foreach (string limit in new[] { "ack", "gate", "expiry", "inside" })
+            {
+                var t = new LiveTrial(null,0,false);
+                var r = row();
+                p.entryUntil = limit == "gate" ? 3 * hz : 15 * hz;
+                p.invokeUntil = limit == "expiry" ? 3 * hz : 30 * hz;
+                check(t,r,LiveTrial.Admission.Wait);
+                r.Tick = limit == "ack" ? 5 * hz : 3 * hz;
+                if (limit == "inside") r.Tick--;
+                if (limit != "expiry") { status(r); meta(r); frame(r); }
+                check(t,r,limit == "inside" ? LiveTrial.Admission.Confirm : LiveTrial.Admission.Reject);
+            }
+            p.ordinal = 2;
+            var stale = row(); status(stale); stale.StatusId = "Same";
+            p.expected = new Recording { file = "20261005_104221.telemetry", records = 83938,
+                car = "Caterham 420R", track = "zandvoort 2023 gp" };
+            check(new LiveTrial(null,0,true),stale,LiveTrial.Admission.Reject);
+            stale.StatusId = "Changed";
+            check(new LiveTrial(null,0,true),stale,LiveTrial.Admission.Reject);
+            var fresh = row(); status(fresh); fresh.StatusId = "Same";
+            check(new LiveTrial(null,0,true),fresh,LiveTrial.Admission.Reject);
+            foreach (var identity in new[] { "Changed", "PreviousCollected" })
+            {
+                var t = new LiveTrial(null,0,true);
+                var r = row(); status(r); r.StatusId = identity;
+                check(t,r,LiveTrial.Admission.Wait);
+                r.Tick += hz/2; frame(r); meta(r); r.StatusId = "Same";
+                check(t,r,LiveTrial.Admission.Confirm);
+            }
+        }
 
         public void Saturate()
         {

@@ -86,7 +86,8 @@ namespace SimHub.Plugins {
         public Dictionary<string,Delegate> Props = new Dictionary<string,Delegate>();
         public int Limit = 8;
         public GameManager GameManager;
-        public object GetPropertyValue(string name) => "Replay";
+        public string CoreMode = "Replay";
+        public object GetPropertyValue(string name) => CoreMode;
         public bool CleanupFault;
         public void DetachDelegate(string key, Type plugin) {
             Props.Remove(key);
@@ -416,7 +417,7 @@ $baseline = [datetime]::UtcNow
 $paired = New-PairState $baseline
 $campaign = New-Campaign 2
 foreach ($message in $lines) {
-    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExchangeAborted|ExchangeFault|ExportFault) v=0\.6\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
+    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExchangeAborted|ExchangeFault|ExportFault) v=0\.6\.1\.0 id=[0-9a-f]{32} samples=\d+$') {
         throw 'Unexpected payload'
     }
     $line = '[2026-12-25 12:00:00,000] INFO - ' + $message + [Environment]::NewLine

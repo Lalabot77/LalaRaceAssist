@@ -3,7 +3,7 @@
 param([switch]$FailedCampaign)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
-$source=Get-ChildItem "$PSScriptRoot/../bin/002IB/Offline" -Recurse -Filter timed.sha256 |
+$source=Get-ChildItem "$PSScriptRoot/../bin/002IB1/Offline" -Recurse -Filter timed.sha256 |
     Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
 if (!$source -or !(Test-Path "$($source.DirectoryName)/guards/primary.close")) { throw 'Require synthetic evidence' }
 $test=Join-Path ([IO.Path]::GetTempPath()) ("Lala-recovery-"+[guid]::NewGuid())

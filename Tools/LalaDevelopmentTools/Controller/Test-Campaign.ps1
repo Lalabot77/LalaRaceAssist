@@ -1,11 +1,12 @@
 #requires -Version 7.4
-param([switch]$LossChild,[string]$Folder,[switch]$LossOnly,[switch]$KeepEvidence,[switch]$DelayedReplay,[switch]$Pair,
+param([switch]$LossChild,[string]$Folder,[switch]$LossOnly,[switch]$KeepEvidence,[switch]$DelayedReplay,[switch]$Pair,[switch]$DelayedContext,
     [ValidateSet('Wrong','Missing','Setter','Consumed')][string]$Fault,
-    [ValidateSet('First','Between','Second')][string]$LossStage='First')
+    [ValidateSet('NoStatus','NoFrame','NoMetadata')][string]$Absent,
+    [ValidateSet('First','Between','Second','Transition')][string]$LossStage='First')
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
 if ($Fault -and !$Pair) { throw 'Pair fault requires -Pair' }
-if ($LossChild) {
+if ($LossChild -and $LossStage -ne 'Transition') {
     # An unexpected nonzero exit, with neither a stop flag nor a close request.
     $kind=if ($LossStage -eq 'First') { 'single' } else { 'pair' }
     $children=& "$Folder/PairGuard.ps1" -Evidence "$Folder/loss" -HostId $PID -ControllerProfile $kind
@@ -36,6 +37,8 @@ if ($LossChild) {
 }
 . "$PSScriptRoot/../Test-Offline.ps1" -ControllerFixture
 . "$PSScriptRoot/Campaign.ps1"
+[Lala.Development.Fixture]::CheckTransitions()
+'PASS SDK entry arrival orders, partial contradictions, replay clocks, status freshness and stale slot refusal'
 function Expect-Refusal([scriptblock]$Case) {
     try { & $Case|Out-Null } catch { return }
     throw "Unexpected acceptance $Case"
@@ -74,7 +77,15 @@ function Open-SecondGate($C) {
     }
     & "$root/PairGuard.ps1" -Evidence "$($C.run)/guards" -AllowSecond | Out-Null
 }
-function Assert-Host($C) { if ($C.hostId -ne $PID) { throw 'Wrong target' } }
+function Assert-Host($C) {
+    if ($C.hostId -ne $PID) { throw 'Wrong target' }
+    if ($LossChild -and $C.transition -and $C.native.primary.Count -and $C.native.reserve.Count) {
+        if ($C.progress.Count -or $fixture.Writes -or $C.events.Count -ne 2) { throw 'Unexpected admission' }
+        [IO.File]::WriteAllLines("$Folder/ids",[string[]]$C.children.Id)
+        [IO.File]::WriteAllText("$Folder/guardPath","$($C.run)/guards")
+        exit 37
+    }
+}
 function Start-ReplayLauncher($C) {
     if (++$C.starts -ne $C.ordinal) { throw 'Duplicate CLI dispatch' }
     $fake=[pscustomobject]@{Id=100;StartTime=[datetime]::Now;ExitCode=0;tick=$C.dispatch.tick}
@@ -114,9 +125,12 @@ function New-TestRun {
 
 $root=Join-Path ([IO.Path]::GetTempPath()) ("Lala-IA-"+[guid]::NewGuid())
 $log="$root/SimHub.txt"
+if ($LossChild) { $Absent='NoStatus' }
 if (!$LossOnly) {
     New-TestWorkers $root
     $fixture=[Lala.Development.Fixture]::new($root)
+    if ($DelayedContext) { $fixture.InitialContext='Delayed' }
+    if ($Absent) { $fixture.InitialContext=$Absent }
     $ctx=New-TestRun
     "Private synthetic run $($ctx.run)"
     try {
@@ -130,13 +144,28 @@ if (!$LossOnly) {
             Start-Sleep -Milliseconds 100
         }
     } catch {
-        if (!$Fault) { Stop-FailedRun $ctx $_.Exception.Message; throw }
         $reason=$_.Exception.Message
-        if ($ctx.ordinal -eq 1 -and $Fault -ne 'Consumed') { Write-Warning $_.ScriptStackTrace }
-        "Injected $Fault, stopped at slot $($ctx.ordinal) after $($ctx.starts) starts and $($fixture.Writes) setters. $reason"
+        if (!$Fault -and !$Absent) { Stop-FailedRun $ctx $reason; throw }
         if ($reason -like 'Accepted fault*') { throw }
         Stop-FailedRun $ctx $reason 3>$null
-    } finally { $fixture.End() }
+    } finally {
+        # A lost controller cannot publish a simulated normal host exit. Let
+        # the independent workers observe child exit and close the host double.
+        if (!$LossChild) { $fixture.End() }
+    }
+    if ($Absent) {
+        $ctx.target=[pscustomobject]@{HasExited=$true}
+        Confirm-Shutdown $ctx
+        Save-FailureEvidence $ctx
+        $summary=Save-Summary $ctx
+        $proof=Read-Record "$($ctx.run)/$($summary.failureEvidence)" 32768|ConvertFrom-Json
+        if (!$reason -or !$ctx.transition -or $ctx.starts -ne 1 -or $fixture.Writes -or $ctx.progress.Count -or
+            $ctx.events.Count -ne 2 -or $ctx.deliveryTick -or !$proof.observation -or $ctx.collectionErrors.Count -or
+            $summary.overall -ne 'FAIL' -or $summary.exit -ne 'PASS' -or $summary.campaignSeconds -ge 15 -or
+            !$proof.native.primary.Count -or !$proof.native.reserve.Count) { throw "Unsafe incomplete entry $Absent $reason" }
+        "PASS $Absent stopped with no progress or setter, both receipts. $reason"
+        return
+    }
     if ($Fault) {
         $ctx.target=[pscustomobject]@{HasExited=$true}
         Confirm-Shutdown $ctx
@@ -152,6 +181,13 @@ if (!$LossOnly) {
             $summary.guards.reserve -notmatch 'exit=True' -or !$summary.workers.primary.exited -or !$summary.workers.reserve.exited -or
             ($Fault -eq 'Setter' -and !(Select-String 'SetterFault' "$root/Evidence/$($ctx.instance).events.csv")) -or
             ($Fault -eq 'Missing' -and $ctx.progress.Count) -or ($Fault -eq 'Consumed' -and $ctx.first)) { throw "Failure check $Fault $reason" }
+        if ($Fault -in 'Wrong','Setter') {
+            $proof=Read-Record "$($ctx.run)/$($summary.failureEvidence)" 32768|ConvertFrom-Json
+            if (!$proof.event.reason -or $proof.event.sequence -ne $proof.observation.sequence -or
+                $proof.observation.digest -cne $ctx.digest -or $proof.event.binding.requestId -cne $ctx.id -or
+                !$proof.native.primary.Count -or !$proof.native.reserve.Count -or
+                $proof.failure.message -cne $reason -or $ctx.collectionErrors.Count) { throw 'Failure evidence lost' }
+        }
         "PASS $Fault stopped, first seal preserved, both exits, $($ctx.starts) starts, $($fixture.Writes) setters. $reason"
         return
     }
@@ -168,6 +204,20 @@ if (!$LossOnly) {
     if ($ctx.starts -ne $ctx.plan.recordings.Count -or $summary.launcher.exitCode -ne $expectedCode -or
         $summary.delivery -ne 'CONFIRMED' -or !$summary.workers.primary.complete -or !$summary.workers.reserve.complete -or
         ($DelayedReplay -and $ctx.launch.observed -ge $ctx.replay)) { throw 'Delivery acknowledgement' }
+    if ($DelayedContext) {
+        foreach ($cycle in @($ctx.first,$ctx)) {
+            if (!$cycle) { continue }
+            $partial=$cycle.samples|Where-Object sequence -eq $cycle.transition.sequence
+            $row=$partial.csv|ConvertFrom-Csv -Header $cycle.header
+            if ($cycle.progress[0].sequence -ne $cycle.transition.sequence+1 -or
+                $cycle.events[3].sequence -ne $cycle.transition.sequence+2 -or $row.HasFrame -ne 'False' -or
+                ($cycle.ordinal -eq 1 -and ($row.HasStatus -ne 'False' -or $row.DataCore)) -or
+                ($cycle.ordinal -eq 2 -and ($row.HasStatus -ne 'True' -or $row.HasMetadata -ne 'False'))) {
+                throw 'Incomplete transition incorrectly credited'
+            }
+            "PASS delayed slot $($cycle.ordinal) transition $($cycle.transition.sequence) confirmed $($cycle.progress[0].sequence) advancing $($cycle.progress[1].sequence)"
+        }
+    }
     if ($Pair) {
         Assert-FirstResult $ctx
         if ($summary.orderedResults.Count -ne 2 -or $ctx.intermediateSeconds -lt 15 -or $ctx.intermediateSeconds -gt 20 -or
@@ -181,32 +231,33 @@ if (!$LossOnly) {
 }
 $successRoot=$root
 if (!$DelayedReplay -and !$Pair) {
-foreach ($iteration in 1..5) {
-    $stage=@('First','First','First','Between','Second')[$iteration-1]
+foreach ($iteration in 1..6) {
+    $stage=@('First','First','First','Between','Second','Transition')[$iteration-1]
     $root="$successRoot/death-$iteration"
     New-TestWorkers $root
     [IO.File]::WriteAllText("$root/SimHub.txt",'')
     $power=(Get-Process -Id $PID).Path
     $parent=Start-Process $power -ArgumentList @('-NoProfile','-File',('"{0}"' -f $PSCommandPath),'-LossChild','-LossStage',$stage,'-Folder',('"{0}"' -f $root)) -PassThru -WindowStyle Hidden -RedirectStandardError "$root/child.err"
-    if (!$parent.WaitForExit(15000) -or $parent.ExitCode -ne 37) { throw "Synthetic controller failed $(Get-Content "$root/loss/*.err") $(Get-Content "$root/loss/*.result" -ErrorAction SilentlyContinue) $(Get-Content -Raw "$root/child.err")" }
+    if (!$parent.WaitForExit(15000) -or $parent.ExitCode -ne 37) { throw "Synthetic controller failed $(Get-Content "$root/loss/*.err","$root/loss/*.result" -ErrorAction SilentlyContinue) $(Get-Content -Raw "$root/child.err")" }
+    $guardPath=if ($stage -eq 'Transition') { Get-Content "$root/guardPath" } else { "$root/loss" }
     $ids=@(Get-Content "$root/ids")
     if ($ids.Count -ne 2 -or $ids[0] -eq $ids[1]) { throw 'Worker identities' }
     foreach ($name in 'primary','reserve') {
-        $result="$root/loss/$name.result"
+        $result="$guardPath/$name.result"
         $end=(Get-Tick)+7*$frequency
         while (![IO.File]::Exists($result) -and (Get-Tick) -lt $end) { Start-Sleep -Milliseconds 50 }
         $outcome=if (Test-Path $result) { [IO.File]::ReadAllText($result) }
         if (!$outcome -or $outcome -notmatch 'controller exited exit=True' -or
-            (Get-Item "$root/loss/$name.err").Length) { throw "Controller loss $name $(Get-ChildItem "$root/loss" -Name) $(Get-Content "$root/loss/*.err") $(Get-Content $result -ErrorAction SilentlyContinue)" }
+            (Get-Item "$guardPath/$name.err").Length) { throw "Controller loss $name $(Get-ChildItem $guardPath -Name) $(Get-Content "$guardPath/*.err") $(Get-Content $result -ErrorAction SilentlyContinue)" }
     }
     "PASS both independent processes observed exit 37 after parent loss at $stage and completed normal close using host doubles"
 }
 }
 if ($LossOnly) { return }
 if ($KeepEvidence) {
-    $destination="$PSScriptRoot/../bin/002IB/Offline/$($ctx.plan.campaignId)"
+    $destination="$PSScriptRoot/../bin/002IB1/Offline/$($ctx.plan.campaignId)"
     [void][IO.Directory]::CreateDirectory($destination)
-    foreach ($part in 'runs','instances','Evidence','death-1','death-2','death-3','death-4','death-5') {
+    foreach ($part in 'runs','instances','Evidence','death-1','death-2','death-3','death-4','death-5','death-6') {
         if (($DelayedReplay -or $Pair) -and $part -like 'death-*') { continue }
         Copy-Item -LiteralPath "$successRoot/$part" -Destination $destination -Recurse
     }

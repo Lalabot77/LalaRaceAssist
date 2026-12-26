@@ -1,6 +1,8 @@
 # WORKFLOW 002IB — Successive Controller-Managed Replay Qualification
 
-**Laptop · offline PASS · [supervised pair FAIL](#supervised-pair-attempt) · recovery PASS · laptop released.** [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [controller and operating instructions](Controller/README.md) · [pair configuration](Controller/pair.json) · [offline reproduction](README.md#build-and-verify-offline).
+**002IB1 · [offline correction](#002ib1-offline-correction) · supervised qualification pending fresh authority.**
+
+**002IB · laptop · offline PASS · [supervised pair FAIL](#supervised-pair-attempt) · recovery PASS · laptop released.** [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [controller and operating instructions](Controller/README.md) · [pair configuration](Controller/pair.json) · [offline reproduction](README.md#build-and-verify-offline).
 
 ## Candidate and scope
 
@@ -74,3 +76,17 @@ The timed evidence verdict is **FAIL**. Neither slot was sealed. The partial fir
 The closed-host baseline contained 2,020 files including 1,648 dashboard files, 279 PluginsData files, 92 logs and LaunchPlugin.dll. Archived and removed the verified temporary DLL after process exit. Archived and reconciled 57 changed or new files, including the replay-time iRacing store, and restored one missing rotated log. Verified the baseline before independent original G startup. Licensed Live, Loaded, 15 profiles, Monitor Ready and 671 DataUpdate calls without Development Tools or replay. Normal Final Exit. Archived and reconciled 49 restart changes. Both passes verified binaries, the 156-file recording inventory, all six selected hashes and both empty Snapshot destinations. Host SAFE, exit and recovery PASS, release READY. Claim reconciled, lease released at 19:17:41 UTC and lock independently checked free.
 
 **Disposition** · Hold successive qualification. Preserve 002IA1 single acceptance and the 002H manual pair separately. Recommend an offline reproduction of sample 167 → 168, including delayed, missing and contradictory status and complete rejected-event collection. Any future design must preserve positive identity, advancing playback, all deadlines and one-shot protection. A corrective candidate and a fresh supervised allocation would be needed before progression. No unattended operation, production change, UKSIM verification, 002J or 003 execution.
+
+## 002IB1 offline correction
+
+**WORKFLOW 002IB1 — Replay Transition Admission Correction** · Laptop · offline only. The previous playback allocation is consumed. No installation, host launch or runtime reservation. Retain the [failed 002IB evidence](https://github.com/Lalabot77/LalaRaceAssist/commit/38d0e922c9c6c94f22117c524259031b787f4992) and the accepted 002IA1 single separately.
+
+### Reconstruction and behaviour
+
+Rechecked the private timed, exchange and final manifests and the request binding. Sample 167 was clean manager Live without a frame or status. On 168, both manager reads returned Replay while frame, DataCore, status, metadata and position were missing. The SDK refusal preceded native Replay and the car and track lines. The [002IA1 entry predicate](https://github.com/Lalabot77/LalaRaceAssist/blob/8402ea090b97f74050e77c994fd7d14974108d0c/Tools/LalaDevelopmentTools/TrialExchange.cs) already required the entire matching context at the first departure from clean Live. The controller independently required a populated Replay row. This assumption predates the paired implementation. The trace does not establish whether a complete context would ever have followed.
+
+The [SDK trial](TrialExchange.cs) and [controller](Controller/Campaign.ps1) now check each available field for contradictions on both entries. Stable same-manager Replay with compatible missing context waits on the current permission. This contributes no progress or command. A status arriving early must already have fresh identity for this ordinal and must persist. Wrong identity, unsafe playback, regression, status replacement or loss, manager change and reversion fail closed. The initial position limit remains 65. Only a full matching sample and a later advancing sample can establish playback. The [dispatcher](LiveTrial.cs) still revalidates before its one setter.
+
+The first manager Replay starts the SDK clock even during a wait. The controller takes the earliest native or SDK evidence for acknowledgement and return limits. No gate, offer, intent, permission or deadline is renewed. The existing 3 s acknowledgement, gate +15 s, 9.65–11 s SDK window, 13 s return limit and all paired guard budgets above still apply. The second trial resets entry state only after the existing independent clearance and seal checks.
+
+After verified exit, failed campaigns have a separate bounded event and observation scan. The summary links to `failure-<ordinal>/admission.json` with the original failure, request, digest, both available guard receipts, rejected event and matching observation. Its CSV includes frame, manager, status and metadata fields. With no SDK rejection the event remains null and the latest available observation is retained. Missing or malformed evidence stays unqualified. This does not alter a sealed result. Replaying the archived 002IB records through the collector recovered the original TransportUncertainty, RefusedEntry and sample 168 with both native receipts. The corrected controller classified that same sample as incomplete.
