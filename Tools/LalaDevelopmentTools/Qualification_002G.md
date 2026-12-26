@@ -24,7 +24,7 @@ One guarded pass only. Start within 15 seconds of guard arming (90-second absolu
 
 ## UKSIM result · 26 December 2026
 
-**OWNER REVIEW · PARTIAL.** The SDK assignment stopped the observed telemetry playback. The owner confirmed no manual Live selection and confirmed Replay Controls stayed visible. That failed a required acceptance criterion. The window could still be enumerated more than four seconds after native Live. Host exit cannot qualify independent dismissal.
+**OWNER REVIEW · PARTIAL.** The SDK assignment stopped the observed telemetry playback. The owner confirmed no manual Live selection. Replay Controls stayed visible briefly and appeared to close at the same time as the main SimHub window. This is a visual estimate. The exact window close order was not measured. That failed a required acceptance criterion. The window could still be enumerated more than four seconds after native Live. Host exit cannot qualify independent dismissal.
 
 One pass used under [exclusive allocation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8081841818). No retries. The original licensed 9.13.11 host started from closed. Verified both plugins after activation recycled the manager, matching private pending header, no marker at idle, advancing idle observations, visible Live and Snapshot OFF. Confirmed current supervision before arming. The original process and main window persisted through the transition. Selected the recording manually in Replay Manager. The plugin had no playback-start capability.
 
