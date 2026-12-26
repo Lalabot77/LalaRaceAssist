@@ -1,5 +1,7 @@
 # Project Index
 
+[DASH 004B — Pit Detail and AutoPit Implementation](Reviews/2026-12-26_Strategy_Dash_004B/README.md) · [Native review](Reviews/2026-12-26_Strategy_Dash_004B/Owner-review.pdf) · v0.4.0 DEV and action-free PREVIEW installed
+
 [DASH 004A — Pit Detail Screen Audit and Design](Reviews/2026-12-25_Strategy_Dash_004A/README.md) · [Owner review](Reviews/2026-12-25_Strategy_Dash_004A/Owner-review.pdf) · [Editable design](Reviews/2026-12-25_Strategy_Dash_004A/Design.md) · Offline proposal only
 
 [DASH 003C — Fuel Gauge Implementation and Native Verification](Reviews/2026-12-25_Strategy_Dash_003C/README.md) · [Native owner review](Reviews/2026-12-25_Strategy_Dash_003C/Owner-review.pdf) · v0.3.1 DEV and action-free PREVIEW retained

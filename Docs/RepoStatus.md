@@ -1,3 +1,7 @@
+## DASH 004B — Pit Detail and AutoPit Implementation (#904)
+
+**OWNER REVIEW** · [Native review and exports](Reviews/2026-12-26_Strategy_Dash_004B/README.md) · Draft #1018. Accepted 004A design implemented in v0.4.0 DEV and action-free PREVIEW. Both remain installed after disconnected checks. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8082839319). CORE 024A, STRATEGY 020A and 020B, operational validation and the Burn Analysis safety referral remain open. No production or shared plugin changes.
+
 ## DASH 004A — Pit Detail Screen Audit and Design (#904)
 
 **OWNER REVIEW** · [Pit and AutoPit design](Reviews/2026-12-25_Strategy_Dash_004A/README.md) · Draft #1018. 003C accepted for design. This offline review changes no behaviour or installation. STRATEGY 020A, 020B and CORE 024A remain open. WORKFLOW retains runtime priority.

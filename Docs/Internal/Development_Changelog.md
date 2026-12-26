@@ -1,3 +1,7 @@
+## DASH 004B — Pit Detail and AutoPit Implementation (#904)
+
+Internal only. [Added native Pit and AutoPit to the development pair](../Reviews/2026-12-26_Strategy_Dash_004B/README.md) with a local tank or traffic view, service controls, guarded timing, repair and stop review pages. DEV keeps the legacy MAX / ZERO toggle. PREVIEW uses fixed local examples. The host was released after export and restoration. Draft #1018 awaits owner review.
+
 ## DASH 004A — Pit Detail Screen Audit and Design (#904)
 
 Internal only. [Audited production Pit, AutoPit and embedded traffic](../Reviews/2026-12-25_Strategy_Dash_004A/README.md) and proposed shared service controls, tank refinements, timing, traffic and debrief presentation. Draft #1018 awaits owner decisions. No implementation, host access or production change.
