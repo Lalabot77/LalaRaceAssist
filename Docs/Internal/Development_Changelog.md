@@ -1,3 +1,7 @@
+## ENGINEER 004A — Recovery Checkpoint and Preview Integrity (#881 #900 #1026)
+
+Both user-facing and internal · [004A evidence](../Reviews/2026-12-26_Race_Engineer_004/004A.md). Fresh qualified Follow can replace a retired checkpoint. WPF and the event writer reject acknowledged decisions after material fuel or feasibility changes. Synthetic authority only. No export, log, dashboard, shared calculation or release change.
+
 ## ENGINEER 004 — Race Plan Recovery and RESUME FROM NOW (#881 #900)
 
 Both user-facing and internal, candidate only. [Recovery](../Reviews/2026-12-26_Race_Engineer_004/README.md) adds the plugin panel, optional event checkpoint, DATA GAP rows and prospective fixed schedule transaction. Timing gaps now withhold endpoint lap totals. Operational writes remain gated on the common CORE decision. [Verification](../Reviews/2026-12-26_Race_Engineer_004/Verification.md) includes isolated WPF compilation and separate process restarts. No release notes, new action, shared setting, fuel or command change.

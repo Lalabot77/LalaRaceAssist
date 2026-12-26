@@ -1,5 +1,7 @@
 # ENGINEER 004 — Race Plan Recovery and RESUME FROM NOW
 
+[004A · Checkpoint replacement, preview integrity and latest verification](004A.md) · CORE 026 owns the required authority contract. The panel illustration below records the 004 baseline.
+
 **DRAFT HOLD · Cloud offline · [#900](https://github.com/Lalabot77/LalaRaceAssist/issues/900) · [allocation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8100334215)**
 
 The native Race Plan panel and event transaction are implemented. **No operational recovery writer is enabled.** Only [the synthetic fixture](../../../Tools/EngineerRecoveryCases.cs) supplies transport authority. No deployment, runtime allocation, production approval or Daytona readiness follows.

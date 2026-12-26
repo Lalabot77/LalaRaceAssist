@@ -1,5 +1,11 @@
 # Race Engineer
 
+## 004A · Checkpoint and preview integrity
+
+[Correction record and evidence](../Reviews/2026-12-26_Race_Engineer_004/004A.md). Explicit Detach or offline replacement retires the checkpoint. Only eligible continuous Follow can create a new identity and higher revision after retirement. An interruption retains the prior working rows. A replacement requires the recorded predecessor retirement and fresh authority at commit. Unsaved changes have no restart guarantee.
+
+Reconfirm changes to fuel source, availability or zero, adopted burn, mode, reserve, whole-lap reach, margin sufficiency or following range. Forward time, report age and small fuel changes can retain approval within the same decision. The view, admission and queued commit share the comparison. Operational recovery remains disabled pending CORE 026.
+
 ## 004 · Fixed-schedule recovery
 
 [Architecture, decisions and exact dependency](../Reviews/2026-12-26_Race_Engineer_004/README.md) · [Regression and remaining acceptance](../Reviews/2026-12-26_Race_Engineer_004/Verification.md). This supersedes the 003H proposal for the plugin only. The dashboard and ordinary continuous Follow remain separate. No operational recovery provider is connected.

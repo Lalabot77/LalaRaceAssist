@@ -6,6 +6,8 @@
 
 For future qualification, save the original before following from the start. On return open **Race Engineer → Race Plan** in the plugin. Verify the car, current driver, UTC date, last observation and partial coverage. A gap counts original scheduled stops only. Driver totals are incomplete. Unknown fuel requires a fresh report. Measured zero remains zero.
 
+In the [004A qualification candidate](../Reviews/2026-12-26_Race_Engineer_004/004A.md), check the revised fuel source, reserve, capacity, margin and following range if the acknowledgement clears. Confirm again only after reviewing the new evidence. An Unsaved replacement cannot be relied on after restart.
+
 Compare the proposed row with the original and review open visits. Enter HHmmZ or use ± one minute. Check the fuel margin, following interval and day before acknowledging. **Stay Detached** discards the edit. **Resume From Now** affects only the next working deadline. Later deadlines remain fixed. Acknowledgement leaves open work unresolved and issues no simulator command. Review actual visits in Service Review. Expand **Following / Partial History** for details and eligible Undo. After new evidence, reconcile again.
 
 ## Earlier field guide

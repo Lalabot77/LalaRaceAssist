@@ -1,6 +1,6 @@
 # Lala Race Assist Plugin
 
-[Race Plan recovery candidate](Docs/Reviews/2026-12-26_Race_Engineer_004/README.md) · Offline verification only. Keep the schedule detached after missing coverage. Operational recovery requires CORE 025.
+[Race Plan recovery candidate](Docs/Reviews/2026-12-26_Race_Engineer_004/README.md) · Offline verification only. Keep the schedule detached after missing coverage. [004A checkpoint and confirmation checks](Docs/Reviews/2026-12-26_Race_Engineer_004/004A.md) passed offline. Operational recovery requires CORE 026.
 
 [Race Engineer 003C review](Docs/Reviews/2026-12-23_Race_Engineer_003C/README.md) · [Consolidated dashboard briefing for owner review](Docs/Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). The approved designs are implemented through the widget gallery. Review data limitations before testing.
 

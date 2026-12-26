@@ -14,6 +14,8 @@ One synthetic session starts on 30 January 2027 at 18:01:08 UTC. The operating i
 |Rows 17 and 18|Andy at 0520Z and 0600Z. The 45-minute interval exceeds the fixture's planned range. Missing capacity yields “Check fuel range”.|
 |After Apply|FOLLOWING / PARTIAL HISTORY. Duplicate request returns the receipt. Eligible undo restores the previous deadline with gap and audit retained. New qualified service progresses once and rules out undo.|
 
+[004A continuation results and negative controls](004A.md#reproduction-and-results) supersede the check counts below.
+
 ## Cloud evidence
 
 Run from this checkout with Python 3, Node, .NET SDK 8.0.428 and matching Microsoft.WindowsDesktop.App.Ref 8.0.34 for the optional markup step.
