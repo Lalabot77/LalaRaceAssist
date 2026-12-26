@@ -176,6 +176,11 @@ internal static class EngineerRecoveryCases
             check(Step("ReserveUp"),"second team override");
             race+="-new"; Tick(1257);
             check(Equals(Op("ReserveLocal"),false) && !Directory.Exists(folder),"new race and replay isolation");
+            check(session.EditFuel(session.EditToken,25,null),"unconfirmed inherited burn");
+            normal=3.1; distance+=.25; Tick(1258);
+            Near("Fuel",24.2);
+            distance+=.25; Tick(1259);
+            Near("Fuel",23.425);
             return;
         }
         if (phase == "reserve-save" || phase == "reserve-read" || phase == "reserve-expire" || phase == "reserve-reset")

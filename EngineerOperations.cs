@@ -45,7 +45,8 @@ namespace LaunchPlugin
         private string _tabletToken;
         private EngineerFrame _consumedFrame;
         private long _editGeneration;
-        private bool Editable => EditProgress.HasValue && _lastObservation?.Fresh == true &&
+        private bool Editable => EditProgress.HasValue && !_observedEntry && _visit == null && !_visitPending &&
+            _lastObservation?.Fresh == true &&
             _published.Local == _lastObservation.Local && _published.Active == _lastObservation.Active &&
             _published.Spectating == _lastObservation.Spectating && _published.Driving == _lastObservation.Driving &&
             _published.Active > 0 && _published.Local > 0 &&
@@ -82,14 +83,23 @@ namespace LaunchPlugin
         private double? Burn => _workingBurn ?? Ops.Burn ?? _inputs.Normal;
         private double? Push => _inputs.Push >= Burn && Burn > 0 ? _inputs.Push : null;
         private double? Economy => _inputs.Save <= Burn && _inputs.Save > 0 ? _inputs.Save : null;
-        private double? Balance
+        private double? Balance => _inputs.Measured ?? Estimate(Burn);
+
+        private double? Estimate(double? rate)
         {
-            get
+            var distance = Progress - (_workingAt ?? Ops.AtProgress);
+            var amount = (_workingFuel ?? Ops.Anchor) - distance * rate;
+            return distance >= 0 && amount >= 0 ? amount : null;
+        }
+
+        private void SetWorkingAnchor(double? amount)
+        {
+            _workingFuel = amount;
+            _workingAt = amount.HasValue ? Progress : null;
+            if (!amount.HasValue)
             {
-                if (_inputs.Measured.HasValue) return _inputs.Measured;
-                var distance = Progress - (_workingAt ?? Ops.AtProgress);
-                var amount = (_workingFuel ?? Ops.Anchor) - distance * Burn;
-                return distance >= 0 && amount >= 0 ? amount : null;
+                Ops.Anchor = Ops.AtProgress = null;
+                ClearPending();
             }
         }
 
@@ -114,8 +124,16 @@ namespace LaunchPlugin
                 if (!Valid(inputs.Measured)) inputs.Measured = null;
                 if (!(inputs.Capacity > 0 && Valid(inputs.Capacity))) inputs.Capacity = null;
                 if (!(inputs.Normal > 0 && Valid(inputs.Normal))) inputs.Normal = null;
+                bool rateChanged = _inputs != null && !_workingBurn.HasValue && !Ops.Burn.HasValue &&
+                    _inputs.Normal != inputs.Normal;
+                if (rateChanged && !inputs.Measured.HasValue)
+                {
+                    // The inherited basis can also change between two unconfirmed observations.
+                    SetWorkingAnchor(_skewSince.HasValue || !inputs.Normal.HasValue ? null : Estimate(_inputs.Normal));
+                }
                 if (_inputs != null && (_inputs.Measured.HasValue != inputs.Measured.HasValue ||
-                    _inputs.Capacity != inputs.Capacity || (_workingBurn == null && Ops.Burn == null && _inputs.Normal != inputs.Normal)))
+                    _inputs.Capacity != inputs.Capacity || rateChanged ||
+                    (!_reservePercent.HasValue && _inputs.Margin != inputs.Margin)))
                 {
                     _editGeneration++;
                     _tabletToken = null;
@@ -197,12 +215,7 @@ namespace LaunchPlugin
                     _pendingTime = Clock;
                     _canAssume = false;
                 }
-                if (!_inputs.Measured.HasValue)
-                {
-                    _workingFuel = current;
-                    _workingAt = current.HasValue ? Progress : null;
-                    if (!current.HasValue) Ops.Anchor = Ops.AtProgress = null;
-                }
+                if (!_inputs.Measured.HasValue) SetWorkingAnchor(current);
                 if (rate.HasValue) _workingBurn = adopted;
                 _dirty = true;
                 _fromReport = false;
