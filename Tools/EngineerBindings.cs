@@ -196,11 +196,32 @@ internal static class EngineerBindings
     internal static void Check()
     {
         CheckDriverGuards();
+        const string rejoinPackage = "Lala-Race Engineer";
+        string active = Formula(rejoinPackage, rejoinPackage, "changed(20000, [LalaLaunch.MsgCxPressed])");
+        string host = Formula(rejoinPackage, rejoinPackage, "[variable.RERejoinActive]");
+        foreach (bool driving in new[] { false, true })
+        foreach (bool enabled in new[] { false, true })
+        foreach (int reason in new[] { 0, 50, 51 })
+        foreach (int since in new[] { 0, 19999, 20000, 20001 })
+        {
+            var inputs = new Dictionary<string, object> {
+                ["LalaLaunch.RejoinAlertReasonCode"] = reason,
+                ["LalaLaunch.OverlayDashShowRejoinAssist"] = enabled
+            };
+            // Simulate the host's changed() result. Do not implement a dashboard timer.
+            var gate = active.Replace("changed(20000, [LalaLaunch.MsgCxPressed])", since < 20000 ? "true" : "false");
+            inputs["variable.RERejoinActive"] = Evaluate(gate, driving: driving, reference: inputs);
+            if (!Equals(Evaluate(host, reference: inputs), driving && enabled && reason > 50 && since >= 20000))
+                throw new Exception("Rejoin visibility and masking");
+        }
+        Console.WriteLine("PASS 48 Rejoin host states with simulated changed()");
         const string dash = "Lala-Race Engineer";
         CheckReferences(dash);
         void Cell(string key, string signature, object input, string expected)
         {
-            string formula = Formula(dash, dash, signature);
+            string member = key.EndsWith(".ThreeDeltaSec", StringComparison.Ordinal)
+                ? "Engineer" + key.Split('.')[0] : dash;
+            string formula = Formula(dash, member, signature);
             if (!Equals(Evaluate(formula, cell: key, value: input), expected))
                 throw new Exception("Engineer display mismatch for " + key);
         }
@@ -212,17 +233,17 @@ internal static class EngineerBindings
         {
             var signature = "format([LalaLaunch.RE." + key + "],'0.0')";
             Cell(key, signature, null, "--");
-            Cell(key, signature, -4.5, "-4.5 C");
-            Cell(key, signature, 0, "0.0 C");
+            Cell(key, signature, -4.5, "-4.5\u00b0C");
+            Cell(key, signature, 0, "0.0\u00b0C");
         }
         foreach (var side in new[] { "Ahead", "Behind" })
         {
-            var key = side + ".PaceDeltaSec";
-            var signature = "format([LalaLaunch.RE." + key + "],";
+            var key = side + ".ThreeDeltaSec";
+            var signature = "format([LalaLaunch.RE." + key + "],'+0.00;-0.00;0.00')+'s'";
             Cell(key, signature, null, "--");
-            Cell(key, signature, 1.25, "+1.250 s/lap");
-            Cell(key, signature, -1.25, "-1.250 s/lap");
-            Cell(key, signature, 0, "0.000 s/lap");
+            Cell(key, signature, 1.25, "+1.25s");
+            Cell(key, signature, -1.25, "-1.25s");
+            Cell(key, signature, 0, "0.00s");
         }
         Console.WriteLine("PASS 17 Engineer lane, weather and pace cases with simulated host functions");
         string header = Formula(dash, dash, "RE.Message],'')=''");
@@ -238,6 +259,9 @@ internal static class EngineerBindings
         var fields = new Dictionary<string, Func<object>> { ["RE.AutoPit"] = () => false };
         new EngineerContext().Register(fields.Add);
         new EngineerSession().Register(fields.Add);
+        if (Environment.GetEnvironmentVariable("ENGINEER_LIST_NAMES") == "1")
+            foreach (var name in fields.Keys.OrderBy(k => k, StringComparer.Ordinal))
+                Console.WriteLine("PROPERTY LalaLaunch." + name);
         var actions = new HashSet<string>(EngineerSession.LocalActions) { "Acknowledge", "DismissPit", "TrafficScale" };
         var actual = new HashSet<string>();
         var formulas = new HashSet<string>();
@@ -260,7 +284,17 @@ internal static class EngineerBindings
                         throw new Exception("Unknown local action " + value);
                     actual.Add(value);
                 }
-                if (p.Name != "Expression" || value.Contains("return ")) continue;
+                if (p.Name != "Expression") continue;
+                if (value.Contains("return "))
+                {
+                    foreach (Match m in Regex.Matches(value, @"\$prop\(['""]LalaLaunch\.(RE\.[\w.]+)['""]\)"))
+                    {
+                        var name = m.Groups[1].Value;
+                        if (!fields.ContainsKey(name)) throw new Exception("Unknown JS property " + name);
+                        references.Add(name);
+                    }
+                    continue;
+                }
                 foreach (Match m in Regex.Matches(value, @"\[LalaLaunch\.(RE\.[^\]]+)\]"))
                 {
                     string field = m.Groups[1].Value;

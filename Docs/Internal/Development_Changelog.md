@@ -1,3 +1,35 @@
+## ENGINEER 003H — Dashboard Owner Review and v0.4 Briefing (#881 #900 #904)
+
+Documentation only · [003H](../Reviews/2026-12-26_Race_Engineer_003H/README.md) updates the v0.4 design draft and PDF, screen and dependency matrices, illustrative pit and Gallery layouts and outstanding acceptance cases. No executable, dashboard, registration, settings, runtime or operational guide change.
+
+## TASK 003G — RACE ENGINEER — Native Dashboard Acceptance and Active Property Qualification (#881 #904)
+
+User-facing · Gap Trend now joins adjacent valid observations with straight segments. Missing data still breaks the line. Internal · [WPF evidence, package identities and idle catalogue](../Reviews/2026-12-24_Race_Engineer_003G/README.md). No plugin, action, lifecycle or timing change. Rejoin activation timing remains under review. Active telemetry outstanding.
+
+## TASK 003F — RACE ENGINEER — Observer H2H, Historical Trends and Operational Properties (#881 #899 #900 #904)
+
+User-facing and internal · [Review](../Reviews/2026-12-23_Race_Engineer_003F/README.md). Gate outer Rejoin touch areas together, add observer-specific references and five-lap signed trend views, qualify ratings, timed notices, averages, occupancy and weather. 122 new RE publications inherit CarOppH2H. No shared timing, action, command or fuel change. Offline candidate only. See [v0.4 draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md).
+
+## TASK 003E — RACE ENGINEER — Property Discovery and Read-Only Publications (#904 #881)
+
+Both user-facing and internal · [Review](../Reviews/2026-12-23_Race_Engineer_003E/README.md) · [v0.4 draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). The tablet now consumes structured plan rows, eligible history, raw rival comparisons, simultaneous reaches, original report lap and qualified service components. RE inherits CarOppH2H. No new shared behaviour, transaction or setting. [Searchable idle catalogue](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) separates host and source. Native touch interference remains a blocker.
+
+## TASK 003D — RACE ENGINEER — Owner revisions and v0.4 briefing (#904 #881)
+
+Both user-facing and internal · [Current draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) and [HMI standard](../Product/HMI_Design_Standard.md) add RETURN B, alert style 2, five symbols, guarded driver assistance, physical and class tables, protected fuel and service controls, visit timing and a four-column gallery. [003D evidence](../Reviews/2026-12-23_Race_Engineer_003D/README.md) contains offline projections. Earlier PDFs and screenshots remain separate. No plugin change or production acceptance.
+
+## TASK 003C — RACE ENGINEER — Complete Detail Screen Redesign (#904 #881)
+
+Both user-facing and internal · [003C](../Product/Race_Engineer_003C.md) adds native Race/Track and H2H selection, Class/Track, permanent fuel target, draft controls, shared service pages and the widget gallery. Adjust returns to Pit. The strip preserves measured anchors and suppresses overlapping labels. Added local operation and navigation coverage. [Evidence](../Reviews/2026-12-23_Race_Engineer_003C/README.md) includes the explicit data gaps. No new plugin contracts or release.
+
+## TASK 003B — RACE ENGINEER — Approved Detail Page Redesign (#904 #881)
+
+Both user-facing and internal · Draft #1014. [003B](../Product/Race_Engineer_003B.md) splits Weather and Track Map, moves the Race Overview link into Race Remaining, revises the schedule and stint data, and distinguishes REAL UTC and SIM. Preserves traffic, alerts, native identifiers and all plugin contracts. Regression checks cover the new routes, map mode gates, shared clock and °C formatting. [UKSIM comparisons and limits](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md). Review only. No release.
+
+## TASK 003 — RACE ENGINEER — Dashboard Refinement
+
+Internal only · [003A visual review](../Reviews/2026-12-22_Race_Engineer_003/README.md) records the fourteen detail comparisons, alternate H2H and traffic states and screen decisions pending under #904. No dashboard, plugin or release change.
+
 ## TASK 018E — CORE — Runtime Termination Reliability (#901)
 
 Internal only. [Termination evidence and procedure](../../Tools/Snapshot/Termination.md) add a paired journal check and bounded waits for Live to supervised ReplayGuard campaigns. Preserve the one-pass default, 7,200-second maximum, Snapshot limits and historical evidence. No plugin or Strategy changes.

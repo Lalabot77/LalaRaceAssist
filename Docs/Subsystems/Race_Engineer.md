@@ -1,5 +1,49 @@
 # Race Engineer
 
+## 003G · Paired desktop evidence
+
+[Native checks](../Reviews/2026-12-24_Race_Engineer_003G/Audit.md) · [Registration comparison](../Reviews/2026-12-24_Race_Engineer_003G/Catalogue.md). Only connector geometry changed. The same WPF Behind tap passed when inactive and stayed shielded when active. Simulated input suppression spanned page changes. Recheck onset after a counter change while reason is ineligible. No claim for mapped cancellation or active telemetry. Keep original crossing and role authorities. Candidate #1014 remains distinct from main.
+
+## 003F · Subject, line and venue projections
+
+[Authority, precise guards and open decisions](../Reviews/2026-12-23_Race_Engineer_003F/Audit.md) · [Registration map](../Reviews/2026-12-23_Race_Engineer_003F/Publications.csv). Supersedes the 003E driver-only display limitation for the Engineer observer branch. Existing H2HEngine driving guards, alert algorithms and profile ownership remain unchanged.
+
+EngineerContext still selects the represented team. EngineerSession observes its coherent progress before publishing the new comparison views. An extra crossing sample borrows the current class feed without refreshing service inputs, class history or alerts. Only signed raw observations enter the independent five-lap queues. Completed-lap references and partial sectors remain in memory. Never infer a lap from camera movement. Missing comparisons withdraw individually. Class order withdrawal leaves qualified physical comparisons available.
+
+Driver substitutions retain team history and replace active credentials. A grid-qualified arithmetic mean is distinct from the live mean. Occupancy counts current competing entries on track or in lane transit. Unknown coverage must stay visible. Temperature windows use session seconds. The tablet owns visual formatting and a single shared outer Rejoin activation gate. The [offline report](../Reviews/2026-12-23_Race_Engineer_003F/README.md) leaves host acceptance open.
+
+## 003E · Read-only dashboard publications
+
+[Binding decisions and proposals](../Reviews/2026-12-23_Race_Engineer_003E/Audit.md) · [Exact keys](../Reviews/2026-12-23_Race_Engineer_003E/Candidate.csv) · [Owner review](../Reviews/2026-12-23_Race_Engineer_003E/README.md).
+
+EngineerSession.Read resolves Plan fields under Sync, including detached schedules. Follow additionally needs the same ready event. The offset uses the locked forecast end minus the corresponding original end. Detachment, holds, missing original and lane states cannot provide it. A terminal END has no planned box or loss. Trials cannot drive these bindings.
+
+Projection supplies historical cohorts and matched class data. The immediate previous row never skips an incomplete stint. Driver history requires the same unmixed user. Eligible means require three samples. Current minus history favours negative. Rival minus our three favours positive. Keep the independent blended closing model for fight estimates. Never concatenate samples across an occupant change. Entry counts can include visits without service.
+
+Operations exposes three independently qualified reaches from StintFuelMath. Confirmation lap is in memory only and refers to the original quantity observation. Reporting, elapsed age, measured-zero precedence, movement correction, transactions and persisted schema are unchanged. The same PitServiceTimeResult supplies component times, current box and loss. Preserve the model's overhead and transition once. Lane loss is not a transit clock.
+
+Native tests found an Overview hit area blocked while the outer Rejoin widget was visible with its child inactive. Keep operational approval open. No shared Rejoin or cancellation change.
+
+## 003D · Prior display and action boundary
+
+The [v0.4 draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) supersedes earlier presentation descriptions where the owner revised them. See the [property and action map](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md). The local surface still issues 20 Engineer actions. There is no simulator command or plugin change.
+
+Race rivals, physical traffic, the automatic driver Rejoin Assist and the player pit projection are four different subjects. Check RE rank state and matched slot identity before ratings and laps since pit. The physical same-class view requires a verified first slot. A player forecast requires RE.Driving, matching indices, current rank, PitExit.Valid and agreement between Lane and ActivePitCycle. No claim of observer or local service forecast support.
+
+Fuel remains a preview transaction. Existing draft revision, progress correction and Cancel remain authoritative. Service selection is immediate and local. The dashboard guards MAX decrement and custom ZERO. The service rule, headroom and component timings need additional source contracts. Trend history is unavailable. The lane state temporarily replaces the ordinary display without changing its selection. Rejoin uses the original gated child and external cancellation separately.
+
+The earlier 003C and 003B sections below describe those checkpoints only.
+
+## 003C · Dashboard consumers
+
+Use [the 05–14 supplement](../Product/Race_Engineer_003C.md) and [consolidated draft](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) for the review candidate. Earlier milestone descriptions remain historical. Race and physical targets remain separate. The RE projection owns signed gaps, rival-minus-team pace, valid order, fight laps and conflict priority. A qualified class row can supply a last-three display only when rank and number match. The native display never changes relative position to resolve a collision.
+
+The dashboard selects local views. The shared scale remains RE.WideTraffic. Draft controls still use Preview, revision-bound Apply and both Cancel exits. Service changes are immediate and local. The same service widget appears on Pit and Automatic pit. The popup continues to use the visit-specific gate. No changes to Follow, learned state, Strategy, fuel or plugin commands. The gallery rejoin view requires separate projection approval.
+
+## 003B · Read-only detail projections
+
+Use the [003B supplement](../Product/Race_Engineer_003B.md) for 01–04. The earlier coverage table and navigation maps describe their own milestones. Only the existing four RunLine values can populate schedule rows. Missing or held rows cannot authorise work or reconstruct the original. Preserve qualified stint measurements and show the incident total over dashes under #931. The new native circuit widget changes its own view only. Driving gates heading mode. Native player and team marker agreement is still an acceptance check. [UKSIM evidence](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md).
+
 ## 002B · Publication boundaries
 
 Under the session lock, an observed lane transition withdraws the previous visit, stint values and operational advice. Losing progress after the existing skew guard or changing role also invalidates dependent advice. The previous class and traffic projection retains its own freshness and identity guards. Only an independent traffic alert can remain. A role or progress change permits fresh traffic projection even without a fuel sample. The next current observation needs its own inputs and completed projection before controls recover. Confirmed amounts and manual burn survive anchor invalidation. Fresh measured zero remains valid.
@@ -119,7 +163,7 @@ Offline selection is local. An immediate command stage and authority change shar
 
 ## Tablet prototype
 
-The four top areas open race, current stint and conditions details. The six main tiles open racing ahead, our car, racing behind, the local class window, fuel and the next stop. The physical strip positions bars by seconds on the selected ±5/25 scale. WIDGETS opens Traffic. Return goes home. Tap a traffic message to dismiss it locally. A changing ETA does not restart the six-second overlay for that position and class. The traffic column separates identification from gap and status. Class P1 reads the existing Opponents effective leader and gap without feeding its pace cache. Auto pit is optional. Enable Automatic Engineer pit screen in Settings under Dashboards. The opaque panel opens on lane entry. Dismiss below the service controls keeps the plan and hides the panel for that visit. Fuel preview changes become active only on Apply. Reload refreshes a stale preview. All services are local.
+The four top areas open race, current stint and conditions details. The six main tiles open racing ahead, our car, racing behind, the local class window, fuel and the next stop. The physical strip positions bars by seconds on the selected ±5/25 scale. WIDGETS opens the gallery. RETURN goes home except from Adjust, which returns to Pit. Tap a traffic message to dismiss it locally. A changing ETA does not restart the six-second overlay for that position and class. The traffic column separates identification from gap and status. Class P1 reads the existing Opponents effective leader and gap without feeding its pace cache. Auto pit is optional. Enable Automatic Engineer pit screen in Settings under Dashboards. The opaque panel opens on lane entry. DISMISS at the upper right keeps the plan and hides the panel for that visit. Fuel preview changes become active only on Apply. Reload refreshes a stale preview. All services are local.
 
 This prototype has no readiness claim. Class window pins P1 and fills spare rows from the other side using owner class rows. Team rank in the window follows effective class order. Pit reminders at ten and five minutes require a credible estimate and are locally dismissible. Turning off Engineer tracking leaves the driver protections and identity diagnostics in place. The existing H2H is restricted to observed driving. Return is at top right. Acknowledge any active alert before returning. No spectator PB, inferred repair duration, track map, unverified pit exit, complete warning arbitration or connected command workflow.
 

@@ -1,5 +1,11 @@
 # Plugin UI Tooltips
 
+[003E read-only publications](../Reviews/2026-12-23_Race_Engineer_003E/Audit.md) · Existing Property Snapshot group CarOppH2H includes the new RE fields. Its UI label and controls are unchanged. No new local-time, edit or confirmation setting.
+
+[003C dashboard](../Product/Race_Engineer_003C.md) · The new selectors are native dashboard controls. No plugin tooltip or local-time setting was added. A gallery selection does not change Strategy or send a simulator command.
+
+[003B clock convention](../Product/Race_Engineer_003B.md) · REAL shows UTC and SIM shows simulation time. The local-time preference is a proposal. There is no plugin switch or tooltip for it in this candidate.
+
 Race Plan → Service Review · choose a completed visit. Confirm all requested work or accept a deviation to progress. Partial, Retain and Repair only keep the request open. Applying an earlier correction stops Follow.
 
 Engineer 002B keeps a current team header while fuel controls wait for publication. A blank quantity is unavailable. A displayed zero is a reading. No tooltip change.

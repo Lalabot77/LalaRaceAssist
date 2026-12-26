@@ -1,12 +1,12 @@
 # Lala Race Assist — HMI Design Standard
 
-Version: 0.1 | Review baseline | 15 December 2026
+Version 0.2 · Owner revisions · 23 December 2026
 
-Companion: [Illustrated HMI Design Standard (PDF)](Lala_HMI_Design_Standard.pdf).
+[Illustrated standard](Lala_HMI_Design_Standard.pdf) · [Previous edition](Lala_HMI_Design_Standard_v0.1.pdf)
 
 ## 1. Purpose and principles
 
-Project-wide visual and interaction conventions for SimHub dashboards. First application: Race Engineer Dash. This is a design standard, not implementation approval or an aviation certification claim.
+Project-wide visual and interaction conventions for SimHub dashboards. Race Engineer is the first application. Adoption on other dashboards needs separate scope. This standard conveys neither release approval nor aviation certification.
 
 Use aviation-inspired human-machine interface principles to reduce interpretation time, preserve attention and make abnormal states conspicuous. Driver displays prioritise glance readability; engineer displays may expose richer detail while retaining the same visual language.
 
@@ -38,14 +38,21 @@ Alert severity overrides normal field styling. Otherwise, use source colour for 
 
 Coloured foreground text conveys performance or condition. Filled amber or red alert backgrounds convey attention-demanding caution or warning. A red pace delta is not an urgent alert. Define each delta sign and comparison reference explicitly. For example, a team pace advantage of −0.42 s is green and a team pace loss of +0.68 s is red when the delta is team lap time minus reference lap time.
 
-| Level | Presentation | Intent |
-|---|---|---|
-| Warning | Red background; explicit warning text | Immediate attention and action |
-| Caution | Amber background; explicit condition | Prompt awareness and appropriate action |
-| Advisory | Neutral or cyan-accented message; labelled | Useful operational awareness |
-| Status | White or grey steady text | Reminder or ordinary state |
+### Alert style 2
 
-Use green for meaningful favourable outcomes, not every healthy system. Routine satisfactory states can remain white. Avoid using advisory cyan to imply manual control: label advisory messages explicitly and prefer neutral styling when ambiguity exists.
+Use a rounded panel, visible border, dedicated symbol area, vertical divider and readable message. The symbol and wording convey meaning independently of colour. Use dark symbols and text on bright warning and caution fills. Give the other levels a restrained dark surface and a high-contrast symbol. Keep text steady during attention cues.
+
+|Level|Symbol and surface|Meaning|
+|---|---|---|
+|Warning|Octagon containing ! on red|Immediate action|
+|Caution|Triangle containing ! on amber|Attention needed soon|
+|Advisory|Cyan diamond containing !|Changing conditions|
+|Info|Circled lower-case i|Fact or confirmation|
+|Note|Page with folded corner|Reminder for reference|
+
+![Five owner-selected alert symbols](../Reviews/2026-12-23_Race_Engineer_003D/01-Selected/Lala-HMI-Alert-Symbols.png)
+
+Race Engineer maps WARNING, CAUTION and TRAFFIC to the first three levels. Info and Note are shared design conventions until a source publishes them. BOX THIS LAP precedes FUEL UPDATE REQUIRED. Both precede traffic. Mask underlying taps across the entire replaced area. Preserve RETURN or DISMISS outside the detail mask. Rejoin Assist retains its own existing artwork, activation and external cancellation path.
 
 ### Message behaviour
 
@@ -72,9 +79,13 @@ Use a steady abnormal indication when the condition persists. A transient invers
 
 Information tiles use restrained backgrounds. Navigable tiles add a consistent chevron or other navigation affordance. Settings controls have clear boundaries, labels and selected-state styling. Cyan indicates manual selection, not merely that a button can be pressed.
 
-### Race Engineer navigation
+### RETURN B and navigation
 
-Overview tiles and top-bar fields open detail views. Every detail view has a standard RETURN control at the top right, with consistent size, icon and placement. Return goes directly to overview. Prefer in-page selectors for leaderboard modes and alternative views instead of nested pages. The graphical gallery may select the overview widget and return directly.
+![RETURN B and alert geometry](../Reviews/2026-12-23_Race_Engineer_003D/01-Selected/RETURN-B-and-Alert-2.png)
+
+Use this illustration for geometry. The five-symbol sheet governs glyph selection.
+
+Overview tiles and top-bar fields open detail views. Use RETURN B at the top right. Place a bent cyan arrow and a white RETURN label inside a cyan outline on a dark rounded surface. Keep a single large hit area. On a 1200 × 800 Engineer page the control occupies 290 × 82 at (905, 6). RETURN goes to Overview except Adjust Pit Plan, which goes to Next Pit Stop. Automatic pit uses × DISMISS for the active visit. Prefer in-page selectors for leaderboard modes and alternative views instead of nested pages. The graphical gallery may select the overview widget and return directly.
 
 Do not rely on tapping arbitrary screen areas to return when those areas contain interactive controls. The active message itself is a dismiss target. Keep hit areas large enough for touch use and separate navigation from actions that modify settings.
 
@@ -105,4 +116,4 @@ Use this document alongside the [Project Index](../Project_Index.md), [Codex con
 
 Aviation-inspired design references for further review: FAA AC 25.1322-1 (Flightcrew Alerting), EASA AMC 25-11 (Electronic Flight Deck Displays), and Bombardier Global-series FCOM EICAS/CAS descriptions. These are inspiration, not normative requirements for this racing product. Specific manufacturer manual passages have not been independently verified for this edition.
 
-Open decisions: final palette contrast and violet/magenta separation; transition and flashing timing; alert arbitration and acknowledgement details; exact reusable SimHub component definitions. Migration of existing dashboards remains future work.
+Verify palette contrast, violet and magenta separation, transition timing, alert arbitration, acknowledgement and reusable SimHub components. Migration of existing dashboards remains future work.

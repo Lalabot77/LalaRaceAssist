@@ -1,5 +1,38 @@
 # SimHub Parameter Inventory
 
+### 003F · Engineer read-only comparisons and environment
+
+[122 exact names, units and object references](../Reviews/2026-12-23_Race_Engineer_003F/Publications.csv) · [Validity and lifecycle](../Reviews/2026-12-23_Race_Engineer_003F/Audit.md). All suffixes use LalaLaunch.RE. Source inventory only. No action or setting changes. Property Snapshot list reviewed: yes, ResolvePropertySnapshotGroup assigns every RE. key to CarOppH2H.
+
+|Family|Publication contract|
+|---|---|
+|Observer, Subject|Team observer gate, name, position, last, active segment, completed live split and surface condition. No camera or profile substitution.|
+|Race and Physical|Ahead and Behind Name, Position, Gap, Last, Delta and S1–S6. Raw rival minus team seconds. Display reverses this sign in H2H. Physical identity can survive standings loss.|
+|PB|Ahead is active driver, Behind is team. Name, Last, Delta and S1–S6 use observed references only. Team minus reference seconds. Missing sectors remain null.|
+|Ahead, Behind|Sample1–5 oldest first, GainSec from the team perspective. Completed team lap edges only.|
+|Credentials and notices|Rating, RatingDelta, Licence and Tag on class rivals, leader and physical sides. SafetyDelta and Notice on ranked sides and leader. Notice also on Board1–8.|
+|Environment|StartingField, StartingAverage, LiveAverage, Occupancy, TrackChangeC, AirChangeC and RainPercent. Fixed grid versus current roster. Independent 300-second temperature comparisons.|
+
+### 003E · Candidate Engineer publications
+
+[All 115 exact registrations and consumers](../Reviews/2026-12-23_Race_Engineer_003E/Candidate.csv) · [Units, cadence, guards and role limits](../Reviews/2026-12-23_Race_Engineer_003E/Matrix.csv). Prefix each suffix with LalaLaunch.RE. All inherit CarOppH2H. No new action or setting. The [licensed host catalogue](../Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md) is a separate point-in-time observation.
+
+|Family|Members|Meaning and unavailable state|
+|---|---|---|
+|Plan|Mode, Stops, TargetSec, OffsetSec, Drivers, Engineers, Tyres|Schedule revision and next four assignments. Stops excludes END. Signed seconds compare forecast end with matching original. Withhold offset on hold, in lane or detached.|
+|Plan.Row1–4|No, Driver, Engineer, Laps, Start, Fuel, Tyres, BoxSec, LossSec|Current cursor and next three. Local planned start, litres to fill to or MAX and service intent. No service at END. Missing rows return null.|
+|History.Previous, History.Driver, History.BestTeam|Name, DurationSec, Laps, AverageSec, DeltaSec|Completed eligible records. No timing across gaps. Current average minus reference, in seconds.|
+|Ahead, Behind|ThreeSec, ThreeDeltaSec, ObservedLaps, ObservedStops|Matched raw mean, rival minus team seconds, laps since observed exit and witnessed entries. No assumed tyre change.|
+|Board1–8|TeamName, LastSec, ThreeSec, ThreeDeltaSec, ObservedLaps|Qualified current class window. Team label needs a verified team. Withdraw on rank or identity loss.|
+|Operations at RE root|ReachPush, ReachNormal, ReachSave, ConfirmedLap|Fractional laps to pit by valid band and one-based manual observation lap. No reconstruction after reload.|
+|Service at RE root|ServiceRule, NecPercent, LaneLossSec, TyreServiceSec, RefuelSec|Configured model, NEC percent only if applicable, lane loss including transition and components before overhead. Keep BoxSec and LossSec as totals. Unknown timing stays null.|
+
+[003D audited consumers](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md) · New display reads include matched Opp and Car slots, PitExit, PitLite.Live.TimeOnPitRoadSec, Pit.Box.Active and ElapsedSec, RejoinCurrentPitPhaseName and the original Alerts gate. REVisit is a dashboard variable. REPanel now separates Trend from Live zoom. No new plugin exports, action registrations, settings or Property Snapshot groups.
+
+[003C consumers](../Product/Race_Engineer_003C.md) · REPanel, RELocked and REVisibleBars are dashboard variables. LalaRE003View1–4 are graphical inputs. No new plugin exports, settings, actions or snapshot groups. Keep RE.WideTraffic and RE.TrafficScale paired.
+
+[003B dashboard consumers](../Product/Race_Engineer_003B.md) · No new exports or snapshot groups. Existing RE.Run1–4 remain formatted strings. RE.Points keeps the unknown denominator. SessionTimeOfDay, Precipitation, RelativeHumidity, WindVel and WindDir are host telemetry inputs. See the supplement for validity gates.
+
 002D keeps RE.Stops as visits. RE.Run1–4 begin at the active forecast request. While held, Run1 reports pending work or an extra visit and later rows omit start times. Receipts and manual decisions are local WPF history. No new Snapshot key or group.
 
 In 002B, RE.Lane, RE.Stops and stint details withdraw across a witnessed pit boundary until projection. RE.Fuel, RE.Revision and fuel guidance also wait through role or anchor invalidation. An independent current traffic message may survive. A held or changed rank clears class comparisons and racing emphasis while physical gaps can remain. No new public properties.

@@ -13362,7 +13362,8 @@ namespace LaunchPlugin
             int laps = Convert.ToInt32(data.NewData?.CompletedLaps ?? 0);
 
             // --- 250ms group: things safe to refresh at ~4 Hz ---
-            if (_poll250ms.ElapsedMilliseconds >= 250)
+            bool engineerTick = _poll250ms.ElapsedMilliseconds >= 250;
+            if (engineerTick)
             {
                 _poll250ms.Restart();
                 UpdateLiveMaxFuel(pluginManager);
@@ -13376,16 +13377,31 @@ namespace LaunchPlugin
                     _msgSystem.MaintainMsgCxTimers();
 
                 _msgV1Engine?.Tick(data);
+            }
+
+            // Sample existing Opponents outputs on the coherent Engineer line callback.
+            // All unrelated 250 ms work and service input capture retain their cadence.
+            if (engineerTick || Engineer.AtLine(pitSubject))
+            {
                 try
                 {
-                    if (Settings.EngineerTracking && pitSubject.Fresh && isRaceSessionNow)
+                    if (engineerTick && Settings.EngineerTracking && pitSubject.Fresh && isRaceSessionNow)
                         Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject));
                     Engineer.Publish(pitSubject, key => pluginManager.GetPropertyValue(key), _carSaEngine?.Outputs,
                         _opponentsEngine, Settings.EngineerTraffic && _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel,
                         SessionType >= 400 && SessionType <= 430,
                         Settings.EngineerTracking && pitSubject.Fresh && Settings.LeagueClassEnabled &&
                         IsLeagueRaceContextClassPresentationActive() ? ResolvePlayerClassPresentationName(pitSubject.Player.Value) : null,
-                        _h2hEngine?.Outputs);
+                        _h2hEngine?.Outputs,
+                        Settings.EngineerTracking && pitSubject.Fresh && Settings.LeagueClassEnabled &&
+                        IsLeagueRaceContextClassPresentationActive() ? new Func<int,string,string>((id, name) =>
+                        {
+                            var info = ResolveLeagueClassDriverInfo(id, name);
+                            return info.Valid ? info.Name : null;
+                        }) : _opponentsEngine == null || _opponentsEngine.CurrentNativeClassState == OpponentsEngine.NativeClassState.Unresolved
+                            ? new Func<int,string,string>((id, name) => null) : null,
+                        _carSaEngine == null ? null : new H2HEngine.FixedSectorCacheReader(_carSaEngine.TryGetFixedSectorCacheSnapshot),
+                        id => _badUserIds.Contains(id) ? "BAD" : _friendUserIds.Contains(id) ? "FRIEND" : null, !engineerTick);
                 }
                 catch (Exception) { Engineer.Suspend(); }
             }
@@ -23766,8 +23782,10 @@ namespace LaunchPlugin
                 TyreSeconds = Positive(matchingPlan ? FuelCalculator.TireChangeTime : profile?.TireChangeTime ?? 0),
                 LaneLoss = Positive(laneOnly) + PitExitTransitionAllowanceSec,
                 RepairAvailable = used >= 0 && repairs > used,
-                Service = (litres, tyres) => litres > 0 && !(rate > 0) ? (double?)null :
-                    PitServiceTimeModel.Calculate(rules, litres, rate, tyres, PitBoxModeledServiceOverheadSeconds, nec).ServiceSecondsWithOverhead
+                Regulation = PitServiceTimeModel.NormalizeRegulation(rules),
+                NecPercent = nec,
+                Service = (litres, tyres) => litres > 0 && !(rate > 0) ? null :
+                    PitServiceTimeModel.Calculate(rules, litres, rate, tyres, PitBoxModeledServiceOverheadSeconds, nec)
             };
         }
 

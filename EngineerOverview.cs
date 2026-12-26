@@ -132,6 +132,7 @@ namespace LaunchPlugin
                 string context = row.IsInPit ? "IN PITS" :
                     slot?.StatusE == (int)CarSAStatusE.CompromisedOffTrack ?
                     (slot.SuspectPulseActive ? "OFF TRACK" : "LAP INVALID") : "";
+                if (v.TryGetValue(side + ".Notice", out var notice)) context = notice as string;
                 v[key + "Identity"] = self ? "OUR CAR" :
                     ShortLabel("#" + row.CarNumber.TrimStart('#') + " " + ShortLabel(v[side + ".Name"] as string, 22), 23);
                 v[key + "Context"] = context;

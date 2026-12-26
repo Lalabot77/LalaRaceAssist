@@ -1,3 +1,35 @@
+## ENGINEER 003H — Dashboard Owner Review and v0.4 Briefing
+
+OWNER REVIEW · [003H documentation](Reviews/2026-12-26_Race_Engineer_003H/README.md) on #1014. Written decisions cover 00–14. No change to 003G functionality or transfer of historical acceptance. 003G released UKSIM. DASH 004B holds runtime. Fixed-schedule recovery is proposed only. Retain ENGINEER 002 and 003 and independent holds on #956, #968 and #1014.
+
+## TASK 003G — RACE ENGINEER — Native Dashboard Acceptance and Active Property Qualification
+
+OWNER REVIEW · [003G evidence](Reviews/2026-12-24_Race_Engineer_003G/README.md). #1014 draft HOLD. UKSIM Live desktop retest passed the original inactive obstruction point. Resolve onset timing, real MsgCx, active properties, service, presentation timing and tablet coverage before acceptance. Candidate DLL and Engineer DEV/PREVIEW v0.1.1 retained. UKSIM released. Preserve #956 and #968.
+
+## TASK 003F — RACE ENGINEER — Observer H2H, Historical Trends and Operational Properties
+
+OWNER REVIEW · Offline #1014 HOLD. [Source identities and evidence](Reviews/2026-12-23_Race_Engineer_003F/README.md). Rejoin host routing, observer timing, trend, rating and environmental candidates pass offline checks. Native and active verification outstanding. No SimHub access. Preserve #956 and #968.
+
+## TASK 003E — RACE ENGINEER — Property Discovery and Read-Only Publications
+
+OWNER REVIEW · [#1014 evidence](Reviews/2026-12-23_Race_Engineer_003E/README.md) · [Property search](Reviews/2026-12-23_Race_Engineer_003E/Catalogue.md). 0b400570 adds 115 read-only Engineer properties and 110 direct uses. Build, Engineer, WPF and Strategy controls passed. Native review partial. The visible outer Rejoin host blocked covered Overview targets. Driver #942 and external dashboard findings remain separate. UKSIM released with installed identities restored. Hold #956 and #968. No production approval.
+
+## TASK 003D — RACE ENGINEER — Owner revisions and v0.4 briefing
+
+OWNER REVIEW · #1014 · 8e1a1e8d · [003D plates](Reviews/2026-12-23_Race_Engineer_003D/README.md) · [Consolidated v0.4 draft](Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). Offline build, regression, package and document checks passed. No renewed SimHub slot confirmed. Runtime, paired candidate, guide imagery and owner decisions remain open. Retain TASK 003. Hold #956 and #968. No release.
+
+## TASK 003C — RACE ENGINEER — Complete Detail Screen Redesign
+
+OWNER REVIEW · #1014 · [05–14 evidence](Reviews/2026-12-23_Race_Engineer_003C/README.md) · [Design and dependencies](Product/Race_Engineer_003C.md). Candidate `65f73863` continues 003B, with native selectors, local controls and the four-column gallery. Build, regression and static checks passed. UKSIM editor and illustrative WPF checks were partial. Native 21/21 round trip and protected file 51/51 identity confirmed. Candidate plugin deployment, real service changes, first paint, connected timing, tablet and endurance remain open. No production decision.
+
+## TASK 003B — RACE ENGINEER — Approved Detail Page Redesign
+
+OWNER REVIEW · [Native evidence](Reviews/2026-12-22_Race_Engineer_003/003B/README.md) · [Approved scope and unavailable fields](Product/Race_Engineer_003B.md). Draft #1014 at `aa0dd29a` adds Race Plan, Stint and Weather revisions, native Track Map and clocks to G. UKSIM build, regression, static, editor, illustrative WPF and export/reimport checks passed. No candidate DLL deployment or connected run. Moving map, live inputs and physical tablet remain open. The later 003C owner instruction superseded the design hold on 05–14. #956 and #968 stay on HOLD.
+
+## TASK 003 — RACE ENGINEER — Dashboard Refinement
+
+003A · Historical review · [Detail screen pairs](Reviews/2026-12-22_Race_Engineer_003/README.md) compare v0.2 with native WPF captures of G `46c822d5` using illustrative data. G lacked the map and four-way gallery. No production edits, runtime acceptance or change to the holds on #956 and #968.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

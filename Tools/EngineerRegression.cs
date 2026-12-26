@@ -442,6 +442,8 @@ internal static class EngineerRegression
         Tick(false);
         Tick(false);
         session.SetPlan(plan, true, true);
+        Check(Equals(session.Read("Plan.OffsetSec"), 0d) && Equals(session.Read("Plan.Mode"), "EST"),
+            "follow zero against original is meaningful");
         var first = Stop(24);
         Check(first.Decision.Choice == "Assumed" && first.ActualFuelAdded == 24 && !first.DriverChanged &&
             first.Decision.Tyres == "Unknown" && session.LockedRuns == 2 && session.Runs[1].Start == 4 &&
@@ -451,6 +453,8 @@ internal static class EngineerRegression
         int rev = session.ForecastRevision;
         var prior = session.Record.Snapshot();
         session.Reconcile(first, rev, "Partial", "Partial", "Unknown", 23);
+        Check(session.Read("Plan.OffsetSec")==null && session.Read("Plan.Row2.Start")==null,
+            "pending decisions hold dates and offset");
         Check(session.LockedRuns == 1 && session.TimingHeld && session.Runs[1].Elapsed == "—" &&
             first.Decision.ReportedLitres == 23 && first.ActualFuelAdded == 24 && first.Decision.WasAssumed &&
             prior.Actual[0].Decision.Choice == "Assumed" && session.Original == original, "manual partial reverses assumption only");
@@ -966,7 +970,7 @@ internal static class EngineerRegression
         var data = new Dictionary<string, object>
         {
             [a+"CarIdx"]=0, [a+"CarNumber"]="01", [a+"TeamID"]=10, [a+"UserID"]=1, [a+"UserName"]="First",
-            [b+"CarIdx"]=1, [b+"CarNumber"]="2", [b+"TeamID"]=20, [b+"UserID"]=2, [b+"UserName"]="Second",
+            [b+"CarIdx"]=1, [b+"CarNumber"]="2", [b+"TeamID"]=20, [b+"UserID"]=2, [b+"UserName"]="Second", [b+"TeamName"]="Blue",
             [t+"CarIdxClassPosition"]=rank, [t+"CarIdxLapDistPct"]=pct, [t+"CarIdxLap"]=laps,
             [t+"CarIdxOnPitRoad"]=new[] { false, false }, [t+"PlayerCarTeamIncidentCount"]=8,
             [EngineerContext.Y+"WeekendInfo.WeekendOptions.IncidentLimit"]="unlimited",
@@ -976,9 +980,9 @@ internal static class EngineerRegression
         var f = new EngineerFrame { Entry="10-01", Event="projection", TeamRace=true, Team=10, Number="01",
             Driver="First", Active=1, Player=0, Rank=4, Time=10, Replay=true, SessionState=4 };
         var us = new OpponentsEngine.NativeCarRow { CarIdx=0, TeamID=10, UserID=1, CarNumber="01",
-            OfficialPositionInClass=4, EffectivePositionInClass=2, ClassName="GT", BlendedPaceSec=90 };
+            OfficialPositionInClass=4, EffectivePositionInClass=2, ClassName="GT", CarClassID=7, BlendedPaceSec=90 };
         var other = new OpponentsEngine.NativeCarRow { CarIdx=1, TeamID=20, UserID=2, CarNumber="2",
-            OfficialPositionInClass=6, EffectivePositionInClass=1, ClassName="GT", Lap=2, IRating=1234,
+            OfficialPositionInClass=6, EffectivePositionInClass=1, ClassName="GT", CarClassID=7, Lap=2, IRating=1234,
             IsCompetingParticipant=true, LastLapSec=59.9998, BlendedPaceSec=89 };
         var ahead = new OpponentsEngine.OpponentTargetOutput { CarIdx=1, IsValid=true, CarNumber="2",
             PositionInClass=1, TeamID=20, UserID=2, Name="Cached", GapToPlayerSec=59.95, PaceDeltaSecPerLap=1 };
@@ -1007,7 +1011,55 @@ internal static class EngineerRegression
         string Text(string key) => session.Read(key) as string;
         bool Hidden() => Text("Ahead.Name")==null && Text("Ahead.Line")==null && Text("Leader.Name")==null &&
             Text("Overview.Ahead.Identity")==null && Text("Board1.Driver")==null && session.ClassField.Count==0;
+        foreach (string row in new[] { a,b })
+        {
+            data[row+"CarClassID"]=7;
+            data[row+"IsSpectator"]=data[row+"CarIsPaceCar"]=false;
+        }
+        data[a+"IRating"]=us.IRating=1000;
+        data[b+"IRating"]=1234;
+        data[t+"CarIdxTrackSurface"]=new[] { 3,2 };
+        data[t+"CarIdxTireCompound"]=new[] { 1,1 };
+        f.Driving=false; f.Spectating=true; f.Camera=1;
         Tick();
+        Check(Equals(session.Read("Observer"),true) && Text("Subject.Name")=="#01 First" &&
+            Text("Race.Ahead.Name")=="#2 Second" && Text("H2HRace.Ahead.Name")==null, "observer uses entry");
+        Check(Equals(session.Read("Occupancy"),2) && Equals(session.Read("LiveAverage"),1117d)
+            && session.Read("StartingField")==null && Equals(session.Read("Ahead.RatingDelta"),234), "transit and late join");
+        f.Rank=null; f.Camera=0;
+        data[t+"CarIdxTrackSurface"]=new[] { 3,3 };
+        Tick();
+        Check(Text("Physical.Ahead.Name")=="#2 Second" && Text("Race.Ahead.Name")==null &&
+            Text("Subject.Name")=="#01 First", "rank loss and camera switch");
+        data[b+"CarClassID"]=3;
+        data[t+"CarIdxTrackSurface"]=new[] { 3,1 };
+        Tick();
+        Check(Text("Physical.Ahead.Name")==null && Equals(session.Read("LiveAverage"),1000d)
+            && Equals(session.Read("Occupancy"),1), "different class and box");
+        data[b+"CarClassID"]=null; Tick();
+        Check(Text("Physical.Ahead.Name")==null,"unverified class");
+        f.Rank=4; data[b+"CarClassID"]=7;
+        data[t+"CarIdxTireCompound"]=new[] { 0,0 };
+        data[t+"CarIdxTrackSurface"]=new[] { 3,3 };
+        f.Driving=true; f.Spectating=false; Tick();
+        Check(Text("Subject.Name")==null && session.Read("Observer")==null &&
+            Text("Ahead.Notice")==null, "role transition and unqualified compound");
+        f.Driving=null; f.Spectating=null;
+        Tick();
+        Check(Text("Board1.TeamName")=="Blue" && Equals(session.Read("Board1.LastSec"),other.LastLapSec)
+            && session.Read("Ahead.ThreeSec")==null && session.Read("Ahead.ObservedLaps")==null, "matched entry, no inferred history");
+        for (int i=3; i<=5; i++) { laps[1]=other.Lap=i; other.LastLapSec=90+i; Tick(); }
+        Check(Equals(session.Read("Board1.ThreeSec"),94d) && Equals(session.Read("Ahead.ThreeSec"),94d) &&
+            session.Read("Ahead.ThreeDeltaSec")==null, "observer raw pace needs two eligible samples for comparison");
+        session.Record.Current.Pace.AddRange(new[] { 95d, 95d, 95d });
+        Tick();
+        Check(Equals(session.Read("Board1.ThreeDeltaSec"),-1d) && Equals(session.Read("Ahead.ThreeDeltaSec"),-1d),
+            "same entry raw average minus our last three without display rounding");
+        session.Record.Current.Pace.Clear();
+        other.UserID=999; Tick();
+        Check(session.Read("Board1.TeamName")==null && session.Read("Ahead.ThreeSec")==null, "wrong occupant removes labels and pace");
+        other.UserID=2; other.LastLapSec=59.9998; laps[1]=other.Lap=2; Tick();
+        Check(session.Read("Ahead.ThreeSec")==null, "no pace resurrection after identity gap");
         Check(Text("Overview.Driver")=="First" && Text("Board2.Driver")=="First" && Text("Board1.Driver")=="Second" &&
             Text("Ahead.Name")=="Second" && Text("Leader.Name")=="Second" && Text("Overview.Ahead.Identity")=="#2 Second" &&
             session.ClassField.Single().Driver=="Second", "coherent roster names across detail, board and overview");
@@ -1037,6 +1089,7 @@ internal static class EngineerRegression
         Tick();
         Callback(null);
         Check(f.RankState=="Held" && Hidden() && session.Read("Ahead.CarIdx")==null &&
+            session.Read("Board1.LastSec")==null && session.Read("Board1.TeamName")==null &&
             session.Read("Overview.Rank")==null && Text("H2HRace.Ahead.Name")==null, "held before next publication");
         Check(Text("Track.Ahead1.Line")!=null && Equals(session.Read("Bar1.Gap"),2d) &&
             !Equals(session.Read("Bar1.Racing"),true) && Text("Bar1.Status")!="RCE" &&
@@ -1134,8 +1187,172 @@ internal static class EngineerRegression
         Check(Text("Behind.Name")=="Third", "recover on verified publication");
     }
 
+    static void ObservedRace()
+    {
+        const string t = EngineerContext.T, d = EngineerContext.Y + "DriverInfo.Drivers";
+        var data = new Dictionary<string,object>();
+        object Read(string key) => data.TryGetValue(key, out var v) ? v : null;
+        var session = new EngineerSession();
+        var us = new OpponentsEngine.NativeCarRow();
+        var car = new OpponentsEngine.NativeCarRow();
+        var order = new EngineerSession.ClassFeed { Player=0, Position=2, Rows=new[] { us,car },
+            Ahead=new OpponentsEngine.OpponentTargetOutput { IsValid=true, CarIdx=1, TeamID=21, CarNumber="1", PositionInClass=1 },
+            Gap=r => r==us ? 0 : 4 };
+        var lane = new bool[2];
+        var surface = new[] {3,3};
+        var laps = new int[2];
+        var progress = new double[2];
+        data[t+"CarIdxLap"]=laps;
+        data[t+"CarIdxLapDistPct"]=progress;
+        data[t+"CarIdxOnPitRoad"]=lane;
+        data[t+"CarIdxTrackSurface"]=surface;
+        data[t+"CarIdxClassPosition"]=new[] { 2,1 };
+        data[t+"PlayerCarTeamIncidentCount"]=0;
+        data[t+"TrackWetness"]=1;
+        data[t+"CarIdxLastLapTime"]=new[] { 90d,92d };
+        data[EngineerContext.Y+"WeekendInfo.Category"]="sportsCar";
+        int active=11, rival=12, tick=-1;
+        bool Cache(int idx, out CarSAEngine.FixedSectorCacheSnapshot snapshot)
+        {
+            var value = new CarSAEngine.FixedSectorValue(true,15 + idx + tick*.001);
+            snapshot = new CarSAEngine.FixedSectorCacheSnapshot(value,value,value,value,value,value);
+            return true;
+        }
+        void Step(int n, bool grid=false)
+        {
+            tick=n;
+            int lap=n/90;
+            data[t+"CarIdxLapCompleted"]=new[] {lap,lap};
+            order.Ahead.UserID=rival;
+            order.Ahead.GapToPlayerSec=5.0-lap*.5;
+            var f = new EngineerFrame { Entry="20-0", Event="observed", TeamRace=true, Team=20, Number="0",
+                Driver="A"+active, Active=active, Player=0, Rank=2, Time=n+1, Replay=true, SessionState=grid?3:4,
+                Received=System.Diagnostics.Stopwatch.GetTimestamp(), Spectating=true, Driving=false, Camera=n%2, Local=99 };
+            for(int i=0;i<2;i++)
+            {
+                string p=d+"0"+(i+1)+".";
+                var row=i==0?us:car;
+                row.CarIdx=i;
+                row.IsCompetingParticipant=row.IsConnected=row.HasValidLapDist=true;
+                row.IsInPit=lane[i];
+                row.Lap=laps[i]=lap+1;
+                row.LapDistPct=progress[i]=(n%90)/90.0+i*.005;
+                row.OfficialPositionInClass=row.EffectivePositionInClass=2-i;
+                row.SafetyRating=i==0?3.7:4.2;
+                row.Licence="A";
+                data[p+"CarIdx"]=i;
+                data[p+"CarNumber"]=row.CarNumber=i.ToString();
+                data[p+"CarClassID"]=row.CarClassID=7;
+                data[p+"TeamID"]=row.TeamID=20+i;
+                data[p+"UserID"]=row.UserID=i==0?active:rival;
+                data[p+"UserName"]="A"+row.UserID;
+                data[p+"IRating"]=row.IRating=row.UserID*100;
+                data[p+"IsSpectator"]=data[p+"CarIsPaceCar"]=false;
+            }
+            session.Update(f, null, Read, lane[0]);
+            if (!grid)
+            {
+                if (session.AtLine(f))
+                    session.Project(f, Read, null, order, null, "Dry", true, cache:Cache, sampleOnly:true);
+                session.Project(f, Read, null, order, null, "Dry", true, cache:Cache);
+            }
+        }
+        object Value(string key) => session.Read(key);
+        Step(0,true);
+        for(int i=0;i<=90;i++) Step(i);
+        Step(90);
+        Check(Value("Ahead.GainSec")==null && Value("PB.Ahead.Last")==null, "one line and initial partial");
+        Check(Equals(Value("StartingField"),2) && Equals(Value("StartingAverage"),1150d), "original field captured");
+        rival=13;
+        for(int i=91;i<=180;i++) Step(i);
+        Check(Equals(Value("Ahead.GainSec"),.5) && Equals(Value("Ahead.Sample2"),4d), "gap sampled at team line through rival change");
+        Check(Equals(Value("PB.Ahead.Name"),"DRIVER A11") && Equals(Value("PB.Behind.Name"),"TEAM A11"), "eligible pair");
+        Check(Equals(Value("LiveAverage"),1200d) && Equals(Value("StartingAverage"),1150d) &&
+            Equals(Value("Ahead.RatingDelta"),200) && (double?)Value("Ahead.SafetyDelta")>0,"substitution and licence strength");
+        active=14;
+        Step(181);
+        Check(Value("PB.Ahead.Name")==null && Value("Subject.Split")==null && Value("Race.Ahead.S1")==null &&
+            Value("PB.Behind.Name")!=null,"clean substitution and retained team");
+        for(int i=182;i<=270;i++) Step(i);
+        Check(Value("PB.Ahead.Name")==null, "mixed driver lap excluded");
+        active=11; Step(271);
+        Check(Value("PB.Ahead.Name")!=null && Value("Subject.Last")==null,"return without inherited lap");
+        data[t+"TrackWetness"]=4; Step(272);
+        Check(Value("PB.Behind.Name")==null,"wet reference independent");
+        lane[1]=true; surface[1]=2; Step(273);
+        Check(Value("Ahead.Sample1")==null && Equals(Value("Ahead.Notice"),"IN PITS"), "rival pit clears graph");
+        lane[1]=false; surface[1]=0; Step(274);
+        Check(Equals(Value("Occupancy"),1),"off track excluded");
+        session.Suspend();
+        Check(Value("Observer")==null && Value("LiveAverage")==null,"all observations withdrawn");
+    }
+
+    static void Operational()
+    {
+        var a = new EngineerGapTrend();
+        var b = new EngineerGapTrend();
+        a.Sample(1, "A", 4);
+        b.Sample(1, "B", -4);
+        a.Sample(1, "A", 99);
+        Check(a.Gain == null, "one sample and duplicate");
+        a.Sample(2, "A", 3);
+        b.Sample(2, "B", -3);
+        Check(a.Gain == 1 && b.Gain == -1, "team perspective");
+        a.Sample(3, null, null);
+        a.Sample(4, "A", 0);
+        Check(a.Points[2] == null && a.Gain == 4 && a.Points[3] == 0, "broken trend and measured zero");
+        a.Sample(5, "A", 2);
+        a.Sample(6, "A", 4);
+        Check(a.Points.Count == 5 && a.Gain == -1, "rolling oldest");
+        a.Sample(7, "C", 2);
+        Check(a.Gain == null && b.Gain == -1, "entry reset independent");
+        b.Sample(5, "B", -5);
+        Check(b.Gain == null, "discontinuous lap");
+        b.Sample(6, "B", double.NaN);
+        Check(b.Gain == null, "invalid gap");
+        var window = new EngineerTemperature();
+        for (int i = 0; i < 300; i++) Check(window.Observe(i, -2) == null, "partial trend");
+        Check(window.Observe(300, -1.5) == .5 && window.Observe(301, -2.5) == -.5, "trend boundary");
+        Check(window.Observe(304, 3) == null && window.Observe(1, 3) == null, "interruption and rewind");
+        Check(window.Observe(2, null) == null && window.Observe(303, 1) == null, "missing temperature");
+        Check(EngineerSession.CompactRating(850) == "850" && EngineerSession.CompactRating(1350) == "1.4k" &&
+            EngineerSession.CompactRating(2480) == "2.5k" && EngineerSession.CompactRating(4725) == "4.7k", "ratings");
+        var history = new EngineerReferences();
+        history.Offer(1, false, 89, "A", new double?[] { 15, null, 14, 16, 15, 14 });
+        history.Offer(2, false, 88, "B", new double?[6]);
+        history.Offer(1, true, 93, "A", new double?[6]);
+        history.Offer(1, false, 92, "A", new double?[6]);
+        Check(history.Find(1,false).Seconds == 89 && history.Find(0,false).Driver == "B" &&
+            history.Find(1,true).Seconds == 93 && history.Find(2,true) == null, "rotation, team, conditions");
+        Check(history.Find(1,false).Sectors[1] == null, "missing sector");
+        var sectors = new EngineerSectors();
+        var raw = new double?[6];
+        for (int j=0; j<=12; j++)
+        {
+            if (j>0 && j!=9) raw[(j-1)%6] = 10+j;
+            sectors.Observe(1,j,j%6,(double?[])raw.Clone());
+        }
+        Check(sectors.Full && sectors.Completed[0]==17 && sectors.Completed[2]==null && sectors.Completed[5]==22, "observed sectors only");
+        sectors.Observe(2,13,1,raw);
+        Check(!sectors.HasLap && sectors.Latest.All(x => x==null), "substitution clears six sectors");
+        sectors.Observe(1,14,2,raw);
+        Check(!sectors.HasLap && sectors.Live.All(x => x==null), "returning driver starts clean");
+        var notice = new EngineerNotice();
+        Check(notice.Update(1, 10, 4, 3, false, 900) == null, "initial acquisition");
+        Check(notice.Update(2, 10, 4, 0, false, 900) == "OFF TRACK", "off track edge");
+        for (int i=3; i<7; i++) notice.Update(i, 10, 4, 0, false, 900);
+        Check(notice.Update(7, 10, 4, 0, false, 900) == null, "no retrigger");
+        Check(notice.Update(8, 11, 4, 1, true, 1350) == "IN PITS", "persistent priority");
+        Check(notice.Update(9, 11, 4, 3, false, 1350) == "DRIVER CHANGE 1.4k", "incoming driver");
+        for (int i=10; i<18; i++) notice.Update(i, 11, 4, 3, false, 1350);
+        Check(notice.Update(18, 11, 4, 3, false, 1350) == "OUT LAP" &&
+            notice.Update(19, 11, 5, 3, false, 1350) == null, "expiry and lap completion");
+    }
+
     static void Run()
     {
+        Operational();
+        ObservedRace();
         const string t = EngineerContext.T, y = EngineerContext.Y, g = EngineerContext.G;
         const string d = y + "DriverInfo.", r = d + "Drivers05.";
         var values = new Dictionary<string, object>
@@ -1486,7 +1703,9 @@ internal static class EngineerRegression
         var model = new EngineerInputs
         {
             Pit = 0.7, Normal = 3.2, Save = 3.1, Push = 3.3, Margin = 0.1, Capacity = 80, Pace = 100,
-            RepairAvailable = false, LaneLoss = 26, TyreSeconds = 10, Service = (litres, tyres) => litres + tyres
+            Regulation = PitServiceRegulation.DefaultSequential, NecPercent = 100,
+            RepairAvailable = false, LaneLoss = 26, TyreSeconds = 10, Service = (litres, tyres) =>
+                PitServiceTimeModel.Calculate(PitServiceRegulation.DefaultSequential, litres, 1, tyres, 0, 100)
         };
         void Refresh()
         {
@@ -1499,6 +1718,15 @@ internal static class EngineerRegression
         void PublishRace() => session.Project(ctx.Current, ReadFrame, null, null, null, null, true);
         PublishRace();
         Check((bool)session.Read("Overview.FuelDue")==false,"confirmed quantity clears reminder");
+        Check(Equals(session.Operation("ConfirmedLap"),12d) && Equals(session.Operation("Reach"),session.Operation("ReachNormal"))
+            && (double)session.Operation("ReachSave") >= (double)session.Operation("ReachPush"), "three independent reaches and original lap");
+        Check(Equals(session.Operation("ServiceRule"),"DEFAULT · SEQUENTIAL") && session.Operation("NecPercent")==null &&
+            Equals(session.Operation("LaneLossSec"),26d) &&
+            Equals(session.Operation("BoxSec"),(double)session.Operation("RefuelSec")+(double)session.Operation("TyreServiceSec")),
+            "same service components without lane double count");
+        model.Regulation=PitServiceRegulation.NecSimultaneous;
+        Check(Equals(session.Operation("NecPercent"),100d) && Equals(session.Operation("ServiceRule"),"NEC · SIMULTANEOUS"), "NEC only");
+        model.Regulation=PitServiceRegulation.DefaultSequential;
         Check(!session.Confirm(token, 60, 4), "stale apply");
         values[t+"CarIdxLapDistPct"] = new[] { 0.05 };
         Feed(11);
@@ -1523,6 +1751,32 @@ internal static class EngineerRegression
             !(bool)session.Operation("Repair") && (string)session.Operation("FuelAdd") == "MAX", "restore selections");
         Check((double)session.Operation("LossSec") - (double)session.Operation("BoxSec") == 26, "lane once");
         Check(!session.Act("Repair"), "no repair");
+        Check(session.Act("Push") && Equals(session.Operation("Mode"), "PUSH") &&
+            session.Act("Normal") && Equals(session.Operation("Mode"), "NORMAL") &&
+            session.Act("Save") && Equals(session.Operation("Mode"), "SAVE"), "003C mode controls");
+        Check(Equals(session.Operation("Reach"),session.Operation("ReachSave")), "save reach parity");
+        session.Act("Push");
+        Check(Equals(session.Operation("Reach"),session.Operation("ReachPush")), "push reach parity");
+        session.Act("Save");
+        Check(session.Act("ZeroMax") && Equals(session.Operation("FuelAdd"), "0 L") &&
+            session.Act("AddUp") && Equals(session.Operation("FuelAdd"), "1 L") &&
+            session.Act("AddDown") && Equals(session.Operation("FuelAdd"), "0 L") &&
+            session.Act("ZeroMax") && Equals(session.Operation("FuelAdd"), "MAX"), "003C local volume controls");
+        Check(session.Act("TearOff") && Equals(session.Operation("TearOff"), false) &&
+            session.Act("TearOff") && Equals(session.Operation("TearOff"), true), "003C tear-off toggle");
+        model.RepairAvailable = true;
+        Refresh();
+        Check(session.Act("Repair") && Equals(session.Operation("Repair"), true) &&
+            session.Operation("BoxSec") == null && session.Operation("TyreServiceSec")==null &&
+            session.Operation("RefuelSec")==null, "repair withdraws box and service components");
+        model.RepairAvailable = false;
+        Refresh();
+        Check(session.Act("Repair") && Equals(session.Operation("Repair"), false), "003C cancel unavailable repair");
+        var originalFuel = session.Operation("Fuel");
+        Check(session.Act("Preview") && session.Act("LitreDown") && session.Act("BurnUp") &&
+            session.Act("Preview") && Equals(session.Operation("PreviewFuel"), originalFuel) &&
+            Equals(session.Operation("PreviewBurn"), session.Operation("Burn")) &&
+            session.Act("Cancel") && !session.Act("Apply"), "003C reload and abandon draft");
         model.Pace = 30;
         Refresh();
         Check(ShowMessage().Contains("10 MIN"), "pit advisory");
@@ -1537,6 +1791,8 @@ internal static class EngineerRegression
         model.LaneLoss = null;
         Check(session.Operation("LossSec") == null && session.Operation("BoxSec") != null, "no lane evidence");
         model.Push = null;
+        Check(session.Operation("ReachPush")==null && session.Operation("ReachNormal")!=null &&
+            session.Operation("LaneLossSec")==null && Equals(session.Operation("ConfirmedLap"),12d), "no fallback reach or moving confirmation");
         Check(!session.Act("Push"), "unavailable band");
         model.Push = 3.3;
         values[t+"CarIdxTrackSurface"] = new[] { 0 };
@@ -1557,6 +1813,11 @@ internal static class EngineerRegression
         model.Measured = 0;
         Refresh();
         Check((double)session.Operation("Fuel") == 0 && (string)session.Operation("FuelSource") == "MEASURED", "valid empty");
+        Check(new[] { "ReachNormal", "ReachSave", "ReachPush", "TyreServiceSec", "RefuelSec" }
+            .All(k => session.Operation(k)==null), "empty measurement never becomes predicted reach or service");
+        ctx.Current.Received = 0;
+        Check(session.Operation("ServiceRule")==null && session.Operation("LaneLossSec")==null &&
+            session.Operation("ConfirmedLap")==null, "stale model withdrawn");
         Check(StintFuelMath.Calculate(12.1, 3.1, 3, 3.2, 0, 0).Band == "SAVE", "economy gains a lap");
         session = new EngineerSession();
         model.Measured = null;
@@ -1621,6 +1882,23 @@ internal static class EngineerRegression
         session.SaveOriginal(plan);
         plan.Changes[2] = new EngineerStop { Tyres = "WET", Driver = "B", Engineer = "A" };
         session.SetPlan(plan,false,false);
+        Check(Equals(session.Read("Plan.Row2.Driver"),"B") && Equals(session.Read("Plan.Row2.Engineer"),"A") &&
+            Equals(session.Read("Plan.Row2.LossSec"),session.Runs[1].Loss) && Equals(session.Read("Plan.Stops"),4) &&
+            Equals(session.Read("Plan.Row2.BoxSec"),session.Runs[1].Loss-plan.Lane) && session.Read("Plan.OffsetSec")==null &&
+            Equals(session.Read("Plan.TargetSec"),session.Runs[0].Seconds), "detached schedule stays separate from original");
+        var historical = new EngineerEvent { Current = new EngineerStint { User=1, Pace={90,90,90} } };
+        historical.Actual.Add(new EngineerStint { User=1, Driver="A", End=10, Pace={91,91,91} });
+        historical.Actual.Add(new EngineerStint { User=2, Driver="B", Start=10, End=20, Pace={89,89,89}, TimingGap=true });
+        var cells = new Dictionary<string,object>();
+        EngineerSession.HistoryFields(cells,historical);
+        Check(Equals(cells["History.Previous.Name"],"B") && cells["History.Previous.DurationSec"]==null &&
+            Equals(cells["History.BestTeam.DeltaSec"],1d) && Equals(cells["History.Driver.DeltaSec"],-1d), "distinct eligible cohorts and signed deltas");
+        historical.Current.Mixed = true;
+        historical.Actual.Last().Partial = true;
+        cells.Clear();
+        EngineerSession.HistoryFields(cells,historical);
+        Check(!cells.ContainsKey("History.Previous.Name") && !cells.ContainsKey("History.Driver.Name") &&
+            Equals(cells["History.BestTeam.Name"],"A"), "partial and ambiguous history withheld");
         Check(session.Runs[1].Tyres == "WET" && session.Runs[1].Driver == "B" &&
             session.Latest().Schedule()[1].Tyres == "DRY" && session.Original.Changes.Count == 0, "original isolated");
         bool invalidPlan = false;
