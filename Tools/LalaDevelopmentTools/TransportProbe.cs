@@ -53,7 +53,7 @@ namespace Lala.Development
         private readonly string pending;
         private readonly HashSet<string> disabled = new HashSet<string>();
         private WeakReference manager, status;
-        internal readonly TrialPair Trial;
+        internal readonly TrialExchange Trial;
 
         internal void Consider(TransportSample row, PluginManager plugin) =>
             Trial.Observe(row, plugin, manager, status);
@@ -63,10 +63,10 @@ namespace Lala.Development
             instance = id;
             Directory.CreateDirectory(directory);
             pending = Path.Combine(directory, id.ToString("N") + ".pending");
-            Trial = new TrialPair(pending, origin);
             using (var writer = new StreamWriter(new FileStream(pending, FileMode.CreateNew, FileAccess.Write),
                 new UTF8Encoding(false)))
                 writer.WriteLine(TransportSample.Header);
+            Trial = new TrialExchange(pending, origin);
         }
 
         internal void Append(TransportSample row)

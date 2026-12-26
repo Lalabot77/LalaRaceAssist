@@ -7,7 +7,7 @@ namespace Lala.Development
     // Retain no mutable host objects or unbounded host strings.
     internal sealed class Observation
     {
-        internal const string Version = "0.4.0.0";
+        internal const string Version = "0.5.0.0";
         internal static readonly Observation Waiting = new Observation(0, 0, "Waiting", "Unknown");
         internal static readonly Observation Retired = new Observation(0, 0, "Retired", "Unknown");
 

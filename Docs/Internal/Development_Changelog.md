@@ -1,3 +1,7 @@
+## WORKFLOW 002IA — Local Controller Implementation and Single-Replay Qualification (#881)
+
+Offline only. The [PowerShell controller](../../Tools/LalaDevelopmentTools/Controller/README.md) binds a single Spielberg permission to Development Tools 0.5.0.0. It requires two independent guard journals and SDK clearance. Retain 0.4 and its completed manual pair separately. CLI forwarding, installed timing, original restart and recovery remain unverified for IA. Exclusive allocation and current supervision required. No production or Snapshot change.
+
 ## WORKFLOW 002I — External Controller and Command Dispatch (#881)
 
 Internal design only. Following technical acceptance of 002H at `5121dcd9`, the [controller proposal](../../Tools/LalaDevelopmentTools/Controller_002I.md) separates CLI initiation, conditional SDK permission, independent transport evidence and guard deadlines. One proposed implementation with separate supervised single and pair reviews. No executable change, installation, allocation or unattended approval.

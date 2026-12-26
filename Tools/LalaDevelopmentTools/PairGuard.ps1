@@ -4,6 +4,7 @@
 param(
     [Parameter(Mandatory,ParameterSetName='Arm')][int]$HostId,
     [Parameter(Mandatory)][string]$Evidence,
+    [Parameter(ParameterSetName='Arm')][ValidateSet('single','pair')][string]$ControllerProfile,
     [Parameter(Mandatory,ParameterSetName='Gate')][switch]$AllowSecond,
     [Parameter(Mandatory,ParameterSetName='Monitor')][ValidateSet('primary','reserve')][string]$Worker
 )
@@ -30,7 +31,17 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
     $plan=@{HostId=$HostId; Started="$($target.StartTime.ToUniversalTime().Ticks)"; Path=$exe
         Window=$target.MainWindowHandle.ToInt64(); Offset=(Get-Item $log).Length
         Origin="$origin"; UtcTicks="$($utc.Ticks)"; Seconds=120}
-    $plan|ConvertTo-Json|Set-Content "$Evidence/plan.json"
+    if ($ControllerProfile) {
+        $plan.Profile=$ControllerProfile
+        if ($ControllerProfile -eq 'single') { $plan.Seconds=90 }
+        $plan.Controller=$PID
+        $plan.Created=(Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks
+        $plan.LogStart=(Get-Item $log).CreationTimeUtc.Ticks
+        $run=Split-Path $Evidence
+        [IO.File]::WriteAllText("$run/pulse","$origin")
+    }
+    [IO.File]::WriteAllText("$Evidence/plan.tmp",($plan|ConvertTo-Json))
+    [IO.File]::Move("$Evidence/plan.tmp","$Evidence/plan.json")
     $children=foreach($name in 'primary','reserve') {
         $arguments=@('-NoProfile','-File',('"{0}"' -f $PSCommandPath),'-Evidence',('"{0}"' -f $Evidence),'-Worker',$name)
         Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardError "$Evidence/$name.err"
@@ -38,6 +49,10 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
     for ($i=0; $i -lt 65; $i++) {
         Start-Sleep -Milliseconds 100
         if ($children[0].HasExited -or $children[1].HasExited -or $target.HasExited) { throw 'Guard startup failed. Do not play.' }
+        if ($ControllerProfile -and $i % 8 -eq 0) {
+            [IO.File]::WriteAllText("$run/pulse.tmp","$([Diagnostics.Stopwatch]::GetTimestamp())")
+            [IO.File]::Move("$run/pulse.tmp","$run/pulse",$true)
+        }
         $ok=0
         foreach($name in 'primary','reserve') {
             if ((Test-Path "$Evidence/$name.ready") -and (Test-Path "$Evidence/$name.csv") -and
@@ -45,6 +60,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
                 !(Get-Item "$Evidence/$name.err").Length) { $ok++ }
         }
         if ($ok -eq 2) {
+            if ($ControllerProfile) { return $children }
             "Armed host $HostId for 120 seconds at $($utc.ToString('o')). Guard PIDs $($children.Id -join ', ')"
             return
         }
@@ -53,7 +69,10 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
 }
 
 $plan=Get-Content -Raw "$Evidence/plan.json"|ConvertFrom-Json
-if ($plan.Path -ne $exe -or $plan.Seconds -ne 120) { throw 'Unexpected plan' }
+$controlled=$null -ne $plan.Profile
+$profileName=if ($controlled) { $plan.Profile } else { 'pair' }
+$limit=if ($profileName -ceq 'single') { 90 } else { 120 }
+if ($plan.Path -ne $exe -or $plan.Seconds -ne $limit -or $profileName -cnotin 'single','pair') { throw 'Unexpected plan' }
 $target=Get-Process -Id $plan.HostId
 if (Test-PairBinding $target $plan) { throw 'Wrong host' }
 $origin=[long]$plan.Origin
@@ -93,17 +112,60 @@ $reason='monitor error'
 $stream=$null
 try {
     $arm=[datetime]::new([long]$plan.UtcTicks,[DateTimeKind]::Utc)
-    $state=New-PairState $arm
+    $state=New-PairState $arm $profileName
+    $run=Split-Path $Evidence
+    if ($controlled) {
+        $controller=Get-Process -Id $plan.Controller
+        if ($controller.StartTime.ToUniversalTime().Ticks -ne $plan.Created) { throw 'Controller replaced' }
+        $peerProcess=$null
+    }
     $stream=[IO.File]::Open($log,'Open','Read','ReadWrite')
     $stream.Position=$plan.Offset
     $buffer=[byte[]]::new(65536)
-    Set-Content "$Evidence/$Worker.ready" "$PID $($plan.HostId) $($plan.Started) $($plan.Offset)"
+    $ready="$PID $($plan.HostId) $($plan.Started) $($plan.Offset)"
+    if ($controlled) { $ready+=" $((Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks) $origin $profileName" }
+    [IO.File]::WriteAllText("$Evidence/$Worker.ready.tmp",$ready)
+    [IO.File]::Move("$Evidence/$Worker.ready.tmp","$Evidence/$Worker.ready")
+    $extraSince=0
     $next=0
     $healthy=$true
     while ($true) {
         $target.Refresh()
+        if ($controlled -and $controller.HasExited) { $reason='controller exited'; break }
         $invalid=Test-PairBinding $target $plan
         if ($invalid) { $reason=$invalid; break }
+        if ($controlled) {
+            if ([IO.File]::Exists("$run/abort")) { $reason='controller abort'; break }
+            $streamPulse=[IO.File]::Open("$run/pulse",'Open','Read','Read,Delete')
+            try {
+                if ($streamPulse.Length -gt 20) { throw 'Invalid pulse' }
+                $pulse=[long][IO.StreamReader]::new($streamPulse).ReadToEnd()
+            } finally { $streamPulse.Dispose() }
+            $clock=[Diagnostics.Stopwatch]::GetTimestamp()
+            if ($pulse -lt $origin -or $pulse -gt $clock -or $clock-$pulse -ge 5*$hz) { $reason='controller silent'; break }
+            if ((Get-Item $log).CreationTimeUtc.Ticks -ne $plan.LogStart -or
+                $target.MainWindowHandle.ToInt64() -ne $plan.Window -or
+                (Get-Process iRacingSim* -ErrorAction SilentlyContinue)) { $reason='host context changed'; break }
+            # A short-lived second process is possible only while forwarding the CLI.
+            $others=@(Get-Process SimHubWPF | Where-Object Id -ne $plan.HostId)
+            if ($others.Count) {
+                if (!$extraSince) { $extraSince=$clock }
+                if ($others.Count -ne 1 -or $clock-$extraSince -ge $hz -or $state.Phase -eq 'Settling') {
+                    $reason='competing process'; break
+                }
+            } else { $extraSince=0 }
+            if (!$peerProcess -and [IO.File]::Exists("$Evidence/$peer.ready")) {
+                $r=[IO.File]::ReadAllText("$Evidence/$peer.ready").Split(' ')
+                $peerProcess=Get-Process -Id $r[0]
+                if ($peerProcess.Id -eq $PID -or $peerProcess.StartTime.ToUniversalTime().Ticks -ne $r[4] -or
+                    $r[5] -ne "$origin" -or $r[6] -ne $profileName) { $reason='peer changed'; break }
+            }
+            if (($peerProcess -and $peerProcess.HasExited) -or [IO.File]::Exists("$Evidence/$peer.result") -or
+                ($clock-$origin -ge 5*$hz -and (!$peerProcess -or
+                ([datetime]::UtcNow-(Get-Item "$Evidence/$peer.csv").LastWriteTimeUtc).TotalSeconds -ge 5))) {
+                $reason='peer lost'; break
+            }
+        }
         $chunk=Get-PairChunk $stream $buffer
         $second=if (Test-Path $gate) { ([long](Get-Content $gate)-$origin)/$hz } else { $null }
         $elapsed=([Diagnostics.Stopwatch]::GetTimestamp()-$origin)/$hz
@@ -124,6 +186,25 @@ try {
             Add-Content "$Evidence/$Worker.receipts" "$($now.ToString('o')),$elapsed,$($state.Journal[$i])"
         }
         if ($stop -eq 'campaign complete' -and $stream.Position -ne $stream.Length) { continue }
+        if ($controlled -and $stop -eq 'campaign complete') {
+            # Separate receipt times mean the two settling intervals rarely end
+            # together. Neither worker may mistake its peer's close for a crash.
+            [IO.File]::WriteAllText("$Evidence/$Worker.settled","$elapsed")
+            $handoff=[math]::Min([double]$limit,$state.SettledAt+1)
+            while (![IO.File]::Exists("$Evidence/$peer.settled")) {
+                if ($controller.HasExited -or $peerProcess.HasExited -or [IO.File]::Exists("$run/abort") -or
+                    ([Diagnostics.Stopwatch]::GetTimestamp()-$origin)/$hz -ge $handoff) {
+                    $stop='peer did not settle'; break
+                }
+                Start-Sleep -Milliseconds 15
+            }
+            if ($stop -eq 'campaign complete' -and $stream.Position -ne $stream.Length) {
+                $tail=Get-PairChunk $stream $buffer
+                $elapsed=([Diagnostics.Stopwatch]::GetTimestamp()-$origin)/$hz
+                $stop=Update-PairGuard $state $tail $elapsed ([datetime]::UtcNow) $true $second
+                if (!$stop -or $stream.Position -ne $stream.Length) { $stop='unexpected late activity' }
+            }
+        }
         if ($stop) { $reason=$stop; break }
         if ($opening) {
             [io.file]::WriteAllText("$Evidence/$Worker.tmp","$($state.Due)")
@@ -133,8 +214,10 @@ try {
     }
 } finally {
     # Normal close only. A peer failure or missed boundary takes the emergency path without settling.
-    $reason=Invoke-PairClose $target $plan $Worker $reason
+    try { $reason=Invoke-PairClose $target $plan $Worker $reason }
+    catch { $reason="normal closure fault ($reason)" }
     if ($stream) { $stream.Dispose() }
-    Set-Content "$Evidence/$Worker.result" "$([datetime]::UtcNow.ToString('o')) $reason exit=$($target.HasExited)"
+    [IO.File]::WriteAllText("$Evidence/$Worker.result.tmp","$([datetime]::UtcNow.ToString('o')) $reason exit=$($target.HasExited)")
+    [IO.File]::Move("$Evidence/$Worker.result.tmp","$Evidence/$Worker.result")
     if (!$target.HasExited) { throw 'Host still open. Intervene immediately.' }
 }

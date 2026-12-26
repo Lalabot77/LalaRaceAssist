@@ -1,0 +1,91 @@
+namespace Lala.Development
+{
+    // Framework-only SDK doubles from Test-Offline.ps1. No installed assemblies.
+    public sealed class Fixture
+    {
+        public readonly string Instance;
+        private readonly LalaDevelopmentTools plugin;
+        private readonly PluginManager manager;
+        private readonly GameManager game;
+        private readonly string log;
+        private Thread loop;
+        private volatile bool stop, begin;
+        public int Writes => game.Writes;
+
+        public Fixture(string root)
+        {
+            log = Path.Combine(root, "SimHub.txt");
+            game = new GameManager();
+            manager = new PluginManager { GameManager = game };
+            plugin = new LalaDevelopmentTools { EvidenceDirectory = Path.Combine(root, "Evidence"), PluginManager = manager };
+            plugin.Init(manager);
+            Instance = SimHub.Logging.Current.Last().Split(' ')[3].Substring(3);
+            Native(SimHub.Logging.Current.Last());
+            loop = new Thread(Pump) { IsBackground = true };
+            loop.Start();
+        }
+
+        public void Start() { begin = true; }
+
+        private void Native(string text)
+        {
+            File.AppendAllText(log, DateTime.Now.ToString("[yyyy-MM-dd HH:mm:ss,fff] ", CultureInfo.InvariantCulture)
+                + "INFO - " + text + Environment.NewLine);
+        }
+
+        private void Pump()
+        {
+            var ui = System.Windows.Application.Current.Dispatcher;
+            long started = 0;
+            while (!stop)
+            {
+                if (begin && started == 0)
+                {
+                    Native("Replay mode : Replay");
+                    started = Stopwatch.GetTimestamp();
+                    game.Current = new Status { FileName = "20260616_133857.telemetry.json",
+                        Metadata = new ReplayMetadata { GameAndReader = "IRacing", CarModel = "McLaren 720S GT3 EVO",
+                            Description = "Pit Entries", TrackName = "spielberg gp" } };
+                    game.Value = ReplayModes.Replay;
+                }
+                var data = new GameData();
+                if (game.Current != null)
+                {
+                    game.Current.Position = (int)((Stopwatch.GetTimestamp() - started) * 60 / Stopwatch.Frequency);
+                    data.NewData = new Frame { Value = "Replay" };
+                }
+                plugin.DataUpdate(manager, ref data);
+                if (ui.Pending != null)
+                {
+                    var work = ui.Pending;
+                    ui.Pending = null;
+                    work();
+                    if (game.Value == ReplayModes.Live) Native("Replay mode : Live");
+                }
+                Thread.Sleep(10);
+            }
+        }
+
+        private TrialExchange Exchange => ((TransportProbe)typeof(LalaDevelopmentTools)
+            .GetField("probe", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(plugin)).Trial;
+
+        public void Saturate()
+        {
+            var exchange = Exchange;
+            for (int i = 0; i < 10000; i++) exchange.Event("Test", i, Stopwatch.GetTimestamp(), DateTime.UtcNow);
+        }
+
+        public void End()
+        {
+            stop = true;
+            if (!loop.Join(1000)) throw new Exception("Fixture stuck");
+            var exchange = Exchange;
+            var worker = (Thread)typeof(TrialExchange).GetField("worker",
+                BindingFlags.NonPublic | BindingFlags.Instance).GetValue(exchange);
+            plugin.End(manager);
+            if (worker.IsAlive) throw new Exception("Exchange survived End");
+            foreach (var line in SimHub.Logging.Current.Where(x => x.Contains(Instance) && !x.Contains("Started"))) Native(line);
+            Native("Final Exit");
+        }
+    }
+}

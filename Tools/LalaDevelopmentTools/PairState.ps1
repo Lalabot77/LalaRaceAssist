@@ -1,6 +1,7 @@
 # WORKFLOW 002H only. Inputs are native host records, monotonic time and operator intent.
-function New-PairState([datetime]$ArmUtc) {
-    @{ Arm=$ArmUtc; Phase='FirstStart'; Due=15.0; Pending=''; Last=$ArmUtc; Second=$null
+function New-PairState([datetime]$ArmUtc, [ValidateSet('single','pair')]$Profile='pair') {
+    $limit=if ($Profile -eq 'single') { 90.0 } else { 120.0 }
+    @{ Limit=$limit; Profile=$Profile; Arm=$ArmUtc; Phase='FirstStart'; Due=15.0; Pending=''; Last=$ArmUtc; Second=$null
        Journal=[Collections.Generic.List[string]]::new(); SettledAt=$null }
 }
 
@@ -13,7 +14,7 @@ function Test-PairBinding($Target, $Plan) {
 function Update-PairGuard($State, [string]$Chunk, [double]$Elapsed, [datetime]$NowUtc,
         [bool]$Healthy, $SecondAt=$null) {
     if (!$Healthy) { return 'monitor lost' }
-    if ($Elapsed -ge 120) { return 'absolute deadline' }
+    if ($Elapsed -ge $State.Limit) { return 'absolute deadline' }
     if ($Elapsed -lt 0 -or [math]::Abs(($NowUtc-$State.Arm).TotalSeconds-$Elapsed) -gt 1) { return 'clock changed' }
     if ($Elapsed -ge $State.Due) { return "timeout $($State.Phase)" }
 
@@ -57,6 +58,12 @@ function Update-PairGuard($State, [string]$Chunk, [double]$Elapsed, [datetime]$N
                 $State.Due=[math]::Min(40.0,$at+25.0)
             }
             'FirstRun/Live' {
+                if ($State.Profile -eq 'single') {
+                    $State.Phase='Settling'
+                    $State.SettledAt=$Elapsed+5.0
+                    $State.Due=$State.Limit
+                    break
+                }
                 $State.Phase='Between'
                 $State.LiveAt=$at
                 $State.Due=$at+35.0
@@ -97,7 +104,12 @@ function Invoke-PairClose($Target,$Plan,$Worker,$Reason) {
     if ($Worker -eq 'reserve' -and $Reason -eq 'campaign complete') { [void]$Target.WaitForExit(12000) }
     for ($i=0;$i -lt 2 -and !$Target.HasExited;$i++) {
         $Target.Refresh()
-        if (Test-PairBinding $Target $Plan) { return 'host changed' }
+        # The other worker can complete the close between the loop test and Refresh.
+        if ($Target.HasExited) { return $Reason }
+        if (Test-PairBinding $Target $Plan) {
+            if ($Target.HasExited) { return $Reason }
+            return 'host changed'
+        }
         [void]$Target.CloseMainWindow()
         [void]$Target.WaitForExit(10000)
     }

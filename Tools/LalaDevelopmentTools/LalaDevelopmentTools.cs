@@ -13,7 +13,7 @@ namespace Lala.Development
 {
     [PluginName("Lala Development Tools")]
     [PluginAuthor("Lala")]
-    [PluginDescription("Development only. Replay diagnostics and two separately armed Live trials.")]
+    [PluginDescription("Development only. Replay diagnostics and one controller-authorised Live trial.")]
     public sealed class LalaDevelopmentTools : IDataPlugin
     {
         public PluginManager PluginManager { get; set; }
