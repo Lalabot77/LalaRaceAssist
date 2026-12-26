@@ -2,6 +2,8 @@
 
 For operating procedures see the [Race Engineer team guide](../Features/Race_Engineer_Guide.md).
 
+[CORE recovery authority](Recovery_Authority.md) observes the existing resolved frame. Engineer does not consume this publication. Operational recovery remains disabled. The owner decision on irreversible admission applies to future transaction qualification only.
+
 ## Actual fuel for future Follow work
 
 Consume the [Fuel Model completion](Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) in the matching driver, session and pit visit only. `Result.Completed` carries nullable, unrounded litres. Positive is delivered uplift, zero is observed no rise, null is insufficient evidence. `Interrupted` cancels the observation without a completed stop. Do not poll provisional litres, infer litres from RefuelObserved or carry a result across authority changes. No new Engineer input, observer authority or Follow behaviour ships here. Strategy continuation remains separate under #929.

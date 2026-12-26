@@ -1,0 +1,42 @@
+# Shared recovery authority
+
+**CORE 026B · Passive publication only. Operational recovery remains disabled.**
+
+This is the canonical contract. The [026 design and 13-case matrix](../../Tools/Recovery026/Contract.md) and [026A offline fixture](../../Tools/Recovery026/README.md) preserve the original investigation. The owner decision below resolves the earlier open question about withdrawal during replacement. [026B verification](../../Tools/Recovery026B/README.md) separates production sources from simulated inputs.
+
+## ReadFor and ownership
+
+[CORE](../../LalaLaunch.cs) starts a provider lifetime at Init and ends it before Engineer shutdown. Each DataUpdate begins collection before reading the host. [EngineerContext](../../EngineerContext.cs) resolves one frame, including its read-only callback identity. CORE publishes evidence before the usual suspension and driver observations. The existing resolver still owns roster, namespace, generation, entry and role. It preserves its original folded Replay result alongside the separate inputs. No second Engineer replay detector or Development Tools dependency.
+
+`ReadRecoveryFor(frame)` delegates to [RecoveryAuthority.ReadFor](../../RecoveryAuthority.cs). The result is a point-in-time value with copied transport, callback identity, begin tick, read tick, resolver evidence, last advance tick and block flags. Only a qualified result exposes an opaque interval. The originating observation binds that interval to its provider lifetime, callback sequence and subject. Zero-initialized values never qualify. Pending, missing, retired and wrong-object reads have no usable stamp. Never substitute a different callback, even one with equal values. Reading cannot advance either clock, restore an interval or reserve a write.
+
+Four questions stay separate.
+
+|Question|Required evidence|
+|---|---|
+|What is the host doing?|Same supported manager lifetime, stable Live before and after a successful status read, replay status confirmed absent, current normalized Live, explicit DataCore Live and IsReplay false, resolved Replay false. Any replay signal, conflict, Record, unsupported encoding, failure or unresolved input blocks. Manager Live alone grants nothing.|
+|Is telemetry current and continuous?|Running with usable NewData, finite nonnegative session time, both ages below two seconds, explicit simulator playback false, known clear pause, seek and queued or active host restoration, positive continuity evidence. A successful null replay status cannot establish these.|
+|Which event is represented?|Use the unique indexed non-pace player, consistent DriverCarIdx if supplied, existing live subsession/session/team event and generation, exact team and car number including leading zeroes, player slot, local and active IDs, driving and spectator role. Require positive IDs, confirmed team Race and state 4. A known observer may have evidence. Camera alone never changes the subject.|
+|May a transaction proceed?|No operation in 026B. [Engineer](Race_Engineer.md) retains tracking, indexed progress, checkpoint and store identity, service and meter evidence, plan revisions, lane, acknowledgement, DATA GAP, recovery and Follow decisions. Driver and command tickets, sample eligibility, learning and persistence remain independent.|
+
+**Production source limits.** The adapter captures running, frame presence, normalized ReplayMode and the existing resolver inputs. Mode strings must match Live, Replay or Record exactly for the new observation. Missing or unsupported values stay unknown, a throwing normalized getter reports a fault and a resolver exception yields the existing unavailable frame. No new property scan. Unqualified manager/status access, event-bound Race confirmation, pause, seek, restoration and continuity remain unknown. **Every current host publication is therefore denied**, including apparently clean Live frames. Only isolated tests supply all positive inputs. Do not infer clearance from advancing time, visible controls, negative playback alone or a reconnect delay.
+
+## Lifetime and revocation
+
+- Provider lifetime, callback sequence, represented event generation and recovery interval have separate meanings. Compare opaque identities by reference. Reinitialization creates a fresh lifetime even for the same manager object. Wrong provider, sequence exhaustion, monotonic clock regression or End closes the lifetime. No serialized value can restore it.
+- Collection makes the prior observation unavailable immediately. Overlap retires the interval. Only the pending lifetime and sequence can complete, with a frame created for that callback. Late completions cannot overwrite it. Read requires the identical object with its copied evidence intact. A detected mutation revokes the interval.
+- Sample monotonic time at callback begin, completion and read. The resolver's Received tracks the last simulation advance while bound. Require callback and advance ages independently in [0, 2 s). A duplicate cannot advance that clock. Check **both outgoing deadlines** before replacement, including time spent collecting and silence without a reader. At exactly two seconds the old stamp is permanently unusable.
+- Any veto, provider, manager, recording, event, generation, entry or role change, rewind or simulation step over two seconds breaks continuity. An A → B → A return cannot revive A's earlier interval. The first coherent frame seeds only. Require later same-subject advancement before exposing a new interval. Retain independent resolver resets over five simulation seconds and CORE 021 fuel interruptions over 0.5 seconds. Explicit seek or loss wins even inside these limits.
+- The publisher uses one private monitor for state and monotonic sampling. Resolve properties and normalized evidence outside it. Release it before any driver or Engineer lock. No file, UI, SDK, logging, command, timer or worker operation runs under this monitor. The existing Engineer writer still needs separate lock qualification.
+
+## Owner decision for CORE 026C
+
+**Irreversible admission is the recovery transaction authority boundary.** Physical replacement may follow withdrawal if admission won first. This decision governs future qualification. There is no admission API or storage connection in 026B.
+
+1. Engineer must bind the original observation, event, entry, store, checkpoint, operation ID and revision at proposal. Verify restored state against the current interval and a complete publication. A local suspension, superseded request, reload, service change or material edit invalidates the local decision. Never renew an old request with a new stamp.
+2. Serialize the writer and finish temporary-file preparation, flush and applicable provenance checks **before** final admission. Keep storage operations, including identity reads, waits and replacement, outside telemetry synchronization. Require exclusive storage ownership. An expected primary that disappears must not become a new first save.
+3. At admission revalidate current authority and both ages against the exact latest callback, original provider, uninterrupted interval, event generation, event, entry and role. Recheck the Engineer revision, checkpoint, current evidence and required acknowledgement for that operation. A later coherent callback in the same interval may support the original proposal. Serialize this decision with withdrawal. Qualify short Engineer-then-CORE ordering, with no reverse calls. Withdrawal first rejects the transaction.
+4. Bind one immutable admitted transaction to its original event and destination. Release telemetry locks before filesystem work. Allow that transaction to finish after subsequent withdrawal. Reject all further transactions using withdrawn authority. A reservation is single use. Storage failure never constitutes success.
+5. Reconcile the actual result by operation ID against the original event, including after restart. A completion cannot grant authority, promote replay history into persistent live history or automatically reattach Follow. Preserve newer edits, sealed history, service reconciliation and DATA GAP independently. Never synthesize missing service or fuel.
+
+After 026B acceptance, **026C** is limited to admission and storage transaction qualification. Cover ordinary saves including the first checkpoint, restoration, Apply, Undo, supersession, contention, failures and both withdrawal orders. Preserve separate authority for historical evidence and keep operational enablement subject to later review.

@@ -1,6 +1,10 @@
+## CORE 026B — Passive Recovery Authority Publication
+
+**OWNER REVIEW** · Dependent on [#1027](https://github.com/Lalabot77/LalaRaceAssist/pull/1027) at `03c2c694`. The [contract](Subsystems/Recovery_Authority.md) records owner approval of irreversible admission. [Offline verification](../Tools/Recovery026B/README.md) covers the passive publisher. All host observations remain denied with the current source gaps. No Engineer consumption, storage integration, runtime or operational enablement. CORE 026C follows acceptance for admission and storage qualification only.
+
 ## CORE 026A — Offline Recovery Authority Contract Fixture
 
-**OWNER REVIEW** · [Isolated evidence](../Tools/Recovery026/README.md) on main `a0c7a370` with temporary copies of ENGINEER 004A `7145d3e1`. No production integration. Expired authority cannot revive in the fixture. The writer reservation precedes physical replacement. Resolve that ordering and the Engineer session lock before enabling recovery. Keep #1026 and all production holds.
+**Accepted offline** · [Isolated evidence](../Tools/Recovery026/README.md) on main `a0c7a370` with temporary copies of ENGINEER 004A `7145d3e1`. Expired authority cannot revive in the fixture. The writer reservation precedes physical replacement. The Engineer session lock still requires qualification. Keep #1026 and all production holds.
 
 ## TASK 018E — CORE — Runtime Termination Reliability
 

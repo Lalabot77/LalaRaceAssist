@@ -8414,6 +8414,7 @@ namespace LaunchPlugin
         {
             // --- INITIALIZATION ---
             this.PluginManager = pluginManager;
+            _recoveryAuthority.Start(pluginManager);
             PluginStorage.Initialize(pluginManager);
             _engineer.Register(AttachCore);
             Engineer.Register(AttachCore);
@@ -10130,6 +10131,7 @@ namespace LaunchPlugin
 
         public void End(PluginManager pluginManager)
         {
+            _recoveryAuthority.End();
             Engineer.Flush();
             // Shutdown behavior for launch traces is close/flush only.
             // Explicit runtime abort/invalid paths own discard decisions.
@@ -12289,11 +12291,28 @@ namespace LaunchPlugin
         internal readonly EngineerSession Engineer = new EngineerSession();
         private string _engineerFolder;
         private readonly EngineerContext _engineer = new EngineerContext();
+        private readonly RecoveryAuthority _recoveryAuthority = new RecoveryAuthority();
+
+        internal RecoveryAuthority.Observation ReadRecoveryFor(EngineerFrame frame) =>
+            _recoveryAuthority.ReadFor(frame);
 
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
-            _engineer.Update(data.GameRunning && data.NewData != null
-                ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null);
+            var callback = _recoveryAuthority.Begin(pluginManager);
+            bool running = data.GameRunning;
+            var sample = running ? data.NewData : null;
+            var resolved = _engineer.Update(sample != null
+                ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null,
+                callback.Lifetime, callback.Sequence);
+            // No qualified manager/status or transition-clearance source yet. Leave those inputs unknown.
+            var normalizedMode = RecoveryAuthority.Mode.Unknown;
+            if (sample != null)
+            {
+                try { normalizedMode = RecoveryAuthority.ParseMode(sample.ReplayMode); }
+                catch (Exception) { normalizedMode = RecoveryAuthority.Mode.Fault; }
+            }
+            _recoveryAuthority.Publish(callback, resolved,
+                new RecoveryAuthority.Transport(running, sample != null, normalizedMode));
             if (!_engineer.Current.Fresh) Engineer.Suspend();
             _driverAuthority.Observe(_engineer.Current);
             if (_driverAuthority.Revoked || !data.GameRunning || data.NewData == null || Settings == null || pluginManager == null)

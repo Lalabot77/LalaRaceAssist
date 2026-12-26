@@ -1,3 +1,7 @@
+## CORE 026B — Passive Recovery Authority Publication (#881)
+
+Internal only. Bound each resolved frame to a provider lifetime and callback. Added [read-only evidence and expiry](../Subsystems/Recovery_Authority.md) at DataUpdate with [production-source checks](../../Tools/Recovery026B/README.md). Unverified host inputs block every recovery stamp. Recorded irreversible admission for subsequent qualification. No new commands, storage paths, Engineer consumption, exports or user workflow.
+
 ## CORE 026A — Offline Recovery Authority Contract Fixture (#881)
 
 Internal only. Preserved the [CORE 026 design and matrix](../../Tools/Recovery026/Contract.md). Added [offline authority and writer checks](../../Tools/Recovery026/README.md) using pinned ENGINEER 004A copies. The tests distinguish revocation before admission from loss during replacement. No plugin, dashboard, export, logging or user workflow change.
