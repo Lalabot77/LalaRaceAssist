@@ -1,6 +1,6 @@
 ## WORKFLOW 002IB3 — CLI Forwarding Process Observation (#881)
 
-[Optional process witness and worker traces](../../Tools/LalaDevelopmentTools/Observation_002IB3.md) · offline PASS. One supervised observation authorised. Unchanged v0.6.1.0, protection and deadlines. Internal only. Successive replay unqualified.
+[Optional process witness and worker traces](../../Tools/LalaDevelopmentTools/Observation_002IB3.md) · OWNER REVIEW · offline PASS. At `0fbcb319` both workers rejected the authorised launcher after 1.09 s of consecutive presence. Measured child lifetime 1.262 s. Diagnostic objective met for this run. Prior identities unresolved. Playback FAIL before Replay, recovery PASS, [laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8104035565). Internal only. No admission change. Successive replay unqualified.
 
 ## WORKFLOW 002IB2 — CLI Process Identity and Forwarding Lifecycle Investigation (#881)
 

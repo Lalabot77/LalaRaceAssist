@@ -6,6 +6,8 @@ Both 002IB1 campaigns stopped because **each worker independently saw at least o
 
 Scope is Development Tools. Compare the [accepted 002IA1 single](Qualification_002IA.md#002ia1-supervised-spielberg-qualification) at `381592f6` (v0.5.1.0, evidence `8402ea09`) with [both 002IB1 attempts](Qualification_002IB.md#002ib1-supervised-campaigns) at `29999fdb` (v0.6.1.0, evidence `1b1e4e6d`). The two guard sources match across the tested revisions. The earlier 002IB RefusedEntry was a different stop. Neither 002IB1 run exercised the corrected Replay transition.
 
+**Follow-up.** [002IB3 supervised observation](Observation_002IB3.md#supervised-spielberg-observation) confirmed a one-second rejection of the authorised launcher in a new single. The earlier pair identities remain unknown.
+
 ## What the workers decided
 
 1. [PairGuard.ps1](PairGuard.ps1#L18-L44) arms against exactly one responsive windowed SimHubWPF at the original path, CloseInTray false, no iRacing. It binds PID, UTC start ticks, window, log creation and offset, controller PID and start ticks, profile and monotonic origin before starting the workers.

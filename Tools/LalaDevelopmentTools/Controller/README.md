@@ -1,6 +1,6 @@
 # WORKFLOW 002IB1 — Local controller
 
-[002IB3 supervised diagnostics](../Observation_002IB3.md) add an optional independent Windows process witness and bounded worker traces. A protective rejection can yield useful diagnostic evidence. It remains a failed replay campaign.
+[002IB3 supervised diagnostics](../Observation_002IB3.md) add an optional independent Windows process witness and bounded worker traces. The [supervised single](../Observation_002IB3.md#supervised-spielberg-observation) identified the authorised launcher at the one-second threshold in both guards. Playback failed before Replay. No admission change or remaining allocation.
 
 [002IB qualification](../Qualification_002IB.md) covers the ordered pair. Retain the [002IA1 supervised single](../Qualification_002IA.md#002ia1-supervised-spielberg-qualification), [earlier failure](../Qualification_002IA.md#supervised-spielberg-runtime) and [manual pair](../Qualification_002H.md) as separate results. This supervised development tool cannot qualify production replay authority or unattended operation.
 
