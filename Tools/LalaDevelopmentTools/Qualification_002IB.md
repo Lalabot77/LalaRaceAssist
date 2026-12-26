@@ -1,6 +1,6 @@
 # WORKFLOW 002IB — Successive Controller-Managed Replay Qualification
 
-**002IB1 · [offline correction](#002ib1-offline-correction) · supervised qualification pending fresh authority.**
+**002IB1 · [offline correction](#002ib1-offline-correction) · [two supervised campaigns FAIL](#002ib1-supervised-campaigns) · recovery PASS · laptop released.**
 
 **002IB · laptop · offline PASS · [supervised pair FAIL](#supervised-pair-attempt) · recovery PASS · laptop released.** [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [controller and operating instructions](Controller/README.md) · [pair configuration](Controller/pair.json) · [offline reproduction](README.md#build-and-verify-offline).
 
@@ -98,7 +98,7 @@ After verified exit, failed campaigns have a separate bounded event and observat
 1. **Compilation PASS.** Rebuilding the committed source reproduced the DLL hash above. Visual Studio MSBuild 18.12.3, .NET Framework 4.8, Release x86, C# 7.3, zero warnings and errors.
 2. **Automated logic PASS on completed fixtures.** Entry permutations covered frame first, status first, metadata before frame, delayed positive identity, contradictory fields, changed manager, status reuse and replacement constraints, gate and acknowledgement boundaries and permission expiry. Permanently missing status, frame or metadata stopped with no progress and no setter. The synthetic 167–168 replay preserved the original event and observation despite rejection. Both workers observed controller exit during incomplete entry, at readiness, between recordings and in playback two. Wrong or absent second playback, consumed request reuse and second setter failure stopped with both worker exits and the original first seal intact. Single regressions, 18 one-shot and 15 paired legacy cases, 17 worker refusals, two CSV collisions, saturation, dispatch and guard suites passed. Snapshot regressions passed 817 splits and 19 Python tests.
 3. **Static and offline integration PASS.** Eleven scripts parsed. Both profiles round-tripped permission and intent in the 32-bit CLR. IL shows one Live setter and 32BITREQUIRED. Six family files, metadata, durations and ordered indices revalidated. No production project or packaging inclusion, guard or template changes. Property Snapshot list reviewed: no, because no exposed property changed.
-4. **Manual SimHub runtime NOT PERFORMED.** No runtime authority for this correction. UKSIM recovery was reported complete by management. This work stayed on the laptop.
+4. **Manual SimHub runtime pending at the offline checkpoint.** See the subsequent [supervised results](#002ib1-supervised-campaigns). UKSIM recovery was reported complete by management. This work stayed on the laptop.
 
 |Synthetic profile|Native Replay seconds|Intermediate Live seconds|Timed seconds|Starts / setters|
 |---|---|---:|---:|---:|
@@ -112,4 +112,32 @@ Rechecked the timed digests and all seven result seals across the five passing s
 
 **Limitations.** Separate offline attempts stopped on intermittent Windows file-access errors or an inactive idle offer. Fresh isolated tests completed. The controller-loss test initially emitted a synthetic host exit during child cleanup. The fixture now allows the independent workers to observe the controller exit first. No guard or timing change was made. Real context arrival order, file reliability and successive transport remain unqualified.
 
-**Request** · One fresh supervised laptop allocation for Spielberg then Zandvoort in the same licensed host, subject to all original 002IB preflight, protection, timing, independent permissions, result sealing, zero interaction, shutdown and recovery conditions. No authority to launch, retry or progress to 002J or 003.
+**Original request at the offline checkpoint** · One fresh supervised laptop allocation for Spielberg then Zandvoort in the same licensed host, subject to all original 002IB preflight, protection, timing, independent permissions, result sealing, zero interaction, shutdown and recovery conditions. No authority to launch, retry or progress to 002J or 003.
+
+## 002IB1 supervised campaigns
+
+**26 December 2026 · laptop runtime FAIL twice · recovery PASS twice · laptop released.** The [approved checkout](https://github.com/Lalabot77/LalaRaceAssist/commit/29999fdb3ea0ff4bd6c3f63748dd56508bc1c4ee) used the verified 0.6.1.0 DLL above. The [first campaign](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8103041308) ended with [recovery and release](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8103124776). Command Centre separately authorised [one new campaign](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8103138028) with a fresh lease, protected baseline, host, campaign ID and request. [Second release](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8103225620). Both allocations consumed. No automatic retries.
+
+Both preflights verified the signed original installation, licensed SimHub 9.13.11 in Live, G Loaded and Monitor Ready, fresh matching offers, Snapshot off, both recording families and two ready guard workers. In each run the plugin acknowledged Received and Armed for Spielberg. The controller dispatched that file once. The primary and reserve guards independently reported `competing process`. The host began normal closure before the controller recorded `HostSafety` with message `Host changed or unsafe`. Both worker processes exited with code 0 and empty stderr. Neither completed a transport cycle.
+
+|UTC or elapsed measurement|First allocation|Second allocation|
+|---|---:|---:|
+|Guards ready after gate A|2.749 s|2.874 s|
+|Spielberg dispatch|20:56:23.231|21:01:09.882|
+|Dispatch after gate A|3.202 s|3.475 s|
+|Native closure began|20:56:24.383|21:01:10.984|
+|First controller failure|20:56:24.536|21:01:11.296|
+|Native Final Exit|20:56:24.708|21:01:11.158|
+|Launcher −1 observed after dispatch|1.836 s|1.773 s|
+|Timed duration of 120 s|5.338 s|5.453 s|
+|Last observer sequence|54|56|
+|Independent G restart DataUpdate calls|495|438|
+|Lease released|20:58:24.909|21:03:36.358|
+
+**Interpretation.** All 54 and 56 observer samples showed manager Live with absent status and no frame. Neither native log nor either guard recorded Replay. Both launcher exit observations came during failure collection. The exact exit time and the identities and counts of additional processes were not captured by the guards. The [unchanged guard](PairGuard.ps1) allows a single additional SimHub process for less than one second outside settlement. A longer forwarding process could explain the timing. Multiple additional processes also trigger this result. The evidence cannot distinguish those cases. Launcher −1 alone does not determine delivery. The existing-file RollingFileAppender diagnostic appeared once per run and was preserved privately. No access denial, sharing violation, stranded temporary file in the run or exchange, or collection error was observed.
+
+**Limits.** Neither attempt reached the corrected Replay admission path. Delivery, transport, identity and assertion verdicts remain UNKNOWN. There was no SDK assignment, positive progression, intermediate Live interval, second permission, Zandvoort start or successful slot seal. Timed evidence FAIL in both. Post-Live DataCore behaviour and Controls interference could not be assessed. The owner reported incidental mouse movement in the first run, subsequently confirmed no intervention, and reported no interaction in the second. The first immutable report records Other, with the clarification retained separately. Controls were not seen or uncertain in both. No additional Codex turn occurred during either timed run. No repeated assignment, redispatch, guard change, extension or forced termination.
+
+**Evidence and recovery.** Both failure reports retained the original classification and latest matching bound observation with no SDK rejection event or native receipt. The first plugin reported ExchangeAborted then Ended, the second Ended. Verified all seven partial result references per run and the timed, exchange and final archive manifests (37/8/42 and 37/7/42 files). In each session the temporary DLL was archived and removed after exit. Reconciled 56 changed or new files and one rotated log. Independently restarted the original G without Development Tools or replay arguments, verified licensed Live, Loaded, Monitor Ready and 15 profiles, closed normally and reconciled 49 restart changes. Each reconciliation verified the 2,020-file baseline, binaries, 156 recording inventory entries, six selected hashes and both Snapshot destinations. Claims reconciled, locks checked free and host closed. No production or guard changes.
+
+**Disposition** · Hold successive qualification. Review launcher lifetime and the extra-process check offline before seeking another allocation. Capture exact process identities, creation and exit times and decision reasons in any separately approved follow-up. Preserve the existing safety limits.

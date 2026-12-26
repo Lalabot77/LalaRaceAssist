@@ -2,7 +2,7 @@
 
 [002IB qualification](../Qualification_002IB.md) covers the ordered pair. Retain the [002IA1 supervised single](../Qualification_002IA.md#002ia1-supervised-spielberg-qualification), [earlier failure](../Qualification_002IA.md#supervised-spielberg-runtime) and [manual pair](../Qualification_002H.md) as separate results. This supervised development tool cannot qualify production replay authority or unattended operation.
 
-**Runtime hold.** The [authorised pair](../Qualification_002IB.md#supervised-pair-attempt) stopped at Spielberg with `RefusedEntry`. The manager showed Replay without a frame or ReplayStatus. No Live assignment or second start. Protected recovery passed and the laptop was released. Any further campaign needs separate authority.
+**Runtime hold.** Both [002IB1 campaigns](../Qualification_002IB.md#002ib1-supervised-campaigns) stopped before Replay when both guards reported a competing process. The [earlier 002IB pair](../Qualification_002IB.md#supervised-pair-attempt) stopped at Spielberg with `RefusedEntry`. The manager showed Replay without a frame or ReplayStatus. No Live assignment or second start. Protected recovery passed and the laptop was released. Any further campaign needs separate authority.
 
 ## Offline use
 

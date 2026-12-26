@@ -1,6 +1,10 @@
+## WORKFLOW 002IB1 — Supervised runtime disposition (#881)
+
+[Two separately authorised attempts failed](../../Tools/LalaDevelopmentTools/Qualification_002IB.md#002ib1-supervised-campaigns) at `29999fdb`. Both workers reported a competing process after each Spielberg dispatch. No Replay, setter or second start observed. Corrected admission remains unverified. No observed Windows access failure. Both independent original G restarts and recoveries passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8103225620). Hold for offline launcher investigation. Evidence only.
+
 ## WORKFLOW 002IB1 — Replay Transition Admission Correction (#881)
 
-[Offline verification](../../Tools/LalaDevelopmentTools/Qualification_002IB.md#002ib1-verification) at `0dc81024`, Development Tools 0.6.1.0. Compatible missing SDK context waits within the original entry and playback clocks on either slot. Contradictions stop immediately. Rejected observations and guard receipts survive separately. Single and paired synthetic verification passed, including delayed context. Intermittent Windows access failures remain a reliability risk. Original guards, production and Snapshot unchanged. No runtime acquired. Fresh supervised laptop authority required.
+[Offline verification](../../Tools/LalaDevelopmentTools/Qualification_002IB.md#002ib1-verification) at `0dc81024`, Development Tools 0.6.1.0. Compatible missing SDK context waits within the original entry and playback clocks on either slot. Contradictions stop immediately. Rejected observations and guard receipts survive separately. Single and paired synthetic verification passed, including delayed context. Intermittent Windows access failures remain a reliability risk. Original guards, production and Snapshot unchanged. Offline checkpoint before supervised allocation.
 
 ## WORKFLOW 002IB — Supervised pair stopped at first entry (#881)
 
