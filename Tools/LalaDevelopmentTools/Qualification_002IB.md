@@ -90,3 +90,26 @@ The [SDK trial](TrialExchange.cs) and [controller](Controller/Campaign.ps1) now 
 The first manager Replay starts the SDK clock even during a wait. The controller takes the earliest native or SDK evidence for acknowledgement and return limits. No gate, offer, intent, permission or deadline is renewed. The existing 3 s acknowledgement, gate +15 s, 9.65–11 s SDK window, 13 s return limit and all paired guard budgets above still apply. The second trial resets entry state only after the existing independent clearance and seal checks.
 
 After verified exit, failed campaigns have a separate bounded event and observation scan. The summary links to `failure-<ordinal>/admission.json` with the original failure, request, digest, both available guard receipts, rejected event and matching observation. Its CSV includes frame, manager, status and metadata fields. With no SDK rejection the event remains null and the latest available observation is retained. Missing or malformed evidence stays unqualified. This does not alter a sealed result. Replaying the archived 002IB records through the collector recovered the original TransportUncertainty, RefusedEntry and sample 168 with both native receipts. The corrected controller classified that same sample as incomplete.
+
+### 002IB1 verification
+
+[Source 0dc81024e8d281ec86db8c60597d061ff735bdda](https://github.com/Lalabot77/LalaRaceAssist/commit/0dc81024e8d281ec86db8c60597d061ff735bdda) · Development Tools 0.6.1.0 · `bin/002IB1/Release/LalaDevelopmentTools.dll` · SHA-256 `0190F7B31C72DB37B465F797E290867FC8B34E1CFF082C4C6A26CEE25A5DBFD3`. Retain the previous binaries and the private evidence separately. [Reproduction steps](README.md#build-and-verify-offline).
+
+1. **Compilation PASS.** Rebuilding the committed source reproduced the DLL hash above. Visual Studio MSBuild 18.12.3, .NET Framework 4.8, Release x86, C# 7.3, zero warnings and errors.
+2. **Automated logic PASS on completed fixtures.** Entry permutations covered frame first, status first, metadata before frame, delayed positive identity, contradictory fields, changed manager, status reuse and replacement constraints, gate and acknowledgement boundaries and permission expiry. Permanently missing status, frame or metadata stopped with no progress and no setter. The synthetic 167–168 replay preserved the original event and observation despite rejection. Both workers observed controller exit during incomplete entry, at readiness, between recordings and in playback two. Wrong or absent second playback, consumed request reuse and second setter failure stopped with both worker exits and the original first seal intact. Single regressions, 18 one-shot and 15 paired legacy cases, 17 worker refusals, two CSV collisions, saturation, dispatch and guard suites passed. Snapshot regressions passed 817 splits and 19 Python tests.
+3. **Static and offline integration PASS.** Eleven scripts parsed. Both profiles round-tripped permission and intent in the 32-bit CLR. IL shows one Live setter and 32BITREQUIRED. Six family files, metadata, durations and ordered indices revalidated. No production project or packaging inclusion, guard or template changes. Property Snapshot list reviewed: no, because no exposed property changed.
+4. **Manual SimHub runtime NOT PERFORMED.** No runtime authority for this correction. UKSIM recovery was reported complete by management. This work stayed on the laptop.
+
+|Synthetic profile|Native Replay seconds|Intermediate Live seconds|Timed seconds|Starts / setters|
+|---|---|---:|---:|---:|
+|Single exit 0|9.806|—|18.888|1 / 1|
+|Single delayed −1|9.887|—|20.220|1 / 1|
+|Single delayed −1 and context|10.351|—|21.370|1 / 1|
+|Pair, second exit −1|9.935 and 10.418|17.105|47.031|2 / 2|
+|Pair, delayed context on both|9.799 and 9.790|17.259|46.505|2 / 2|
+
+Rechecked the timed digests and all seven result seals across the five passing synthetic campaigns. In the delayed pair, samples 13 and 66 were partial, 14 and 67 fully matched, and 15 and 68 established advancement. Both delayed profiles passed synthetic protected reconciliation and restart checks, including retention of a failed verdict after safe recovery.
+
+**Limitations.** Separate offline attempts stopped on intermittent Windows file-access errors or an inactive idle offer. Fresh isolated tests completed. The controller-loss test initially emitted a synthetic host exit during child cleanup. The fixture now allows the independent workers to observe the controller exit first. No guard or timing change was made. Real context arrival order, file reliability and successive transport remain unqualified.
+
+**Request** · One fresh supervised laptop allocation for Spielberg then Zandvoort in the same licensed host, subject to all original 002IB preflight, protection, timing, independent permissions, result sealing, zero interaction, shutdown and recovery conditions. No authority to launch, retry or progress to 002J or 003.

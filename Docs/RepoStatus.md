@@ -1,3 +1,7 @@
+## WORKFLOW 002IB1 — Replay Transition Admission Correction (#881)
+
+[Offline verification](../Tools/LalaDevelopmentTools/Qualification_002IB.md#002ib1-verification) at `0dc81024`, Development Tools 0.6.1.0. Compatible missing SDK context waits within the original entry and playback clocks on either slot. Contradictions stop immediately. Rejected observations and guard receipts survive separately. Single and paired synthetic verification passed, including delayed context. Intermittent Windows access failures remain a reliability risk. Original guards, production and Snapshot unchanged. No runtime acquired. Fresh supervised laptop authority required.
+
 ## WORKFLOW 002IB — Supervised pair stopped at first entry (#881)
 
 [Qualification FAIL](../Tools/LalaDevelopmentTools/Qualification_002IB.md#supervised-pair-attempt) at `7367128d` (0.6.0.0). Both guards saw Replay after the single Spielberg start. The SDK manager reported Replay without a frame or status. The plugin rejected entry before any SDK invocation. No Live, second start, intervention or retry. Both guards confirmed normal exit. Independent original G restart and recovery PASS, [laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8101190608). Allocation consumed. Hold successive qualification. Evidence only.
