@@ -1,0 +1,98 @@
+using System;
+using System.IO;
+using System.Linq;
+using LaunchPlugin;
+
+internal static partial class Cases
+{
+    private static void Replacement()
+    {
+        foreach (var fail in new[] { "first", "retire", "successor", "none" })
+        {
+            var r = new Race(restore:false);
+            var s = r.Session;
+            var plan = r.Disk().Recovery.Original;
+            File.Delete(r.FileName);
+            // Existing pre-green passive read, with no operational recovery provider.
+            s.Gate = null;
+            r.Current = Frame(0);
+            r.Current.SessionState = 3;
+            r.Tick(false);
+            s.Drain();
+            r.Tick(false);
+            s.Gate = r.Gate;
+            r.Gate.Withdraw();
+            r.Current = Frame(1);
+            Arm(r.Gate, r.Current);
+            if (fail == "first") Probe.Final = () => r.Gate.Withdraw();
+            r.Tick();
+            s.Drain();
+            if (fail == "first")
+            {
+                Check(Probe.Refused == 1 && !File.Exists(r.FileName), "first history write requires current provenance");
+                continue;
+            }
+            Check(r.Disk().Recovery == null && s.Record.FromStart, "qualified pre-checkpoint history");
+            s.SetPlan(plan, true, true);
+            s.Drain();
+            var original = r.Disk().Recovery;
+            Check(original != null && !original.Superseded, "new checkpoint");
+            if (fail == "retire") Probe.Final = () => r.Gate.Withdraw();
+            s.SetPlan(s.Forecast, false, false);
+            s.Drain();
+            if (fail == "retire")
+            {
+                Check(Probe.Refused == 1 && s.Storage == "Unsaved" && !r.Disk().Recovery.Superseded,
+                    "local retirement cannot promise durable revocation");
+                continue;
+            }
+            Check(r.Disk().Recovery.Superseded && s.FollowKey == null, "durable retired predecessor");
+            if (fail == "successor") Probe.Final = () => r.Gate.Withdraw();
+            s.SetPlan(s.Forecast, false, true);
+            s.Drain();
+            var result = r.Disk().Recovery;
+            if (fail == "successor")
+                Check(Probe.Refused == 1 && result.Superseded && result.PlanId == original.PlanId &&
+                    s.FollowKey == null && s.Storage == "Unsaved", "replacement authority revoked");
+            else
+                Check(!result.Superseded && result.PlanId != original.PlanId &&
+                    result.Revision > original.Revision, "explicit successor after durable retirement");
+        }
+    }
+
+    private static void Superseded()
+    {
+        foreach (string change in new[] { "advice", "save", "missing", "changed", "ABA" })
+        {
+            var r = new Race();
+            string before = r.Primary;
+            int seen = 0;
+            Probe.Prepared = () => {
+                Probe.Prepared = null;
+                seen++;
+                switch (change)
+                {
+                    case "advice": r.Measured = 44; r.Tick(); break;
+                    case "save": r.Session.Confirm(r.Session.EditToken, 45, 3.2); break;
+                    case "missing": File.Delete(r.FileName); break;
+                    case "changed": File.WriteAllText(r.FileName, before + " "); break;
+                    case "ABA":
+                        r.Gate.Withdraw();
+                        Feed(r.Gate, Frame(Now + .1));
+                        Feed(r.Gate, r.Current = Frame(Now + .2));
+                        r.Tick();
+                        break;
+                }
+            };
+            r.Apply();
+            r.Session.Drain(); // include a superseding queued save
+            Check(seen == 1 && r.Session.FollowKey == null && r.Session.Record.Recovery.Audit.Count == 0,
+                "stale decision never published " + change);
+            if (change == "save")
+                Check(r.Disk().Operations.Quantity == 45 && r.Disk().Recovery.Audit.Count == 0, "later save wins alone");
+            else if (change == "missing")
+                Check(!File.Exists(r.FileName), "missing expected primary cannot fall back to Move");
+            else Check(r.Primary == (change == "changed" ? before + " " : before), "preserve primary " + change);
+        }
+    }
+}

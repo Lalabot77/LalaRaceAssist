@@ -1,0 +1,277 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using LaunchPlugin;
+
+// Test-only interleavings. Never let a swallowed writer exception stand in for a hit barrier.
+internal static class Probe
+{
+    internal static Action DuringWrite, Prepared, Final, Replaced;
+    internal static bool Guarded;
+    internal static int Entered, Refused;
+
+    internal static void Reset(bool guarded = true)
+    {
+        DuringWrite = Prepared = Final = Replaced = null;
+        Guarded = guarded;
+        Entered = Refused = 0;
+    }
+}
+
+namespace LaunchPlugin
+{
+    internal sealed partial class EngineerSession
+    {
+        internal Authority Gate;
+        private Stamp loadStamp;
+        internal void Drain() => _tail.GetAwaiter().GetResult();
+
+        private (Stamp Stamp, int Version, int Decision) CaptureWrite() =>
+            (Gate?.ReadFor(_lastObservation).Stamp, _saveVersion, _decision);
+
+        // Runs at the candidate's original Commit call sites. The baseline path disables the extra gate.
+        private void FinishWrite((Stamp Stamp, int Version, int Decision) captured, EngineerStore store,
+            EngineerCheckpoint next, EngineerCheckpoint retired = null)
+        {
+            Probe.Final?.Invoke();
+            if (!Probe.Guarded) { store.Commit(next, retired); return; }
+            Authority.Reservation guard;
+            lock (Sync)
+            {
+                guard = store == _store && _loading == null && captured.Version == _saveVersion &&
+                    captured.Decision == _decision ? Gate.TryEnterCommit(captured.Stamp, _lastObservation) : null;
+            }
+            if (guard == null)
+            {
+                Probe.Refused++;
+                throw new InvalidDataException("Retired write");
+            }
+            using (guard)
+            {
+                Probe.Entered++;
+                store.Commit(next, retired);
+                Probe.Replaced?.Invoke();
+            }
+        }
+    }
+}
+
+internal static partial class Cases
+{
+    private const int Now = 36653;
+    private const string Key = "live-2401-2-team/77-77";
+    private static int serial;
+
+    private sealed class Race
+    {
+        internal readonly string Folder, FileName;
+        internal readonly Authority Gate = new Authority();
+        internal readonly EngineerSession Session = new EngineerSession();
+        internal EngineerFrame Current;
+        internal bool Indexed = true;
+        internal double Measured = 48.2;
+        internal EngineerEvent Disk() => new EngineerStore(Folder, Key).Read(Key);
+        internal string Primary => File.ReadAllText(FileName);
+        internal string Backup => File.Exists(FileName + ".bak") ? File.ReadAllText(FileName + ".bak") : null;
+
+        internal Race(bool observer = false, bool restore = true)
+        {
+            Probe.Reset();
+            Folder = Directory.CreateDirectory("race-" + ++serial).FullName;
+            string seed = Directory.GetFiles("seed", "*.json").Single();
+            FileName = Path.Combine(Folder, Path.GetFileName(seed));
+            File.Copy(seed, FileName);
+            Session.Gate = Gate;
+            Session.RecoveryAuthority = f => Gate.ReadFor(f).Stamp?.Epoch;
+            Current = Frame(Now, observer);
+            Arm(Gate, Current);
+            if (!restore) return;
+            Tick();
+            Session.Drain();
+            Current = Frame(Now, observer);
+            Feed(Gate, Current);
+            Tick();
+            Session.Drain();
+            Check(Session.FollowKey == null && Session.InspectRecovery("0435Z")?.Epoch != null &&
+                Disk().Recovery.Gaps.Single().Unverified == 5, "qualified detached return and saved gap");
+            Probe.Reset();
+        }
+
+        private object Read(string key)
+        {
+            if (key == EngineerContext.T + "CarIdxLapCompleted") return new[] { 0 };
+            if (key == EngineerContext.T + "CarIdxLapDistPct") return new[] { 0.0 };
+            if (Indexed && key == EngineerContext.T + "CarIdxOnPitRoad") return new[] { false };
+            return null;
+        }
+
+        internal void Tick(bool publish = true, bool sample = false)
+        {
+            Session.Update(Current, Folder, Read, false);
+            if (!publish) return;
+            Session.SetInputs(new EngineerInputs { Normal = 3.2, Capacity = 73.6, Pace = 106, Pit = 0,
+                Margin = 1, Measured = Current.Driving == true ? (double?)Measured : null });
+            Session.Project(Current, Read, null, null, null, null, true, sampleOnly:sample);
+        }
+
+        internal RecoveryPreview Apply()
+        {
+            var p = Session.InspectRecovery("0435Z");
+            Check(p != null && p.Block == null && Session.RequestRecovery(p, true), "admit Apply");
+            Session.Drain();
+            return p;
+        }
+    }
+
+    private static void Restoration()
+    {
+        // A completed read has not yet been consumed by Loaded. Requalify the same event meanwhile.
+        var r = new Race(restore:false);
+        string prior = r.Primary;
+        r.Tick(false);
+        r.Session.Drain();
+        r.Gate.Withdraw();
+        r.Current = Frame(Now + 1);
+        Arm(r.Gate, r.Current);
+        r.Tick();
+        Check(r.Session.Storage == "Recovery held" && r.Session.InspectRecovery() == null &&
+            r.Primary == prior && r.Session.FollowKey == null, "retired queued restore");
+        r = new Race(restore:false);
+        File.Delete(r.FileName); // only this disposable copy
+        Feed(r.Gate, r.Current = Frame(Now + 1), Row(before:Mode.Replay, after:Mode.Replay));
+        r.Tick();
+        r.Session.Drain();
+        Check(!File.Exists(r.FileName) && r.Session.Storage == "Recovery held", "conflict cannot open first live file");
+        r = new Race(true);
+        r.Indexed = false;
+        r.Tick();
+        Check(r.Session.InspectRecovery()?.Block != null, "observer lane unknown");
+        r.Indexed = true;
+        r.Session.Suspend();
+        r.Gate.Withdraw();
+        r.Current = Frame(Now + 1, true);
+        Arm(r.Gate, r.Current);
+        r.Tick(false);
+        r.Session.Drain();
+        Check(r.Session.InspectRecovery()?.Epoch == null, "no old publication");
+        r.Tick(sample:true);
+        Check(r.Session.InspectRecovery()?.Epoch == null, "line sample cannot publish");
+        r.Tick();
+        r.Session.Drain();
+        Check(r.Session.InspectRecovery()?.Epoch != null && r.Session.FollowKey == null &&
+            r.Disk().Recovery.Gaps.Count == 2, "two outages and fresh full publication");
+    }
+
+    private static void Actions()
+    {
+        foreach (bool observer in new[] { false, true })
+        {
+            var r = new Race(observer);
+            var p = r.Session.InspectRecovery("0435Z");
+            Check(!r.Session.RequestRecovery(p, false), "explicit acknowledgement");
+            r.Current = Frame(Now + 1, observer);
+            Feed(r.Gate, r.Current);
+            r.Tick();
+            Check(r.Session.RequestRecovery(p, true), "forward progress allowed");
+            r.Session.Drain();
+            var c = r.Disk().Recovery;
+            Check(c.Audit.Single().Request == p.Request && r.Session.FollowKey == Key &&
+                c.Gaps.Count == 1 && RecoveryPreview.Z(c.Rows[15].PitUtc) == "0435Z" &&
+                RecoveryPreview.Z(c.Rows[16].PitUtc) == "0520Z", "receipt after replacement");
+            Check(r.Session.RequestRecovery(p, true) && Probe.Entered == 1, "duplicate idempotent");
+            var undo = r.Session.InspectRecovery(null, true);
+            Check(r.Session.RequestRecovery(undo, true), "eligible Undo");
+            r.Session.Drain();
+            c = r.Disk().Recovery;
+            Check(c.Audit.Count == 2 && c.Audit.Last().Undo && c.Gaps.Count == 1 &&
+                r.Session.FollowKey == null && RecoveryPreview.Z(c.Rows[15].PitUtc) == "0440Z",
+                "compensation preserves audit and gap");
+        }
+
+        var race = new Race();
+        var previous = race.Session.InspectRecovery("0435Z");
+        var replacement = new Authority();
+        race.Session.Gate = replacement;
+        race.Session.RecoveryAuthority = f => replacement.ReadFor(f).Stamp?.Epoch;
+        Arm(replacement, race.Current);
+        Check(previous.Epoch == race.Session.InspectRecovery("0435Z").Epoch &&
+            !race.Session.RequestRecovery(previous, true), "process-local epoch alone cannot renew an acknowledgement");
+        race = new Race();
+        previous = race.Session.InspectRecovery("0435Z");
+        race.Measured = 44;
+        race.Tick();
+        Check(previous.Margin > TimeSpan.Zero && race.Session.InspectRecovery("0435Z").Margin < TimeSpan.Zero &&
+            !race.Session.RequestRecovery(previous, true), "004A changed advice");
+        race = new Race();
+        previous = race.Session.InspectRecovery("0435Z");
+        race.Gate.At(2000);
+        Check(!race.Session.RequestRecovery(previous, true), "expiry at admission");
+        race.Current = Frame(Now + 1);
+        Arm(race.Gate, race.Current);
+        race.Tick();
+        Check(!race.Session.RequestRecovery(previous, true), "cannot admit old preview with refreshed stamp");
+    }
+
+    private static void RaceWrite(string operation, string barrier, bool guarded)
+    {
+        var r = new Race();
+        var s = r.Session;
+        if (operation == "Undo") r.Apply();
+        string prior = r.Primary, backup = r.Backup;
+        Probe.Reset(guarded);
+        int hits = 0;
+        Action revoke = () => { hits++; r.Gate.Withdraw(); };
+        switch (barrier)
+        {
+            case "write": Probe.DuringWrite = revoke; break;
+            case "prepared": Probe.Prepared = revoke; break;
+            case "final": Probe.Final = revoke; break;
+            case "expiry": Probe.Final = () => { hits++; r.Gate.At(2000); }; break;
+            case "won": Probe.Replaced = revoke; break;
+            default: throw new ArgumentException(barrier);
+        }
+        if (operation == "save")
+            Check(s.Confirm(s.EditToken, 45, 3.2), "ordinary save queued");
+        else
+        {
+            var preview = operation == "Undo" ? s.InspectRecovery(null, true) : s.InspectRecovery("0435Z");
+            Check(s.RequestRecovery(preview, true), "decision queued");
+        }
+        s.Drain();
+        string name = operation + " / " + barrier;
+        Check(hits == 1, "barrier reached " + name);
+        if (guarded && barrier != "won")
+        {
+            Check(Probe.Entered == 0 && prior == r.Primary && backup == r.Backup, "unchanged files " + name);
+            Check(r.Disk().Recovery.Audit.Count == (operation == "Undo" ? 1 : 0) &&
+                s.Record.Recovery.Audit.Count == r.Disk().Recovery.Audit.Count, "no decision " + name);
+            if (barrier == "final" || barrier == "expiry" || operation == "save")
+                Check(Probe.Refused == 1, "final authority veto " + name);
+        }
+        else
+        {
+            Check(prior != r.Primary && prior == r.Backup, "replacement reached " + name);
+            var record = r.Disk();
+            if (operation == "save") Check(record.Operations.Quantity == 45, "checkpoint saved");
+            else Check(record.Recovery.Audit.Count == (operation == "Undo" ? 2 : 1), "durable receipt");
+            if (guarded) Check(s.FollowKey == null && Probe.Entered == 1, "post-replace loss detaches");
+        }
+    }
+
+    private static void Writers()
+    {
+        Restoration();
+        Actions();
+        foreach (var op in new[] { "save", "Apply", "Undo" })
+        {
+            RaceWrite(op, "final", false);
+            foreach (var stage in new[] { "write", "prepared", "final", "expiry", "won" })
+                RaceWrite(op, stage, true);
+        }
+        Replacement();
+        Superseded();
+        Ordering();
+    }
+}

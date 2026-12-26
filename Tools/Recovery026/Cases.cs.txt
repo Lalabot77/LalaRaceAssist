@@ -1,0 +1,260 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using LaunchPlugin;
+
+internal static partial class Cases
+{
+    private static int count;
+    internal static long Ticks = Stopwatch.Frequency * 100L;
+    internal static void Check(bool ok, string name)
+    {
+        if (!ok) throw new InvalidOperationException(name);
+        count++;
+    }
+
+    private static Evidence Row(Mode before = Mode.Live, Mode after = Mode.Live, Mode normalized = Mode.Live,
+        Mode core = Mode.Live, Status status = Status.Absent, bool? replay = false, bool? pause = false,
+        bool? seek = false, bool? restore = false, bool running = true, bool continuous = true,
+        int manager = 1, int recording = 0) =>
+        new Evidence(before, after, normalized, core, status, replay, pause, seek, restore,
+            running, continuous, manager, recording);
+
+    private static EngineerFrame Frame(double time, bool observer = false) => new EngineerFrame {
+        Event = "live-2401-2-team", Entry = "77-77", TeamRace = true, Team = 77, Number = "77",
+        Generation = 1, Player = 0, Active = 2, Local = observer ? 3 : 2, Driver = "Michael",
+        Driving = !observer, Spectating = observer, Time = time, SessionState = 4,
+        Received = Ticks, Replay = false, SimulatorPlayback = false
+    };
+
+    private static Observation Feed(Authority a, EngineerFrame f, Evidence? row = null)
+    {
+        a.Complete(a.Begin(), f, row ?? Row());
+        return a.ReadFor(f);
+    }
+
+    private static Stamp Arm(Authority a, EngineerFrame f)
+    {
+        var seed = Frame(f.Time.Value - 0.125, f.Spectating == true);
+        Check(Feed(a, seed).Reasons == Block.Seed, "first coherent frame seeds only");
+        var grant = Feed(a, f);
+        Check(grant.Stamp != null && grant.Reasons == Block.None, "qualified advancing callback");
+        return grant.Stamp;
+    }
+
+    private static void Deny(Authority a, Stamp stamp, EngineerFrame f, string name)
+    {
+        using (var reservation = a.TryEnterCommit(stamp, f)) Check(reservation == null, name);
+    }
+
+    private static void Sources()
+    {
+        void Veto(Evidence row, Block expected, EngineerFrame f)
+        {
+            var a = new Authority();
+            var old = Arm(a, Frame(1));
+            var result = Feed(a, f, row);
+            Check(result.Stamp == null && (result.Reasons & expected) == expected, "missing veto " + expected);
+            Deny(a, old, f, "vetoed commit");
+            var resumed = Frame(3);
+            var renewed = Arm(a, resumed);
+            Check(renewed.Epoch > old.Epoch, "recovery must change generation");
+            Deny(a, old, resumed, "grant revived after " + expected);
+        }
+        Veto(Row(core:Mode.Replay), Block.Conflict | Block.Frame, null);
+        Veto(Row(before:Mode.Replay, after:Mode.Replay, normalized:Mode.Unknown, core:Mode.Unknown,
+            replay:null, status:Status.Absent), Block.Host | Block.Frame, null);
+        Veto(Row(), Block.Frame, null);
+        Veto(default(Evidence), Block.Host, Frame(2));
+        foreach (var row in new[] { Row(before:Mode.Replay, after:Mode.Replay), Row(after:Mode.Record),
+            Row(core:Mode.Replay), Row(normalized:Mode.Replay), Row(replay:true), Row(status:Status.Present) })
+            Veto(row, Block.Conflict | Block.Host, Frame(2));
+        foreach (var row in new[] { Row(core:Mode.Unknown), Row(core:Mode.Fault), Row(manager:0),
+            Row(before:Mode.Record, after:Mode.Record), Row(normalized:Mode.Unknown), Row(status:Status.Unknown),
+            Row(status:Status.Fault), Row(replay:null), Row(before:Mode.Fault) })
+            Veto(row, Block.Host, Frame(2));
+        Veto(Row(running:false), Block.Frame, Frame(2));
+        Veto(Row(continuous:false), Block.Break, Frame(1.125));
+        foreach (bool? value in new bool?[] { null, true })
+        {
+            Veto(Row(pause:value), Block.Pause, Frame(2));
+            Veto(Row(seek:value), Block.Seek, Frame(1.125));
+            Veto(Row(restore:value), Block.Restore, Frame(2));
+            var f = Frame(2);
+            f.SimulatorPlayback = value;
+            Veto(Row(), Block.Playback, f);
+            f = Frame(2);
+            f.Replay = value;
+            Veto(Row(), Block.Host, f);
+        }
+        foreach (var mutate in new Action<EngineerFrame>[] { f => f.Entry = null, f => f.Team = 78,
+            f => f.Local = null, f => f.DriverIndex = 5, f => f.Player = -1, f => f.Active = 0,
+            f => f.Driving = null, f => f.Spectating = true, f => f.SessionState = 5, f => f.Time = null,
+            f => f.Time = double.NaN, f => f.Time = double.PositiveInfinity, f => f.Event = "replay-2401-2-team" })
+        {
+            var bad = Frame(2);
+            mutate(bad);
+            Veto(Row(), Block.Subject, bad);
+        }
+    }
+
+    private static void TimeAndIdentity()
+    {
+        foreach (bool poll in new[] { false, true })
+        foreach (bool frozen in new[] { false, true })
+        foreach (int ms in new[] { 1999, 2000, 2001, 60000 })
+        {
+            var a = new Authority();
+            var f = Frame(1);
+            var old = Arm(a, f);
+            a.At(1940);
+            Check(a.ReadFor(f).Stamp != null, "initiating request");
+            if (frozen)
+            {
+                f = Frame(1);
+                var duplicate = Feed(a, f);
+                Check(duplicate.Advance == 0 && duplicate.Callback == 1940, "two age clocks");
+            }
+            a.At(ms);
+            if (poll)
+            {
+                var obs = a.ReadFor(f);
+                Check((obs.Stamp != null) == (ms < 2000), "age edge");
+                if (ms >= 2000)
+                {
+                    Check(obs.Reasons.HasFlag(Block.AdvanceAge), "frozen advance age");
+                    Deny(a, old, f, "expired at commit");
+                }
+            }
+            f = Frame(1.125);
+            var resumed = Feed(a, f);
+            if (ms < 2000)
+            {
+                using (var guard = a.TryEnterCommit(old, f)) Check(guard != null, "valid forward motion");
+            }
+            else
+            {
+                Check(resumed.Reasons == Block.Seed, "outgoing expiry before overwrite");
+                a.At(ms + 3);
+                f = Frame(1.25);
+                Check(Feed(a, f).Stamp.Epoch > old.Epoch, "fresh replacement");
+                Deny(a, old, f, "old press at refresh +3");
+            }
+        }
+        foreach (double dt in new[] { -0.01, 0.0, .5, .501, 2.0, 2.001, 5.0, 5.001 })
+        {
+            var a = new Authority();
+            var old = Arm(a, Frame(1));
+            var next = Feed(a, Frame(1 + dt));
+            Check((next.Stamp?.Epoch == old.Epoch) == (dt >= 0 && dt <= 2), "simulation delta " + dt);
+        }
+        foreach (var mutate in new Action<EngineerFrame>[] { f => f.Event = "live-2402-2-team",
+            f => f.Generation++, f => f.Player++, f => f.Local = f.Active = 6,
+            f => { f.Team = 88; f.Entry = "88-77"; }, f => { f.Entry = "77-88"; f.Number = "88"; },
+            f => { f.Local = 3; f.Driving = false; f.Spectating = true; } })
+        {
+            var a = new Authority();
+            var old = Arm(a, Frame(1));
+            var changed = Frame(2);
+            mutate(changed);
+            Check(Feed(a, changed).Stamp == null, "B cannot inherit A");
+            var returned = Frame(3);
+            Arm(a, returned);
+            Deny(a, old, returned, "A-B-A");
+        }
+        foreach (var change in new[] { Row(manager:2), Row(recording:2) })
+        {
+            var a = new Authority();
+            Arm(a, Frame(1));
+            Check(Feed(a, Frame(2), change).Reasons == Block.Seed, "source replacement");
+        }
+    }
+
+    private static void Binding()
+    {
+        var a = new Authority();
+        var f = Frame(1);
+        var old = Arm(a, f);
+        Deny(a, old, Frame(1), "copy with equal values");
+        Deny(a, null, f, "no stamp");
+        var other = new Authority();
+        var second = Frame(1);
+        Arm(other, second);
+        Deny(other, old, second, "identical ordinal in another instance");
+        var moved = Frame(2);
+        moved.Camera = 9;
+        Check(Feed(a, moved).Stamp.Epoch == old.Epoch, "camera");
+        Deny(a, old, f, "old callback");
+        var first = a.Begin();
+        Deny(a, old, moved, "collection pending");
+        Check(a.ReadFor(moved).Subject == null, "no old subject under new callback ID");
+        var later = a.Begin();
+        var current = Frame(3);
+        a.Complete(later, current, Row());
+        a.Complete(first, Frame(2.5), Row());
+        Check(a.ReadFor(current).Sequence == later && a.ReadFor(current).Reasons == Block.Seed, "late callback");
+        f = Frame(4);
+        var qualified = Feed(a, f);
+        Check(qualified.Stamp != null, "new generation after overlap");
+        f.Active = 42;
+        Check(a.ReadFor(f).Stamp == null && qualified.Subject.Active == 2, "copied immutable subject");
+        f.Active = 2;
+        Deny(a, qualified.Stamp, f, "mutated frame cannot revive");
+        Check(Feed(a, moved).Reasons.HasFlag(Block.Frame), "retained old object on a later callback");
+        var pending = a.Begin();
+        a.At(2000);
+        a.Complete(pending, Frame(5), Row());
+        Check(a.ReadFor(null).Reasons.HasFlag(Block.CallbackAge), "stalled acquisition");
+        a.At(100);
+        Check(Feed(a, Frame(6)).Reasons.HasFlag(Block.Clock), "monotonic regression");
+        other.Withdraw(true);
+        Check(Feed(other, Frame(2)).Reasons.HasFlag(Block.End), "ended provider");
+
+        // Actual 004A resolver, including the >5 s event-generation boundary.
+        var resolver = new EngineerContext { Timestamp = () => Ticks };
+        bool ambiguous = false;
+        double time = 10;
+        object Read(string key)
+        {
+            string t = EngineerContext.T, y = EngineerContext.Y, g = EngineerContext.G;
+            string d = y + "DriverInfo.";
+            if (key == t + "PlayerCarIdx" || key == d + "Drivers01.CarIdx" ||
+                ambiguous && key == d + "Drivers02.CarIdx") return 0;
+            if (key == d + "DriverUserID" || key == d + "Drivers01.UserID" || key == t + "SessionNum") return 2;
+            if (key == d + "Drivers01.TeamID" || key == d + "Drivers01.CarNumber") return 77;
+            if (key == y + "WeekendInfo.SubSessionID") return 2401;
+            if (key == y + "WeekendInfo.TeamRacing" || key == t + "IsOnTrack" || key == t + "IsOnTrackCar") return true;
+            if (key == g + "Spectating" || key == g + "IsReplay" || key == t + "IsReplayPlaying") return false;
+            if (key == g + "ReplayMode") return "Live";
+            if (key == t + "SessionTime") return time;
+            if (key == t + "SessionState") return 4;
+            return null;
+        }
+        a = new Authority();
+        resolver.Update(Read);
+        Check(Feed(a, resolver.Current).Reasons == Block.Seed, "real resolver");
+        time++;
+        resolver.Update(Read);
+        Check(Feed(a, resolver.Current).Stamp != null, "real resolver advance");
+        time += 5;
+        resolver.Update(Read);
+        Check(resolver.Current.Generation == 1 && Feed(a, resolver.Current).Stamp == null, "exactly five");
+        time += 5.001;
+        resolver.Update(Read);
+        Check(resolver.Current.Generation == 2, "over five");
+        ambiguous = true;
+        resolver.Update(Read);
+        Check(!resolver.Current.Bound && Feed(a, resolver.Current).Stamp == null, "ambiguous roster");
+    }
+
+    public static void Main()
+    {
+        Sources();
+        TimeAndIdentity();
+        Binding();
+        Console.WriteLine("Authority checks " + count);
+        Writers();
+        Console.WriteLine("CORE 026A PASS " + count);
+    }
+}

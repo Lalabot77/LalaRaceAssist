@@ -1,0 +1,81 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using LaunchPlugin;
+
+internal static partial class Cases
+{
+    private static void Ordering()
+    {
+        // Candidate negative control. TryEnter from another thread samples Sync without sleeping.
+        var r = new Race();
+        bool contended = false;
+        Probe.Final = () => {
+            var reader = new Thread(() => {
+                contended = !Monitor.TryEnter(r.Session.Sync);
+                if (!contended) Monitor.Exit(r.Session.Sync);
+            });
+            reader.Start();
+            reader.Join();
+        };
+        r.Apply();
+        Check(contended, "004A Apply reaches replacement while owning telemetry Sync");
+        Check(r.Disk().Recovery.Audit.Count == 1, "contention probe completed");
+
+        // Separate prototype. No Sync or CORE monitor spans a filesystem operation.
+        // A real writer thread parks immediately before or after irreversible authorization.
+        foreach (bool writerFirst in new[] { false, true })
+        {
+            r = new Race();
+            var stamp = r.Gate.ReadFor(r.Current).Stamp;
+            string prior = r.Primary;
+            var store = new EngineerStore(r.Folder, Key);
+            var record = store.Read(Key);
+            record.Operations.Revision++;
+            using (var parked = new ManualResetEventSlim())
+            using (var resume = new ManualResetEventSlim())
+            {
+                var writer = Task.Run(() => {
+                    store.Prepare(record.Encode(), true);
+                    void Park()
+                    {
+                        parked.Set();
+                        if (!resume.Wait(10000)) throw new TimeoutException("writer");
+                    }
+                    if (!writerFirst) Park();
+                    using (var guard = r.Gate.TryEnterCommit(stamp, r.Current))
+                    {
+                        if (guard == null) return false;
+                        if (writerFirst) Park();
+                        store.Commit(record.Recovery);
+                        return true;
+                    }
+                });
+                try
+                {
+                    Check(parked.Wait(10000), "parked at ordered boundary");
+                    Check(Monitor.TryEnter(r.Session.Sync), "no telemetry lock on parked writer");
+                    Monitor.Exit(r.Session.Sync);
+                    if (writerFirst) Deny(r.Gate, stamp, r.Current, "no concurrent reservation");
+                    var callback = Task.Run(() => {
+                        r.Gate.Withdraw();
+                        var f = Frame(Now + 1);
+                        Feed(r.Gate, f, Row(pause:true));
+                        return r.Gate.ReadFor(f).Reasons.HasFlag(Block.Pause);
+                    });
+                    Check(callback.Wait(10000) && callback.Result, "telemetry progresses before writer release");
+                    Check(r.Primary == prior, "no bytes replaced while parked");
+                }
+                finally { resume.Set(); }
+                Check(writer.GetAwaiter().GetResult() == writerFirst, "commit ordering");
+                Check((r.Primary != prior) == writerFirst, "physical outcome follows reservation order");
+                Deny(r.Gate, stamp, r.Current, "revocation persists");
+                var next = Frame(Now + 2);
+                var fresh = Arm(r.Gate, next);
+                using (var again = r.Gate.TryEnterCommit(fresh, next))
+                    Check(again != null, "reservation released");
+            }
+        }
+    }
+}

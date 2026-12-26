@@ -1,0 +1,245 @@
+using System;
+using LaunchPlugin;
+
+// Offline inputs only. Unset evidence never defaults to a positive observation.
+internal enum Mode { Unknown, Live, Replay, Record, Fault }
+internal enum Status { Unknown, Absent, Present, Fault }
+[Flags]
+internal enum Block
+{
+    None = 0, Pending = 1, Frame = 2, Host = 4, Conflict = 8, Playback = 16, Pause = 32,
+    Seek = 64, Restore = 128, Subject = 256, Break = 512, Seed = 1024, CallbackAge = 2048,
+    AdvanceAge = 4096, End = 8192, Clock = 16384
+}
+
+internal readonly struct Evidence
+{
+    internal readonly Mode Before, After, Normalized, DataCore;
+    internal readonly Status Status;
+    internal readonly bool? IsReplay, Paused, Seeking, Restoring;
+    internal readonly bool Running, Continuous;
+    internal readonly int Manager, Recording;
+
+    internal Evidence(Mode before, Mode after, Mode normalized, Mode dataCore, Status status,
+        bool? replay, bool? paused, bool? seeking, bool? restoring, bool running, bool continuous,
+        int manager, int recording)
+    {
+        Before = before; After = after; Normalized = normalized; DataCore = dataCore;
+        Status = status; IsReplay = replay; Paused = paused; Seeking = seeking; Restoring = restoring;
+        Running = running; Continuous = continuous; Manager = manager; Recording = recording;
+    }
+
+    internal Block Check(EngineerFrame f)
+    {
+        Block b = Block.None;
+        bool live = Before == Mode.Live || After == Mode.Live || Normalized == Mode.Live ||
+            DataCore == Mode.Live || IsReplay == false || f?.Replay == false;
+        bool replay = Before == Mode.Replay || After == Mode.Replay || Normalized == Mode.Replay ||
+            DataCore == Mode.Replay || IsReplay == true || f?.Replay == true || Status == Status.Present;
+        if (live && replay || Before != After) b |= Block.Conflict;
+        if (Manager <= 0 || Before != Mode.Live || After != Mode.Live || Normalized != Mode.Live ||
+            DataCore != Mode.Live || Status != Status.Absent || IsReplay != false || f?.Replay != false)
+            b |= Block.Host;
+        if (!Running || f == null) b |= Block.Frame;
+        if (f?.SimulatorPlayback != false) b |= Block.Playback;
+        if (Paused != false) b |= Block.Pause;
+        if (Seeking != false) b |= Block.Seek;
+        if (Restoring != false) b |= Block.Restore;
+        if (!Continuous) b |= Block.Break;
+        // Fixture exercises the team recovery consumer only. The actual resolver owns roster parsing.
+        if (f == null || !f.Bound || f.TeamRace != true || f.Generation <= 0 ||
+            string.IsNullOrWhiteSpace(f.Event) || !f.Event.StartsWith("live-", StringComparison.Ordinal) ||
+            string.IsNullOrWhiteSpace(f.Number) || f.Entry != f.Team + "-" + f.Number ||
+            !(f.Team > 0 && f.Active > 0 && f.Local > 0 && f.Player >= 0 && f.Player < 64) ||
+            f.DriverIndex.HasValue && f.DriverIndex != f.Player || f.SessionState != 4 ||
+            !f.Driving.HasValue || !f.Spectating.HasValue ||
+            f.Driving == true && (f.Spectating == true || f.Local != f.Active) ||
+            !(f.Time >= 0 && f.Time < double.PositiveInfinity)) b |= Block.Subject;
+        return b;
+    }
+}
+
+// One immutable copy of the identity and time fields. Camera is deliberately excluded.
+internal sealed class Subject
+{
+    internal readonly string Event, Entry;
+    internal readonly int Generation;
+    internal readonly int? Player, Local, Active, Team;
+    internal readonly bool? Driving, Spectating, Playback;
+    internal readonly double? Time;
+    internal Subject(EngineerFrame f)
+    {
+        Event = f?.Event; Entry = f?.Entry; Generation = f?.Generation ?? 0;
+        Player = f?.Player; Local = f?.Local; Active = f?.Active; Team = f?.Team;
+        Driving = f?.Driving; Spectating = f?.Spectating; Playback = f?.SimulatorPlayback;
+        Time = f?.Time;
+    }
+
+    internal bool Matches(EngineerFrame f) => f != null && Event == f.Event && Entry == f.Entry &&
+        Generation == f.Generation && Player == f.Player && Local == f.Local && Active == f.Active &&
+        Team == f.Team && Driving == f.Driving && Spectating == f.Spectating && Playback == f.SimulatorPlayback;
+}
+
+internal sealed class Observation
+{
+    internal readonly Evidence Evidence;
+    internal readonly Subject Subject;
+    internal readonly long Sequence, Callback, Advance;
+    internal readonly Block Reasons;
+    internal readonly Stamp Stamp;
+    internal Observation(Evidence evidence, Subject subject, long sequence, long callback, long advance,
+        Block reasons, Stamp stamp)
+    {
+        Evidence = evidence; Subject = subject; Sequence = sequence; Callback = callback;
+        Advance = advance; Reasons = reasons; Stamp = stamp;
+    }
+}
+
+internal sealed class Stamp
+{
+    // Object identity prevents numeric aliasing across provider lifetimes and repeated subjects.
+    internal readonly object Interval;
+    internal readonly long Epoch, Sequence;
+    internal Stamp(object interval, long epoch, long sequence)
+    {
+        Interval = interval; Epoch = epoch; Sequence = sequence;
+    }
+}
+
+internal sealed class Authority
+{
+    private readonly object sync = new object();
+    // Model a producer-assigned, once-only callback binding without extending the pinned frame.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<EngineerFrame, object> seen =
+        new System.Runtime.CompilerServices.ConditionalWeakTable<EngineerFrame, object>();
+    private object interval;
+    private long now, sequence, callback, advance, epoch;
+    private bool pending, ended, reserved;
+    private EngineerFrame frame;
+    private Subject subject;
+    private Evidence evidence;
+    private Block block = Block.Frame;
+
+    // Deterministic monotonic milliseconds, independent of the simulation clock.
+    internal void At(long tick)
+    {
+        lock (sync)
+        {
+            if (tick < now) { ended = true; Retire(Block.Clock); }
+            else now = tick;
+        }
+    }
+
+    private Block Age() => (now - callback >= 2000 ? Block.CallbackAge : Block.None) |
+        (now - advance >= 2000 ? Block.AdvanceAge : Block.None);
+
+    private void Retire(Block why)
+    {
+        interval = null;
+        block = why;
+    }
+
+    internal void Withdraw(bool end = false)
+    {
+        lock (sync)
+        {
+            pending = false;
+            ended |= end;
+            Retire(ended ? Block.End : Block.Break);
+        }
+    }
+
+    internal long Begin()
+    {
+        lock (sync)
+        {
+            if (ended) return 0;
+            if (sequence == long.MaxValue) { Withdraw(true); return 0; }
+            // Always inspect the outgoing frame, even if no reader saw its deadline.
+            if (pending || Age() != Block.None) Retire(Block.Break);
+            pending = true;
+            callback = now;
+            return ++sequence;
+        }
+    }
+
+    internal void Complete(long id, EngineerFrame next, Evidence input)
+    {
+        lock (sync)
+        {
+            if (!pending || id != sequence || ended) return;
+            pending = false;
+            var veto = input.Check(next);
+            if (now - callback >= 2000) veto |= Block.CallbackAge;
+            if (next != null)
+            {
+                if (seen.TryGetValue(next, out _)) veto |= Block.Frame;
+                else seen.Add(next, new object());
+            }
+            bool same = interval != null && subject.Matches(next) && evidence.Manager == input.Manager &&
+                evidence.Recording == input.Recording && next.Time >= subject.Time &&
+                next.Time - subject.Time <= 2 && now - advance < 2000;
+            if (veto != Block.None) Retire(veto);
+            else if (!same)
+            {
+                if (epoch == long.MaxValue) { Withdraw(true); return; }
+                interval = new object();
+                ++epoch;
+                advance = callback;
+                block = Block.Seed;
+            }
+            else if (next.Time > subject.Time)
+            {
+                advance = callback;
+                block = Block.None;
+            }
+            frame = next;
+            subject = new Subject(next);
+            evidence = input;
+        }
+    }
+
+    private Block Validate(EngineerFrame current)
+    {
+        if (ended) return block | Block.End;
+        if (pending) return Block.Pending;
+        if (current == null || !ReferenceEquals(current, frame)) return block | Block.Frame;
+        if (!subject.Matches(current) || current.Time != subject.Time || evidence.Check(current) != Block.None)
+            Retire(block | Block.Subject);
+        return block | Age();
+    }
+
+    internal Observation ReadFor(EngineerFrame current)
+    {
+        lock (sync)
+        {
+            var why = Validate(current);
+            if (pending) return new Observation(default(Evidence), null, sequence, callback, 0, why, null);
+            return new Observation(evidence, subject, sequence, callback, advance, why,
+                why == Block.None ? new Stamp(interval, epoch, sequence) : null);
+        }
+    }
+
+    // Linearize the start of the irreversible operation. No storage call or delegate under sync.
+    internal Reservation TryEnterCommit(Stamp original, EngineerFrame current)
+    {
+        lock (sync)
+        {
+            if (reserved || original == null || Validate(current) != Block.None ||
+                original.Interval != interval || original.Sequence > sequence) return null;
+            reserved = true;
+            return new Reservation(this);
+        }
+    }
+
+    internal sealed class Reservation : IDisposable
+    {
+        private Authority owner;
+        internal Reservation(Authority owner) { this.owner = owner; }
+        public void Dispose()
+        {
+            var a = System.Threading.Interlocked.Exchange(ref owner, null);
+            if (a != null) lock (a.sync) a.reserved = false;
+        }
+    }
+}

@@ -1,3 +1,7 @@
+## CORE 026A — Offline Recovery Authority Contract Fixture (#881)
+
+Internal only. Preserved the [CORE 026 design and matrix](../../Tools/Recovery026/Contract.md). Added [offline authority and writer checks](../../Tools/Recovery026/README.md) using pinned ENGINEER 004A copies. The tests distinguish revocation before admission from loss during replacement. No plugin, dashboard, export, logging or user workflow change.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
