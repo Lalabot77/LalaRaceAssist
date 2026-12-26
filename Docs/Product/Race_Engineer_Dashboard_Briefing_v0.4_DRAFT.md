@@ -1,210 +1,213 @@
 # Race Engineer dashboard · Consolidated briefing v0.4
 
-**Draft for owner review · 24 December 2026 · UKSIM · TASK 003G · #904 / #1014**
+**Owner design review complete · 26 December 2026 · ENGINEER 003H · Draft #1014 on HOLD**
 
-[Illustrated draft PDF](Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Mobile index](../Reviews/2026-12-24_Race_Engineer_003G/README.md) · [Owner decisions](../Reviews/2026-12-23_Race_Engineer_003D/Owner-Decisions.md) · [Binding audit](../Reviews/2026-12-23_Race_Engineer_003F/Audit.md)
+[Illustrated PDF](Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Review package](../Reviews/2026-12-26_Race_Engineer_003H/README.md) · [Screen matrix](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md) · [Dependencies](../Reviews/2026-12-26_Race_Engineer_003H/Dependencies.md) · [Acceptance](../Reviews/2026-12-26_Race_Engineer_003H/Acceptance.md) · [Recovery proposal](../Reviews/2026-12-26_Race_Engineer_003H/Recovery.md)
 
 ## Authority and reading order
 
-The written 003D decisions supersede conflicting artwork, including draft fuel controls, pit timing rows, the Wide gallery column and combined Pit Exit / Rejoin. Keep [Overview v0.3](Race_Engineer_Overview_Technical_Briefing_v0.3.pdf), [003B](Race_Engineer_003B.md), [003C](Race_Engineer_003C.md) and [v0.2](Race_Engineer_Technical_Briefing_v0.2.pdf) for unaffected scope. See the [HMI standard](HMI_Design_Standard.md) for RETURN B and alert style 2.
+The 003H written decisions govern all 15 design targets and supersede conflicting captions, fixtures and [003D artwork](../Reviews/2026-12-23_Race_Engineer_003D/Owner-Decisions.md). Retain [v0.2](Race_Engineer_Technical_Briefing_v0.2.pdf), [Overview v0.3](Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) and the [HMI standard](HMI_Design_Standard.md) for unaffected rules. This design review does not change the operational guide or authorise implementation.
 
-003G shows fictional WPF examples and the Automatic Pit editor. Active evidence remains open. See the [field matrix](../Reviews/2026-12-23_Race_Engineer_003F/Matrix.csv) and [catalogue](../Reviews/2026-12-24_Race_Engineer_003G/Catalogue.md). A dash means unavailable. White is neutral, cyan marks controls, violet estimates and amber cautions. Negative rival pace warns of a faster competitor. Negative team lap delta favours our car. Gap signs indicate direction.
+Accepted main a0c7a370 defines production behaviour. Current below means the [003G candidate](../Reviews/2026-12-24_Race_Engineer_003G/Audit.md) at 9e146a31. Historical WPF examples use illustrative inputs. The three new plates are proposed designs, with fictional inputs and no native acceptance. A registered name does not establish a usable team value or a correct operational display.
+
+## Shared decisions
+
+**Shared presentation.** Use editable native groups and shared widgets on the 1200 × 800 Roboto grid. Preserve page IDs, navigation, RETURN B, the linked header and rounded alert style 2. Retain all five HMI symbols with text. Use REAL HHmmZ by default, an explicit date-aware zone when local is selected and SIM HHmm. Qualify day rollover. Preserve signed units, table headings and meaningful source, status, uncertainty and action labels. Centre values when a caption disappears. Screen 12 keeps service captions. Green favours us, red warns of disadvantage, violet marks predictions.
+
+**Touch and identity.** Alerts shield covered controls only while visible. Protect the active automatic overlay. Keep the original DashRejoinWidget, driver gate, reason > 50, enablement and external MsgCx 20-second suppression. No new timer or cancellation route. Pit Exit remains separate. Confirm session, represented entry, current driver, class, freshness and role per field. Never substitute camera, local spectator, held rank or a guessed zero. Preserve DATA GAP, measured zero, the original plan and independent driver behaviour.
+
+**Compound caution.** Across Engineer views, distinguish the planned compound from the fitted compound. Prefer actual track wetness. Use declared wet only when actual is unavailable. A verified incompatible DRY or WET selection triggers temporary CHECK TYRE COMPOUND and persistent red on yellow while the mismatch lasts. OFF, unknown compound, unmapped wetness or stale evidence cannot trigger it. Never infer replacement from a pit visit. No automatic correction, dispatch or change to service authority.
+
+**Automatic Pit repairs.** Keep mandatory amber and optional white. Show verified completion green. Only two independently known current zeroes permit TYRE STATUS / CAR SETUP to replace the repair row. Reclaim it immediately if either becomes unknown, stale or positive. Optional remaining time does not prove work was requested. Never add overlapping work twice. Clear prior visit data on a new visit. Observer-safe items stay visible independently. Connected crew fuel remains open.
 
 ## Navigation and screen states
 
 ### 00 · Overview
 
-**Design.** Keep the 1200 × 800 grid. The four header tiles open 01–04. Six main tiles open 05–09 and 11. WIDGETS opens 14. The strip header changes Live Traffic scale.
+**Design.** Keep the four header tiles, six main cards, destinations, strip and alert hierarchy. Show the selected target burn in L/lap on the fuel line. Hide the position slash when class size is absent. On both rivals show LAST LAP when there is no qualified fight. BOX THIS LAP and FUEL UPDATE REQUIRED outrank ordinary traffic.
 
-**Implementation.** The linked header covers all four Overview taps during a message. BOX THIS LAP wins, then FUEL UPDATE REQUIRED, then eligible traffic and timed pit advice. Acknowledge affects this message. Its cause may remain.
+**Current.** Fuel.Target reads RE.Overview.FuelDetail. It can rotate to report age. FuelLine carries reach and pit lap. Team.Order.Left.Value always appends a slash. Both Bottom outputs already fall back to last lap. RE.Message and RE.Acknowledge own the alert surface.
 
-**Boundary.** Compact REAL is UTC HHmmZ. SIM is simulation HHmm. Detail clocks reuse EngineerClock wherever selectors leave room. The mask spans 1200 pixels here and 903 on detail pages. Check alert priority, acknowledgements and restoration on hardware.
+**Boundary.** Keep report age available on 09. Verify the target against RE.Mode for each supported band. Mask exactly the covered controls, including the first frame.
 
-[![003G · 00 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/00.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/00.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/00.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s00)
 
 ### 01 · Race Plan
 
-**Design.** Read the current run and three upcoming runs across the four rows. Keep driver and engineer separate. Tap RACE REMAINING to open the original Race view. RETURN goes home.
+**Design.** Keep four rows, current plus the next three. Separate driver and engineer, start, fuel, tyres, box and loss. Use the REAL header basis with day rollover. Label target duration, e.g. 40 MIN. Use violet estimates and signed offset. Show FOLLOWING green, HOLD amber or DETACHED white. Remove redundant LIVE, PLAN and PLANNED captions.
 
-**Implementation.** Structured Plan.Row1–4 show driver, engineer, local start, fuel intent, tyres, box and loss. The current cursor supplies remaining planned stops, planned duration and the next assignments. NOW identifies a working estimate. Timing holds remove start times.
+**Current.** RE.Plan.Row1–4 use Driver, Engineer, Start, Fuel, Tyres, BoxSec and LossSec. PlanValue returns local starts and joined rotation lists. Mode can be PLAN, EST or a held state. TargetSec, Stops and OffsetSec are conditional.
 
-**Boundary.** Offset compares the forecast end including service with the matching original run. Withhold it during a hold or in lane. Keep visits, trial and original separate. No lapping forecast or remaining-race optimisation.
+**Boundary.** Name a verified pattern such as EVERY 2 STOPS or DOUBLE STINT, otherwise CUSTOM. Keep class and overall lapping context unavailable until qualified. Keep RESUME FROM NOW in the plugin only.
 
-[![003G · 01 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/01.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/01.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/01.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s01)
 
 ### 02 · Current Stint
 
-**Design.** Read elapsed time, estimated time remaining, completed laps and estimated progress. Check team incidents against the next verified threshold and the count accrued this stint.
+**Design.** Keep team and stint incidents, REAL and SIM clocks, driver and consecutive stint count. Enlarge progress and the comparison table. Preserve previous, previous applicable driver and comparable team best, with signed deltas. Show time to applicable configured limits or minimums.
 
-**Implementation.** The large shared clocks remain. Points keeps an unknown denominator. StintPoints, eligible average, last three and best use Engineer history. An unknown team limit stays unknown even when an event disqualification limit exists.
+**Current.** RE.History.Previous, Driver and BestTeam expose qualified comparisons. RE.Points and stint evidence do not establish a penalty threshold. Use only valid elapsed, completed lap and estimated remaining data.
 
-**Boundary.** Previous, same-driver and best team comparisons use qualified history. Current minus reference is green below zero and red above. Suppress time across gaps and mixed-driver selection. Seat time, verified thresholds and tyre age remain open.
+**Boundary.** Count in-box time in continuous duty. Exclude it from total driving. Mark missing coverage PARTIAL. Never invent unobserved driving, unlimited incidents, a reset or a substitution.
 
-[![003G · 02 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/02.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/02.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/02.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s02)
 
 ### 03 · Weather
 
-**Design.** Use six cards. Track and air temperatures share the top-left card. Current rain intensity and surface share the other. Wind and humidity follow. Sunrise and sunset use the bottom left and right.
+**Design.** Keep six cards. Show separate track and air changes to one decimal over five minutes. WARMING at +0.5 °C or higher is amber, COOLING at −0.5 °C or lower cyan, otherwise STABLE. Keep actual signed change. Separate measured intensity, wet surface and forecast probability. Retain humidity and distinct simulation sunrise and sunset with real elapsed countdowns.
 
-**Implementation.** Independent 300-second track and air changes use session time. WARMING starts at +0.5°C and COOLING at −0.5°C. Show signed changes. Record actual rain percentage separately from wetness and forecast.
+**Current.** RE.TrackChangeC and AirChangeC use session coverage. RE.RainPercent and Surface are distinct. Existing wind is raw. Solar values remain blank. Omit redundant SIM TIME and humidity captions where headings and units suffice.
 
-**Boundary.** Show DRY at zero. Rain bands, solar events and aviation wind direction need verified inputs. Keep numerical raw degrees and km/h. Clear interrupted temperature windows.
+**Boundary.** Classify before rounding. Verify intensity bands and wind FROM, radians and map orientation first. FogLevel is an investigation lead only. No desktop date or guessed solar event.
 
-[![003G · 03 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/03.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/03.jpg)
-
-[Previous illustration](../Reviews/2026-12-23_Race_Engineer_003D/03.png)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/03.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s03)
 
 ### 04 · Track Map
 
-**Design.** Tap the map to switch between static and driver-heading displays. Keep temperature and surface at lower left, actual on-track count at lower right and rubber state across the width.
+**Design.** Keep both native maps, circuit configuration and readable starting and live CLASS AVG. Show track temperature, surface, rubber and active/original count, e.g. 42/56. Count all classes including lane transit. Exclude box occupants and ineligible entries. Disable unsupported modes.
 
-**Implementation.** EngineerCircuit retains both native generated-map objects. The heading view requires Driving. The static observer view warns that the marker is unverified. Wind stays numeric. The idle preview has no map geometry.
+**Current.** EngineerCircuit uses RE.Driving and RE.Valid. RE.StartingAverage, LiveAverage, Occupancy and StartingField require their own coverage. Idle static geometry was absent. Observer heading was unavailable.
 
-**Boundary.** Use starting and live class arithmetic means. Occupancy includes lane transit and excludes stationary box or off-track entries. A late join leaves the original denominator blank. The native marker and static wind orientation need verification.
+**Boundary.** Use a static wind arrow only after frame qualification. Keep unknown starting fields unknown after late joins. Investigate per-car WATCH colour support without a custom map or promised native recolouring.
 
-[![003G · 04 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/04.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/04.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/04.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s04)
 
 ### 05 · Racing Ahead
 
-**Design.** RACE follows the effective class competitor ahead. TRACK requests the nearest physical same-class car. Read a positive distance as ahead, not as an advantage.
+**Design.** Mirror 07. Distinguish effective class race order from nearest same-class physical traffic. Keep signed gap, qualified three-lap pace, lap deltas, team, car type, licence/SR, iRating comparison, friend or risk tags, visits and transient notices. Provide a WATCH shortcut.
 
-**Implementation.** Compare eligible threes before rounding. Negative rival minus team pace is red. Keep blended fight estimates separate. Higher rival iRating is red. Higher comparable SR is green. Notices reflect current entry and driver.
+**Current.** EngineerAhead switches RE.Ahead and RE.Physical.Ahead. A negative rival-minus-us pace means a faster rival and is red. Higher rival iRating is red, higher comparable SR green. Require matching licence class and discipline for numerical SR differences.
 
-**Boundary.** Search up to five verified CarSA slots per side using effective or verified native class. Withhold ambiguous subjects. Confirm licence discipline and class assignment after substitutions. No tyre-age inference.
+**Boundary.** Prefer full iRating. Compact 1350 to 1.4k only for display. Remove repeated AHEAD, RIVAL, EST and formula explanations. Preserve alert, provenance and invalidity cues. WATCH is pending.
 
-[![003G · 05 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/05.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/05.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/05.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s05)
 
-[Previous illustration](../Reviews/2026-12-23_Race_Engineer_003E/05.jpg)
+### 06 · Our Car and H2H
 
-### 06 · Our Car / H2H
+**Design.** Keep the black background, six sectors and existing driver widgets. Enlarge names and timings. Use qualified class colours and an expand symbol instead of FULL REFERENCE. Retain RACE, TRACK, PB or future WATCH through expansion and return. Centre Fight Ahead, Last vs Stint Best and Fight Behind.
 
-**Design.** Use RACE, TRACK or PB. Tap the black reference area for the existing full view. Tap the centre comparison to open 02. Outer cards show closing estimates.
+**Current.** EngineerDuel and H2HStratDash choose guarded driver children or EngineerObserverRace, Physical and PB. RE.Subject remains the team. PB compares the active driver’s observed race best and the team race best independently, with separate wet and dry histories.
 
-**Implementation.** Preserve the driver children. For team observers, RACE uses effective order and TRACK uses qualified physical neighbours. PB compares the active driver’s live sectors with that driver’s and the team’s observed best in the same surface cohort.
+**Boundary.** Expanding PB opened RACE in 003G. Retention is now decided. Keep existing qualified H2H as fallback. Missing sectors stay individually blank. No mixed-driver, camera or shared learning substitution.
 
-**Boundary.** Discard partial and mixed laps. Show completed live splits only. No spectator profiles, camera fallback or full-history claim. Check rank withdrawal, driver return, wet and dry coverage, unavailable sectors and both sizes.
-
-[![003G · 06 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/06.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/06.jpg)
-
-[Previous illustration](../Reviews/2026-12-23_Race_Engineer_003D/06.png)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/06.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s06)
 
 ### 07 · Racing Behind
 
-**Design.** RACE follows the effective class competitor behind. TRACK has the same physical qualification rule as 05. The gap behind is negative.
+**Design.** Mirror 05. Preserve signed trailing gap, same-class TRACK alternative, three-lap pace, valid deltas, team and car type, licence/SR, iRating, risk or friend, pit visits, temporary notices and WATCH shortcut. Remove redundant BEHIND, RIVAL, EST and formula captions.
 
-**Implementation.** Rival minus team pace below zero is a faster pursuer and is red. A fight appears only with a current same-lap gap, closing direction and an existing valid FightLaps value. Rank changes invalidate the matched service and rating readouts.
+**Current.** EngineerBehind reads RE.Behind and RE.Physical.Behind. Preserve comparable licence rules and signed rival-minus-us pace. A shrinking trailing separation is a threat. Keep the team history through an active driver change.
 
-**Boundary.** Compare the raw eligible threes, independently of the eight-row window. Observed entries describe witnessed visits only. Retain the matched Opp.Behind1 fallback. No delta from rounded strings.
+**Boundary.** Distinguish visits from tyre age. Do not fabricate penalties, record laps or service changes. Never replace unknown rank with P0. Keep meaningful invalidity and transient notices.
 
-[![003G · 07 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/07.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/07.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/07.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s07)
 
-### 08 · Class / Track
+### 08 · Class Leaderboard
 
-**Design.** CLASS pins P1 in purple and separates it from the window. The team appears once in white. TRACK shows all classes, five ahead and five behind, around a white team row.
+**Design.** Add both clocks and CLASS / TRACK / WATCH. Remove the pace formula subtitle. Bold team above driver. Keep signed pace deltas, a purple pinned leader and one white team row without duplicated OUR CAR. If we lead, show one white row with a purple leader cue. TRACK shows five ahead and five behind across classes with class colours.
 
-**Implementation.** Pin P1 and redistribute rows at the edges. Show eligible last-three pace, witnessed visits and temporary notices in the secondary line. Pit, off-track, incoming driver and out-lap evidence have separate lifetimes. Preserve individual missing fields.
+**Current.** EngineerOrder reads RE.Board1–8 including TeamName, Driver, Gap, ThreeDeltaSec, Notice and Status. The existing CLASS / TRACK presentation has no stable WATCH selector. An incomplete number left a bare # in the illustrative physical view.
 
-**Boundary.** CLASS shows matched team labels, observed stint laps and raw three-lap comparisons. PB, PEN and unverified physical pace remain open. Selection needs a stable identity and revalidation.
+**Boundary.** Up to three same-class team entries retain amber stars through substitutions. Revalidate identity before a qualified own-class row opens detail. Preserve PIT, OUT, driver change and evidenced PB/PEN only. Never infer an event.
 
-[![003G · 08 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/08.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/08.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/08.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s08)
 
-### 09 · Fuel and Stint
+### 09 · Estimated Fuel and Stint
 
-**Design.** Keep target burn in the title. Select PUSH, NORMAL or SAVE. Fuel, burn, pit reserve and UPDATE open 10 with Preview. The active choice has a cyan outline.
+**Design.** Keep target burn, source and clocks in the header. Centre fuel, burn and reserve. Show percentage and equivalent litres. Compare observed actual minus valid target only on a common basis, in L/lap. Positive overburn red, negative saving green. PUSH / NORMAL / SAVE show one-decimal reaches and active cyan border plus dot.
 
-**Implementation.** PUSH, NORMAL and SAVE show simultaneous reach using the same reserve and pit fraction. Selection still governs the target lap and time. Zero remains measured. The original manual report supplies its lap during this session. Age and reminder retain their meaning.
+**Current.** RE.Mode, Target, BurnSource, FuelSource, Reserve and ReachPush / ReachNormal / ReachSave use EngineerOperations and StintFuelMath. RE.Confirmed and ConfirmedLap preserve original report evidence where known. RE.AgeSec and Reminder exist. The confirmation lap is not durable.
 
-**Boundary.** Without measured fuel, a missing report or age of at least 1200 seconds can trigger Reminder. No substituted burn band. A moving anchor cannot recover the original report lap after reload.
+**Boundary.** Keep target pit lap, laps and time to pit. Remove repetitive EST/CALC only. Show amount, original lap and age. Without measurement retain the missing-report reminder and highlight overdue in amber at 20 minutes. Measured zero wins over any estimate.
 
-[![003G · 09 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/09.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/09.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/09.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s09)
 
-### 10 · Fuel controls
+### 10 · Update Fuel and Burn
 
-**Design.** Owner target B has immediate ±1 L, ±0.1 L/lap and ±5 percentage point reserve edits from 0 to 30% of one lap. Only an explicit fuel confirmation should record a report. Reserve alone must not reset age.
+**Design.** Latest target uses ±1 L quantity and ±0.05 L/lap burn to two decimals. Reserve changes by five percentage points over 0–30% of one lap, with equivalent litres. Live Engineer edits persist through RETURN and WIDGETS. Only CONFIRM FUEL records amount, progress and report time. Show target pit lap, laps and time to pit.
 
-**Implementation.** Current safe fallback uses a revision-bound draft. Burn displays two decimals. Inherited reserve is read-only. RELOAD starts a fresh preview. APPLY explicitly confirms. RETURN and WIDGETS each discard the draft. No ASSUME FULL.
+**Current.** Current 003G fallback uses RE.Preview, LitreUp/Down and BurnUp/Down at ±0.10 L/lap. Reload refreshes the draft. Apply commits it. Both exits invoke RE.Cancel and discard unapplied edits. Reserve is inherited read-only. Keep this intact pending transaction approval.
 
-**Boundary.** The existing operation accounts for movement once from the preview observation. It cannot retain live edits or synchronise a local reserve override. Keep Apply and Reload until the full replacement is authorised.
+**Boundary.** Amber on quantity or burn changes or when due. Reserve alone neither dirties fuel nor resets age. Reject stale revision and correct movement exactly once. Measured data remains authoritative. No ASSUME FULL or shared reserve write.
 
-[![003G · 10 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/10.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/10.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/10.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s10)
 
 ### 11 · Next Pit Stop
 
-**Design.** Four equal rows place services above transit, box and total pit loss, then current setup, then BEHIND / OUR CAR / AHEAD on exit. ADJUST opens 12. RETURN goes home.
+**Design.** Four equal rows. Header shows target lap, countdown and service regulation. Row one has fuel, achievable MAX uplift when known, tyres and bulk selection. Row two reconciles PIT LANE LOSS, BOX TIME and TOTAL PIT LOSS. Row three defaults to TYRE STATUS with selectable CAR SETUP. Row four shows same-class BEHIND / OUR CAR / AHEAD, white centre outline and signed position change.
 
-**Implementation.** EngineerStop shares local services and toggles. The rule names sequential or simultaneous operation and shows the NEC factor when applicable. Lane loss includes transition. Box includes overhead. Total loss includes both once. Class exit remains the player forecast.
+**Current.** EngineerStop shares RE.ZeroMax, Tyres and ToggleServices. LaneLossSec includes transition. BoxSec includes service overhead. LossSec sums them once. ServiceRule and NecPercent label the selected model. Existing exit estimates are player-based.
 
-**Boundary.** The Opponents forecast does not consume the Engineer plan. Overall exit, true lane transit and unverified car adjustments remain unknown.
+**Boundary.** Start with pit this lap, optionally next planned stop. Freeze a qualified forecast per visit and compare with actual after exit. Keep history only on an identity match. Do not substitute a player projection for a local plan.
 
-[![003G · 11 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/11.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/11.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/11.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s11)
 
 ### 12 · Adjust Pit Plan
 
-**Design.** RETURN goes to 11. Service changes take effect locally at once. Four tyres cycle OFF, DRY and WET. Cyan means on, blue wet and grey off. A selected repair remains removable.
+**Design.** Keep large service captions, immediate local taps and RETURN to 11. Target direct ZERO from custom and direct MAX. Step down from achievable headroom, flag fixed requests above space and grey unsupported controls. Show remaining fast repairs, unlimited only with evidence, otherwise a dash. A selected repair stays removable.
 
-**Implementation.** CLEAR ALL removes services. SELECT ALL restores MAX, prior compound and tear-off without selecting repair. ZERO works from MAX. MAX works from finite quantities. ±1 L works only for finite requests. No intermediate MAX on ZERO.
+**Current.** RE.ZeroMax currently toggles. AddDown from MAX uses capacity. RE.RepairAvailable is boolean. ToggleServices clears all requests or restores MAX, previous planned compound and tear-off without repair. LaneLossSec, TyreServiceSec, RefuelSec and LossSec use the selected rule.
 
-**Boundary.** Modelled tyre and refuel seconds are separate, even when concurrent. Direct ZERO and MAX and a headroom-aware step down remain deferred. Existing MAX decrement uses capacity.
+**Boundary.** Investigate repeat only. Under simultaneous service alone, show model-supported limiting work and spare time or extra feasible fuel as advice. Apply the shared compound warning throughout Engineer views. Never change a request automatically.
 
-[![003G · 12 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/12.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/12.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/12.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s12)
 
 ### 13 · Automatic Pit
 
-**Design.** When enabled, a genuine lane visit opens the shared service view. The title reads PIT STOP IN PROGRESS. DISMISS affects this visit only. The strip has no WIDGETS exit.
+**Design.** Keep enablement, phase title, regulation, DISMISS for this visit and genuine next-visit rearm. No Gallery shortcut. Show missed box only on evidence. Prioritise in-box progress with compact local controls and Adjust. Row one separates live team fuel, tyre progress and selected, observed, assumed or confirmed work. Row two shows lane elapsed, box elapsed and predicted exit time.
 
-**Implementation.** REVisit switches the timing row to lane elapsed, active box elapsed and estimated time to exit. Player readouts require the current driving subject. PitEngine supplies entry, approach, box, missed-box, leaving and exit phases.
+**Current.** RE.AutoPit and RE.PitPopup gate the overlay. RE.DismissPit is lane-bound. EngineerStop and the fixed Pit Exit strip reuse player-oriented inputs. 003G forced the mask and inspected the editor. That does not prove service, automatic dismissal or crew fuel visibility.
 
-**Boundary.** Use the qualified lane and pit cycle. A latched previous time cannot stand for a new stop. Zero in-box time is valid only while active. The Pit Exit display is temporary. Verify dismissal, next-visit rearm and restoration in SimHub.
+**Boundary.** Keep final verified box time through exit, then clear it. Row three obeys the two-repair gate. Row four holds same-class rivals and predicted position. The separate strip shows all-class forecast traffic with a single EXIT marker. See both design plates.
 
-[![003G · 13 · editor example](../Reviews/2026-12-24_Race_Engineer_003G/13.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/13.jpg)
+[003G editor view](../Reviews/2026-12-24_Race_Engineer_003G/13.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s13)
+
+![Illustrative target with team evidence](../Reviews/2026-12-26_Race_Engineer_003H/13-team.png)
+
+![Illustrative limited observer target](../Reviews/2026-12-26_Race_Engineer_003H/13-observer.png)
 
 ### 14 · Widget Gallery
 
-**Design.** Tap a whole column to select and return home. RETURN preserves the prior selection. Live Traffic contains both ±5 s and ±25 s. Gap Trend replaces the former Wide column. Pit Exit and Class Progress complete the set.
+**Design.** Keep four full-height columns in order. Retain clocks, enlarge titles, omit the selection subtitle and use a cyan border with green SELECTED. A full-column tap selects and returns home. RETURN changes neither widget nor scale. Disable every nested toggle, shortcut and service action in Gallery.
 
-**Implementation.** Live retains true positions and qualified priority. Gap Trend samples signed class distances at our coherent completed lap. Show two to five points per side. Positive team gain is green. Use straight connectors between adjacent samples. Leave breaks for missing laps. Pit Exit and Class Progress stay separate.
+**Current.** REPanel maps LalaRE003View1–4 pulses to Live, Gap Trend, Pit Exit and Class Progress. RE.WideTraffic is independent plugin memory. RELocked limits embedded inputs. DEV switched all four and zoomed. This proves neither restart persistence nor universal masking.
 
-**Boundary.** The lane view temporarily overrides the strip. No synthetic threats or inferred gain. Desired trend order runs oldest to latest across five completed laps, independently reset per target, with breaks for missing observations. Check rapid taps and propagation on physical displays.
+**Boundary.** Persist the last manual widget and last manual scale independently. First use Live ±5 s. Preserve both during automatic override. Ordinary strip shortcuts only. See the populated plate and interaction contract for all four widgets.
 
-[![003G · 14 · illustrative WPF](../Reviews/2026-12-24_Race_Engineer_003G/14.jpg)](../Reviews/2026-12-24_Race_Engineer_003G/14.jpg)
+[003G illustrative desktop view](../Reviews/2026-12-24_Race_Engineer_003G/14.jpg) · [Matrix and test](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md#s14)
 
-[Previous illustration](../Reviews/2026-12-23_Race_Engineer_003D/14.png)
+![Illustrative populated gallery target](../Reviews/2026-12-26_Race_Engineer_003H/14-gallery.png)
+
+## Strip and gallery contract
+
+**Live Traffic.** One ordinary header toggles ±5 s / ±25 s. Preserve true anchor positions and the team marker, class edges, concise notices, qualified threat priority and amber WATCH stars. Move labels only. Suppress incomplete threat strings.
+
+**Gap Trend.** Show larger signed current gaps, position and number. Plot five completed team laps, oldest left. Join adjacent valid points with straight segments and break on missing data. Keep histories and resets independent. Use GAINED / LOST from our perspective. Outside Gallery the Ahead graph opens 05 and Behind opens 07. Unknown history never generates a point.
+
+**Pit Exit.** All instances use one fixed white EXIT P7 marker, or EXIT — if position is unavailable. Remove OUR EXIT and the separate class-position footer. Keep the curved merge arrow, all-class forecast neighbours, signed gaps, proximity spacing and qualified threats. Never fill a missing forecast with live traffic. Separate same-class outcome rows from the physical merge strip.
+
+**Class Progress.** Eight compact rows, purple leader, one white team row, amber WATCH stars and qualified statuses. Outside Gallery a tap opens 08 CLASS. The existing linked traffic strip stays shared.
+
+**Preference lifetime.** Save the last manual widget and last manual Live scale independently, including a deliberate Pit Exit selection. Defaults are Live and ±5 s. An automatic override affects only the visible strip. Restore the manual pair on leaving override. Navigation, dismissal, preview construction, automatic entry and exit never save a choice.
 
 ## Automatic assistance and activation
 
-Rejoin Assist stays independent of Pit Exit. RERejoinActive combines Driving with the original Alerts condition once. Overview, Detail navigation and Automatic pit gate their entire outer host. When active, the unchanged child and inert shield mask the underlying controls together. Cancellation remains external.
+**Rejoin Assist.** In 003G, RERejoinActive gates Overview, detail navigation and automatic pit hosts. Driving, RejoinAlertReasonCode > 50, OverlayDashShowRejoinAssist and no changed MsgCxPressed within 20000 ms govern the outer shield. Preserve the original child and existing priority. Retest all 74 overlaps, the 50/51 boundary and delayed onset separately.
 
-The source condition is RejoinAlertReasonCode > 50 with OverlayDashShowRejoinAssist enabled and no changed MsgCxPressed in 20000 ms. The supplied Alerts root, parent and child contain no MsgCx tap button. The existing shared MsgCx action also affects other message engines and pit fault recovery. RE.Acknowledge clears Engineer messages only. No replacement dispatcher was installed. Control Mapper routes MsgCx to the shared action. The 003E probe reproduced blocked central taps with the outer host visible and child inactive. 003G cleared the blocked Behind tap. Verify gate onset, mapped input and all 74 intersections.
+**Cancellation.** Control Mapper routes MsgCx externally. It also affects other message engines and pit fault recovery. The Alerts root, parent and child supply no MsgCx tap button. RE.Acknowledge clears Engineer messages only. Do not add another dispatcher or timer.
 
-Live Traffic retains the 270-pixel half range and original signed anchor ticks. Label overlap suppression protects a 37-pixel team half-band and uses 33-pixel separation in upstream draw priority. Pit Exit draws a different road. The upper car has a positive projected gap, the lower a negative one. Labels move closer for smaller gaps and stop at the card bounds. Numeric gaps remain visible. No traffic values substitute for missing predictions.
+**Traffic geometry.** 003G Live Traffic uses a 270-pixel half range, true signed anchors, a protected 37-pixel team half-band and 33-pixel label separation in upstream priority order. Preserve qualified threats. The separate Pit Exit road places positive gaps above and negative below, moving labels with proximity within bounds. Keep the numbers visible.
+
+**Evidence limit.** 003E reproduced the hidden obstruction. The 003G inactive Behind tap passed in desktop WPF. A forced mask and simulated counter cannot prove physical routing, mapped cancellation, exact onset or first paint. No active session or installation check in 003H.
 
 ## Dependency register
 
-All rows require owner review before extending behaviour. Each proposal stays within the existing source owner.
-
-|Area|Owner and source|Smallest change or decision|Guard and acceptance test|
-|---|---|---|---|
-|00 · Clocks|Engineer settings and original plan instants|Optional zone, local HHmm with zone, date-aware DST. Keep UTC as default.|Test ambiguous and skipped times, day rollover and SIM independence.|
-|01 · Plan|Engineer plan and history|Rows, target, service and offset now published. Class and overall lapping still need qualified forecasts.|Check hold and original revision parity. Preserve #929.|
-|02 · Stint|Engineer and incident rules|Historical comparisons now published. Verify initial and subsequent incident warnings. Seat time and tyre changes need evidence.|Test counter resets, swaps and missing coverage. Retain #931.|
-|03–04 · Venue|Engineer weather and roster views|Trend, observed averages and occupancy added. Verify solar time, rain bands, wind frame and static arrow.|Test grid coverage, gaps, rollover, night, surface, transit and spectator views.|
-|05–08 · Identity|Engineer, Opponents, CarSA and LapReference|Observer references, ratings and notices added. Verify sector stamps, class scope and SR. Records and penalties need separate evidence.|Reject stale identities and mixed laps. Test repeated swaps, pit masking and role changes.|
-|09 · Reach|Engineer operations and StintFuelMath|All reaches and in-memory report lap added. Draft estimates still need a valid token.|Test each mode, measured zero, reload, conflicts and movement.|
-|10 · Live edits|Engineer operations and plugin view|Authorise synchronised local edits, reserve in 5-point steps over 0–30% of one lap, equivalent litres and a dirty state. Only CONFIRM FUEL records fuel, progress and age.|Never write measured fuel or Strategy. Test reserve alone, conflict, movement exactly once, both exits and amber confirmation.|
-|11–12 · Services|Engineer and current model|Rule, NEC, lane loss and components added. Need true transit, direct controls, headroom and verified car settings.|Check overlap, transition, overhead, no rate and repair.|
-|11–14 · Exit|Engineer projection using Opponents and local model|Add plan-specific overall and class exit, observer phases, uncertainty and verified threat flags. Keep current driver estimates distinct.|Test entry, box, exit, drive-through, stale order, missed box and competing visits. No inferred threat thresholds.|
-|14 · Trend|Engineer session history|Raw signed points at coherent lap edges. No interpolated samples. Verify upstream refresh order.|Test missing points, substitutions, lane entry, target changes and lap offsets.|
-|14 · Touch|Engineer display state if native pulses fail|Decide device scope and add atomic selection with readback only if host checks show a need.|Test repeated shortest touches, zoom, multiple renderers and restoration after visits.|
-|Rejoin · Routing|Alerts and Engineer|One dashboard variable gates all three outer hosts. Original widget retained.|Check physical centre and edge taps, reason 50/51, cancellation and reappearance.|
+Use the [screen-by-screen register](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md) for owners, missing inputs and next tests. See [interface decisions](../Reviews/2026-12-26_Race_Engineer_003H/Dependencies.md) and [all 49 proposed guidance keys](../Reviews/2026-12-26_Race_Engineer_003H/Guidance.csv) before proposing shared inputs. Strategy stays read-only.
 
 ## Source and verification matrix
 
-|Evidence|Result|Limit|
-|---|---|---|
-|003F b28ebbea to 003G 1af8dce5|Straight segments in EngineerTrend. The other 31 payloads match. All 634 RE keys listed in the idle host.|Registration alone cannot qualify the subject or freshness.|
-|Visual Studio MSBuild 17.14.60|Release Any CPU, .NET Framework 4.8, C# 7.3. Zero warnings or errors.|Incremental output matches installed candidate.|
-|Automated logic|822 Engineer, 48 Rejoin, 240 driver reference, 23 Driver/Strategy and 17 display checks passed.|Inherited #942 cases remain separate.|
-|Static integration|492 RE references, 610 NCalc expressions, 20 actions. JS covered 256 sites and 199 assertions.|74 source intersections. Six prior external findings outside Engineer.|
-|Licensed 9.13.11|Idle DEV, illustrative WPF and editor. Behind passed inactive. Mask returned after simulated cancellation. Export and isolated reimport matched.|Verify activation delay, mapped cancellation, priority, hardware, first paint and supervised active roles.|
+Retain the [003G verification record](../Reviews/2026-12-24_Race_Engineer_003G/Audit.md) for historical compilation, offline suites, inherited findings, 31 unchanged payloads and native limits. The [003H checklist](../Reviews/2026-12-26_Race_Engineer_003H/Acceptance.md) distinguishes outstanding tests from that evidence. No transfer of runtime acceptance to a design target.
 
-Property Snapshot list reviewed. RE. inherits CarOppH2H. No capture. UKSIM released. Retain #903, #904, #919, #929, #931 and #932. Hold #1014, #956 and #968. No merge or release.
+## Decision and evidence
+
+First proposal only · [plugin-only fixed-schedule recovery](../Reviews/2026-12-26_Race_Engineer_003H/Recovery.md). No automatic replacement, optimisation, simulator commands, settings changes or changes to Strategy, Follow or shared learning. Preserve [ENGINEER 002E](../Reviews/2026-12-19_Race_Engineer_002/002E-G-Resume.md) and [003G gates](../Reviews/2026-12-26_Race_Engineer_003H/Acceptance.md). A future native allocation is separate. Preserve #956, #968 and #1014 as independent draft holds and #985 as historical evidence.

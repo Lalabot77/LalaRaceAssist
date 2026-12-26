@@ -1,3 +1,7 @@
+## ENGINEER 003H — Dashboard Owner Review and v0.4 Briefing (#881 #900 #904)
+
+Documentation only · [003H](../Reviews/2026-12-26_Race_Engineer_003H/README.md) updates the v0.4 design draft and PDF, screen and dependency matrices, illustrative pit and Gallery layouts and outstanding acceptance cases. No executable, dashboard, registration, settings, runtime or operational guide change.
+
 ## TASK 003G — RACE ENGINEER — Native Dashboard Acceptance and Active Property Qualification (#881 #904)
 
 User-facing · Gap Trend now joins adjacent valid observations with straight segments. Missing data still breaks the line. Internal · [WPF evidence, package identities and idle catalogue](../Reviews/2026-12-24_Race_Engineer_003G/README.md). No plugin, action, lifecycle or timing change. Rejoin activation timing remains under review. Active telemetry outstanding.

@@ -1,3 +1,7 @@
+## ENGINEER 003H — Dashboard Owner Review and v0.4 Briefing
+
+OWNER REVIEW · [003H documentation](Reviews/2026-12-26_Race_Engineer_003H/README.md) on #1014. Written decisions cover 00–14. No change to 003G functionality or transfer of historical acceptance. 003G released UKSIM. DASH 004B holds runtime. Fixed-schedule recovery is proposed only. Retain ENGINEER 002 and 003 and independent holds on #956, #968 and #1014.
+
 ## TASK 003G — RACE ENGINEER — Native Dashboard Acceptance and Active Property Qualification
 
 OWNER REVIEW · [003G evidence](Reviews/2026-12-24_Race_Engineer_003G/README.md). #1014 draft HOLD. UKSIM Live desktop retest passed the original inactive obstruction point. Resolve onset timing, real MsgCx, active properties, service, presentation timing and tablet coverage before acceptance. Candidate DLL and Engineer DEV/PREVIEW v0.1.1 retained. UKSIM released. Preserve #956 and #968.
