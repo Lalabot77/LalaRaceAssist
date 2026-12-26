@@ -1,6 +1,6 @@
 ## WORKFLOW 002F — Experimental Replay SDK Access and Diagnostic Evidence Qualification
 
-**HOLD before playback** · [Experimental 0.2.0.0](../Tools/LalaDevelopmentTools/Qualification_002F.md) reported Live without frame data in all 272 idle samples. Export, independent removal, restart and recovery passed. UKSIM released. Zero replay attempts. No production change.
+**OWNER REVIEW** · [Experimental 0.2.0.0](../Tools/LalaDevelopmentTools/Qualification_002F.md) tracked Live → Replay → Live. DataCore retained Replay. The desktop click failed and timely takeover remains unverified. One supervised pass, recovery verified, UKSIM released. No production change.
 
 ## WORKFLOW 002E — Passive Replay Observation and SDK Qualification
 

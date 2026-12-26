@@ -40,7 +40,7 @@ Only with a dedicated allocation and local supervision under [host protection](.
 
 ## Qualification decisions
 
-[002F qualification](Qualification_002F.md) compares sampled source values with native boundaries. Use the separate 002F output directories above to preserve the 0.1.0.0 build.
+[002F qualification](Qualification_002F.md) recorded 50 advancing Replay samples and ten subsequent Live samples with absent status and retained DataCore Replay. The visible Live click attempt failed. Timely takeover was not verified. No SDK control tested. Use the separate 002F output directories above to preserve the 0.1.0.0 build.
 
 [25 December 2026](../../Docs/Reviews/2026-12-25_Workflow_002D/README.md) · Loading, idle property delivery, orderly removal and independent restart passed on UKSIM. The callback manager argument was present but there was no normalised frame. Neither authoritative mode nor replay status is available from this path at idle. Direct manager access requires a supported thread, lifetime, nullability and freshness contract. The 002D run gave no playback or transition credit.
 

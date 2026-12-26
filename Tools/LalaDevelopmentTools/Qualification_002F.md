@@ -44,4 +44,63 @@ Sample gaps ranged from 500.002 to 517.399 ms, averaging 510.084 ms. First read 
 
 Restored the 52 changed settings, cache and backup files after private preservation and removal of the verified DLL. A fresh production-only process showed Lala Race Assist v1.1 Loaded and Monitor Ready, handled 1,564 callbacks and exited normally without a development dependency. Restored the 39 attributable restart changes. Both reconciliations matched all 3,496 protected hashes, both Snapshot destinations and the 147-file recording inventory. The original candidate was unchanged. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8075742435) with SimHub closed and no worker active.
 
-**HOLD before playback** at owner request. Zero of three attempts consumed. No observation of active playback, return, retained values or transition timing on 0.2.0.0. No SDK control recommendation can be qualified from idle. Resume only with current supervision, fresh allocation, protection and a clear start cue. Manual Live takes priority over repositioning windows. The history does not depend on screen visibility.
+The owner paused before playback on 25 December. No pass consumed that day.
+
+## Supervised playback · 26 December 2026
+
+**OWNER REVIEW · observation succeeded on one pass. Timely desktop termination was not demonstrated.** The owner resumed supervision and requested a first attempt at the visible Live button with owner takeover at 15 seconds. [Exclusive acquisition](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8081038647) followed confirmation of no competing reservation. The previous owner session had already exited. The new closed-host baseline included the owner's adjusted window positions. The candidate, SDK and recording family hashes matched. Activation and manager recreation completed before the baseline. A fresh licensed 9.13.11 process ran Lala Race Assist and the same development DLL described above. Snapshot OFF. No active simulator.
+
+### Comparison
+
+One normal End exported 323 consecutive, instance-matched, 34-field rows. All manager reads agreed across the status call. No field faults. Replay here means SimHub telemetry playback. The visible simulator-specific IsGameReplay flag was false even during this playback.
+
+|Sample sequence|Visible host and native evidence|DataCore lookup|NewData frame|GameManager|GetReplayStatus and recording|Timing and validity|
+|---|---|---|---|---|---|---|
+|1–263 idle|Live visibly selected, waiting, GameRunning 0, no new Replay yet|Blank, UI null|NoFrame / Unknown|Observed Live|Absent|No position or timing|
+|264–313 active|Native Replay, Replay selected, Controls present, GameRunning 1|Replay|Reported / Replay|Observed Replay|Populated, Pit Entries, 24 → 1,521 / 9,460|50 advancing samples, timestamps present and used, 1×, unpaused|
+|314 first sample after return|Native Live and disconnect, Controls no longer listed on subsequent inspection. No saved post-click Live highlight|Replay|NoFrame / Unknown|Observed Live|Absent|Position, identity and timing cleared|
+|315–323 settling|No native restart, then normal exit|Replay|NoFrame / Unknown|Observed Live|Absent|Nine further samples with no playback fields|
+
+The visible property panel at sequence 265 showed both reported modes as Replay, status Populated and Snapshot OFF. The second window showed Pit Entries, McLaren 720S GT3 EVO at Spielberg GP, 96/9,460, range 0–9,460, recorded timestamps selected and speed ×1. Every populated SDK status matched the authorised recording basename (including the JSON suffix), car, track, description, total, range, timestamp flags, multiplier and pause state. Only the basename and selected metadata were sampled. The three independently verified file hashes establish which local recording family was expected. SDK metadata alone cannot authenticate content.
+
+|Representative sequence|UTC within 01:18|Manager|Frame|DataCore|Status|Position|
+|---|---|---|---|---|---|---|
+|263|19.226|Live|Unknown|blank|Absent|—|
+|264|19.727|Replay|Replay|Replay|Populated|24|
+|266|20.778|Replay|Replay|Replay|Populated|87|
+|267|21.295|Replay|Replay|Replay|Populated|118|
+|313|44.728|Replay|Replay|Replay|Populated|1,521|
+|314|45.244|Live|Unknown|Replay|Absent|—|
+|323|49.860|Live|Unknown|Replay|Absent|—|
+
+### Evidence and limits
+
+The visible 96 was bracketed by SDK positions 87 and 118. With a one-based interpretation of the verified increasing index, positions 24 and 1,521 correspond to 0.3868278 and 25.4650519 seconds. Index advance was 25.0782 seconds over 25.0011 monotonic seconds (ratio 1.0031). A zero-based interpretation gives 25.0833 seconds. This supports effective 1× without resolving exact frame numbering, refresh latency or a precise instantaneous rate. No rewind or restart observed. About 132 seconds of indexed EOF margin remained at native Live.
+
+All times below use the same UKSIM GMT / UTC clock, 01:18 on 26 December. Wall-clock observations are rounded to milliseconds. The log tail polled about every 100 ms. Receipt includes buffering and scheduling. Neither a native event nor a sampled value timestamps a physical click.
+
+|Event|Seconds within minute|Interpretation|
+|---|---|---|
+|Guard invocation|13.626|Both original workers matched process start and log offset. Both CSVs grew from one row to two before play. 90-second budget.|
+|Play input request / native Replay / first receipt|19.232 / 19.321 / 19.438|Replay 5.695 s after guard invocation. First sampled Replay about 406 ms after native entry.|
+|Desktop Live request|31.208|11.887 s after native Replay. The tool rejected the screenshot reference after inspecting the second window. No successful click by Codex.|
+|Native Live / receipt / first sampled Live|45.182 / 45.218 / 45.244|25.861 s after Replay and 31.556 s after guard invocation. Sampled Live about 62 ms after native Live.|
+|Manager stopping / Final Exit|50.665 / 50.724|5.483 s to manager stop after Live. Original settling and reserve behaviour preserved.|
+
+The owner was the manual fallback. Replay was still visible after the planned takeover point. The successful input source and exact selection time were not independently recorded. The native acknowledgement arrived 0.861 s after the earlier intervention boundary (Replay +25 s) and before guard +40 s. Neither on-time intervention nor the 10-second click-to-ack target is verified. The desktop tool's expired screenshot reference is a concrete failure of this attempt. Do not rely on conversational timing. No automated controller, repeat pass or change to the guard. One of three authorised passes used. Another pass would add exposure without resolving a missing observation.
+
+### Callback and recovery
+
+All 323 samples used one managed callback thread with the same manager after first access. The first populated status was followed by 49 observations of the same wrapper and then null. There was no sampled replacement or disagreement. These are installation-specific observations, without a thread-safety or lifetime guarantee. A transition between samples or callbacks stopping entirely can leave a blind interval. Idle callbacks continued here. A stale delegate or absent frame cannot certify Live.
+
+Gaps were 500.006–537.639 ms (mean 509.935 ms). Active read times averaged 0.026 ms with a 0.7264 ms maximum. SimHub reported 12.429 ms across 9,839 development callbacks and 0.003 s for End. These are short-run measurements. No relevant exception or host stall observed.
+
+Both default workers recorded 30 monitoring rows apiece, maximum gap below 1.107 s, empty error files and returned to Live with exit=True. Original process and both workers exited. No restart or Snapshot activity. Preserved log, receipts, guard outputs, CSV and changed files privately. Removed only the verified development DLL and archived its export. Restored 55 attributable settings, cache, backup and data-store changes. All 3,496 protected hashes matched the fresh baseline, including retained dashboards and existing candidate. Both Snapshot roots (four files), 147 recording entries and three recording hashes matched. Reused the preceding production-only restart for the unchanged binary. No new dependency or loader problem required a second restart. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8081148548) closed with no guard outstanding.
+
+### Disposition
+
+- **Transport observation** — GameManager positively distinguished Live from unavailable frame data and tracked native Replay and return in this run. Normalised Replay was useful during playback only. Status identified progress and timing while populated and cleared on return. Validate fresh mode, expected identity and advancing status together.
+- **Production follow-up** — DataCore retained Replay through the last sample 4.678 s after native Live. This confirms a retained lookup beyond the earlier UI finding. Production logged session invalidation and loss of live snapshot availability on disconnect. No evidence of corrupt learning, an incorrect Engineer decision, diagnostic suppression or a stale live session. Investigate disconnect and the first valid reconnect separately in the consumers above. No production fix in scope.
+- **Future control** — The observation path merits a separately authorised feasibility test. Read success establishes no setter safety. Require a verified execution context, expected active recording, fresh matching process and mode, refusal during Record, real simulator use, ambiguous data or shutdown, one explicit request and no retries. Keep the owner and independent guard. Require native Live plus independent UI evidence, no advancing replay and no restart. Compare with fresh manager Live. Instrument request and receipt on a common clock. Do not use DataCore or lack of frames as a completion signal. No control or subsequent work commissioned.
+
+Compilation, isolated tests and static checks remain those of the unchanged verified binary above. Installed qualification is limited to one supervised observation and protected recovery. No SDK write, reliable desktop termination, repeatability, Snapshot acceptance or production readiness claim.
