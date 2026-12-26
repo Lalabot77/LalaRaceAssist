@@ -1,3 +1,23 @@
+## WORKFLOW 002H — Post-Termination Lifecycle and Repeatability (#881)
+
+[0.4.0.0](../../Tools/LalaDevelopmentTools/Qualification_002H.md) separates two one-shot SDK Live permissions and adds an isolated two-worker proposal for supervised testing with Snapshot off. Offline build and fixtures passed. Command Centre guard review pending. No UKSIM allocation, production or Snapshot changes.
+
+## WORKFLOW 002G — Experimental Explicit SDK Return-to-Live Qualification (#881)
+
+[0.3.0.0](../../Tools/LalaDevelopmentTools/Qualification_002G.md) adds an explicitly armed single Live assignment on the WPF dispatcher. Offline checks passed. UKSIM PARTIAL. One request stopped telemetry playback without owner fallback. Replay Controls remained visible. Restored and released. No production change.
+
+## WORKFLOW 002F — Experimental Replay SDK Access and Diagnostic Evidence Qualification (#881)
+
+Internal only. [0.2.0.0](../../Tools/LalaDevelopmentTools/Qualification_002F.md) samples the supplied frame, DataCore and public manager interfaces independently. Adds three manager properties, fault isolation, private history and recovery fixtures. Idle Live, normal export and production-only recovery verified. One supervised pass confirmed manager mode, recording identity, progress and status clearing. DataCore retained Replay. The desktop Live attempt failed, with subsequent native Live outside the planned intervention window. No production exports or actions.
+
+## WORKFLOW 002E — Passive Replay Observation and SDK Qualification (#881)
+
+Internal evidence only. [Recorded 1× and manual Live](../../Tools/LalaDevelopmentTools/Qualification_002E.md) corroborated externally. No safe manager read contract established. No change to executable behaviour, guard policy or production.
+
+## WORKFLOW 002D — Development Plugin Loading and Passive Live Qualification (#881)
+
+Internal only. Added an independent x86 development DLL and [offline tests](../../Tools/LalaDevelopmentTools/README.md). [UKSIM qualification](../Reviews/2026-12-25_Workflow_002D/README.md) verified load, idle callback delivery, removal and restart. No frame was available to confirm transport mode. No production, Snapshot, guard or release change.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.

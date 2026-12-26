@@ -1,3 +1,23 @@
+## WORKFLOW 002H — Post-Termination Lifecycle and Repeatability (#881)
+
+[0.4.0.0](../Tools/LalaDevelopmentTools/Qualification_002H.md) separates two one-shot SDK Live permissions and adds an isolated two-worker proposal for supervised testing with Snapshot off. Offline build and fixtures passed. Command Centre guard review pending. No UKSIM allocation, production or Snapshot changes.
+
+## WORKFLOW 002G — Experimental Explicit SDK Return-to-Live Qualification (#881)
+
+[0.3.0.0](../Tools/LalaDevelopmentTools/Qualification_002G.md) adds an explicitly armed single Live assignment on the WPF dispatcher. Offline checks passed. UKSIM PARTIAL. One request stopped telemetry playback without owner fallback. Replay Controls remained visible. Restored and released. No production change.
+
+## WORKFLOW 002F — Experimental Replay SDK Access and Diagnostic Evidence Qualification
+
+**OWNER REVIEW** · [Experimental 0.2.0.0](../Tools/LalaDevelopmentTools/Qualification_002F.md) tracked Live → Replay → Live. DataCore retained Replay. The desktop click failed and timely takeover remains unverified. One supervised pass, recovery verified, UKSIM released. No production change.
+
+## WORKFLOW 002E — Passive Replay Observation and SDK Qualification
+
+**OWNER REVIEW** · [One supervised pass](../Tools/LalaDevelopmentTools/Qualification_002E.md) with the unchanged 002D observer. Native Live confirmed after 16.490 s. Active property values obscured. DataCore still displayed Replay after Live. UKSIM recovered and released. No control or Snapshot credit.
+
+## WORKFLOW 002D — Development Plugin Loading and Passive Live Qualification
+
+**OWNER REVIEW** · [#881 evidence](Reviews/2026-12-25_Workflow_002D/README.md). Standalone lifecycle passed. Passive idle qualification partial, with a refreshing sequence and no frame. UKSIM restored and released without the development DLL. No playback credit or change to production holds.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

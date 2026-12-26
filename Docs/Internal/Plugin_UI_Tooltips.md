@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+[Lala Development Tools](../../Tools/LalaDevelopmentTools/README.md) registers passive properties only. WORKFLOW 002H permits two separately armed private trials with no settings panel, bindings or production tooltips.
+
 Replay restarts preserve profile locks. [Fuel lifecycle](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) requires no new control or tooltip.
 
 Expand Planning Inputs to edit assumptions. Strategy → What If remains available offline. Race Plan snapshots the available Strategy basis. Build updates the working schedule. Save Original adds a version. Follow locks observed rows. What If accepts optional future overrides and requires Preview before Apply. Toggle Services clears the local plan or restores maximum fuel, the remembered compound and tear-off. Fast repair stays off on restore.
