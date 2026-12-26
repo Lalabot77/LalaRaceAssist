@@ -1,0 +1,165 @@
+using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+using LaunchPlugin;
+using static LaunchPlugin.RecoveryAuthority;
+
+internal static partial class Trials
+{
+    internal static long Ticks = Stopwatch.Frequency * 100;
+    private static int _checks;
+    private static void Check(bool ok, string reason)
+    {
+        if (!ok) throw new InvalidOperationException(reason);
+        _checks++;
+    }
+
+    private sealed class Source
+    {
+        internal readonly RecoveryAuthority Gate = new RecoveryAuthority(() => Ticks);
+        internal EngineerFrame Current;
+        internal Source() { Gate.Start(this); }
+
+        internal Observation Feed(double time, bool pause = false, Action<EngineerFrame> change = null)
+        {
+            var c = Gate.Begin(this);
+            Current = new EngineerFrame(c.Lifetime, c.Sequence) {
+                Generation = 1, Event = "live-2401-2-team", Entry = "77-77", Team = 77, TeamRace = true,
+                Number = "77", Player = 0, Driver = "Michael", Local = 2, Active = 2, Driving = true,
+                Spectating = false, Replay = false, DataCoreIsReplay = false, DataCoreMode = "Live",
+                SimulatorPlayback = false, Received = Current?.Time == time ? Current.Received : Ticks,
+                Time = time, SessionState = 4
+            };
+            change?.Invoke(Current);
+            Gate.Publish(c, Current, new Transport(true,true,Mode.Live,Mode.Live,Mode.Live,
+                Status.Absent,1,0,pause,false,false,true,true));
+            return Gate.ReadFor(Current);
+        }
+
+        internal Observation Arm(double time)
+        {
+            Check(Feed(time - .125).Reasons == Block.Seed, "seed");
+            var obs = Feed(time);
+            Check(obs.Qualified, "qualified advance");
+            return obs;
+        }
+
+        internal Admission Enter(Request prepared)
+        {
+            lock (prepared.OwnerSync) return Gate.TryEnterCommit(prepared, Current);
+        }
+    }
+
+    private sealed class Request : PreparedCommit
+    {
+        internal Func<bool> Validate = () => true;
+        internal Request(Observation origin, Guid? id = null, string key = null, string entry = null)
+            : base(origin, id ?? Guid.NewGuid(), key ?? origin.Frame.Event, entry ?? origin.Frame.Entry, new object()) { }
+        internal override bool ValidateOwner(EngineerFrame frame) => Monitor.IsEntered(OwnerSync) && Validate();
+    }
+
+    private static void Authority()
+    {
+        var s = new Source();
+        var initial = s.Arm(1);
+        var p = new Request(initial);
+        var veto = new Request(initial) { Validate = () => false };
+        Check(s.Enter(veto) == null, "owner veto mandatory");
+        Check(s.Gate.TryEnterCommit(p,s.Current) == null, "must own session monitor");
+        Check(s.Enter(new Request(default)) == null && s.Enter(new Request(initial, Guid.Empty)) == null, "empty");
+        Check(s.Enter(new Request(initial,key:"live-B")) == null &&
+            s.Enter(new Request(initial,entry:"77-78")) == null, "cannot redirect");
+        var oldFrame = s.Current;
+        s.Feed(1.125);
+        lock (p.OwnerSync) Check(s.Gate.TryEnterCommit(p,oldFrame) == null, "exact latest callback");
+        var admission = s.Enter(p);
+        Check(admission != null && admission.AdmittedAt.Sequence == s.Current.CallbackSequence, "later coherent frame");
+        var other = new Request(initial);
+        Check(s.Enter(other) == null && !admission.TryTake(other), "exclusive and bound");
+        lock (p.OwnerSync) Check(!admission.TryTake(p), "release telemetry monitor before delivery");
+        Check(admission.TryTake(p) && !admission.TryTake(p), "one delivery");
+        admission.Dispose();
+        Check(s.Enter(p) == null && s.Enter(new Request(initial,p.Operation)) == null, "ID spent");
+        using (var second = s.Enter(other))
+        {
+            admission.Dispose();
+            Check(second != null && s.Enter(new Request(initial)) == null, "old disposal cannot release newer writer");
+        }
+        var abandoned = new Request(initial);
+        var cancelled = s.Enter(abandoned);
+        cancelled.Dispose();
+        Check(!cancelled.TryTake(abandoned) && s.Enter(abandoned) == null, "disposed");
+
+        foreach (string loss in new[] { "end","restart","pause","event","team","role","generation","pending","mutation" })
+        {
+            s = new Source();
+            p = new Request(s.Arm(1));
+            switch (loss)
+            {
+                case "end": s.Gate.End(); break;
+                case "restart": s.Gate.Start(s); s.Arm(1); break;
+                case "pause": s.Feed(1.1,true); s.Arm(2); break;
+                case "event": s.Feed(1.1,change:f => f.Event = "live-2402-2-team"); s.Arm(2); break;
+                case "team": s.Feed(1.1,change:f => { f.Team = 8; f.Entry = "8-77"; }); s.Arm(2); break;
+                case "role": s.Feed(1.1,change:f => { f.Active = 3; f.Driving = false; }); s.Arm(2); break;
+                case "generation": s.Feed(1.1,change:f => f.Generation++); s.Arm(2); break;
+                case "pending": s.Gate.Begin(s); break;
+                case "mutation": s.Current.Active = 3; break;
+            }
+            Check(s.Enter(p) == null, "lost authority " + loss);
+        }
+
+        foreach (bool frozen in new[] { false,true })
+        foreach (int ms in new[] { 1999,2000,2001 })
+        {
+            s = new Source();
+            p = new Request(s.Arm(1));
+            long start = Ticks;
+            if (frozen)
+            {
+                Ticks += 1940 * Stopwatch.Frequency / 1000;
+                s.Feed(1);
+            }
+            Ticks = start + ms * Stopwatch.Frequency / 1000;
+            using (var grant = s.Enter(p))
+                Check((grant != null) == (ms < 2000), "deadline " + ms);
+            if (ms >= 2000)
+            {
+                var fresh = s.Arm(2);
+                Check(s.Enter(p) == null, "expired request cannot revive");
+                using (var grant = s.Enter(new Request(fresh))) Check(grant != null, "fresh operation");
+            }
+        }
+
+        s = new Source();
+        p = new Request(s.Arm(1));
+        p.Validate = () => {
+            var withdrawal = Task.Run(() => s.Gate.End());
+            Check(withdrawal.Wait(10000), "no CORE lock while validating owner");
+            return true;
+        };
+        Check(s.Enter(p) == null, "withdrawal between local check and CORE");
+        s = new Source();
+        p = new Request(s.Arm(1));
+        using (var first = s.Enter(p))
+        {
+            s.Gate.End();
+            s.Gate.Start(s);
+            other = new Request(s.Arm(1));
+            Check(s.Enter(other) == null && first.TryTake(p), "restart cannot cancel or overlap");
+        }
+        Check(s.Enter(p) == null, "old provider");
+        using (var next = s.Enter(other)) Check(next != null, "release after restart");
+
+        s = new Source();
+        p = new Request(s.Arm(1));
+        using (var held = s.Enter(p))
+        {
+            s.Feed(1.125,true);
+            Check(held.TryTake(p), "admission wins");
+        }
+        Check(!s.Gate.ReadFor(s.Current).Qualified && s.Enter(new Request(p.Origin)) == null,
+            "storage completion cannot restore authority");
+    }
+}

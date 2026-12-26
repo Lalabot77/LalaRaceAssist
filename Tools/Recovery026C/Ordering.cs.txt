@@ -1,0 +1,215 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using LaunchPlugin;
+
+internal static partial class Trials
+{
+    static void Ordering(string operation, string point)
+    {
+        string name = operation + " / " + point;
+        var r = new Race();
+        if (operation == "Undo") r.Apply();
+        string before = r.Primary, backup = r.Backup;
+        bool won = point == "admitted" || point == "replace" || point == "replaced";
+        Guid id;
+        bool blocked = false, timedOut = false;
+        int hits = 0;
+        using (var parked = new ManualResetEventSlim())
+        using (var resume = new ManualResetEventSlim())
+        {
+            Probe.Step = stage => {
+                if (stage != point) return;
+                hits++;
+                blocked = Monitor.IsEntered(r.Session.Sync);
+                parked.Set();
+                if (!resume.Wait(15000)) timedOut = true;
+            };
+            id = r.Queue(operation);
+            try
+            {
+                Check(parked.Wait(10000), "writer reached " + name);
+                Check(!blocked, "no session monitor " + name);
+                var telemetry = Task.Run(() => {
+                    // Advance the actual session while the ordered writer is stopped.
+                    r.Source.Feed(Now+.125);
+                    r.Tick();
+                    bool progressed = r.Session.Clock == Now+.125 && r.Source.Gate.ReadFor(r.Source.Current).Qualified;
+                    r.Source.Feed(Now+.25, true);
+                    // Switch to another represented event. Its read queues behind this write.
+                    r.Source.Feed(Now+.375,change:f => { f.Event = "live-2402-2-team"; f.Generation++; });
+                    r.Source.Feed(Now+.5,change:f => { f.Event = "live-2402-2-team"; f.Generation++; });
+                    r.Tick();
+                    return progressed && r.Session.Record.Key == "live-2402-2-team/77-77";
+                });
+                Check(telemetry.Wait(10000) && telemetry.Result, "telemetry blocked " + name);
+                Check((before != r.Primary) == (point == "replaced"), "ordered physical change " + name);
+            }
+            finally { resume.Set(); }
+            r.Session.Drain();
+        }
+        Check(hits == 1 && !timedOut, "exact barrier " + name);
+        Check(Probe.Admitted == (won ? 1 : 0) && Probe.Replaced == Probe.Admitted &&
+            Probe.Rejected == (won ? 0 : 1), "exact decision " + name);
+        Check(Directory.GetFiles(r.Folder,"*.json").Length == 1 &&
+            r.Session.FollowKey == null && r.Session.Record.Recovery == null, "no redirect or reattach " + name);
+        Check(won ? r.Primary != before && r.Backup == before : r.Primary == before && r.Backup == backup,
+            "primary and backup " + name);
+        var disk = r.Disk();
+        Check(disk.Key == Key && disk.Recovery.Gaps.Single().Unverified == 5, "original gap " + name);
+        if (operation == "save")
+            Check((disk.Operations.Quantity == 45) == won && disk.Recovery.Audit.Count == 0, "ordinary " + name);
+        else
+        {
+            var receipts = disk.Recovery.Audit;
+            Check(receipts.Count(a => a.Request == id) == (won ? 1 : 0) &&
+                receipts.Count == (operation == "Undo" ? 1 : 0) + (won ? 1 : 0), "receipt " + name);
+            bool corrected = operation == "Apply" ? won : !won;
+            Check(RecoveryPreview.Z(disk.Recovery.Rows[15].PitUtc) == (corrected ? "0435Z" : "0440Z") &&
+                RecoveryPreview.Z(disk.Recovery.Rows[16].PitUtc) == "0520Z", "original plan " + name);
+        }
+    }
+
+    static void Failure(string operation, string fault)
+    {
+        string name = operation + " / " + fault;
+        var r = new Race();
+        if (operation == "Undo") r.Apply();
+        string primary = r.Primary, backup = r.Backup;
+        int count = r.Disk().Recovery.Audit.Count;
+        int hits = 0;
+        bool admitted = fault == "missingTemp";
+        Probe.Step = stage => {
+            if (stage != (admitted ? "replace" : fault == "partial" ? "writing" : "prepared")) return;
+            hits++;
+            switch (fault)
+            {
+                case "partial": throw new IOException("interrupted before flush");
+                case "missingTemp": File.Delete(r.PathName + ".tmp"); break;
+                case "changedTemp": File.AppendAllText(r.PathName + ".tmp"," "); break;
+                case "revision": r.Session.Supersede(); break;
+                case "expiry": Ticks += Stopwatch.Frequency * 2; break;
+                case "restart": r.Source.Gate.Start(r.Source); r.Source.Arm(Now+.25); r.Tick(); break;
+                case "ack": lock (r.Session.Sync) r.Session.AcknowledgementCurrent = false; break;
+                case "material": r.Measured = 44; r.Tick(); break;
+                default: throw new ArgumentException(fault);
+            }
+        };
+        r.Queue(operation);
+        r.Session.Drain();
+        Check(hits == 1 && Probe.Admitted == (admitted ? 1 : 0) && Probe.Replaced == 0, "boundary " + name);
+        Check(Probe.Rejected == (admitted || fault == "partial" || fault == "changedTemp" ? 0 : 1),
+            "no accidental exception in place of a veto " + name);
+        Check(r.Primary == primary && r.Backup == backup && r.Session.FollowKey == null, "preservation " + name);
+        Check(r.Disk().Recovery.Audit.Count == count && r.Session.Record.Recovery.Audit.Count == count,
+            "no false receipt " + name);
+        if (admitted)
+        {
+            Probe.Reset();
+            r.Queue(operation);
+            r.Session.Drain();
+            Check(Probe.Replaced == 1, "failed writer released " + name);
+        }
+    }
+
+    static void SameEvent(string operation)
+    {
+        var r = new Race();
+        if (operation == "Undo") r.Apply();
+        string before = r.Primary;
+        Probe.Step = stage => {
+            if (stage == "admitted") r.Source.Gate.End();
+        };
+        var id = r.Queue(operation);
+        r.Session.Drain();
+        Check(Probe.Replaced == 1 && r.Primary != before && r.Backup == before, "late withdrawal " + operation);
+        Check(r.Session.FollowKey == null && !r.Source.Gate.ReadFor(r.Source.Current).Qualified,
+            "receipt grants nothing " + operation);
+        var disk = r.Disk();
+        Check(operation == "save" ? disk.Operations.Quantity == 45 :
+            disk.Recovery.Audit.Count(a => a.Request == id) == 1, "cold receipt " + operation);
+    }
+
+    static void Provenance()
+    {
+        foreach (bool missing in new[] { true, false })
+        foreach (string cut in new[] { "prepared","admitted" })
+        {
+            var r = new Race();
+            string altered = null, backup = r.Backup;
+            int hits = 0;
+            Probe.Step = stage => {
+                if (stage != cut) return;
+                hits++;
+                if (missing) File.Delete(r.PathName);
+                else File.AppendAllText(r.PathName," ");
+                altered = r.Primary;
+            };
+            r.Queue("Apply");
+            r.Session.Drain();
+            Check(hits == 1 && Probe.Admitted == (cut == "prepared" ? 0 : 1) && Probe.Replaced == 0,
+                "provenance check " + cut);
+            Check(r.Primary == altered && backup == r.Backup && r.Session.FollowKey == null,
+                "no fallback creation or overwrite");
+        }
+    }
+
+    static void Replacement()
+    {
+        foreach (string stop in new[] { "initial","retirement","successor","success" })
+        {
+            var r = new Race(false);
+            var s = r.Session;
+            var plan = new EngineerStore("seed",Key).Read(Key).Recovery.Original;
+            r.Source.Feed(0,change:f => f.SessionState = 3);
+            r.Tick();
+            s.Drain();
+            r.Tick();
+            r.Source.Arm(1);
+            void Veto(string stage)
+            {
+                if (stage == "prepared") r.Source.Gate.End();
+            }
+            if (stop == "initial") Probe.Step = Veto;
+            r.Tick();
+            s.Drain();
+            if (stop == "initial")
+            {
+                Check(Probe.Rejected == 1 && r.Primary == null && r.Backup == null, "first save denied");
+                continue;
+            }
+            Check(r.Disk().Recovery == null, "ordinary first history");
+            s.SetPlan(plan,true,true);
+            s.Drain();
+            var prior = r.Disk().Recovery;
+            Check(prior != null && !prior.Superseded, "initial checkpoint");
+            string primary = r.Primary, backup = r.Backup;
+            Probe.Reset();
+            if (stop == "retirement") Probe.Step = Veto;
+            s.SetPlan(s.Forecast,false,false);
+            s.Drain();
+            if (stop == "retirement")
+            {
+                Check(Probe.Rejected == 1 && primary == r.Primary && backup == r.Backup,
+                    "retirement not durable");
+                continue;
+            }
+            Check(r.Disk().Recovery.Superseded && r.Backup == primary, "retired predecessor");
+            primary = r.Primary;
+            backup = r.Backup;
+            Probe.Reset();
+            if (stop == "successor") Probe.Step = Veto;
+            s.SetPlan(s.Forecast,false,true);
+            s.Drain();
+            var next = r.Disk().Recovery;
+            Check(stop == "successor" ?
+                Probe.Rejected == 1 && primary == r.Primary && backup == r.Backup && next.Superseded &&
+                s.FollowKey == null :
+                Probe.Replaced == 1 && primary == r.Backup && !next.Superseded &&
+                next.PlanId != prior.PlanId && next.Revision > prior.Revision, "successor " + stop);
+        }
+    }
+}

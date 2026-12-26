@@ -1,3 +1,7 @@
+## CORE 026C — Recovery Commit Admission and Storage Qualification (#881)
+
+Internal only. Added [single-use irreversible admission](../Subsystems/Recovery_Authority.md) to the existing provider. [Offline trials](../../Tools/Recovery026C/README.md) exercise a disposable Engineer queue and store across withdrawal, changed evidence, failures and replacement. No host or Engineer activation, export, workflow or release change.
+
 ## CORE 026B — Passive Recovery Authority Publication (#881)
 
 Internal only. Bound each resolved frame to a provider lifetime and callback. Added [read-only evidence and expiry](../Subsystems/Recovery_Authority.md) at DataUpdate with [production-source checks](../../Tools/Recovery026B/README.md). Unverified host inputs block every recovery stamp. Recorded irreversible admission for subsequent qualification. No new commands, storage paths, Engineer consumption, exports or user workflow.

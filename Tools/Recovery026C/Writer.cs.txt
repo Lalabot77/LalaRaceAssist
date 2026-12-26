@@ -1,0 +1,130 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using Newtonsoft.Json;
+using Core = LaunchPlugin.RecoveryAuthority;
+
+// All hooks belong to the disposable writer. The production publisher has no file or test callbacks.
+internal static class Probe
+{
+    internal static Action<string> Step;
+    internal static int Admitted, Rejected, Replaced;
+    internal static void Reset()
+    {
+        Step = null;
+        Admitted = Rejected = Replaced = 0;
+    }
+    internal static void Hit(string point) => Step?.Invoke(point);
+}
+
+namespace LaunchPlugin
+{
+    internal sealed partial class EngineerSession
+    {
+        internal Core Gate;
+        internal bool AcknowledgementCurrent = true;
+        internal void Drain() => _tail.GetAwaiter().GetResult();
+        internal void Supersede() { lock (Sync) _saveVersion++; }
+        // Test precondition for the candidate's restricted compensation window.
+        // No completion attaches Follow or arms this window.
+        internal void SelectUndoForTest() { lock (Sync) _fixedSchedule = true; }
+
+        private sealed class Proposal
+        {
+            private readonly EngineerSession _session;
+            private readonly EngineerStore _destination;
+            private readonly EngineerEvent _snapshot;
+            private readonly EngineerCheckpoint _retired;
+            private readonly RecoveryPreview _preview;
+            private readonly Core.Observation _origin;
+            private readonly int _version, _decision, _revision;
+            private readonly bool _acknowledged;
+
+            internal Proposal(EngineerSession session, EngineerEvent snapshot, EngineerCheckpoint retired,
+                RecoveryPreview preview = null, bool acknowledged = false)
+            {
+                _session = session;
+                _destination = session._store;
+                _snapshot = snapshot;
+                _retired = retired;
+                _preview = preview?.Freeze();
+                _origin = preview?.Origin ?? session.Gate.ReadFor(session._lastObservation);
+                _version = session._saveVersion;
+                _decision = session._decision;
+                _revision = session.Ops.Revision;
+                _acknowledged = acknowledged;
+            }
+
+            private sealed class Prepared : Core.PreparedCommit
+            {
+                private readonly Proposal _proposal;
+                private readonly string _payload;
+                private readonly EngineerStore _store;
+                private readonly EngineerCheckpoint _next, _prior;
+
+                internal Prepared(Proposal p, string payload)
+                    : base(p._origin, p._preview?.Request ?? Guid.NewGuid(), p._origin.Frame.Event,
+                        p._origin.Frame.Entry, p._session.Sync)
+                {
+                    _proposal = p;
+                    _payload = payload;
+                    _store = p._destination;
+                    // Freeze the exact checkpoint sent to the ordered store, including the predecessor.
+                    _next = JsonConvert.DeserializeObject<EngineerEvent>(payload).Recovery;
+                    _prior = p._retired?.Copy();
+                }
+
+                internal override bool ValidateOwner(EngineerFrame current)
+                {
+                    var p = _proposal;
+                    var s = p._session;
+                    var view = p._preview;
+                    return Monitor.IsEntered(s.Sync) && s._lastObservation == current && s._loading == null &&
+                        s._store == _store && s.Record.Key == Event + "/" + Entry && p._snapshot.Key == s.Record.Key &&
+                        p._version == s._saveVersion && p._decision == s._decision && p._revision == s.Ops.Revision &&
+                        s.QualifiedEpoch().HasValue &&
+                        (view == null ? s.Record.Recovery?.PlanId == _next?.PlanId &&
+                            s.Record.Recovery?.Revision == _next?.Revision :
+                            p._acknowledged && s.AcknowledgementCurrent && s.Current(view) &&
+                            !s.Record.Recovery.Audit.Any(a => a.Request == Operation));
+                }
+
+                internal void Replace(Core.Admission admission)
+                {
+                    if (Monitor.IsEntered(OwnerSync) || !admission.TryTake(this))
+                        throw new InvalidOperationException("Invalid delivery");
+                    _store.VerifyFiles(_payload);
+                    _store.Commit(_next, _prior);
+                }
+            }
+
+            internal void Write()
+            {
+                if (Monitor.IsEntered(_session.Sync)) throw new InvalidOperationException("Preparation lock");
+                _snapshot.Recovery?.Validate(_snapshot);
+                string payload = _snapshot.Encode();
+                _destination.Prepare(payload, _snapshot.Recovery != null);
+                Probe.Hit("prepared");
+                _destination.VerifyFiles(payload);
+                var prepared = new Prepared(this, payload);
+                Core.Admission admission;
+                lock (_session.Sync)
+                    admission = _session.Gate.TryEnterCommit(prepared, _session._lastObservation);
+                if (admission == null)
+                {
+                    Probe.Rejected++;
+                    throw new InvalidDataException("Admission denied");
+                }
+                using (admission)
+                {
+                    Probe.Admitted++;
+                    Probe.Hit("admitted");
+                    prepared.Replace(admission);
+                    Probe.Replaced++;
+                    Probe.Hit("replaced");
+                }
+            }
+        }
+    }
+}
