@@ -16,7 +16,7 @@ namespace LaunchPlugin
                 && (Previous == "DRY" || Previous == "WET") && (Mode == "NORMAL" || Mode == "SAVE" || Mode == "PUSH");
         }
         // Only the original report has a lap. Recovery and moving anchors cannot reconstruct it.
-        [Newtonsoft.Json.JsonIgnore] internal double? ConfirmationLap;
+        [Newtonsoft.Json.JsonIgnore] internal double? ConfirmationLap, ConfirmationProgress;
         public double? Quantity, ReportedAt, Burn, Anchor, AtProgress;
         public bool Assumed;
         public string Compound = "OFF", Previous = "DRY", Mode = "NORMAL";
@@ -37,18 +37,44 @@ namespace LaunchPlugin
     internal sealed partial class EngineerSession
     {
         private EngineerInputs _inputs;
-        private double? _previewFuel, _previewBurn, _previewProgress, _previewTime, _exitProgress;
+        private double? _exitProgress;
+        // A working observation never enters the legacy event snapshot through an ordinary save.
+        private double? _workingFuel, _workingAt, _workingBurn;
+        private double? _pendingQuantity, _pendingProgress, _pendingTime;
+        private bool _dirty, _fromReport;
+        private string _tabletToken;
+        private EngineerFrame _consumedFrame;
+        private long _editGeneration;
+        private bool Editable => EditProgress.HasValue && _published.Active > 0 && _published.Local > 0 &&
+            _published.Driving.HasValue && _published.Spectating.HasValue &&
+            (_published.Driving == false || (_published.Spectating == false && _published.Local == _published.Active));
+        private bool CanConfirm => Editable && !_inputs.Measured.HasValue && Balance.HasValue &&
+            Burn >= .01 && !(_pendingQuantity.GetValueOrDefault(Balance ?? 0) > _inputs.Capacity) &&
+            (_dirty || Ops.ReportedAt != Clock);
+        private void ClearPending()
+        {
+            _pendingQuantity = _pendingProgress = _pendingTime = null;
+        }
+        private void ClearWorking()
+        {
+            ClearPending();
+            _workingFuel = _workingAt = _workingBurn = null;
+            _dirty = _fromReport = false;
+            _tabletToken = null;
+            _editGeneration++;
+        }
         internal double? EditProgress => Ready && _lane == false && !_skewSince.HasValue ? Progress : null;
         private bool CanAssume => _canAssume && _exitProgress.HasValue && EditProgress.HasValue &&
             !_inputs.Measured.HasValue && _inputs.Capacity > 0 && Burn > 0;
         private string _previewToken;
+        private double? _previewFuel, _previewBurn;
         private bool _canAssume;
         private double? _laneFuel;
         private EngineerOperations Ops => Record?.Operations;
         private bool Ready => !_guidancePending && Available && _published?.Fresh == true && _published.Generation == _generation &&
             _inputs != null && Ops != null;
-        internal string EditToken => Ready ? _generation + "/" + Ops.Revision : "";
-        private double? Burn => Ops.Burn ?? _inputs.Normal;
+        internal string EditToken => Ready ? _generation + "/" + _editGeneration + "/" + Ops.Revision : "";
+        private double? Burn => _workingBurn ?? Ops.Burn ?? _inputs.Normal;
         private double? Push => _inputs.Push >= Burn && Burn > 0 ? _inputs.Push : null;
         private double? Economy => _inputs.Save <= Burn && _inputs.Save > 0 ? _inputs.Save : null;
         private double? Balance
@@ -56,8 +82,8 @@ namespace LaunchPlugin
             get
             {
                 if (_inputs.Measured.HasValue) return _inputs.Measured;
-                var distance = Progress - Ops.AtProgress;
-                var amount = Ops.Anchor - distance * Burn;
+                var distance = Progress - (_workingAt ?? Ops.AtProgress);
+                var amount = (_workingFuel ?? Ops.Anchor) - distance * Burn;
                 return distance >= 0 && amount >= 0 ? amount : null;
             }
         }
@@ -66,6 +92,7 @@ namespace LaunchPlugin
         {
             _inputs = null;
             _previewToken = null;
+            ClearWorking();
             _canAssume = false;
             _laneFuel = _exitProgress = null;
             if (Ops == null) return;
@@ -79,6 +106,23 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (!Available) return;
+                if (!Valid(inputs.Measured)) inputs.Measured = null;
+                if (!(inputs.Capacity > 0 && Valid(inputs.Capacity))) inputs.Capacity = null;
+                if (!(inputs.Normal > 0 && Valid(inputs.Normal))) inputs.Normal = null;
+                if (_inputs != null && (_inputs.Measured.HasValue != inputs.Measured.HasValue ||
+                    _inputs.Capacity != inputs.Capacity || (_workingBurn == null && Ops.Burn == null && _inputs.Normal != inputs.Normal)))
+                {
+                    _editGeneration++;
+                    _tabletToken = null;
+                }
+                if (inputs.Measured.HasValue)
+                {
+                    // Supersede a pending quantity even at a staggered wrap. Never revive it on withdrawal.
+                    ClearPending();
+                    _workingFuel = _workingAt = null;
+                    _fromReport = false;
+                    if (_skewSince.HasValue || !Progress.HasValue) Ops.Anchor = Ops.AtProgress = null;
+                }
                 if (inputs.Pace == null && Record.Current?.LastThree > 0)
                     inputs.Pace = Record.Current.LastThree;
                 if (_lane == true && inputs.Measured.HasValue)
@@ -99,38 +143,123 @@ namespace LaunchPlugin
         }
 
         private static bool Valid(double? n) => n >= 0 && n < double.PositiveInfinity;
-        internal bool Confirm(string token, double quantity, double burn, bool assumed = false,
-            double? observedProgress = null, double? observedTime = null)
+        // Explicit legacy report / existing assumed-exit path. A measurement still wins.
+        internal bool Confirm(string token, double quantity, double burn, bool assumed = false)
         {
             lock (Sync)
             {
-                if (!Ready || token != EditToken || !Progress.HasValue || _skewSince.HasValue || _lane != false ||
-                    !Valid(quantity) || !Valid(burn) || burn < 0.01 || quantity > _inputs.Capacity ||
-                    (assumed && !CanAssume)) return false;
-                // A prefilled quantity belongs to the observation that opened the editor.
-                double? origin = assumed ? _exitProgress : observedProgress ?? Progress;
-                double adopted = Math.Round(burn, 2, MidpointRounding.AwayFromZero);
+                if (!EditProgress.HasValue || token != EditToken || !Valid(quantity) || !Valid(burn) ||
+                    burn < .01 || quantity > _inputs.Capacity || (assumed && !CanAssume)) return false;
+                var origin = assumed ? _exitProgress : Progress;
+                var adopted = Math.Round(burn, 2, MidpointRounding.AwayFromZero);
                 if (!(Progress >= origin && quantity >= (Progress - origin) * adopted)) return false;
-                Ops.Anchor = quantity;
+                ClearWorking();
+                Ops.Anchor = _inputs.Measured ?? quantity;
                 Ops.AtProgress = origin;
                 Ops.Burn = adopted;
                 Ops.Assumed = assumed;
-                if (!assumed)
-                {
-                    Ops.Quantity = quantity;
-                    Ops.ReportedAt = observedTime ?? Clock;
-                    Ops.ConfirmationLap = Math.Floor(origin.Value) + 1;
-                }
+                if (!assumed) Report(quantity, origin.Value, Clock.Value);
                 _canAssume = false;
                 return CommitOperation();
             }
         }
 
-        private bool CommitOperation()
+        private void Report(double quantity, double progress, double time)
+        {
+            Ops.Quantity = quantity;
+            Ops.ReportedAt = time;
+            Ops.ConfirmationProgress = progress;
+            Ops.ConfirmationLap = Math.Floor(progress) + 1;
+            _fromReport = !_inputs.Measured.HasValue;
+        }
+
+        internal bool EditFuel(string token, double? quantity, double? rate)
+        {
+            lock (Sync)
+            {
+                if (!Editable || token != EditToken || (!quantity.HasValue && !rate.HasValue) ||
+                    (quantity.HasValue && (!Valid(quantity) || _inputs.Measured.HasValue || quantity > _inputs.Capacity)) ||
+                    (rate.HasValue && (!Valid(rate) || rate < .01 || rate > _inputs.Capacity))) return false;
+                var adopted = rate.HasValue ? Math.Round(rate.Value, 2, MidpointRounding.AwayFromZero) : Burn;
+                if (!(adopted >= .01) || (!quantity.HasValue && adopted == Burn)) return false;
+
+                // Settle the entire previous segment before assigning the new rate.
+                var current = quantity ?? Balance;
+                if (quantity.HasValue)
+                {
+                    _pendingQuantity = quantity;
+                    _pendingProgress = Progress;
+                    _pendingTime = Clock;
+                    _canAssume = false;
+                }
+                if (!_inputs.Measured.HasValue)
+                {
+                    _workingFuel = current;
+                    _workingAt = current.HasValue ? Progress : null;
+                    if (!current.HasValue) Ops.Anchor = Ops.AtProgress = null;
+                }
+                if (rate.HasValue) _workingBurn = adopted;
+                _dirty = true;
+                _fromReport = false;
+                return CommitOperation(false);
+            }
+        }
+
+        internal bool ConfirmFuel(string token)
+        {
+            lock (Sync)
+            {
+                if (!CanConfirm || token != EditToken) return false;
+                var current = Balance.Value;
+                var burn = Burn.Value;
+                Report(_pendingQuantity ?? current, _pendingProgress ?? Progress.Value, _pendingTime ?? Clock.Value);
+                // The reported reading and today's corrected balance need not coincide.
+                Ops.Anchor = current;
+                Ops.AtProgress = Progress;
+                Ops.Burn = burn;
+                Ops.Assumed = false;
+                _workingFuel = _workingAt = _workingBurn = null;
+                _dirty = _canAssume = false;
+                ClearPending();
+                return CommitOperation();
+            }
+        }
+
+        internal bool AdjustFuel(string token, string action)
+        {
+            lock (Sync)
+            {
+                if (!Editable || token != EditToken) return false;
+                switch (action)
+                {
+                    case "FuelPlus": case "FuelMinus":
+                        if (!Balance.HasValue || _inputs.Measured.HasValue) return false;
+                        var litres = Balance.Value + (action == "FuelPlus" ? 1 : -1);
+                        return EditFuel(token, litres, null);
+                    case "RatePlus": case "RateMinus":
+                        return EditFuel(token, null, Burn + (action == "RatePlus" ? .05 : -.05));
+                    case "ConfirmFuel": return ConfirmFuel(token);
+                    default: return false;
+                }
+            }
+        }
+
+        private bool TabletEdit(string action)
+        {
+            // Native triggers carry no revision or delivery ID. Bind to entry and consume
+            // at most one successful edit per published frame, including concurrent taps.
+            if (_tabletToken != EditToken || _consumedFrame == _published || !AdjustFuel(_tabletToken, action))
+                return false;
+            _consumedFrame = _published;
+            _tabletToken = EditToken;
+            return true;
+        }
+
+        private bool CommitOperation(bool persist = true)
         {
             Ops.Revision++;
             _previewToken = null;
-            Save();
+            if (persist) Save();
             return true;
         }
 
@@ -140,31 +269,26 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                if (action == "CloseFuel") { _tabletToken = null; return true; }
                 if (action == "Cancel") { _previewToken = null; return true; }
                 if (!Ready) return false;
                 var o = Ops;
                 if (action == "ToggleServices") action = AnyService(o) ? "Clear" : "Select";
                 switch (action)
                 {
+                    case "OpenFuel":
+                        _tabletToken = Editable ? EditToken : null;
+                        return _tabletToken != null;
+                    case "FuelPlus": case "FuelMinus": case "RatePlus": case "RateMinus":
+                    case "ConfirmFuel": return TabletEdit(action);
+                    // Old dashboards may inspect a read-only opening snapshot. Never
+                    // interpret their draft controls as immediate edits or confirmation.
                     case "Preview":
                         if (!EditProgress.HasValue) return false;
-                        _previewProgress = Balance.HasValue ? Progress : null;
-                        _previewTime = Balance.HasValue ? Clock : null;
                         _previewToken = EditToken;
                         _previewFuel = Balance;
                         _previewBurn = Burn;
                         return true;
-                    case "LitreUp": case "LitreDown": case "BurnUp": case "BurnDown":
-                        if (_previewToken != EditToken) return false;
-                        if (action.StartsWith("Litre", StringComparison.Ordinal))
-                            _previewFuel = Math.Min(_inputs.Capacity ?? double.MaxValue,
-                                Math.Max(0, (_previewFuel ?? 0) + (action == "LitreUp" ? 1 : -1)));
-                        else
-                            _previewBurn = Math.Max(0, Math.Round((_previewBurn ?? 0) + (action == "BurnUp" ? 0.1 : -0.1), 2));
-                        return true;
-                    case "Apply":
-                        return _previewFuel.HasValue && _previewBurn.HasValue &&
-                            Confirm(_previewToken, _previewFuel.Value, _previewBurn.Value, false, _previewProgress, _previewTime);
                     case "AssumeFull":
                         return _inputs.Capacity > 0 && Burn > 0 &&
                             Confirm(EditToken, _inputs.Capacity.Value, Burn.Value, true);
@@ -203,7 +327,7 @@ namespace LaunchPlugin
 
         private static readonly string[] OperationsFields =
         {
-            "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
+            "FuelDirty", "CanConfirm", "FuelEditable", "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
             "Reserve", "Mode", "Push", "Normal", "Save", "Target", "Reach", "PitLap", "StintRemaining",
             "StintRemainingSec", "FuelAdd", "Tyres", "TearOff", "Repair", "RepairAvailable", "BoxSec", "LossSec",
             "CanAssume", "Revision", "ServiceAction", "ConfirmedLap", "ReachPush", "ReachNormal", "ReachSave",
@@ -212,6 +336,7 @@ namespace LaunchPlugin
 
         internal static readonly string[] LocalActions =
         {
+            "OpenFuel", "CloseFuel", "FuelPlus", "FuelMinus", "RatePlus", "RateMinus", "ConfirmFuel",
             "Preview", "Cancel", "LitreUp", "LitreDown", "BurnUp", "BurnDown", "Apply", "AssumeFull",
             "ZeroMax", "AddUp", "AddDown", "Tyres", "TearOff", "Repair", "Clear", "Select", "ToggleServices", "Push", "Normal", "Save"
         };
@@ -235,10 +360,13 @@ namespace LaunchPlugin
                 switch (field)
                 {
                     case "ServiceAction": return AnyService(o) ? "CLEAR ALL" : "SELECT ALL";
+                    case "FuelDirty": return _dirty;
+                    case "CanConfirm": return CanConfirm;
+                    case "FuelEditable": return Editable;
                     case "Fuel": return fuel;
                     case "Burn": case "Normal": return burn;
                     case "FuelSource": return input.Measured.HasValue ? "MEASURED" : !fuel.HasValue ? "UNKNOWN" :
-                        o.Assumed ? "ASSUMED EST" : "EST";
+                        _dirty ? "WORKING EST" : o.Assumed ? "ASSUMED EST" : "EST";
                     case "Confirmed": return o.Quantity;
                     case "ConfirmedLap": return o.ConfirmationLap;
                     case "LaneLossSec": return input.LaneLoss > 0 ? input.LaneLoss : null;
@@ -258,7 +386,7 @@ namespace LaunchPlugin
                     case "Reserve": return reserve;
                     case "Mode": return o.Mode;
                     case "Push": return Push;
-                    case "BurnSource": return o.Burn.HasValue ? "MANUAL" : burn.HasValue ? "INHERITED" : "--";
+                    case "BurnSource": return _workingBurn.HasValue || o.Burn.HasValue ? "MANUAL" : burn.HasValue ? "INHERITED" : "--";
                     case "Save": return Economy;
                     case "FuelAdd": return o.Max ? "MAX" : o.Add.ToString("0.#", CultureInfo.InvariantCulture) + " L";
                     case "Tyres": return o.Compound;

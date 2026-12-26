@@ -491,6 +491,14 @@ namespace LaunchPlugin
                 if (e.Recovery != null && _lastObservation != null && (_lastObservation.Active != f.Active ||
                     _lastObservation.Local != f.Local || _lastObservation.Player != f.Player ||
                     _lastObservation.Spectating != f.Spectating || _lastObservation.Driving != f.Driving)) _decision++;
+                if (_lastObservation != null && (_lastObservation.Active != f.Active ||
+                    _lastObservation.Local != f.Local || _lastObservation.Player != f.Player ||
+                    _lastObservation.Spectating != f.Spectating || _lastObservation.Driving != f.Driving))
+                {
+                    _editGeneration++;
+                    _tabletToken = null;
+                    ClearPending();
+                }
                 _lastObservation = f;
                 if (f.SessionState < 4)
                 {
