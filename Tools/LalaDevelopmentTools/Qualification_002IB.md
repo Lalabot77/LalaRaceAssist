@@ -1,6 +1,6 @@
 # WORKFLOW 002IB — Successive Controller-Managed Replay Qualification
 
-**Laptop · offline PASS · one supervised pair authorised subject to preflight.** [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [controller and operating instructions](Controller/README.md) · [pair configuration](Controller/pair.json) · [offline reproduction](README.md#build-and-verify-offline).
+**Laptop · offline PASS · [supervised pair FAIL](#supervised-pair-attempt) · recovery PASS · laptop released.** [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [controller and operating instructions](Controller/README.md) · [pair configuration](Controller/pair.json) · [offline reproduction](README.md#build-and-verify-offline).
 
 ## Candidate and scope
 
@@ -15,7 +15,7 @@ The [existing guard state machine](PairState.ps1) and [workers](PairGuard.ps1) a
 1. **Compilation PASS.** Visual Studio MSBuild, Release x86, .NET Framework 4.8 and C# 7.3. Zero warnings and errors. Development Tools 0.6.0.0 under `bin/002IB/Release`. DLL SHA-256 `12FE4C6E2AE3312345373356991A76FA0F216B13CF7F32AFC8A509B54DC982D2`.
 2. **Automated logic PASS.** Single exit zero and delayed −1 paths each completed one start and one setter with SDK and native proof. Passed 18 one-shot, 15 paired legacy cases, 17 worker refusals, two CSV collisions, saturation, timing and lifecycle, CLI boundary and loss cases, 13 invalid protected keys and both recovery verdicts. Snapshot regression tests passed 817 stream splits and 19 Python cases. A transient missing idle filename during synthetic handoff exposed the replacement window. The pair now permits the same single read-only 10 ms re-observation used for sharing contention. The age limit still applies. No command is repeated.
 3. **Static and offline integration PASS.** Eleven scripts parsed. Both canonical permission and intent shapes round-tripped in the x86 CLR including the null description. IL showed 32BITREQUIRED and one Live setter. The development output contains only its own DLL. The production solution, project, packaging, LiveTrial, both guard scripts, Snapshot tools and recording templates remained unchanged. Property Snapshot list reviewed: no, because no exposed property changed.
-4. **Manual runtime pending at this checkpoint.** The following synthetic results do not qualify the installed host.
+4. **Manual runtime FAIL.** See the [supervised attempt](#supervised-pair-attempt) separately from the synthetic results below.
 
 ### Synthetic measurements
 
@@ -43,3 +43,34 @@ SHA-256 values below refer to the Windows checkout with CRLF. Raw recordings, fa
 |Controller/pair.json|`256B9E968E6B2A39A1EEFED78598945F990BD06BCAB30789CD0B76514D7D9FAD`|
 |PairGuard.ps1|`76DD1FE1AADAA4C7D62CE251012DBCB828103694A365DA8C28441D1C4D9C6D76`|
 |PairState.ps1|`8930F3FE6BDB00D4CBDE5ABFEBFA97CFD00256FCD73684DED2A4124365AFEDD8`|
+
+## Supervised pair attempt
+
+**26 December 2026 · laptop qualification FAIL · protected recovery PASS · [runtime released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8101190608).** The [one allocation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8101096299) was consumed on [7367128d1069b55d518d3d96e55d000566bb348d](https://github.com/Lalabot77/LalaRaceAssist/commit/7367128d1069b55d518d3d96e55d000566bb348d), with the exact 0.6.0.0 DLL above. No further campaign is authorised.
+
+The owner confirmed supervision and immediate fallback. The laptop was exclusively held. Both recording families passed preflight. Original signed SimHub 9.13.11 was licensed, Live and responsive. Installed ENGINEER G was Loaded and Monitor Ready. Only the verified development DLL was added. Snapshot stayed off. The controller confirmed a matching idle offer and both independent workers before permission. One host and one plugin instance persisted until normal abort closure. No owner intervention, additional Codex turn during execution, retry, redispatch, rearm, forced exit or deadline extension.
+
+### Spielberg entry and abort
+
+Times are UTC. Gate offsets use the controller's monotonic clock. Worker receipt offsets record observation, distinct from the native timestamp and subsequent controller collection.
+
+|Event|Evidence|
+|---|---|
+|Ready and authorised|Both workers ready +1.863 s. One gate A permission published +1.881 s. Received and Armed at sample 166.|
+|Start|One Spielberg CLI dispatch at 19:16:00.040356, gate +1.998 s. Launcher exit −1 observed +2.870 s. The RollingFileAppender diagnostic reported Append false and an existing SimHub.txt. Preserved privately. Logging configuration unchanged.|
+|SDK|Sample 167 was Live. At 19:16:00.830294 (+2.788 s), sample 168 read the same manager in Replay twice but had no frame, no DataCore value, absent ReplayStatus and no metadata or position. The exchange rejected ordinal 1 with `RefusedEntry` at 19:16:00.831302.|
+|Native|Replay logged 19:16:00.838, 0.798 s after dispatch. McLaren 720S GT3 EVO and Spielberg GP appeared at 19:16:00.894. Primary received Replay at +2.843 s and reserve at +2.840 s. Neither saw Live.|
+|Stop|First failure at 19:16:00.948177 was `TransportUncertainty` (exchange rejected or unavailable). Normal close began 19:16:00.985. ExchangeFault and Ended were logged, followed by Final Exit at 19:16:03.285. Both workers confirmed exit at 19:16:03.432, process codes 0, no stderr. Both sequences incomplete. Timed result at +5.652 s of 120 s.|
+
+The [entry check](TrialExchange.cs) applies [Expected](LiveTrial.cs) to the first observation outside clean Live. Sample 168 cannot satisfy that predicate. The [controller](Controller/Campaign.ps1) also requires populated status, frame and matching playback details. This is consistent with observing a transition before the recording context was available. The evidence ends before any subsequent populated sample. It cannot establish whether or when the context would have completed. The launcher code did not decide the result.
+
+* **Spielberg** · one permission consumed by rejection, zero SDK invocations. Native entry and manager mode alone cannot verify file identity, timestamps, range, effective speed or advancing playback. Slot verdict, delivery, transport and assertions UNKNOWN. No RecordingConfirmed, Advancing, SDK return or native Live. No post-Live DataCore observation.
+* **Zandvoort** · blocked before gate B. No second offer used, permission, dispatch, invocation or result. Intermediate Live, second startup with retained Controls, post-Live lifecycle and final success settlement were never reached. The owner saw Controls with fallback accessible before closure. The final Retained field refers only to that observation.
+
+### Evidence and recovery
+
+The timed evidence verdict is **FAIL**. Neither slot was sealed. The partial first result lists six verified references and no native receipts. Both native entries were collected into the campaign summary during abort. The normal exchange reader stops on the rejection marker. Its collection pass encountered a rejected event before collecting the second sample. The separate private exchange preserves that sample and the rejection. The sample matches observer CSV row 168, the rejection sequence and the request digest. Both guard journals, the native failure log, observer exports and controller records remain private. All files in the timed (34), exchange (8) and final (39) copies passed manifest hash verification. These copies preserve the failure without upgrading the verdict.
+
+The closed-host baseline contained 2,020 files including 1,648 dashboard files, 279 PluginsData files, 92 logs and LaunchPlugin.dll. Archived and removed the verified temporary DLL after process exit. Archived and reconciled 57 changed or new files, including the replay-time iRacing store, and restored one missing rotated log. Verified the baseline before independent original G startup. Licensed Live, Loaded, 15 profiles, Monitor Ready and 671 DataUpdate calls without Development Tools or replay. Normal Final Exit. Archived and reconciled 49 restart changes. Both passes verified binaries, the 156-file recording inventory, all six selected hashes and both empty Snapshot destinations. Host SAFE, exit and recovery PASS, release READY. Claim reconciled, lease released at 19:17:41 UTC and lock independently checked free.
+
+**Disposition** · Hold successive qualification. Preserve 002IA1 single acceptance and the 002H manual pair separately. Recommend an offline reproduction of sample 167 → 168, including delayed, missing and contradictory status and complete rejected-event collection. Any future design must preserve positive identity, advancing playback, all deadlines and one-shot protection. A corrective candidate and a fresh supervised allocation would be needed before progression. No unattended operation, production change, UKSIM verification, 002J or 003 execution.

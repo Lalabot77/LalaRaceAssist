@@ -1,6 +1,10 @@
+## WORKFLOW 002IB — Supervised pair stopped at first entry (#881)
+
+[Qualification FAIL](../../Tools/LalaDevelopmentTools/Qualification_002IB.md#supervised-pair-attempt) at `7367128d` (0.6.0.0). Both guards saw Replay after the single Spielberg start. The SDK manager reported Replay without a frame or status. The plugin rejected entry before any SDK invocation. No Live, second start, intervention or retry. Both guards confirmed normal exit. Independent original G restart and recovery PASS, [laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8101190608). Allocation consumed. Hold successive qualification. Evidence only.
+
 ## WORKFLOW 002IB — Successive Controller-Managed Replay Qualification (#881)
 
-002IA and 002IA1 accepted and closed within single scope at `8402ea09`. [002IB](../../Tools/LalaDevelopmentTools/Qualification_002IB.md) extends only the separate development controller and exchange. Version 0.6.0.0 permits the ordered pair after independent clearance, first-result sealing and a fresh second gate, offer and permission. Single profile retained. No production or guard changes. One supervised qualification authorised after verification.
+002IA and 002IA1 accepted and closed within single scope at `8402ea09`. [002IB](../../Tools/LalaDevelopmentTools/Qualification_002IB.md) extends only the separate development controller and exchange. Version 0.6.0.0 permits the ordered pair after independent clearance, first-result sealing and a fresh second gate, offer and permission. Single profile retained. No production or guard changes.
 
 ## WORKFLOW 002IA1 — Supervised Spielberg qualification (#881)
 
