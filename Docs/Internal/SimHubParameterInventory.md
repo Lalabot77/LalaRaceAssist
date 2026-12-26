@@ -1,5 +1,9 @@
 # SimHub Parameter Inventory
 
+### 004 · Engineer coverage
+
+[Candidate](../Reviews/2026-12-26_Race_Engineer_004/README.md). RE.StintLaps and the represented team’s ObservedLaps withhold cross-gap endpoint differences when TimingGap is set. In synthetic fixed Follow, RE.Plan.OffsetSec compares the fixed entry with the corresponding original pit entry. Existing hold guards apply. No new dashboard registrations or actions. Property Snapshot list reviewed: yes, RE.* remains in CarOppH2H.
+
 ### 003F · Engineer read-only comparisons and environment
 
 [122 exact names, units and object references](../Reviews/2026-12-23_Race_Engineer_003F/Publications.csv) · [Validity and lifecycle](../Reviews/2026-12-23_Race_Engineer_003F/Audit.md). All suffixes use LalaLaunch.RE. Source inventory only. No action or setting changes. Property Snapshot list reviewed: yes, ResolvePropertySnapshotGroup assigns every RE. key to CarOppH2H.

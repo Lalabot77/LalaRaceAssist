@@ -1,5 +1,7 @@
 # User Guide
 
+[Race Plan after missing coverage](Features/Race_Engineer_Guide.md#after-an-absence) · Review DATA GAP and incomplete driver totals separately from observed service. The candidate requires shared CORE authority before operational use.
+
 [003C dashboard](Features/Race_Engineer_Guide.md) · Select RACE, TRACK or PB under Our Car. Use WIDGETS to change the strip. No pit-exit prediction is available. Check local service choices separately in the simulator.
 
 [Race Engineer 003B](Features/Race_Engineer_Guide.md#race-stint-and-weather) · Read REAL as UTC and SIM as simulation time. On Race Plan, starts marked LOC still use local time. Tap Race Remaining again to open Race Overview.

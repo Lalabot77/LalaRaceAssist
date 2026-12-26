@@ -4,6 +4,7 @@ Compile temporary copies only. Omit the live Opponents adapter, WPF, package bin
 No simulator assemblies, substitute implementations or NuGet downloads.
 """
 import os
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -147,7 +148,8 @@ internal partial class OwnerCases {""",
 
 def run(out):
     owner_probes(out)
-    for name in ("EngineerSession", "EngineerContext", "EngineerOperations", "EngineerTrial",
+    (out / "RecoveryCases.cs").write_text(source("Tools/EngineerRecoveryCases"))
+    for name in ("EngineerSession", "EngineerContext", "EngineerOperations", "EngineerTrial", "EngineerRecovery",
                  "EngineerComparisons", "EngineerEnvironment", "EngineerGapTrend", "EngineerPlan", "EngineerOverview", "CarSASlot", "CarSAStyleResolver", "StintFuelMath",
                  "PitObservation", "DriverAuthority", "PitServiceTimeModel"):
         (out / (name + ".cs")).write_text(source(name))
@@ -164,7 +166,13 @@ def run(out):
     # This fixture passes no Opponents instance. Exercise the same null ClassFeed projection.
     tests = tests.replace("session.Publish(f, Read, null, null, null, null, true);",
                           "session.Project(f, Read, null, null, null, null, true);")
-    tests = tests.replace("            Run();", """            Run();
+    tests = tests.replace("            Run();", """            if (args.Length == 2)
+            {
+                EngineerRecoveryCases.Run(args[0], Check, args[1]);
+                Console.WriteLine("PASS recovery process " + args[1] + " (" + checks + " checks)");
+                return 0;
+            }
+            Run();
             OwnerCases.Run();
             var fields = new Dictionary<string, Func<object>>();
             new EngineerContext().Register(fields.Add);
@@ -186,7 +194,30 @@ def run(out):
 </Project>""")
     env = dict(os.environ, TMPDIR=str(out), DOTNET_CLI_TELEMETRY_OPTOUT="1")
     subprocess.run(["dotnet", "run", "--configuration", "Release"], cwd=out, env=env, check=True)
+    for phase in ("save", "return", "receipt"):
+        subprocess.run(["dotnet", "bin/Release/net8.0/Regression.dll", str(out / "cold"), phase],
+                       cwd=out, env=env, check=True)
     check_bindings(out)
+    if "--compile-view" in sys.argv:
+        compile_view(out, env)
+
+
+def compile_view(out, env):
+    # Optional SDK WindowsDesktop targeting pack only. No host/planner behaviour or native rendering.
+    import shutil
+    for name in ("EngineerView.xaml", "EngineerView.xaml.cs", "EngineerPlanView.cs", "EngineerHistory.cs"):
+        shutil.copy(ROOT / name, out / name)
+    assert "internal double[] EngineerBasis(bool live)" in source("FuelCalcs")
+    (out / "PlannerShape.cs").write_text(
+        "namespace LaunchPlugin { internal abstract class FuelCalcs { internal abstract double[] EngineerBasis(bool live); } }")
+    project = out / "Regression.csproj"
+    project.write_text(project.read_text().replace(
+        "net8.0</TargetFramework>", "net8.0-windows</TargetFramework><EnableWindowsTargeting>true</EnableWindowsTargeting><UseWPF>true</UseWPF>"
+    ).replace("<OutputType>Exe", "<OutputType>Library"))
+    subprocess.run(["dotnet", "build", "--configuration", "Release"], cwd=out, env=env, check=True)
+    obj = out / "obj/Release/net8.0-windows"
+    assert (obj / "EngineerView.baml").is_file() and "InitializeComponent" in (obj / "EngineerView.g.cs").read_text()
+    print("PASS isolated Engineer WPF markup compilation (SDK references only)")
 
 
 if __name__ == "__main__":

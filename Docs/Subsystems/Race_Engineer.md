@@ -1,5 +1,13 @@
 # Race Engineer
 
+## 004 · Fixed-schedule recovery
+
+[Architecture, decisions and exact dependency](../Reviews/2026-12-26_Race_Engineer_004/README.md) · [Regression and remaining acceptance](../Reviews/2026-12-26_Race_Engineer_004/Verification.md). This supersedes the 003H proposal for the plugin only. The dashboard and ordinary continuous Follow remain separate. No operational recovery provider is connected.
+
+The local schema 1 event can retain an optional checked Recovery object. Its original and working inputs, typed rows, absolute pit entries, progress, position, gaps and compensating audit share the existing writer and backup. Follow changes capture the projected rows before Detach rebuilds the offline copy. Event saves, suspension and End flush retain qualified observations. A legacy file cannot establish a proposed row. Recovery held means the store is waiting for qualified evidence. Recovery required means validation failed. Protect the primary, backup and temporary file together.
+
+A qualified return remains detached until the local operator confirms. One DATA GAP represents each missing interval. No recorded service is synthesized or replayed. Withhold endpoint lap totals across TimingGap and identify incomplete coverage. Keep open requests visible. A pre-anchor service correction updates its evidence independently of prospective position. Later visits still require the existing service evidence. Approval, driver and simulator command paths remain separate.
+
 ## 003G · Paired desktop evidence
 
 [Native checks](../Reviews/2026-12-24_Race_Engineer_003G/Audit.md) · [Registration comparison](../Reviews/2026-12-24_Race_Engineer_003G/Catalogue.md). Only connector geometry changed. The same WPF Behind tap passed when inactive and stayed shielded when active. Simulated input suppression spanned page changes. Recheck onset after a counter change while reason is ineligible. No claim for mapped cancellation or active telemetry. Keep original crossing and role authorities. Candidate #1014 remains distinct from main.

@@ -1,5 +1,7 @@
 # Project Index
 
+[ENGINEER 004 — Race Plan Recovery and RESUME FROM NOW](Reviews/2026-12-26_Race_Engineer_004/README.md) · [Cloud evidence and acceptance gates](Reviews/2026-12-26_Race_Engineer_004/Verification.md) · [Operator guidance](Features/Race_Engineer_Guide.md#after-an-absence)
+
 [003H · Dashboard owner review](Reviews/2026-12-26_Race_Engineer_003H/README.md) · [Illustrated v0.4 draft](Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Screen matrix](Reviews/2026-12-26_Race_Engineer_003H/Matrix.md) · [Recovery proposal](Reviews/2026-12-26_Race_Engineer_003H/Recovery.md). Offline design targets only.
 
 [003G · Native desktop review and remaining acceptance gates](Reviews/2026-12-24_Race_Engineer_003G/README.md) · [Dashboard Dev property comparison](Reviews/2026-12-24_Race_Engineer_003G/Catalogue.md) · [Candidate retention](Reviews/2026-12-24_Race_Engineer_003G/Audit.md). UKSIM released. Active capture outstanding.

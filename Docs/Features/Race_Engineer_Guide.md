@@ -1,5 +1,15 @@
 # Race Engineer
 
+## After an absence
+
+**004 draft · unavailable for operational use.** The [illustrated example](../Reviews/2026-12-26_Race_Engineer_004/README.md) uses synthetic authority. Today, stay detached and confirm the plan with the team. Keep a separate record of unresolved work. The printable training edition predates this candidate.
+
+For future qualification, save the original before following from the start. On return open **Race Engineer → Race Plan** in the plugin. Verify the car, current driver, UTC date, last observation and partial coverage. A gap counts original scheduled stops only. Driver totals are incomplete. Unknown fuel requires a fresh report. Measured zero remains zero.
+
+Compare the proposed row with the original and review open visits. Enter HHmmZ or use ± one minute. Check the fuel margin, following interval and day before acknowledging. **Stay Detached** discards the edit. **Resume From Now** affects only the next working deadline. Later deadlines remain fixed. Acknowledgement leaves open work unresolved and issues no simulator command. Review actual visits in Service Review. Expand **Following / Partial History** for details and eligible Undo. After new evidence, reconcile again.
+
+## Earlier field guide
+
 **003C review candidate** · [Current navigation](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md) · [01–04](../Reviews/2026-12-22_Race_Engineer_003/003B/README.md) · [05–14](../Reviews/2026-12-23_Race_Engineer_003C/README.md). REAL uses UTC with Z. SIM is the 24-hour simulation clock. Earlier illustrations and the printable guide predate these revisions. Dashes indicate unavailable information.
 
 **Daytona 24 hours · 2027 team field guide**

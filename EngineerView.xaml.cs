@@ -92,6 +92,121 @@ namespace LaunchPlugin
             return string.IsNullOrWhiteSpace(value?.ToString()) ? "—" : value.ToString();
         }
 
+        private RecoveryPreview _recovery;
+        private EngineerCheckpoint _displayedCheckpoint;
+        private int _displayedIndex;
+        private DateTime? _displayedPit;
+        private bool _displayedFollow;
+        private EngineerGap _shownGap;
+        private bool _settingPit, _following;
+        private string _editedPit;
+
+        private void DeadlineEdited(object sender, TextChangedEventArgs args)
+        {
+            if (_settingPit || _state == null) return;
+            _editedPit = Deadline.Text;
+            AcceptGap.IsChecked = false;
+            Refresh();
+        }
+
+        private void AdjustPit(object sender, RoutedEventArgs args)
+        {
+            if (_recovery?.Pit == null) return;
+            Deadline.Text = RecoveryPreview.Z(_recovery.Pit.Value.AddMinutes(int.Parse((string)((Button)sender).Tag)));
+        }
+
+        private void AcknowledgeRecovery(object sender, RoutedEventArgs args) => Refresh();
+
+        private void CancelRecovery(object sender, RoutedEventArgs args)
+        {
+            _editedPit = null;
+            AcceptGap.IsChecked = false;
+            RecoveryPanel.IsExpanded = false;
+            Refresh();
+        }
+
+        private void CommitRecovery(object sender, RoutedEventArgs args)
+        {
+            bool accepted = _state.RequestRecovery(_recovery, AcceptGap.IsChecked == true);
+            AcceptGap.IsChecked = false;
+            Refresh();
+            if (!accepted) RecoveryResult.Text = "Decision changed or storage busy · check and confirm again";
+        }
+
+        private void RefreshRecovery(EngineerEvent record)
+        {
+            var c = record?.Recovery;
+            var gap = c?.Gaps.LastOrDefault();
+            bool following = _state.FollowKey != null && gap != null;
+            bool partial = _state.Storage == "Recovery held" || gap != null || record?.Current?.TimingGap == true || record?.Actual.Any(a => a.TimingGap) == true;
+            RecoveryPanel.Visibility = partial ? Visibility.Visible : Visibility.Collapsed;
+            if (_shownGap != gap || following != _following || !partial)
+            {
+                _shownGap = gap;
+                if (following && !_following) Populate(_state.Forecast.Copy());
+                _following = following;
+                _editedPit = null;
+                _recovery = null;
+                AcceptGap.IsChecked = false;
+                RecoveryPanel.IsExpanded = gap != null && !following;
+            }
+            if (!partial) return;
+            RecoveryPanel.Header = following && !_state.FollowExpired ? "FOLLOWING / PARTIAL HISTORY" :
+                "RACE PLAN RECOVERY    /    DETACHED    /    PARTIAL HISTORY";
+            var p = _state.InspectRecovery(_editedPit, following);
+            if (_recovery == null || !_recovery.SameDecision(p)) AcceptGap.IsChecked = false;
+            _recovery = p;
+            bool ready = p?.Epoch != null && !_state.FollowExpired;
+            Coverage.Text = gap?.Summary ?? "Missing coverage · qualified UTC boundaries unavailable";
+            Outstanding.Text = string.Join("\n", record.Actual.Select((s,i) => s.Decision != null && !s.Decision.Advances ?
+                "OPEN · Visit " + (i+1) + " · " + s.Decision.Description : null).Where(t => t != null));
+            Outstanding.Visibility = Outstanding.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Resume.Visibility = Stay.Visibility = following ? Visibility.Collapsed : Visibility.Visible;
+            UndoAnchor.Visibility = following ? Visibility.Visible : Visibility.Collapsed;
+            Resume.IsEnabled = UndoAnchor.IsEnabled = ready && p.Block == null && AcceptGap.IsChecked == true;
+            AcceptGap.IsEnabled = ready && p.Block == null;
+            DeadlineControls.Visibility = ready && p.Source.Rows[p.Index].PitUtc.HasValue && !following ?
+                Visibility.Visible : Visibility.Collapsed;
+            RecoveryRows.Visibility = ready ? Visibility.Visible : Visibility.Collapsed;
+            if (!ready)
+            {
+                RecoveryFacts.Text = "Read only · qualified checkpoint and CORE 025 authority required";
+                RecoveryRows.ItemsSource = null;
+                PreviewLabel.Text = FuelReach.Text = RangeCheck.Text = RecoveryResult.Text = "";
+                return;
+            }
+            string At(DateTime? time) => time?.ToString("dd MMM HH:mm:ss'Z'", CultureInfo.InvariantCulture) ?? "END";
+            string Delta(TimeSpan? span) => EngineerSession.Duration(span?.TotalSeconds);
+            RecoveryFacts.Text = "Last observed   " + RecoveryPreview.Z(gap.StartUtc) + " · " + Show(gap.LastDriver) +
+                "      Current   " + Show(p.Frame.Driver) + " · " + (p.Frame.Driving == true ? "Driver" : "Observer") +
+                "\nFuel   " + Show(p.Fuel) + " L · " + p.FuelSource + "      Burn   " + Show(p.Burn,"0.00") + " L/lap · " + p.BurnSource;
+            _settingPit = true;
+            Deadline.Text = _editedPit ?? RecoveryPreview.Z(p.Pit);
+            _settingPit = false;
+            TimeToPit.Text = p.Pit > p.Now ? Delta(p.Pit - p.Now) + " to pit · from " + At(p.Now) : "Check deadline";
+            FuelReach.Text = "Fuel reach · EST   " + (p.Reach.HasValue ? At(p.Reach) + " · " + Show(p.Laps,"0.##") + " laps" : "unavailable") +
+                "      Following stop   " + At(p.Following);
+            RangeCheck.Foreground = p.Margin < TimeSpan.Zero ? Brushes.Orange : Brushes.LightCyan;
+            RangeCheck.Text = !p.Source.Rows[p.Index].PitUtc.HasValue ? "END OF PLAN · no future stop" :
+                (p.Margin < TimeSpan.Zero ? "Fuel shortfall   " + Delta(-p.Margin) : "Fuel margin   " + Delta(p.Margin)) +
+                (p.Interval.HasValue ? "      Between stops   " + Delta(p.Interval) + " · " + p.Warning : "");
+            PreviewLabel.Text = (following ? "FIXED SCHEDULE" : "WORKING FORECAST / PREVIEW") +
+                "    ·    Original r" + c.OriginalRevision + " preserved    ·    Working r" + c.Revision;
+            RecoveryResult.Text = p.Block ?? _state.RecoveryMessage ?? "Only the next pit changes. Later stops stay fixed.";
+            if (_displayedCheckpoint == c && _displayedIndex == p.Index && _displayedPit == p.Pit && _displayedFollow == following &&
+                RecoveryRows.ItemsSource != null) return;
+            _displayedCheckpoint = c;
+            _displayedIndex = p.Index;
+            _displayedPit = p.Pit;
+            _displayedFollow = following;
+            RecoveryRows.ItemsSource = c.Rows.Skip(p.Index).Select((r,i) => new {
+                Row = r.No, r.Driver, Original = r.No <= c.OriginalPits.Count ? At(c.OriginalPits[r.No-1]) : "—",
+                Working = i == 0 && !p.Pit.HasValue && r.PitUtc.HasValue ? "—" : At(i == 0 ? p.Pit : r.PitUtc),
+                Status = i == 0 ? (following ? "Current" : "Proposed current row") : r.Status
+            }).ToList();
+
+        }
+
         internal void Refresh()
         {
             lock (_state.Sync)
@@ -128,6 +243,7 @@ namespace LaunchPlugin
                 }
                 LiveControls.IsEnabled = ready;
                 RefreshService(ready);
+                RefreshRecovery(record);
                 Amount.Text = Op("Fuel") + " L";
                 Rate.Text = Op("Burn", "0.00") + " L/lap";
                 Remaining.Text = Op("StintRemaining");

@@ -36,15 +36,17 @@ namespace LaunchPlugin
         public string Engineer { get; set; }
         public int Laps { get; set; }
         public double Seconds, Start, Loss, Burn, Pace, Reserve;
-        internal double? BoxSec;
+        [JsonProperty] internal double? BoxSec;
+        [JsonProperty] internal DateTime? PitUtc;
+        [JsonIgnore] public string FixedPit => PitUtc?.ToString("dd MMM HHmm'Z'", CultureInfo.InvariantCulture) ?? "—";
         internal EngineerRun Copy() => (EngineerRun)MemberwiseClone();
-        public string Duration => EngineerSession.Duration(Seconds);
-        public string Elapsed => Local == "—" ? "—" : EngineerSession.Duration(Start);
+        [JsonIgnore] public string Duration => EngineerSession.Duration(Seconds);
+        [JsonIgnore] public string Elapsed => Local == "—" ? "—" : EngineerSession.Duration(Start);
         public string Local { get; set; }
         public string Tyres { get; set; }
         public double? FillTo { get; set; }
-        public string Stop => Tyres == "END" ? "—" : (FillTo?.ToString("0.##") ?? "MAX") + " / " + Tyres;
-        public string Pit => Tyres == "END" ? "—" : Loss.ToString("0.0") + " s";
+        [JsonIgnore] public string Stop => Tyres == "END" ? "—" : (FillTo?.ToString("0.##") ?? "MAX") + " / " + Tyres;
+        [JsonIgnore] public string Pit => Tyres == "END" ? "—" : Loss.ToString("0.0") + " s";
         public string Status { get; set; }
     }
 
@@ -194,7 +196,9 @@ namespace LaunchPlugin
             {
                 EngineerPlan.Require(!follow || FollowKey != null || Record == null || !Record.Actual.Any(x => x.Decision != null),
                     "This race already has detached service decisions. Review the offline schedule.");
+                EngineerPlan.Require(!_fixedSchedule || !follow, "Detach the fixed schedule before replanning.");
                 var rows = Project(plan, follow);
+                if (!follow) RetireCheckpoint();
                 if (!follow) ClearFollowContext();
                 if (original) Original = plan.Copy();
                 Forecast = plan;
@@ -202,6 +206,11 @@ namespace LaunchPlugin
                 FollowKey = follow ? Record.Key : null;
                 ForecastRevision++;
                 UpdateDrift();
+                if (follow && RecoveryAuthority != null)
+                {
+                    CaptureSchedule();
+                    if (Record.Recovery != null) Save();
+                }
             }
         }
 
@@ -213,7 +222,12 @@ namespace LaunchPlugin
             string file = Path.Combine(PlanFolder, DateTime.UtcNow.ToString("yyyyMMddHHmmssfffffff",CultureInfo.InvariantCulture) + ".json");
             File.WriteAllText(file + ".tmp", JsonConvert.SerializeObject(plan, Formatting.Indented));
             File.Move(file + ".tmp", file);
-            lock (Sync) { Original = plan.Copy(); _originalOffsetSec = null; }
+            lock (Sync)
+            {
+                RetireCheckpoint();
+                Original = plan.Copy();
+                _originalOffsetSec = null;
+            }
         }
 
         internal EngineerPlan Latest()

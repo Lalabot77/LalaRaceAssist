@@ -2,11 +2,11 @@
 
 **Owner design review complete · 26 December 2026 · ENGINEER 003H · Draft #1014 on HOLD**
 
-[Illustrated PDF](Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Review package](../Reviews/2026-12-26_Race_Engineer_003H/README.md) · [Screen matrix](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md) · [Dependencies](../Reviews/2026-12-26_Race_Engineer_003H/Dependencies.md) · [Acceptance](../Reviews/2026-12-26_Race_Engineer_003H/Acceptance.md) · [Recovery proposal](../Reviews/2026-12-26_Race_Engineer_003H/Recovery.md)
+[003H illustrated PDF · historical](Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Review package](../Reviews/2026-12-26_Race_Engineer_003H/README.md) · [Screen matrix](../Reviews/2026-12-26_Race_Engineer_003H/Matrix.md) · [Dependencies](../Reviews/2026-12-26_Race_Engineer_003H/Dependencies.md) · [Acceptance](../Reviews/2026-12-26_Race_Engineer_003H/Acceptance.md) · [Recovery proposal](../Reviews/2026-12-26_Race_Engineer_003H/Recovery.md)
 
 ## Authority and reading order
 
-The 003H written decisions govern all 15 design targets and supersede conflicting captions, fixtures and [003D artwork](../Reviews/2026-12-23_Race_Engineer_003D/Owner-Decisions.md). Retain [v0.2](Race_Engineer_Technical_Briefing_v0.2.pdf), [Overview v0.3](Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) and the [HMI standard](HMI_Design_Standard.md) for unaffected rules. This design review does not change the operational guide or authorise implementation.
+The 003H written decisions govern all 15 design targets and supersede conflicting captions, fixtures and [003D artwork](../Reviews/2026-12-23_Race_Engineer_003D/Owner-Decisions.md). Retain [v0.2](Race_Engineer_Technical_Briefing_v0.2.pdf), [Overview v0.3](Race_Engineer_Overview_Technical_Briefing_v0.3.pdf) and the [HMI standard](HMI_Design_Standard.md) for unaffected rules. The 004 plugin addendum below has separate implementation authority. The archived PDF remains the 003H design record.
 
 Accepted main a0c7a370 defines production behaviour. Current below means the [003G candidate](../Reviews/2026-12-24_Race_Engineer_003G/Audit.md) at 9e146a31. Historical WPF examples use illustrative inputs. The three new plates are proposed designs, with fictional inputs and no native acceptance. A registered name does not establish a usable team value or a correct operational display.
 
@@ -210,4 +210,4 @@ Retain the [003G verification record](../Reviews/2026-12-24_Race_Engineer_003G/A
 
 ## Decision and evidence
 
-First proposal only · [plugin-only fixed-schedule recovery](../Reviews/2026-12-26_Race_Engineer_003H/Recovery.md). No automatic replacement, optimisation, simulator commands, settings changes or changes to Strategy, Follow or shared learning. Preserve [ENGINEER 002E](../Reviews/2026-12-19_Race_Engineer_002/002E-G-Resume.md) and [003G gates](../Reviews/2026-12-26_Race_Engineer_003H/Acceptance.md). A future native allocation is separate. Preserve #956, #968 and #1014 as independent draft holds and #985 as historical evidence.
+**004 addendum** · [Plugin-only fixed-schedule recovery](../Reviews/2026-12-26_Race_Engineer_004/README.md) supersedes the proposal in the 003H PDF. [Illustrated panel](../Reviews/2026-12-26_Race_Engineer_004/Recovery.svg) · [Verification](../Reviews/2026-12-26_Race_Engineer_004/Verification.md). The synthetic candidate retains partial coverage, fixed later deadlines and separate Service Review. Live recovery is disabled pending CORE 025. Screen 01 gains no controls. No automatic replacement, optimisation, simulator commands, settings changes or changes to Strategy, Follow or shared learning. Preserve [ENGINEER 002E](../Reviews/2026-12-19_Race_Engineer_002/002E-G-Resume.md) and [003G gates](../Reviews/2026-12-26_Race_Engineer_003H/Acceptance.md). A future native allocation is separate. Preserve #956, #968 and #1014 as independent draft holds and #985 as historical evidence.

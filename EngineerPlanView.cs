@@ -57,7 +57,9 @@ namespace LaunchPlugin
             ServiceFuel.SelectedItem = item.Fuel;
             ServiceTyres.SelectedItem = item.Tyres;
             ServiceLitres.Text = item.ReportedLitres?.ToString(CultureInfo.CurrentCulture) ?? "";
-            ServiceWarning.Text = ServiceVisit.SelectedIndex > 0 ?
+            ServiceWarning.Text = _state.IsPreAnchor(visit) ?
+                "Before recovery · correct the evidence separately. This cannot advance the present schedule." :
+                ServiceVisit.SelectedIndex > 0 ?
                 "Earlier visit · applying any correction stops Follow. Later visits stay on record." :
                 "Retain, Partial and Repair only keep work open. Confirmed, Deviation and Observer assumption advance. No telemetry changes.";
         }
@@ -287,9 +289,9 @@ namespace LaunchPlugin
         {
             EngineerPlan.Require(!_state.FollowExpired, "Follow unavailable. Detach to use the offline schedule.");
             EngineerPlan.Require(_state.Runs.Count > 0,"Build a schedule first.");
-            return "STINT    DRIVER    ENGINEER    LAPS    DRIVE    START    LOCAL    SERVICE    LOSS    STATUS\n" +
+            return "STINT    DRIVER    ENGINEER    LAPS    DRIVE    START    LOCAL    FIXED PIT UTC    SERVICE    LOSS    STATUS\n" +
                 string.Join("\n",_state.Runs.Select(r => string.Join("    ",r.No,r.Driver,r.Engineer,r.Laps,r.Duration,
-                    r.Elapsed,r.Local,r.Stop,r.Pit,r.Status)));
+                    r.Elapsed,r.Local,r.FixedPit,r.Stop,r.Pit,r.Status)));
         }
         private void CopySchedule(object sender, RoutedEventArgs e) => Attempt(() =>
         {
