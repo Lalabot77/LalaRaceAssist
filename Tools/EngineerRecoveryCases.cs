@@ -90,6 +90,104 @@ internal static class EngineerRecoveryCases
             Count = 20, Capacity = 73.6, Burn = 3.2, Pace = 106, Reserve = 3.2, Lane = 32.8, Rate = 2,
             Roster = { new EngineerDuty { Driver = "Michael" }, new EngineerDuty { Driver = "Andy", Runs = 2 } }
         };
+        if (phase == "replacement-return" || phase == "failure-return")
+        {
+            Restart(Now);
+            var recovered = session.Record.Recovery;
+            var ids = File.ReadAllLines(Path.Combine(folder, "ids"));
+            check(session.FollowKey == null, "A5 cold restart never follows");
+            if (phase == "failure-return")
+                check(recovered.Superseded && recovered.PlanId.ToString() == ids[0] && session.InspectRecovery() == null,
+                    "A6 interrupted replacement leaves only the retired checkpoint");
+            else
+            {
+                check(!recovered.Superseded && recovered.PlanId.ToString() == ids.Last() &&
+                    !ids.Take(ids.Length-1).Contains(recovered.PlanId.ToString()), "A5 only the final ID returns");
+                check(recovered.Original.Source == "revised" && recovered.Forecast.Source == "latest" &&
+                    session.InspectRecovery().Source == recovered && recovered.Gaps.Count == 1, "A5 latest pair and one gap");
+            }
+            return;
+        }
+        if (phase == "replace" || phase == "failure")
+        {
+            Restart(0);
+            Tick(1);
+            session.PlanFolder = Path.Combine(folder, "originals");
+            session.SetPlan(plan,false,false);
+            session.SaveOriginal(session.Forecast);
+            session.SetPlan(session.Forecast,false,true);
+            session.Flush();
+            var first = session.Record.Recovery;
+            var path = Path.Combine(folder, "ids");
+            File.WriteAllLines(path, new[] { first.PlanId.ToString() });
+            var archive = Directory.GetFiles(session.PlanFolder,"*.json").Single();
+            var bytes = File.ReadAllBytes(archive);
+            var disk = new EngineerStore(folder,session.Record.Key);
+            var previous = first;
+            void Attach(string label)
+            {
+                session.SetPlan(session.Forecast,false,true);
+                session.Flush();
+                var fresh = disk.Read(session.Record.Key).Recovery;
+                check(!fresh.Superseded && fresh.PlanId != previous.PlanId && fresh.Revision > previous.Revision &&
+                    fresh.Revision == session.ForecastRevision && fresh.OriginalRevision == fresh.Revision &&
+                    fresh.PlanId == session.Record.Recovery.PlanId, label);
+                File.AppendAllLines(path,new[] { fresh.PlanId.ToString() });
+                previous = fresh;
+            }
+            // Exercise the exact DETACH button call, including its queued save.
+            session.SetPlan(session.Forecast,false,false);
+            if (phase == "failure")
+            {
+                session.Flush();
+                session.BeforeWrite = () => { throw new IOException("interrupted replacement"); };
+                session.SetPlan(session.Forecast,false,true);
+                session.Flush();
+                check(session.Storage == "Unsaved" && session.Record.Recovery.Superseded &&
+                    disk.Read(session.Record.Key).Recovery.Superseded, "A6 interrupted publication stays retired");
+                return;
+            }
+            Attach("A1 explicit detach and eligible Follow must replace the retired checkpoint");
+            session.SetPlan(session.Forecast,false,false);
+            var revised = plan.Copy();
+            revised.Source = "revised";
+            revised.Pace = 107;
+            session.SetPlan(revised,false,false);
+            Attach("A2 changed working schedule");
+            check(previous.Original.Pace == 106 && previous.Forecast.Pace == 107, "A2 independent original");
+            session.SetPlan(session.Forecast,false,false);
+            session.SaveOriginal(session.Forecast);
+            Attach("A3 revised original");
+            check(previous.Original.Source == "revised" && Directory.GetFiles(session.PlanFolder,"*.json").Length == 2 &&
+                bytes.SequenceEqual(File.ReadAllBytes(archive)), "A3 archived originals preserved");
+            session.SetPlan(session.Forecast,false,false);
+            session.Flush();
+            var latest = revised.Copy();
+            latest.Source = "latest";
+            session.SetPlan(latest,false,false);
+            epoch = null;
+            Reject(() => session.SetPlan(session.Forecast,false,true), "A8 uncertain authority cannot replace");
+            check(session.FollowKey == null && session.Record.Recovery.Superseded, "A8 remains retired");
+            epoch = 2;
+            Tick(2);
+            session.BeforeWrite = () => epoch++;
+            session.SetPlan(session.Forecast,false,true);
+            session.Flush();
+            session.BeforeWrite = null;
+            check(session.Storage == "Unsaved" && session.FollowKey == null && session.Record.Recovery.Superseded &&
+                disk.Read(session.Record.Key).Recovery.Superseded, "A8 expiry during replacement cannot publish");
+            Tick(3);
+            Attach("A4 repeated replacement after requalification");
+            check(File.ReadAllLines(path).Distinct().Count() == 5 && first.Revision < previous.Revision, "A7 no ID reuse");
+            epoch = null;
+            session.SetPlan(session.Forecast,false,false);
+            check(session.Storage == "Unsaved" && !disk.Read(session.Record.Key).Recovery.Superseded,
+                "A8 unqualified detach is local only");
+            epoch = 4;
+            Tick(4);
+            Attach("A8 deferred retirement precedes replacement");
+            return;
+        }
         Restart(0);
         Tick(1);
         session.SetPlan(plan, true, true);
@@ -212,6 +310,15 @@ internal static class EngineerRecoveryCases
         Tick(Now + 101);
         check(session.Record.Recovery.Gaps.Count == 2 && session.InspectRecovery().Fuel == 0 &&
             session.Record.Actual.Single().Decision.Choice == "Partial", "second gap, genuine zero, open work");
+        var beforeRetirement = session.InspectRecovery();
+        var withPartial = File.ReadAllText(file);
+        session.SetPlan(plan,false,false);
+        session.Flush();
+        check(!session.RequestRecovery(beforeRetirement,true) && store.Read(key).Actual.Single().Decision.Choice == "Partial",
+            "A7/A9 reject formerly eligible preview without closing mandatory work");
+        Reject(() => session.SetPlan(plan,false,true), "A9 no replacement across partial coverage");
+        File.WriteAllText(file,withPartial);
+        Restart(Now + 102);
         check(session.RequestRecovery(session.InspectRecovery(),true), "acknowledge unresolved partial work");
         session.Flush();
         check(session.Record.Actual.Single().Decision.Choice == "Partial" && !session.TimingHeld, "no certification of old work");
@@ -219,6 +326,17 @@ internal static class EngineerRecoveryCases
         session.Flush();
         check(session.LockedRuns == 16 && session.Record.Actual.Single().ActualFuelAdded == 24,
             "correcting pre-anchor service preserves measurement and position");
+        var detachedEvidence = session.Record.Recovery;
+        session.SetPlan(session.Forecast,false,false);
+        session.Flush();
+        var oldRequest = session.InspectRecovery();
+        check(oldRequest.Block != null && !session.RequestRecovery(oldRequest,true), "A7 superseded preview stays blocked");
+        Reject(() => session.SetPlan(session.Forecast,false,true), "A9 detached service decision prevents replacement");
+        var retained = store.Read(key);
+        check(retained.Recovery.Superseded && retained.Recovery.PlanId == detachedEvidence.PlanId &&
+            retained.Recovery.Audit.Count == detachedEvidence.Audit.Count && retained.Recovery.Gaps.Count == detachedEvidence.Gaps.Count &&
+            retained.Actual.Single().ActualFuelAdded == 24 && retained.Actual.Single().Decision.Choice == "Deviation",
+            "A9 retirement preserves service, coverage and audit");
         File.WriteAllText(file, committed);
         File.WriteAllText(file + ".tmp","{");
         Restart(Now + 20000);

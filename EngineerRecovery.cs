@@ -158,11 +158,13 @@ namespace LaunchPlugin
             if (prior == null || prior.Superseded) return;
             _decision++;
             _loadedPlan = Guid.Empty;
-            if (!QualifiedEpoch().HasValue) return;
             var retired = prior.Copy();
             retired.Superseded = true;
             Record.Recovery = retired;
-            Save();
+            // An offline edit can still detach. Without authority it has no durable
+            // retirement yet, so report that state and retry before any replacement.
+            if (QualifiedEpoch().HasValue) Save();
+            else _failed = true;
         }
 
         private long? QualifiedEpoch() => Available && _lastObservation?.Time == Clock && Progress >= 0 &&
@@ -181,25 +183,32 @@ namespace LaunchPlugin
             return epoch > 0 ? epoch : null;
         }
 
+        // Ordinary Follow only. Partial coverage, decisions and recovery history belong to
+        // the existing checkpoint. Never move those ledgers onto a new plan identity.
+        private EngineerCheckpoint NewCheckpoint(EngineerPlan original, int revision)
+        {
+            if (_returning || !Record.FromStart || Record.Current == null || Record.Current.Partial ||
+                Record.Actual.Any(s => s.Partial) || original == null) return null;
+            var zone = TimeZoneInfo.Local;
+            if (zone.IsInvalidTime(original.Start) || zone.IsAmbiguousTime(original.Start)) return null;
+            var start = original.Start.ToUniversalTime();
+            return new EngineerCheckpoint {
+                Key = Record.Key, PlanId = Guid.NewGuid(), OriginalRevision = revision,
+                Original = original, Green = (Record.Actual.FirstOrDefault() ?? Record.Current).Start, StartUtc = start,
+                OriginalPits = original.Schedule().Select(r => EngineerCheckpoint.Deadline(start, r)).ToList()
+            };
+        }
+
         private void CaptureSchedule()
         {
             if (FollowKey == null || Original == null || Original.Start != Forecast.Start ||
-                !QualifiedEpoch().HasValue || _returning) return;
-            var c = Record.Recovery;
-            if (c?.Superseded == true) return;
-            if (c == null)
-            {
-                if (!Record.FromStart || Record.Current == null || Record.Actual.Any(s => s.Partial)) return;
-                var zone = TimeZoneInfo.Local;
-                if (zone.IsInvalidTime(Original.Start) || zone.IsAmbiguousTime(Original.Start)) return;
-                var start = Original.Start.ToUniversalTime();
-                c = new EngineerCheckpoint {
-                    Key = Record.Key, PlanId = Guid.NewGuid(), OriginalRevision = ForecastRevision,
-                    Original = Original, Green = (Record.Actual.FirstOrDefault() ?? Record.Current).Start, StartUtc = start,
-                    OriginalPits = Original.Schedule().Select(r => EngineerCheckpoint.Deadline(start, r)).ToList()
-                };
-            }
-            else c = c.Copy();
+                !QualifiedEpoch().HasValue || _returning || Record.Recovery?.Superseded == true) return;
+            var c = Record.Recovery?.Copy() ?? NewCheckpoint(Original, ForecastRevision);
+            if (c != null) CaptureRows(c);
+        }
+
+        private void CaptureRows(EngineerCheckpoint c)
+        {
             _loadedPlan = c.PlanId;
             c.Revision = ForecastRevision;
             c.Forecast = Forecast;
@@ -363,7 +372,7 @@ namespace LaunchPlugin
                                 RecoveryMessage = "Evidence changed · review again";
                                 return;
                             }
-                            store.Commit();
+                            store.Commit(c);
                             Record.Recovery = c;
                             _loadedPlan = c.PlanId;
                             Original = c.Original;

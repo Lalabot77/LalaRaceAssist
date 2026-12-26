@@ -138,6 +138,7 @@ namespace LaunchPlugin
                 throw new InvalidDataException();
             if (doc.Checksum() != doc.RecoveryChecksum) throw new InvalidDataException("Recovery data changed.");
             doc.Recovery?.Validate(doc);
+            _committed = doc.Recovery;
             using (var sha = SHA256.Create()) _identity = Convert.ToBase64String(sha.ComputeHash(bytes));
             return doc;
         }
@@ -184,12 +185,23 @@ namespace LaunchPlugin
             using (var sha = SHA256.Create()) _pendingIdentity = Convert.ToBase64String(sha.ComputeHash(json));
         }
 
-        internal void Commit()
+        // Accessed only on the existing ordered writer. An ordinary observation save
+        // must never publish a new identity after the replacement write failed.
+        private EngineerCheckpoint _committed;
+        internal void Commit(EngineerCheckpoint next = null, EngineerCheckpoint retired = null)
         {
+            if (retired != null)
+                EngineerPlan.Require(_committed?.Superseded == true && _committed.PlanId == retired.PlanId &&
+                    _committed.Revision == retired.Revision && next.PlanId != retired.PlanId &&
+                    next.Revision > retired.Revision, "Prior checkpoint retirement was not committed.");
+            else if (_committed != null && next != null)
+                EngineerPlan.Require(next.PlanId == _committed.PlanId && (!_committed.Superseded || next.Superseded),
+                    "Checkpoint identity changed outside replacement.");
             string tmp = _path + ".tmp";
             if (File.Exists(_path)) File.Replace(tmp, _path, _path + ".bak");
             else File.Move(tmp, _path);
             _identity = _pendingIdentity;
+            _committed = next;
         }
     }
 
@@ -379,11 +391,11 @@ namespace LaunchPlugin
             catch (Exception) { /* A failed read is handled by Loaded on the next update. */ }
         }
 
-        private void Save()
+        private void Save(EngineerCheckpoint retired = null, long? epoch = null)
         {
             var store = _store;
             if (store == null || _loading != null) return;
-            if (Record.Recovery != null && !QualifiedEpoch().HasValue) return;
+            if (retired == null && Record.Recovery != null && !QualifiedEpoch().HasValue) return;
             StampObservation();
             _saveVersion++;
             var snapshot = Record.Snapshot();
@@ -398,11 +410,27 @@ namespace LaunchPlugin
                     {
                         snapshot.Recovery.Validate(snapshot);
                         store.Prepare(snapshot.Encode(), true);
-                        store.Commit();
+                        if (retired == null) store.Commit(snapshot.Recovery);
+                        else lock (Sync)
+                        {
+                            EngineerPlan.Require(_store == store && epoch.HasValue && QualifiedEpoch() == epoch,
+                                "Authority changed while replacing the checkpoint.");
+                            store.Commit(snapshot.Recovery, retired);
+                        }
                     }
                 }
                 catch (Exception) { failed = true; }
-                lock (Sync) if (ReferenceEquals(_store, store)) _failed = failed;
+                lock (Sync)
+                {
+                    if (_store != store) return;
+                    _failed = failed;
+                    if (failed && retired != null && Record.Recovery?.PlanId == snapshot.Recovery.PlanId)
+                    {
+                        Record.Recovery = retired;
+                        _loadedPlan = Guid.Empty;
+                        Detach();
+                    }
+                }
             }, System.Threading.Tasks.TaskScheduler.Default);
         }
 

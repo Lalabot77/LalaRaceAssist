@@ -194,9 +194,13 @@ def run(out):
 </Project>""")
     env = dict(os.environ, TMPDIR=str(out), DOTNET_CLI_TELEMETRY_OPTOUT="1")
     subprocess.run(["dotnet", "run", "--configuration", "Release"], cwd=out, env=env, check=True)
-    for phase in ("save", "return", "receipt"):
-        subprocess.run(["dotnet", "bin/Release/net8.0/Regression.dll", str(out / "cold"), phase],
-                       cwd=out, env=env, check=True)
+    def processes(folder, *phases):
+        for phase in phases:
+            subprocess.run(["dotnet", "bin/Release/net8.0/Regression.dll", str(out / folder), phase],
+                           cwd=out, env=env, check=True)
+    processes("cold", "save", "return", "receipt")
+    processes("replacement", "replace", "replacement-return")
+    processes("interrupted", "failure", "failure-return")
     check_bindings(out)
     if "--compile-view" in sys.argv:
         compile_view(out, env)
