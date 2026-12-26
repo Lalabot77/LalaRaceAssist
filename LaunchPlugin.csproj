@@ -175,6 +175,7 @@
     <Compile Include="EngineerHistory.cs" />
     <Compile Include="EngineerCompetitors.cs" />
     <Compile Include="EngineerTrial.cs" />
+    <Compile Include="EngineerRecovery.cs" />
     <Compile Include="EngineerSession.cs" />
     <Compile Include="EngineerComparisons.cs" />
     <Compile Include="EngineerEnvironment.cs" />
