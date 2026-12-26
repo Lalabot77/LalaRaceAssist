@@ -147,3 +147,7 @@ Both preflights verified the signed original installation, licensed SimHub 9.13.
 [CLI process identity and forwarding lifecycle](Investigation_002IB2.md) · OWNER REVIEW. In each attempt both workers saw a non-empty extra process set before Replay. Each rejected the count or the elapsed time since the first consecutive positive poll. Neither saved the set or branch. All three compared launchers returned −1, including the accepted single. Neither failure observation establishes launcher lifetime. Preserve the transition correction and unchanged guards. Seek decision evidence before considering an identity-bound exception. No new runtime authority.
 
 **Separate open reliability concern.** Intermittent Windows file access remains unresolved. Neither 002IB1 failure demonstrated that fault. Sustained reliability remains unqualified.
+
+## 002IB4 offline protection
+
+[Implementation, captured sequences, fixture results and limits](Protection_002IB4.md). The one-second expiry remains for unresolved identity. Only the exact verified launcher can continue to the proposed two-second ceiling measured from dispatch. No new manual run. Fresh single authority required. Successive replay remains unqualified.

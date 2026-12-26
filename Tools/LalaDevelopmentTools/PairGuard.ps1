@@ -10,6 +10,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/PairState.ps1"
+. "$PSScriptRoot/Forwarding.ps1"
 $install=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'SimHub'
 $exe=Join-Path $install 'SimHubWPF.exe'
 $log=Join-Path $install 'Logs\SimHub.txt'
@@ -109,9 +110,9 @@ if ($AllowSecond) {
 
 $peer=if ($Worker -eq 'primary') { 'reserve' } else { 'primary' }
 $reason='monitor error'
-# Opt-in only. No file writes or inter-process calls in the polling path.
+# Controlled workers buffer poll evidence in memory until normal close handling.
 $trace=$null
-if ($controlled -and $env:LALA_PROCESS_OBSERVATION) {
+if ($controlled) {
     $trace=[Collections.Generic.List[string]]::new(4096)
     $trace.Add("binding,$PID,$($plan.HostId),$($plan.Started),$origin,$hz,$([datetime]::UtcNow.Ticks)")
     $traceLost=$false
@@ -123,8 +124,13 @@ try {
     $state=New-PairState $arm $profileName
     $run=Split-Path $Evidence
     if ($controlled) {
+        if ((Read-ForwardFile "$Evidence/plan.json"|ConvertFrom-Json).Origin -ne $plan.Origin) {
+            throw 'Guard origin changed'
+        }
         $controller=Get-Process -Id $plan.Controller
         if ($controller.StartTime.ToUniversalTime().Ticks -ne $plan.Created) { throw 'Controller replaced' }
+        if ($target.SessionId -ne $controller.SessionId) { throw 'Wrong host session' }
+        $watch=@{run=$run;session=$controller.SessionId;hz=$hz;probe=New-ForwardProbe}
         $peerProcess=$null
     }
     $stream=[IO.File]::Open($log,'Open','Read','ReadWrite')
@@ -154,39 +160,33 @@ try {
             if ((Get-Item $log).CreationTimeUtc.Ticks -ne $plan.LogStart -or
                 $target.MainWindowHandle.ToInt64() -ne $plan.Window -or
                 (Get-Process iRacingSim* -ErrorAction SilentlyContinue)) { $reason='host context changed'; break }
-            # Preserve the existing count/time/phase rule. Name alone cannot identify a launcher.
+            # One census and one local identity decision per controlled worker.
             if ($trace) { $prePoll=[Diagnostics.Stopwatch]::GetTimestamp() }
             $others=@(Get-Process SimHubWPF | Where-Object Id -ne $plan.HostId)
             if ($trace) { $postPoll=[Diagnostics.Stopwatch]::GetTimestamp() }
             try {
-                if ($others.Count) {
-                    if (!$extraSince) { $extraSince=$clock }
-                    if ($others.Count -ne 1 -or $clock-$extraSince -ge $hz -or $state.Phase -eq 'Settling') {
-                        $reason='competing process'; break
+                $secondTick=if ($null -ne $state.Second) { $origin+[long][math]::Round($state.Second*$hz) } else { $null }
+                $predicate=Update-ForwardGuard $watch $plan $others $state.Phase $clock $postPoll $secondTick
+            } catch { $predicate='identity-unavailable' }
+            if ($predicate -notin 'clear','pending','verified','exited') { $reason='competing process' }
+            if ($trace) {
+                try {
+                    $decision=[Diagnostics.Stopwatch]::GetTimestamp()
+                    $slot=$watch.slot
+                    $extraSince=if ($others.Count -and $slot) { $slot.since } else { 0 }
+                    $elapsedExtra=if ($extraSince) { $clock-$extraSince } else { 0 }
+                    $keys=''
+                    foreach ($extra in $others) {
+                        if ($keys.Length -gt 1024) { $traceLost=$true; break }
+                        try { $birth=$extra.StartTime.ToUniversalTime().Ticks } catch { $birth='unknown' }
+                        $keys+="$($extra.Id)/$birth "
                     }
-                } else { $extraSince=0 }
-            } finally {
-                if ($trace) {
-                    try {
-                        $decision=[Diagnostics.Stopwatch]::GetTimestamp()
-                        $elapsedExtra=if ($extraSince) { $clock-$extraSince } else { 0 }
-                        $predicate='continue'
-                        if ($reason -eq 'competing process') {
-                            $predicate=if ($others.Count -ne 1) { 'multiple' }
-                                elseif ($elapsedExtra -ge $hz) { 'threshold' } else { 'settlement' }
-                        }
-                        $keys=''
-                        foreach ($extra in $others) {
-                            if ($keys.Length -gt 1024) { $traceLost=$true; break }
-                            try { $birth=$extra.StartTime.ToUniversalTime().Ticks } catch { $birth='unknown' }
-                            $keys+="$($extra.Id)/$birth "
-                        }
-                        if ($trace.Count -lt 4096) {
-                            $trace.Add("poll,$clock,$prePoll,$postPoll,$decision,$($state.Phase),$($others.Count),$extraSince,$elapsedExtra,$predicate,$keys,$([datetime]::UtcNow.Ticks),$([Diagnostics.Stopwatch]::GetTimestamp())")
-                        } else { $traceLost=$true }
-                    } catch { $traceLost=$true }
-                }
+                    if ($trace.Count -lt 4096) {
+                        $trace.Add("poll,$clock,$prePoll,$postPoll,$decision,$($state.Phase),$($others.Count),$extraSince,$elapsedExtra,$predicate,$keys,$([datetime]::UtcNow.Ticks),$([Diagnostics.Stopwatch]::GetTimestamp()),$($slot.proof),$($slot.verified),$($slot.dispatch),$($slot.exit)")
+                    } else { $traceLost=$true }
+                } catch { $traceLost=$true }
             }
+            if ($reason -eq 'competing process') { break }
             if (!$peerProcess -and [IO.File]::Exists("$Evidence/$peer.ready")) {
                 $r=[IO.File]::ReadAllText("$Evidence/$peer.ready").Split(' ')
                 $peerProcess=Get-Process -Id $r[0]

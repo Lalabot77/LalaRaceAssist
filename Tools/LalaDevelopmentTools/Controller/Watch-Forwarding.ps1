@@ -3,6 +3,7 @@
 param([Parameter(Mandatory)][string]$Directory,[int]$Controller,[long]$Born,
     [int]$HostId,[long]$HostStart,[guid]$Campaign,[switch]$Fixture)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/../Forwarding.ps1"
 $frequency=[Diagnostics.Stopwatch]::Frequency
 $timer=[Diagnostics.Stopwatch]::StartNew()
 $parent=Get-Process -Id $Controller
@@ -182,7 +183,7 @@ try {
             if ($entry.closed -or !$entry.process.HasExited) { continue }
             $p=$entry.process
             Write-Sighting 'Exit' $p.Id @{created=$p.StartTime.ToUniversalTime().Ticks
-                exited=$p.ExitTime.ToUniversalTime().Ticks;status=$p.ExitCode}
+                exited=Get-ForwardExit $p $p.StartTime.ToUniversalTime().Ticks;status=$p.ExitCode}
             $entry.closed=$true
         }
         if (!$Fixture -and $ready -and !$armed) {

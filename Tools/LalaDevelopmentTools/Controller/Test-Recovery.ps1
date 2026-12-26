@@ -12,7 +12,7 @@ $run="$private/runs/$($source.Directory.Name)"
 $tools="$test/Controller"
 foreach ($folder in "$private/runs","$test/install/Replays","$test/install/Logs","$test/install/PluginsData","$test/install/DashTemplates",
     "$test/backup/Restore","$test/backup/Snapshot",$tools) { [void][IO.Directory]::CreateDirectory($folder) }
-Copy-Item -LiteralPath "$PSScriptRoot/../PairState.ps1" -Destination $test
+Copy-Item -LiteralPath "$PSScriptRoot/../PairState.ps1","$PSScriptRoot/../Forwarding.ps1" -Destination $test
 Copy-Item -LiteralPath "$PSScriptRoot/Invoke-Campaign.ps1","$PSScriptRoot/single.json","$PSScriptRoot/pair.json" -Destination $tools
 # Bind the copied entry point to synthetic storage, a pinned synthetic family and closed process boundary.
 $library=Get-Content -Raw "$PSScriptRoot/Campaign.ps1"

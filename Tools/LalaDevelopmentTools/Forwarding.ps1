@@ -1,0 +1,244 @@
+# WORKFLOW 002IB4. Shared wire format, independent state and OS query in each worker.
+# This module never starts a launcher, grants SDK permission or confirms playback.
+$forwardImage='B43112A9C31DD578A65D60F03EA73DB538C9460B4F2B26A4E035D99CE546EC14'
+
+function Get-ForwardArguments($Ordinal) {
+    if ($Ordinal -eq 1) { return '-startreplay IRacing 20260616_133857.telemetry' }
+    if ($Ordinal -eq 2) { return '-startreplay IRacing 20261005_104221.telemetry' }
+    throw 'Unexpected launcher ordinal'
+}
+
+function Get-ForwardDigest([string]$Wire) {
+    [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($Wire)))
+}
+
+function New-ForwardReceipt($Plan,$Permission,$IntentHash,$Dispatch,$Child,$Created,$Session) {
+    [ordered]@{
+        schema=1;campaign=$Permission.campaignId;ordinal=$Permission.ordinal;request=$Permission.requestId
+        intent=$IntentHash;gate=$Permission.gate;gateTick=$Permission.gateTick;profile=$Plan.Profile
+        controller=$Plan.Controller;controllerBorn=$Plan.Created;host=$Plan.HostId;hostBorn=[long]$Plan.Started
+        child=$Child;childBorn=$Created;image=$Plan.Path;sha256=$forwardImage;session=$Session
+        arguments=Get-ForwardArguments $Permission.ordinal;dispatch=$Dispatch.tick;utc=$Dispatch.utc
+    } | ConvertTo-Json -Compress
+}
+
+function Read-ForwardFile($Path) {
+    $file=[IO.File]::Open($Path,'Open','Read','Read')
+    try {
+        if (!$file.Length -or $file.Length -gt 8192) { throw 'Invalid forwarding record size' }
+        $bytes=[byte[]]::new($file.Length)
+        $file.ReadExactly($bytes,0,$bytes.Length)
+        [Text.UTF8Encoding]::new($false,$true).GetString($bytes)
+    } finally { $file.Dispose() }
+}
+
+function Get-ForwardIntent($Run,$Plan,$Ordinal,$Gate,$Hz) {
+    $campaign=[IO.Path]::GetFileName($Run)
+    $slots=[IO.Directory]::GetDirectories($Run,"0$Ordinal-*")
+    if ($slots.Length -ne 1) { throw 'unexpected slot' }
+    $slot=$slots[0]
+    $request=Read-ForwardFile "$slot/request.json"
+    $intent=Read-ForwardFile "$slot/start-intent.json"
+    $p=$request|ConvertFrom-Json
+    $tick=[long]($intent|ConvertFrom-Json).tick
+    $digest=Get-ForwardDigest $request
+    $label=if ($Ordinal -eq 1) { 'A' } else { 'B' }
+    if ($intent -cne ('{"binding":'+$request+',"digest":"'+$digest+'","tick":'+$tick+'}') -or
+        $p.campaignId -cne $campaign -or $p.requestId -cne [IO.Path]::GetFileName($slot).Substring(3) -or
+        $p.ordinal -ne $Ordinal -or $p.profile -cne $Plan.Profile -or $p.operation -cne 'returnLiveOnce' -or
+        $p.hostId -ne $Plan.HostId -or $p.hostStart -ne [long]$Plan.Started -or $p.frequency -ne $Hz -or
+        $p.gate -cne $label -or $p.gateTick -ne $Gate -or $p.entryUntil -ne $Gate+15*$Hz -or
+        $p.issued -lt $Gate -or $tick -lt $p.issued -or $tick -ge $p.entryUntil -or
+        "-startreplay $($p.reader) $($p.expected.file)" -cne (Get-ForwardArguments $Ordinal)) {
+        throw 'invalid intent'
+    }
+    @{request=$request;intent=$intent;permission=$p;tick=$tick;hash=Get-ForwardDigest $intent;slot=$slot}
+}
+
+# Slow CIM and file hashing never run on the monitoring thread. One local
+# runspace per worker, one query per observed slot, no shared verdict.
+function New-ForwardProbe {
+    $probe=[PowerShell]::Create()
+    [void]$probe.AddScript('. $args[0]').AddArgument("$PSScriptRoot/Forwarding.ps1").Invoke()
+    $probe.Commands.Clear()
+    # Warm local serialization, hashing and the CIM provider before readiness.
+    # No target process evidence is carried across to the actual query.
+    $self=[Diagnostics.Process]::GetCurrentProcess()
+    $warm=Start-ForwardProbe $probe $self.Id $self.StartTime.ToUniversalTime().Ticks
+    [void](Get-ForwardDigest (New-ForwardReceipt @{} @{ordinal=1} '' @{} 0 0 0))
+    if (!$warm.AsyncWaitHandle.WaitOne(1800)) { throw 'Worker identity provider unavailable' }
+    $sample=$probe.EndInvoke($warm)
+    if ($sample.Count -ne 1 -or $sample[0].id -ne $PID -or !$sample[0].hash) { throw 'Worker identity probe failed' }
+    $probe
+}
+function Start-ForwardProbe($Probe,$Child,$Born,$Binding=$null) {
+    $Probe.Commands.Clear()
+    $Probe.Streams.Error.Clear()
+    [void]$Probe.AddScript({
+        param($child,$born,$binding)
+        $ErrorActionPreference='Stop'
+        if ($binding) {
+            $context=Get-ForwardIntent $binding.run $binding.plan $binding.ordinal $binding.gate $binding.hz
+            $claim=Read-ForwardFile "$($binding.run)/claim.json"|ConvertFrom-Json
+            if ($claim.pid -ne $binding.plan.Controller -or $claim.hostId -ne $binding.plan.HostId -or
+                $claim.campaignId -cne $context.permission.campaignId -or
+                (($binding.ordinal -eq 1) -ne ($claim.requestId -ceq $context.permission.requestId))) {
+                throw 'Invalid controller claim'
+            }
+        }
+        $p=[Diagnostics.Process]::GetProcessById($child)
+        try {
+            [void]$p.Handle
+            $row=Get-CimInstance Win32_Process -Filter "ProcessId=$child" -OperationTimeoutSec 2
+            if (!$row -or $p.HasExited) { return }
+            $parent=[Diagnostics.Process]::GetProcessById($row.ParentProcessId)
+            try {
+                $evidence=@{id=$p.Id;born=$p.StartTime.ToUniversalTime().Ticks
+                    cimBorn=$row.CreationDate.ToUniversalTime().Ticks;path=$row.ExecutablePath
+                    session=$row.SessionId;command=$row.CommandLine;parent=$parent.Id
+                    parentBorn=$parent.StartTime.ToUniversalTime().Ticks}
+                if ($evidence.born -eq $born -and $evidence.path -eq $p.Path) {
+                    $evidence.hash=(Get-FileHash -LiteralPath $p.Path).Hash
+                }
+                if ($binding) { $evidence.context=$context }
+                if (!$p.HasExited) { $evidence }
+            } finally { $parent.Dispose() }
+        } finally { $p.Dispose() }
+    }).AddArgument($Child).AddArgument($Born).AddArgument($Binding)
+    $Probe.BeginInvoke()
+}
+
+function Test-ForwardProof($Proof,$Plan,$Slot,$Session) {
+    if (!$Proof) { return 'pending' }
+    if ($Proof.id -ne $Slot.id -or $Proof.born -ne $Slot.born -or
+        [math]::Abs($Proof.cimBorn-$Slot.born) -ge 10 -or
+        $Proof.parent -ne $Plan.Controller -or $Proof.parentBorn -ne $Plan.Created -or
+        $Proof.session -ne $Session -or $Proof.path -ne $Plan.Path -or
+        $Proof.command -cne ('"'+$Plan.Path+'" '+(Get-ForwardArguments $Slot.ordinal)) -or
+        $Proof.hash -cne $forwardImage) { return 'os-mismatch' }
+    'matched'
+}
+
+function Test-ForwardReceipt($Text,$Plan,$Slot,$Session,$Now,$Hz) {
+    $record=$Text|ConvertFrom-Json
+    $dispatch=@{tick=[long]$record.dispatch;utc=[long]$record.utc}
+    $expected=New-ForwardReceipt $Plan $Slot.context.permission $Slot.context.hash $dispatch $Slot.id $Slot.born $Session
+    if ($Text -cne $expected -or $dispatch.tick -lt $Slot.context.tick -or $dispatch.tick -gt $Slot.firstEnd -or
+        $dispatch.tick -gt $Now -or $dispatch.tick+4*$Hz -ge $Slot.context.permission.entryUntil -or
+        $dispatch.utc -gt $Slot.born -or $dispatch.utc -lt $Slot.context.permission.utc -or
+        [math]::Abs(($dispatch.utc-[long]$Plan.UtcTicks)/1e7-($dispatch.tick-[long]$Plan.Origin)/$Hz) -gt 0.1) {
+        return 'receipt-mismatch'
+    }
+    $Slot.utc=$dispatch.utc
+    $Slot.dispatch=$dispatch.tick
+    $Slot.receipt=$Text
+    'bound'
+}
+
+# Equality fails. First sight and dispatch are immutable, distinct clocks.
+function Get-ForwardDecision($Slot,$Now,$Hz) {
+    if ($Slot.retired) { return 'retired' }
+    if ($Slot.dispatch -and $Now-$Slot.dispatch -ge 2*$Hz) { return 'dispatch-ceiling' }
+    if (!$Slot.verified) {
+        if ($Now-$Slot.since -ge $Hz) { return 'unresolved-timeout' }
+        if (!$Slot.receipt -or $Slot.proof -ne 'matched') { return 'pending' }
+        $Slot.verified=$Now
+    }
+    'verified'
+}
+
+function Update-ForwardGuard($Watch,$Plan,$Others,$Phase,$Clock,$End,$Second) {
+    $slot=$Watch.slot
+    $hz=$Watch.hz
+    if ($Others.Count -gt 1) { return 'multiple' }
+    if ($Others.Count -and $Phase -eq 'Settling') { return 'settlement' }
+
+    if (!$Others.Count) {
+        if (!$slot -or $slot.retired) { return 'clear' }
+        if (!$slot.process.HasExited) { return 'lost-child' }
+        $slot.retired=$true
+        $slot.exit=Get-ForwardExit $slot.process $slot.born
+        if ($slot.verified) {
+            $limit=$slot.utc+20000000L
+            $cutoff=$slot.dispatch+2*$hz
+        } else {
+            $limit=$slot.firstUtc+10000000L
+            $cutoff=$slot.since+$hz
+        }
+        if (($slot.exit -and $slot.exit -ge $limit) -or (!$slot.exit -and $End -ge $cutoff)) {
+            return 'late-or-unknown-exit'
+        }
+        return 'exited'
+    }
+
+    $ordinal=if ($Phase -in 'FirstStart','FirstRun') { 1 }
+        elseif ($Phase -in 'SecondStart','SecondRun' -and $Plan.Profile -eq 'pair' -and $Second) { 2 }
+        else { return 'outside-dispatch' }
+    $extra=$Others[0]
+    if ($slot -and $slot.ordinal -eq $ordinal -and $slot.retired) { return 'retired' }
+    if ($slot -and !$slot.retired -and ($slot.ordinal -ne $ordinal -or $extra.Id -ne $slot.id)) {
+        return 'replacement'
+    }
+    $born=$extra.StartTime.ToUniversalTime().Ticks
+    if ($slot -and $slot.born -ne $born -and !$slot.retired) { return 'replacement' }
+    if ($extra.SessionId -ne $Watch.session -or $extra.Path -ne $Plan.Path -or $extra.MainWindowHandle.ToInt64()) {
+        return 'unexpected-host'
+    }
+    if (!$slot -or $slot.ordinal -ne $ordinal) {
+        if ($slot -and $slot.pending -and !$slot.pending.IsCompleted) { return 'prior-query' }
+        [void]$extra.Handle
+        $gate=if ($ordinal -eq 1) { [long]$Plan.Origin } else { [long]$Second }
+        $slot=@{id=$extra.Id;born=$born;process=$extra;ordinal=$ordinal;since=$Clock;firstEnd=$End
+            firstUtc=[datetime]::UtcNow.Ticks-[long](([Diagnostics.Stopwatch]::GetTimestamp()-$Clock)*1e7/$hz)
+            proof='pending';path="$($Watch.run)/guards/launch-$ordinal.json"}
+        $Watch.slot=$slot
+        $dirs=[IO.Directory]::GetDirectories($Watch.run,"0$ordinal-*")
+        if ($dirs.Length -ne 1 -or ![IO.File]::Exists("$($dirs[0])/start-intent.json")) { return 'no-intent' }
+        $binding=@{run=$Watch.run;plan=$Plan;ordinal=$ordinal;gate=$gate;hz=$hz}
+        $slot.pending=Start-ForwardProbe $Watch.probe $slot.id $born $binding
+    }
+    if ($slot.process.HasExited) { return 'replacement' }
+    # Reject a different child even while the independent query is outstanding.
+    if ($slot.wire) {
+        if ((Read-ForwardFile $slot.path) -cne $slot.wire) { return 'changed-receipt' }
+    } elseif ([IO.File]::Exists($slot.path)) {
+        $slot.wire=Read-ForwardFile $slot.path
+        $record=$slot.wire|ConvertFrom-Json
+        if ($record.child -ne $slot.id -or $record.childBorn -ne $born -or
+            $record.controller -ne $Plan.Controller -or $record.controllerBorn -ne $Plan.Created -or
+            $record.host -ne $Plan.HostId -or $record.hostBorn -ne [long]$Plan.Started -or
+            $record.session -ne $Watch.session -or $record.image -ne $Plan.Path -or
+            $record.sha256 -cne $forwardImage -or $record.ordinal -ne $ordinal -or
+            $record.arguments -cne (Get-ForwardArguments $ordinal) -or
+            $record.campaign -cne [IO.Path]::GetFileName($Watch.run)) { return 'receipt-mismatch' }
+    }
+    if ($slot.pending -and $slot.pending.IsCompleted) {
+        $output=$Watch.probe.EndInvoke($slot.pending)
+        $slot.pending=$null
+        if ($output.Count -gt 1) { return 'ambiguous-os' }
+        if ($output.Count) {
+            $slot.context=$output[0].context
+            if ($slot.context.tick -gt $slot.firstEnd -or $born -lt $slot.context.permission.utc) { return 'predates-intent' }
+            $slot.proof=Test-ForwardProof $output[0] $Plan $slot $Watch.session
+            if ($slot.proof -ne 'matched') { return $slot.proof }
+        }
+    }
+    $context=$slot.context
+    if ($context -and $slot.wire -and !$slot.receipt) {
+        $status=Test-ForwardReceipt $slot.wire $Plan $slot $Watch.session $End $hz
+        if ($status -ne 'bound') { return $status }
+    }
+    if ($context -and ((Read-ForwardFile "$($context.slot)/request.json") -cne $context.request -or
+        (Read-ForwardFile "$($context.slot)/start-intent.json") -cne $context.intent)) { return 'changed-intent' }
+    Get-ForwardDecision $slot ([Diagnostics.Stopwatch]::GetTimestamp()) $hz
+}
+
+# Windows can transiently report zero FILETIME (1601). Never turn an
+# observation time or an out-of-range sentinel into an actual exit.
+function Get-ForwardExit($Process,[long]$Born) {
+    try {
+        $stamp=$Process.ExitTime.ToUniversalTime().Ticks
+        if ($stamp -gt $Born -and $stamp -le [datetime]::UtcNow.Ticks) { return $stamp }
+    } catch { }
+    return $null
+}

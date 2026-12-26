@@ -1,3 +1,7 @@
+## WORKFLOW 002IB4 — Identity-Bound CLI Forwarding Protection (#881)
+
+[Independent worker verification and offline evidence](../Tools/LalaDevelopmentTools/Protection_002IB4.md) · OWNER REVIEW. Controller publishes one atomic identity receipt per dispatch. Both workers must independently bind the child to extend presence beyond one second, capped at dispatch +2 s. Internal only, unchanged v0.6.1.0. No runtime or deployment. Windows file access remains open. Fresh authority required for one supervised single. Pair on HOLD.
+
 ## WORKFLOW 002IB3 — CLI Forwarding Process Observation (#881)
 
 [Optional process witness and worker traces](../Tools/LalaDevelopmentTools/Observation_002IB3.md) · OWNER REVIEW · offline PASS. At `0fbcb319` both workers rejected the authorised launcher after 1.09 s of consecutive presence. Measured child lifetime 1.262 s. Diagnostic objective met for this run. Prior identities unresolved. Playback FAIL before Replay, recovery PASS, [laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8104035565). Internal only. No admission change. Successive replay unqualified.

@@ -9,6 +9,7 @@ $inventory="$env:USERPROFILE\AppData\Local\Temp\Lala-W002H-Laptop-90d712de-preap
 $phases='Received','Armed','RecordingConfirmed','Advancing','Queued','Admitted','Invoking','Returned','SdkCleared'
 $utf8=[Text.UTF8Encoding]::new($false,$true)
 . "$PSScriptRoot/../PairState.ps1"
+. "$PSScriptRoot/../Forwarding.ps1"
 
 function Get-Tick { [Diagnostics.Stopwatch]::GetTimestamp() }
 function ConvertTo-Wire($Value) { ConvertTo-Json -InputObject $Value -Depth 12 -Compress -WarningAction Stop }
@@ -423,7 +424,10 @@ function Invoke-StartOnce($C) {
     }
     Assert-Witness $C
     $intent=[ordered]@{binding=$C.permission;digest=$C.digest;tick=Get-Tick}
-    Write-Record "$($C.slot)/start-intent.json" (ConvertTo-Wire $intent)
+    $intentWire=ConvertTo-Wire $intent
+    $intentHash=Get-ForwardDigest $intentWire
+    $session=[Diagnostics.Process]::GetCurrentProcess().SessionId
+    Write-Record "$($C.slot)/start-intent.json" $intentWire
     Assert-Idle $C
     Assert-Workers $C
     Assert-Host $C
@@ -448,6 +452,9 @@ function Invoke-StartOnce($C) {
         throw
     }
     $C.launch=@{id=$C.launcher.Id;created=$C.launcher.StartTime.ToUniversalTime().Ticks;dispatch=$C.dispatch;state='Created'}
+    # Create-only atomic publication before journal I/O. A failure consumes this dispatch.
+    $receipt=New-ForwardReceipt $C.guard $C.permission $intentHash $C.dispatch $C.launch.id $C.launch.created $session
+    Write-Record "$($C.run)/guards/launch-$($C.ordinal).json" $receipt
     Add-Decision $C LauncherCreated $C.launch
     Add-Decision $C Dispatch $C.launch
     Assert-Host $C
@@ -461,10 +468,14 @@ function Update-Launcher($C,[switch]$CollectOnly) {
         $C.launch.state='Exited'
         $C.launch.exitCode=$C.launcher.ExitCode
         $C.launch.observed=$now
+        $C.launch.exitUtc=Get-ForwardExit $C.launcher $C.launch.created
         Write-Record "$($C.slot)/launcher.json" (ConvertTo-Wire $C.launch)
         Add-Decision $C LauncherExited $C.launch
+        if (!$CollectOnly -and (($C.launch.exitUtc -and $C.launch.exitUtc-$C.dispatch.utc -ge 20000000L) -or
+            (!$C.launch.exitUtc -and $now-$C.dispatch.tick -ge 2*$frequency))) { throw 'Launcher ceiling' }
         if (!$CollectOnly -and $now -ge $C.permission.entryUntil) { throw 'Late launcher exit' }
-    } elseif (!$CollectOnly -and (Get-Tick) -ge $C.permission.entryUntil) { throw 'Launcher did not exit' }
+    } elseif (!$CollectOnly -and ((Get-Tick) -ge $C.permission.entryUntil -or
+        (Get-Tick)-$C.dispatch.tick -ge 2*$frequency)) { throw 'Launcher did not exit' }
 }
 
 function Assert-Host($C) {

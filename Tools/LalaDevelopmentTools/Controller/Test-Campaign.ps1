@@ -1,10 +1,14 @@
 #requires -Version 7.4
-param([switch]$LossChild,[string]$Folder,[switch]$LossOnly,[switch]$KeepEvidence,[switch]$DelayedReplay,[switch]$Pair,[switch]$DelayedContext,
+param([switch]$LossChild,[string]$Folder,[switch]$LossOnly,[switch]$SkipLoss,[switch]$KeepEvidence,[switch]$DelayedReplay,[switch]$Pair,[switch]$DelayedContext,
     [ValidateSet('Wrong','Missing','Setter','Consumed')][string]$Fault,
     [ValidateSet('NoStatus','NoFrame','NoMetadata')][string]$Absent,
     [ValidateSet('First','Between','Second','Transition')][string]$LossStage='First')
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
+if ($SkipLoss) {
+    if ($LossOnly -or $LossChild -or $Pair -or $DelayedReplay -or $Absent) { throw 'Use -SkipLoss only for the standard single fixture' }
+    'Single fixture only. Run the separate -LossOnly suite for all six loss checks.'
+}
 if ($Fault -and !$Pair) { throw 'Pair fault requires -Pair' }
 if ($LossChild -and $LossStage -ne 'Transition') {
     # An unexpected nonzero exit, with neither a stop flag nor a close request.
@@ -50,22 +54,7 @@ function New-TestPlan {
     $value
 }
 
-# Only the installation and process boundary are replaced. Use the real worker
-# processes, deadline parser, streams, readiness, pulse, peer and shutdown paths.
-function New-TestWorkers($Path) {
-    [void][IO.Directory]::CreateDirectory("$Path/PluginsData")
-    [IO.File]::WriteAllText("$Path/PluginsData/GlobalSimhubSettings.json",'{"CloseInTray":false}')
-    Copy-Item "$PSScriptRoot/../PairState.ps1","$PSScriptRoot/Test-Host.ps1" -Destination $Path
-    $body=Get-Content -Raw "$PSScriptRoot/../PairGuard.ps1"
-    $body=$body.Replace("Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'SimHub'",'$PSScriptRoot')
-    $body=$body.Replace('Logs\SimHub.txt','SimHub.txt').Replace('$target=Get-Process -Id $HostId',
-        '$fixtureStart=(Get-Process -Id $HostId).StartTime; . "$PSScriptRoot/Test-Host.ps1"; $target=Get-FixtureHost')
-    $body=$body.Replace('$target=Get-Process -Id $plan.HostId',
-        '$HostId=$plan.HostId; $fixtureStart=[datetime]::new([long]$plan.Started,[DateTimeKind]::Utc); . "$PSScriptRoot/Test-Host.ps1"; $target=Get-FixtureHost')
-    $body=$body.Replace('Get-Process SimHubWPF','$target').Replace('Get-Process iRacingSim* -ErrorAction SilentlyContinue','$null')
-    if ($body -match 'GetFolderPath|\$target=Get-Process') { throw 'Unexpected production adapter' }
-    [IO.File]::WriteAllText("$Path/PairGuard.ps1",$body)
-}
+. "$PSScriptRoot/Test-Workers.ps1"
 
 function Start-Workers($C) {
     & "$root/PairGuard.ps1" -Evidence "$($C.run)/guards" -HostId $PID -ControllerProfile $C.plan.profile
@@ -231,7 +220,7 @@ if (!$LossOnly) {
     "PASS synthetic sequence, $($ctx.samples.Count) observations, $($ctx.starts) starts, $($fixture.Writes) setters, two detached guards, native and SDK confirmation, shutdown and End"
 }
 $successRoot=$root
-if (!$DelayedReplay -and !$Pair) {
+if (!$DelayedReplay -and !$Pair -and !$SkipLoss) {
 foreach ($iteration in 1..6) {
     $stage=@('First','First','First','Between','Second','Transition')[$iteration-1]
     $root="$successRoot/death-$iteration"
@@ -261,7 +250,7 @@ if ($KeepEvidence) {
     $destination="$PSScriptRoot/../bin/002IB1/Offline/$($ctx.plan.campaignId)"
     [void][IO.Directory]::CreateDirectory($destination)
     foreach ($part in 'runs','instances','Evidence','death-1','death-2','death-3','death-4','death-5','death-6') {
-        if (($DelayedReplay -or $Pair) -and $part -like 'death-*') { continue }
+        if (($DelayedReplay -or $Pair -or $SkipLoss) -and $part -like 'death-*') { continue }
         Copy-Item -LiteralPath "$successRoot/$part" -Destination $destination -Recurse
     }
 }
