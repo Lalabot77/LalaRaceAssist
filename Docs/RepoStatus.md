@@ -1,3 +1,7 @@
+## WORKFLOW 002I — External Controller and Command Dispatch (#881)
+
+Internal design only. Following technical acceptance of 002H at `5121dcd9`, the [controller proposal](../Tools/LalaDevelopmentTools/Controller_002I.md) separates CLI initiation, conditional SDK permission, independent transport evidence and guard deadlines. One proposed implementation with separate supervised single and pair reviews. No executable change, installation, allocation or unattended approval.
+
 ## WORKFLOW 002H — Command Centre Runtime Allocation (#881)
 
 Internal evidence only. [Two successive SDK Live returns](../Tools/LalaDevelopmentTools/Qualification_002H.md#workflow-002h--command-centre-runtime-allocation) in one supervised laptop process took 10.219 and 10.159 seconds from native Replay. Retained Controls did not block the second recording. The 31.935-second interval exceeded target but met the 35-second cap. Both guards confirmed normal exit. Original G restart and protected recovery passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8095018081). No retry, production change or UKSIM verification.
