@@ -321,14 +321,14 @@ namespace LaunchPlugin
         {
             p.Fuel = Balance;
             p.FuelSource = !p.Fuel.HasValue ? "UNKNOWN" : _inputs.Measured.HasValue ? "MEASURED" :
-                Ops.Assumed ? "ASSUMED EST" : Ops.ConfirmationLap.HasValue ? "DRIVER REPORT" : "EST";
+                _dirty ? "WORKING EST" : Ops.Assumed ? "ASSUMED EST" : _fromReport ? "DRIVER REPORT" : "EST";
             if (p.FuelSource == "DRIVER REPORT") p.ReportAge = Clock - Ops.ReportedAt;
             p.Mode = Ops.Mode;
-            p.ReserveFraction = _inputs.Margin;
+            p.ReserveFraction = EffectiveMargin;
             p.Reserve = Operation("Reserve") as double?;
             p.Capacity = _inputs.Capacity;
             p.Burn = Ops.Mode == "SAVE" ? Economy : Ops.Mode == "PUSH" ? Push : Burn;
-            p.BurnSource = !p.Burn.HasValue ? "UNKNOWN" : Ops.Mode != "NORMAL" ? Ops.Mode : Ops.Burn.HasValue ? "MANUAL" :
+            p.BurnSource = !p.Burn.HasValue ? "UNKNOWN" : Ops.Mode != "NORMAL" ? Ops.Mode : (_workingBurn.HasValue || Ops.Burn.HasValue) ? "MANUAL" :
                 p.Frame.Driving == false ? "PROFILE" : "INHERITED";
             p.Laps = Operation("Reach") as double?;
             double? seconds = Operation("StintRemainingSec") as double?;
@@ -398,7 +398,7 @@ namespace LaunchPlugin
                                 RecoveryMessage = "Evidence changed · review again";
                                 return;
                             }
-                            store.Commit(c);
+                            CommitSnapshot(store, snapshot, p.Epoch, () => store.Commit(c));
                             Record.Recovery = c;
                             _loadedPlan = c.PlanId;
                             Original = c.Original;

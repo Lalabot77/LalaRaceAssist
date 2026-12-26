@@ -74,6 +74,8 @@ namespace LaunchPlugin
         private bool Ready => !_guidancePending && Available && _published?.Fresh == true && _published.Generation == _generation &&
             _inputs != null && Ops != null;
         internal string EditToken => Ready ? _generation + "/" + _editGeneration + "/" + Ops.Revision : "";
+        private int? _reservePercent;
+        private double EffectiveMargin => _reservePercent.HasValue ? _reservePercent.Value / 100d : _inputs.Margin;
         private double? Burn => _workingBurn ?? Ops.Burn ?? _inputs.Normal;
         private double? Push => _inputs.Push >= Burn && Burn > 0 ? _inputs.Push : null;
         private double? Economy => _inputs.Save <= Burn && _inputs.Save > 0 ? _inputs.Save : null;
@@ -238,6 +240,20 @@ namespace LaunchPlugin
                         return EditFuel(token, litres, null);
                     case "RatePlus": case "RateMinus":
                         return EditFuel(token, null, Burn + (action == "RatePlus" ? .05 : -.05));
+                    case "ReserveUp": case "ReserveDown": case "InheritReserve":
+                        int? next = null;
+                        if (action != "InheritReserve")
+                        {
+                            // Directional first step from a non-grid inherited setting. Leave it exact until tapped.
+                            var percent = EffectiveMargin * 100;
+                            if (!(percent >= 0 && percent <= 30)) return false;
+                            next = 5 * (int)(action == "ReserveUp" ? Math.Floor(percent / 5) + 1 :
+                                Math.Ceiling(percent / 5) - 1);
+                            if (next < 0 || next > 30) return false;
+                        }
+                        if (next == _reservePercent) return false;
+                        _reservePercent = next;
+                        return CommitOperation(ProtectReserve());
                     case "ConfirmFuel": return ConfirmFuel(token);
                     default: return false;
                 }
@@ -280,6 +296,7 @@ namespace LaunchPlugin
                         _tabletToken = Editable ? EditToken : null;
                         return _tabletToken != null;
                     case "FuelPlus": case "FuelMinus": case "RatePlus": case "RateMinus":
+                    case "ReserveUp": case "ReserveDown": case "InheritReserve":
                     case "ConfirmFuel": return TabletEdit(action);
                     // Old dashboards may inspect a read-only opening snapshot. Never
                     // interpret their draft controls as immediate edits or confirmation.
@@ -328,7 +345,7 @@ namespace LaunchPlugin
         private static readonly string[] OperationsFields =
         {
             "FuelDirty", "CanConfirm", "FuelEditable", "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
-            "Reserve", "Mode", "Push", "Normal", "Save", "Target", "Reach", "PitLap", "StintRemaining",
+            "ReservePercent", "ReserveLocal", "Reserve", "Mode", "Push", "Normal", "Save", "Target", "Reach", "PitLap", "StintRemaining",
             "StintRemainingSec", "FuelAdd", "Tyres", "TearOff", "Repair", "RepairAvailable", "BoxSec", "LossSec",
             "CanAssume", "Revision", "ServiceAction", "ConfirmedLap", "ReachPush", "ReachNormal", "ReachSave",
             "ServiceRule", "NecPercent", "LaneLossSec", "TyreServiceSec", "RefuelSec"
@@ -336,7 +353,7 @@ namespace LaunchPlugin
 
         internal static readonly string[] LocalActions =
         {
-            "OpenFuel", "CloseFuel", "FuelPlus", "FuelMinus", "RatePlus", "RateMinus", "ConfirmFuel",
+            "ReserveUp", "ReserveDown", "InheritReserve", "OpenFuel", "CloseFuel", "FuelPlus", "FuelMinus", "RatePlus", "RateMinus", "ConfirmFuel",
             "Preview", "Cancel", "LitreUp", "LitreDown", "BurnUp", "BurnDown", "Apply", "AssumeFull",
             "ZeroMax", "AddUp", "AddDown", "Tyres", "TearOff", "Repair", "Clear", "Select", "ToggleServices", "Push", "Normal", "Save"
         };
@@ -356,7 +373,7 @@ namespace LaunchPlugin
                 var fuel = Balance;
                 var age = Clock - o.ReportedAt;
                 var burn = Burn;
-                var reserve = burn * input.Margin;
+                var reserve = burn * EffectiveMargin;
                 switch (field)
                 {
                     case "ServiceAction": return AnyService(o) ? "CLEAR ALL" : "SELECT ALL";
@@ -383,6 +400,8 @@ namespace LaunchPlugin
                     case "Reminder": return !input.Measured.HasValue && (!age.HasValue || age >= 1200);
                     case "PreviewFuel": return _previewToken == EditToken ? _previewFuel : null;
                     case "PreviewBurn": return _previewToken == EditToken ? _previewBurn : null;
+                    case "ReservePercent": return EffectiveMargin * 100;
+                    case "ReserveLocal": return _reservePercent.HasValue;
                     case "Reserve": return reserve;
                     case "Mode": return o.Mode;
                     case "Push": return Push;

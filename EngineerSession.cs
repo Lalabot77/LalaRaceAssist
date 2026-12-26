@@ -72,6 +72,9 @@ namespace LaunchPlugin
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public EngineerCheckpoint Recovery;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public int? PitReservePercent;
+        [JsonIgnore] internal bool ProtectedReserve;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string RecoveryChecksum;
 
         internal string Checksum()
@@ -136,6 +139,9 @@ namespace LaunchPlugin
                     doc.Actual.Any(a => a.Start > doc.Current.Start || a.End > doc.Current.Start))) ||
                 doc.Actual.Any(s => s == null || !ValidStint(s)) || (doc.Current != null && !ValidStint(doc.Current)))
                 throw new InvalidDataException();
+            if (doc.PitReservePercent.HasValue && (doc.PitReservePercent < 0 || doc.PitReservePercent > 30 ||
+                doc.PitReservePercent % 5 != 0)) throw new InvalidDataException("Invalid event reserve.");
+            doc.ProtectedReserve = doc.PitReservePercent.HasValue;
             if (doc.Checksum() != doc.RecoveryChecksum) throw new InvalidDataException("Recovery data changed.");
             doc.Recovery?.Validate(doc);
             _committed = doc.Recovery;
@@ -328,6 +334,7 @@ namespace LaunchPlugin
             _startClosed = false;
             _series.Clear();
             ClassField.Clear();
+            _reservePercent = null;
             Record = new EngineerEvent { Key = key };
             _store = null;
             _loading = null;
@@ -363,6 +370,12 @@ namespace LaunchPlugin
                     Storage = "Recovery held";
                     return false;
                 }
+                if (saved.ProtectedReserve && (ReserveCommit == null || !AuthorityFor(f).HasValue || !progress.HasValue))
+                {
+                    Storage = "Reserve held";
+                    return false;
+                }
+                _reservePercent = saved.PitReservePercent;
                 Record = saved;
                 _returning = saved.Recovery != null && !saved.Recovery.Superseded;
                 _driver = Record.Drivers.LastOrDefault()?.User;
@@ -391,11 +404,39 @@ namespace LaunchPlugin
             catch (Exception) { /* A failed read is handled by Loaded on the next update. */ }
         }
 
+        // No production binding. A synthetic provider must own permission THROUGH the
+        // irreversible operation. A passive epoch read alone cannot give that guarantee.
+        internal Func<long, Action, bool> ReserveCommit { private get; set; }
+
+        private bool ProtectReserve()
+        {
+            if (ReserveCommit == null || !QualifiedEpoch().HasValue) return false;
+            Record.ProtectedReserve = true; // keep protecting ordinary saves after a reset to inherited
+            Record.PitReservePercent = _reservePercent;
+            return true;
+        }
+
+        private void CommitSnapshot(EngineerStore store, EngineerEvent snapshot, long? epoch, Action commit)
+        {
+            if (!snapshot.ProtectedReserve) { commit(); return; }
+            lock (Sync)
+            {
+                EngineerPlan.Require(_store == store && epoch.HasValue && QualifiedEpoch() == epoch &&
+                    snapshot.PitReservePercent == _reservePercent && snapshot.Operations.Revision == Ops.Revision &&
+                    ReserveCommit != null && ReserveCommit(epoch.Value, commit), "Event reserve write withdrawn.");
+            }
+        }
+
         private void Save(EngineerCheckpoint retired = null, long? epoch = null)
         {
             var store = _store;
             if (store == null || _loading != null) return;
             if (retired == null && Record.Recovery != null && !QualifiedEpoch().HasValue) return;
+            if (Record.ProtectedReserve)
+            {
+                epoch = epoch ?? QualifiedEpoch();
+                if (!epoch.HasValue || ReserveCommit == null) { _failed = true; return; }
+            }
             StampObservation();
             _saveVersion++;
             var snapshot = Record.Snapshot();
@@ -405,17 +446,17 @@ namespace LaunchPlugin
                 try
                 {
                     BeforeWrite?.Invoke();
-                    if (snapshot.Recovery == null) store.Save(snapshot.Encode());
+                    if (snapshot.Recovery == null && !snapshot.ProtectedReserve) store.Save(snapshot.Encode());
                     else
                     {
-                        snapshot.Recovery.Validate(snapshot);
+                        snapshot.Recovery?.Validate(snapshot);
                         store.Prepare(snapshot.Encode(), true);
-                        if (retired == null) store.Commit(snapshot.Recovery);
+                        if (retired == null) CommitSnapshot(store, snapshot, epoch, () => store.Commit(snapshot.Recovery));
                         else lock (Sync)
                         {
                             EngineerPlan.Require(_store == store && epoch.HasValue && QualifiedEpoch() == epoch,
                                 "Authority changed while replacing the checkpoint.");
-                            store.Commit(snapshot.Recovery, retired);
+                            CommitSnapshot(store, snapshot, epoch, () => store.Commit(snapshot.Recovery, retired));
                         }
                     }
                 }
