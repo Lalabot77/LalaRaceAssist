@@ -224,7 +224,7 @@ def render():
         c.drawString(35,55,"v0.4     /     CANDIDATE ADDENDUM     ·     OFFLINE PROJECTIONS     ·     NATIVE ACCEPTANCE OPEN")
         c.save()
         pdf.insert_pdf(fitz.open(stream=data.getvalue(),filetype="pdf"))
-    pdf.save(OUT/"Briefing-005.pdf",no_new_id=True,deflate=True)
+    pdf.save(original.with_name("Race_Engineer_Dashboard_Briefing_v0.4_005.pdf"),no_new_id=True,deflate=True)
     print("Generated six projections, two vertical comparisons and 24-page briefing")
 
 
