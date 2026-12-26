@@ -1,23 +1,62 @@
 # WORKFLOW 002H — Post-Termination Lifecycle and Repeatability
 
-**Offline candidate · OWNER REVIEW · #881 · draft #1021.** Command Centre approval is required before runtime. The [laptop continuation](#workflow-002h--laptop-recovery-and-continuation) is the current proposal. One campaign, two manual starts, no retries. Keep Snapshot OFF.
+**OWNER REVIEW · Laptop transport and recovery PASS · [runtime released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8095018081).** The approved pair is complete. Replay Controls persisted after Live but did not prevent a second recording. Independent window dismissal remains unverified. No repeat, deployment or merge authorised by this result.
 
-[002G](Qualification_002G.md) is accepted within scope at `3045374729fd0f142129be62b5b764aa5dc7c933`. Its single Live request stopped playback. The owner reported that Replay Controls appeared to close with SimHub. This leaves the next load in the same process untested.
+## WORKFLOW 002H — Command Centre Runtime Allocation
+
+On 26 December 2026 the owner approved the [unchanged guard plan](#proposed-independent-guard) at [90d712de](https://github.com/Lalabot77/LalaRaceAssist/commit/90d712de4d5a215a05ae06583a70d50839837390) for one supervised laptop campaign. [Exclusive acquisition](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8094810188) used the [refreshed 2,015-file baseline](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8094657275), preserving the intervening session and the earlier backup. The [offline build and tests](#workflow-002h--laptop-recovery-and-continuation) apply unchanged.
+
+The installed 9.13.11 UI showed Licensed and Live. Activation recycled the plugin manager before arming. The original G plugin showed Loaded and Monitor Ready. The 0.4.0.0 DLL matched the published hash. One Started instance matched the private header. Its idle sequence advanced from 57 to 81 with observed manager Live, no frame and absent status. Snapshot stayed off. The owner confirmed continuous supervision and subsequently confirmed no intervention. Both guards reported ready against the same process, start time and log offset with advancing heartbeats before the first permission. Each recording was started manually in Replay Manager.
+
+### Two SDK returns in one host
+
+|Evidence · UTC|Spielberg · Pit Entries|Zandvoort · 10:42 recording|
+|---|---|---|
+|Independent gate|14:08:24.591|14:09:09.324|
+|Native Replay|14:08:37.732|14:09:19.886|
+|Start after gate · limit 15 s|13.141 s|10.562 s|
+|Recorded 1× samples|601–620 · 20 rows|683–701 · 19 rows|
+|Strictly advancing position|12 → 612 of 9,460|24 → 599 of 83,938|
+|UI dispatcher Invoking → Returned|Once at sequence 620|Once at sequence 701|
+|Native Live|14:08:47.951|14:09:30.045|
+|Replay to Live|10.219 s|10.159 s|
+|Game disconnected|14:08:47.953|14:09:30.052|
+|Next manager Live with absent status|621 · +0.502 s|702 · +0.490 s|
+
+Both workers captured the same four fresh native lines in order. Each journal is an independent reading of the same log. The two event exports each contain one admission, invocation and return. Native Live and invocation coincide within the log’s millisecond resolution. Their sub-millisecond order cannot be resolved. Both workers received the Live lines after invocation. The subsequent callback samples independently showed clearance. Position was absent throughout both Live intervals. No wrap or unexpected restart appeared.
+
+Rows 621–682 remained clean Live. The second permission followed the baseline at 622, a fresh nonce receipt and a separate acknowledged gate. The second status identity changed and all recorded file, car, track, reader, length and playback checks matched the new recording. The same host process, main window, plugin instance and manager persisted. All 711 rows were contiguous, without field faults. The largest observed sample interval was 0.772 s. All ten final rows remained Live with absent status.
+
+**Timing caveat.** The 31.935 s between Live 1 and Replay 2 exceeded the 15–20 s target. Only 3.065 s remained before the 35 s cap. Both starts and both terminations met their hard limits. Maximum worker heartbeat intervals were 1.110 and 1.153 s. Both workers reported campaign complete with exit confirmed about 71.45 s after arming, within 120 s. Neither the approved budgets nor the guard implementation changed.
+
+### Replay Controls and host presentation
+
+After Live 1, Replay Controls was still enumerated. The main window highlighted Replay even though the footer showed Waiting for data and the manager reported Live. Replay Manager reopened with the first Controls window still present. Selecting the second recording produced a different Controls window identifier. It showed the Caterham at Zandvoort with 382 of 83,938 records, replacing the earlier Spielberg display of 414 of 9,460. Both showed 1× with recorded timestamps. No dismissal or extra Live assignment was needed.
+
+After Live 2 the second Controls window was still present at inspection, with Replay highlighted on the host and manager Live at sample 702. Neither window remained after exit. DataCore continued reporting Replay throughout all 72 post-stop Live samples. The retained UI and DataCore value cannot independently establish active playback. No claim about automatic dismissal, longer sessions, general reliability or production replay authority follows. CORE 025 retains that investigation.
+
+### Closure and recovery
+
+The guards allowed the five-second final settle. Ended matched all 711 samples, followed by Final Exit at 14:09:35.766. Both worker error streams were empty. No shared-log error or exception was found. Two Pit Entry Assist warnings concerned the missing Zandvoort marker. Strategy logged unavailable inputs during transitions. Neither interrupted playback.
+
+Archived the matching DLL, six private observer files, worker evidence and session changes. Reconciled 58 campaign files including one new activation backup. The independent licensed restart without Development Tools showed G loaded and Monitor Ready, ran 656 callbacks and exited normally. Reconciled 49 restart changes. Each check matched the refreshed 2,015 protected hashes, both Snapshot destinations, all 12 Engineer package files, 156 replay inventory entries and six selected recording hashes. The laptop was left closed with the original G candidate. Earlier copies remain private. UKSIM remains unverified. Retain both branches, G and F holds and draft #1021.
+
+[002G](Qualification_002G.md) is accepted within scope at `3045374729fd0f142129be62b5b764aa5dc7c933`. Its single Live request stopped playback. The owner reported that Replay Controls appeared to close with SimHub. This left the next load in the same process as the question for 002H.
 
 ## WORKFLOW 002H — Laptop Recovery and Continuation
 
-**OWNER REVIEW · 26 December 2026 · offline only.** The [desktop checkpoint on #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8094111086) and [draft #1021](https://github.com/Lalabot77/LalaRaceAssist/pull/1021) agree with the fetched branch and PR refs. Both 002H commits descend from accepted 002G. The laptop worktree on `codex/881-workflow-002h-laptop` starts at `d40dc244a55991d714696dc890d72d88df25d59d` and retains the implementation at `ab57d61448dd93676ad4d39cbc04ce8bd17b47e8`. No change to the guard, SDK operation or production behaviour. No desktop access, recovery or release inferred.
+**Historical offline checkpoint · 26 December 2026.** The [desktop checkpoint on #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8094111086) and [draft #1021](https://github.com/Lalabot77/LalaRaceAssist/pull/1021) agree with the fetched branch and PR refs. Both 002H commits descend from accepted 002G. The laptop worktree on `codex/881-workflow-002h-laptop` starts at `d40dc244a55991d714696dc890d72d88df25d59d` and retains the implementation at `ab57d61448dd93676ad4d39cbc04ce8bd17b47e8`. No change to the guard, SDK operation or production behaviour. No desktop access, recovery or release inferred.
 
 1. **Compilation passed.** Visual Studio MSBuild 18.12.3, Release x86, .NET Framework 4.8, C# 7.3. Zero warnings and errors. The single 27,136-byte DLL matches the 0.4.0.0 hash below.
 2. **Automated logic passed.** Repeated the [offline suites](#verification-and-decision) including the accepted guards and 19 Python tests. An additional local simulation used two separate PowerShell jobs with a temporary log and process doubles. Both worker loops read the same four native-format events, accepted the explicit second gate and completed after the five-second settle. The simulated playback intervals were 10.017 and 10.020 seconds with 16.107 seconds between them. The simulation supplied the plan directly. Real worker launch, host binding, UI and exit remain untested.
 3. **Static and integration checks passed within scope.** Installed SDK identities match the [reference list](README.md#build-and-verify-offline). IL shows one ReplayMode setter and requires 32-bit execution. The production project, dashboards and Snapshot tools match the main baseline. Both [recordings](#candidate-and-recording-checks) match the admission fields. Every indexed timestamp increases and each offset is in range. The margin at playback +25 s is 133.270 s and 1,384.049 s respectively.
-4. **Manual laptop runtime pending.** No allocation, installation, host launch, playback or SDK call. The last local startup log identifies licensed SimHub 9.13.11 and a normal exit. Verify current activation in the UI after approval. The closed host has normal exit enabled, both Snapshot switches off and no installed Development Tools DLL.
+4. **Manual laptop runtime at this checkpoint.** No allocation, installation, host launch, playback or SDK call. The last local startup log identifies licensed SimHub 9.13.11 and a normal exit. Verify current activation in the UI after approval. The closed host has normal exit enabled, both Snapshot switches off and no installed Development Tools DLL.
 
 The [held Race Engineer G installation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7925752809) matches its retained Release build from `c16987be`. LaunchPlugin.dll 1.1.0.0 SHA-256 `4D78AF546CE9D03B699B848D5754FBC57978367715FE47DEF36155FD66E04FAD`. All 12 Engineer files match the Git package. Preserve the F and G holds. The laptop has nine Lala dashboard and overlay folders including IdleLala, with no separate DEV or PREVIEW folder observed. Keep the laptop baseline independent of desktop DASH changes.
 
 Verified 2,013 private recovery copies covering the installed candidate, settings, activation, bindings, profiles, learning, histories, logs, dashboard and overlay files. Checked both Snapshot destinations, including preservation of historical rolling files through the log backup. Inventoried 156 replay files including 45 complete iRacing families and repeated all six selected hashes. Revalidate under exclusive allocation before deployment. Refresh protection on any drift.
 
-**Decision requested.** Approve the [existing pair guard](#proposed-independent-guard) for one locally supervised laptop campaign with the 35-second intermediate cap and 120-second absolute limit. Recheck #881 for laptop contention, current owner presence, single-display access to Live and both manual selections before arming. Abort if the retained controls obscure verification or safe intervention. Record window behaviour separately from fresh manager Live, status clearance and both independent native journals. Reconcile against the laptop baseline and verify a restart with the original G installation and no development DLL. No repeat or merge.
+**Original request, subsequently approved and consumed.** Approve the [existing pair guard](#proposed-independent-guard) for one locally supervised laptop campaign with the 35-second intermediate cap and 120-second absolute limit. Recheck #881 for laptop contention, current owner presence, single-display access to Live and both manual selections before arming. Abort if the retained controls obscure verification or safe intervention. Record window behaviour separately from fresh manager Live, status clearance and both independent native journals. Reconcile against the laptop baseline and verify a restart with the original G installation and no development DLL. No repeat or merge.
 
 ## Candidate and recording checks
 
@@ -46,6 +85,8 @@ The second is [R01](../../Docs/Internal/Replay_Matrix_2026-12-14.md), a previous
 
 ## Proposed independent guard
 
+This section preserves the approved procedure for review. The allocation was consumed.
+
 The [default worker](../Snapshot/ReplayGuard.ps1) closes on Live 1. The [successive parser](../Snapshot/Campaign.ps1) requires real Snapshot activity, file checks and finish evidence. Neither protocol fits this Snapshot-OFF pair. Leave both unchanged. [PairGuard.ps1](PairGuard.ps1) and [PairState.ps1](PairState.ps1) isolate the two-worker design, native log monitoring, heartbeat, normal close and reserve strategy. No fake race or capture events. Neither worker reads plugin acknowledgements or needs a chat turn for protection.
 
 After approval and [closed-host protection](README.md#temporary-qualification-and-recovery), verify the licensed installation, original candidate and no owner or simulator activity. Install only the matching DLL, activate in idle Live and allow manager recreation. Confirm the original process, normal exit setting, host responsiveness, candidate load, Snapshot OFF, monitoring and both manual selections prepared. Brief the owner before arming. Use PowerShell 7 from the repository root with a verified PID and a new absolute private guard directory.
@@ -71,8 +112,8 @@ Workers reject out-of-order, duplicate, stale, unexpected Record, restart, extra
 
 * **Compilation** passed as above.
 * **Automated logic** passed [offline fixtures](Test-Offline.ps1) including 18 one-shot and 15 pair cases, invalid baselines, stale or replaced inputs, pending work, shutdown, permission expiry, two histories, rollover and 12 development log samples against three parsers. [Pair tests](Test-PairGuard.ps1) covered both transitions, held first Live, missing events, wrong order, log splits, deadlines, lost peer, changed process and closure on doubles. Existing guard self-test, campaign suite (817 splits) and 19 Python regressions passed.
-* **Static and integration** checked output references and setter, independent packaging and unchanged Snapshot guard sources. Worker logic simulated. Live process scheduling, second gate interaction and actual closure still need supervised verification.
-* **Manual runtime** pending. The desktop checkpoint reported zero campaigns and no allocation. The laptop has no repeatability credit.
+* **Static and integration** checked output references and setter, independent packaging and unchanged Snapshot guard sources. Worker logic was simulated before the supervised run.
+* **Manual runtime** passed for the [authorised laptop pair](#workflow-002h--command-centre-runtime-allocation). The desktop checkpoint reported zero campaigns and no allocation. Independent window dismissal remains open.
 
 Require two distinct advancing recordings in the same process, exactly one SDK request each, independent native Live twice, manager Live with status cleared and progression stopped each time, no stale first context, fallback or restart. Compare both native journals, receipt times, host log, properties, owner evidence and callback CSV with sampling uncertainty. Report window behaviour separately. Retention alone does not fail transport.
 
