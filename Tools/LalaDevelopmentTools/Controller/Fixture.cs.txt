@@ -11,6 +11,7 @@ namespace Lala.Development
         private Thread loop;
         private volatile bool stop, begin;
         public int Writes => game.Writes;
+        public void FailSetter() { game.ThrowWrite = true; }
 
         public Fixture(string root)
         {
@@ -26,6 +27,8 @@ namespace Lala.Development
         }
 
         private long replayAt;
+        private bool second;
+        public void SecondAt(long tick) { second = true; StartAt(tick); }
         public void StartAt(long tick) { replayAt = tick; begin = true; }
 
         private void Native(string text)
@@ -40,11 +43,15 @@ namespace Lala.Development
             long started = 0;
             while (!stop)
             {
-                if (begin && started == 0 && Stopwatch.GetTimestamp() >= replayAt)
+                if (begin && game.Current == null && Stopwatch.GetTimestamp() >= replayAt)
                 {
+                    begin = false;
                     Native("Replay mode : Replay");
                     started = Stopwatch.GetTimestamp();
-                    game.Current = new Status { FileName = "20260616_133857.telemetry.json",
+                    game.Current = second ? new Status {
+                        FileName = "20261005_104221.telemetry.json", TotalRecords = 83938, RangeMax = 83938,
+                        Metadata = new ReplayMetadata { GameAndReader = "IRacing", CarModel = "Caterham 420R",
+                            TrackName = "zandvoort 2023 gp" } } : new Status { FileName = "20260616_133857.telemetry.json",
                         Metadata = new ReplayMetadata { GameAndReader = "IRacing", CarModel = "McLaren 720S GT3 EVO",
                             Description = "Pit Entries", TrackName = "spielberg gp" } };
                     game.Value = ReplayModes.Replay;

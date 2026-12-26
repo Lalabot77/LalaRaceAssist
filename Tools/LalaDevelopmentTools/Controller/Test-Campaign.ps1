@@ -1,10 +1,36 @@
 #requires -Version 7.4
-param([switch]$LossChild,[string]$Folder,[switch]$LossOnly,[switch]$KeepEvidence,[switch]$DelayedReplay)
+param([switch]$LossChild,[string]$Folder,[switch]$LossOnly,[switch]$KeepEvidence,[switch]$DelayedReplay,[switch]$Pair,
+    [ValidateSet('Wrong','Missing','Setter','Consumed')][string]$Fault,
+    [ValidateSet('First','Between','Second')][string]$LossStage='First')
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
+if ($Fault -and !$Pair) { throw 'Pair fault requires -Pair' }
 if ($LossChild) {
     # An unexpected nonzero exit, with neither a stop flag nor a close request.
-    $children=& "$Folder/PairGuard.ps1" -Evidence "$Folder/loss" -HostId $PID -ControllerProfile single
+    $kind=if ($LossStage -eq 'First') { 'single' } else { 'pair' }
+    $children=& "$Folder/PairGuard.ps1" -Evidence "$Folder/loss" -HostId $PID -ControllerProfile $kind
+    if ($kind -eq 'pair') {
+        function Write-Transport($mode,$count) {
+            $stamp=[datetime]::Now.ToString('yyyy-MM-dd HH:mm:ss,fff')
+            Add-Content "$Folder/SimHub.txt" "[$stamp] INFO - Replay mode : $mode"
+            $limit=(Get-Tick)+2*$frequency
+            foreach ($role in 'primary','reserve') {
+                $path="$Folder/loss/$role.receipts"
+                while (!(Test-Path $path) -or @(Get-Content $path).Count -lt $count) {
+                    if ((Get-Tick) -ge $limit) { throw "Missing $mode" }
+                    Start-Sleep -Milliseconds 30
+                }
+            }
+        }
+        Write-Transport Replay 1
+        Write-Transport Live 2
+        if ($LossStage -eq 'Second') {
+            Start-Sleep -Milliseconds 1100
+            Write-Record "$Folder/pulse" "$(Get-Tick)" -Replace
+            & "$Folder/PairGuard.ps1" -Evidence "$Folder/loss" -AllowSecond | Out-Null
+            Write-Transport Replay 3
+        }
+    }
     [IO.File]::WriteAllLines("$Folder/ids",[string[]]$children.Id)
     exit 37
 }
@@ -15,7 +41,8 @@ function Expect-Refusal([scriptblock]$Case) {
     throw "Unexpected acceptance $Case"
 }
 function New-TestPlan {
-    $value=Read-Campaign (Get-Content -Raw "$PSScriptRoot/single.json")
+    $profileName=if ($Pair) { 'pair' } else { 'single' }
+    $value=Read-Campaign (Get-Content -Raw "$PSScriptRoot/$profileName.json")
     $value.campaignId=[guid]::NewGuid().ToString()
     $value
 }
@@ -38,13 +65,30 @@ function New-TestWorkers($Path) {
 }
 
 function Start-Workers($C) {
-    & "$root/PairGuard.ps1" -Evidence "$($C.run)/guards" -HostId $PID -ControllerProfile single
+    & "$root/PairGuard.ps1" -Evidence "$($C.run)/guards" -HostId $PID -ControllerProfile $C.plan.profile
+}
+function Open-SecondGate($C) {
+    if ($Fault -eq 'Consumed') {
+        Write-Record "$($C.home)/inbox/$($C.offer.offer).request.json" $C.wire
+        Start-Sleep -Milliseconds 200
+    }
+    & "$root/PairGuard.ps1" -Evidence "$($C.run)/guards" -AllowSecond | Out-Null
 }
 function Assert-Host($C) { if ($C.hostId -ne $PID) { throw 'Wrong target' } }
 function Start-ReplayLauncher($C) {
-    if (++$C.starts -ne 1) { throw 'Duplicate CLI dispatch' }
+    if (++$C.starts -ne $C.ordinal) { throw 'Duplicate CLI dispatch' }
     $fake=[pscustomobject]@{Id=100;StartTime=[datetime]::Now;ExitCode=0;tick=$C.dispatch.tick}
-    if ($DelayedReplay) {
+    if ($C.ordinal -eq 2) {
+        if (!$Pair -or !$C.first.sealed -or $C.first.offer.offer -eq $C.offer.offer -or
+            $C.permission.expected.file -cne '20261005_104221.telemetry') { throw 'Second context' }
+        $fake.ExitCode=-1
+        $fake|Add-Member ScriptProperty HasExited { (Get-Tick)-$this.tick -ge 0.784*$frequency }
+        if ($Fault -eq 'Wrong') { $fixture.StartAt($C.dispatch.tick) }
+        elseif ($Fault -ne 'Missing') {
+            if ($Fault -eq 'Setter') { $fixture.FailSetter() }
+            $fixture.SecondAt([long]($C.dispatch.tick+1.022*$frequency))
+        }
+    } elseif ($DelayedReplay) {
         $fake.ExitCode=-1
         $fake|Add-Member ScriptProperty HasExited { (Get-Tick)-$this.tick -ge 0.784*$frequency }
         $fixture.StartAt([long]($C.dispatch.tick+1.022*$frequency))
@@ -61,6 +105,7 @@ function New-TestRun {
     $ctx.instance=$fixture.Instance
     $ctx.home="$root/instances/$($ctx.instance)"
     $ctx.header=(Read-Record "$root/Evidence/$($ctx.instance).pending").Trim().Split(',')
+    if ($Pair) { $ctx.secondRecording=@{digest=('B'*64);files=@()} }
     $ctx.starts=0
     $ctx.recording=@{digest=('A'*64);files=@()}
     $ctx.logStart=(Get-Item $log).CreationTimeUtc.Ticks
@@ -77,6 +122,7 @@ if (!$LossOnly) {
     try {
         Start-Sleep -Milliseconds 900
         Invoke-Sequence $ctx
+        if ($Fault) { throw "Accepted fault $Fault" }
         $end=(Get-Tick)+8*$frequency
         while (![IO.File]::Exists("$($ctx.run)/guards/primary.close")) {
             if ((Get-Tick) -ge $end) { throw 'Missing close' }
@@ -84,9 +130,31 @@ if (!$LossOnly) {
             Start-Sleep -Milliseconds 100
         }
     } catch {
-        Stop-FailedRun $ctx $_.Exception.Message
-        throw
+        if (!$Fault) { Stop-FailedRun $ctx $_.Exception.Message; throw }
+        $reason=$_.Exception.Message
+        if ($ctx.ordinal -eq 1 -and $Fault -ne 'Consumed') { Write-Warning $_.ScriptStackTrace }
+        "Injected $Fault, stopped at slot $($ctx.ordinal) after $($ctx.starts) starts and $($fixture.Writes) setters. $reason"
+        if ($reason -like 'Accepted fault*') { throw }
+        Stop-FailedRun $ctx $reason 3>$null
     } finally { $fixture.End() }
+    if ($Fault) {
+        $ctx.target=[pscustomobject]@{HasExited=$true}
+        Confirm-Shutdown $ctx
+        Save-FailureEvidence $ctx
+        $summary=Save-Summary $ctx
+        $first=if ($ctx.first) { $ctx.first } else { $ctx }
+        $firstHash=(Get-FileHash "$($first.slot)/result.json").Hash
+        Assert-Seal $first.slot
+        $expectedStarts=if ($Fault -eq 'Consumed') { 1 } else { 2 }
+        $expectedWrites=if ($Fault -eq 'Setter') { 2 } else { 1 }
+        if ($summary.overall -ne 'FAIL' -or $firstHash -cne $first.resultHash -or $ctx.starts -ne $expectedStarts -or
+            $fixture.Writes -ne $expectedWrites -or $summary.guards.primary -notmatch 'exit=True' -or
+            $summary.guards.reserve -notmatch 'exit=True' -or !$summary.workers.primary.exited -or !$summary.workers.reserve.exited -or
+            ($Fault -eq 'Setter' -and !(Select-String 'SetterFault' "$root/Evidence/$($ctx.instance).events.csv")) -or
+            ($Fault -eq 'Missing' -and $ctx.progress.Count) -or ($Fault -eq 'Consumed' -and $ctx.first)) { throw "Failure check $Fault $reason" }
+        "PASS $Fault stopped, first seal preserved, both exits, $($ctx.starts) starts, $($fixture.Writes) setters. $reason"
+        return
+    }
     $ctx.target=[pscustomobject]@{HasExited=$true}
     Confirm-Shutdown $ctx
     Confirm-Export $ctx
@@ -95,23 +163,31 @@ if (!$LossOnly) {
     }
     $summary=Save-Summary $ctx
     if ((Get-EvidenceDigest $ctx.run) -cne (Read-Record "$($ctx.run)/timed.sha256")) { throw 'Incomplete manifest' }
-    if ($fixture.Writes -ne 1 -or $summary.overall -ne 'UNKNOWN' -or $summary.transport -ne 'PASS') { throw 'Integrated path' }
-    $expectedCode=if ($DelayedReplay) { -1 } else { 0 }
-    if ($ctx.starts -ne 1 -or $summary.launcher.exitCode -ne $expectedCode -or
+    if ($fixture.Writes -ne $ctx.plan.recordings.Count -or $summary.overall -ne 'UNKNOWN' -or $summary.transport -ne 'PASS') { throw 'Integrated path' }
+    $expectedCode=if ($DelayedReplay -or $Pair) { -1 } else { 0 }
+    if ($ctx.starts -ne $ctx.plan.recordings.Count -or $summary.launcher.exitCode -ne $expectedCode -or
         $summary.delivery -ne 'CONFIRMED' -or !$summary.workers.primary.complete -or !$summary.workers.reserve.complete -or
         ($DelayedReplay -and $ctx.launch.observed -ge $ctx.replay)) { throw 'Delivery acknowledgement' }
+    if ($Pair) {
+        Assert-FirstResult $ctx
+        if ($summary.orderedResults.Count -ne 2 -or $ctx.intermediateSeconds -lt 15 -or $ctx.intermediateSeconds -gt 20 -or
+            $ctx.id -eq $ctx.first.id -or $ctx.launch.observed -ge $ctx.replay -or $ctx.first.events.Count -ne 9 -or
+            $ctx.events.Count -ne 9 -or $ctx.first.permission.gate -ne 'A' -or $ctx.permission.gate -ne 'B') { throw 'Pair did not qualify' }
+        "PASS independent permissions and seals, second exit -1, intermediate $($ctx.intermediateSeconds) s"
+    }
     "PASS exit $expectedCode, Replay $([math]::Round(($ctx.replay-$ctx.dispatch.tick)*1000/$frequency)) ms, confirmed $([math]::Round(($ctx.deliveryTick-$ctx.dispatch.tick)*1000/$frequency)) ms"
     $ctx.events|Format-Table phase,sequence,@{l='ms from dispatch';e={[math]::Round(1000*($_.tick-$ctx.dispatch.tick)/$frequency,2)}}
-    "PASS synthetic sequence, $($ctx.samples.Count) observations, one start, one setter, two detached guards, native and SDK confirmation, shutdown and End"
+    "PASS synthetic sequence, $($ctx.samples.Count) observations, $($ctx.starts) starts, $($fixture.Writes) setters, two detached guards, native and SDK confirmation, shutdown and End"
 }
 $successRoot=$root
-if (!$DelayedReplay) {
-foreach ($iteration in 1..3) {
+if (!$DelayedReplay -and !$Pair) {
+foreach ($iteration in 1..5) {
+    $stage=@('First','First','First','Between','Second')[$iteration-1]
     $root="$successRoot/death-$iteration"
     New-TestWorkers $root
     [IO.File]::WriteAllText("$root/SimHub.txt",'')
     $power=(Get-Process -Id $PID).Path
-    $parent=Start-Process $power -ArgumentList @('-NoProfile','-File',('"{0}"' -f $PSCommandPath),'-LossChild','-Folder',('"{0}"' -f $root)) -PassThru -WindowStyle Hidden -RedirectStandardError "$root/child.err"
+    $parent=Start-Process $power -ArgumentList @('-NoProfile','-File',('"{0}"' -f $PSCommandPath),'-LossChild','-LossStage',$stage,'-Folder',('"{0}"' -f $root)) -PassThru -WindowStyle Hidden -RedirectStandardError "$root/child.err"
     if (!$parent.WaitForExit(15000) -or $parent.ExitCode -ne 37) { throw "Synthetic controller failed $(Get-Content "$root/loss/*.err") $(Get-Content "$root/loss/*.result" -ErrorAction SilentlyContinue) $(Get-Content -Raw "$root/child.err")" }
     $ids=@(Get-Content "$root/ids")
     if ($ids.Count -ne 2 -or $ids[0] -eq $ids[1]) { throw 'Worker identities' }
@@ -123,17 +199,49 @@ foreach ($iteration in 1..3) {
         if (!$outcome -or $outcome -notmatch 'controller exited exit=True' -or
             (Get-Item "$root/loss/$name.err").Length) { throw "Controller loss $name $(Get-ChildItem "$root/loss" -Name) $(Get-Content "$root/loss/*.err") $(Get-Content $result -ErrorAction SilentlyContinue)" }
     }
-    "PASS both independent processes observed exit 37 after parent loss and completed normal close using host doubles"
+    "PASS both independent processes observed exit 37 after parent loss at $stage and completed normal close using host doubles"
 }
 }
 if ($LossOnly) { return }
 if ($KeepEvidence) {
-    $destination="$PSScriptRoot/../bin/002IA1/Offline/$($ctx.plan.campaignId)"
+    $destination="$PSScriptRoot/../bin/002IB/Offline/$($ctx.plan.campaignId)"
     [void][IO.Directory]::CreateDirectory($destination)
-    foreach ($part in 'runs','instances','Evidence','death-1','death-2','death-3') {
-        if ($DelayedReplay -and $part -like 'death-*') { continue }
+    foreach ($part in 'runs','instances','Evidence','death-1','death-2','death-3','death-4','death-5') {
+        if (($DelayedReplay -or $Pair) -and $part -like 'death-*') { continue }
         Copy-Item -LiteralPath "$successRoot/$part" -Destination $destination -Recurse
     }
+}
+if ($Pair) {
+    # Mutate only the temporary synthetic tree, after copying the clean run.
+    Expect-Refusal { Invoke-StartOnce $ctx }
+    Expect-Refusal { Send-Permission $ctx }
+    Expect-Refusal { Start-SecondSlot $ctx }
+    $a=$ctx.first.Clone()
+    $a.native=$a.native.Clone()
+    $a.native.reserve=@($a.native.reserve[0])
+    Expect-Refusal { Start-SecondSlot $a }
+    $a=$ctx.first.Clone()
+    $a.cleared=1
+    Expect-Refusal { Start-SecondSlot $a }
+    $a.betweenDeadline=Get-Tick
+    try { Assert-Between $a; throw 'Accepted expired interval' }
+    catch { if ($_.Exception.Message -notmatch 'Intermediate deadline') { throw } }
+    $foreign=$ctx.Clone()
+    $foreign.events=@()
+    $foreign.slot="$root/stale"
+    [void][IO.Directory]::CreateDirectory("$($foreign.slot)/acknowledgements")
+    $firstReceipt=Read-Record "$($ctx.first.slot)/acknowledgements/event-001.json"
+    Write-Record "$($ctx.home)/out/$($ctx.id)/event-001.json" $firstReceipt -Replace
+    try { Read-Exchange $foreign; throw 'Accepted stale acknowledgement' }
+    catch { if ($_.Exception.Message -notmatch 'Invalid event-001') { throw } }
+    Add-Content "$($ctx.run)/guards/primary.receipts" 'extra Replay'
+    Expect-Refusal { Read-Native $ctx }
+    Write-Record "$($ctx.slot)/request.json" 'tampered' -Replace
+    if ((Get-EvidenceDigest $ctx.run) -ceq (Read-Record "$($ctx.run)/timed.sha256")) { throw 'Second slot excluded' }
+    Expect-Refusal { Assert-Seal $ctx.slot }
+    Assert-FirstResult $ctx
+    'PASS stale first acknowledgement, missing intermediate native or SDK, expiry, duplicate B, third start, extra Replay, sealed first result'
+    return
 }
 if ($DelayedReplay) { return }
 $root=$successRoot
@@ -159,9 +267,19 @@ if ((Get-EvidenceDigest $ctx.run) -ceq (Read-Record "$($ctx.run)/timed.sha256"))
     $copy.home=$root
     Assert-Idle $copy
     if ($counter.reads -ne 2) { throw 'Expected fresh observation' }
+    $copy.betweenDeadline=(Get-Tick)+35*$frequency
+    function Read-Record($Path) {
+        $counter.reads++
+        if ($counter.reads -eq 3) { throw [IO.FileNotFoundException]::new('replacing') }
+        & $readOriginal $Path
+    }
+    Assert-Idle $copy
+    if ($counter.reads -ne 4) { throw 'Second offer observation not bounded' }
+    $counter.reads=0
+    function Read-Record($Path) { $counter.reads++; & $readOriginal $Path }
     $held=[IO.File]::Open($temp,'Open','ReadWrite','None')
     try { Expect-Refusal { Assert-Idle $copy } } finally { $held.Dispose() }
-    if ($counter.reads -ne 4) { throw 'Sharing wait not bounded' }
+    if ($counter.reads -ne 2) { throw 'Sharing wait not bounded' }
     $o.tick-=2*$frequency
     Write-Record $temp (ConvertTo-Wire $o) -Replace
     Expect-Refusal { Assert-Idle $copy }
@@ -180,8 +298,8 @@ foreach ($invalid in @(
     $valid.Replace('true','false'),
     $valid.Substring(0,25)
 )) { Expect-Refusal { Read-Campaign $invalid } }
-$pair=Read-Campaign (Get-Content -Raw "$PSScriptRoot/pair.json")
-Expect-Refusal { Invoke-Sequence @{plan=$pair} }
+$incompletePair=Read-Campaign (Get-Content -Raw "$PSScriptRoot/pair.json")
+Expect-Refusal { Invoke-Sequence @{plan=$incompletePair} }
 Expect-Refusal { New-Run $ctx.plan $PID }
 Expect-Refusal { New-Run (New-TestPlan) $PID }
 Expect-Refusal { Invoke-StartOnce $ctx }
@@ -217,7 +335,7 @@ Expect-Refusal { Update-Launcher $ctx }
 Expect-Refusal { Write-Record "$root/too-big" ('a'*8193) }
 $testLock=[IO.File]::Open("$root/locked",'CreateNew','Write','None')
 try { Expect-Refusal { Read-Record "$root/locked" } } finally { $testLock.Dispose() }
-'PASS profile validation, pair inhibition, claim/dispatch reuse, nine missing phases, order, stale and conflicting evidence, hung launcher, atomic seal, blocked reads'
+'PASS profile validation, incomplete pair inhibition, claim/dispatch reuse, nine missing phases, order, stale and conflicting evidence, hung launcher, atomic seal, blocked reads'
 
 foreach ($case in 'partial','malformed','key','host','start','instance','nonce','recording','profile','ordinal','expired','future','duplicate','abort','output','stale','intent','historyCollision','eventsCollision') {
     $root=Join-Path ([IO.Path]::GetTempPath()) ("Lala-negative-"+[guid]::NewGuid())
@@ -242,7 +360,7 @@ foreach ($case in 'partial','malformed','key','host','start','instance','nonce',
             nonce { $p.offer='e'*32 }
             recording { $p.expected.file='wrong.telemetry' }
             ordinal { $p.ordinal=2 }
-            profile { $p.profile='pair' }
+            profile { $p.profile='unbounded' }
             expired { $p.entryUntil=(Get-Tick)-1 }
             future { $p.issued+=3*$frequency }
             stale { $p.issued-=3*$frequency }

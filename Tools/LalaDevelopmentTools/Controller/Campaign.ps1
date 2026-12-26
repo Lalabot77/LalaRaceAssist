@@ -82,8 +82,13 @@ function Read-Campaign([string]$Text) {
     } finally { $doc.Dispose() }
 }
 
-function Get-Recording($Plan) {
-    $record=$Plan.recordings[0]
+function Get-Families($Plan) {
+    $items=@(for ($i=0;$i -lt $Plan.recordings.Count;$i++) { Get-Recording $Plan $i })
+    @{items=$items;digest=Get-Digest (ConvertTo-Wire @($items.digest))}
+}
+
+function Get-Recording($Plan,$IndexNumber=0) {
+    $record=$Plan.recordings[$IndexNumber]
     $base="$install\Replays\IRacing\$($record.file).json"
     $approved=Import-Csv -LiteralPath "$inventory\selected.csv"
     $lengths=Import-Csv -LiteralPath "$inventory\replays.csv"
@@ -117,24 +122,25 @@ function Get-Recording($Plan) {
 }
 
 function New-Permission($C) {
-    $r=$C.plan.recordings[0]
+    $ordinal=if ($C.first) { 2 } else { 1 }
+    $r=$C.plan.recordings[$ordinal-1]
     $offer=$C.offer
-    $gate=[long]$C.guard.Origin
+    $gate=if ($C.first) { $C.secondGate } else { [long]$C.guard.Origin }
     $now=Get-Tick
     # Alphabetical fields match DataContractJsonSerializer's canonical order.
     [ordered]@{
         campaignId=$C.plan.campaignId;entryUntil=$gate+15*$frequency
         expected=[ordered]@{car=$r.car;description=$r.description;durationSeconds=$r.durationSeconds;file=$r.file;records=$r.records;track=$r.track}
-        family=$C.recording.digest;frequency=$frequency;gate='A';gateTick=$gate
+        family=$C.recording.digest;frequency=$frequency;gate=$(if ($C.first) {'B'} else {'A'});gateTick=$gate
         hostId=$offer.hostId;hostStart=$offer.hostStart;instance=$offer.instance
         invokeUntil=[math]::Min([long]($now+30*$frequency),[long]($gate+40*$frequency))
-        issued=$now;offer=$offer.offer;operation='returnLiveOnce';ordinal=1;profile='single';reader='IRacing'
+        issued=$now;offer=$offer.offer;operation='returnLiveOnce';ordinal=$ordinal;profile=$C.plan.profile;reader='IRacing'
         requestId=$C.id;schema=1;target=10;utc=[datetime]::UtcNow.Ticks
     }
 }
 
 function Add-Decision($C,$Phase,$Detail=$null) {
-    $line=ConvertTo-Wire ([ordered]@{campaignId=$C.plan.campaignId;requestId=$C.id;ordinal=1;hostId=$C.hostId
+    $line=ConvertTo-Wire ([ordered]@{campaignId=$C.plan.campaignId;requestId=$C.id;ordinal=$C.ordinal;hostId=$C.hostId
         instance=$C.offer.instance;number=++$C.number;writer='controller';utc=[datetime]::UtcNow.Ticks
         tick=Get-Tick;phase=$Phase;detail=$Detail})
     $journal=[IO.File]::Open("$($C.run)/controller.jsonl",'Append','Write','Read')
@@ -153,20 +159,27 @@ function Update-Pulse($C) {
     }
 }
 
-function Assert-Idle($C) {
+function Read-Idle($C) {
     # ReplaceFile can briefly hold the idle snapshot exclusively on Windows.
     # Re-observe only this read-only advertisement, never a request or intent.
     $path="$($C.home)/idle.json"
     try { $raw=Read-Record $path }
     catch [IO.IOException] {
-        if (($_.Exception.GetBaseException().HResult -band 0xffff) -ne 32) { throw }
+        $code=$_.Exception.GetBaseException().HResult -band 0xffff
+        # During the pair handoff ReplaceFile can also leave a momentary
+        # missing name. Apply the same one-read allowance to that window only.
+        if ($code -ne 32 -and !($code -eq 2 -and $C.betweenDeadline -and (Get-Tick) -lt $C.betweenDeadline)) { throw }
         Start-Sleep -Milliseconds 10
         $raw=Read-Record $path
     }
-    $o=$raw|ConvertFrom-Json
+    $raw|ConvertFrom-Json
+}
+
+function Assert-Idle($C) {
+    $o=Read-Idle $C
     $now=Get-Tick
     if ($o.hostId -ne $C.hostId -or $o.hostStart -ne $C.started -or $o.instance -cne $C.instance -or
-        $o.version -cne '0.5.1.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
+        $o.version -cne '0.6.0.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
         $o.tick -gt $now -or $now-$o.tick -ge $frequency -or $o.expires -le $now -or
         [math]::Abs(([datetime]::UtcNow.Ticks-$o.utc)/1e7-($now-$o.tick)/$frequency) -gt 1 -or
         $o.offer -cnotmatch '\A[a-f0-9]{32}\z' -or ($C.offer -and $o.offer -cne $C.offer.offer) -or
@@ -182,7 +195,7 @@ function Assert-Workers($C) {
     foreach ($name in 'primary','reserve') {
         $worker=$C.children[$idx++]
         $prefix="$folder/$name"
-        $ready="$($worker.Id) $($C.hostId) $($C.started) $($C.guard.Offset) $($worker.StartTime.ToUniversalTime().Ticks) $($C.guard.Origin) single"
+        $ready="$($worker.Id) $($C.hostId) $($C.started) $($C.guard.Offset) $($worker.StartTime.ToUniversalTime().Ticks) $($C.guard.Origin) $($C.plan.profile)"
         if ($worker.HasExited -or (Read-Record "$prefix.ready").Trim() -cne $ready -or
             (Get-Item "$prefix.err").Length -or [IO.File]::Exists("$prefix.result") -or
             ([datetime]::UtcNow-(Get-Item "$prefix.csv").LastWriteTimeUtc).TotalSeconds -ge 3) { throw 'Guard unhealthy' }
@@ -193,10 +206,15 @@ function Read-Native($C) {
     foreach ($name in 'primary','reserve') {
         $file="$($C.run)/guards/$name.receipts"
         if (![IO.File]::Exists($file)) {
-            if ($C.native[$name].Count) { throw 'Missing prior native receipt' }
+            if ($C.first -or $C.native[$name].Count) { throw 'Missing prior native receipt' }
             continue
         }
         $rows=@([IO.File]::ReadAllLines($file))
+        if ($C.first) {
+            if ($rows.Count -lt 2 -or $rows[0] -cne $C.first.native[$name][0].line -or
+                $rows[1] -cne $C.first.native[$name][1].line) { throw 'First native receipts changed' }
+            $rows=@($rows | Select-Object -Skip 2)
+        }
         if ($rows.Count -gt 2 -or $rows.Count -lt $C.native[$name].Count) { throw 'Invalid receipt count' }
         for ($i=0;$i -lt $rows.Count;$i++) {
             $parts=$rows[$i].Split(',')
@@ -214,6 +232,11 @@ function Read-Native($C) {
                 continue
             }
             $receipt=@{line=$rows[$i];utc=$utc;received=$tick;at=$tick-[long]([math]::Max(0.0,($observed-$utc)/1e7)*$frequency)}
+            if (!$i -and $C.first) {
+                if ($receipt.at -le $C.secondGate -or $tick -ge $C.betweenDeadline) { throw 'Intermediate deadline' }
+                $C.intermediateSeconds=($utc-$C.first.native.primary[1].utc)/1e7
+                if ($C.intermediateSeconds -le 0 -or $C.intermediateSeconds -ge 35) { throw 'Intermediate interval' }
+            }
             $C.native[$name]+=$receipt
             Add-Decision $C "$name.$($event[0])" $receipt
             if (!$i -and (!$C.replay -or $receipt.at -lt $C.replay)) { $C.replay=$receipt.at }
@@ -254,9 +277,10 @@ function Read-Exchange($C,[switch]$CollectOnly) {
                     if (!$C.dispatch -or $v.tick -lt $C.dispatch.tick -or $C.cleared -or
                         $row.StatusState -cne 'Populated' -or $row.FrameMode -cne 'Replay' -or
                         $row.HasStatus -ne 'True' -or $row.HasFrame -ne 'True' -or [int]$row.Position -lt 0 -or
+                        ($C.first -and !$C.progress.Count -and $row.StatusIdentity -cnotin 'Changed','PreviousCollected') -or
                         ($C.progress.Count -and $row.StatusIdentity -cne 'Same') -or $row.File -cne "$($r.file).json" -or
                         $row.Reader -cne 'IRacing' -or $row.Car -cne $r.car -or $row.Track -cne $r.track -or
-                        $row.Description -cne $r.description -or [int]$row.TotalRecords -ne $r.records -or
+                        [string]$row.Description -cne [string]$r.description -or [int]$row.TotalRecords -ne $r.records -or
                         $row.UseTimestamps -ne 'True' -or $row.HasTimestamps -ne 'True' -or $row.IsPaused -ne 'False' -or
                         $row.Speed -ne '1' -or $row.RangeMin -ne '0' -or [int]$row.RangeMax -ne $r.records -or
                         (!$C.progress.Count -and [int]$row.Position -gt 65) -or
@@ -289,6 +313,7 @@ function Assert-Timing($C) {
         if ($a[$i].utc -ne $b[$i].utc) { throw 'Native journals disagree' }
     }
     if (!$C.deliveryTick) {
+        if ($C.first -and (!$a.Count -or !$b.Count) -and $now -ge $C.betweenDeadline) { throw 'Intermediate deadline' }
         if ($now -ge $p.entryUntil) { throw 'Playback acknowledgement timeout' }
         if ($first -and $now-$first -ge 3*$frequency) { throw 'Missing playback acknowledgement' }
         if ($now -ge $p.invokeUntil -or $a.Count -gt 1 -or $b.Count -gt 1 -or $C.cleared -or $n -gt 4) {
@@ -338,12 +363,19 @@ function Start-ReplayLauncher($C) {
     $start=[Diagnostics.ProcessStartInfo]::new($exe)
     $start.WorkingDirectory=$install
     $start.UseShellExecute=$false
-    foreach ($word in '-startreplay','IRacing','20260616_133857.telemetry') { $start.ArgumentList.Add($word) }
+    $file=if ($C.first) { '20261005_104221.telemetry' } else { '20260616_133857.telemetry' }
+    if ($C.permission.expected.file -cne $file) { throw 'Dispatch identity' }
+    foreach ($word in '-startreplay','IRacing',$file) { $start.ArgumentList.Add($word) }
     [Diagnostics.Process]::Start($start)
 }
 
 function Invoke-StartOnce($C) {
-    if ($C.dispatch -or $C.events.Count -ne 2 -or $C.plan.profile -cne 'single') { throw 'Start refused' }
+    if ($C.dispatch -or $C.events.Count -ne 2 -or $C.ordinal -ne $C.permission.ordinal -or $C.plan.profile -cne $C.permission.profile) { throw 'Start refused' }
+    if ($C.first) {
+        Assert-FirstResult $C
+        if ((Get-Tick)+4*$frequency -ge $C.betweenDeadline -or $C.offer.offer -ceq $C.first.offer.offer -or
+            $C.id -ceq $C.first.id -or $C.permission.gateTick -ne $C.secondGate) { throw 'Second start refused' }
+    }
     $intent=[ordered]@{binding=$C.permission;digest=$C.digest;tick=Get-Tick}
     Write-Record "$($C.slot)/start-intent.json" (ConvertTo-Wire $intent)
     Assert-Idle $C
@@ -414,13 +446,13 @@ function Connect-Observer($C) {
     $settings=Get-Content -Raw "$install/PluginsData/Common/LalaPlugin/GlobalSettings.json"|ConvertFrom-Json
     if ($settings.EnablePropertySnapshot -ne $false -or $settings.PropertySnapshotRollingActive -ne $false) { throw 'Snapshot must be off' }
     $dll="$install/LalaDevelopmentTools.dll"
-    $candidate="$PSScriptRoot/../bin/002IA1/Release/LalaDevelopmentTools.dll"
+    $candidate="$PSScriptRoot/../bin/002IB/Release/LalaDevelopmentTools.dll"
     if ((Get-FileHash $exe).Hash -ne 'B43112A9C31DD578A65D60F03EA73DB538C9460B4F2B26A4E035D99CE546EC14' -or
         (Get-FileHash "$install/LaunchPlugin.dll").Hash -ne '4D78AF546CE9D03B699B848D5754FBC57978367715FE47DEF36155FD66E04FAD' -or
         (Get-FileHash $dll).Hash -ne (Get-FileHash $candidate).Hash) { throw 'Installed binary mismatch' }
     $lines=Get-Content -LiteralPath $log
     $startup=@($lines -cmatch 'Starting SimHub v9\.13\.11 ')
-    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.5\.1\.0 id=[a-f0-9]{32} samples=0$')
+    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.6\.0\.0 id=[a-f0-9]{32} samples=0$')
     if ($startup.Count -ne 1 -or !$match.Count -or $lines -match 'Replay mode : Replay|Replay restarted|Property snapshot\b|Final Exit|\] ERROR -' -or
         $match[-1] -cnotmatch ' id=([a-f0-9]{32}) samples=0$') { throw 'Host log preflight' }
     $C.instance=$Matches[1]
@@ -432,7 +464,7 @@ function Connect-Observer($C) {
 }
 
 function Start-Workers($C) {
-    & "$PSScriptRoot/../PairGuard.ps1" -Evidence "$($C.run)/guards" -HostId $C.hostId -ControllerProfile single
+    & "$PSScriptRoot/../PairGuard.ps1" -Evidence "$($C.run)/guards" -HostId $C.hostId -ControllerProfile $C.plan.profile
 }
 
 function Set-Result($C,$Verdict) {
@@ -440,8 +472,8 @@ function Set-Result($C,$Verdict) {
     $hashes=Get-ChildItem "$slot/*" -Recurse -File | Sort-Object FullName | ForEach-Object {
         "$([IO.Path]::GetRelativePath($slot,$_.FullName)) $((Get-FileHash $_.FullName).Hash)"
     }
-    $result=[ordered]@{campaignId=$C.plan.campaignId;requestId=$C.id;ordinal=1;verdict=$Verdict
-        launcher=$C.launch;deliveryTick=$C.deliveryTick;family=$C.recording.digest;expected=$C.plan.recordings[0];observed=$C.progress.Count
+    $result=[ordered]@{campaignId=$C.plan.campaignId;requestId=$C.id;ordinal=$C.ordinal;verdict=$Verdict
+        launcher=$C.launch;deliveryTick=$C.deliveryTick;family=$C.recording.digest;expected=$C.plan.recordings[$C.ordinal-1];observed=$C.progress.Count
         observedIdentity=$(if ($C.progress.Count) { $C.permission.expected })
         first=$C.progress[0];last=$C.progress[-1];native=$C.native;dispatch=$C.dispatch
         invocations=@($C.events|Where-Object phase -eq Invoking).Count;phases=@($C.events|Select-Object phase,tick,utc,sequence)
@@ -451,8 +483,116 @@ function Set-Result($C,$Verdict) {
     $C.transport=$Verdict
 }
 
+function Open-SecondGate($C) {
+    & "$PSScriptRoot/../PairGuard.ps1" -Evidence "$($C.run)/guards" -AllowSecond | Out-Null
+}
+
+function Assert-FirstResult($C) {
+    if (!$C.first.sealed -or $C.first.transport -ne 'PASS' -or
+        (Get-FileHash "$($C.first.slot)/result.json").Hash -cne $C.first.resultHash) { throw 'Lost first result' }
+    Assert-Seal $C.first.slot
+}
+
+function Assert-Between($C) {
+    if ((Get-Tick) -ge $C.betweenDeadline -or [IO.File]::Exists("$($C.run)/abort") -or
+        [IO.File]::Exists("$($C.home)/$($C.offer.offer).rejected.json")) { throw 'Intermediate deadline or abort' }
+    Update-Pulse $C
+    Assert-Host $C
+    Assert-Workers $C
+    Read-Native $C
+    Read-Exchange $C
+    if (!(Test-Transport $C)) { throw 'Intermediate Live not confirmed' }
+}
+
+function Start-SecondSlot($C) {
+    if ($C.plan.profile -cne 'pair' -or $C.first -or $C.ordinal -ne 1 -or !$C.sealed -or
+        $C.transport -ne 'PASS' -or !(Test-Transport $C)) { throw 'First result required' }
+    Assert-Seal $C.slot
+    $C.resultHash=(Get-FileHash "$($C.slot)/result.json").Hash
+    $live=[math]::Min([long]$C.native.primary[1].at,[long]$C.native.reserve[1].at)
+    $C.betweenDeadline=$live+35*$frequency
+    Assert-Between $C
+    $advance=[ordered]@{binding=$C.permission;digest=$C.digest;tick=Get-Tick}
+    Write-Record "$($C.slot)/advance.json" (ConvertTo-Wire $advance)
+    Add-Decision $C FirstSealed $C.resultHash
+    $candidate=$C.Clone()
+    $candidate.offer=$null
+    # Retain pulse and host monitoring throughout the approved Live interval.
+    # Require a distinct nonce and growing SDK sequence before opening gate B.
+    $initial=$null
+    while ($true) {
+        Assert-Between $C
+        $now=Get-Tick
+        if (!$initial -and $now-$advance.tick -ge 2*$frequency) { throw 'No fresh second offer' }
+        if (!$initial -and (Read-Idle $C).offer -ceq $C.offer.offer) {
+            Start-Sleep -Milliseconds 75
+            continue
+        }
+        Assert-Idle $candidate
+        $fresh=$candidate.offer
+        if ($fresh.offer -cne $C.offer.offer) {
+            if ($fresh.tick -le $advance.tick -or $fresh.sequence -le $C.events[8].sequence) { throw 'Stale second offer' }
+            if (!$initial) { $initial=$fresh.sequence }
+            if ($fresh.sequence -gt $initial -and $now-$live -ge 15*$frequency) { break }
+        }
+        Start-Sleep -Milliseconds 100
+    }
+    $C.category='HostSafety'
+    if ((Get-Tick)+15*$frequency -ge $C.betweenDeadline) { throw 'Insufficient gate B margin' }
+    Open-SecondGate $C
+    $folder="$($C.run)/guards"
+    $gate=[long](Read-Record "$folder/second.tick")
+    $now=Get-Tick
+    if ($gate -le $advance.tick -or $gate -gt $now -or $now+4*$frequency -ge $C.betweenDeadline) { throw 'Unsafe second gate' }
+    foreach ($role in 'primary','reserve') {
+        $due=[double](Read-Record "$folder/$role.second")
+        $remaining=$due-($now-[long]$C.guard.Origin)/$frequency
+        $expectedDue=($gate-[long]$C.guard.Origin)/$frequency+15
+        if (![double]::IsFinite($due) -or $remaining -le 4 -or $remaining -gt 15 -or
+            [math]::Abs($due-$expectedDue) -gt 0.001) { throw 'Invalid second acknowledgement' }
+    }
+    Assert-Between $C
+    Assert-Idle $candidate
+    $C.first=$C.Clone()
+    $C.ordinal=2
+    $C.secondGate=$gate
+    $C.id=[guid]::NewGuid().ToString()
+    $C.slot="$($C.run)/02-$($C.id)"
+    $C.recording=$C.secondRecording
+    $C.offer=$candidate.offer
+    $C.native=@{primary=@();reserve=@()}
+    $C.events=@(); $C.samples=@(); $C.progress=@(); $C.cleared=0
+    foreach ($key in 'dispatch','launcher','launch','launchExited','permission','wire','digest','deliveryTick','replay','resultHash') {
+        $C.Remove($key)
+    }
+    $C.sealed=$false; $C.transport='SKIPPED'; $C.assertions='UNKNOWN'
+    foreach ($dir in 'observations','acknowledgements') { [void][IO.Directory]::CreateDirectory("$($C.slot)/$dir") }
+    Assert-FirstResult $C
+    $C.pulse=0
+    Update-Pulse $C
+    Assert-Workers $C
+    Assert-Host $C
+    Assert-Idle $C
+    Read-Native $C
+    Add-Decision $C SecondGate @{tick=$gate;offer=$C.offer}
+}
+
+function Send-Permission($C) {
+    if ($C.permission -or $C.dispatch -or $C.sealed -or ($C.ordinal -eq 2 -and !$C.first)) { throw 'Permission already issued or out of order' }
+    $C.category='CommandDispatch'
+    $C.permission=New-Permission $C
+    $C.wire=ConvertTo-Wire $C.permission
+    $C.digest=Get-Digest $C.wire
+    Write-Record "$($C.slot)/request.json" $C.wire
+    Write-Record "$($C.home)/inbox/$($C.offer.offer).request.json" $C.wire
+    Add-Decision $C Permission $C.digest
+}
+
 function Invoke-Sequence($C) {
-    if ($C.plan.profile -cne 'single' -or $C.plan.recordings.Count -ne 1) { throw '002IB disabled' }
+    if ($C.plan.profile -ceq 'pair') {
+        if ($C.plan.recordings.Count -ne 2 -or !$C.secondRecording -or
+            $C.secondRecording.digest -ceq $C.recording.digest) { throw 'Missing pair inventory' }
+    } elseif ($C.plan.profile -cne 'single' -or $C.plan.recordings.Count -ne 1) { throw 'Unknown sequence' }
     Assert-Idle $C
     $initial=$C.offer.sequence
     Start-Sleep -Milliseconds 650
@@ -463,7 +603,7 @@ function Invoke-Sequence($C) {
     $C.children=@(Start-Workers $C)
     $C.planText=Read-Record "$($C.run)/guards/plan.json"
     $C.guard=$C.planText|ConvertFrom-Json
-    if ($C.guard.Seconds -ne 90 -or $C.guard.Profile -cne 'single' -or $C.guard.HostId -ne $C.hostId -or
+    if ($C.guard.Seconds -ne $C.plan.limitsSeconds.campaign -or $C.guard.Profile -cne $C.plan.profile -or $C.guard.HostId -ne $C.hostId -or
         $C.guard.Started -ne "$($C.started)" -or $C.guard.Controller -ne $PID -or $C.guard.LogStart -ne $C.logStart) { throw 'Plan binding' }
     Update-Pulse $C
     Assert-Workers $C
@@ -471,17 +611,11 @@ function Invoke-Sequence($C) {
     Assert-Idle $C
     Read-Native $C
     Add-Decision $C GuardsReady $C.guard
-    $C.category='CommandDispatch'
-    $C.permission=New-Permission $C
-    $C.wire=ConvertTo-Wire $C.permission
-    $C.digest=Get-Digest $C.wire
-    Write-Record "$($C.slot)/request.json" $C.wire
-    Write-Record "$($C.home)/inbox/$($C.offer.offer).request.json" $C.wire
-    Add-Decision $C Permission $C.digest
+    Send-Permission $C
     while ($true) {
         Update-Pulse $C
         $C.category='HostSafety'
-        if ((Get-Tick)-[long]$C.guard.Origin -ge 90*$frequency) { throw 'Absolute budget' }
+        if ((Get-Tick)-[long]$C.guard.Origin -ge $C.guard.Seconds*$frequency) { throw 'Absolute budget' }
         if ($C.sealed -and ($C.children[0].HasExited -or $C.children[1].HasExited -or
             (Get-Tick)-$C.native.primary[1].received -ge 4*$frequency)) { break }
         Assert-Workers $C
@@ -503,6 +637,10 @@ function Invoke-Sequence($C) {
             $C.category='IncompleteEvidence'
             Add-Decision $C TransportConfirmed $C.native
             Set-Result $C PASS
+            if ($C.plan.profile -ceq 'pair' -and !$C.first) {
+                Start-SecondSlot $C
+                Send-Permission $C
+            }
         }
         Start-Sleep -Milliseconds 75
     }
@@ -553,6 +691,14 @@ function Confirm-Shutdown($C) {
     if (!$C.workers.primary.exited -or !$C.workers.reserve.exited) { throw 'Worker exit unverified' }
     if ($C.failure) { return } # Abort is a protection outcome, independent of process exit.
     if (!$C.workers.primary.complete -or !$C.workers.reserve.complete) { throw 'Guard did not complete successfully' }
+    if ($C.first) {
+        $a=@(Get-Content "$($C.run)/guards/primary.events")
+        $b=@(Get-Content "$($C.run)/guards/reserve.events")
+        if ($a.Count -ne 4 -or $b.Count -ne 4) { throw 'Need two complete guard cycles' }
+        Test-PairJournals $a[0..1] $b[0..1]
+        Test-PairJournals $a[2..3] $b[2..3]
+        return
+    }
     Test-PairJournals @(Get-Content "$($C.run)/guards/primary.events") @(Get-Content "$($C.run)/guards/reserve.events")
 }
 
@@ -612,14 +758,16 @@ function Confirm-Export($C) {
     $tail=$utf8.GetString($raw,[int]$C.guard.Offset,$raw.Length-[int]$C.guard.Offset)
     $instance=$C.instance
     if ($tail -match '\[LalaDevTools\] (?!Ended)|\] ERROR -|Replay restarted|Property snapshot\b|Starting SimHub v' -or
-        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.5\.1\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
+        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.6\.0\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
     $total=[int]$Matches[1]
     $modes=[regex]::Matches($tail,'(?m)^\[([^\]]+)\] INFO - Replay mode : (Replay|Live)\r?$')
-    if ($modes.Count -ne 2) { throw 'Native transition count' }
-    foreach ($i in 0,1) {
+    $cycles=if ($C.first) { $C.first; $C } else { $C }
+    if ($modes.Count -ne 2*$C.plan.recordings.Count) { throw 'Native transition count' }
+    $receipts=@($cycles|ForEach-Object { $_.native.primary })
+    for ($i=0;$i -lt $modes.Count;$i++) {
         $line=$modes[$i]
         $stamp=[datetime]::ParseExact($line.Groups[1].Value,'yyyy-MM-dd HH:mm:ss,fff',[cultureinfo]::InvariantCulture).ToUniversalTime()
-        if ($stamp.Ticks -ne $C.native.primary[$i].utc -or $line.Groups[2].Value -cne @('Replay','Live')[$i]) { throw 'Native receipt mismatch' }
+        if ($stamp.Ticks -ne $receipts[$i].utc -or $line.Groups[2].Value -cne @('Replay','Live')[$i%2]) { throw 'Native receipt mismatch' }
         Add-Decision $C NativeOffset @{offset=$C.guard.Offset+$utf8.GetByteCount($tail.Substring(0,$line.Index));line=$line.Value}
     }
     $base="$($C.run)/observer/$instance"
@@ -627,8 +775,26 @@ function Confirm-Export($C) {
     $rows=@(Import-Csv "$base.csv")
     $history=@(Import-Csv "$base.events.csv")
     if ($rows.Count -ne $total -or $rows[-1].Sequence -ne "$total" -or
-        ($history.Event -join ',') -cne ($phases -join ',') -or !(Test-Transport $C)) { throw 'Export mismatch' }
-    foreach ($sample in $C.samples) {
+        ($history.Event -join ',') -cne (($phases * $C.plan.recordings.Count) -join ',') -or !(Test-Transport $C)) { throw 'Export mismatch' }
+    $phaseIndex=0
+    foreach ($cycle in @($cycles)) {
+        foreach ($event in $cycle.events) {
+            $saved=$history[$phaseIndex++]
+            if ([long]$saved.Sequence -ne $event.sequence -or [long]$saved.Thread -ne $event.thread -or
+                [datetime]::Parse($saved.Utc).ToUniversalTime().Ticks -ne $event.utc) { throw 'Event attribution mismatch' }
+        }
+    }
+    if ($C.first) {
+        Assert-FirstResult $C
+        for ($seq=$C.first.events[8].sequence;$seq -lt $C.progress[0].sequence;$seq++) {
+            $row=$rows[$seq-1]
+            if ([long]$row.Sequence -ne $seq -or $row.ManagerIdentity -cne 'Same' -or $row.ManagerMode -cne 'Live' -or
+                $row.ModeAfter -cne 'Live' -or $row.StatusState -cne 'Absent' -or $row.HasFrame -cne 'False' -or
+                $row.Faults) { throw 'Intermediate history mismatch' }
+        }
+        if (!(Test-Transport $C.first)) { throw 'First transport incomplete' }
+    }
+    foreach ($sample in @($cycles|ForEach-Object { $_.samples })) {
         if ($rows[$sample.sequence-1].Utc -cne ($sample.csv|ConvertFrom-Csv -Header $C.header).Utc) { throw 'Observation mismatch' }
     }
     Add-Decision $C EndVerified $total
@@ -653,7 +819,7 @@ function New-Run($Plan,$HostId) {
     foreach ($folder in "$slot/observations","$slot/acknowledgements","$run/native","$run/recovery","$run/observer") {
         [void][IO.Directory]::CreateDirectory($folder)
     }
-    @{plan=$Plan;run=$run;slot=$slot;id=$id;hostId=$HostId;number=0;events=@();samples=@();progress=@();cleared=0
+    @{plan=$Plan;ordinal=1;run=$run;slot=$slot;id=$id;hostId=$HostId;number=0;events=@();samples=@();progress=@();cleared=0
         workers=@{};exports=@();collectionErrors=@();nativeTail=@();retirement=@()
         native=@{primary=@();reserve=@()};verdicts=@{};category='HostSafety';transport='SKIPPED';assertions='UNKNOWN'
         exit='UNKNOWN';evidence='UNKNOWN';pulse=0;sealed=$false}
@@ -687,7 +853,10 @@ function Save-Summary($C) {
             rejected=$C.rejected;retirement=$C.retirement;exports=$C.exports}
         workers=$C.workers;collectionErrors=$C.collectionErrors
         guards=$C.verdicts;hostExited=$C.hostExited;exit=$C.exit;evidence=$C.evidence;hostSafety='UNKNOWN';recovery='UNKNOWN';release='UNKNOWN'
-        orderedResults=@("01-$($C.id)/result.json");manualIntervention='UNKNOWN';replayControls='UNKNOWN'}
+        intermediateSeconds=$C.intermediateSeconds;profile=$C.plan.profile;ordinal=$C.ordinal
+        firstResultHash=$(if ($C.first) { $C.first.resultHash } else { $C.resultHash })
+        campaignSeconds=$(if ($C.guard) { ((Get-Tick)-[long]$C.guard.Origin)/$frequency })
+        orderedResults=@(if ($C.first) { "01-$($C.first.id)/result.json" }; "0$($C.ordinal)-$($C.id)/result.json");manualIntervention='UNKNOWN';replayControls='UNKNOWN'}
     if ($C.replay) {
         $summary.entryMargin=($C.permission.entryUntil-$C.replay)/$frequency
         if ($C.native.primary.Count -eq 2) { $summary.liveMargin=25-($C.native.primary[1].received-$C.replay)/$frequency }
@@ -749,7 +918,7 @@ function Assert-Seal($Slot) {
 
 # Seal the completed timed phase separately. Recovery appends its own evidence.
 function Get-EvidenceDigest($Run) {
-    $files=foreach ($dir in (Get-ChildItem -LiteralPath $Run -Directory | Where-Object Name -Match '^(guards|native|observer|01-.+)$')) {
+    $files=foreach ($dir in (Get-ChildItem -LiteralPath $Run -Directory | Where-Object Name -Match '^(guards|native|observer|0[12]-.+)$')) {
         Get-ChildItem -LiteralPath $dir.FullName -Recurse -File
     }
     $files+=foreach ($item in 'config.original.json','claim.json','validated.json','host.json','recordings.json',

@@ -78,6 +78,13 @@ namespace Lala.Development
     internal sealed partial class LiveTrial
     {
         internal TrialExchange Exchange;
+
+        // Distinct one-shot state, one chronological event export for this instance.
+        internal LiveTrial(LiveTrial first) : this(first.marker, first.origin, true)
+        {
+            events = first.events;
+            Exchange = first.Exchange;
+        }
         private bool Baseline(TransportSample r, long gap) => true;
         private void Revoke(long seq) { Stop(); }
         private bool Valid() => Exchange.Valid(start);
@@ -85,7 +92,8 @@ namespace Lala.Development
         {
             var permission = Exchange.Armed;
             if (!idle || permission == null || r.Tick < permission.issued || r.Tick >= permission.entryUntil ||
-                Stopwatch.GetTimestamp() >= permission.entryUntil || !Expected(r) || r.Position > 65)
+                Stopwatch.GetTimestamp() >= permission.entryUntil || !Expected(r) || r.Position > 65 ||
+                (second && r.StatusId != "Changed" && r.StatusId != "PreviousCollected"))
             { Reject("RefusedEntry", r.Sequence); return false; }
             expires = permission.invokeUntil;
             return true;
@@ -102,11 +110,15 @@ namespace Lala.Development
         private static readonly long Hz = Stopwatch.Frequency;
         private readonly BlockingCollection<Receipt> queue = new BlockingCollection<Receipt>(32);
         private readonly Thread worker;
-        private readonly LiveTrial trial;
+        private volatile LiveTrial trial;
         private readonly IdleOffer idle;
         private readonly Guid id;
         private readonly long origin;
-        private readonly string root, home, request, claimed;
+        private readonly string root, home;
+        private string request, claimed, priorRequest;
+        private Permission prior;
+        private int advance;
+        private long firstClearance;
         private string run, output, digest;
         private long simulatorCheck;
         private long previous, issuedOffer, armedAt, lastCheck, intent, count, samples;
@@ -214,13 +226,25 @@ namespace Lala.Development
                 Stopwatch.GetTimestamp() - row.Tick > Hz / 4)
             { trial.Record("SampleGap", row.Sequence); Fail(); return; }
             previous = row.Tick;
+            // Only a sealed-result handoff can request this boundary. Switch on
+            // the sampling thread, then let the worker retire the old binding
+            // in FIFO order before advertising a new, still disarmed nonce.
+            if (Interlocked.CompareExchange(ref advance, 2, 1) == 1)
+            {
+                if (!clean || clearance < 2 || !trial.Returned) { Fail(); return; }
+                trial.Stop();
+                trial = new LiveTrial(trial);
+                clearance = 0;
+                Interlocked.Exchange(ref departed, 0);
+                Enqueue(new Receipt { phase = "NextSlot", tick = row.Tick });
+            }
             if (!clean) Interlocked.Exchange(ref departed, 1);
             Enqueue(new Receipt { phase = "Observation", tick = row.Tick, sequence = row.Sequence,
                 utc = row.Utc.Ticks, thread = row.Thread, csv = row.Csv(id, origin) });
             if (!trial.Consumed)
             {
                 trial.Observe(row, plugin, manager, status);
-                if (!clean && Armed == null) Fail();
+                if (!clean && (Armed == null || Armed.ordinal != (advance == 2 ? 2 : 1))) Fail();
                 return;
             }
             if (!trial.Returned || !clean)
@@ -231,8 +255,9 @@ namespace Lala.Development
         internal bool Valid(long first)
         {
             long now = Stopwatch.GetTimestamp(), seen = Interlocked.Read(ref intent);
-            return !failed && Volatile.Read(ref stopped) == 0 && seen > 0 && seen <= first &&
-                now < Armed.invokeUntil && now - Interlocked.Read(ref lastCheck) < Hz / 4;
+            var permission = Armed;
+            return permission != null && !failed && Volatile.Read(ref stopped) == 0 && seen > 0 && seen <= first &&
+                now < permission.invokeUntil && now - Interlocked.Read(ref lastCheck) < Hz / 4;
         }
 
         internal void Stop()
@@ -276,10 +301,42 @@ namespace Lala.Development
                     Fail();
                     break;
             }
+            if (item.phase == "SdkCleared" && prior == null) firstClearance = item.tick;
             Write(Path.Combine(output, "event-" + count.ToString("D3") + ".json"), item);
         }
 
         private static bool Uuid(string s) => Guid.TryParseExact(s, "D", out var g) && g != Guid.Empty && g.ToString("D") == s;
+        private void NextSlot(long tick)
+        {
+            if (prior != null || bound?.profile != "pair" || count != 9 || firstClearance == 0 ||
+                tick <= firstClearance || tick - firstClearance >= 35 * Hz) throw new InvalidDataException();
+            prior = bound;
+            priorRequest = request;
+            Volatile.Write(ref bound, null);
+            idle.offer = Guid.NewGuid().ToString("N");
+            idle.tick = idle.sequence = issuedOffer = samples = count = 0;
+            Interlocked.Exchange(ref intent, 0);
+            Interlocked.Exchange(ref armedAt, 0);
+            request = Path.Combine(home, "inbox", idle.offer + ".request.json");
+            claimed = Path.ChangeExtension(Path.ChangeExtension(request, null), ".claimed.json");
+        }
+
+        private bool MatchesSlot(Permission p, Recording r)
+        {
+            if (prior == null)
+                return (p.profile == "single" || p.profile == "pair") && p.ordinal == 1 && p.gate == "A" &&
+                    r.file == "20260616_133857.telemetry" && r.car == "McLaren 720S GT3 EVO" &&
+                    r.track == "spielberg gp" && r.description == "Pit Entries" &&
+                    r.records == 9460 && r.durationSeconds == 158.2704278m;
+            return p.profile == "pair" && p.ordinal == 2 && p.gate == "B" &&
+                p.campaignId == prior.campaignId && p.requestId != prior.requestId &&
+                p.offer != prior.offer && p.family != prior.family && p.gateTick > firstClearance &&
+                p.gateTick < firstClearance + 35 * Hz &&
+                r.file == "20261005_104221.telemetry" && r.car == "Caterham 420R" &&
+                r.track == "zandvoort 2023 gp" && r.description == null &&
+                r.records == 83938 && r.durationSeconds == 1409.0488363m;
+        }
+
         private void Claim()
         {
             File.Move(request, claimed);
@@ -288,13 +345,11 @@ namespace Lala.Development
             var r = p.expected;
             long now = Stopwatch.GetTimestamp(), utc = DateTime.UtcNow.Ticks;
             if (p.schema != 1 || !Uuid(p.campaignId) || !Uuid(p.requestId) || p.requestId == p.campaignId ||
-                p.profile != "single" || p.ordinal != 1 || p.instance != idle.instance || p.offer != idle.offer ||
+                !MatchesSlot(p, r) || p.instance != idle.instance || p.offer != idle.offer ||
                 p.hostId != idle.hostId || p.hostStart != idle.hostStart || p.frequency != Hz ||
                 p.reader != "IRacing" || p.operation != "returnLiveOnce" || p.target != 10 ||
-                !Regex.IsMatch(p.family, @"\A[0-9A-F]{64}\z") || r.file != "20260616_133857.telemetry" ||
-                r.car != "McLaren 720S GT3 EVO" || r.track != "spielberg gp" || r.description != "Pit Entries" ||
-                r.records != 9460 || r.durationSeconds != 158.2704278m ||
-                p.gate != "A" || p.gateTick < issuedOffer || p.issued < p.gateTick || p.issued > now ||
+                !Regex.IsMatch(p.family, @"\A[0-9A-F]{64}\z") ||
+                p.gateTick < issuedOffer || p.issued < p.gateTick || p.issued > now ||
                 p.utc <= 0 || p.utc > utc || Math.Abs((utc-p.utc)/1e7 - (now-p.issued)/(double)Hz) > 1 ||
                 now - p.issued >= 2 * Hz || now >= idle.expires || now - idle.tick >= Hz ||
                 p.entryUntil != p.gateTick + 15 * Hz || now >= p.entryUntil ||
@@ -330,7 +385,8 @@ namespace Lala.Development
                 now >= p.invokeUntil && !trial.Returned) throw new InvalidDataException();
             if (now >= simulatorCheck) simulatorCheck = now + Hz / 2;
             long pulse = long.Parse(Encoding.ASCII.GetString(Read(Path.Combine(run, "pulse"))), CultureInfo.InvariantCulture);
-            var path = Path.Combine(run, "01-" + p.requestId, "start-intent.json");
+            var slot = Path.Combine(run, (prior == null ? "01-" : "02-") + p.requestId);
+            var path = Path.Combine(slot, "start-intent.json");
             if (File.Exists(path))
             {
                 var value = Decode<StartIntent>(Read(path));
@@ -345,6 +401,16 @@ namespace Lala.Development
                 Math.Abs((DateTime.UtcNow.Ticks-p.utc)/1e7 - (now-p.issued)/(double)Hz) > 1)
                 throw new InvalidDataException();
             Interlocked.Exchange(ref lastCheck, now);
+            string handoff = Path.Combine(slot, "advance.json");
+            if (Volatile.Read(ref advance) == 0 && File.Exists(handoff))
+            {
+                var value = Decode<StartIntent>(Read(handoff));
+                if (p.profile != "pair" || count != 9 || firstClearance == 0 || !trial.Returned ||
+                    value.tick < firstClearance || value.tick > Stopwatch.GetTimestamp() ||
+                    value.digest != digest || !Equal(Encode(value.binding), Encode(p)) ||
+                    !File.Exists(Path.Combine(slot, "result.json"))) throw new InvalidDataException();
+                Volatile.Write(ref advance, 1);
+            }
         }
 
         private void Run()
@@ -357,7 +423,8 @@ namespace Lala.Development
                 {
                     if (queue.TryTake(out var item, 50))
                     {
-                        if (bound != null) Publish(item);
+                        if (item.phase == "NextSlot") NextSlot(item.tick);
+                        else if (bound != null) Publish(item);
                         else if (item.csv != null && Volatile.Read(ref departed) == 0)
                         {
                             idle.tick = item.tick;
@@ -369,13 +436,20 @@ namespace Lala.Development
                                 if (issuedOffer == 0)
                                 {
                                     issuedOffer = Stopwatch.GetTimestamp();
-                                    idle.expires = issuedOffer + 120 * Hz;
+                                    idle.expires = prior == null ? issuedOffer + 120 * Hz : firstClearance + 35 * Hz;
                                 }
                                 Write(Path.Combine(home, "idle.json"), idle, true);
                             }
                         }
                     }
                     if (Volatile.Read(ref stopped) != 0) continue;
+                    if (prior != null && (File.Exists(priorRequest) || File.Exists(Path.Combine(run, "abort"))))
+                    {
+                        if (File.Exists(priorRequest)) throw new InvalidDataException();
+                        aborted = true;
+                        Stop();
+                        continue;
+                    }
                     if (bound != null) Check();
                     else if (issuedOffer != 0)
                     {
@@ -383,7 +457,7 @@ namespace Lala.Development
                         if (now >= idle.expires || now - idle.tick >= Hz) throw new TimeoutException();
                         if (File.Exists(request)) Claim();
                     }
-                    else if (Stopwatch.GetTimestamp() - origin >= 120 * Hz) throw new TimeoutException();
+                    else if (prior == null && Stopwatch.GetTimestamp() - origin >= 120 * Hz) throw new TimeoutException();
                 }
             }
             catch (Exception) { Fail(); }

@@ -1,8 +1,14 @@
+param([switch]$Pair)
 $ErrorActionPreference='Stop'; . "$PSScriptRoot/Campaign.ps1"; $ctx=@{plan=Read-Campaign (Get-Content -Raw "$PSScriptRoot/single.json");offer=@{offer='a'*32;instance='b'*32;hostId=$PID;hostStart=[datetime]::UtcNow.Ticks};guard=@{Origin=Get-Tick};recording=@{digest='A'*64};id=[guid]::NewGuid().ToString()}
+if ($Pair) {
+    $ctx.plan=Read-Campaign (Get-Content -Raw "$PSScriptRoot/pair.json")
+    $ctx.first=@{id='previous'}
+    $ctx.secondGate=Get-Tick
+}
 $p=New-Permission $ctx
 $env:IARequest=ConvertTo-Wire $p
 $env:IAIntent=ConvertTo-Wire ([ordered]@{binding=$p;digest=Get-Digest $env:IARequest;tick=Get-Tick})
-$env:IAPath=(Resolve-Path "$PSScriptRoot/../bin/002IA1/Release/LalaDevelopmentTools.dll").Path
+$env:IAPath=(Resolve-Path "$PSScriptRoot/../bin/002IB/Release/LalaDevelopmentTools.dll").Path
 $check=@'
 $ErrorActionPreference="Stop"
 $a=[Reflection.Assembly]::LoadFile($env:IAPath)

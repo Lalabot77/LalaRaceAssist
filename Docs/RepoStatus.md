@@ -1,3 +1,7 @@
+## WORKFLOW 002IB — Successive Controller-Managed Replay Qualification (#881)
+
+002IA and 002IA1 accepted and closed within single scope at `8402ea09`. [002IB](../Tools/LalaDevelopmentTools/Qualification_002IB.md) extends only the separate development controller and exchange. Version 0.6.0.0 permits the ordered pair after independent clearance, first-result sealing and a fresh second gate, offer and permission. Single profile retained. No production or guard changes. One supervised qualification authorised after verification.
+
 ## WORKFLOW 002IA1 — Supervised Spielberg qualification (#881)
 
 [Runtime and protected recovery PASS](../Tools/LalaDevelopmentTools/Qualification_002IA.md#002ia1-supervised-spielberg-qualification) at `381592f6`. One CLI dispatch, launcher −1, confirmed 1× progression, one SDK assignment and native Live after 10.161 s. Both guards completed. No intervention. Controls remained accessible and DataCore retained Replay after manager clearance. Original G restart passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8100055455). Allocation consumed. Hold 002IB. Evidence only.

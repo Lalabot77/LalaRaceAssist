@@ -196,7 +196,7 @@ foreach ($missing in $false,$true) {
         Write-Record "$($c.run)/guards/$role.result" 'synthetic controller abort exit=True'
     }
     Write-Record $log ("[2026-12-26 17:36:18,726] INFO - Replay mode : Replay"+[Environment]::NewLine+
-        "[2026-12-26 17:36:21,104] INFO - [LalaDevTools] ExchangeAborted v=0.5.1.0"+[Environment]::NewLine+
+        "[2026-12-26 17:36:21,104] INFO - [LalaDevTools] ExchangeAborted v=0.6.0.0"+[Environment]::NewLine+
         "[2026-12-26 17:36:21,119] INFO - Final Exit") -Replace
     Write-Record "$($c.home)/$($c.offer.offer).rejected.json" '{}'
     Complete-Failure $c 'synthetic original failure' 3>$null

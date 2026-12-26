@@ -1,6 +1,6 @@
 # SimHub Log Messages
 
-The optional 0.5.1.0 development DLL distinguishes ExchangeAborted (controller cancellation), ExchangeFault (exchange failure) and ExportFault (finish or export failure) and uses [bounded `[LalaDevTools]` lifecycle and fault lines](../Subsystems/Developer_Tools/Development_Plugin.md#lifecycle-and-shared-log). They carry no native transport or guard acknowledgement.
+The optional 0.6.0.0 development DLL distinguishes ExchangeAborted (controller cancellation), ExchangeFault (exchange failure) and ExportFault (finish or export failure) and uses [bounded `[LalaDevTools]` lifecycle and fault lines](../Subsystems/Developer_Tools/Development_Plugin.md#lifecycle-and-shared-log). They carry no native transport or guard acknowledgement.
 
 CORE 021 retains the existing PACE and fuel lap messages. A lower lap number after a witnessed restart can be valid under the same session token. A lap message does not establish a Summary write or a finish. No new message.
 

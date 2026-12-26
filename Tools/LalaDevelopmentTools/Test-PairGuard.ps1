@@ -65,7 +65,7 @@ Assert-Step (New-TestPrefix 2) 18 "Final Exit`n" 'unexpected activity'
 Assert-Step (New-TestPrefix 0) 1 ('x'*65537) 'unterminated log record'
 $s=New-TestPrefix 0
 foreach($key in 'Started','InitFault','SampleFault','CleanupFault','ExchangeAborted','ExchangeFault','ExportFault','Ended') {
-    Assert-Step $s 1 "[2026-12-26 11:55:01,000] INFO - [LalaDevTools] $key v=0.5.1.0 id=0123456789abcdef0123456789abcdef samples=380`n"
+    Assert-Step $s 1 "[2026-12-26 11:55:01,000] INFO - [LalaDevTools] $key v=0.6.0.0 id=0123456789abcdef0123456789abcdef samples=380`n"
 }
 if ($s.Journal.Count) { throw 'development collision' }
 $record=Get-FakeRecord Replay 5

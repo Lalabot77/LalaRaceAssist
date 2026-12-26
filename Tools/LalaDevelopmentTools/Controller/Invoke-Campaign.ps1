@@ -1,5 +1,5 @@
 #requires -Version 7.4
-# One supervised handoff. The only executable campaign is IA.
+# One supervised handoff. Only the fixed single and ordered pair profiles are executable.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Configuration,
@@ -19,7 +19,7 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
 $original=Read-Record $Configuration 32768
 $plan=Read-Campaign $original
-if ($plan.profile -cne 'single' -or $plan.campaignId -eq '86572802-1205-4cb9-8a9e-c231a4360f88') { throw 'Require fresh single ID' }
+if ($plan.campaignId -in '86572802-1205-4cb9-8a9e-c231a4360f88','3dff2a30-493d-410d-89bb-1b36f0d7ca29') { throw 'Require fresh campaign ID' }
 $id=$plan.campaignId
 $run="$root/runs/$id"
 $ticket="$root/$id.preflight.json"
@@ -64,7 +64,7 @@ if ($Prepare) {
     $folder=(Get-Item -LiteralPath $Protection).FullName
     if ($folder -eq $inventory -or (Test-Path $run)) { throw 'Require fresh protection' }
     $list=Assert-ClosedBaseline $folder
-    $family=Get-Recording $plan
+    $family=Get-Families $plan
     [void][IO.Directory]::CreateDirectory($root)
     Assert-PrivateRoot
     Write-Record $ticket (ConvertTo-Wire @{campaignId=$id;folder=$folder;inventory=$list;family=$family.digest
@@ -80,7 +80,7 @@ if ($Reconciled -or $OriginalRestartVerified) {
     $claim=Read-Record "$root/outstanding.json"
     if ($claim -cne (Read-Record "$run/claim.json") -or
         (Assert-ClosedBaseline $before.folder) -cne $before.inventory -or
-        (Get-Recording $plan).digest -cne $before.family) { throw 'Recovery hold' }
+        (Get-Families $plan).digest -cne $before.family) { throw 'Recovery hold' }
     $check=@{campaignId=$id;baseline=$before.manifest;utc=[datetime]::UtcNow.Ticks;inventory=$before.inventory}
     if ($Reconciled) {
         Write-Record "$run/recovery/before-restart.json" (ConvertTo-Wire $check)
@@ -89,7 +89,12 @@ if ($Reconciled -or $OriginalRestartVerified) {
     $report=Read-Record "$run/summary.json" 32768|ConvertFrom-Json
     if ($report.evidence -eq 'PASS') {
         if ((Get-EvidenceDigest $run) -cne (Read-Record "$run/timed.sha256")) { throw 'Timed evidence changed' }
-        Assert-Seal "$run/01-$($report.requestId)"
+        if ($report.orderedResults.Count -ne $plan.recordings.Count) { throw 'Incomplete order' }
+        for ($i=0;$i -lt $report.orderedResults.Count;$i++) {
+            $relative=$report.orderedResults[$i]
+            if ($relative -cnotmatch '^0([12])-([0-9a-f-]{36})/result\.json$' -or [int]$Matches[1] -ne $i+1) { throw 'Invalid result path' }
+            Assert-Seal (Split-Path "$run/$relative")
+        }
     }
     $prior=Read-Record "$run/recovery/before-restart.json"|ConvertFrom-Json
     Assert-Local $RestartLog
@@ -126,9 +131,11 @@ try {
     Write-Record "$run/recovery/baseline.json" (Read-Record $ticket)
     $c.baseline=$before.utc
     Connect-Observer $c
-    $c.recording=Get-Recording $plan
-    if ($c.recording.digest -cne $before.family) { throw 'Family changed' }
-    Write-Record "$run/recordings.json" (ConvertTo-Wire $c.recording)
+    $families=Get-Families $plan
+    $c.recording=$families.items[0]
+    if ($plan.profile -eq 'pair') { $c.secondRecording=$families.items[1] }
+    if ($families.digest -cne $before.family) { throw 'Family changed' }
+    Write-Record "$run/recordings.json" (ConvertTo-Wire $families)
     Invoke-Sequence $c
     $c.category='HostSafety'
     Confirm-Shutdown $c

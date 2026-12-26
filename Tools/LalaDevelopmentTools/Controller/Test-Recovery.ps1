@@ -3,7 +3,7 @@
 param([switch]$FailedCampaign)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
-$source=Get-ChildItem "$PSScriptRoot/../bin/002IA1/Offline" -Recurse -Filter timed.sha256 |
+$source=Get-ChildItem "$PSScriptRoot/../bin/002IB/Offline" -Recurse -Filter timed.sha256 |
     Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
 if (!$source -or !(Test-Path "$($source.DirectoryName)/guards/primary.close")) { throw 'Require synthetic evidence' }
 $test=Join-Path ([IO.Path]::GetTempPath()) ("Lala-recovery-"+[guid]::NewGuid())
@@ -13,7 +13,7 @@ $tools="$test/Controller"
 foreach ($folder in "$private/runs","$test/install/Replays","$test/install/Logs","$test/install/PluginsData","$test/install/DashTemplates",
     "$test/backup/Restore","$test/backup/Snapshot",$tools) { [void][IO.Directory]::CreateDirectory($folder) }
 Copy-Item -LiteralPath "$PSScriptRoot/../PairState.ps1" -Destination $test
-Copy-Item -LiteralPath "$PSScriptRoot/Invoke-Campaign.ps1","$PSScriptRoot/single.json" -Destination $tools
+Copy-Item -LiteralPath "$PSScriptRoot/Invoke-Campaign.ps1","$PSScriptRoot/single.json","$PSScriptRoot/pair.json" -Destination $tools
 # Bind the copied entry point to synthetic storage, a pinned synthetic family and closed process boundary.
 $library=Get-Content -Raw "$PSScriptRoot/Campaign.ps1"
 $library=$library.Replace("[Environment]::GetFolderPath('MyDocuments')",'$test')
