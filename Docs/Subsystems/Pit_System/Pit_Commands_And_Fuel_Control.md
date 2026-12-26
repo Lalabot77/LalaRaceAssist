@@ -32,7 +32,13 @@ Bind one press to **`LalaLaunch.Pit.FuelControl.SetMax`**. Gate both visibility 
 - Service must be explicitly inactive and outside the stall. Require undisputed pit observation, no open CORE 022 measurement or refuelling indication, and a clear phase (None, EnteringPits, ApproachingBox or ExitingPits). Hold all in-stall edits, missed box, departure from the box and ambiguous transitions pending STRATEGY 020B. These are read-only vetoes.
 - Each eligible invocation sends the existing positive override payload `#fuel +500$` once through ExecuteRawPitCommand. MAX has exclusive access during the native chat sequence. A collision fails immediately as transport-busy. Legacy sends retain shared access with each other. No queued command or retry.
 - `MAX REQUEST SENT` means attempted delivery only. Failure retains the existing reason and severity. A successful attempt supersedes an earlier pending numeric target and starts normal 900 ms mirror suppression. No MAX litres are inferred for LastSentFuelLitres or a pending expectation. The previous numeric confirmation expiry remains 3000 ms from queueing for numeric sends. Subsequent external changes still use normal MFD takeover, including a possible STBY remap after a late change. Raw MAX acknowledgement, saturation and timing require live evidence.
-- STRATEGY 020A coordination must preserve the distinction between permitted capacity, measured level, raw request, space-limited add and delivered fuel. MAX adds no publication or competing calculation. Compare validity against that candidate before integration.
+- Apply [Fuel Model permission and measurement checks](../Strategy/Fuel_Model_Subsystem.md#capacity-and-measurement) on the press. Missing, nonnumeric, nonfinite, nonpositive, greater than 100 or sub-1% restriction evidence blocks MAX. Do not infer permission from READY, LIVE, an estimated space or a completed numeric send. MAX is independent of burn and DATA readiness.
+
+## Combined numeric control
+
+The [024B integration](../../../Tools/PitMax024/Integration.md) preserves the command epoch across preparation. Explicit exclusive dispatch applies only to SetMax. Other ticketed commands retain shared admission.
+
+The selected numeric source needs a measured, current sample with matching DATA and a valid runtime requirement for that row. Retain the existing SAVED profile pair and guard logic. A missing request alone does not disprove Current. An unsupported target uses an internal invalid value, displays N/A while selected and cannot dispatch or replace committed AUTO. A genuinely balanced supported target can still send zero. Recovery needs a new deliberate press or an independent eligible AUTO lap decision. No queued work.
 
 ## Inputs (source + cadence)
 - Driver actions from SimHub Controls & Events / dash touch bindings.

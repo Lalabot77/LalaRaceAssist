@@ -6,18 +6,11 @@ The original sender could regain its command ticket after two seconds of callbac
 
 ## Reproduce offline
 
-Run from the corrective checkout with Python 3 and a stable .NET 8 SDK with reference assemblies. No SimHub, external packages, native sender, recording or network access required.
-
-```sh
-python3 -B Tools/Command025/test.py
-python3 -B Tools/Command025/test.py --overlay
-```
-
-The first command tests the checkout. The second also needs Git with `--no-lazy-fetch` and local objects for baseline `a0c7a37041b4a420c2621bf3f466c76e8a8524d4` and [#1020](https://github.com/Lalabot77/LalaRaceAssist/pull/1020) at `20f7687c7d46a5790ffc068258e0effa7f23c5c8`. The runner uses only temporary files. It never switches refs, changes a branch or downloads missing objects.
+For [CORE 024B](../PitMax024/Integration.md), run `python3 -B Tools/Command025/test.py` with Python 3 and the .NET 8 SDK. This checkout already contains MAX and runs all 241 checks directly. Use [the pinned 025C runner](https://github.com/Lalabot77/LalaRaceAssist/blob/cc3d51902b81143b0e607c9f23fa726d25f24353/Tools/Command025/test.py) on its original revision for the earlier standalone and overlay comparison.
 
 [The runner](test.py) compiles checkout context, authority, command, observation, measurement and controller code plus selected LalaLaunch entry points. [The fixture](Command.cs.txt) adapts the 025B reproductions into acceptance checks. It substitutes monotonic and UTC clocks, waits, synthetic settings, telemetry, logging, window lookup and the native PostMessage sink. One test hook allows an observation between successive characters outside the authority lock. The real key pairing, sender loops, checks, feedback, controller decisions and candidate exclusion lock execute. A test worker delivers observations at controlled points. These interleavings establish logic behaviour without measuring live host scheduling.
 
-## Evidence
+## Historical 025C evidence
 
 Three consecutive runs gave identical console results with SDK 8.0.428, .NET 8.0.34 and C# 7.3. Both fixtures compiled successfully. CS0649 is suppressed for unassigned synthetic fields.
 
@@ -39,10 +32,10 @@ Additional Cloud checks, outside the two counts above:
 * Existing CORE 020, 021 and 022 synthetic controls passed 80, 31 and 12 sealed v2 rows respectively using temporary Linux compiler and host substitutions. Historical comparison and private recordings excluded.
 * Unchanged 025B on the two original pins reproduced its 121 and 140 characterization checks. A temporary 025A run against this checkout with the old epoch expectation inverted passed 204 checks and three v2 rows. Its SDK Newtonsoft.Json reference produced the previously documented CS1701. Prior recovery and replay risks remain separate.
 
-## #1020 integration requirements
+## Historical #1020 overlay
 
-The overlay uses a three-way source merge in a temporary directory with two deliberate integration decisions. It preserves #1020's SetMax method and the corrected PUSH/NORM/SAVE method signatures beside it. It also separates exclusive admission from the presence of an expected generation. The original MAX candidate inferred exclusivity from that argument. Doing so after this correction would make ordinary manual sends exclusive too. The overlay passes an explicit exclusive flag only from one-way MAX. Retain both decisions when integrating, review the effective merged diff and rerun both suites on the actual combined branch. Neither branch alone contains this combined implementation.
+The overlay uses a three-way source merge in a temporary directory with two deliberate integration decisions. It preserves #1020's SetMax method and the corrected PUSH/NORM/SAVE method signatures beside it. It also separates exclusive admission from the presence of an expected generation. The original MAX candidate inferred exclusivity from that argument. Doing so after this correction would make ordinary manual sends exclusive too. The overlay passes an explicit exclusive flag only from one-way MAX. 024B retains both decisions in the combined sources.
 
 ## Remaining gates
 
-Build the actual solution and eventual combination with Visual Studio MSBuild, .NET Framework 4.8, C# 7.3, WPF and supported SimHub references. Run native controller, Engineer and Strategy regressions, including settings/feedback and real callback order. Under separately authorised [#903](https://github.com/Lalabot77/LalaRaceAssist/issues/903) conditions correlate advancing telemetry, role, action, stage and acknowledgement times. Check safe interrupted prefixes and current deliberate presses. No observed simulator effect, runtime allocation, deployment or production acceptance here. Preserve all holds.
+Build the combined solution with Visual Studio MSBuild, .NET Framework 4.8, C# 7.3, WPF and supported SimHub references. Run native controller, Engineer and Strategy regressions, including settings/feedback and real callback order. Under separately authorised [#903](https://github.com/Lalabot77/LalaRaceAssist/issues/903) conditions correlate advancing telemetry, role, action, stage and acknowledgement times. Check safe interrupted prefixes and current deliberate presses. No observed simulator effect, runtime allocation, deployment or production acceptance here. Preserve all holds.

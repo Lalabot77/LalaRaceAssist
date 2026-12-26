@@ -16,9 +16,11 @@ The existing fuel frame, DriverAuthority sample permission and fresh, driving, n
 | Condition / Data | DRY, WET, UNKNOWN / LIVE, SAVED, NONE | Sampled tyre condition and selected DATA. Neither proves a source. |
 | Tank | L | Finite nonnegative driver measurement, including zero. NaN when unavailable. A value above capacity is preserved. |
 | Capacity / CapacitySource | L / LIVE, HELD, OVERRIDE, NONE | Unrounded runtime cap. Zero and NONE when absent. LIVE uses restricted DriverInfo first, then GameData MaxFuel or CarSettings_MaxFUEL. HELD uses the existing 30 s limit. OVERRIDE uses configured MaxFuelOverride. |
-| SpaceValid | bool | True for measured 0 ≤ tank ≤ supported capacity. Use Fuel.Pit.TankSpaceAvailable. Full means valid zero space. HELD and OVERRIDE are degraded. |
+| SpaceValid | bool | True for measured 0 ≤ tank ≤ supported capacity. Use Fuel.Pit.TankSpaceAvailable. Full means valid zero space. Assumed LIVE, HELD and OVERRIDE degrade supported WillAdd margins. |
 | Request | ON, OFF, UNAVAILABLE | ON requires a readable enabled quantity. OFF means effective zero even if a stored quantity remains. Unknown selection or unreadable enabled request invalidates dependent margins. |
 | EnduranceValid | bool | Physical Fuel.LapsRemainingInTank only. Requires measured tank and supported positive stable burn. |
+
+LIVE describes where the current base came from. A GameData base can assume unrestricted capacity if restriction evidence is unusable. In that case a supported WillAdd row is DEGRADED. Current and Plan have no capacity dependency. Neither LIVE nor SpaceValid permits a command. [Capacity and measurement](Fuel_Model_Subsystem.md#capacity-and-measurement) defines the checks. Read the sample again after DATA or condition changes.
 
 ## Tactical rows
 
@@ -44,6 +46,6 @@ Status **VALID** supports the signed value including a real zero. **DEGRADED** i
 - Fuel.Delta.AfterStop.Selected remains a single Plan selector. STBY uses Norm. Fuel.Refuel.SelectedBurnPerLap describes only the selected recommendation. Use Fuel.Refuel.Valid with NextText and its sources. Fuel.Burn.TargetValid applies only to Target and TargetText. Neither validates tactical rows.
 - Fuel.Pit.DeltaAfterStop, PushDeltaAfterStop and FuelSaveDeltaAfterStop, including _S variants, remain **laps** before tactical reserve. At zero exit and ten laps remaining a valid PUSH result is −10 laps. _S is an EMA, not an instantaneous operand.
 - Burn predictor is a rate, never a qualifying allowance. For Fuel.Burn.Analysis.RemainingLapsMin require measured tank and positive finite MaxObserved. For RemainingLapsMax require MinObserved. Their independent resets and mixed accepted sample stream remain separate from stable burn. No flying-lap or return allowance is supplied.
-- Fuel.Pit.WillAdd and FuelOnExit describe what could be added **if applied now**. Request readability does not establish fresh service intent. Suppress service outcome and stale post-visit projections. STRATEGY 020B needs synchronized MFD, selector, phase, tank, progress, edits, cancellation and completed-visit evidence. Keep CORE 022 actual and CORE 023A Debrief separate. No MAX action or navigation changes. The original Burn Analysis Exit conflict remains with Dashboard Dev.
+- Fuel.Pit.WillAdd and FuelOnExit describe what could be added **if applied now**. Request readability does not establish fresh service intent. Suppress service outcome and stale post-visit projections. STRATEGY 020B needs synchronized MFD, selector, phase, tank, progress, edits, cancellation and completed-visit evidence. Keep CORE 022 actual and CORE 023A Debrief separate. One-way MAX is a separate Pit Control action. No navigation changes. The original Burn Analysis Exit conflict remains with Dashboard Dev.
 
 **Open gates** — Visual Studio Release Any CPU, Windows Strategy suite and authorised SimHub binding checks. Verify null/NaN rendering, simultaneous reads, zero/full/anomaly, profile and condition transitions, authority loss and new-session recovery before acceptance.

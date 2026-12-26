@@ -1,5 +1,7 @@
 # STRATEGY 020A · Offline evidence
 
+[CORE 024B integration](../PitMax024/Integration.md) runs the same baseline and 127 candidate assertions. The combined runner uses production measurement, selector, request, clipping and publication code. It supplies synthetic telemetry and frame authority. The original results below describe #1022.
+
 Candidate logic `6f94cced54a6edc581db2e42734c3809f20aba7d` · baseline and rollback `a0c7a37041b4a420c2621bf3f466c76e8a8524d4` · #881 / #901 / #904. [Dashboard contract](../../Docs/Subsystems/Strategy/DASH_003_Fuel_Contract.md).
 
 Use a trusted checkout with baseline Git objects, Python 3 and .NET SDK 8. The harness extracts actual methods and the tactical block into a temporary C# 7.3 console with test inputs instead of a host. It neither loads the plugin nor creates commands.

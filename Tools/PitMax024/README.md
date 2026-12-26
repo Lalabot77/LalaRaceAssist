@@ -1,5 +1,7 @@
 # CORE 024A — Pit Control MAX Implementation and Regression
 
+[CORE 024B combined verification](Integration.md) adds 86 checks to the original 293. This checkout runs both groups with the same command. The original evidence and gates below describe #1020.
+
 [Action and authority contract](../../Docs/Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) · [Tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
 Run `python -B Tools/PitMax024/test.py` with Python 3 and .NET SDK 8. The temporary C# 7.3 project uses no SimHub installation, recordings, network restore sources or profile writes. It compiles the checkout's control engine, command engine, driver authority, context, pit observation, fuel measurement and selected host methods. It substitutes a deterministic clock, scalar inputs, log sink and capturing sender. The native sender and Windows imports are removed before compilation. An attempt records the normalized command even on simulated failure.

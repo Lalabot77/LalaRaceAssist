@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+CORE 024B retains the existing target-invalid and blocked-action diagnostics. A missing numeric target cannot produce a fuel send. No new periodic logging. See [combined verification](../../Tools/PitMax024/Integration.md).
+
 CORE 024A uses the existing `[LalaPlugin:PitCommand]` raw-command log with `action=Pit.FuelControl.SetMax` and `delivery=unverified effect-confirmed=false` on dispatch. Contention uses `reason=transport-busy`. A host read exception emits `[LalaPlugin:PitFuelControl] blocked action=SetMax telemetry=<exception type>` without sending.
 
 CORE 025C keeps the existing pit command messages. An action-entry log can precede cancellation during preparation. A posted prefix or attempt cannot establish simulator acceptance. An expired ticket does not retry or generate a new generic timeout warning.

@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+CORE 024B keeps the existing settings and bindings. A selected but unsupported numeric fuel target displays N/A. An estimated capacity may support degraded guidance while one-way MAX remains blocked.
+
 CORE 024A adds a Controls & Events action only. [One-way MAX](../Features/Pit_Assist.md#one-way-max) has no new plugin control or tooltip. Existing Fuel 0 and toggle labels retain their meanings.
 
 Replay restarts preserve profile locks. [Fuel lifecycle](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) requires no new control or tooltip.

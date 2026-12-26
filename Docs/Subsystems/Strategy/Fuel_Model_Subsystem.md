@@ -1,6 +1,16 @@
 # Fuel Model
 
-## STRATEGY 020A · Candidate for owner review
+## Capacity and measurement
+
+CORE 024B combines [STRATEGY 020A](../../../Tools/Fuel020A/README.md) and [one-way MAX](../Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max). Fuel Model owns the calculation in `ComputeLiveMaxFuelFromSimhub`. All consumers use finite positive base litres. Prefer DriverInfo with an explicit restriction, then GameData MaxFuel, then CarSettings_MaxFUEL. Values in (0, 1] are fractions and values in (1, 100] are percentages. Apply the factor once at full precision. A positive fraction below 1% keeps its exact value for guidance and cannot authorise MAX. No upward clamp.
+
+Without a usable factor, only a supported GameData base can supply a fresh unrestricted estimate. The existing LIVE token identifies the current feed. Its internal assumption flag degrades capacity-dependent WillAdd margins. The 30 s hold includes the boundary. Once it expires runtime guidance can use a finite positive configured override. Neither path grants a press permission. The display jitter filter and rounded Fuel.MaxTank never determine MAX headroom.
+
+A poll requires finite nonnegative NewData.Fuel and GameData.Fuel, agreement on empty versus nonempty and agreement within the existing 0.02 L fuel noise tolerance. MAX independently reads raw FuelLevel and checks GameData.Fuel when present. Missing and contradictory measurements cannot become an empty tank. Preserve a measured over-capacity value for Current and intent, but invalidate space and achievable margins. A genuine zero remains valid even with setup fuel available.
+
+The poll invalidates the old revision before recalculation and commits the new immutable guidance before the fuel controller processes the crossing. Expired identity withdraws the old revision before a matching refresh. DATA changing during calculation also cancels publication. [Combined checks](../../../Tools/PitMax024/Integration.md).
+
+## Tactical fuel guidance
 
 [Property contract for DASH 003](DASH_003_Fuel_Contract.md) · [Regression evidence](../../../Tools/Fuel020A/README.md).
 
@@ -8,7 +18,7 @@ The fuel poll publishes a revision after calculating both bases. Current uses me
 
 Runtime rates use matching condition windows and supported stable normal. SAVED guidance uses the corresponding profile mean and independent maximum and minimum. A nonfinite, nonpositive or wrong-side extremum cannot represent PUSH above or SAVE below normal. Derive just that side at 102% or 97% and identify the origin. Never rewrite the profile. The pre-green profile guard remains separate. The command engine retains its own pair and guard policy. Changes in common upstream operands can affect downstream numeric targets.
 
-Use the existing driver, fuel-frame and observer gates. The measured zero survives preparation. Without evidence, only explicitly identified setup preview is eligible. Read capacity even before burn is available. Use finite restricted live values, held live up to 30 seconds or configured override. Retain an over-cap measurement and withdraw feasibility. A complete calculation replaces the previous revision. Do not use previous simulator laps or a stale projection as new evidence.
+Use the existing driver, fuel-frame and observer gates. The measured zero survives preparation. Without evidence, only explicitly identified setup preview is eligible. Read capacity even before burn is available. Use the capacity policy above. Retain an over-cap measurement and withdraw feasibility. A complete calculation replaces the previous revision. Do not use previous simulator laps or a stale projection as new evidence.
 
 ## Actual fuel added
 

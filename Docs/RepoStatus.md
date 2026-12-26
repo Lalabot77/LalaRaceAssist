@@ -1,14 +1,6 @@
-## STRATEGY 020A — Fuel Calculation Integrity · OWNER REVIEW
+## CORE 024B — Combined Command and Fuel Integrity Integration
 
-Cloud candidate 6f94cce on a0c7a37, branch `codex/881-strategy-020a-fuel-integrity` for #881 / #901 / #904. [DASH 003 contract](Subsystems/Strategy/DASH_003_Fuel_Contract.md) · [Regression scope and outstanding checks](../Tools/Fuel020A/README.md). Ten baseline reproductions and 123 candidate checks. Portable Strategy subset, CORE 020–022 synthetic checks and static integration passed within scope. Visual Studio compilation and full Windows Strategy verification outstanding. No manual SimHub, deployment or acceptance. Retain all candidates and production holds. 020B and one-way MAX excluded.
-
-## CORE 024A — Pit Control MAX Implementation and Regression (#881)
-
-**OWNER REVIEW** · Independent candidate from `a0c7a370`. [One-way MAX](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) and [offline evidence](../Tools/PitMax024/README.md). Windows build, STRATEGY 020A capacity comparison and live MFD acceptance remain open. Stall and ambiguous service excluded pending 020B. No dashboard package or production change.
-
-## CORE 025C — Command Authority Expiry Correction
-
-**OWNER REVIEW · HOLD** · [#1024](https://github.com/Lalabot77/LalaRaceAssist/issues/1024) · [Isolated evidence and integration requirements](../Tools/Command025/README.md). Outstanding manual work loses its original ticket on freshness expiry or intervening veto. Independent AUTO decisions retain their current inputs. Main baseline `a0c7a370`. The temporary #1020 overlay includes a MAX-only exclusivity adjustment. Windows release build, native regressions and connected #903 acceptance remain open. No installation or production acceptance.
+**OWNER REVIEW · production HOLD** · [Ancestry, verification and open gates](../Tools/PitMax024/Integration.md) · [publication contract](Subsystems/Strategy/DASH_003_Fuel_Contract.md). Combined Cloud candidate on main `a0c7a370`. Retain original drafts #1025, #1020 and #1022. The accepted 025D Windows evidence covers the correction and a temporary MAX overlay. The combined revision still needs its own Windows qualification and separately authorised #903 checks. No runtime allocation, deployment or production acceptance. STRATEGY 020B remains deferred.
 
 ## TASK 018E — CORE — Runtime Termination Reliability
 

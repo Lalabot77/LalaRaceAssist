@@ -1,3 +1,7 @@
+## CORE 024B — Combined Command and Fuel Integrity Integration (#881, #1024)
+
+Driver-facing and internal. Integrated 025C, 024A and STRATEGY 020A in that order. Only one-way MAX takes exclusive transport admission. A supported GameData estimate without explicit restriction degrades WillAdd and cannot authorise MAX. Matched measurements preserve zero. Invalid numeric targets no longer send an apparent zero or change the committed AUTO selection. The fuel poll finishes publication before the controller processes a crossing. [Integration evidence and remaining gates](../../Tools/PitMax024/Integration.md).
+
 ## STRATEGY 020A — Fuel Calculation Integrity (#881 / #901 / #904)
 
 User-facing and internal candidate. Remove unsupported stable burn and false empty PUSH balance. Keep real zero distinct from setup, select eligible wet pace and each saved extremum independently, identify simulator and derived fallback and publish matching reserve, requirement and validity for [DASH 003](../Subsystems/Strategy/DASH_003_Fuel_Contract.md). Legacy margins retain their units and request semantics. No change to dashboard packages, command actions or actual uplift. [Cloud verification and Windows gates](../../Tools/Fuel020A/README.md).
