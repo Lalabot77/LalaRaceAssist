@@ -1,3 +1,7 @@
+## WORKFLOW 002H — Laptop Recovery and Continuation (#881)
+
+Internal verification only. The [laptop rebuild and simulation](../Tools/LalaDevelopmentTools/Qualification_002H.md#workflow-002h--laptop-recovery-and-continuation) matched the 0.4.0.0 candidate and verified the two-worker sequence offline. The installed G candidate is unchanged. No laptop runtime allocation. Command Centre guard approval pending.
+
 ## WORKFLOW 002H — Post-Termination Lifecycle and Repeatability (#881)
 
 [0.4.0.0](../Tools/LalaDevelopmentTools/Qualification_002H.md) separates two one-shot SDK Live permissions and adds an isolated two-worker proposal for supervised testing with Snapshot off. Offline build and fixtures passed. Command Centre guard review pending. No UKSIM allocation, production or Snapshot changes.
