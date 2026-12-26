@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="540" viewBox="0 0 1060 540">
+<title>unavailable · static design study</title>
+<rect x="0" y="0" width="1060" height="540" rx="0" fill="#06151D" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1060" height="39" rx="0" fill="#0A3343" stroke="none" stroke-width="1.5"/>
+<text x="14" y="28" font-family="Arial,sans-serif" font-weight="700" font-size="20" fill="#B4C6CE" text-anchor="start">OBSERVER   /   READ ONLY</text>
+<text x="12" y="84" font-family="Arial,sans-serif" font-weight="700" font-size="28" fill="#FFFFFF" text-anchor="start">PIT   /   SERVICE</text>
+<rect x="766" y="47" width="140" height="51" rx="7" fill="#162936" stroke="#426473" stroke-width="1.5"/>
+<text x="836.0" y="80" font-family="Arial,sans-serif" font-weight="700" font-size="21" fill="#39D9F5" text-anchor="middle">SETTINGS</text>
+<rect x="916" y="47" width="134" height="51" rx="7" fill="#162936" stroke="#426473" stroke-width="1.5"/>
+<text x="983.0" y="80" font-family="Arial,sans-serif" font-weight="700" font-size="21" fill="#FFFFFF" text-anchor="middle">RETURN</text>
+<rect x="12" y="116" width="1036" height="398" rx="7" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<text x="530" y="267" font-family="Arial,sans-serif" font-weight="700" font-size="48" fill="#FFFFFF" text-anchor="middle">Driver data unavailable</text>
+<text x="530" y="326" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="#B4C6CE" text-anchor="middle">Fuel, service controls and exit estimates are hidden.</text>
+</svg>

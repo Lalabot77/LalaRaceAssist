@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 540" width="1060" height="540" font-family="Roboto,Arial,sans-serif" font-weight="700">
+<rect x="0" y="0" width="1060" height="540" rx="0" fill="#06151E" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1060" height="540" rx="0" fill="#000000" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="160" y="91" width="780" height="2" rx="0" fill="#929CA8" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="160" y="240" width="780" height="2" rx="0" fill="#929CA8" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="160" y="390" width="780" height="2" rx="0" fill="#929CA8" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="160" y="92" width="2" height="298" rx="0" fill="#929CA8" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="420" y="92" width="2" height="298" rx="0" fill="#929CA8" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="680" y="92" width="2" height="298" rx="0" fill="#929CA8" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="939" y="92" width="2" height="298" rx="0" fill="#929CA8" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="80.0" y="36.84" font-size="26" fill="#FFFFFF" text-anchor="middle">RACE</text>
+<text x="80.0" y="73.82" font-size="23" fill="#00FFFF" text-anchor="middle">H2H</text>
+<text x="80.0" y="140.84" font-size="26" fill="#FFFFFF" text-anchor="middle">STRATEGY</text>
+<text x="80.0" y="177.82" font-size="23" fill="#00FFFF" text-anchor="middle">2 Stints</text>
+<text x="80.0" y="287.84" font-size="26" fill="#FFFFFF" text-anchor="middle">PIT</text>
+<text x="80.0" y="324.82" font-size="23" fill="#00FFFF" text-anchor="middle">43.5 sec</text>
+<text x="80.0" y="432.84" font-size="26" fill="#FFFFFF" text-anchor="middle">RETURN</text>
+<text x="80.0" y="469.82" font-size="23" fill="#00FFFF" text-anchor="middle">20L</text>
+<text x="548.5" y="57.88" font-size="32" fill="#FF00FF" text-anchor="middle"></text>
+<text x="290.0" y="136.5" font-size="25" fill="#AAAAAA" text-anchor="middle">MFD SET</text>
+<text x="290.0" y="204.26" font-size="39" fill="#FFFFFF" text-anchor="middle">20.0</text>
+<text x="550.0" y="136.5" font-size="25" fill="#AAAAAA" text-anchor="middle">TANK SPACE</text>
+<text x="550.0" y="204.26" font-size="39" fill="#FFFFFF" text-anchor="middle">40L</text>
+<text x="810.0" y="136.5" font-size="25" fill="#AAAAAA" text-anchor="middle">FUEL TIME</text>
+<text x="810.0" y="204.26" font-size="39" fill="#FFFFFF" text-anchor="middle">13:20</text>
+<text x="290.0" y="284.84" font-size="26" fill="#AAAAAA" text-anchor="middle">∆ PUSH</text>
+<text x="290.0" y="354.28" font-size="42" fill="#FF0000" text-anchor="middle">-1.0L</text>
+<rect x="430" y="300" width="240" height="85" rx="10" fill="#000000" fill-opacity="1" stroke="#00FF00" stroke-width="3"/>
+<text x="550.0" y="284.84" font-size="26" fill="#AAAAAA" text-anchor="middle">∆ NORM</text>
+<text x="550.0" y="354.28" font-size="42" fill="#FF0000" text-anchor="middle">0.0L</text>
+<text x="810.0" y="284.84" font-size="26" fill="#AAAAAA" text-anchor="middle">∆ SAVE</text>
+<text x="810.0" y="354.28" font-size="42" fill="#FFFF00" text-anchor="middle">1.0L</text>
+<rect x="170" y="401" width="144" height="128" rx="12" fill="#000000" fill-opacity="1" stroke="#FF00FF" stroke-width="3"/>
+<text x="242.0" y="442.82" font-size="23" fill="#AAAAAA" text-anchor="middle">DATA</text>
+<text x="242.0" y="494.56" font-size="34" fill="#FF00FF" text-anchor="middle">LIVE</text>
+<rect x="325" y="401" width="144" height="128" rx="12" fill="#000000" fill-opacity="1" stroke="#00FFFF" stroke-width="3"/>
+<text x="397.0" y="442.82" font-size="23" fill="#AAAAAA" text-anchor="middle">REFUEL</text>
+<text x="397.0" y="494.56" font-size="34" fill="#00FFFF" text-anchor="middle">MAN</text>
+<rect x="480" y="401" width="144" height="128" rx="12" fill="#000000" fill-opacity="1" stroke="#00FF00" stroke-width="3"/>
+<text x="552.0" y="442.82" font-size="23" fill="#AAAAAA" text-anchor="middle">STRAT</text>
+<text x="552.0" y="494.56" font-size="34" fill="#00FF00" text-anchor="middle">NORM</text>
+<rect x="635" y="401" width="144" height="128" rx="12" fill="#000000" fill-opacity="1" stroke="#FFFFFF" stroke-width="3"/>
+<text x="707.0" y="442.82" font-size="23" fill="#AAAAAA" text-anchor="middle"></text>
+<text x="707.0" y="475.56" font-size="34" fill="#FFFFFF" text-anchor="middle">− 1L</text>
+<rect x="790" y="401" width="144" height="128" rx="12" fill="#000000" fill-opacity="1" stroke="#FFFFFF" stroke-width="3"/>
+<text x="862.0" y="442.82" font-size="23" fill="#AAAAAA" text-anchor="middle"></text>
+<text x="862.0" y="475.56" font-size="34" fill="#FFFFFF" text-anchor="middle">+ 1L</text>
+<rect x="941" y="0" width="118" height="540" rx="0" fill="#000000" fill-opacity="1" stroke="#F5F5F5" stroke-width="4"/>
+<rect x="943.346" y="253.88933333333338" width="113.39" height="223.13066666666666" rx="0" fill="#FF0000" fill-opacity="1.0" stroke="none" stroke-width="2"/>
+<rect x="943.346" y="253.88933333333338" width="113.39" height="223.13066666666666" rx="0" fill="#FF00FF" fill-opacity="1.0" stroke="none" stroke-width="2"/>
+<rect x="943.737" y="338.21500000000003" width="114.172" height="139.978" rx="0" fill="#00BFFF" fill-opacity="1.0" stroke="none" stroke-width="2"/>
+<rect x="943.737" y="464.19520000000006" width="114.172" height="13.9978" rx="0" fill="#0000FF" fill-opacity="0.4" stroke="none" stroke-width="2"/>
+<text x="1000.432" y="531.46284" font-size="33.626000000000005" fill="#FF00FF" text-anchor="middle">20</text>
+<text x="1000.0409999999999" y="48.953199999999995" font-size="31.28" fill="#00BFFF" text-anchor="middle">20</text>
+<rect x="941.0" y="55.522000000000006" width="117.30000000000001" height="3.128" rx="0" fill="#FFFFFF" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="1000.4319999999999" y="76.63600000000001" font-size="19.55" fill="#FFFFFF" text-anchor="middle">60L</text>
+<text x="999.65" y="273.309" font-size="19.55" fill="#FFFFFF" text-anchor="middle">1/2</text>
+<rect x="946.474" y="267.053" width="23.46" height="3.128" rx="0" fill="#FFFFFF" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="1030.93" y="267.053" width="23.46" height="3.128" rx="0" fill="#FFFFFF" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="999.65" y="169.303" font-size="19.55" fill="#FFFFFF" text-anchor="middle">3/4</text>
+<rect x="946.474" y="162.656" width="23.46" height="3.128" rx="0" fill="#FFFFFF" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="1030.93" y="162.656" width="23.46" height="3.128" rx="0" fill="#FFFFFF" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="999.65" y="381.225" font-size="19.55" fill="#FFFFFF" text-anchor="middle">1/4</text>
+<rect x="946.474" y="376.142" width="23.46" height="3.128" rx="0" fill="#FFFFFF" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="1030.93" y="376.142" width="23.46" height="3.128" rx="0" fill="#FFFFFF" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="1000.823" y="498.77524000000005" font-size="17.986" fill="#808080" text-anchor="middle">WILL ADD</text>
+<text x="999.6500000000001" y="19.7846" font-size="15.64" fill="#808080" text-anchor="middle">IN TANK</text>
+<text x="1000.041" y="474.58016" font-size="25.024" fill="#FFFFFF" text-anchor="middle">2L Cont</text>
+<rect x="941.0" y="477.802" width="117.30000000000001" height="4.692" rx="0" fill="#FFFFFF" fill-opacity="1" stroke="none" stroke-width="2"/>
+</svg>

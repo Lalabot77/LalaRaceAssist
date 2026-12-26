@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 540" width="1060" height="540" font-family="Roboto,Arial,sans-serif" font-weight="700">
+<rect x="0" y="0" width="1060" height="540" rx="0" fill="#06151E" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="935" height="39" rx="0" fill="#081E29" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="12" y="25.44" font-size="16" fill="#A9BAC8" text-anchor="start">LALA RACE ASSIST     /     STRATEGY</text>
+<text x="922" y="25.44" font-size="16" fill="#FFC247" text-anchor="end">FUEL DETAIL     /     DESIGN  003A</text>
+<rect x="9" y="52" width="5" height="39" rx="2" fill="#39D9F5" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="24" y="81.18" font-size="27" fill="#FFFFFF" text-anchor="start">FUEL   /   OBSERVER</text>
+<rect x="474" y="46" width="190" height="53" rx="10" fill="#142935" fill-opacity="1" stroke="#66818F" stroke-width="2"/>
+<text x="569.0" y="79.64" font-size="21" fill="#FFFFFF" text-anchor="middle">ANALYSIS  ›</text>
+<rect x="675" y="46" width="123" height="53" rx="10" fill="#142935" fill-opacity="1" stroke="#287489" stroke-width="2"/>
+<text x="736.5" y="79.64" font-size="21" fill="#39D9F5" text-anchor="middle">SETTINGS</text>
+<rect x="809" y="46" width="121" height="53" rx="10" fill="#142935" fill-opacity="1" stroke="#66818F" stroke-width="2"/>
+<text x="869.5" y="79.64" font-size="21" fill="#FFFFFF" text-anchor="middle">RETURN</text>
+<rect x="941" y="2" width="116" height="536" rx="10" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="2"/>
+<text x="999.0" y="250.14" font-size="21" fill="#A9BAC8" text-anchor="middle">TANK</text>
+<text x="999.0" y="298.96" font-size="44" fill="#A9BAC8" text-anchor="middle">—</text>
+<text x="999.0" y="338.12" font-size="18" fill="#FFC247" text-anchor="middle">NO DATA</text>
+<rect x="9" y="110" width="300" height="108" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="12" y="113" width="294" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="159.0" y="134.8" font-size="20" fill="#39D9F5" text-anchor="middle">MEASURED</text>
+<text x="159.0" y="181.56" font-size="34" fill="#A9BAC8" text-anchor="middle">—</text>
+<text x="159.0" y="207.46" font-size="19" fill="#A9BAC8" text-anchor="middle">NO DRIVER DATA</text>
+<rect x="319" y="110" width="300" height="108" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="322" y="113" width="294" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="469.0" y="134.8" font-size="20" fill="#39D9F5" text-anchor="middle">MFD REQUEST</text>
+<text x="469.0" y="181.56" font-size="34" fill="#A9BAC8" text-anchor="middle">—</text>
+<text x="469.0" y="207.46" font-size="19" fill="#A9BAC8" text-anchor="middle">UNAVAILABLE</text>
+<rect x="629" y="110" width="300" height="108" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="632" y="113" width="294" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="779.0" y="134.8" font-size="20" fill="#39D9F5" text-anchor="middle">BURN TARGET   /   INVALID</text>
+<text x="779.0" y="181.56" font-size="34" fill="#A9BAC8" text-anchor="middle">—</text>
+<text x="779.0" y="207.46" font-size="19" fill="#A9BAC8" text-anchor="middle">DATA  —   /   ACT  —</text>
+<rect x="9" y="226" width="920" height="40" rx="7" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="17" y="252.46" font-size="19" fill="#FFC247" text-anchor="start">FUEL UNAVAILABLE    /    NO PROJECTION</text>
+<text x="917" y="252.12" font-size="18" fill="#A9BAC8" text-anchor="end">BURN  —    /    LAP  —</text>
+<rect x="9" y="274" width="300" height="113" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="12" y="277" width="294" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="159.0" y="298.8" font-size="20" fill="#39D9F5" text-anchor="middle">PUSH</text>
+<text x="159.0" y="348.06" font-size="34" fill="#A9BAC8" text-anchor="middle">—</text>
+<text x="159.0" y="376.46" font-size="19" fill="#A9BAC8" text-anchor="middle">— L/lap</text>
+<rect x="319" y="274" width="300" height="113" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="322" y="277" width="294" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="469.0" y="298.8" font-size="20" fill="#39D9F5" text-anchor="middle">NORM</text>
+<text x="469.0" y="348.06" font-size="34" fill="#A9BAC8" text-anchor="middle">—</text>
+<text x="469.0" y="376.46" font-size="19" fill="#A9BAC8" text-anchor="middle">— L/lap</text>
+<rect x="629" y="274" width="300" height="113" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="632" y="277" width="294" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="779.0" y="298.8" font-size="20" fill="#39D9F5" text-anchor="middle">SAVE</text>
+<text x="779.0" y="348.06" font-size="34" fill="#A9BAC8" text-anchor="middle">—</text>
+<text x="779.0" y="376.46" font-size="19" fill="#A9BAC8" text-anchor="middle">— L/lap</text>
+<rect x="9" y="398" width="920" height="132" rx="10" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="2"/>
+<text x="468.0" y="445.82" font-size="23" fill="#FFC247" text-anchor="middle">READ ONLY</text>
+<text x="468.0" y="493.5" font-size="25" fill="#A9BAC8" text-anchor="middle">Service controls unavailable</text>
+</svg>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 540" width="1060" height="540" font-family="Roboto,Arial,sans-serif" font-weight="700">
+<rect x="0" y="0" width="1060" height="540" rx="0" fill="#06151E" fill-opacity="1" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1060" height="39" rx="0" fill="#081E29" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="12" y="25.44" font-size="16" fill="#A9BAC8" text-anchor="start">LALA RACE ASSIST     /     STRATEGY</text>
+<text x="922" y="25.44" font-size="16" fill="#FFC247" text-anchor="end">FUEL DETAIL     /     DESIGN  003A</text>
+<rect x="9" y="52" width="5" height="39" rx="2" fill="#39D9F5" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="24" y="81.18" font-size="27" fill="#FFFFFF" text-anchor="start">BURN ANALYSIS    /    L PER LAP</text>
+<rect x="747" y="46" width="123" height="53" rx="10" fill="#142935" fill-opacity="1" stroke="#287489" stroke-width="2"/>
+<text x="808.5" y="79.64" font-size="21" fill="#39D9F5" text-anchor="middle">SETTINGS</text>
+<rect x="880" y="46" width="171" height="53" rx="10" fill="#142935" fill-opacity="1" stroke="#66818F" stroke-width="2"/>
+<text x="965.5" y="79.64" font-size="21" fill="#FFFFFF" text-anchor="middle">RETURN   FUEL</text>
+<rect x="9" y="110" width="253" height="104" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="12" y="113" width="247" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="135.5" y="134.8" font-size="20" fill="#39D9F5" text-anchor="middle">LAST ACCEPTED</text>
+<text x="135.5" y="179.56" font-size="34" fill="#FFFFFF" text-anchor="middle">3.02</text>
+<text x="135.5" y="203.46" font-size="19" fill="#A9BAC8" text-anchor="middle">FRESH LAP</text>
+<rect x="272" y="110" width="253" height="104" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="275" y="113" width="247" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="398.5" y="134.8" font-size="20" fill="#39D9F5" text-anchor="middle">AVG 3</text>
+<text x="398.5" y="179.56" font-size="34" fill="#A9BAC8" text-anchor="middle">3.01</text>
+<text x="398.5" y="203.46" font-size="19" fill="#A9BAC8" text-anchor="middle">BUILDING   2 / 3</text>
+<rect x="535" y="110" width="253" height="104" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="538" y="113" width="247" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="661.5" y="134.8" font-size="20" fill="#39D9F5" text-anchor="middle">AVG 5</text>
+<text x="661.5" y="179.56" font-size="34" fill="#A9BAC8" text-anchor="middle">3.01</text>
+<text x="661.5" y="203.46" font-size="19" fill="#A9BAC8" text-anchor="middle">BUILDING   2 / 5</text>
+<rect x="798" y="110" width="253" height="104" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="801" y="113" width="247" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="924.5" y="134.8" font-size="20" fill="#39D9F5" text-anchor="middle">AVG 10</text>
+<text x="924.5" y="179.56" font-size="34" fill="#A9BAC8" text-anchor="middle">3.01</text>
+<text x="924.5" y="203.46" font-size="19" fill="#A9BAC8" text-anchor="middle">BUILDING   2 / 10</text>
+<rect x="9" y="223" width="253" height="104" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="12" y="226" width="247" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="135.5" y="247.8" font-size="20" fill="#39D9F5" text-anchor="middle">STINT</text>
+<text x="135.5" y="292.56" font-size="34" fill="#A9BAC8" text-anchor="middle">—</text>
+<text x="135.5" y="316.46" font-size="19" fill="#A9BAC8" text-anchor="middle">0 SAMPLES</text>
+<rect x="272" y="223" width="253" height="104" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="275" y="226" width="247" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="398.5" y="247.8" font-size="20" fill="#39D9F5" text-anchor="middle">SESSION</text>
+<text x="398.5" y="292.56" font-size="34" fill="#FFFFFF" text-anchor="middle">3.00</text>
+<text x="398.5" y="316.46" font-size="19" fill="#A9BAC8" text-anchor="middle">38 SAMPLES</text>
+<rect x="535" y="223" width="253" height="104" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="538" y="226" width="247" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="661.5" y="247.8" font-size="20" fill="#39D9F5" text-anchor="middle">MAX OBSERVED</text>
+<text x="661.5" y="292.56" font-size="34" fill="#A9BAC8" text-anchor="middle">—</text>
+<text x="661.5" y="316.46" font-size="19" fill="#A9BAC8" text-anchor="middle">RESET</text>
+<rect x="798" y="223" width="253" height="104" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="801" y="226" width="247" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="924.5" y="247.8" font-size="20" fill="#39D9F5" text-anchor="middle">MIN OBSERVED</text>
+<text x="924.5" y="292.56" font-size="34" fill="#FFFFFF" text-anchor="middle">2.80</text>
+<text x="924.5" y="316.46" font-size="19" fill="#A9BAC8" text-anchor="middle">LOW BURN</text>
+<rect x="9" y="336" width="516" height="107" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="12" y="339" width="510" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="267.0" y="360.8" font-size="20" fill="#39D9F5" text-anchor="middle">CONSERVATIVE</text>
+<text x="267.0" y="407.06" font-size="34" fill="#A9BAC8" text-anchor="middle">—</text>
+<text x="267.0" y="432.46" font-size="19" fill="#A9BAC8" text-anchor="middle">MAX BURN    /    24 L MEASURED</text>
+<rect x="535" y="336" width="516" height="107" rx="12" fill="#0E242E" fill-opacity="1" stroke="#287489" stroke-width="1.6"/>
+<rect x="538" y="339" width="510" height="30" rx="8" fill="#0B3342" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="793.0" y="360.8" font-size="20" fill="#39D9F5" text-anchor="middle">OPTIMISTIC</text>
+<text x="793.0" y="407.06" font-size="34" fill="#A99AFF" text-anchor="middle">8.6 laps</text>
+<text x="793.0" y="432.46" font-size="19" fill="#A9BAC8" text-anchor="middle">MIN BURN    /    24 L MEASURED</text>
+<rect x="9" y="454" width="201" height="76" rx="10" fill="#142935" fill-opacity="1" stroke="#66818F" stroke-width="2"/>
+<text x="109.5" y="479.12" font-size="18" fill="#A9BAC8" text-anchor="middle">RESET</text>
+<rect x="21" y="489.72" width="177" height="1.5" rx="0" fill="#607A87" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="109.5" y="517.98" font-size="25" fill="#FFFFFF" text-anchor="middle">STINT</text>
+<rect x="219" y="454" width="201" height="76" rx="10" fill="#142935" fill-opacity="1" stroke="#66818F" stroke-width="2"/>
+<text x="319.5" y="479.12" font-size="18" fill="#A9BAC8" text-anchor="middle">RESET</text>
+<rect x="231" y="489.72" width="177" height="1.5" rx="0" fill="#607A87" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="319.5" y="517.98" font-size="25" fill="#FFFFFF" text-anchor="middle">SESSION</text>
+<rect x="429" y="454" width="201" height="76" rx="10" fill="#142935" fill-opacity="1" stroke="#66818F" stroke-width="2"/>
+<text x="529.5" y="479.12" font-size="18" fill="#A9BAC8" text-anchor="middle">RESET</text>
+<rect x="441" y="489.72" width="177" height="1.5" rx="0" fill="#607A87" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="529.5" y="517.98" font-size="25" fill="#FFFFFF" text-anchor="middle">AVG 3 / 5 / 10</text>
+<rect x="639" y="454" width="201" height="76" rx="10" fill="#142935" fill-opacity="1" stroke="#66818F" stroke-width="2"/>
+<text x="739.5" y="479.12" font-size="18" fill="#A9BAC8" text-anchor="middle">RESET</text>
+<rect x="651" y="489.72" width="177" height="1.5" rx="0" fill="#607A87" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="739.5" y="517.98" font-size="25" fill="#FFFFFF" text-anchor="middle">MAX</text>
+<rect x="849" y="454" width="201" height="76" rx="10" fill="#142935" fill-opacity="1" stroke="#66818F" stroke-width="2"/>
+<text x="949.5" y="479.12" font-size="18" fill="#A9BAC8" text-anchor="middle">RESET</text>
+<rect x="861" y="489.72" width="177" height="1.5" rx="0" fill="#607A87" fill-opacity="1" stroke="none" stroke-width="2"/>
+<text x="949.5" y="517.98" font-size="25" fill="#FFFFFF" text-anchor="middle">MIN</text>
+</svg>

@@ -1,5 +1,19 @@
 # Project Index
 
+[DASH 004B — Pit Detail and AutoPit Implementation](Reviews/2026-12-26_Strategy_Dash_004B/README.md) · [Native review](Reviews/2026-12-26_Strategy_Dash_004B/Owner-review.pdf) · v0.4.0 DEV and action-free PREVIEW installed
+
+[DASH 004A — Pit Detail Screen Audit and Design](Reviews/2026-12-25_Strategy_Dash_004A/README.md) · [Owner review](Reviews/2026-12-25_Strategy_Dash_004A/Owner-review.pdf) · [Editable design](Reviews/2026-12-25_Strategy_Dash_004A/Design.md) · Offline proposal only
+
+[DASH 003C — Fuel Gauge Implementation and Native Verification](Reviews/2026-12-25_Strategy_Dash_003C/README.md) · [Native owner review](Reviews/2026-12-25_Strategy_Dash_003C/Owner-review.pdf) · v0.3.1 DEV and action-free PREVIEW retained
+
+[DASH 003B — Fuel Detail Implementation and Gauge Redesign](Reviews/2026-12-25_Strategy_Dash_003B/README.md) · [Illustrated owner review](Reviews/2026-12-25_Strategy_Dash_003B/Owner-review.pdf) · [Tank audit](Reviews/2026-12-25_Strategy_Dash_003B/Gauge.md) · Offline v0.3.0, native work pending
+
+[DASH 002D — Main Screen Design Refinement](Reviews/2026-12-24_Strategy_Dash_002D/README.md) · [Native comparisons](Reviews/2026-12-24_Strategy_Dash_002D/Strategy_Dash_002D_Comparisons.pdf) · [Owner review](Reviews/2026-12-24_Strategy_Dash_002D/Strategy_Dash_Owner_Review_v0.2.2.pdf)
+
+[Strategy Dash main screens · DASH 002C](Reviews/2026-12-24_Strategy_Dash_002C/README.md) · [Illustrated native review](Reviews/2026-12-24_Strategy_Dash_002C/Strategy_Dash_Owner_Review_v0.2.1.pdf) · Direction accepted
+
+[Strategy Dash native pilot · DASH 002B](Reviews/2026-12-24_Strategy_Dash_002B/README.md) · [Design briefing v0.1](Reviews/2026-12-24_Strategy_Dash_002B/Strategy_Dash_Design_Briefing_v0.1.md) · Owner review only
+
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)

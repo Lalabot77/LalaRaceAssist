@@ -1,0 +1,3 @@
+# Preserve byte offsets and package checksums on every checkout.
+*.pdf binary
+*.simhubdash binary

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="540" viewBox="0 0 1060 540">
+<title>box · static design study</title>
+<rect x="0" y="0" width="1060" height="540" rx="0" fill="#06151D" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1060" height="39" rx="0" fill="#0A212C" stroke="none" stroke-width="1.5"/>
+<text x="12" y="27" font-family="Arial,sans-serif" font-weight="700" font-size="20" fill="#FFFFFF" text-anchor="start">RACE   /   GT3     •     LAP 18 / 32</text>
+<text x="1048" y="27" font-family="Arial,sans-serif" font-weight="700" font-size="19" fill="#B4C6CE" text-anchor="end">AUTO PIT     /     STOP 1</text>
+<rect x="9" y="51" width="5" height="42" rx="2" fill="#39D9F5" stroke="none" stroke-width="1.5"/>
+<text x="26" y="82" font-family="Arial,sans-serif" font-weight="700" font-size="27" fill="#FFFFFF" text-anchor="start">PIT   /   BOX APPROACH</text>
+<text x="751" y="82" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="end">PIT MESSAGES</text>
+<rect x="770" y="47" width="161" height="51" rx="7" fill="#162936" stroke="#426473" stroke-width="1.5"/>
+<text x="850.5" y="80" font-family="Arial,sans-serif" font-weight="700" font-size="21" fill="#39D9F5" text-anchor="middle">ACK MSG</text>
+<rect x="941" y="47" width="112" height="484" rx="7" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<text x="997" y="76" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="#FFFFFF" text-anchor="middle">12.0 L</text>
+<text x="997" y="99" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">MAX 60 L</text>
+<rect x="944" y="105" width="106" height="344" rx="0" fill="#193543" stroke="#426473" stroke-width="1.5"/>
+<rect x="944" y="380.2" width="106" height="68.8" rx="0" fill="#087DCA" stroke="none" stroke-width="1.5"/>
+<rect x="944" y="265.53" width="106" height="114.67" rx="0" fill="#8D57D6" stroke="none" stroke-width="1.5"/>
+<rect x="944" y="362.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="1029" y="362.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="944" y="276.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="1029" y="276.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="944" y="190.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="1029" y="190.0" width="21" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="944" y="379.2" width="106" height="2" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="997" y="470" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">RES 2.0 L</text>
+<text x="997" y="494" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B7A5FF" text-anchor="middle">WILL ADD</text>
+<text x="997" y="522" font-family="Arial,sans-serif" font-weight="700" font-size="25" fill="#B7A5FF" text-anchor="middle">20.0 L</text>
+<rect x="10" y="107" width="301" height="94" rx="9" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<rect x="12" y="109" width="297" height="26" rx="7" fill="#0A3343" stroke="none" stroke-width="1.5"/>
+<text x="160.5" y="129" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#39D9F5" text-anchor="middle">TO BOX</text>
+<text x="160.5" y="170" font-family="Arial,sans-serif" font-weight="700" font-size="35" fill="#FFFFFF" text-anchor="middle">62 m</text>
+<text x="160.5" y="193" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">EST 3 s</text>
+<rect x="320" y="107" width="301" height="94" rx="9" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<rect x="322" y="109" width="297" height="26" rx="7" fill="#0A3343" stroke="none" stroke-width="1.5"/>
+<text x="470.5" y="129" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#39D9F5" text-anchor="middle">MFD REQUEST</text>
+<text x="470.5" y="170" font-family="Arial,sans-serif" font-weight="700" font-size="35" fill="#39D9F5" text-anchor="middle">20.0 L</text>
+<text x="470.5" y="193" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">SPACE 48.0 L</text>
+<rect x="630" y="107" width="301" height="94" rx="9" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<rect x="632" y="109" width="297" height="26" rx="7" fill="#0A3343" stroke="none" stroke-width="1.5"/>
+<text x="780.5" y="129" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#39D9F5" text-anchor="middle">TYRES SELECTED</text>
+<text x="780.5" y="170" font-family="Arial,sans-serif" font-weight="700" font-size="35" fill="#FFFFFF" text-anchor="middle">4  /  DRY</text>
+<text x="780.5" y="193" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">DRY NOW   ·   DRY NEXT</text>
+<rect x="10" y="210" width="301" height="94" rx="9" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<rect x="12" y="212" width="297" height="26" rx="7" fill="#0A3343" stroke="none" stroke-width="1.5"/>
+<text x="160.5" y="232" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#39D9F5" text-anchor="middle">FAST REPAIR</text>
+<text x="160.5" y="273" font-family="Arial,sans-serif" font-weight="700" font-size="35" fill="#FFFFFF" text-anchor="middle">1 available</text>
+<text x="160.5" y="296" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">MFD OFF   ·   USED 0</text>
+<rect x="320" y="210" width="301" height="94" rx="9" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<rect x="322" y="212" width="297" height="26" rx="7" fill="#0A3343" stroke="none" stroke-width="1.5"/>
+<text x="470.5" y="232" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#39D9F5" text-anchor="middle">EST TOTAL LOSS</text>
+<text x="470.5" y="273" font-family="Arial,sans-serif" font-weight="700" font-size="35" fill="#B7A5FF" text-anchor="middle">50 s</text>
+<text x="470.5" y="296" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">LANE 26 s   ·   TYRES 16 s</text>
+<rect x="630" y="210" width="301" height="94" rx="9" fill="#102733" stroke="#426473" stroke-width="1.5"/>
+<text x="780" y="229" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#39D9F5" text-anchor="middle">PHYSICAL BEHIND</text>
+<text x="646" y="251" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="start">GTP</text>
+<text x="780" y="251" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" text-anchor="middle">#27</text>
+<text x="915" y="251" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" text-anchor="end">−1.4 s</text>
+<text x="646" y="272" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="start">GT3</text>
+<text x="780" y="272" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" text-anchor="middle">#52</text>
+<text x="915" y="272" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" text-anchor="end">−4.6 s</text>
+<text x="646" y="293" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="start">—</text>
+<text x="780" y="293" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" text-anchor="middle">—</text>
+<text x="915" y="293" font-family="Arial,sans-serif" font-weight="700" font-size="18" fill="#FFFFFF" text-anchor="end">—</text>
+<rect x="10" y="313" width="921" height="60" rx="7" fill="#0A3343" stroke="none" stroke-width="1.5"/>
+<text x="470" y="350" font-family="Arial,sans-serif" font-weight="700" font-size="23" fill="#B4C6CE" text-anchor="middle">EST CLASS EXIT    P8       /       TYRES 4     •     FAST REPAIR OFF</text>
+<rect x="10" y="382" width="146" height="67" rx="8" fill="#162936" stroke="#39D9F5" stroke-width="1.5"/>
+<text x="83.0" y="404" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#B4C6CE" text-anchor="middle">MFD REFUEL</text>
+<rect x="19" y="412" width="128" height="1" rx="0" fill="#426473" stroke="none" stroke-width="1.5"/>
+<text x="83.0" y="438" font-family="Arial,sans-serif" font-weight="700" font-size="23" fill="#39D9F5" text-anchor="middle">ON</text>
+<rect x="165" y="382" width="146" height="67" rx="8" fill="#162936" stroke="#39D9F5" stroke-width="1.5"/>
+<text x="238.0" y="404" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#B4C6CE" text-anchor="middle">MODE</text>
+<rect x="174" y="412" width="128" height="1" rx="0" fill="#426473" stroke="none" stroke-width="1.5"/>
+<text x="238.0" y="438" font-family="Arial,sans-serif" font-weight="700" font-size="23" fill="#39D9F5" text-anchor="middle">MAN</text>
+<rect x="320" y="382" width="146" height="67" rx="8" fill="#162936" stroke="#39D9F5" stroke-width="1.5"/>
+<text x="393.0" y="404" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#B4C6CE" text-anchor="middle">SOURCE</text>
+<rect x="329" y="412" width="128" height="1" rx="0" fill="#426473" stroke="none" stroke-width="1.5"/>
+<text x="393.0" y="438" font-family="Arial,sans-serif" font-weight="700" font-size="23" fill="#39D9F5" text-anchor="middle">NORM</text>
+<rect x="475" y="382" width="146" height="67" rx="8" fill="#162936" stroke="#39D9F5" stroke-width="1.5"/>
+<text x="548.0" y="404" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#B4C6CE" text-anchor="middle">DATA</text>
+<rect x="484" y="412" width="128" height="1" rx="0" fill="#426473" stroke="none" stroke-width="1.5"/>
+<text x="548.0" y="438" font-family="Arial,sans-serif" font-weight="700" font-size="23" fill="#39D9F5" text-anchor="middle">LIVE</text>
+<rect x="630" y="382" width="146" height="67" rx="8" fill="#162936" stroke="#39D9F5" stroke-width="1.5"/>
+<text x="703.0" y="404" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#B4C6CE" text-anchor="middle">TYRE MODE</text>
+<rect x="639" y="412" width="128" height="1" rx="0" fill="#426473" stroke="none" stroke-width="1.5"/>
+<text x="703.0" y="438" font-family="Arial,sans-serif" font-weight="700" font-size="23" fill="#39D9F5" text-anchor="middle">DRY</text>
+<rect x="785" y="382" width="146" height="67" rx="8" fill="#162936" stroke="#426473" stroke-width="1.5"/>
+<text x="858.0" y="404" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#B4C6CE" text-anchor="middle">FAST REPAIR</text>
+<rect x="794" y="412" width="128" height="1" rx="0" fill="#426473" stroke="none" stroke-width="1.5"/>
+<text x="858.0" y="438" font-family="Arial,sans-serif" font-weight="700" font-size="23" fill="#929CA8" text-anchor="middle">OFF</text>
+<rect x="10" y="458" width="146" height="67" rx="8" fill="#162936" stroke="#426473" stroke-width="1.5"/>
+<text x="83.0" y="500" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#FFFFFF" text-anchor="middle">− 1 L</text>
+<rect x="165" y="458" width="146" height="67" rx="8" fill="#162936" stroke="#426473" stroke-width="1.5"/>
+<text x="238.0" y="500" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#FFFFFF" text-anchor="middle">+ 1 L</text>
+<rect x="320" y="458" width="211" height="67" rx="8" fill="#162936" stroke="#426473" stroke-width="1.5"/>
+<text x="425.5" y="480" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#B4C6CE" text-anchor="middle">MAX / ZERO</text>
+<rect x="329" y="488" width="193" height="1" rx="0" fill="#426473" stroke="none" stroke-width="1.5"/>
+<text x="425.5" y="514" font-family="Arial,sans-serif" font-weight="700" font-size="23" fill="#FFFFFF" text-anchor="middle">TOGGLE</text>
+<rect x="540" y="458" width="146" height="67" rx="8" fill="#162936" stroke="#426473" stroke-width="1.5"/>
+<text x="613.0" y="500" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#FFFFFF" text-anchor="middle">ZERO</text>
+<rect x="785" y="458" width="146" height="67" rx="8" fill="#162936" stroke="#FFC247" stroke-width="1.5"/>
+<text x="858.0" y="500" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#FFC247" text-anchor="middle">CLEAR ALL</text>
+</svg>

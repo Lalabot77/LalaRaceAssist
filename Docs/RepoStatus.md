@@ -1,3 +1,35 @@
+## DASH 004B — Pit Detail and AutoPit Implementation (#904)
+
+**OWNER REVIEW** · [Native review and exports](Reviews/2026-12-26_Strategy_Dash_004B/README.md) · Draft #1018. Accepted 004A design implemented in v0.4.0 DEV and action-free PREVIEW. Both remain installed after disconnected checks. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8082839319). CORE 024A, STRATEGY 020A and 020B, operational validation and the Burn Analysis safety referral remain open. No production or shared plugin changes.
+
+## DASH 004A — Pit Detail Screen Audit and Design (#904)
+
+**OWNER REVIEW** · [Pit and AutoPit design](Reviews/2026-12-25_Strategy_Dash_004A/README.md) · Draft #1018. 003C accepted for design. This offline review changes no behaviour or installation. STRATEGY 020A, 020B and CORE 024A remain open. WORKFLOW retains runtime priority.
+
+## DASH 003C — Fuel Gauge Implementation and Native Verification (#904)
+
+**OWNER REVIEW** · [v0.3.1 native review](Reviews/2026-12-25_Strategy_Dash_003C/README.md) · Draft #1018. DEV saved and reopened. Both local Fuel and Burn Analysis return paths exercised offline. PREVIEW fixed comparisons only. Both exports matched the retained development pair. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8063960467). Protected comparisons, one-way MAX, devices, simultaneous clients and live operation remain open. No production or shared plugin changes.
+
+## DASH 003B — Fuel Detail Implementation and Gauge Redesign (#904)
+
+**OWNER REVIEW** · [Offline v0.3.0](Reviews/2026-12-25_Strategy_Dash_003B/README.md) on draft #1018. 003A direction accepted with revised gauge scope. Shared Fuel and local Burn Analysis implemented in DEV. Action-free PREVIEW checked statically. Two passive tank concepts await owner approval. Exclusive UKSIM allocation requested. Native construction, retention, device and live checks outstanding. No production or plugin changes.
+
+## DASH 003A — Fuel Detail Screen Audit and Design (#904)
+
+**OWNER REVIEW** · [Offline audit and illustrated proposal](Reviews/2026-12-25_Strategy_Dash_003A/README.md) on draft #1018. Reviewed v0.2.2 against production Fuel, the original tank and Burn Analysis. Recorded litre and lap differences, service projection limits and the Exit binding conflict. No dashboard, plugin, installed or production change. DASH 003B awaits owner direction.
+
+## DASH 002D — Main Screen Design Refinement
+
+**OWNER REVIEW** · [Native v0.2.2 and illustrated comparisons](Reviews/2026-12-24_Strategy_Dash_002D/README.md) on #1018 under #904. Session limits, class qualifying, outlap preparation, later fuel needs, pit selections and service progress refined. DEV saved and reopened. All 54 action-free PREVIEW screens rendered offline. Both retained with matching exports. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8049925282). Device, persistence, transitions and live gates stay open. No production change.
+
+## TASK 002C — DASH — Complete Main Screen Presentations
+
+**Design direction accepted, subject to 002D** · [DASH 002C illustrated review](Reviews/2026-12-24_Strategy_Dash_002C/README.md) under #904 and draft #1018. The retained v0.2.1 pair was superseded by 002D. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8037659869) after protected data verification. Offline WPF checks passed. Physical devices, persistence, automatic transitions and live behaviour remain open. No production change.
+
+## TASK 002B — DASH — Strategy Dash Native Design Pilot
+
+**CLOSED for design** · [Six native layouts and illustrated briefing v0.1](Reviews/2026-12-24_Strategy_Dash_002B/README.md) under #904. Offline editing, import and local mode return were demonstrated. Review desktop header clearance, phone readability and fuel labels before wider construction. UKSIM restored and released. No production change.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

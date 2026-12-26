@@ -1,3 +1,35 @@
+## DASH 004B — Pit Detail and AutoPit Implementation (#904)
+
+Internal only. [Added native Pit and AutoPit to the development pair](../Reviews/2026-12-26_Strategy_Dash_004B/README.md) with a local tank or traffic view, service controls, guarded timing, repair and stop review pages. DEV keeps the legacy MAX / ZERO toggle. PREVIEW uses fixed local examples. The host was released after export and restoration. Draft #1018 awaits owner review.
+
+## DASH 004A — Pit Detail Screen Audit and Design (#904)
+
+Internal only. [Audited production Pit, AutoPit and embedded traffic](../Reviews/2026-12-25_Strategy_Dash_004A/README.md) and proposed shared service controls, tank refinements, timing, traffic and debrief presentation. Draft #1018 awaits owner decisions. No implementation, host access or production change.
+
+## DASH 003C — Fuel Gauge Implementation and Native Verification (#904)
+
+Internal only. [Native v0.3.1](../Reviews/2026-12-25_Strategy_Dash_003C/README.md) on draft #1018. Added the passive shared tank with blue measurement, distinct setup, violet expected volume, RES and space-limited WILL ADD. Kept TO GO separate. Red and green comparisons are illustrative pending Strategy support. Native disconnected navigation verified and development pair retained. No commands, replay, shared code or production changes.
+
+## DASH 003B — Fuel Detail Implementation and Gauge Redesign (#904)
+
+Internal only. [DEV and PREVIEW v0.3.0](../Reviews/2026-12-25_Strategy_Dash_003B/README.md) on draft #1018. Added phase-specific Fuel, signed litre margins with pending service states, direct source selection, explicit MAX / ZERO toggle and separate Burn Analysis with five resets and local navigation. Reserved the tank rail. [Gauge audit and options](../Reviews/2026-12-25_Strategy_Dash_003B/Gauge.md) await owner decision. Offline checks only. Installed and production assets unchanged by this work.
+
+## DASH 003A — Fuel Detail Screen Audit and Design (#904)
+
+Internal only. [Offline audit and illustrated proposal](../Reviews/2026-12-25_Strategy_Dash_003A/README.md) on draft #1018. Reviewed v0.2.2 against production Fuel, the original tank and Burn Analysis. Recorded litre and lap differences, service projection limits and the Exit binding conflict. No dashboard, plugin, installed or production change. DASH 003B awaits owner direction.
+
+## DASH 002D — Main Screen Design Refinement (#904)
+
+Internal only. [Strategy Dash v0.2.2](../Reviews/2026-12-24_Strategy_Dash_002D/README.md) adds timed and lap-limited headers, class pole comparisons and preparation-focused outlaps. Separates further refuelling from finish margins and prioritises pit selections, measured delivery and predicted exit. Preserves local navigation, direct controls and automatic interventions. Retained both native v0.2.2 dashboards and matching exports after offline WPF checks. Added the illustrated owner briefing and 002C comparisons. No plugin or production changes.
+
+## TASK 002C — DASH — Complete Main Screen Presentations (#904)
+
+Internal only. [Strategy Dash DEV and PREVIEW v0.2.1](../Reviews/2026-12-24_Strategy_Dash_002C/README.md) retain 24 new Basic and Advanced pairs alongside the accepted pilot. DEV keeps local mode selection, real controls and guarded interventions. PREVIEW walks through 54 fixed views with local navigation only. Verified offline in WPF. Both remain installed. UKSIM released with protected files restored. No production, plugin or shared export change.
+
+## TASK 002B — DASH — Strategy Dash Native Design Pilot (#904)
+
+Internal only. [Strategy Dash pilot](../Reviews/2026-12-24_Strategy_Dash_002B/README.md) adds separate bound and action-free development dashboards for Idle, Configuration, gridding and formation. Includes 002A comparisons, native editing evidence, binding review and provisional phase designs. No production dashboard or plugin changes.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.

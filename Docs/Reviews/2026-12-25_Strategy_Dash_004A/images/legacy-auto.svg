@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="540" viewBox="0 0 1060 540">
+<title>legacy-auto · static design study</title>
+<rect x="0" y="0" width="1060" height="540" rx="0" fill="#06151D" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1060" height="540" rx="0" fill="#000000" stroke="none" stroke-width="1.5"/>
+<rect x="160" y="0" width="898" height="68" rx="0" fill="#252525" stroke="none" stroke-width="1.5"/>
+<text x="610" y="44" font-family="Arial,sans-serif" font-weight="700" font-size="28" fill="#35E879" text-anchor="middle">REFUEL     20 L         SPACE  48.0       WILL ADD  20.0</text>
+<rect x="8" y="10" width="143" height="530" rx="0" fill="#102733" stroke="none" stroke-width="1.5"/>
+<text x="80" y="46" font-family="Arial,sans-serif" font-weight="700" font-size="23" fill="#FFFFFF" text-anchor="middle">TRAFFIC</text>
+<rect x="18" y="140" width="120" height="2" rx="0" fill="#929CA8" stroke="none" stroke-width="1.5"/>
+<text x="44" y="132" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">1s</text>
+<rect x="18" y="220" width="120" height="2" rx="0" fill="#929CA8" stroke="none" stroke-width="1.5"/>
+<text x="44" y="212" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">2s</text>
+<rect x="18" y="300" width="120" height="2" rx="0" fill="#929CA8" stroke="none" stroke-width="1.5"/>
+<text x="44" y="292" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">3s</text>
+<rect x="18" y="380" width="120" height="2" rx="0" fill="#929CA8" stroke="none" stroke-width="1.5"/>
+<text x="44" y="372" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">4s</text>
+<rect x="18" y="460" width="120" height="2" rx="0" fill="#929CA8" stroke="none" stroke-width="1.5"/>
+<text x="44" y="452" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="#B4C6CE" text-anchor="middle">5s</text>
+<rect x="65" y="190" width="80" height="42" rx="7" fill="#A70F20" stroke="none" stroke-width="1.5"/>
+<text x="105" y="218" font-family="Arial,sans-serif" font-weight="700" font-size="23" fill="#FFFF00" text-anchor="middle">P4</text>
+<rect x="169" y="89" width="162" height="162" rx="18" fill="#000000" stroke="#39D9F5" stroke-width="8"/>
+<text x="250" y="158" font-family="Arial,sans-serif" font-weight="700" font-size="29" fill="#39D9F5" text-anchor="middle">REFUEL</text>
+<text x="250" y="201" font-family="Arial,sans-serif" font-weight="700" font-size="30" fill="#39D9F5" text-anchor="middle">MAN</text>
+<rect x="349" y="89" width="162" height="162" rx="18" fill="#000000" stroke="#35E879" stroke-width="8"/>
+<text x="430" y="158" font-family="Arial,sans-serif" font-weight="700" font-size="29" fill="#35E879" text-anchor="middle">STRAT</text>
+<text x="430" y="201" font-family="Arial,sans-serif" font-weight="700" font-size="30" fill="#35E879" text-anchor="middle">NORM</text>
+<rect x="529" y="89" width="162" height="162" rx="18" fill="#000000" stroke="#FFFFFF" stroke-width="8"/>
+<text x="610" y="181" font-family="Arial,sans-serif" font-weight="700" font-size="29" fill="#FFFFFF" text-anchor="middle">− 1L</text>
+<rect x="709" y="89" width="162" height="162" rx="18" fill="#000000" stroke="#FFFFFF" stroke-width="8"/>
+<text x="790" y="181" font-family="Arial,sans-serif" font-weight="700" font-size="29" fill="#FFFFFF" text-anchor="middle">+ 1L</text>
+<rect x="889" y="89" width="162" height="162" rx="18" fill="#000000" stroke="#FFFFFF" stroke-width="8"/>
+<text x="970" y="158" font-family="Arial,sans-serif" font-weight="700" font-size="29" fill="#FFFFFF" text-anchor="middle">MAX</text>
+<text x="970" y="201" font-family="Arial,sans-serif" font-weight="700" font-size="30" fill="#FFFFFF" text-anchor="middle">ZERO</text>
+<text x="250" y="358" font-family="Arial,sans-serif" font-weight="700" font-size="29" fill="#929CA8" text-anchor="middle">DRY</text>
+<text x="250" y="401" font-family="Arial,sans-serif" font-weight="700" font-size="30" fill="#929CA8" text-anchor="middle">NOW</text>
+<rect x="349" y="289" width="162" height="162" rx="18" fill="#000000" stroke="#FFFFFF" stroke-width="8"/>
+<text x="430" y="358" font-family="Arial,sans-serif" font-weight="700" font-size="29" fill="#FFFFFF" text-anchor="middle">TYRE</text>
+<text x="430" y="401" font-family="Arial,sans-serif" font-weight="700" font-size="30" fill="#FFFFFF" text-anchor="middle">DRY</text>
+<text x="610" y="358" font-family="Arial,sans-serif" font-weight="700" font-size="29" fill="#39D9F5" text-anchor="middle">DRY</text>
+<text x="610" y="401" font-family="Arial,sans-serif" font-weight="700" font-size="30" fill="#39D9F5" text-anchor="middle">NEXT</text>
+<rect x="709" y="289" width="162" height="162" rx="18" fill="#000000" stroke="#929CA8" stroke-width="8"/>
+<text x="790" y="358" font-family="Arial,sans-serif" font-weight="700" font-size="29" fill="#929CA8" text-anchor="middle">REPAIR</text>
+<text x="790" y="401" font-family="Arial,sans-serif" font-weight="700" font-size="30" fill="#929CA8" text-anchor="middle">OFF</text>
+<rect x="889" y="289" width="162" height="162" rx="18" fill="#000000" stroke="#FFC247" stroke-width="8"/>
+<text x="970" y="358" font-family="Arial,sans-serif" font-weight="700" font-size="29" fill="#FFC247" text-anchor="middle">CLEAR</text>
+<text x="970" y="401" font-family="Arial,sans-serif" font-weight="700" font-size="30" fill="#FFC247" text-anchor="middle">ALL</text>
+<text x="610" y="515" font-family="Arial,sans-serif" font-weight="700" font-size="25" fill="#FFFFFF" text-anchor="middle">DT 26s     TYRES 16s      REFUEL 5s      50s LOSS      EXIT P8</text>
+<rect x="8" y="461" width="1046" height="75" rx="1" fill="#162936" stroke="#39D9F5" stroke-width="1.5"/>
+<text x="531" y="508" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="#39D9F5" text-anchor="middle">TRANSPARENT EXIT TARGET    /    MsgCx</text>
+</svg>

@@ -1,0 +1,64 @@
+# Why the fuel margins can move during a stop
+
+[Production matrix](README.md) · [Driver controls](Design.md) · [Current service concept](images/service.svg) · [Requested future behaviour](images/future.svg)
+
+**There are several independent causes.** In the stall the production tiles do not add measured fuel to the original request. They add entry fuel to a latched target. That avoids double counting during an uninterrupted fill once both inputs exist. But entry can read zero before flow. The calculation uses a different requirement and can disappear while a request still looks live. Separately, request-based exports can count delivered fuel again if the MFD continues reporting the original total. No trace was collected to identify which event the owner experienced.
+
+## What each number means
+
+These equations explain existing implementations and test expectations. They are not proposed dashboard formulas. All references below are pinned by the [review baseline](README.md). Follow [MFD intake](../../../LalaLaunch.cs#L5361-L5375), [legacy pit calculation](../../../LalaLaunch.cs#L5581-L5599), [push and reserve](../../../LalaLaunch.cs#L5659-L5686), [delta families](../../../LalaLaunch.cs#L5750-L5866), [published values](../../../LalaLaunch.cs#L8843-L8885) and [gauge lifecycle](../../../LalaLaunch.cs#L24784-L24854).
+
+* **Tank and request.** F is current measured litres. Q is the finite nonnegative raw PitSvFuel request when dpFuelFill selects fuel, otherwise zero. The runtime read defaults a missing fill switch to selected and an unreadable request to zero for this calculation. Neither default proves intent. C is effective live capacity. Space is max(0, C − F). W = min(Q, space) is Fuel.Pit.WillAdd. Fuel.Pit.FuelOnExit = F + W. W can fall only because space tightens or Q changes. It is not a pump countdown.
+* **Requirement.** For a given basis, R is the projected remaining laps times the matching burn plus active contingency. A fixed litre reserve is added once. Lap contingency uses the corresponding rate. Keep a legitimate timed-distance revision, formation treatment, wet/dry change or selected data change visible. Do not add stationary service time to the race distance.
+* **Cadence.** The live fuel path publishes tactical deltas at the documented 500 ms calculation cadence, rounded to tenths. Gauge state follows continuous pit updates. Raw stall, countdown, selected source, recommendation, smoothed distance and completed debrief need not change together. No client-side latch, integration, subtraction of delivered amount, smoothing, inferred flow signal or request mutation is proposed.
+
+|Family|Quantity and basis|Use and limitation|
+|---|---|---|
+|`Fuel.Delta.LitresCurrentPush` / `LitresCurrent` / `LitresCurrentSave`|F − R with stable remaining distance, runtime push, stable normal and runtime save.|On-board guidance. It should rise with fuel delivered. It cannot represent a fixed service outcome.|
+|`Fuel.Delta.LitresWillAddPush` / `LitresWillAdd` / `LitresWillAddSave`|F + W − R with the Current basis.|Feasible if a fresh request were applied now. Space clamp alone does not remove fuel already delivered. Never substitute for selected DATA without confirming basis.|
+|`Fuel.Delta.LitresPlanPush` / `LitresPlan` / `LitresPlanSave`|F + Q − selected R. Raw enabled request before capacity clamp. Distance and normal burn use the DATA resolver. Push and save use runtime values in LIVE, condition profile or selected normal ×1.02 / ×0.97 fallback in SAVED.|Label AFTER REQUEST. This is intent, even above capacity. Use only before service with supported matching rates and validity. Never infer completion.|
+|`Fuel.Delta.AfterStop.Selected`|Selects PlanPush, PlanSave or Plan for NORM **and STBY**.|One advisory scalar. It cannot supply three values or indicate an active PBA.|
+|`Fuel.Pit.PushDeltaAfterStop` / `DeltaAfterStop` / `FuelSaveDeltaAfterStop`|Normally (F + W) divided by the respective rate, minus stable laps. Units are **laps**. No explicit tactical reserve. Guard branches can return zero.|Production one-stop values formatted as `0.0L` are dimensionally wrong. Their smoothed variants do not repair the unit.|
+|Production InBox|For each rate, (Box.EntryFuel + Box.WillAddLatched) − (LiveLapsRemainingInRace_Stable_S × rate + Contingency.Litres). The same expression drives colour.|Uses smoothed distance, one reserve and live rates for all modes. No entry-valid check, selected pace, separate lap reserves or partial-fill correction.|
+|Native gauge|F + remaining in active box, F + W elsewhere. Requirement uses smoothed laps, source-selected runtime rate and common reserve.|Useful visual progress. The whole-litre footer always shows W. Do not read its pixels as selected DATA margins.|
+
+[Burn Target](../../../LalaLaunch.cs#L2921-L2986) is a separate selector. STINT uses the stint target when remaining future stints exceed one. SESSION uses capped measured-plus-request intent less reserve plus applicable stationary no-burn credit, divided by stable laps. END uses valid required burn when no further stop is needed. Example at 12 + 20 L, 2 L reserve, 10 laps, one credited stop, 3 L/lap and 120 s/lap gives 40 × 3 / 120 = 1 L credit and a 3.10 target. That credit does not enter the litre delta. A fixed request during delivery can move SESSION too. Never derive a margin from this target.
+
+## Eight transitions with a fixed requirement
+
+Illustrative inputs are 60 L capacity, 12 L entry, 20 L enabled request, 10 laps remaining and 2 L fixed reserve. PUSH 3.10, NORM 3.00 and SAVE 2.90 require 33, 32 and 31 L. All bases coincide in this fixture. Assume a fixed Q through departure and no consumption to isolate the effect. A physical fill would pass through intermediate samples. Each row is a snapshot.
+
+|Step|F / Q / W in L|Entry / latch / added / left in L|Normal guidance and risk|
+|---|---|---|---|
+|1 Road|12 / 20 / 20|Inactive|Current −20.0, Plan and WillAdd 0.0. The old road tile shows +0.7 with an L suffix from 32/3 − 10.|
+|2 Pit entry|12 / 20 / 20|Inactive|Still a request. Entry alone does not latch the service. Show approach distance and MFD beside intent.|
+|3 Stall arrival|12 / 20 / 20|0 / 0 / 0 / 0 possible|Raw PlayerCarInPitStall can cover Race before Pit.Box.Active. The local result can be −32.0. This ordering is possible, not observed.|
+|4 Target captured|12 / 20 / 20|0 / 20 / 0 / 20|The first selected active update fixes W as the target, even if zero. The local result becomes −12.0 while the entry candidate is still private.|
+|5 Delivery|20 / 20 / 20|12 / 20 / 8 / 12|After a rise >0.02 L or existing flow signal, entry becomes available. Local result 0.0. Current −12.0. Plan and WillAdd both **+8.0**. Gauge stack reaches 32.|
+|6 Target reached|32 / 20 / 20|12 / 20 / 20 / 0|Local 0.0. Current 0.0. Plan and WillAdd **+20.0**. Zero remaining alone cannot certify physical completion.|
+|7 Box departure|32 / 20 / 20|Clears when inactive|Raw stall and plugin countdown can end separately. A retained request would imply 52 L if reapplied. Road selection depends on stop class. Use the completed uplift when measured.|
+|8 Lane exit|32 / 0 / 0|Inactive|With request cleared, all three normal families agree at 0.0. Re-evaluate guidance for current conditions. A new genuine request is a new decision.|
+
+In step 5 the desired exit margins are −1.0 / 0.0 / +1.0 throughout an unchanged service. The raw Plan family would instead give +7.0 / +8.0 / +9.0. If the MFD itself counts down to 12 L at step 5, F + Q is already 32 and the overstatement vanishes. Subtracting 8 again would understate by 8 L. The dashboard cannot infer which request convention applies.
+
+## Boundary checks
+
+|Change|Numerical result and interpretation|
+|---|---|
+|Partial service or cancellation|Stop at F = 20 after +8. With no more delivery the normal result is −12.0. If the switch drops while boxed the gauge variables reset to zero and the old local expression can read −32.0. If selection stays on, it may continue to assume 32 L. A measured +8 on departure settles the result. A flat valid service can confirm +0.|
+|Space-limited fill|C = 60, F = 48, Q = 20, requirement 59. W latches 12. Plan +9, feasible +1. After 5 delivered, F = 53, W = 7 and remaining 7. Plan +14, feasible still +1. Space happens to cancel the rise here. That does not generalise to an unrestricted fill.|
+|Partial request smaller than space|At 12 L with only 10 L requested, the credible outcome is 22 L, margin −10. At F = 16 with the same request, W still equals 10 and the exported WillAdd margin is −6. Four delivered litres have been credited twice for that interpretation.|
+|MFD edit before flow|Latched 20, edit Q to 14 with fill still enabled. Plan changes to −6. The latch does not automatically revise. If the first captured W was zero a later enabled request may still show zero progress. Do not call the stale target a new commitment.|
+|MFD edit after flow|At F = 20 after +8, Q changes to 14. A revised total of 14 implies 26 L and −6. A fresh remaining 14 implies 34 L and +2. The original latch still implies 32 L and 0. Selection off clears the latch. Re-enabling can start a new segment. Only the subsystem can reconcile intent and delivery.|
+|New basis|At projected 32 L, revised normal burn 3.10 with 10 laps and 2 L reserve gives −1.0. At 3.00 and 9.5 laps it gives +1.5. With one lap of reserve and 3.10 PUSH, need is 34.1, not 34.0 using a common 3 L. These are real requirement changes or basis differences.|
+|Invalid or interrupted|A missing requirement can publish numeric zero, the same number as a perfect fill. A gap can reset unfinished gauge values. Do not reinstate old service evidence, infer delivery from time or present a valid zero without context.|
+
+[Actual fuel measurement](../../Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) uses the last valid approach, accounts for pre-flow idle loss, retains the high level across pauses and includes departure. It can include a rise on the first stall sample which the gauge candidate missed. It requires continuous, in-capacity evidence. Missing in-lane stall evidence, a step over 2 L, a fall over 0.1 L per sample or a positive-to-zero drop can withdraw it. A drive-through is not a zero fill. Publish the finite `Pit.Debrief.Service.FuelAddedLitres` only for the matching recognised service after stall clearance or lane exit. No inferred replacement from AddedSoFar or latched target.
+
+## What can ship in a future dashboard task
+
+* For proven current guidance, pair CurrentPush / Current / CurrentSave with Fuel.PushFuelPerLap / LiveFuelPerLap_Stable / FuelSavePerLap. For request guidance, use Plan variants with the correct DATA basis. The LIVE outer pair uses runtime rates, but normal can resolve to a different input. The SAVED trio has no general simultaneous rate export for this calculation. Fuel.Refuel.SelectedBurnPerLap covers one current recommendation only. Do not reverse-engineer the others, assume a profile matches or cycle commands to query them.
+* Fuel.Refuel.Valid validates a recommendation. Fuel.Burn.TargetValid validates a target. Neither validates every delta. A signed number requires a valid corresponding rate, confirmed basis, distance and applicable request. If a particular combination cannot be proved, retain its label and withhold the unsupported fields. Pending in-box guidance on page 10 is an owner decision. Page 11 is a requirement sketch only.
+* **Separate Fuel Model request.** Supply a consistent set of three protected litre margins with matching rates, validity, provenance and stated basis (on board, requested, achievable or service exit). Resolve remaining credible delivery once per visit, clarify whether MFD reports a new total or remaining amount, invalidate ambiguous edits, handle first-sample rise, zero latch, partial fills, interruption and stale requests after departure. Publish a service-aware target or its eligibility. Preserve the current meanings of Plan, WillAdd, Current and completed measurement.
+* **Separate Pit Fuel Control request.** Confirm MFD semantics and ownership transitions with the Fuel Model owner. Consider an idempotent MAX only if required. Keep direct selections, transport, retries policy and the existing toggle unchanged. The selected command can be rounded, capped or overridden independently of a tactical delta.
+* **Later acceptance evidence.** Compare a common timestamp for raw stall, countdown phase, request, enable, F, space, W, latch, entry, added, left, debrief state and uplift, class, selected DATA, burn and lap sources, reserve, all nine variants and selected delta. Include identical request, counted-down request, cancellation, late change, interruption and capacity clamp. Verify sign, units, invalid withdrawal, no duplicate increments and no fuel action on navigation. No runtime causality is asserted here.
