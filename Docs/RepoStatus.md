@@ -1,6 +1,6 @@
-## TASK 005A — DASH — Native Construction and Verification (#904)
+## TASK 005B — DASH — Native Verification Completion (#904)
 
-**BLOCKED** · [Illustrated native results and retained identities](Reviews/2026-12-28_Strategy_Dash_005/Native.md). UKSIM released with ENGINEER unchanged and 004B shelved. Initial 005 exports match the installed pair. The revised [#1039 guard](Reviews/2026-12-28_Strategy_Dash_005/Native.md#dash-005a--dependency-update) passed 50 offline cases. Its native qualification remains open. Execution review stopped the combined installation. Native #1032, Shift Assist and editor round-trip checks remain open. A transient navigation click triggered brightness increase at 100, with no change. Draft #1038 only.
+**OWNER REVIEW** · [Native results, installed hashes and limitations](Reviews/2026-12-28_Strategy_Dash_005/Completion.md) · Draft #1038. UKSIM released. The revised v0.5.0 pair matched all 54 files after clean native import. Original ENGINEER restored, 3,443 protected files matched. #1032 native metadata and withdrawal verified. Missing saved Shift Assist disables the tap. Native #1039 ON/OFF and operational checks remain open. Editor Save regenerated IDs and added key defaults to disabled faces. Inspect PREVIEW and avoid transient renderer controls. No operational dispatch observed in 005B. #1018 remains shelved.
 
 ## DASH 004B — Pit Detail and AutoPit Implementation (#904)
 

@@ -1,3 +1,7 @@
+## TASK 005B — DASH — Native Verification Completion (#904)
+
+Internal only. [Native evidence and full exports](../Reviews/2026-12-28_Strategy_Dash_005/Completion.md) cover #1032, ENGINEER withdrawal, missing #1039, navigation, editor drift and independent import. Added retained-ID, installed-file and PREVIEW input checks. No dashboard member, plugin, production package or public contract changed.
+
 ## DASH 005A — Dependency Update (#904, #1036)
 
 Internal only. [Verified the revised Shift Assist card](../Reviews/2026-12-28_Strategy_Dash_005/Native.md#dash-005a--dependency-update) against the accepted CORE 028 source and 50 synthetic input combinations. All package bytes preserved. No deployment or native qualification.

@@ -1,6 +1,8 @@
 # TASK 005A — DASH — Native Construction and Verification
 
-**BLOCKED · UKSIM released · partial owner review** · [Allocation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8158161869) · [Recovery](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8158630827) · [Source and binding guide](README.md) · [Package SHA-256](SHA256SUMS.txt)
+> Historical 005A checkpoint. All installation, block and pending statements below refer to that run. [005B](Completion.md) supersedes them. The revised pair now occupies the approved development locations.
+
+**005A partial acceptance · UKSIM released** · [Allocation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8158161869) · [Recovery](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8158630827) · [Source and binding guide](README.md) · [Package SHA-256](SHA256SUMS.txt)
 
 **Use PREVIEW for inspection.** DEV contains operational targets, simulated keys and learning resets. The installed pair and the revised pair share their respective identities. Keep them separate. The installed pair predates the change to the Shift Assist setting. Its Driver page describes runtime only.
 

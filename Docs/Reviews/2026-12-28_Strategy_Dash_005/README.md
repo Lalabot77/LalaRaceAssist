@@ -1,13 +1,24 @@
 # DASH 005 — Configuration and Utilities
 
-**Stage A accepted · [005A native owner review](Native.md) · v0.5.0**
+**Stage A accepted · [005B native owner review](Completion.md) · [005A history](Native.md) · v0.5.0**
 [Programme allocation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8156190302) · [Acceptance #904](https://github.com/Lalabot77/LalaRaceAssist/issues/904) · [Production source register](Sources.md) · [Package hashes](SHA256SUMS.txt)
 
-Review the layout and return paths from the illustrations. The [editable PREVIEW](Lala-Strategy%20005%20PREVIEW.simhubdash) contains fixed examples and local navigation only. The [editable DEV](Lala-Strategy%20005%20DEV.simhubdash) contains real actions, reset controls and simulated keys. For inspection use PREVIEW. See the [native record](Native.md) for installation, limitations and host recovery.
+Review the layout and return paths from the illustrations. The [editable PREVIEW](Lala-Strategy%20005%20PREVIEW.simhubdash) contains fixed examples and local navigation only. The [editable DEV](Lala-Strategy%20005%20DEV.simhubdash) contains real actions, reset controls and simulated keys. For inspection use PREVIEW. See the [native record](Completion.md) for installation, limitations and host recovery.
 
 ![Offline Configuration hub](images/01-Configuration.png)
 
 [DASH 005A — Dependency Update](Native.md#dash-005a--dependency-update) · [Shift Assist ON, OFF and UNAVAILABLE](images/005A-Shift-Assist.png) · Revised digital examples only.
+
+## 005B native captures
+
+[Context, outcomes and limitations](Completion.md) · [54 installed file hashes](Installed.sha256). Licensed 9.13.11 on UKSIM, disconnected. Inspect PREVIEW only. The top-level packages match the retained editable files. The initial pair is rollback material.
+
+* **CORE 027A** · [Metadata 027](completion/Metadata027.jpg) · [Messages 027](completion/Messages027.jpg) · [Shift 027](completion/Shift027.jpg)
+* **ENGINEER restored** · [Metadata Restored](completion/MetadataRestored.jpg) · [Messages Restored](completion/MessagesRestored.jpg) · [Shift Restored](completion/ShiftRestored.jpg)
+* **Renderer controls** · [Bar](completion/Bar.jpg) · [Hover](completion/Hover.jpg) · [Hidden](completion/Hidden.jpg) · [Witness](completion/Witness.jpg) · [Top Chrome](completion/TopChrome.jpg)
+* **Detail** · [Detail](completion/Detail.jpg) · [Detail Hub](completion/DetailHub.jpg) · [Nested Messages](completion/NestedMessages.jpg) · [Detail Return](completion/DetailReturn.jpg) · [Analysis](completion/Analysis.jpg) · [Analysis Hub](completion/AnalysisHub.jpg) · [Nested Calculator](completion/NestedCalculator.jpg) · [Analysis Return](completion/AnalysisReturn.jpg) · [Detail Basic](completion/DetailBasic.jpg)
+* **Editor and import** · [Editor DEV](completion/EditorDEV.jpg) · [Editor PREVIEW](completion/EditorPREVIEW.jpg) · [Import DEV](completion/ImportDEV.jpg) · [Success DEV](completion/SuccessDEV.jpg) · [Import PREVIEW](completion/ImportPREVIEW.jpg) · [Success PREVIEW](completion/SuccessPREVIEW.jpg)
+* **Reimported PREVIEW** · [Import Start](completion/ImportStart.jpg) · [Basic Hub](completion/BasicHub.jpg) · [Basic Session](completion/BasicSession.jpg) · [Basic Return](completion/BasicReturn.jpg) · [Advanced Hub](completion/AdvancedHub.jpg) · [Advanced Driver](completion/AdvancedDriver.jpg) · [Advanced Return](completion/AdvancedReturn.jpg) · [Restart](completion/Restart.jpg) · [Recovery](completion/Recovery.jpg)
 
 ## Stage A illustration index
 
@@ -63,7 +74,7 @@ The current session rubber property follows accepted Main instead of the legacy 
 
 ## Stage A verification and limits
 
-Historical evidence at [0e819290](https://github.com/Lalabot77/LalaRaceAssist/tree/0e819290a2c0fb8ce1c65da733ba30fd20ff8197/Docs/Reviews/2026-12-28_Strategy_Dash_005). For current results see [005A](Native.md).
+Historical evidence at [0e819290](https://github.com/Lalabot77/LalaRaceAssist/tree/0e819290a2c0fb8ce1c65da733ba30fd20ff8197/Docs/Reviews/2026-12-28_Strategy_Dash_005). For current results see [005B](Completion.md).
 
 1. **Compilation** outside scope. No plugin, project, DLL or solution changes.
 2. **Automated logic** passed 14 dashboard fixtures and [candidate checks](verify.py) with [synthetic state tests](verify.cjs). 210 distinct JS expressions across the shared pages and reserve, 100 slot cases, 768 Main phase cases, 799 home bindings with three missing/zero sets, 103 field cases and 726 Fuel combinations. The 003C tests use current detail expressions and their matching 48 historical examples and gauge for 21 service steps. The 004B suite uses the current tank, Pit and report with 149 expressions and 76 expectations.
@@ -72,7 +83,7 @@ Historical evidence at [0e819290](https://github.com/Lalabot77/LalaRaceAssist/tr
 
 The advisory contract command exits 1 with 27 error groups, 26 warnings and 21 information groups. Six production errors remain across #943, #944 and #950. DEV adds the unchanged #943 Launch popup and 20 metadata names absent on this branch. The latter were checked against the #1032 registration loop separately. Case warnings in Launch and Track Learning and the unqualified pit-loss fallback remain. Keep #960, #1016 and #1017 open. Property Snapshot list reviewed: yes, Pit and ShiftAssist grouping is unchanged. Internal-only documentation impact. No log, tooltip, driver, release guide or production contract change.
 
-Run from this folder in a trusted checkout with Python 3, Node and both dependency commits (#1032 and #1039) available locally. The verifier reports missing Git objects separately. See [005A](Native.md#verification-and-recovery) for the revised audit counts.
+Run from this folder in a trusted checkout with Python 3, Node and both dependency commits (#1032 and #1039) available locally. The verifier reports missing Git objects separately. See [005B](Completion.md#verification-and-decision) for the final audit counts.
 
 ```sh
 python verify.py

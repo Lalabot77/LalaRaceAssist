@@ -54,6 +54,9 @@ def check(variant):
     name = 'Lala-Strategy 005 ' + variant
     path = here / (name + '.simhubdash')
     raw = files(path)
+    # Compare every native export member with the closed-host inventory.
+    assert {name+'/'+k: hashlib.sha256(v).hexdigest() for k,v in raw.items()} == {
+        k: v for k,v in retained.items() if k.startswith(name+'/')}
     old = files(parent / (previous_name + '.simhubdash'))
     installed = files(here / 'initial' / path.name)
     assert raw.keys() == installed.keys()
@@ -98,6 +101,7 @@ def check(variant):
             if 'GotoScreenBehavior' in i.get('$type',''):
                 assert i['Settings']['ScreenId'] in ids
             if variant == 'PREVIEW':
+                assert not any((i.get('SimulatedKeyV2') or {}).values()), (k,i.get('Name'))
                 for key in ('Expression','Bindings','SimulateKey','SimulatedKey','KeyCode',
                             'TriggerAction','TriggerSimHubInputName','TriggerControlMapperRoleName'):
                     assert not i.get(key), (k,key)
@@ -141,12 +145,26 @@ def check(variant):
     return raw, docs, root, pages, {s['Name']:s for s in prior['Screens']}
 
 
+retained = {}
+for line in (here/'Installed.sha256').read_text().splitlines():
+    digest, filename = line.split('  ')
+    assert filename not in retained
+    assert filename.split('/')[0] in ['Lala-Strategy 005 '+v for v in variants]
+    retained[filename] = digest
+assert len(retained) == 54
 for line in (here/'SHA256SUMS.txt').read_text().splitlines():
     digest, filename = line.split('  ')
     assert hashlib.sha256((here/filename).read_bytes()).hexdigest() == digest
 raw, docs, root, pages, old = check('DEV')
 _, _, fixed_root, preview, previous = check('PREVIEW')
-assert fixed_root['Id'] != root['Id']
+assert root['Id'] == '3342d051-ffe0-41ea-9944-1abcc835c21b'
+assert fixed_root['Id'] == 'bbebe796-5768-4ab2-8960-e7323b4f4efc'
+# Dash Studio can add key defaults to inert faces when saving. Require them disabled.
+for page in preview.values():
+    for item in walk(page):
+        if '.ButtonItem,' in item.get('$type','') and not item.get('Behavior'):
+            assert item.get('IsEnabled') is False, (page['Name'],item.get('Name'))
+print('Verified both retained root IDs, 54 installed member hashes and PREVIEW input isolation')
 production = files(repo/'Dash Files/Lala-Strategy Dash.simhubdash')
 calculator = files(repo/'Dash Files/Lala-Fuel Calculator.simhubdash')
 for k in ('FuelCalculator.djson','FuelCalculator.djson.carclasses'):

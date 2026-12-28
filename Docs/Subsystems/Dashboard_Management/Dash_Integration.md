@@ -2,7 +2,7 @@
 
 ## Development only · DASH 005
 
-[005A development pair and host evidence](../../Reviews/2026-12-28_Strategy_Dash_005/Native.md) builds on draft #1018. Main mode stays instance-local. Host screen IDs own utility returns. Shared settings, driver controls, command feedback and learning remain plugin-owned. The candidate reads #1032 slot metadata and fails closed without it. ShiftAssist.State describes runtime, including Off without samples. Only the Boolean ShiftAssist.Enabled from #1039 supplies the saved switch. Without it Driver Dash Settings shows UNAVAILABLE and disables the ShiftAssistToggle tap. PREVIEW is fixed and action-free. Production packages and manifest are unchanged.
+[005B development pair and host evidence](../../Reviews/2026-12-28_Strategy_Dash_005/Completion.md) builds on draft #1018. Main mode stays instance-local. Host screen IDs own utility returns. Shared settings, driver controls, command feedback and learning remain plugin-owned. The candidate reads #1032 slot metadata and fails closed without it. ShiftAssist.State describes runtime, including Off without samples. Only the Boolean ShiftAssist.Enabled from #1039 supplies the saved switch. Without it Driver Dash Settings shows UNAVAILABLE and disables the ShiftAssistToggle tap. The retained PREVIEW is fixed and action-free. Dash Studio Save regenerated both root IDs and added unassigned key defaults to disabled PREVIEW faces. Recheck after editing. Use persistent navigation clear of the WPF title and navigation bars. Production packages and manifest are unchanged.
 
 Use the [Dash Studio development standard](Dash_Studio_Development_Standard.md) for construction, verification and packaging.
 
