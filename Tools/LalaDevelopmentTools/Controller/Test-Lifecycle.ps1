@@ -214,7 +214,7 @@ foreach ($case in $Cases) {
             Short { 'A' }
             Pair { 'A' }
             { $_ -in 'Window','Late','Expired' } { 'B' }
-            { $_ -in 'Wrong','Denied','Unrelated','Tree','Simulator','Replacement','BlockedHost' } { 'E' }
+            { $_ -in 'Wrong','Denied','Unrelated','Tree','Simulator','Replacement' } { 'E' }
             default { 'C' }
         }
         foreach ($worker in 'primary','reserve') {
