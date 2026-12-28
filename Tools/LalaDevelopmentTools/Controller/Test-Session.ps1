@@ -3,7 +3,7 @@
 function Test-SessionBoundary($Folder,$Name,$Campaign) {
     if ($Name -cnotmatch '^Life[a-f0-9]{12}$' -or !(Test-Path "$Folder/$Name.exe")) { throw 'Disposable image required' }
     $dir="$Folder/Controller"
-    foreach ($file in 'single.json','Invoke-Campaign.ps1','Watch-Forwarding.ps1') {
+    foreach ($file in 'single.json','Invoke-Campaign.ps1','Watch-Forwarding.ps1','WitnessIdentity.ps1') {
         Copy-Item "$PSScriptRoot/$file" $dir
     }
     [IO.File]::WriteAllText("$Folder/LaunchPlugin.dll",'fake')

@@ -5,7 +5,10 @@ param([Parameter(Mandatory)][string]$Directory,[int]$Controller,[long]$Born,
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/../Forwarding.ps1"
 $frequency=[Diagnostics.Stopwatch]::Frequency
+$watchStart=[Diagnostics.Stopwatch]::GetTimestamp()
 $timer=[Diagnostics.Stopwatch]::StartNew()
+$limit=if ($Fixture) { 20 } else { 125 }
+$watchUntil=$watchStart+$limit*$frequency
 $parent=Get-Process -Id $Controller
 $expectedParent=if ($SpaceKey) { $Holder } else { $Controller }
 if ($SpaceKey) {
@@ -57,6 +60,7 @@ public sealed class BirthPort : IDisposable {
         public int Code, Id;
         public long Tick, Utc;
         public Process Target;
+        public string Error;
     }
     readonly BlockingCollection<Packet> queue = new BlockingCollection<Packet>(256);
     volatile bool stop;
@@ -78,7 +82,9 @@ public sealed class BirthPort : IDisposable {
                         _ = p.Handle;
                         _ = p.StartTime;
                         item.Target=p;
-                    } catch (ArgumentException) {} catch (InvalidOperationException) {} catch (Win32Exception) {}
+                    } catch (Exception e) when (e is ArgumentException || e is InvalidOperationException || e is Win32Exception) {
+                        item.Error=e.GetType().FullName+" HRESULT="+e.HResult+" native="+(e as Win32Exception)?.NativeErrorCode;
+                    }
                 }
                 if (!queue.TryAdd(item)) break;
             }
@@ -101,49 +107,10 @@ public sealed class BirthPort : IDisposable {
     public void Dispose() { stop=true; if (reader!=null) reader.Join(500); job.Dispose(); port.Dispose(); }
 }
 '@
+Initialize-WindowsExchange
 $seen=@{}
 $script:count=0
-function Write-Sighting($kind,$id,$detail) {
-    if (++$script:count -gt 4096) { throw 'Observation capacity' }
-    $record=[ordered]@{tick=[Diagnostics.Stopwatch]::GetTimestamp();utc=[datetime]::UtcNow.Ticks
-        kind=$kind;id=$id;data=$detail}
-    $writer.WriteLine(($record|ConvertTo-Json -Compress -Depth 4))
-}
-function Save-Process($p,$source) {
-    $id=$p.Id
-    try {
-        [void]$p.Handle
-        $created=$p.StartTime.ToUniversalTime().Ticks
-    } catch { Write-Sighting 'Unavailable' $id $source; return }
-    $key="$id/$created"
-    if ($seen.ContainsKey($key)) {
-        if (![object]::ReferenceEquals($seen[$key].process,$p)) { $p.Dispose() }
-        return
-    }
-    $seen[$key]=@{process=$p;closed=$false;window=$false;match=$false}
-    $data=[ordered]@{created=$created;source=$source;path=$null;session=$null;parent=$null
-        parentBorn=$null;arguments=$null;imageHash=$null;metadata='unavailable'}
-    try {
-        $seen[$key].match=$p.ProcessName -eq $name
-        $data.path=$p.Path
-        $data.session=$p.SessionId
-        $row=Get-CimInstance Win32_Process -Filter "ProcessId=$id" -OperationTimeoutSec 2
-        if ($row -and !$p.HasExited -and $row.ExecutablePath -eq $data.path -and
-            [math]::Abs($row.CreationDate.ToUniversalTime().Ticks-$created) -lt 10) {
-            $data.parent=$row.ParentProcessId
-            $data.metadata='bound'
-            if ($p.ProcessName -eq $name) {
-                $data.arguments=$row.CommandLine
-                $data.imageHash=(Get-FileHash -LiteralPath $data.path).Hash
-            }
-            $ancestor=Get-Process -Id $data.parent -ErrorAction SilentlyContinue
-            if ($ancestor -and $ancestor.StartTime.ToUniversalTime().Ticks -le $created) {
-                $data.parentBorn=$ancestor.StartTime.ToUniversalTime().Ticks
-            }
-        }
-    } catch { $data.metadata='incomplete' }
-    Write-Sighting 'Identity' $id $data
-}
+. "$PSScriptRoot/WitnessIdentity.ps1"
 $writer=[IO.StreamWriter]::new([IO.File]::Open("$Directory/process.jsonl",'CreateNew','Write','Read'))
 $writer.AutoFlush=$true
 $port=$null
@@ -152,14 +119,24 @@ try {
     Save-Process $original 'host'
     Save-Process $parent 'controller'
     if ($seen.Count -ne 2) { throw 'Missing original handles' }
+    Update-WitnessIdentities
     $port=[BirthPort]::new($parent.Handle,$space.RootName)
     $port.Start()
     $active=@{}
     $next=0
     $ready=$false
     $drained=$false
-    $limit=if ($Fixture) { 20 } else { 125 }
     while ($timer.Elapsed.TotalSeconds -lt $limit) {
+        if (!$Fixture -and $ready -and !$armed) {
+            $planFile="$env:LOCALAPPDATA/LalaDevelopmentTools/runs/$Campaign/guards/plan.json"
+            if ([IO.File]::Exists($planFile)) {
+                $armed=[long]([IO.File]::ReadAllText($planFile)|ConvertFrom-Json).Origin
+                $watchUntil=[math]::Min([long]$watchUntil,($armed+$Seconds*$frequency))
+            }
+        }
+        if ($armed -and [Diagnostics.Stopwatch]::GetTimestamp()-$armed -ge $Seconds*$frequency) {
+            throw 'Observation reached guard cap'
+        }
         $packet=$port.Next()
         $code=$packet.Code
         if ($code) {
@@ -167,8 +144,8 @@ try {
             Write-Sighting 'Job' $id @{code=$code;received=$packet.Tick;utc=$packet.Utc}
             if ($code -eq 6) {
                 $active[$id]=$true
-                if ($packet.Target) { Save-Process $packet.Target 'job' }
-                else { Write-Sighting 'Unavailable' $id 'job' }
+                if ($packet.Target) { Save-Process $packet.Target 'job' $packet.Tick }
+                else { Write-Sighting 'Unavailable' $id @{source='job';discovered=$packet.Tick;error=$packet.Error} }
             } elseif ($code -in 7,8) { $active.Remove($id) }
             elseif ($code -eq 4) { $drained=$true }
         }
@@ -176,6 +153,7 @@ try {
             foreach ($p in [Diagnostics.Process]::GetProcessesByName($name)) {
                 Save-Process $p 'census'
             }
+            Update-WitnessIdentities
             foreach ($obj in $seen.Values) {
                 if ($obj.closed -or !$obj.match -or $obj.window) { continue }
                 try {
@@ -197,18 +175,11 @@ try {
             $signalUtc=[datetime]::UtcNow.Ticks
             $p=$entry.process
             $birth=$p.StartTime.ToUniversalTime().Ticks
+            if ($entry.state -eq 'pending') { Complete-WitnessRecord $entry incomplete exited }
+            $exitTime=Get-ForwardExit $p $birth
             Write-Sighting 'Exit' $p.Id @{created=$birth;signalTick=$signalTick;signalUtc=$signalUtc
-                exited=Get-ForwardExit $p $birth;status=$p.ExitCode}
+                exited=$exitTime;status=$p.ExitCode;identity=$entry.state;retired=($exitTime -gt $birth -and $exitTime -le $signalUtc)}
             $entry.closed=$true
-        }
-        if (!$Fixture -and $ready -and !$armed) {
-            $planFile="$env:LOCALAPPDATA/LalaDevelopmentTools/runs/$Campaign/guards/plan.json"
-            if ([IO.File]::Exists($planFile)) {
-                $armed=[long]([IO.File]::ReadAllText($planFile)|ConvertFrom-Json).Origin
-            }
-        }
-        if ($armed -and [Diagnostics.Stopwatch]::GetTimestamp()-$armed -ge $Seconds*$frequency) {
-            throw 'Observation reached guard cap'
         }
         if (!$ready -and $active.ContainsKey($Controller)) {
             $ready=$true
@@ -217,7 +188,10 @@ try {
             [IO.File]::Move("$Directory/witness.tmp","$Directory/witness.ready")
         }
         if ($drained -and ($Fixture -or $original.HasExited) -and !$code) {
-            Write-Sighting 'End' $PID @{unmatched=$active.Count}
+            foreach ($entry in $seen.Values) {
+                if ($entry.state -eq 'pending') { Complete-WitnessRecord $entry incomplete drained }
+            }
+            Write-Sighting 'End' $PID @{unmatched=$active.Count;until=$watchUntil}
             return
         }
     }

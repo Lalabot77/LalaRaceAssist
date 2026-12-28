@@ -47,11 +47,22 @@ if ($children.Count -ne 5) { throw 'Expected five children' }
 foreach ($line in $children) {
     $id,$birth,$exitStamp,$ms=$line.Split(' ')
     $events=@($rows|Where-Object id -eq $id)
-    $identity=($events|Where-Object kind -eq Identity).data
+    $discovery=@($events|Where-Object kind -eq Discovery)
+    $verdict=@($events|Where-Object kind -eq Identity)
+    $identity=$verdict[0].data
+    $attempts=@($events|Where-Object kind -eq IdentityAttempt)
+    if ($discovery.Count -ne 1 -or $verdict.Count -ne 1 -or $identity.discovered -ne $discovery[0].data.discovered -or
+        $identity.created -ne $discovery[0].data.created -or $identity.until -gt $discovery[0].data.until -or
+        $identity.attempts -ne $attempts.Count -or $identity.metadata -notin 'bound','incomplete' -or
+        ([int]$ms -gt 0 -and $identity.metadata -ne 'bound')) { throw "Discovery or identity gap for $id" }
+    if ($identity.metadata -eq 'bound' -and (!$attempts.Count -or $attempts[-1].data.outcome -ne 'bound' -or
+        $identity.verified -ne $attempts[-1].data.finish -or $identity.verified -ge $identity.until -or
+        $identity.path -ne "$dir\LalaObservationFixture.exe" -or $identity.session -ne [Diagnostics.Process]::GetCurrentProcess().SessionId -or
+        $identity.imageHash -ne (Get-FileHash "$dir/LalaObservationFixture.exe").Hash)) { throw "Partial identity for $id" }
     $exitRows=@($events|Where-Object kind -eq Exit)
     if ($exitRows.Count -ne 1) { throw "Require one pinned exit for $id" }
     $end=$exitRows[0].data
-    if (!$end.signalTick -or $end.signalTick -gt $exitRows[0].tick -or
+    if (!$end.retired -or $end.identity -ne $identity.metadata -or !$end.signalTick -or $end.signalTick -gt $exitRows[0].tick -or
         !$end.exited -or $end.signalUtc -lt $end.exited -or $end.signalUtc -gt $exitRows[0].utc) {
         throw "Invalid exit sequence for $id. OS $($end.exited), signal observed $($end.signalUtc), recorded $($exitRows[0].utc)"
     }
@@ -69,3 +80,5 @@ foreach ($line in $children) {
     "PASS metadata $($identity.metadata), independent job creation and exit, handle lifetime $(($end.exited-$end.created)/1e4) ms, code 23"
 }
 'PASS short, long, overlapping, parent and orphan lifetimes'
+
+& "$PSScriptRoot/Test-Witness.ps1" -Directory $dir

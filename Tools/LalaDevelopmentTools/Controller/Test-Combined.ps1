@@ -28,6 +28,7 @@ function Invoke-Check($Script,[string[]]$Options=@()) {
         if (!($lines -match 'Ran 19 tests') -or !($lines -match '^OK$')) { throw 'Incomplete Snapshot suite' }
     } elseif (!$pass -or ($Script -eq 'Controller/Test-Lifecycle' -and $pass -ne 23) -or
         ($Script -eq 'Controller/Test-Exit' -and $pass -ne 18) -or
+        ($Script -eq 'Controller/Test-Observation' -and $pass -ne 12) -or
         ($Script -eq 'Controller/Test-Idle' -and $pass -ne 6)) {
         throw "Incomplete $label $Script"
     }
