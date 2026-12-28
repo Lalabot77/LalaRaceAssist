@@ -1,0 +1,68 @@
+// Each pass runs in a new process with fresh sessions, providers and stores.
+if (phase.StartsWith("legacy/"))
+{
+    const string eventKey = Event + "/77-77";
+    bool first = phase == "legacy/first";
+    epoch = first ? 7 : 8;
+    foreach (string dir in Directory.GetDirectories(folder).OrderBy(x => x))
+    {
+        folder = dir;
+        string name = Path.GetFileName(dir);
+        string path = Directory.GetFiles(dir, "*.json").Single();
+        if (first)
+        {
+            // Validate each complete document as a standalone unmarked primary.
+            foreach (string suffix in new[] { "", ".bak" })
+            {
+                string single = Directory.CreateDirectory(Path.Combine(dir, "single")).FullName;
+                File.Copy(path + suffix, Path.Combine(single, Path.GetFileName(path)), true);
+                check(new EngineerStore(single,eventKey).Read(eventKey).Key==eventKey, name+" standalone "+suffix);
+            }
+        }
+        session = new EngineerSession { RecoveryAuthority = f => epoch, Admit = Gate };
+        Probe.Session = session;
+        Probe.Cut = "count";
+        Probe.Attempts = Probe.Admissions = Probe.AttemptsIO = Probe.Replaced = Probe.Releases = 0;
+        // Count changes to the installed service choice separately from call
+        // counts, the final snapshot, and the journal's committed receipts.
+        int effects = 0;
+        bool MaxSelected() => Newtonsoft.Json.JsonConvert.DeserializeObject<EngineerEvent>(
+            File.ReadAllText(path)).Operations.Max;
+        bool selected = MaxSelected();
+        Probe.Step = point => {
+            if (point != "replaced") return;
+            bool next = MaxSelected();
+            if (next != selected) effects++;
+            selected = next;
+        };
+        int time = Now + (first ? 1 : 2);
+        Tick(time);
+        session.Flush();
+        Tick(time);
+        session.Flush();
+        bool blocked = session.Storage == "Recovery required";
+        check(session.FollowKey == null, name+" detached");
+        if (blocked) check(session.InspectRecovery()==null, name+" no recovery proposal");
+        if (name == "working" && !blocked)
+            check(session.EditFuel(session.EditToken,27,3.1), "working edit");
+        // Even a locally available control must not rotate a blocked predecessor.
+        bool changed = session.Act(first ? "Select" : "Clear");
+        session.Flush();
+        if (blocked)
+        {
+            check(session.Storage=="Recovery required", name+" protected after unrelated save");
+            Probe.Check(0,0,0,0);
+        }
+        else
+        {
+            check(changed && session.Storage=="Local", name+" writable");
+            Probe.Check(2,2,2,2);
+            var cold = new EngineerStore(dir,eventKey).Read(eventKey);
+            check(cold.Operations.Max==first, name+" independent cold read");
+        }
+        check(effects == (blocked ? 0 : 1), name+" installed service transitions");
+        Console.WriteLine("PAIR " + name + " " + session.Storage.Replace(' ','_') + " " +
+            Probe.Attempts + " " + Probe.Admissions + " " + Probe.AttemptsIO + " " + Probe.Replaced + " " + effects);
+    }
+    return;
+}

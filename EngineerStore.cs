@@ -240,14 +240,57 @@ namespace LaunchPlugin
             return open;
         }
 
+        // A working edit or anchor break can advance this revision without
+        // confirming anything. Neither can erase an earlier report or its origin.
+        private static void PreserveOperations(EngineerEvent old, EngineerEvent next)
+        {
+            var prior = old.Operations;
+            var current = next.Operations;
+            Require(current.Revision >= prior.Revision &&
+                (!prior.ReportedAt.HasValue || current.ReportedAt >= prior.ReportedAt) &&
+                (!prior.ConfirmationProgress.HasValue || current.ConfirmationProgress.HasValue) &&
+                (!prior.Burn.HasValue || current.Burn.HasValue) &&
+                (!old.ProtectedReserve || next.ProtectedReserve));
+            if (current.Revision != prior.Revision) return;
+
+            // Measurement can move or clear Anchor/AtProgress and end an
+            // assumption. Starting one, changing intent or reporting requires a commit.
+            Require(current.Quantity == prior.Quantity && current.ReportedAt == prior.ReportedAt &&
+                current.ConfirmationProgress == prior.ConfirmationProgress &&
+                current.ConfirmationLap == prior.ConfirmationLap && current.Burn == prior.Burn &&
+                (!current.Assumed || prior.Assumed) && current.Mode == prior.Mode &&
+                current.Compound == prior.Compound && current.Previous == prior.Previous &&
+                current.Max == prior.Max && current.Add == prior.Add &&
+                current.TearOff == prior.TearOff && current.Repair == prior.Repair &&
+                old.ProtectedReserve == next.ProtectedReserve && old.PitReservePercent == next.PitReservePercent);
+        }
+
+        private static void PreserveDecision(EngineerServiceDecision prior, EngineerServiceDecision current)
+        {
+            if (prior == null) return;
+            Require(current != null && current.Revision >= prior.Revision &&
+                current.Run == prior.Run && current.Request == prior.Request &&
+                (!prior.WasAssumed || current.WasAssumed));
+            // A provisional box assessment can resolve on a later forecast revision.
+            // Operator corrections retain the original basis and visit assignment.
+            if (current.Revision != prior.Revision)
+            {
+                Require(prior.Choice == "Pending" || current.Basis == prior.Basis);
+                return;
+            }
+            Require(current.Basis == prior.Basis && current.Choice == prior.Choice &&
+                current.WasAssumed == prior.WasAssumed && current.Fuel == prior.Fuel &&
+                current.Tyres == prior.Tyres && current.ReportedLitres == prior.ReportedLitres);
+        }
+
         // Legacy backups can have evidence absent from a rolled-back primary.
         // Never adopt a different lineage without a journaled retirement.
         private static void Preserved(EngineerEvent old, EngineerEvent next, bool successor)
         {
             if (old == null) return;
-            Require(next != null && next.Through >= old.Through && next.Operations.Revision >= old.Operations.Revision &&
-                next.Actual.Count >= old.Actual.Count && next.Drivers.Count >= old.Drivers.Count &&
-                (!old.ProtectedReserve || next.ProtectedReserve));
+            Require(next != null && next.Through >= old.Through &&
+                next.Actual.Count >= old.Actual.Count && next.Drivers.Count >= old.Drivers.Count);
+            PreserveOperations(old, next);
             for (int i = 0; i < old.Drivers.Count; i++)
             {
                 var driver = old.Drivers[i];
@@ -260,10 +303,11 @@ namespace LaunchPlugin
                 var retained = next.Actual[i];
                 Require(stint.Start == retained.Start && stint.End == retained.End && stint.User == retained.User &&
                     (!stint.DriverChanged || retained.DriverChanged) && stint.Pace.SequenceEqual(retained.Pace) &&
-                    (!stint.LaneSeconds.HasValue || stint.LaneSeconds == retained.LaneSeconds) &&
+                    (!stint.LaneSeconds.HasValue || (stint.LaneSeconds == retained.LaneSeconds &&
+                        stint.RefuelObserved == retained.RefuelObserved)) &&
                     (stint.FuelResult == EngineerFuelResult.Unknown || (stint.FuelResult == retained.FuelResult &&
-                        stint.FuelDriver == retained.FuelDriver && stint.ActualFuelAdded == retained.ActualFuelAdded)) &&
-                    (stint.Decision == null || retained.Decision?.Revision >= stint.Decision.Revision));
+                        stint.FuelDriver == retained.FuelDriver && stint.ActualFuelAdded == retained.ActualFuelAdded)));
+                PreserveDecision(stint.Decision, retained.Decision);
             }
             var prior = old.Recovery;
             if (prior == null) return;

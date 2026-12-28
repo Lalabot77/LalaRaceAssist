@@ -11,8 +11,16 @@ CUTS = ("half", "unflushed", "prepared", "journal", "pending", "enter", "admitte
         "replace", "replaced", "terminal", "published")
 
 
-def project(out):
+def project(out, baseline=False):
     runpy.run_path(str(HERE.parent / "Test-EngineerCloud.py"))["project"](out)
+    if baseline:
+        root = HERE.parents[1]
+        pin = runpy.run_path(str(HERE / "legacy.py"))["BASE"]
+        # Keep the same fixture and probes, exchanging only the store under test.
+        subprocess.run(["git", "diff", "--exit-code", pin, "--", "*.cs", ":(exclude)EngineerStore.cs"],
+                       cwd=root, check=True)
+        (out / "EngineerStore.cs").write_bytes(subprocess.check_output(
+            ["git", "show", pin + ":EngineerStore.cs"], cwd=root))
     (out / "Probe.cs").write_text((HERE / "Probe.cs.txt").read_text())
 
     def edit(file, token, replacement):
@@ -21,7 +29,9 @@ def project(out):
         assert src.count(token) == 1, token
         path.write_text(src.replace(token, replacement))
 
-    edit("RecoveryCases", 'if (phase == "keypad-advice" ||', (HERE / "Cases.cs.txt").read_text() + '\n        if (phase == "keypad-advice" ||')
+    anchor = 'if (phase == "keypad-advice" ||'
+    cases = (HERE / "Legacy.cs.txt").read_text() + (HERE / "Cases.cs.txt").read_text()
+    edit("RecoveryCases", anchor, cases + '\n        ' + anchor)
     edit("RecoveryCases", 'internal Ticket(EngineerWrite write) {', 'internal Ticket(EngineerWrite write) { if (Probe.Cut!=null) Probe.Admissions++;')
     edit("RecoveryCases", 'public void Dispose() {', 'public void Dispose() { if (Probe.Cut!=null) Probe.Releases++;')
     edit("EngineerSession", 'lock (Sync) return CurrentRequest() ? provider(prepared, _lastObservation) : null;',
@@ -138,6 +148,7 @@ def exercise(out, exe, quick):
         run(folder, "blocked", damage)
         print("PASS", damage, flush=True)
     run(out / "stress", "Load", "ok")
+    runpy.run_path(str(HERE / "legacy.py"))["exercise"](out, exe)
 
 
 if __name__ == "__main__":
@@ -145,9 +156,14 @@ if __name__ == "__main__":
         raise SystemExit("Enable Python assertions")
     parser = argparse.ArgumentParser()
     parser.add_argument("--quick", action="store_true")
+    parser.add_argument("--legacy", choices=("before", "after"))
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
-        project(directory)
+        project(directory, options.legacy == "before")
         subprocess.run(["dotnet", "build", "-c", "Release", "-v:q"], cwd=directory, check=True)
-        exercise(directory, ["dotnet", "bin/Release/net8.0/Regression.dll"], options.quick)
+        command = ["dotnet", "bin/Release/net8.0/Regression.dll"]
+        if options.legacy:
+            runpy.run_path(str(HERE / "legacy.py"))["exercise"](directory, command, options.legacy == "before")
+        else:
+            exercise(directory, command, options.quick)
