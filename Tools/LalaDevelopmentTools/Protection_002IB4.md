@@ -1,6 +1,6 @@
 # WORKFLOW 002IB4 — Identity-Bound CLI Forwarding Protection
 
-**Laptop · offline only · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · no runtime allocation**
+**Laptop · [supervised results](#supervised-spielberg-runtime) · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · no runtime allocation**
 
 The [002IB3 observation](Observation_002IB3.md#supervised-spielberg-observation) at `0fbcb319`, accepted evidence `f4d7060f`, showed that both workers rejected the exact authorised child. The new exception applies to one independently identified process instance for one dispatch. Unresolved identity still expires at one second. The [earlier pair identities](Investigation_002IB2.md) remain unknown.
 
@@ -84,7 +84,7 @@ No runtime requested from the laptop by these tests. No installation, production
 
 **Windows file-access contention remains OPEN.** Separate synthetic runs stopped on denied heartbeat file moves at worker startup (including delayed publication and controller-loss fixtures), during a single and during a pair after the first result was sealed. A different intermediate loss exercise stopped on the existing clock-change check. Neither a clean combined run nor long-duration reliability is claimed. The successful cases above used fresh isolated test directories. No heartbeat, clock, retry or contention policy was changed. Preserve the private successful and failed evidence separately.
 
-Request fresh Command Centre authority for **one supervised single** using the existing Spielberg profile and independent process witness. Require both verified identities, actual lifecycle evidence and full automatic playback and return, including protected recovery. A protective stop is a failed qualification. Retain the existing conversation, worktrees, both branches, draft PR #1021 and private archives. No paired allocation or merge requested.
+The offline request was for **one supervised single** using the existing Spielberg profile and independent process witness. Require both verified identities, actual lifecycle evidence and full automatic playback and return, including protected recovery. A protective stop is a failed qualification. Retain the existing conversation, worktrees, both branches, draft PR #1021 and private archives. No paired allocation or merge requested.
 
 ### SHA-256 of the laptop checkout
 
@@ -106,3 +106,51 @@ Hashes below cover the Windows files as tested, including line endings. The DLL 
 |`Controller/Start-Observation.ps1`|`35F11084DABEEB65A0348328B0FE7C3075C753CB42A01FBD173FEDD6698CC65D`|
 |`Controller/Invoke-Campaign.ps1`|`254031F16A2D003F72C8C425165D61A21B21A50B244DBEA2C9824949D66C8839`|
 |`bin/002IB1/Release/LalaDevelopmentTools.dll`|`0190F7B31C72DB37B465F797E290867FC8B34E1CFF082C4C6A26CEE25A5DBFD3`|
+
+## Supervised Spielberg runtime
+
+**28 December 2026 · laptop · OWNER REVIEW · first single FAIL · separately authorised second single PASS · both recoveries PASS · laptop released.** Tested [published source and evidence](https://github.com/Lalabot77/LalaRaceAssist/commit/5fbb847d65dd649b882cbe75a8a0ee4924a68323) with the unchanged v0.6.1.0 build above. [First release](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8154440849) · [second reservation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8154465171) · [second release](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8154561946).
+
+**Open protection defect.** A positively identified CLI child can outlive the original host and open the requested replay itself after the controller and both guards exit. Primary and reserve close the bound original host. The witness records activity and has no closure authority. Treat any surviving process as an unresolved stop requiring immediate supervised fallback. A successful short handoff does not establish safe handling of a longer one.
+
+Each reservation used its own lock, new ID, closed preflight, verified private baseline, original licensed SimHub 9.13.11 and retained G. Both showed Live, 15 profiles, Monitor Ready and Snapshot OFF. Only the verified development DLL was installed temporarily. The independent job witness was ready before guard arming. Both workers were ready before permission. Each campaign had one CLI dispatch, one Spielberg request and no automatic retry, redispatch, rearm or deadline extension. The owner separately authorised the second campaign. It began after the first recovery and release. No paired run.
+
+### Correlation
+
+Seconds from the original dispatch unless stated. Each worker uses its own first-positive monotonic clock. Dispatch and OS birth use UTC. Native stamps have millisecond resolution. Worker and controller elapsed readings use the 10 MHz Stopwatch. Journal writes can follow the event. The private chronologies contain 415 and 1,278 entries respectively. Wall-clock and Stopwatch deltas sampled in the guard traces differed by less than 0.065 ms. The comparison does not measure event latency.
+
+|Event|First single|Second single|
+|---|---:|---:|
+|Dispatch UTC|14:58:31.7863677|15:04:36.0597389|
+|Dispatch after gate A|2.8782447|2.7887884|
+|Child creation|0.0090201|0.0134952|
+|LauncherCreated journal|0.0307597|0.0512049|
+|Primary first positive / verified|0.0323442 / 0.3841760|0.0527458 / 0.4301674|
+|Reserve first positive / verified|0.1103564 / 0.5316681|0.0389836 / 0.4154808|
+|Primary / reserve time unresolved|0.3518318 / 0.4213117|0.3774216 / 0.3764972|
+|Primary / reserve decision|dispatch-ceiling at 2.0115780 / 2.0753274|both retired the same exited child|
+|Primary / reserve normal close request|2.0174797 / 2.0797990|15.9054820 / no second request needed|
+|Original host native Replay / Live|neither|0.8942611 / 10.7562611|
+|Original host Final Exit log|2.2976323|16.0252611|
+
+Both campaigns joined the launch receipt to the exact archived request and intent digest, single gate, controller birth and child parent, original host, image path and hash, session, arguments and PID with UTC birth. Both witnesses recorded job addition and exit for the launcher and ended with no unmatched processes. No unexpected third SimHub identity was observed. Raw identities and native files remain private.
+
+### First campaign and fallback
+
+* Each worker had two pending samples, then 13 primary and 12 reserve verified samples. The workers correctly permitted continued presence beyond one second. Both reported `competing process` on the first sampled `dispatch-ceiling` crossing. Neither rejected for unresolved identity. The controller recorded `CommandDispatch / Launcher did not exit` at +2.168 s. The original SDK recorded Received and Armed only, with zero invocations. Neither guard acknowledged Replay or Live. Both workers confirmed the original exit and returned code 0. The controller returned 1 and preserved the shutdown and collection failures.
+* The same child acquired a visible window at observation +13.352 s. The new native log recorded the exact replay command at +13.439 s and Replay at +21.380 s. The separate, unarmed instance reported RefusedEntry and recorded 36 Replay observations. There was no additional dispatch. Codex used the UI Live fallback, then closed that window normally. Its log recorded Live at +40.778 s (19.398 s of Replay) and Final Exit at +47.179 s. This exceeded the intended fallback target. Replay Controls were visible during playback. Post-Live visibility is unknown. The owner confirmed no intervention.
+* The witness observed child exit at approximately +47.208 s, status −1. Its OS exit timestamp was unavailable. Neither the observation nor the later job notification measures its actual exit instant. This was an interrupted handoff followed by a distinct host lifetime. No uninterrupted forwarding duration can be assigned. Both the original and later native logs and both plugin histories were preserved independently because the timed collector could not verify global exit. Timed exit and evidence remain FAIL, transport and delivery UNKNOWN, overall FAIL. Recovery does not reverse this verdict.
+
+### Second campaign and automatic return
+
+* A separate passive read-only handle bound to the new launch receipt also measured exit. No changes to the controller, witness, protection rules or deadlines. Both workers recorded two pending and four verified positive polls, then exit and permanent retirement. Windows birth 15:04:36.0732341 UTC, exit 15:04:36.8902757 UTC, status −1. Witness, passive handle, controller and both workers agree. **Uninterrupted child lifetime 0.8170416 s. Dispatch to exit 0.8305368 s.** No extended presence was needed on this successful run.
+* Both native readers acknowledged the original host’s Replay at 15:04:36.954 and Live at 15:04:46.816 UTC, **9.862 s** apart. SDK RecordingConfirmed at +1.071 s and Advancing at +1.574 s. Delivery confirmed at +1.659 s. The single slot matched IRacing, Spielberg GP, McLaren 720S GT3 EVO, Pit Entries and 9,460 records. Recorded timestamps, 1× and full range, 20 advancing samples from position 9 to 590. Exactly one invocation on the dispatcher. Native and SDK stamps occur within a millisecond of one another at return and do not independently establish sub-millisecond ordering. SDK cleared at +11.769 s, controller confirmed transport at +11.960 s. Both workers completed five-second settlement, normal shutdown and exit. Campaign duration 19.314 s against 90 s.
+* No owner interaction or additional Codex action between handoff and controller completion. The owner reported retained Replay Controls with accessible fallback. No repeated Live assignment. Timed controller exit 2 indicated recovery pending. Final report PASS for transport, assertions, evidence, exit and recovery with host safety SAFE.
+
+### Reconciliation and disposition
+
+Both protected baselines matched across 2,020 files (1,648 dashboard files, 279 plugin data files, 92 logs and production DLL), 156 recording inventory entries, six selected family hashes and two empty Snapshot destinations. Each temporary DLL was hash-verified and archived outside the installation. Verified exits included the original host, launcher, both workers, controller and witness. Reviewed and restored 48 first-campaign changes and 58 second-campaign changes plus one absent rotated log. Included the startup update timestamp and replay-time iRacing datastore. Each original-only restart showed the licensed original G loaded, 15 profiles, Monitor Ready, Snapshot OFF and normal exit without a development load. Restored 50 restart changes each. Both claims reconciled. Exclusive locks released at 15:02:04 and 15:06:19 UTC respectively. Verified private manifest counts were 32 / 76 timed, 10 / 43 exchange, 3 / 3 witness and 37 / 81 final files, plus six independent first-campaign files and the child exchange.
+
+No Windows sharing violation or access denial was evidenced during either campaign. The second launcher emitted the known log4net existing-output-file diagnostic. It does not establish a Windows sharing violation. File contention remains OPEN and must be resolved before unattended operation. No long-duration claim.
+
+**Recommendation.** Retain the single PASS and the first failure together. Investigate the surviving launcher offline before further runtime. Require protection through verified closure of the original host **and** the exact dispatched child, including after controller loss. Test delayed child window creation, late Replay, failure before receipt, missing exit evidence and PID replacement under separate correction authority. Do not widen the ceiling. No remaining allocation. Paired operation unqualified, 002J and 003 on HOLD. No production change or merge.

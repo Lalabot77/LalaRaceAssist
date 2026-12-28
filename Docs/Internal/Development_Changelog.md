@@ -1,6 +1,6 @@
 ## WORKFLOW 002IB4 — Identity-Bound CLI Forwarding Protection (#881)
 
-[Independent worker verification and offline evidence](../../Tools/LalaDevelopmentTools/Protection_002IB4.md) · OWNER REVIEW. Controller publishes one atomic identity receipt per dispatch. Both workers must independently bind the child to extend presence beyond one second, capped at dispatch +2 s. Internal only, unchanged v0.6.1.0. No runtime or deployment. Windows file access remains open. Fresh authority required for one supervised single. Pair on HOLD.
+[Independent worker verification and supervised results](../../Tools/LalaDevelopmentTools/Protection_002IB4.md#supervised-spielberg-runtime) · OWNER REVIEW. Controller publishes one atomic identity receipt per dispatch. Both workers must independently bind the child to extend presence beyond one second, capped at dispatch +2 s. Internal only, unchanged v0.6.1.0. At `5fbb847d` both workers identified the exact launcher. First single FAIL, child survived protective closure and opened Replay. Separately authorised single PASS, automatic return after 9.862 s. Both recoveries PASS. Laptop released. Surviving child and Windows file access remain open. Pair on HOLD.
 
 ## WORKFLOW 002IB3 — CLI Forwarding Process Observation (#881)
 

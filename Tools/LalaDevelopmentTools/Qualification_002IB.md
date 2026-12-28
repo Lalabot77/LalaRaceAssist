@@ -148,6 +148,6 @@ Both preflights verified the signed original installation, licensed SimHub 9.13.
 
 **Separate open reliability concern.** Intermittent Windows file access remains unresolved. Neither 002IB1 failure demonstrated that fault. Sustained reliability remains unqualified.
 
-## 002IB4 offline protection
+## 002IB4 forwarding protection
 
-[Implementation, captured sequences, fixture results and limits](Protection_002IB4.md). The one-second expiry remains for unresolved identity. Only the exact verified launcher can continue to the proposed two-second ceiling measured from dispatch. No new manual run. Fresh single authority required. Successive replay remains unqualified.
+[Implementation, captured sequences, fixture results and limits](Protection_002IB4.md). The one-second expiry remains for unresolved identity. Only the exact verified launcher can continue to the proposed two-second ceiling measured from dispatch. [Supervised singles](Protection_002IB4.md#supervised-spielberg-runtime) at `5fbb847d` produced a two-second stop followed by late Replay in the surviving launcher, then a separately authorised PASS with a 0.8170416 s launcher. Both recoveries passed. Laptop released. Successive replay remains unqualified.

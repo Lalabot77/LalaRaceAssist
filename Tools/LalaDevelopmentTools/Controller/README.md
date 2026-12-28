@@ -1,6 +1,6 @@
 # WORKFLOW 002IB4 — Local controller
 
-[Identity-bound CLI forwarding](../Protection_002IB4.md) is an offline candidate. No current runtime allocation. A future supervised single requires the independent [002IB3 witness](../Observation_002IB3.md#boundaries-and-use) before arming. The previous single pass and failed pair attempts remain historical evidence.
+**[Supervised 002IB4 singles](../Protection_002IB4.md#supervised-spielberg-runtime) · first FAIL, second PASS, both recovered.** The verified child survived original-host closure and later started Replay itself in the failed campaign. Guard exit alone cannot establish that all playback has stopped. Maintain supervision of any surviving window, use immediate Live fallback and verify every exit before recovery. The [independent witness](../Observation_002IB3.md#boundaries-and-use) has no closure authority. No remaining allocation. Hold further runtime for review.
 
 [002IB3 supervised diagnostics](../Observation_002IB3.md) add an optional independent Windows process witness and bounded worker traces. The [supervised single](../Observation_002IB3.md#supervised-spielberg-observation) identified the authorised launcher at the one-second threshold in both guards. Playback failed before Replay. No admission change or remaining allocation.
 
