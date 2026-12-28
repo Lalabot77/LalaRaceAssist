@@ -17,7 +17,7 @@ function New-ProtectedHost([string]$Configuration,[switch]$AllocatedAndSupervise
         (Get-Process SimHubWPF,iRacingSim* -ErrorAction SilentlyContinue) -or
         (Get-FileHash $exe).Hash -cne $forwardImage -or
         (Get-FileHash "$install/LaunchPlugin.dll").Hash -cne '4D78AF546CE9D03B699B848D5754FBC57978367715FE47DEF36155FD66E04FAD' -or
-        (Get-FileHash "$install/LalaDevelopmentTools.dll").Hash -cne (Get-FileHash "$PSScriptRoot/../bin/002IB1/Release/LalaDevelopmentTools.dll").Hash) {
+        (Get-FileHash "$install/LalaDevelopmentTools.dll").Hash -cne (Get-FileHash "$PSScriptRoot/../bin/002IB5B1/Release/LalaDevelopmentTools.dll").Hash) {
         throw 'Closed protected setup required'
     }
     $key=[guid]::NewGuid().ToString()

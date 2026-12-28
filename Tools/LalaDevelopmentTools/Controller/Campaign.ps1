@@ -185,7 +185,7 @@ function Assert-Idle($C) {
     $o=Read-Idle $C
     $now=Get-Tick
     if ($o.hostId -ne $C.hostId -or $o.hostStart -ne $C.started -or $o.instance -cne $C.instance -or
-        $o.version -cne '0.6.1.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
+        $o.version -cne '0.6.2.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
         $o.tick -gt $now -or $now-$o.tick -ge $frequency -or $o.expires -le $now -or
         [math]::Abs(([datetime]::UtcNow.Ticks-$o.utc)/1e7-($now-$o.tick)/$frequency) -gt 1 -or
         $o.offer -cnotmatch '\A[a-f0-9]{32}\z' -or ($C.offer -and $o.offer -cne $C.offer.offer) -or
@@ -526,13 +526,13 @@ function Connect-Observer($C) {
     $settings=Get-Content -Raw "$install/PluginsData/Common/LalaPlugin/GlobalSettings.json"|ConvertFrom-Json
     if ($settings.EnablePropertySnapshot -ne $false -or $settings.PropertySnapshotRollingActive -ne $false) { throw 'Snapshot must be off' }
     $dll="$install/LalaDevelopmentTools.dll"
-    $candidate="$PSScriptRoot/../bin/002IB1/Release/LalaDevelopmentTools.dll"
+    $candidate="$PSScriptRoot/../bin/002IB5B1/Release/LalaDevelopmentTools.dll"
     if ((Get-FileHash $exe).Hash -ne 'B43112A9C31DD578A65D60F03EA73DB538C9460B4F2B26A4E035D99CE546EC14' -or
         (Get-FileHash "$install/LaunchPlugin.dll").Hash -ne '4D78AF546CE9D03B699B848D5754FBC57978367715FE47DEF36155FD66E04FAD' -or
         (Get-FileHash $dll).Hash -ne (Get-FileHash $candidate).Hash) { throw 'Installed binary mismatch' }
     $lines=Get-Content -LiteralPath $log
     $startup=@($lines -cmatch 'Starting SimHub v9\.13\.11 ')
-    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.6\.1\.0 id=[a-f0-9]{32} samples=0$')
+    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.6\.2\.0 id=[a-f0-9]{32} samples=0$')
     if ($startup.Count -ne 1 -or !$match.Count -or $lines -match 'Replay mode : Replay|Replay restarted|Property snapshot\b|Final Exit|\] ERROR -' -or
         $match[-1] -cnotmatch ' id=([a-f0-9]{32}) samples=0$') { throw 'Host log preflight' }
     $C.instance=$Matches[1]
@@ -885,7 +885,7 @@ function Save-FailureEvidence($C) {
         }
     } catch { Add-CollectionError $C 'native log' $_ }
     if (!$C.instance) { return }
-    foreach ($suffix in '.csv','.events.csv','.pending') {
+    foreach ($suffix in '.csv','.events.csv','.pending','.exchange.json','.rejection.json') {
         $name="$($C.instance)$suffix"
         try {
             $from="$root/Evidence/$name"
@@ -920,7 +920,7 @@ function Confirm-Export($C) {
     $tail=$utf8.GetString($raw,[int]$C.guard.Offset,$raw.Length-[int]$C.guard.Offset)
     $instance=$C.instance
     if ($tail -match '\[LalaDevTools\] (?!Ended)|\] ERROR -|Replay restarted|Property snapshot\b|Starting SimHub v' -or
-        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.6\.1\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
+        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.6\.2\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
     $total=[int]$Matches[1]
     $modes=[regex]::Matches($tail,'(?m)^\[([^\]]+)\] INFO - Replay mode : (Replay|Live)\r?$')
     $cycles=if ($C.first) { $C.first; $C } else { $C }
@@ -932,6 +932,8 @@ function Confirm-Export($C) {
         if ($stamp.Ticks -ne $receipts[$i].utc -or $line.Groups[2].Value -cne @('Replay','Live')[$i%2]) { throw 'Native receipt mismatch' }
         Add-Decision $C NativeOffset @{offset=$C.guard.Offset+$utf8.GetByteCount($tail.Substring(0,$line.Index));line=$line.Value}
     }
+    if ([IO.File]::Exists("$root/Evidence/$instance.exchange.json") -or
+        [IO.File]::Exists("$root/Evidence/$instance.rejection.json")) { throw 'Worker exception during exchange' }
     $base="$($C.run)/observer/$instance"
     foreach ($suffix in '.csv','.events.csv') { [IO.File]::Copy("$root/Evidence/$instance$suffix","$base$suffix") }
     $rows=@(Import-Csv "$base.csv")

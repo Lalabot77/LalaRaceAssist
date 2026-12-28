@@ -15,7 +15,17 @@ function Assert-RefusalEvidence($C,$Summary,$Proof,$Kind) {
             throw "Unexpected $worker outcome in $Kind ($why)"
         }
     }
+    $private="$($C.run)/observer/$($C.instance)"
+    if ((Test-Path "$private.rejection.json") -or 'ExportFault' -in $C.retirement) { throw 'Unresolved worker evidence' }
+    $fault=if (Test-Path "$private.exchange.json") { Read-Record "$private.exchange.json"|ConvertFrom-Json }
+    if ($fault -and ($fault.classification -cne 'ExchangeFault' -or $fault.instance -cne $C.instance -or
+        $fault.type -cne 'System.IO.InvalidDataException' -or $fault.requestId -cne $C.id -or !$fault.stack -or
+        $Kind -notin 'Consumed','Missing')) { throw "Unrelated worker exception during $Kind" }
     if ($Kind -eq 'Consumed') {
+        if ($fault.message -cne 'Consumed permission reappeared' -or $fault.priorRequest -cne $C.id -or
+            $fault.stage -cne 'handoff' -or $fault.activeOrdinal -ne 2 -or $fault.activeRequest) {
+            throw 'Consumed permission fault not established'
+        }
         $offer=Read-Record "$($C.home)/idle.json"|ConvertFrom-Json
         $rejected=Read-Record "$($C.home)/$($offer.offer).rejected.json"|ConvertFrom-Json
         if ($why -cne 'Inactive offer' -or $C.first -or $offer.offer -ceq $C.offer.offer -or
@@ -39,6 +49,10 @@ function Assert-RefusalEvidence($C,$Summary,$Proof,$Kind) {
             ($why -ceq 'Guard unhealthy' -and $workerTimeout) -or
             ($why -ceq 'Exchange rejected or unavailable' -and $C.rejected)
         $until=$C.permission.entryUntil
+        if ($fault -and ($fault.message -cne 'Entry deadline expired' -or $fault.ordinal -ne 2 -or
+            $fault.entryUntil -ne $until -or $fault.tick -lt $until -or $fault.departure -ne 0)) {
+            throw 'Unrelated error at missing playback deadline'
+        }
         if (!$allowed -or $C.ordinal -ne 2 -or !$C.first.sealed -or $C.permission.gate -cne 'B' -or
             $until -ne $C.secondGate+15*$frequency -or $C.failure.tick -lt $until -or
             $sample.tick -lt $until-$frequency -or $row.ManagerMode -cne 'Live' -or
@@ -52,6 +66,11 @@ function Assert-RefusalEvidence($C,$Summary,$Proof,$Kind) {
     if ($Proof.native.primary.Count -ne 1 -or $Proof.native.reserve.Count -ne 1 -or
         $Proof.native.primary[0].utc -ne $Proof.native.reserve[0].utc) { throw "Missing Replay proof ($why)" }
     if ($Kind -in 'Wrong','Setter') {
+        if ($Kind -eq 'Setter' -and ($C.ordinal -ne 2 -or $Proof.event.binding.ordinal -ne 2 -or
+            $Proof.event.phase -cne 'Faulted' -or $Proof.event.number -ne 8 -or
+            $Proof.event.binding.gate -cne 'B' -or $Proof.event.binding.requestId -ceq $C.first.id)) {
+            throw 'Did not reach the second setter'
+        }
         $expected=if ($Kind -eq 'Wrong') { 'RefusedEntry' } else { 'SetterFault' }
         $allowed=if ($Kind -eq 'Wrong') { 'Recording or advancement mismatch','Invalid event-003.json' }
                  else { 'Invalid event-008.json' }

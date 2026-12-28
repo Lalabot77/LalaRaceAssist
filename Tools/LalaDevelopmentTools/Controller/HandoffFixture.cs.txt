@@ -1,0 +1,177 @@
+// Compiled only by Test-Offline -ControllerFixture -Handoff. Drive the actual
+// sampler and FIFO consumer separately with an explicit monotonic clock.
+namespace Lala.Development
+{
+    public sealed class HandoffFixture
+    {
+        const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        static readonly long Hz = Stopwatch.Frequency;
+        public static long Now;
+        readonly TrialExchange exchange = (TrialExchange)System.Runtime.CompilerServices.RuntimeHelpers
+            .GetUninitializedObject(typeof(TrialExchange));
+        readonly BlockingCollection<Receipt> queue = new BlockingCollection<Receipt>(32);
+        readonly LiveTrial a;
+        readonly Permission p;
+        readonly string dir, seal, error;
+        readonly Guid id = Guid.NewGuid();
+
+        static void Set(object instance, string name, object value) =>
+            instance.GetType().GetField(name, Flags).SetValue(instance, value);
+        object Get(string name) => typeof(TrialExchange).GetField(name, Flags).GetValue(exchange);
+        void Call(string name, params object[] args)
+        {
+            try { typeof(TrialExchange).GetMethod(name, Flags).Invoke(exchange, args); }
+            catch (TargetInvocationException e) { throw e.InnerException; }
+        }
+        static void Require(bool ok, string detail)
+        {
+            if (!ok) throw new Exception(detail);
+        }
+        static void Reject(Action test, string expected)
+        {
+            try { test(); }
+            catch (InvalidDataException e) when (e.Message == expected) { return; }
+            throw new Exception("Missing refusal " + expected);
+        }
+
+        // A has completed, the result was sealed and the advance accepted.
+        // No real host, worker thread, transport action or dispatch.
+        HandoffFixture(string root, long offset)
+        {
+            Now = 100 * Hz;
+            dir = Path.Combine(root, id.ToString("N"));
+            Directory.CreateDirectory(Path.Combine(dir, "Evidence"));
+            error = Path.Combine(dir, "Evidence", id.ToString("N") + ".exchange.json");
+            var gate = Now - offset - 15 * Hz;
+            p = new Permission { profile = "pair", ordinal = 1, gate = "A", gateTick = gate,
+                offer = Guid.NewGuid().ToString("N"), requestId = Guid.NewGuid().ToString(),
+                campaignId = Guid.NewGuid().ToString(), issued = gate + 3 * Hz,
+                entryUntil = gate + 15 * Hz, invokeUntil = gate + 33 * Hz,
+                utc = DateTime.UtcNow.Ticks - (long)((Now - gate - 3 * Hz) * 1e7 / Hz) };
+            var slot = Directory.CreateDirectory(Path.Combine(dir, "01-" + p.requestId));
+            seal = Path.Combine(slot.FullName, "result.json");
+            File.WriteAllText(seal, "sealed A");
+            File.WriteAllText(Path.Combine(dir, "pulse"), Now.ToString());
+            a = new LiveTrial("unused", 0, false) { Exchange = exchange };
+            a.Bind(p);
+            a.Depart(p.issued + Hz / 4);
+            Set(a, "returned", 1);
+            Set(a, "consumed", 1);
+            Set(exchange, "active", a);
+            Set(exchange, "trial", a);
+            Set(exchange, "id", id);
+            Set(exchange, "queue", queue);
+            Set(exchange, "advance", 1);
+            Set(exchange, "count", 9L);
+            Set(exchange, "firstClearance", Now - Hz / 2);
+            Set(exchange, "clearance", 2);
+            Set(exchange, "idle", new IdleOffer { offer = p.offer });
+            Set(exchange, "run", dir);
+            Set(exchange, "home", dir);
+            Set(exchange, "root", dir);
+            Set(exchange, "request", Path.Combine(dir, "absent.request"));
+            Sample(true);
+            Require(queue.Count == 2 && (int)Get("advance") == 2 && exchange.Armed == null, "Premature permission");
+        }
+
+        void Sample(bool clean)
+        {
+            var mode = clean ? "Live" : "Replay";
+            var row = new TransportSample { Mode = mode, ModeAfter = mode, ManagerState = "Observed",
+                StatusState = "Absent", ManagerId = "Same", CallbackManager = true, HasManager = true,
+                Sequence = clean ? 35 : 36, Tick = Now, Utc = DateTime.UtcNow };
+            exchange.Observe(row, null, null, null);
+        }
+
+        void CheckOrder(bool checkBeforeRetirement)
+        {
+            var b = (LiveTrial)Get("trial");
+            var boundary = queue.Take();
+            long departure = a.Departure;
+            Require(boundary.binding == p && boundary.phase == "NextSlot" && b.Departure == 0 &&
+                !b.Returned && a.Returned && departure != 0 && Get("active") == a, "Recording ownership");
+            if (checkBeforeRetirement) Call("Check");
+            Call("NextSlot", boundary);
+            Require(Get("active") == b && Get("prior") == p && exchange.Armed == null &&
+                ((IdleOffer)Get("idle")).offer != p.offer && b.Departure == 0 &&
+                a.Departure == departure && File.ReadAllText(seal) == "sealed A", "Retirement");
+            Reject(() => Call("NextSlot", boundary), "Invalid recording retirement");
+            Reject(() => b.Bind(p), "Recording already departed or bound");
+            var second = new Permission { ordinal = 2, requestId = Guid.NewGuid().ToString(),
+                issued = Now, entryUntil = Now + 15 * Hz, invokeUntil = Now + 30 * Hz };
+            b.Bind(second);
+            b.CheckDeadlines(second.entryUntil - 1);
+            Reject(() => b.CheckDeadlines(second.entryUntil), "Entry deadline expired");
+            b.Depart(second.entryUntil);
+            Reject(() => b.CheckDeadlines(second.entryUntil + 1), "Departure outside recording permission");
+            Require(a.Departure == departure && a.Request == p, "A changed after B");
+        }
+
+        void CheckWorkerFailure(bool stale)
+        {
+            if (stale) File.WriteAllText(Path.Combine(dir, "pulse"), (Now - 5 * Hz).ToString());
+            else {
+                var boundary = queue.ToArray()[0];
+                boundary.binding = new Permission { ordinal = 1, requestId = Guid.NewGuid().ToString() };
+            }
+            queue.CompleteAdding();
+            Call("Run");
+            Require(exchange.Retirement == Observation.Event.ExchangeFault && Get("active") == a &&
+                File.ReadAllText(seal) == "sealed A" && File.Exists(error) &&
+                File.Exists(Path.Combine(dir, p.offer + ".rejected.json")), "Lost worker fault");
+            using (var input = File.OpenRead(error))
+            using (var reader = JsonReaderWriterFactory.CreateJsonReader(input, System.Xml.XmlDictionaryReaderQuotas.Max))
+            {
+                var doc = new System.Xml.XmlDocument();
+                doc.Load(reader);
+                string field(string name) => doc.DocumentElement[name].InnerText;
+                Require(input.Length <= 8192 && field("classification") == "ExchangeFault" &&
+                    field("stage") == "NextSlot" && field("type") == "System.IO.InvalidDataException" &&
+                    field("message") == (stale ? "Invalid controller pulse" : "Invalid recording retirement") &&
+                    field("stack").Contains("NextSlot") && field("requestId") == p.requestId &&
+                    field("activeRequest") == p.requestId && field("retiringRequest") == p.requestId &&
+                    field("activeOrdinal") == "1" && field("samplerOrdinal") == "2" &&
+                    field("departure") == a.Departure.ToString() && field("samplerDeparture") == "0" &&
+                    field("entryUntil") == p.entryUntil.ToString() && field("tick") == Now.ToString() &&
+                    (field("queuedRequest") == p.requestId) == stale && field("queuedOrdinal") == "1" &&
+                    field("queued") == "1" && field("advance") == "2", "Incomplete diagnostic");
+            }
+        }
+
+        public static void Verify(string root)
+        {
+            // Check between the sampler change and retirement, or consume the
+            // boundary first. No mutable departure flag is shared in either case.
+            foreach (long offset in new[] { -1L, 0L, 1L, 139 * Hz / 1000, 19 * Hz })
+                foreach (bool before in new[] { true, false })
+                    new HandoffFixture(root, offset).CheckOrder(before);
+            var delayed = new HandoffFixture(root, -1);
+            Now += Hz / 2;
+            delayed.CheckOrder(true);
+            var tooLate = new HandoffFixture(root, 1);
+            Set(tooLate.exchange, "firstClearance", Now - 35 * Hz);
+            Reject(() => tooLate.Call("NextSlot", tooLate.queue.Take()), "Invalid recording retirement");
+            var invalid = new HandoffFixture(root, 1);
+            Set(invalid.a, "firstDeparture", invalid.p.issued - 1);
+            Reject(() => invalid.Call("NextSlot", invalid.queue.Take()), "Departure outside recording permission");
+            var late = new HandoffFixture(root, 1);
+            Set(late.a, "firstDeparture", late.p.entryUntil);
+            Reject(() => late.Call("NextSlot", late.queue.Take()), "Departure outside recording permission");
+            var pending = new HandoffFixture(root, 19 * Hz);
+            Set(pending.a, "returned", 0);
+            Reject(() => pending.Call("Check"), "Invocation deadline expired");
+            var early = new HandoffFixture(root, 1);
+            Now += Hz / 2;
+            early.Sample(false);
+            Require(early.exchange.Retirement == Observation.Event.ExchangeFault && early.exchange.Armed == null,
+                "Premature B accepted");
+            var lost = new HandoffFixture(root, 1);
+            File.WriteAllText(Path.Combine(lost.dir, "abort"), "controller lost");
+            lost.Call("NextSlot", lost.queue.Take());
+            Require(lost.exchange.Retirement == Observation.Event.ExchangeAborted && lost.Get("active") == lost.a,
+                "Advanced through abort");
+            new HandoffFixture(root, 1).CheckWorkerFailure(true);
+            new HandoffFixture(root, 1).CheckWorkerFailure(false);
+        }
+    }
+}

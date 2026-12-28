@@ -79,6 +79,32 @@ namespace Lala.Development
     {
         internal TrialExchange Exchange;
 
+        // One LiveTrial per recording. Only the worker binds the request.
+        // The sampler latches the first departure and never resets it.
+        private Permission request;
+        private long firstDeparture;
+        internal int Ordinal => second ? 2 : 1;
+        internal Permission Request => Volatile.Read(ref request);
+        internal long Departure => Interlocked.Read(ref firstDeparture);
+        internal void Depart(long tick) => Interlocked.CompareExchange(ref firstDeparture, tick, 0);
+
+        internal void Bind(Permission value)
+        {
+            if (value.ordinal != Ordinal || Departure != 0 ||
+                Interlocked.CompareExchange(ref request, value, null) != null)
+                throw new InvalidDataException("Recording already departed or bound");
+        }
+
+        internal void CheckDeadlines(long now)
+        {
+            var p = Request;
+            long tick = Departure;
+            if (tick == 0 && now >= p.entryUntil) throw new InvalidDataException("Entry deadline expired");
+            if (tick != 0 && (tick < p.issued || tick >= p.entryUntil))
+                throw new InvalidDataException("Departure outside recording permission");
+            if (now >= p.invokeUntil && !Returned) throw new InvalidDataException("Invocation deadline expired");
+        }
+
         // Distinct one-shot state, one chronological event export for this instance.
         internal LiveTrial(LiveTrial first) : this(first.marker, first.origin, true)
         {
@@ -87,7 +113,7 @@ namespace Lala.Development
         }
         private bool Baseline(TransportSample r, long gap) => true;
         private void Revoke(long seq) { Stop(); }
-        private bool Valid() => Exchange.Valid(start);
+        private bool Valid() => Exchange.Valid(this, start);
         private bool sawStatus;
         private int? lastEntryPosition;
 
@@ -142,7 +168,7 @@ namespace Lala.Development
 
         private bool Enter(TransportSample r)
         {
-            var permission = Exchange.Armed;
+            var permission = Request;
             var decision = idle ? Classify(r, permission, Stopwatch.GetTimestamp()) : Admission.Reject;
             if (decision == Admission.Reject) Reject("RefusedEntry", r.Sequence);
             if (decision != Admission.Confirm) return false;
@@ -173,13 +199,19 @@ namespace Lala.Development
         private string run, output, digest;
         private long simulatorCheck;
         private long previous, issuedOffer, armedAt, lastCheck, intent, count, samples;
-        private int clearance, stopped, departed;
+        private int clearance, stopped;
         private volatile bool failed, aborted;
         internal Observation.Event? Retirement =>
             failed ? Observation.Event.ExchangeFault :
             aborted ? Observation.Event.ExchangeAborted : (Observation.Event?)null;
-        private Permission bound;
-        internal Permission Armed => Volatile.Read(ref bound);
+        // 'trial' follows the sampler. 'active' follows the worker's FIFO.
+        // They may deliberately differ until the worker consumes NextSlot.
+        private LiveTrial active;
+        private Permission bound => active.Request;
+        internal Permission Armed => trial.Request;
+        private string stage;
+        private Permission claiming;
+        private Exception evidenceFailure;
 
         internal TrialExchange(string pending, long origin)
         {
@@ -193,7 +225,7 @@ namespace Lala.Development
                     hostStart = host.StartTime.ToUniversalTime().Ticks };
             request = Path.Combine(home, "inbox", idle.offer + ".request.json");
             claimed = Path.ChangeExtension(Path.ChangeExtension(request, null), ".claimed.json");
-            trial = new LiveTrial(pending, origin, false) { Exchange = this };
+            active = trial = new LiveTrial(pending, origin, false) { Exchange = this };
             worker = new Thread(Run) { IsBackground = true, Name = "Lala trial exchange" };
             worker.Start();
         }
@@ -288,13 +320,13 @@ namespace Lala.Development
             if (Interlocked.CompareExchange(ref advance, 2, 1) == 1)
             {
                 if (!clean || clearance < 2 || !trial.Returned) { Fail(); return; }
-                trial.Stop();
-                trial = new LiveTrial(trial);
+                var retiring = trial;
+                retiring.Stop();
+                trial = new LiveTrial(retiring);
                 clearance = 0;
-                Interlocked.Exchange(ref departed, 0);
-                Enqueue(new Receipt { phase = "NextSlot", tick = row.Tick });
+                Enqueue(new Receipt { phase = "NextSlot", binding = retiring.Request, tick = row.Tick });
             }
-            if (!clean) Interlocked.Exchange(ref departed, 1);
+            if (!clean) trial.Depart(row.Tick);
             QueueSample(row);
             if (!trial.Consumed)
             {
@@ -311,11 +343,11 @@ namespace Lala.Development
             Enqueue(new Receipt { phase = "Observation", tick = row.Tick, sequence = row.Sequence,
                 utc = row.Utc.Ticks, thread = row.Thread, csv = row.Csv(id, origin) });
 
-        internal bool Valid(long first)
+        internal bool Valid(LiveTrial source, long first)
         {
             long now = Stopwatch.GetTimestamp(), seen = Interlocked.Read(ref intent);
-            var permission = Armed;
-            return permission != null && !failed && Volatile.Read(ref stopped) == 0 && seen > 0 && seen <= first &&
+            var permission = source.Request;
+            return ReferenceEquals(source, trial) && permission != null && !failed && Volatile.Read(ref stopped) == 0 && seen > 0 && seen <= first &&
                 now < permission.invokeUntil && now - Interlocked.Read(ref lastCheck) < Hz / 4;
         }
 
@@ -332,6 +364,7 @@ namespace Lala.Development
             Stop();
             if (!worker.Join(1500)) throw new TimeoutException();
             trial.Export();
+            if (evidenceFailure != null) throw new IOException("Exchange diagnostic publication failed", evidenceFailure);
         }
 
         private void Publish(Receipt item)
@@ -365,13 +398,26 @@ namespace Lala.Development
         }
 
         private static bool Uuid(string s) => Guid.TryParseExact(s, "D", out var g) && g != Guid.Empty && g.ToString("D") == s;
-        private void NextSlot(long tick)
+        private void NextSlot(Receipt item)
         {
-            if (prior != null || bound?.profile != "pair" || count != 9 || firstClearance == 0 ||
-                tick <= firstClearance || tick - firstClearance >= 35 * Hz) throw new InvalidDataException();
+            var next = trial;
+            if (prior != null || bound?.profile != "pair" || !ReferenceEquals(item.binding, bound) ||
+                Volatile.Read(ref advance) != 2 || active.Ordinal != 1 || next.Ordinal != 2 ||
+                next.Request != null || next.Departure != 0 || !active.Consumed || !active.Returned ||
+                active.Departure == 0 || count != 9 || firstClearance == 0 ||
+                item.tick <= firstClearance || item.tick - firstClearance >= 35 * Hz)
+                throw new InvalidDataException("Invalid recording retirement");
+
+            // Validate A one last time, including its original gate, pulse and
+            // abort marker. No permission can cross the retirement boundary.
+            Check();
+            if (Volatile.Read(ref stopped) != 0) return;
+            long now = Stopwatch.GetTimestamp();
+            if (item.tick > now || now - firstClearance >= 35 * Hz)
+                throw new InvalidDataException("Retirement outside intermediate Live");
             prior = bound;
             priorRequest = request;
-            Volatile.Write(ref bound, null);
+            active = next;
             idle.offer = Guid.NewGuid().ToString("N");
             idle.tick = idle.sequence = issuedOffer = samples = count = 0;
             Interlocked.Exchange(ref intent, 0);
@@ -400,7 +446,7 @@ namespace Lala.Development
         {
             File.Move(request, claimed);
             var bytes = Read(claimed);
-            var p = Decode<Permission>(bytes);
+            var p = claiming = Decode<Permission>(bytes);
             var r = p.expected;
             long now = Stopwatch.GetTimestamp(), utc = DateTime.UtcNow.Ticks;
             if (p.schema != 1 || !Uuid(p.campaignId) || !Uuid(p.requestId) || p.requestId == p.campaignId ||
@@ -413,17 +459,18 @@ namespace Lala.Development
                 now - p.issued >= 2 * Hz || now >= idle.expires || now - idle.tick >= Hz ||
                 p.entryUntil != p.gateTick + 15 * Hz || now >= p.entryUntil ||
                 p.invokeUntil != Math.Min(p.issued + 30 * Hz, p.gateTick + 40 * Hz) ||
-                Volatile.Read(ref departed) != 0) throw new InvalidDataException();
+                active.Departure != 0) throw new InvalidDataException("Invalid recording request");
             using (var sha = SHA256.Create()) digest = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
             run = Path.Combine(root, "runs", p.campaignId);
             output = Path.Combine(home, "out", p.requestId);
             Local(output);
             Directory.CreateDirectory(output);
-            Volatile.Write(ref bound, p);
+            active.Bind(p);
+            claiming = null;
             Check();
             if (aborted) return;
-            trial.Record("Received", idle.sequence);
-            trial.Record("Armed", idle.sequence);
+            active.Record("Received", idle.sequence);
+            active.Record("Armed", idle.sequence);
         }
 
         private void Check()
@@ -438,10 +485,9 @@ namespace Lala.Development
                 Stop();
                 return;
             }
-            if (File.Exists(request) ||
-                now >= simulatorCheck && LiveTrial.SimulatorPresent() ||
-                now >= p.entryUntil && Volatile.Read(ref departed) == 0 ||
-                now >= p.invokeUntil && !trial.Returned) throw new InvalidDataException();
+            if (File.Exists(request)) throw new InvalidDataException("Consumed permission reappeared");
+            if (now >= simulatorCheck && LiveTrial.SimulatorPresent()) throw new InvalidDataException("Simulator present");
+            active.CheckDeadlines(now);
             if (now >= simulatorCheck) simulatorCheck = now + Hz / 2;
             long pulse = long.Parse(Encoding.ASCII.GetString(Read(Path.Combine(run, "pulse"))), CultureInfo.InvariantCulture);
             var slot = Path.Combine(run, (prior == null ? "01-" : "02-") + p.requestId);
@@ -449,22 +495,24 @@ namespace Lala.Development
             if (File.Exists(path))
             {
                 var value = Decode<StartIntent>(Read(path));
-                if (armedAt == 0 || value.tick < armedAt || value.tick >= p.entryUntil ||
+                long armed = Interlocked.Read(ref armedAt);
+                if (armed == 0 || value.tick < armed || value.tick >= p.entryUntil ||
                     value.tick > Stopwatch.GetTimestamp() || (intent != 0 && intent != value.tick) ||
                     value.digest != digest || !Equal(Encode(value.binding), Encode(p))) throw new InvalidDataException();
                 Interlocked.Exchange(ref intent, value.tick);
             }
             else if (intent != 0) throw new InvalidDataException();
             now = Stopwatch.GetTimestamp();
-            if (pulse < p.gateTick || pulse > now || now - pulse >= 5 * Hz ||
-                Math.Abs((DateTime.UtcNow.Ticks-p.utc)/1e7 - (now-p.issued)/(double)Hz) > 1)
+            if (pulse < p.gateTick || pulse > now || now - pulse >= 5 * Hz)
+                throw new InvalidDataException("Invalid controller pulse");
+            if (Math.Abs((DateTime.UtcNow.Ticks-p.utc)/1e7 - (now-p.issued)/(double)Hz) > 1)
                 throw new InvalidDataException();
             Interlocked.Exchange(ref lastCheck, now);
             string handoff = Path.Combine(slot, "advance.json");
             if (Volatile.Read(ref advance) == 0 && File.Exists(handoff))
             {
                 var value = Decode<StartIntent>(Read(handoff));
-                if (p.profile != "pair" || count != 9 || firstClearance == 0 || !trial.Returned ||
+                if (p.profile != "pair" || count != 9 || firstClearance == 0 || !active.Returned ||
                     value.tick < firstClearance || value.tick > Stopwatch.GetTimestamp() ||
                     value.digest != digest || !Equal(Encode(value.binding), Encode(p)) ||
                     !File.Exists(Path.Combine(slot, "result.json"))) throw new InvalidDataException();
@@ -472,19 +520,70 @@ namespace Lala.Development
             }
         }
 
-        private void Run()
+        [DataContract]
+        private sealed class WorkerFault
+        {
+            [DataMember] public string classification, stage, type, message, stack, instance, campaign;
+            [DataMember] public string requestId, activeRequest, retiringRequest, priorRequest, samplerRequest, offer;
+            [DataMember] public long ordinal, activeOrdinal, samplerOrdinal, departure, samplerDeparture;
+            [DataMember] public long tick, utc, frequency, entryUntil, invokeUntil, firstClearance, offerExpiry;
+            [DataMember] public string queuedRequest;
+            [DataMember] public long queuedOrdinal, queuedTick;
+            [DataMember] public int advance, queued, hresult;
+            [DataMember] public bool completed, returned;
+        }
+
+        private static string Clip(string value, int max) =>
+            value == null || value.Length <= max ? value : value.Substring(0, max);
+
+        // Called only by the existing exchange worker after revocation. Two
+        // create-only records at most. Keep the first error even if rejection
+        // publication also fails. An unavailable diagnostic is an export fault.
+        private void SaveFault(Exception error, string classification, string suffix, Receipt item = null)
         {
             try
             {
+                var sampler = trial;
+                var p = claiming ?? bound ?? prior;
+                int boundary = Volatile.Read(ref advance);
+                var detail = new WorkerFault {
+                    tick = Stopwatch.GetTimestamp(), utc = DateTime.UtcNow.Ticks, frequency = Hz,
+                    classification = classification, stage = Clip(stage, 40),
+                    type = Clip(error.GetType().FullName, 96), hresult = error.HResult,
+                    message = Clip(error.Message, 240), stack = Clip(error.StackTrace, 480),
+                    instance = id.ToString("N"), offer = idle.offer, campaign = Clip(p?.campaignId, 36),
+                    ordinal = p?.ordinal ?? 0, requestId = Clip(p?.requestId, 36),
+                    activeOrdinal = active.Ordinal, activeRequest = bound?.requestId,
+                    retiringRequest = boundary != 0 && prior == null ? bound?.requestId : null,
+                    priorRequest = prior?.requestId, departure = active.Departure, returned = active.Returned,
+                    samplerOrdinal = sampler.Ordinal, samplerRequest = sampler.Request?.requestId,
+                    samplerDeparture = sampler.Departure, entryUntil = p?.entryUntil ?? 0,
+                    invokeUntil = p?.invokeUntil ?? 0, firstClearance = firstClearance, offerExpiry = idle.expires,
+                    queuedRequest = Clip(item?.binding?.requestId, 36), queuedOrdinal = item?.binding?.ordinal ?? 0,
+                    queuedTick = item?.tick ?? 0, advance = boundary, queued = queue.Count, completed = queue.IsAddingCompleted
+                };
+                Write(Path.Combine(root, "Evidence", detail.instance + suffix), detail);
+            }
+            catch (Exception ex) { if (evidenceFailure == null) evidenceFailure = ex; }
+        }
+
+        private void Run()
+        {
+            Receipt item = null;
+            try
+            {
+                stage = "initialise";
                 Local(home);
                 Directory.CreateDirectory(Path.GetDirectoryName(request));
                 while (!queue.IsCompleted)
                 {
-                    if (queue.TryTake(out var item, 50))
+                    stage = "queue";
+                    if (queue.TryTake(out item, 50))
                     {
-                        if (item.phase == "NextSlot") NextSlot(item.tick);
+                        stage = item.phase;
+                        if (item.phase == "NextSlot") NextSlot(item);
                         else if (bound != null) Publish(item);
-                        else if (item.csv != null && Volatile.Read(ref departed) == 0)
+                        else if (item.csv != null && active.Departure == 0)
                         {
                             idle.tick = item.tick;
                             idle.utc = item.utc;
@@ -501,29 +600,42 @@ namespace Lala.Development
                             }
                         }
                     }
+                    item = null;
                     if (Volatile.Read(ref stopped) != 0) continue;
+                    stage = "handoff";
                     if (prior != null && (File.Exists(priorRequest) || File.Exists(Path.Combine(run, "abort"))))
                     {
-                        if (File.Exists(priorRequest)) throw new InvalidDataException();
+                        if (File.Exists(priorRequest)) throw new InvalidDataException("Consumed permission reappeared");
                         aborted = true;
                         Stop();
                         continue;
                     }
-                    if (bound != null) Check();
+                    if (bound != null) { stage = "check"; Check(); }
                     else if (issuedOffer != 0)
                     {
+                        stage = "idle";
                         long now = Stopwatch.GetTimestamp();
                         if (now >= idle.expires || now - idle.tick >= Hz) throw new TimeoutException();
-                        if (File.Exists(request)) Claim();
+                        if (File.Exists(request)) { stage = "claim"; Claim(); }
                     }
                     else if (prior == null && Stopwatch.GetTimestamp() - origin >= 120 * Hz) throw new TimeoutException();
                 }
             }
-            catch (Exception) { Fail(); }
+            catch (Exception ex)
+            {
+                Fail();
+                SaveFault(ex, "ExchangeFault", ".exchange.json", item);
+            }
             if (failed || aborted)
             {
+                stage = "rejection";
                 try { Write(Path.Combine(home, idle.offer + ".rejected.json"), idle); }
-                catch (Exception) { failed = true; }
+                catch (Exception ex)
+                {
+                    string original = failed ? "ExchangeFault" : "ExchangeAborted";
+                    failed = true;
+                    SaveFault(ex, original, ".rejection.json");
+                }
             }
         }
     }

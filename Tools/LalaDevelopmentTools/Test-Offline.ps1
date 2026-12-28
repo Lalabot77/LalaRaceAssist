@@ -1,5 +1,5 @@
 # PowerShell 7, fresh process. No host assemblies, SDK calls, or guard workers. Synthetic exports use a fresh temp folder.
-param([switch]$ControllerFixture)
+param([switch]$ControllerFixture,[switch]$Handoff)
 $ErrorActionPreference = 'Stop'
 $guard = Join-Path $PSScriptRoot '../Snapshot'
 . "$guard/Campaign.ps1"
@@ -113,6 +113,17 @@ if ($ControllerFixture) {
     $exchange = Get-Content -Raw "$PSScriptRoot/TrialExchange.cs"
     $imports = $exchange.Substring(0,$exchange.IndexOf('namespace Lala.Development'))
     $combined = $common + $imports + $src[1] + $obs + $double + $src[3].Substring($src[3].IndexOf('namespace Lala.Development')) + $exchange.Substring($imports.Length)
+    if ($Handoff) {
+        # Only the isolated clock exercise uses a synthetic monotonic tick.
+        $source=$combined.Replace('Stopwatch.GetTimestamp()', 'HandoffFixture.Now')
+        Add-Type -TypeDefinition ($source + (Get-Content -Raw "$PSScriptRoot/Controller/HandoffFixture.cs.txt")) -CompilerOptions '/nowarn:0105'
+        $location=Join-Path ([IO.Path]::GetTempPath()) ("Lala-IB5B1-handoff-"+[guid]::NewGuid())
+        "Private handoff evidence $location"
+        [Lala.Development.HandoffFixture]::Verify($location)
+        'PASS both handoff orders at expiry -1/0/+1 tick, delayed retirement, independent departure and return state'
+        'PASS stale and late admission, wrong or duplicate retirement, abort, stale pulse, premature Replay and retained diagnostics'
+        return
+    }
     Add-Type -TypeDefinition ($combined + (Get-Content -Raw "$PSScriptRoot/Controller/Fixture.cs.txt")) -CompilerOptions '/nowarn:0105'
     return
 }
@@ -417,7 +428,7 @@ $baseline = [datetime]::UtcNow
 $paired = New-PairState $baseline
 $campaign = New-Campaign 2
 foreach ($message in $lines) {
-    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExchangeAborted|ExchangeFault|ExportFault) v=0\.6\.1\.0 id=[0-9a-f]{32} samples=\d+$') {
+    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExchangeAborted|ExchangeFault|ExportFault) v=0\.6\.2\.0 id=[0-9a-f]{32} samples=\d+$') {
         throw 'Unexpected payload'
     }
     $line = '[2026-12-25 12:00:00,000] INFO - ' + $message + [Environment]::NewLine

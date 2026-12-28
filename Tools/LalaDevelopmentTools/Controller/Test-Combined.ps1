@@ -70,6 +70,7 @@ if ($Lane) {
         Protection {
             Invoke-Check Controller/Test-Reliability
             Invoke-Check Test-Offline
+            Invoke-Check Test-Offline @('-ControllerFixture','-Handoff')
             Invoke-Check Test-PairGuard
             Invoke-Check ../Snapshot/Test-Campaign
             Invoke-Check SnapshotPython
@@ -93,7 +94,7 @@ $head=git -C $tools rev-parse HEAD
 if ($LASTEXITCODE -or !$head -or (git -C $tools status --porcelain)) { throw 'Require clean committed candidate' }
 $py=(Get-Command $Python -CommandType Application|Select-Object -First 1).Source
 $inputs=@(Get-ChildItem -File "$tools/*","$tools/Controller/*","$tools/../Snapshot/*" -Include '*.ps1','*.cs','*.cs.txt','*.json','*.py')
-$inputs+=Get-Item "$tools/bin/002IB1/Release/LalaDevelopmentTools.dll"
+$inputs+=Get-Item "$tools/bin/002IB5B1/Release/LalaDevelopmentTools.dll"
 $hashes=$inputs|Get-FileHash
 $hashes|Export-Csv "$Directory/inputs.csv" -NoTypeInformation
 $start=[datetime]::UtcNow

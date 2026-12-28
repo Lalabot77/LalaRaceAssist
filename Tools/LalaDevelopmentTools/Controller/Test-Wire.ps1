@@ -8,7 +8,7 @@ if ($Pair) {
 $p=New-Permission $ctx
 $env:IARequest=ConvertTo-Wire $p
 $env:IAIntent=ConvertTo-Wire ([ordered]@{binding=$p;digest=Get-Digest $env:IARequest;tick=Get-Tick})
-$env:IAPath=(Resolve-Path "$PSScriptRoot/../bin/002IB1/Release/LalaDevelopmentTools.dll").Path
+$env:IAPath=(Resolve-Path "$PSScriptRoot/../bin/002IB5B1/Release/LalaDevelopmentTools.dll").Path
 $check=@'
 $ErrorActionPreference="Stop"
 $a=[Reflection.Assembly]::LoadFile($env:IAPath)
