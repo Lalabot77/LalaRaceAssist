@@ -60,6 +60,54 @@ namespace LaunchPlugin
         [JsonRequired] public List<EngineerDuty> Roster = new List<EngineerDuty>();
         [JsonRequired] public Dictionary<int, EngineerStop> Changes = new Dictionary<int, EngineerStop>();
 
+        // Each selection creates an independent, offline session. The real event,
+        // planner and original-plan directory are never passed to the example view.
+        internal static readonly string[] Examples =
+        {
+            "A · Okayama · Ligier JS P320 · 30 min",
+            "B · Lime Rock · McLaren GT3 EVO · Multi-stop",
+            "C · Daytona · LMP2 · 2 h",
+            "D · Daytona · GT3 · 24 h · Four drivers"
+        };
+
+        internal static EngineerSession Example(int index, string folder)
+        {
+            Require(index >= 0 && index < Examples.Length, "Select an example.");
+            var plan = new EngineerPlan
+            {
+                Source = "EXAMPLE " + Examples[index], Start = new DateTime(2027, 1, 30, 14, 0, 0),
+                Reserve = 3, Formation = 1.5, TyreTime = 28
+            };
+            switch (index)
+            {
+                case 0:
+                    plan.Count = 1; plan.Capacity = 51; plan.Pace = 87; plan.Burn = 2.2;
+                    plan.Lane = 24; plan.Rate = 1.75;
+                    break;
+                case 1:
+                    plan.Count = 3; plan.Capacity = 52; plan.Pace = 52; plan.Burn = 1.65;
+                    plan.Lane = 18; plan.Rate = 2.66; plan.Cadence = 2;
+                    break;
+                case 2:
+                    plan.Count = 4; plan.Capacity = 60; plan.Pace = 99.6; plan.Burn = 3.19;
+                    plan.Reserve = 2; plan.Lane = 25; plan.Rate = 1.79;
+                    plan.Cadence = 2; plan.Parallel = true;
+                    break;
+                case 3:
+                    plan.Count = 36; plan.Capacity = 79.5; plan.Pace = 107; plan.Burn = 3.47;
+                    plan.Lane = 23; plan.Rate = 2.66; plan.Cadence = 2; plan.Parallel = true;
+                    break;
+            }
+            int people = index == 3 ? 4 : index == 0 ? 1 : 2;
+            for (int i = 1; i <= people; ++i)
+                plan.Roster.Add(new EngineerDuty { Driver = "Driver " + i, Runs = index == 2 ? 2 : 1 });
+            var session = new EngineerSession();
+            if (!string.IsNullOrEmpty(folder))
+                session.PlanFolder = Path.Combine(folder, "Examples", Examples[index].Substring(0, 1));
+            session.SetPlan(plan, true, false);
+            return session;
+        }
+
         internal EngineerPlan Copy() => JsonConvert.DeserializeObject<EngineerPlan>(JsonConvert.SerializeObject(this));
         internal static void Require(bool valid, string message)
         {

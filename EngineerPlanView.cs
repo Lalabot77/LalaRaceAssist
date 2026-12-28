@@ -89,11 +89,36 @@ namespace LaunchPlugin
             TrialBand.ItemsSource = new[] { "Local", "Push", "Normal", "Save" };
             TrialTyres.ItemsSource = new[] { "Keep", "OFF", "DRY", "WET" };
             TrialScope.SelectedIndex = TrialBand.SelectedIndex = TrialTyres.SelectedIndex = 0;
+            ExampleChoice.ItemsSource = EngineerPlan.Examples;
+            ExampleChoice.SelectedIndex = 0;
             Roster.ItemsSource = _people;
             StartDate.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
             RunTyres.ItemsSource = new[] { "Default", "OFF", "DRY", "WET" };
             if (_state.Forecast != null) Populate(_state.Forecast.Copy());
         }
+
+        private void OpenExampleClick(object sender, RoutedEventArgs e) => Attempt(() =>
+        {
+            var session = EngineerPlan.Example(ExampleChoice.SelectedIndex, _state.PlanFolder);
+            var copy = new EngineerView(session, null);
+            copy.ExamplePicker.Visibility = copy.FollowControls.Visibility = copy.ImportControls.Visibility =
+                copy.EventHeader.Visibility = copy.Status.Visibility = copy.HistoryTab.Visibility =
+                copy.CarsTab.Visibility = copy.FuelTab.Visibility = Visibility.Collapsed;
+            copy.ExampleTitle.Text = session.Forecast.Source;
+            copy.ExampleBanner.Visibility = Visibility.Visible;
+            copy.PlanInputs.IsExpanded = true;
+            copy.PlanTab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, copy.PlanTab));
+            copy.CloseExample.Click += (s, args) =>
+            {
+                ExampleHost.Content = null;
+                ExampleHost.Visibility = Visibility.Collapsed;
+                Workspace.Visibility = Visibility.Visible;
+                Refresh();
+            };
+            ExampleHost.Content = copy;
+            ExampleHost.Visibility = Visibility.Visible;
+            Workspace.Visibility = Visibility.Collapsed;
+        });
 
         private EngineerTrial _trial;
         private string TrialKey() => string.Join("/", TrialScope.SelectedIndex, TrialBand.SelectedIndex, TrialTyres.SelectedIndex,

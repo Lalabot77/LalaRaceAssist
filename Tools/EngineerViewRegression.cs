@@ -137,6 +137,35 @@ internal static class EngineerViewRegression
             Set(session,"PlanFolder",Path.Combine(args[2],"ExamplePlans"));
             Tap(control,"SavePlan");
             Render(control,1050,Path.Combine(args[2],"RacePlan.png"));
+            var pick=(ComboBox)control.FindName("ExampleChoice");
+            var host=(ContentControl)control.FindName("ExampleHost");
+            var real=Call(session,"Latest");
+            var original=((DataGrid)control.FindName("Schedule")).ItemsSource;
+            var priorEvent=Read(session,"Record");
+            if(real==null || pick.Items.Count!=4 || pick.SelectedIndex!=0) throw new Exception("example picker");
+            for(int i=0;i<4;i++)
+            {
+                pick.SelectedIndex=i;
+                Tap(control,"OpenExample");
+                var copy=(UserControl)host.Content;
+                if(copy==null || ((DataGrid)copy.FindName("Schedule")).Items.Count!=new[]{1,3,4,36}[i] ||
+                    ((FrameworkElement)copy.FindName("FollowControls")).Visibility!=Visibility.Collapsed)
+                    throw new Exception("isolated example "+i);
+                Render(control,900,Path.Combine(args[2],"Example"+i+".png"));
+                string pace=(90+i).ToString();
+                ((TextBox)copy.FindName("PlanPace")).Text=pace;
+                Tap(copy,"BuildSchedule"); Tap(copy,"SavePlan"); Tap(copy,"CloseExample");
+                Tap(control,"OpenExample");
+                copy=(UserControl)host.Content;
+                if(((TextBox)copy.FindName("PlanPace")).Text==pace) throw new Exception("mutated factory");
+                Tap(copy,"LoadOriginal");
+                if(((TextBox)copy.FindName("PlanPace")).Text!=pace) throw new Exception("example reload");
+                Tap(copy,"CloseExample");
+                if(host.Content!=null || original!=((DataGrid)control.FindName("Schedule")).ItemsSource ||
+                    priorEvent!=Read(session,"Record") ||
+                    (double)real.GetType().GetField("Pace",all).GetValue(Call(session,"Latest"))!=96.8)
+                    throw new Exception("owner plan or event changed");
+            }
             Tap(control,"FuelTab");
             var trials = (Expander)control.FindName("Trials");
             trials.IsExpanded=true;
@@ -257,9 +286,9 @@ internal static class EngineerViewRegression
             trials.IsExpanded=false;
             Tap(control,"PlanTab");
             control.UpdateLayout();
-            ((ScrollViewer)control.Content).ScrollToBottom();
+            ((ScrollViewer)control.FindName("Workspace")).ScrollToBottom();
             Render(control,1050,Path.Combine(args[2],"Forecast.png"));
-            ((ScrollViewer)control.Content).ScrollToTop();
+            ((ScrollViewer)control.FindName("Workspace")).ScrollToTop();
             var decision = Make("EngineerServiceDecision");
             Set(decision,"Run",1);
             Set(decision,"Request","MAX / DRY");

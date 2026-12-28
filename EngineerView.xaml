@@ -74,9 +74,15 @@
             <Setter Property="Padding" Value="7,5"/>
         </Style>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <Grid>
+    <ScrollViewer x:Name="Workspace" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="16">
-            <DockPanel Background="#063541" LastChildFill="True">
+            <WrapPanel x:Name="ExampleBanner" Visibility="Collapsed" Background="#063541">
+                <Button x:Name="CloseExample" Content="EXIT EXAMPLE" ToolTip="Discard unsaved edits and return to your unchanged workspace."/>
+                <TextBlock x:Name="ExampleTitle" Foreground="#FFC462" VerticalAlignment="Center" FontWeight="Bold"/>
+                <TextBlock Text="Illustrative inputs · Offline copy · Saves stay with this example." VerticalAlignment="Center"/>
+            </WrapPanel>
+            <DockPanel x:Name="EventHeader" Background="#063541" LastChildFill="True">
                 <TextBlock DockPanel.Dock="Right" x:Name="Clock" Style="{StaticResource Number}" Margin="12,8"/>
                 <TextBlock x:Name="Identity" Style="{StaticResource Number}" Margin="12,8"/>
             </DockPanel>
@@ -166,7 +172,12 @@
             </StackPanel>
             <Border Style="{StaticResource Panel}" x:Name="Plan" Visibility="Collapsed">
                 <StackPanel>
-                    <WrapPanel>
+                    <WrapPanel x:Name="ExamplePicker">
+                        <TextBlock Style="{StaticResource Label}" Text="EXAMPLES" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="ExampleChoice" Width="356" SelectedIndex="0" ToolTip="Choose an illustrative offline schedule."/>
+                        <Button x:Name="OpenExample" Content="OPEN COPY" Click="OpenExampleClick" ToolTip="Edit a fresh example while keeping your event and working plan intact."/>
+                    </WrapPanel>
+                    <WrapPanel x:Name="FollowControls">
                         <Button Content="FOLLOW FROM START" Tag="Follow" Click="SetFollow" ToolTip="Anchor future starts to observed pit boundaries. Requires complete coverage."/>
                         <Button Content="DETACH" Click="SetFollow" ToolTip="Return to the offline schedule."/>
                         <TextBlock x:Name="DriftLabel" VerticalAlignment="Center"/>
@@ -202,7 +213,7 @@
                     </Expander>
                     <Expander x:Name="PlanInputs" IsExpanded="False" ToolTip="Expand to choose LIVE or MANUAL inputs, or edit local pace, tank, service and tyre assumptions." Foreground="#39D9F5" Header="PLANNING INPUTS    /    Strategy snapshot and local assumptions">
                         <StackPanel>
-                    <WrapPanel>
+                    <WrapPanel x:Name="ImportControls">
                         <TextBlock Style="{StaticResource Label}" Text="STRATEGY SNAPSHOT"/>
                         <Button Content="LIVE" Click="ImportBasis" Tag="LIVE"/>
                         <Button Content="MANUAL" Click="ImportBasis" Tag="MANUAL"/>
@@ -227,7 +238,7 @@
                     <WrapPanel>
                         <Button x:Name="BuildSchedule" Content="BUILD FORECAST" Click="BuildPlan"/>
                         <Button x:Name="SavePlan" Content="SAVE ORIGINAL" Click="SavePlanClick" ToolTip="Archive the built schedule as a new original version."/>
-                        <Button Content="LOAD ORIGINAL" Click="LoadPlan" ToolTip="Replace the working schedule with the last saved version."/>
+                        <Button x:Name="LoadOriginal" Content="LOAD ORIGINAL" Click="LoadPlan" ToolTip="Replace the working schedule with the last saved version."/>
                         <Button Content="COPY" Click="CopySchedule"/>
                         <Button Content="PRINT…" Click="PrintSchedule"/>
                     </WrapPanel>
@@ -342,4 +353,6 @@
             </Border>
         </StackPanel>
     </ScrollViewer>
+    <ContentControl x:Name="ExampleHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
+    </Grid>
 </UserControl>

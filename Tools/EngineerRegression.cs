@@ -1287,6 +1287,26 @@ internal static class EngineerRegression
         Check(Value("Observer")==null && Value("LiveAverage")==null,"all observations withdrawn");
     }
 
+    static void Examples()
+    {
+        for (int i=0; i<4; i++)
+        {
+            var sample=EngineerPlan.Example(i,null);
+            var plan=sample.Forecast;
+            var runs=sample.Runs;
+            double total=runs.Sum(r=>r.Seconds+r.Loss);
+            int target=new[]{1800,0,7200,86400}[i];
+            Check(plan.Source.StartsWith("EXAMPLE ") && sample.FollowKey==null && sample.Record==null &&
+                runs.Count==new[]{1,3,4,36}[i] && runs.All(r=>r.Reserve>=plan.Reserve), "offline example "+i);
+            Check(target==0 ? runs[0].Tyres=="OFF" && runs[1].Tyres=="DRY" && runs[1].Loss>runs[0].Loss :
+                total>=target && total<target+plan.Pace, "example duration/service "+i+" "+total);
+            if(i==3) Check(runs.GroupBy(r=>r.Driver).Count(g=>g.Count()==9)==4 &&
+                runs.All(r=>r.Driver!=r.Engineer), "four alternating drivers");
+            plan.Roster[0].Driver="Edited";
+            Check(EngineerPlan.Example(i,null).Forecast.Roster[0].Driver=="Driver 1", "fresh roster "+i);
+        }
+    }
+
     static void Operational()
     {
         var a = new EngineerGapTrend();
@@ -1351,6 +1371,7 @@ internal static class EngineerRegression
 
     static void Run()
     {
+        Examples();
         Operational();
         ObservedRace();
         const string t = EngineerContext.T, y = EngineerContext.Y, g = EngineerContext.G;
