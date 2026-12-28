@@ -58,13 +58,8 @@ internal static class StrategyRegression
             Console.WriteLine("PASS {0} checks ({1} original, {2} stint, {3} timed)", passed, original, passed - original - timed, timed);
             CheckMinimumStops();
             CheckSimulator();
-            var parser = typeof(LalaLaunch).GetMethod("ParseProjectionLapSeconds",
-                BindingFlags.Static | BindingFlags.NonPublic);
-            double Seconds(string text) => (double)parser.Invoke(null, new object[] { text });
-            Check(Seconds("1:26") == 86 && Seconds("01:26") == 86, "planner minutes");
-            Check(Seconds("1:26,5") == 86.5 && Seconds("1:26.125") == 86.125, "planner fractions");
-            Check(Seconds("00:01:26") == 86 && Seconds("1:02:03.500") == 3723.5, "duration preserved");
-            Check(Seconds("1:60") == 0 && Seconds("1:") == 0 && Seconds("") == 0, "invalid pace");
+            CheckPaceRetention();
+            CheckProjectionParsing();
             CheckWetSources();
             CheckFuelEditor();
             CheckStintPresentation();
@@ -201,6 +196,63 @@ internal static class StrategyRegression
         p.IsPlanningModeManual = true;
         Check(p.IsDry && !p.IsFuelPerLapManual && p.FuelPerLap == 3.064, "MANUAL returns dry");
         Console.WriteLine("PASS {0} fuel editor checks", passed - before);
+    }
+
+    private static void CheckProjectionParsing()
+    {
+        var parser = typeof(LalaLaunch).GetMethod("ParseProjectionLapSeconds",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        double Seconds(string text) => (double)parser.Invoke(null, new object[] { text });
+        Check(Seconds("1:26") == 86 && Seconds("01:26") == 86, "planner minutes");
+        Check(Seconds("1:26,5") == 86.5 && Seconds("1:26.125") == 86.125, "planner fractions");
+        Check(Seconds("00:01:26") == 86 && Seconds("1:02:03.500") == 3723.5, "duration preserved");
+        Check(Seconds("1:60") == 0 && Seconds("1:") == 0 && Seconds("") == 0, "invalid pace");
+    }
+
+    private static void CheckPaceRetention()
+    {
+        var track = new TrackStats();
+        track.AvgLapTimeDryText = "1:";
+        Check(track.AvgLapTimeDry == null, "no manufactured pace");
+        track.AvgLapTimeDryText = "1:26";
+        track.AvgLapTimeWetText = "1:36,125";
+        foreach (var input in new[] { "", "1:", "1:28.", "1:60", "0:00", "16:00", "invalid" })
+        {
+            track.AvgLapTimeDryText = track.AvgLapTimeWetText = input;
+            Check(track.AvgLapTimeDry == 86000 && track.AvgLapTimeWet == 96125, "preserve averages " + input);
+        }
+        var json = Type.GetType("Newtonsoft.Json.JsonConvert, Newtonsoft.Json", true);
+        var write = json.GetMethod("SerializeObject", new[] { typeof(object) });
+        var read = json.GetMethod("DeserializeObject", new[] { typeof(string), typeof(Type) });
+        TrackStats Reload() => (TrackStats)read.Invoke(null, new[] { write.Invoke(null, new object[] { track }), typeof(TrackStats) });
+        track = Reload();
+        Check(track.AvgLapTimeDryText == "1:26.000" && track.AvgLapTimeWetText == "1:36.125", "manual restart");
+        var p = Plan(30, 2.2, tank: 100);
+        Set(p, "_isEstimatedLapTimeManual", true);
+        var save = typeof(FuelCalcs).GetMethod("SaveManualAverages", Private);
+        foreach (var text in new[] { "1:26,5", "1:", "0:05", "22:00" })
+        {
+            Set(p, "_estimatedLapTime", text);
+            save.Invoke(p, new object[] { track, false });
+            Check(Reload().AvgLapTimeDry == 86500, "manual planner edit " + text);
+        }
+        track.AvgLapTimeDryText = "1:26";
+        track.AvgFuelPerLapDry = 2.2;
+        track = Reload();
+        Set(p, "_selectedTrackStats", track);
+        Set(p, "_planningMode", FuelCalcs.PlanningMode.Live);
+        Set(p, "_planningSourceMode", FuelCalcs.PlanningSourceMode.LiveSnapshot);
+        Set(p, "_isLiveSessionActive", true);
+        Set(p, "_isEstimatedLapTimeManual", false);
+        p.SetLiveSurfaceSummary(false, "Dry");
+        p.SetLiveLapPaceEstimate(87, 1, false);
+        Check(p.EstimatedLapTime == "1:26.000" && !p.IsLiveLapPaceAvailable, "dry fallback");
+        track.AvgLapTimeDry = 87250;
+        p.SetLiveLapPaceEstimate(87.25, 2, false);
+        Check(!p.IsLiveLapPaceAvailable && Reload().AvgLapTimeDry == 87250, "later learned average retained");
+        p.SetLiveLapPaceEstimate(87.5, 3, false);
+        Check(p.IsLiveLapPaceAvailable && p.LiveAverageLapTimeDisplay.Contains("(live)"), "third lap ready");
+        Console.WriteLine("PASS profile edit, restart, fallback and learning");
     }
 
     private static void CheckWetSources()

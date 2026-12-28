@@ -308,8 +308,6 @@ namespace LaunchPlugin
             // This is crucial because the UI now relies on them.
             ts.BestLapTimeDryText = ts.MillisecondsToLapTimeString(ts.BestLapMsDry);
             ts.BestLapTimeWetText = ts.MillisecondsToLapTimeString(ts.BestLapMsWet);
-            ts.AvgLapTimeDryText = ts.MillisecondsToLapTimeString(ts.AvgLapTimeDry);
-            ts.AvgLapTimeWetText = ts.MillisecondsToLapTimeString(ts.AvgLapTimeWet);
             ts.PitLaneLossSecondsText = ts.PitLaneLossSeconds?.ToString(System.Globalization.CultureInfo.InvariantCulture);
             ts.RefreshFuelPerLapDisplayTextFromStorage();
             ts.AvgDryTrackTempText = ts.AvgDryTrackTemp?.ToString(System.Globalization.CultureInfo.InvariantCulture);

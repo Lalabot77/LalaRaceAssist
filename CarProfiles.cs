@@ -1613,11 +1613,7 @@ namespace LaunchPlugin
             _bestLapMsDryText = string.Empty;
             OnPropertyChanged(nameof(BestLapTimeDryText));
 
-            _suppressAvgLapDrySync = true;
             AvgLapTimeDry = 0;
-            _suppressAvgLapDrySync = false;
-            _avgLapTimeDryText = string.Empty;
-            OnPropertyChanged(nameof(AvgLapTimeDryText));
 
             _suppressDryMinFuelSync = true;
             MinFuelPerLapDry = null;
@@ -1654,11 +1650,7 @@ namespace LaunchPlugin
             _bestLapMsWetText = string.Empty;
             OnPropertyChanged(nameof(BestLapTimeWetText));
 
-            _suppressAvgLapWetSync = true;
             AvgLapTimeWet = 0;
-            _suppressAvgLapWetSync = false;
-            _avgLapTimeWetText = string.Empty;
-            OnPropertyChanged(nameof(AvgLapTimeWetText));
 
             _suppressWetMinFuelSync = true;
             MinFuelPerLapWet = null;
@@ -1852,8 +1844,6 @@ namespace LaunchPlugin
         [JsonProperty] public int? DryFuelSampleCount { get => _dryFuelSampleCount; set { if (_dryFuelSampleCount != value) { _dryFuelSampleCount = value; OnPropertyChanged(); } } }
 
         private int? _avgLapTimeDry;
-        private string _avgLapTimeDryText;
-        private bool _suppressAvgLapDrySync = false;
 
         [JsonProperty]
         public int? AvgLapTimeDry
@@ -1881,37 +1871,27 @@ namespace LaunchPlugin
                         catch { }
                     }
 
-                    if (!_suppressAvgLapDrySync)
-                    {
-                        _suppressAvgLapDrySync = true;
-                        AvgLapTimeDryText = MillisecondsToLapTimeString(_avgLapTimeDry);
-                        _suppressAvgLapDrySync = false;
-                    }
+                    OnPropertyChanged(nameof(AvgLapTimeDryText));
                 }
             }
         }
-
 
         public string AvgLapTimeDryText
         {
-            get => _avgLapTimeDryText;
+            get => AvgLapTimeDry > 0 ? MillisecondsToLapTimeString(AvgLapTimeDry) : string.Empty;
             set
             {
-                if (_avgLapTimeDryText != value)
+                // An incomplete edit is not a request to clear learned history.
+                var parsed = LapTimeStringToMilliseconds(value?.Replace(',', '.'));
+                if (parsed >= 20000 && parsed <= 900000 && AvgLapTimeDry != parsed)
                 {
-                    _avgLapTimeDryText = value;
-                    OnPropertyChanged();
-                    var parsed = LapTimeStringToMilliseconds(value);
-                    if (!_isHydrating && !_suppressAvgLapDrySync && parsed.HasValue && AvgLapTimeDry != parsed)
-                    {
-                        MarkAvgLapUpdatedDry("Manual");
-                    }
-                    _suppressAvgLapDrySync = true;
+                    if (!_isHydrating) MarkAvgLapUpdatedDry("Manual");
                     AvgLapTimeDry = parsed;
-                    _suppressAvgLapDrySync = false;
                 }
+                else OnPropertyChanged();
             }
         }
+
         private int? _dryLapTimeSampleCount;
         [JsonProperty] public int? DryLapTimeSampleCount { get => _dryLapTimeSampleCount; set { if (_dryLapTimeSampleCount != value) { _dryLapTimeSampleCount = value; OnPropertyChanged(); } } }
 
@@ -2062,8 +2042,6 @@ namespace LaunchPlugin
         [JsonProperty] public int? WetFuelSampleCount { get => _wetFuelSampleCount; set { if (_wetFuelSampleCount != value) { _wetFuelSampleCount = value; OnPropertyChanged(); } } }
 
         private int? _avgLapTimeWet;
-        private string _avgLapTimeWetText;
-        private bool _suppressAvgLapWetSync = false;
 
         [JsonProperty]
         public int? AvgLapTimeWet
@@ -2091,37 +2069,27 @@ namespace LaunchPlugin
                         catch { }
                     }
 
-                    if (!_suppressAvgLapWetSync)
-                    {
-                        _suppressAvgLapWetSync = true;
-                        AvgLapTimeWetText = MillisecondsToLapTimeString(_avgLapTimeWet);
-                        _suppressAvgLapWetSync = false;
-                    }
+                    OnPropertyChanged(nameof(AvgLapTimeWetText));
                 }
             }
         }
-
 
         public string AvgLapTimeWetText
         {
-            get => _avgLapTimeWetText;
+            get => AvgLapTimeWet > 0 ? MillisecondsToLapTimeString(AvgLapTimeWet) : string.Empty;
             set
             {
-                if (_avgLapTimeWetText != value)
+                // An incomplete edit is not a request to clear learned history.
+                var parsed = LapTimeStringToMilliseconds(value?.Replace(',', '.'));
+                if (parsed >= 20000 && parsed <= 900000 && AvgLapTimeWet != parsed)
                 {
-                    _avgLapTimeWetText = value;
-                    OnPropertyChanged();
-                    var parsed = LapTimeStringToMilliseconds(value);
-                    if (!_isHydrating && !_suppressAvgLapWetSync && parsed.HasValue && AvgLapTimeWet != parsed)
-                    {
-                        MarkAvgLapUpdatedWet("Manual");
-                    }
-                    _suppressAvgLapWetSync = true;
+                    if (!_isHydrating) MarkAvgLapUpdatedWet("Manual");
                     AvgLapTimeWet = parsed;
-                    _suppressAvgLapWetSync = false;
                 }
+                else OnPropertyChanged();
             }
         }
+
         private int? _wetLapTimeSampleCount;
         [JsonProperty] public int? WetLapTimeSampleCount { get => _wetLapTimeSampleCount; set { if (_wetLapTimeSampleCount != value) { _wetLapTimeSampleCount = value; OnPropertyChanged(); } } }
 

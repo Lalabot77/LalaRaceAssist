@@ -3357,8 +3357,8 @@ namespace LaunchPlugin
         if (wet ? track.WetConditionsLocked : track.DryConditionsLocked) return;
         if (IsEstimatedLapTimeManual)
         {
-            var ms = track.LapTimeStringToMilliseconds(EstimatedLapTime);
-            if (ms > 0)
+            var ms = track.LapTimeStringToMilliseconds(EstimatedLapTime?.Replace(',', '.'));
+            if (ms >= 20000 && ms <= 900000)
             {
                 if (wet) { track.AvgLapTimeWet = ms; track.MarkAvgLapUpdatedWet("Planner save"); }
                 else { track.AvgLapTimeDry = ms; track.MarkAvgLapUpdatedDry("Planner save"); }

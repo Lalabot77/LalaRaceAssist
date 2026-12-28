@@ -1121,8 +1121,8 @@
                                         <TextBox Grid.Row="1" Grid.Column="1"
                                              Margin="0,6,0,0"
                                              TextAlignment="Right"
-                                             Text="{Binding AvgLapTimeDryText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="Manual override for average dry lap time (m:ss.fff)."/>
+                                             Text="{Binding AvgLapTimeDryText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             ToolTip="Average dry lap (m:ss or m:ss.fff, 20–900 s). Leave the field to apply. Invalid edits retain the last value. Use Relearn to clear."/>
                                         <StackPanel
                                             Grid.Row="1"
                                             Grid.Column="2"
@@ -1298,8 +1298,8 @@
                                         <TextBox Grid.Row="1" Grid.Column="1"
                                              Margin="0,6,0,0"
                                              TextAlignment="Right"
-                                             Text="{Binding AvgLapTimeWetText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="Manual override for average wet lap time (m:ss.fff)."/>
+                                             Text="{Binding AvgLapTimeWetText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             ToolTip="Average wet lap (m:ss or m:ss.fff, 20–900 s). Leave the field to apply. Invalid edits retain the last value. Use Relearn to clear."/>
                                         <StackPanel
                                             Grid.Row="1"
                                             Grid.Column="2"
