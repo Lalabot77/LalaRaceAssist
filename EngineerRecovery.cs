@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using Newtonsoft.Json;
 
 namespace LaunchPlugin
@@ -106,7 +105,24 @@ namespace LaunchPlugin
 
     internal sealed class RecoveryPreview
     {
-        internal readonly Guid Request = Guid.NewGuid();
+        internal readonly EngineerOperation Proposal;
+        internal bool Submitted;
+        internal readonly Guid Request;
+        private readonly Delegate _provider, _admission;
+        internal RecoveryPreview(EngineerStore owner, Delegate provider, Delegate admission)
+        {
+            _provider = provider;
+            _admission = admission;
+            Proposal = new EngineerOperation(owner);
+            Request = Proposal.Id;
+        }
+        internal bool IssuedFor(EngineerStore store) => store != null && Proposal.Store == store && Proposal.Id == Request;
+        internal RecoveryPreview Freeze() => (RecoveryPreview)MemberwiseClone();
+        internal string Acknowledgement() => JsonConvert.SerializeObject(new {
+            Request, Source.PlanId, Source.Revision, Forecast = Revision, Operations, Visits, Index, Decision,
+            Epoch, Progress, Time, Now, Pit, Following, Reach, Fuel, Burn, Laps, Reserve, Capacity, FollowingLaps,
+            ReserveFraction, FuelSource, BurnSource, Mode, ReportAge, Range, Undo
+        });
         internal EngineerCheckpoint Source;
         internal EngineerFrame Frame;
         internal int Revision, Operations, Visits, Index, Decision;
@@ -140,6 +156,7 @@ namespace LaunchPlugin
         // The prospective undo window has no original fuel advice of its own.
         // Its displayed preview still goes through SameDecision at Apply and commit.
         internal bool SameContext(RecoveryPreview other) => other != null && Source == other.Source &&
+            _provider == other._provider && _admission == other._admission &&
             Decision == other.Decision && Revision == other.Revision && Operations == other.Operations && Visits == other.Visits &&
             Index == other.Index && Epoch == other.Epoch && Frame.Generation == other.Frame.Generation &&
             Frame.Local == other.Frame.Local && Frame.Driving == other.Frame.Driving &&
@@ -182,6 +199,7 @@ namespace LaunchPlugin
             _loadedPlan = Guid.Empty;
             var retired = prior.Copy();
             retired.Superseded = true;
+            retired.Revision = checked(prior.Revision + 1);
             Record.Recovery = retired;
             // An offline edit can still detach. Without authority it has no durable
             // retirement yet, so report that state and retry before any replacement.
@@ -288,7 +306,7 @@ namespace LaunchPlugin
                 var f = _lastObservation;
                 if (c == null || c.Gaps.Count == 0 || f == null || f.Event + "/" + f.Entry != c.Key ||
                     !(Clock >= c.Through && Clock - c.Green < 604800) || _returning) return null;
-                var p = new RecoveryPreview {
+                var p = new RecoveryPreview(_store, RecoveryAuthority, Admit) {
                     Source = c, Frame = f, Epoch = QualifiedEpoch(), Revision = ForecastRevision, Decision = _decision,
                     Operations = Ops.Revision, Visits = Record.Actual.Count, Time = Clock.Value,
                     Progress = Progress ?? -1, Now = c.Utc(Clock.Value), Undo = undo
@@ -352,17 +370,21 @@ namespace LaunchPlugin
             return preview.Block == null && preview.SameDecision(check);
         }
 
-        // Accept a request into the existing ordered writer. Publish only after atomic replacement.
+        // Queue the acknowledged decision. Publish only after a verified receipt.
         internal bool RequestRecovery(RecoveryPreview p, bool acknowledged)
         {
             lock (Sync)
             {
-                if (p == null || !acknowledged || Record?.Recovery == null || p.Source.Key != Record.Key) return false;
-                if (Record.Recovery.Audit.Any(a => a.Request == p.Request)) return true;
+                if (p == null || !acknowledged || _ending || Admit == null || Record?.Recovery == null ||
+                    !p.IssuedFor(_store) || p.Source?.Key != Record.Key || _store.Blocked) return false;
+                // The audit is historical evidence, never a substitute acknowledgement.
+                if (p.Submitted || Record.Recovery.Audit.Any(a => a.Request == p.Request))
+                {
+                    RecoveryMessage = "Duplicate request refused · review again";
+                    return false;
+                }
                 if (_committing || !_tail.IsCompleted || !Current(p)) return false;
                 var c = p.Source.Copy();
-                var store = _store;
-                int version = _saveVersion;
                 var last = c.Audit.LastOrDefault();
                 var action = new RecoveryAction {
                     Request = p.Request, At = Clock.Value, Progress = Progress.Value, Epoch = p.Epoch.Value,
@@ -384,51 +406,37 @@ namespace LaunchPlugin
                 snapshot.Recovery = c;
                 _committing = true;
                 RecoveryMessage = "Saving recovery decision…";
-                _tail = _tail.ContinueWith(_ =>
-                {
-                    try
-                    {
-                        BeforeWrite?.Invoke();
-                        c.Validate(snapshot);
-                        store.Prepare(snapshot.Encode(), true);
-                        lock (Sync)
-                        {
-                            if (_store != store || version != _saveVersion || !Current(p))
-                            {
-                                RecoveryMessage = "Evidence changed · review again";
-                                return;
-                            }
-                            CommitSnapshot(store, snapshot, p.Epoch, () => store.Commit(c));
-                            Record.Recovery = c;
-                            _loadedPlan = c.PlanId;
-                            Original = c.Original;
-                            Forecast = c.Forecast;
-                            ForecastRevision = c.Revision;
-                            ClearFollowContext();
-                            _fixedSchedule = !p.Undo;
-                            _followingEpoch = p.Undo ? null : p.Epoch;
-                            FollowKey = p.Undo ? null : c.Key;
-                            _advanced = p.Undo ? 0 : c.Index;
-                            _anchorVisits = action.Visits;
-                            Runs = c.Rows.Select(r => r.Copy()).ToList();
-                            if (_fixedSchedule) FixedStatus();
-                            else Drift = "DETACHED / PARTIAL HISTORY";
-                            _undo = p.Undo ? null : new RecoveryPreview {
-                                Source = c, Epoch = p.Epoch, Frame = p.Frame, Revision = c.Revision, Time = action.At, Decision = _decision,
-                                Operations = p.Operations, Visits = action.Visits, Progress = action.Progress,
-                                Index = c.Index, Pit = action.After, Undo = true
-                            };
-                            RecoveryMessage = Drift;
-                        }
-                    }
-                    catch (Exception)
-                    {
-                        lock (Sync) if (_store == store) RecoveryMessage = "Recovery not committed · check event storage";
-                    }
-                    finally { lock (Sync) _committing = false; }
-                }, TaskScheduler.Default);
+                p.Submitted = true;
+                snapshot.Proposal = p.Proposal;
+                snapshot.Transaction = p.Request;
+                QueueWrite(snapshot, null, p.Epoch, p.Undo ? "Undo" : "Apply", p.Freeze());
                 return true;
             }
+        }
+
+        private void PublishRecovery(EngineerCheckpoint c, RecoveryPreview p)
+        {
+            var action = c.Audit.Last();
+            Record.Recovery = c;
+            _loadedPlan = c.PlanId;
+            Original = c.Original;
+            Forecast = c.Forecast;
+            ForecastRevision = c.Revision;
+            ClearFollowContext();
+            _fixedSchedule = !p.Undo;
+            _followingEpoch = p.Undo ? null : p.Epoch;
+            FollowKey = p.Undo ? null : c.Key;
+            _advanced = p.Undo ? 0 : c.Index;
+            _anchorVisits = action.Visits;
+            Runs = c.Rows.Select(r => r.Copy()).ToList();
+            if (_fixedSchedule) FixedStatus();
+            else Drift = "DETACHED / PARTIAL HISTORY";
+            _undo = p.Undo ? null : new RecoveryPreview(_store, RecoveryAuthority, Admit) {
+                Source = c, Epoch = p.Epoch, Frame = p.Frame, Revision = c.Revision, Time = action.At, Decision = _decision,
+                Operations = p.Operations, Visits = action.Visits, Progress = action.Progress,
+                Index = c.Index, Pit = action.After, Undo = true
+            };
+            RecoveryMessage = Drift;
         }
 
         private void FixedStatus()

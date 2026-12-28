@@ -196,6 +196,7 @@ namespace LaunchPlugin
             {
                 EngineerPlan.Require(!follow || FollowKey != null || Record == null || !Record.Actual.Any(x => x.Decision != null),
                     "This race already has detached service decisions. Review the offline schedule.");
+                EngineerPlan.Require(_successorOf == null, "Wait for checkpoint replacement.");
                 EngineerPlan.Require(!_fixedSchedule || !follow, "Detach the fixed schedule before replanning.");
                 var rows = Project(plan, follow);
                 var basis = original ? plan.Copy() : Original;
@@ -212,7 +213,7 @@ namespace LaunchPlugin
                     // Only an explicit, eligible Follow can start a new lineage. Suspend and
                     // automatic service projections never pass through this replacement path.
                     epoch = QualifiedEpoch();
-                    EngineerPlan.Require(epoch.HasValue && FollowKey == null && prior.Gaps.Count == 0 &&
+                    EngineerPlan.Require(epoch.HasValue && !_store.Blocked && Admit != null && !_ending && FollowKey == null && prior.Gaps.Count == 0 &&
                         prior.Audit.Count == 0 && prior.Key == Record.Key && basis?.Start == plan.Start &&
                         Progress >= prior.Progress && Clock >= prior.Through && _lane == false,
                         "Replacement requires qualified continuous Follow and a matching original.");
@@ -229,8 +230,13 @@ namespace LaunchPlugin
                 if (replacement != null)
                 {
                     if (_failed) Save(); // order a failed or deferred retirement ahead of its successor
+                    // Do not expose successor authority until both writes are verified.
+                    FollowKey = null;
+                    _successorOf = prior;
                     CaptureRows(replacement);
                     Save(prior, epoch);
+                    Record.Recovery = prior;
+                    _loadedPlan = Guid.Empty;
                 }
                 else if (follow && RecoveryAuthority != null)
                 {

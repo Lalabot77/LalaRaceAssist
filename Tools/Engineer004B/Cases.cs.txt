@@ -1,0 +1,298 @@
+// Inserted into the existing synthetic Daytona case after construction of plan.
+if (phase.StartsWith("storage/"))
+{
+    var args = phase.Split('/');
+    string operation = args[1], cut = args[2];
+    const string storageKey = Event + "/77-77";
+    var reader = new EngineerStore(folder, storageKey);
+    string PathOf() => Directory.GetFiles(folder, "*.json").Single();
+    int Receipts() => File.ReadLines(PathOf()+".journal").Count(line => line.EndsWith(" C"));
+    void Arm()
+    {
+        Probe.Session = session;
+        Probe.Cut = cut;
+    }
+    if (operation == "blocked" || operation == "busy")
+    {
+        var before = Directory.GetFiles(folder).Where(x=>!x.EndsWith(".lock")).ToDictionary(x => x, File.ReadAllBytes);
+        epoch = 99;
+        Restart(Now+5);
+        Arm();
+        check(session.Storage == "Recovery required" && session.FollowKey == null &&
+            session.InspectRecovery() == null, "cold reconciliation protects " + cut);
+        Tick(Now+6);
+        session.Flush();
+        check(before.All(kv => File.ReadAllBytes(kv.Key).SequenceEqual(kv.Value)) &&
+            Directory.GetFiles(folder).Length == before.Count+1, "no destructive return");
+        Probe.Check(0,0,0,0);
+        return;
+    }
+    if (operation == "verify")
+    {
+        Guid id = Guid.Parse(args[3]);
+        int originalCount = Receipts();
+        var loaded = reader.Read(storageKey);
+        check(loaded.Transaction == id && Receipts() == originalCount + (args[4] == "repair" ? 1 : 0),
+            "exact receipt reconciled");
+        check(reader.Read(storageKey).Transaction == id, "idempotent read");
+        if (cut == "Apply" || cut == "Undo")
+        {
+            var actions = loaded.Recovery.Audit;
+            check(actions.Last().Request == id && actions.Count == (cut == "Apply" ? 1 : 2) &&
+                RecoveryPreview.Z(loaded.Recovery.Rows[15].PitUtc) == (cut == "Apply" ? "0435Z" : "0440Z") &&
+                RecoveryPreview.Z(loaded.Recovery.Rows[16].PitUtc) == "0520Z", "exact operational effect");
+        }
+        if (cut == "Save") check(loaded.Operations.Max, "save effect");
+        if (cut == "Report") check(loaded.Operations.Quantity == 48 && loaded.Operations.ConfirmationProgress == .1 &&
+            loaded.Operations.ReportedAt == 2 && loaded.Operations.ConfirmationLap == 1, "confirmed origin preserved");
+        if (cut == "Reset") check(loaded.ProtectedReserve && loaded.PitReservePercent == null, "protected reset");
+        if (cut == "Retired") check(loaded.Recovery.Superseded, "retired");
+        if (cut == "Successor") check(!loaded.Recovery.Superseded && loaded.Recovery.Revision > 1, "successor");
+        if (cut == "Return") check(loaded.Recovery.Gaps.Single().Unverified == 5, "detached return gap");
+        int count = Receipts();
+        epoch = 99;
+        if (cut == "Reset")
+        {
+            Restart(Now+1,false);
+            check(session.Storage == "Reserve held", "reset still needs authority");
+        }
+        Restart(Now+2);
+        check(session.FollowKey == null, "never restore Follow");
+        for (int i=0; i<4; i++)
+        {
+            check(session.Act(i % 2 == 0 ? "Clear" : "Select"), "rotation");
+            session.Flush();
+        }
+        check(Receipts() >= count + 4, "multiple backup rotations");
+        Arm();
+        if (cut == "Apply" || cut == "Undo")
+        {
+            var challenge = session.InspectRecovery("0436Z");
+            typeof(RecoveryPreview).GetField("Request", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).SetValue(challenge,id);
+            check(!session.RequestRecovery(challenge,true), "changed intent refused after restart");
+        }
+        var duplicate = reader.Read(storageKey);
+        duplicate.Proposal = new EngineerOperation(reader);
+        // Deliberately bypass issuance to challenge the durable ID set itself.
+        typeof(EngineerOperation).GetField("Id",System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic).SetValue(duplicate.Proposal,id);
+        duplicate.Transaction = id;
+        Reject(()=>reader.Write(duplicate,null,null,null,null,"Save",null),"rotated ID remains spent");
+        var foreign = new EngineerStore(Path.Combine(folder,"other"),storageKey);
+        foreign.Read(storageKey);
+        Reject(()=>foreign.Write(duplicate,null,null,null,null,"Save",null),"foreign destination refused");
+        Probe.Check(0,0,0,0);
+        return;
+    }
+    if (operation == "First")
+    {
+        Restart(0);
+        Arm();
+        Tick(1);
+        session.Flush();
+        return;
+    }
+    Restart(0);
+    Tick(1);
+    session.Flush();
+    if (operation == "Load")
+    {
+        Arm();
+        var start = Probe.Stamp();
+        int baseline = Receipts();
+        for (int i=1;i<=960;i++)
+        {
+            if (!session.Confirm(session.EditToken,45+i%2,3.2)) throw new Exception("report");
+            session.Flush();
+            if (i%25 == 0) Tick(i/25+1);
+        }
+        double elapsed = Probe.Ms(start);
+        Probe.Check(960,960,960,960);
+        check(Receipts()==baseline+960,"960 receipts");
+        long cold = Probe.Stamp();
+        check(reader.Read(storageKey).Operations.Quantity == 45, "final report");
+        double ms = Probe.Ms(cold);
+        double P(System.Collections.Generic.List<double> times, double rank) =>
+            times.OrderBy(t=>t).ElementAt((int)Math.Ceiling(times.Count*rank)-1);
+        Console.WriteLine("LOAD 960 elapsedMs={0:F2} journalBytes={1} eventBytes={2} coldMs={3:F3} prep50/95={4:F3}/{5:F3} replace50/95={6:F3}/{7:F3}",
+            elapsed,new FileInfo(PathOf()+".journal").Length,new FileInfo(PathOf()).Length,ms,
+            P(Probe.Preparation,.5),P(Probe.Preparation,.95),P(Probe.Replacement,.5),P(Probe.Replacement,.95));
+        return;
+    }
+    if (operation == "Queue")
+    {
+        session.Admit = null;
+        Arm();
+        int n=0, start = Receipts();
+        session.BeforeWrite = () => { if (++n==1 && cut=="failure") throw new IOException(); };
+        lock (session.Sync) { session.Act("Select"); session.Act("Clear"); session.Act("Select"); }
+        session.Flush();
+        bool failed = cut=="failure";
+        check(n==(failed?1:3) && Receipts()==start+(failed?0:3) &&
+            session.Storage==(failed?"Unsaved":"Local") && reader.Read(storageKey).Operations.Max!=failed, "ordered queue");
+        Probe.Check(0,0,failed?0:3,failed?0:3);
+        return;
+    }
+    if (operation == "Visits")
+    {
+        local = driver;
+        Tick(2);
+        for (int i=3;i<=6;i+=3)
+        {
+            var laneFrame = Tick(i,true);
+            session.ObserveService(laneFrame,true,EngineerFuelResult.Unknown,null);
+            session.Flush();
+            if (i==6) driver++;
+            Tick(i+1,true);
+            session.Flush();
+            var leave = Tick(i+2);
+            session.ObserveService(leave,false,EngineerFuelResult.Completed,0);
+            session.Flush();
+        }
+        var loaded = reader.Read(storageKey);
+        check(loaded.Actual.Count==2 && loaded.Actual[0].ActualFuelAdded==0 &&
+            loaded.Actual[1].FuelResult==EngineerFuelResult.Interrupted && loaded.Actual[1].DriverChanged &&
+            loaded.Drivers.Count==2, "sealed visits, observed zero and interrupted substitution");
+        return;
+    }
+    if (operation == "Reset" || operation == "Combined")
+    {
+        reserve = .05;
+        Tick(2);
+        check(session.AdjustFuel(session.EditToken,"ReserveDown"),"set zero");
+        session.Flush();
+        check(reader.Read(storageKey).PitReservePercent==0, "explicit zero");
+        check(session.AdjustFuel(session.EditToken,"ReserveUp"),"nonzero");
+        session.Flush();
+        check(reader.Read(storageKey).PitReservePercent==5, "event override");
+    }
+    if (operation == "Report")
+    {
+        pct = .1;
+        Tick(2);
+        check(session.EditFuel(session.EditToken,48,3.2), "working quantity");
+        session.Act("Select");
+        session.Flush();
+        check(reader.Read(storageKey).Operations.Quantity == null,"working never promoted");
+        pct = .2;
+        Tick(3);
+    }
+    if (operation != "Save" && operation != "Report" && operation != "Reset")
+    {
+        session.SetPlan(plan,true,true);
+        session.Flush();
+        if (operation == "Successor")
+        {
+            session.SetPlan(plan,false,false);
+            session.Flush();
+            check(reader.Read(storageKey).Recovery.Superseded, "durable retirement");
+        }
+        else if (operation != "Retired")
+        {
+            for (int t=3;t<=Last;t+=2) Tick(t,false,false);
+            session.Flush();
+            session.Suspend();
+            if (operation != "Return")
+            {
+                Tick(Now);
+                session.Flush();
+                if (operation == "Undo")
+                {
+                    check(session.RequestRecovery(session.InspectRecovery("0435Z"),true),"setup apply");
+                    session.Flush();
+                }
+            }
+        }
+    }
+    var previousBytes = File.ReadAllBytes(PathOf());
+    int receipts = Receipts();
+    var path = PathOf();
+    var parked = new System.Threading.ManualResetEventSlim();
+    var release = new System.Threading.ManualResetEventSlim();
+    Arm();
+    Probe.Step = point => {
+        if (point=="pending" && cut=="withdraw") epoch++;
+        if (point=="pending" && cut=="changed") { session.EditFuel(session.EditToken,42,3.2); }
+        if (point=="pending" && cut=="service") Tick(Now+1,true);
+        if (point=="admitted" && cut=="late") epoch++;
+        if (point=="replace" && cut=="iofail") throw new IOException();
+        if (point=="replace" && cut=="missing")
+        {
+            File.Copy(path,path+".bak",true);
+            File.Delete(path);
+            throw new IOException();
+        }
+        if ((point=="replace" && (cut=="shutdown" || cut=="switch" || cut=="edit")) ||
+            (point=="pending" && cut=="journalwait"))
+        {
+            parked.Set();
+            if (!release.Wait(15000)) throw new TimeoutException();
+        }
+    };
+    if (cut=="denied") commit=false;
+    if (operation=="Save") check(session.Act("Select"),"save requested");
+    else if (operation=="Reset") check(session.AdjustFuel(session.EditToken,"InheritReserve"),"reset requested");
+    else if (operation=="Report") check(session.ConfirmFuel(session.EditToken),"confirmed");
+    else if (operation=="Return") Tick(Now);
+    else if (operation=="Retired") session.SetPlan(plan,false,false);
+    else if (operation=="Successor") session.SetPlan(plan,false,true);
+    else check(session.RequestRecovery(operation=="Undo" ? session.InspectRecovery(null,true) :
+        session.InspectRecovery("0435Z"),true), "queue " + operation);
+    if (cut=="shutdown" || cut=="switch" || cut=="edit" || cut=="journalwait")
+    {
+        check(parked.Wait(5000), "writer parked");
+        bool entered = System.Threading.Monitor.TryEnter(session.Sync,1000);
+        check(entered, "independent owner lock");
+        System.Threading.Monitor.Exit(session.Sync);
+        long start = Probe.Stamp();
+        for (int i=0;i<600;i++) Tick(Now);
+        Console.WriteLine("CALLBACKS " + cut + " 600 ms " + Probe.Ms(start).ToString("F3"));
+        if (cut=="switch") { race+="-other"; generation++; Tick(Now); }
+        if (cut=="edit") check(session.EditFuel(session.EditToken,42,3.2),"later edit");
+        var drain = System.Threading.Tasks.Task.Run(()=>{ if(cut=="shutdown") session.Shutdown(); else session.Flush(); });
+        check(!drain.Wait(40), "drain waits outside lock");
+        start=Probe.Stamp();
+        release.Set();
+        check(drain.Wait(5000), "drained");
+        Console.WriteLine("DRAIN " + cut + " ms " + Probe.Ms(start).ToString("F3"));
+    }
+    session.Flush();
+    session.Flush();
+    if (cut=="iofail" || cut=="missing")
+    {
+        Probe.Check(1,1,1,0);
+        check(session.Storage=="Unsaved" && (cut=="missing" ? !File.Exists(path) &&
+            File.ReadAllBytes(path+".bak").SequenceEqual(previousBytes) : File.ReadAllBytes(path).SequenceEqual(previousBytes)),
+            "failed delivery preserves predecessor");
+        return;
+    }
+    if (cut=="service")
+    {
+        check(session.Record.Actual.Count==1 && reader.Read(storageKey).Recovery.Audit.Count==0 &&
+            reader.Read(storageKey).Actual.Count==1, "service supersedes only Apply");
+        Probe.Check(1,1,1,1);
+        return;
+    }
+    if (cut=="withdraw" || cut=="changed" || cut=="denied")
+    {
+        Probe.Check(cut=="denied"?1:0,0,0,0);
+        check(File.ReadAllBytes(path).SequenceEqual(previousBytes) && Receipts()==receipts &&
+            File.ReadLines(path+".journal").Last().EndsWith(" R"), "positive refusal");
+        if (operation=="Successor") check(reader.Read(storageKey).Recovery.Superseded,"still retired");
+        return;
+    }
+    Probe.Check(1,1,1,1);
+    var result = reader.Read(storageKey);
+    check(Receipts()==receipts+1 && result.Transaction==Probe.Id,"one verified receipt");
+    if (operation=="Apply" || operation=="Combined")
+    {
+        check(result.Recovery.Audit.Count==1 && RecoveryPreview.Z(result.Recovery.Rows[15].PitUtc)=="0435Z","one effect");
+        if (operation=="Combined") check(result.PitReservePercent==5 && result.ProtectedReserve,"one permission covers both");
+        if (cut=="edit") check(Equals(session.Operation("Fuel"),42d) && result.Operations.Quantity==null,"newer working edit retained");
+        if (cut=="switch") check(session.Record.Key!=storageKey && session.Record.Recovery==null,"original destination only");
+        if (cut=="late" || cut=="shutdown" || cut=="switch" || cut=="edit") check(session.FollowKey==null,"late completion detached");
+    }
+    Console.WriteLine("RESULT " + Probe.Id);
+    return;
+}

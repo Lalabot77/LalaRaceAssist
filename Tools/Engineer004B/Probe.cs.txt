@@ -1,0 +1,51 @@
+// Only compiled in the disposable projection. The controller owns the cut marker.
+using System;
+using System.IO;
+using System.Diagnostics;
+using System.Threading;
+using System.Collections.Generic;
+using LaunchPlugin;
+
+internal static class Probe
+{
+    internal static string Cut;
+    internal static EngineerSession Session;
+    internal static Action<string> Step;
+    internal static Guid Id;
+    internal static int Attempts, Admissions, AttemptsIO, Replaced, Releases;
+    internal static List<double> Preparation = new List<double>(), Replacement = new List<double>();
+    private static long _start, _replace;
+    internal static long Stamp() => Stopwatch.GetTimestamp();
+    internal static double Ms(long stamp) => (Stamp() - stamp) * 1000.0 / Stopwatch.Frequency;
+
+    internal static void Hit(string point)
+    {
+        if (Cut == null) return;
+        if (Monitor.IsEntered(Session.Sync)) throw new Exception("Telemetry lock at " + point);
+        if (point == "start") _start = Stamp();
+        if (point == "prepared") Preparation.Add(Ms(_start));
+        if (point == "replace") { _replace = Stamp(); AttemptsIO++; }
+        if (point == "replaced") { Replaced++; Replacement.Add(Ms(_replace)); }
+        Step?.Invoke(point);
+        if (point != Cut) return;
+        Console.WriteLine("CUT " + Id + " " + Attempts + " " + Admissions + " " + AttemptsIO + " " + Replaced);
+        Console.Out.Flush();
+        Thread.Sleep(60000);
+        throw new TimeoutException();
+    }
+
+    internal static void Write(FileStream file, byte[] bytes, string point)
+    {
+        int half = bytes.Length / 2;
+        file.Write(bytes, 0, half);
+        if (Cut == point) file.Flush(true);
+        Hit(point);
+        file.Write(bytes, half, bytes.Length - half);
+    }
+
+    internal static void Check(int attempts, int admitted, int tried, int replaced)
+    {
+        if (Attempts != attempts || Admissions != admitted || AttemptsIO != tried || Replaced != replaced || Releases != admitted)
+            throw new Exception("Unexpected counts " + Attempts + "/" + Admissions + "/" + AttemptsIO + "/" + Replaced + "/" + Releases);
+    }
+}

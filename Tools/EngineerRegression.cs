@@ -6,6 +6,13 @@ using LaunchPlugin;
 internal static class EngineerRegression
 {
     static int checks;
+    static void Seed(EngineerStore store, EngineerEvent snapshot)
+    {
+        store.Read(snapshot.Key);
+        snapshot.Proposal = new EngineerOperation(store);
+        snapshot.Transaction = snapshot.Proposal.Id;
+        store.Write(snapshot, null, null, null, null, "Save", null);
+    }
     static void Check(bool ok, string scenario)
     {
         if (!ok) throw new Exception(scenario);
@@ -26,7 +33,7 @@ internal static class EngineerRegression
             if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1])) EngineerRecording.Check(args[1]);
             return 0;
         }
-        catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
+        catch (Exception error) { Console.Error.WriteLine(error); return 1; }
     }
 
     // One synthetic sample per event second. This exercises state transitions, not host endurance.
@@ -84,7 +91,7 @@ internal static class EngineerRegression
 
         // Seed an independent synthetic store, then simulate a restart at the same frame.
         var store = new EngineerStore(folder,e.Key);
-        store.Save(Newtonsoft.Json.JsonConvert.SerializeObject(e.Snapshot()));
+        Seed(store, e.Snapshot());
         session = new EngineerSession();
         frame.Replay = false;
         frame.Generation++;
@@ -384,7 +391,7 @@ internal static class EngineerRegression
         Check(saved.Actual.Last().FuelResult == EngineerFuelResult.Interrupted &&
             session.Record.Actual.Count == 0, "generation discards active receipt");
         var store = new EngineerStore(System.IO.Path.Combine(folder, "receipts"), saved.Key);
-        store.Save(Newtonsoft.Json.JsonConvert.SerializeObject(saved.Snapshot()));
+        Seed(store, saved.Snapshot());
         var recovered = store.Read(saved.Key);
         Check(recovered.Actual[0].ActualFuelAdded == 44 && recovered.Actual[2].ActualFuelAdded == 0 &&
             recovered.Actual[3].ActualFuelAdded == null && recovered.Actual[6].DriverChanged &&
@@ -507,7 +514,7 @@ internal static class EngineerRegression
             third.Decision.Choice == "Assumed" && session.Original == original, "historical correction stops dependent forecast");
         Reject(() => session.SetPlan(plan, false, true), "cannot rebase past decisions on unrelated plan");
         var store = new EngineerStore(System.IO.Path.Combine(folder, "review"), contextKey);
-        store.Save(Newtonsoft.Json.JsonConvert.SerializeObject(session.Record.Snapshot()));
+        Seed(store, session.Record.Snapshot());
         var recovered = store.Read(contextKey);
         Check(recovered.Actual[0].Decision.WasAssumed && recovered.Actual[0].Decision.ReportedLitres == 23 &&
             recovered.Actual[0].ActualFuelAdded == 24 && recovered.Actual[9].Decision.Choice == "Assumed" &&
@@ -1596,7 +1603,12 @@ internal static class EngineerRegression
         session = new EngineerSession();
         Feed(9, false, true);
         session.Flush();
-        Check(session.Storage == "Local" && session.Record.Drivers.Count == 1, "restore known good backup without duplicate");
+        Check(session.Storage == "Recovery required", "isolated backup rollback cannot rotate evidence");
+        System.IO.File.WriteAllText(savedPath, saved);
+        session = new EngineerSession();
+        Feed(9, false, true);
+        session.Flush();
+        Check(session.Storage == "Local" && session.Record.Drivers.Count == 1, "restore matching primary without duplicate");
         using (var blockedDisk = new System.Threading.ManualResetEventSlim())
         using (var waiting = new System.Threading.ManualResetEventSlim())
         {

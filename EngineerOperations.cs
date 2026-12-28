@@ -10,13 +10,16 @@ namespace LaunchPlugin
         internal bool Valid()
         {
             bool Amount(double? x) => !x.HasValue || (x >= 0 && x < double.PositiveInfinity);
-            return Revision >= 0 && Amount(Quantity) && Amount(ReportedAt) && Amount(Anchor) && Amount(AtProgress)
+            return Revision >= 0 && Amount(ConfirmationProgress) &&
+                (ConfirmationProgress.HasValue ? Quantity.HasValue && ConfirmationLap == Math.Floor(ConfirmationProgress.Value) + 1 :
+                    !ConfirmationLap.HasValue) && Amount(Quantity) && Amount(ReportedAt) && Amount(Anchor) && Amount(AtProgress)
                 && Anchor.HasValue == AtProgress.HasValue && Amount(Add) && (!Burn.HasValue || (Amount(Burn) && Burn >= .01))
                 && (Compound == "OFF" || Compound == "DRY" || Compound == "WET")
                 && (Previous == "DRY" || Previous == "WET") && (Mode == "NORMAL" || Mode == "SAVE" || Mode == "PUSH");
         }
         // Only the original report has a lap. Recovery and moving anchors cannot reconstruct it.
-        [Newtonsoft.Json.JsonIgnore] internal double? ConfirmationLap, ConfirmationProgress;
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        internal double? ConfirmationLap, ConfirmationProgress;
         public double? Quantity, ReportedAt, Burn, Anchor, AtProgress;
         public bool Assumed;
         public string Compound = "OFF", Previous = "DRY", Mode = "NORMAL";
