@@ -33,7 +33,8 @@ function Connect-Observer($C) {
 function Assert-Idle($C) { }
 function Invoke-Sequence($C) {
     Assert-Witness $C
-    $C.children=@(Start-Workers $C)
+    $workers=@(Start-Workers $C)
+    $C.children=$workers
     $C.planText=Read-Record "$($C.run)/guards/plan.json"
     $C.guard=$C.planText|ConvertFrom-Json
     Send-Permission $C
@@ -61,6 +62,13 @@ function Invoke-Sequence($C) {
     try {
         $result=Invoke-ProtectedSession $hostSession -LicensedLiveAndFallbackReady
         $summary=Read-Record "$root/runs/$Campaign/summary.json" 32768|ConvertFrom-Json
+        foreach ($role in 'primary','reserve') {
+            $outside=$result.exits[$role]
+            $inside=$summary.workers.$role
+            if (!$outside.signalled -or !$inside.exited -or $outside.id -ne $inside.pid -or
+                $outside.born -ne $inside.born -or $outside.exitUtc -ne $inside.exitUtc -or
+                $outside.code -ne $inside.exitCode) { throw 'Independent exit mismatch' }
+        }
         if ($result.changes -ne 1 -or $result.class -ne 'C' -or !$result.empty -or $result.witnessExit -ne 0 -or $result.controllerExit -ne 1 -or
             $summary.collectionErrors.Count -or $summary.shutdownFailure -or
             !(Select-String -Path "$root/runs/$Campaign/guards/*.polls" -Pattern ',dispatch-ceiling,') -or

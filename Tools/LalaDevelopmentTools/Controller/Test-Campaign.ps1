@@ -58,7 +58,7 @@ function New-TestPlan {
 . "$PSScriptRoot/Test-Refusal.ps1"
 
 function Start-Workers($C) {
-    & "$root/PairGuard.ps1" -Evidence "$($C.run)/guards" -HostId $PID -ControllerProfile $C.plan.profile
+    & "$root/PairGuard.ps1" -Evidence "$($C.run)/guards" -HostId $PID -ControllerProfile $C.plan.profile -Startup $C
 }
 function Open-SecondGate($C) {
     if ($Fault -eq 'Consumed') {
@@ -136,6 +136,17 @@ if (!$LossOnly) {
         }
     } catch {
         $reason=$_.Exception.Message
+        if ($ctx.guardStart -and !$ctx.guardStart.acknowledged) {
+            # Even a refusal fixture must fail if it never reached dispatch.
+            # Retain both the real worker exit proof and the host double state.
+            $ctx.target=[pscustomobject]@{}
+            $ctx.target|Add-Member ScriptProperty HasExited {
+                [IO.File]::Exists("$($ctx.run)/guards/primary.close") -or [IO.File]::Exists("$($ctx.run)/guards/reserve.close")
+            } -Force
+            Complete-Failure $ctx $reason $_ 3>$null
+            [void](Save-Summary $ctx)
+            throw
+        }
         if (!$Fault -and !$Absent) { Stop-FailedRun $ctx $reason $_; throw }
         if ($reason -like 'Accepted fault*') { throw }
         Stop-FailedRun $ctx $reason $_ 3>$null

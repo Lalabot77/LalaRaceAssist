@@ -33,6 +33,24 @@ function New-ProtectedHost([string]$Configuration,[switch]$AllocatedAndSupervise
       profile=$plan.profile;id=$id;key=$key;holder=$PID}
 }
 
+# Observe creation independently of .ready and of a successful Arm return.
+# Pin only the published birth inside the existing infrastructure job.
+# This observer grants no authority over a worker or payload.
+function Update-WorkerPins($Pins,$Run,$Space) {
+    foreach ($role in 'primary','reserve') {
+        $path="$Run/guards/$role.creation.startup.json"
+        if ($Pins[$role] -or ![IO.File]::Exists($path)) { continue }
+        try {
+            $created=Read-Record $path|ConvertFrom-Json
+            $process=[Diagnostics.Process]::GetProcessById($created.id)
+            $pin=$process.SafeHandle
+            if ($pin.IsInvalid -or $pin.IsClosed -or $process.StartTime.ToUniversalTime().Ticks -ne $created.born -or
+                !$Space.Contains(-1,$process)) { throw 'Outside worker binding' }
+            $Pins[$role]=@{child=$process;handle=$pin;born=$created.born;id=$created.id}
+        } catch { $Pins[$role]=@{error=Get-ForwardFault $_} }
+    }
+}
+
 function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady) {
     $ErrorActionPreference='Stop'
     $s=$Session.space
@@ -50,6 +68,8 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
     $fallback.run=$run
     $controller=$observer=$null
     $failure=$null
+    $secondary=@()
+    $pins=@{}
     try {
         $argsText='-NoProfile -File "{0}\Invoke-Campaign.ps1" -Configuration "{1}" -HostId {2} -AllocatedAndSupervised -LicensedLiveAndFallbackReady' -f $PSScriptRoot,$Session.configuration,$original.Id
         $controller=$s.Start(-1,(Get-Process -Id $PID).Path,$argsText,$folder,[long]::MaxValue)
@@ -80,6 +100,7 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
             }
             if (!$s.Stopped -and ($observer.HasExited -or (Get-Tick) -ge $until)) { throw 'Observation or execution deadline' }
             if ($s.Stopped) { break }
+            if ($armed -and $pins.Count -lt 2) { Update-WorkerPins $pins $run $s }
             Start-Sleep -Milliseconds 80
         }
         if (!$s.Stopped) { throw 'Controller retired without stop' }
@@ -114,10 +135,11 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
                         $fallback.folder="$run/guards"
                     }
                     [void](Invoke-ProtectedClose $fallback 'no active guards')
-                } catch { $failure=$_.Exception.Message }
+                } catch { $secondary+=Get-ForwardFault $_ }
                 $fallback=$null
             }
         }
+        if ($pins.Count -lt 2) { Update-WorkerPins $pins $run $s }
         # Infrastructure collection can continue after all payload exits.
         # No further process action can begin outside the six-second bound.
         Start-Sleep -Milliseconds 80
@@ -129,10 +151,28 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
         witnessExit=if ($observer -and $observer.HasExited) { $observer.ExitCode }
         controllerExit=if ($controller -and $controller.HasExited) { $controller.ExitCode }
         utc=[datetime]::UtcNow.Ticks;class='E';claim='retained';restoration='pending'}
+    $report.exits=@{}
+    foreach ($role in 'primary','reserve') {
+        $bound=$pins[$role]
+        $exit=@{id=$bound.id;born=$bound.born;error=$bound.error;observed=Get-Tick}
+        $report.exits[$role]=$exit
+        if (!$bound.child) { continue }
+        try {
+            if (![object]::ReferenceEquals($bound.handle,$bound.child.SafeHandle) -or
+                $bound.handle.IsClosed -or $bound.handle.IsInvalid) { throw 'Outside handle lost' }
+            $exit.signalled=$bound.child.WaitForExit(0)
+            if ($exit.signalled) {
+                $exit.exitUtc=Get-ForwardExit $bound.child $bound.born
+                $exit.code=$bound.child.ExitCode
+            }
+        } catch { $exit.error=Get-ForwardFault $_ }
+    }
     if ($empty) {
         try {
             $report.workers=@{}
             foreach ($role in 'primary','reserve') {
+                $exit=$report.exits[$role]
+                if (!$exit.signalled -or !$exit.exitUtc -or $exit.error) { throw 'Outside worker exit unverified' }
                 $wire=Read-Record "$run/guards/$role.lifecycle"
                 $v=$wire|ConvertFrom-Json
                 if (!$v.confirmed -or !$v.drained -or $v.worker -cne $role -or $v.stop -ne $s.StopTick -or
@@ -143,16 +183,18 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
                 $report.workers[$role]=Get-Digest $wire
             }
             $report.class=if ($s.Forced) { 'C' } elseif ($failure -or $s.Failed -or $controller.ExitCode -ne 2 -or $observer.ExitCode) { 'B' } else { 'A' }
-        } catch { $report.error=$_.Exception.Message }
+        } catch { $secondary+=Get-ForwardFault $_ }
     }
     if ($report.class -ne 'E') {
         try {
             $report.changes=Save-ProtectionInventory $id $folder
         } catch {
-            $report.error=$_.Exception.Message
+            $secondary+=Get-ForwardFault $_
             $report.class='E'
         }
     }
+    $report.secondary=$secondary
+    if (!$report.error -and $secondary.Count) { $report.error=$secondary[0].message }
     Write-Record "$folder/terminal.json" (ConvertTo-Wire $report)
     $report
     if ($report.class -eq 'E') { throw 'Unresolved safety. Retain reservation and claim. Owner attention required.' }

@@ -72,14 +72,24 @@ $terminal=@{campaign=$plan.campaignId;empty=$false;drained=$true;forced=$false;c
 Write-Record "$owner/terminal.json" (ConvertTo-Wire $terminal)
 try { & $entry -Configuration "$test/config.json" -Reconciled; throw 'Unresolved released' }
 catch { if ($_.Exception.Message -ne 'Recovery hold' -or !(Test-Path "$private/outstanding.json")) { throw } }
+$timed=Read-Record "$run/summary.json" 32768|ConvertFrom-Json
+$terminal.exits=@{}
 $terminal.empty=$true
 $terminal.class=if ($FailedCampaign) { 'C' } else { 'A' }
 $terminal.forced=[bool]$FailedCampaign
 foreach ($role in 'primary','reserve') {
+    $w=$timed.workers.$role
+    $terminal.exits[$role]=@{id=$w.pid;born=$w.born;signalled=$w.signalled;exitUtc=$w.exitUtc;code=$w.exitCode}
     $proof=ConvertTo-Wire @{campaign=$plan.campaignId;worker=$role;confirmed=$true;drained=$true;checked=2;stop=1;deadline=3}
     $terminal.workers[$role]=Get-Digest $proof
     Write-Record "$run/guards/$role.lifecycle" $proof
 }
+$terminal.exits.reserve.signalled=$false
+Write-Record "$owner/terminal.json" (ConvertTo-Wire $terminal) -Replace
+try { & $entry -Configuration "$test/config.json" -Reconciled; throw 'Missing exit accepted' }
+catch { if ($_.Exception.Message -ne 'Guard exit evidence incomplete' -or !(Test-Path "$private/outstanding.json")) { throw } }
+'PASS independent worker proof required even on failed recovery'
+$terminal.exits.reserve.signalled=$timed.workers.reserve.signalled
 Write-Record "$owner/terminal.json" (ConvertTo-Wire $terminal) -Replace
 Write-Record "$run/timed.sha256" (Get-EvidenceDigest $run) -Replace
 'PASS unresolved claim retained'

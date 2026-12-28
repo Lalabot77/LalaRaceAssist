@@ -79,26 +79,63 @@ function Get-ForwardIntent($Run,$Plan,$Ordinal,$Gate,$Hz) {
 
 # Slow CIM and file hashing never run on the monitoring thread. One local
 # runspace per worker, one query per observed slot, no shared verdict.
-function New-ForwardProbe {
+function Write-GuardStartup($Folder,$Role,$Data) {
+    $text=ConvertTo-Json -InputObject $Data -Depth 7 -Compress -WarningAction Stop
+    if ([Text.Encoding]::UTF8.GetByteCount($text) -gt 16384) { throw 'Guard startup record exceeds budget' }
+    $file="$Folder/$Role.startup"
+    [IO.File]::WriteAllText("$file.tmp",$text)
+    [IO.File]::Move("$file.tmp","$file.json")
+}
+
+function New-ForwardProbe($Timing) {
     Initialize-WindowsExchange
+    if (!$Timing) { $Timing=[hashtable]::Synchronized(@{}) }
+    $Timing.providerStart=[Diagnostics.Stopwatch]::GetTimestamp()
     $probe=[PowerShell]::Create()
+    $Timing.runspaceCreate=[Diagnostics.Stopwatch]::GetTimestamp()
     [void]$probe.AddScript('. $args[0]').AddArgument("$PSScriptRoot/Forwarding.ps1").Invoke()
     $probe.Commands.Clear()
+    $Timing.runspaceLoaded=[Diagnostics.Stopwatch]::GetTimestamp()
     # Warm local serialization, hashing and the CIM provider before readiness.
     # No target process evidence is carried across to the actual query.
     $self=[Diagnostics.Process]::GetCurrentProcess()
-    $warm=Start-ForwardProbe $probe $self.Id $self.StartTime.ToUniversalTime().Ticks
+    $warm=Start-ForwardProbe $probe $self.Id $self.StartTime.ToUniversalTime().Ticks $null $Timing
+    $Timing.submitted=[Diagnostics.Stopwatch]::GetTimestamp()
     [void](Get-ForwardDigest (New-ForwardReceipt @{} @{ordinal=1} '' @{} 0 0 0))
-    if (!$warm.AsyncWaitHandle.WaitOne(1800)) { throw 'Worker identity provider unavailable' }
+    # Same wait at the original site. Neither instrumentation nor a later
+    # completion provides a second opportunity to become ready.
+    $Timing.waitStart=[Diagnostics.Stopwatch]::GetTimestamp()
+    $signalled=$warm.AsyncWaitHandle.WaitOne(1800)
+    $Timing.waitEnd=[Diagnostics.Stopwatch]::GetTimestamp()
+    $Timing.signalled=$signalled
+    if (!$signalled) {
+        # Record the last completed stage at the failed wait. In-flight
+        # operations can still unwind during protective closure.
+        $cut=$Timing.Clone()
+        $Timing.atTimeout='submitted'
+        foreach ($stage in 'scheduled','lookup','found','handle','key','cim','parent','identity','image','hashed','finished') {
+            if ($cut[$stage] -and $cut[$stage] -le $cut.waitEnd) { $Timing.atTimeout=$stage }
+        }
+        throw 'Worker identity provider unavailable'
+    }
     $sample=$probe.EndInvoke($warm)
-    if ($sample.Count -ne 1 -or $sample[0].id -ne $PID -or !$sample[0].hash) { throw 'Worker identity probe failed' }
+    $Timing.collected=[Diagnostics.Stopwatch]::GetTimestamp()
+    if ($sample.Count -ne 1 -or $sample[0].id -ne $PID -or !$sample[0].hash -or
+        $sample[0].born -ne $self.StartTime.ToUniversalTime().Ticks -or
+        [math]::Abs($sample[0].cimBorn-$sample[0].born) -ge 10 -or
+        $sample[0].session -ne $self.SessionId -or !$sample[0].parent -or
+        !$sample[0].parentBorn -or $sample[0].parentBorn -gt $sample[0].born -or
+        !$sample[0].command) { throw 'Worker identity probe failed' }
+    $Timing.self=@{id=$self.Id;born=$sample[0].born;parent=$sample[0].parent
+        parentBorn=$sample[0].parentBorn;session=$sample[0].session;imageHash=$sample[0].hash}
     $probe
 }
-function Start-ForwardProbe($Probe,$Child,$Born,$Binding=$null) {
+function Start-ForwardProbe($Probe,$Child,$Born,$Binding=$null,$Timing=$null) {
     $Probe.Commands.Clear()
     $Probe.Streams.Error.Clear()
     [void]$Probe.AddScript({
-        param($child,$born,$binding)
+        param($child,$born,$binding,$timing)
+        if ($timing) { $timing.scheduled=[Diagnostics.Stopwatch]::GetTimestamp() }
         $ErrorActionPreference='Stop'
         if ($binding) {
             $context=Get-ForwardIntent $binding.run $binding.plan $binding.ordinal $binding.gate $binding.hz
@@ -109,25 +146,49 @@ function Start-ForwardProbe($Probe,$Child,$Born,$Binding=$null) {
                 throw 'Invalid controller claim'
             }
         }
-        $p=[Diagnostics.Process]::GetProcessById($child)
+        $p=$parent=$null
         try {
+            if ($timing) { $timing.lookup=[Diagnostics.Stopwatch]::GetTimestamp() }
+            $p=[Diagnostics.Process]::GetProcessById($child)
+            if ($timing) { $timing.found=[Diagnostics.Stopwatch]::GetTimestamp() }
             [void]$p.Handle
-            $row=Get-CimInstance Win32_Process -Filter "ProcessId=$child" -OperationTimeoutSec 2
+            if ($timing) { $timing.handle=[Diagnostics.Stopwatch]::GetTimestamp() }
+            if ($timing) {
+                # The self-test knows its exact Win32_Process key. Keep the
+                # launcher's existing filter and independent proof unchanged.
+                $instance=New-CimInstance -ClassName Win32_Process -Property @{Handle=[string]$child} -Key Handle -ClientOnly
+                $timing.key=[Diagnostics.Stopwatch]::GetTimestamp()
+                $row=Get-CimInstance -InputObject $instance -OperationTimeoutSec 2
+                if ($row.ProcessId -ne $child) { throw 'Worker CIM identity mismatch' }
+            } else {
+                $row=Get-CimInstance Win32_Process -Filter "ProcessId=$child" -OperationTimeoutSec 2
+            }
+            if ($timing) { $timing.cim=[Diagnostics.Stopwatch]::GetTimestamp() }
             if (!$row -or $p.HasExited) { return }
             $parent=[Diagnostics.Process]::GetProcessById($row.ParentProcessId)
-            try {
-                $evidence=@{id=$p.Id;born=$p.StartTime.ToUniversalTime().Ticks
-                    cimBorn=$row.CreationDate.ToUniversalTime().Ticks;path=$row.ExecutablePath
-                    session=$row.SessionId;command=$row.CommandLine;parent=$parent.Id
-                    parentBorn=$parent.StartTime.ToUniversalTime().Ticks}
-                if ($evidence.born -eq $born -and $evidence.path -eq [WindowsExchange]::Image($p)) {
-                    $evidence.hash=(Get-FileHash -LiteralPath $evidence.path).Hash
-                }
-                if ($binding) { $evidence.context=$context }
-                if (!$p.HasExited) { $evidence }
-            } finally { $parent.Dispose() }
-        } finally { $p.Dispose() }
-    }).AddArgument($Child).AddArgument($Born).AddArgument($Binding)
+            if ($timing) { $timing.parent=[Diagnostics.Stopwatch]::GetTimestamp() }
+            $evidence=@{id=$p.Id;born=$p.StartTime.ToUniversalTime().Ticks
+                cimBorn=$row.CreationDate.ToUniversalTime().Ticks;path=$row.ExecutablePath
+                session=$row.SessionId;command=$row.CommandLine;parent=$parent.Id
+                parentBorn=$parent.StartTime.ToUniversalTime().Ticks}
+            if ($timing) { $timing.identity=[Diagnostics.Stopwatch]::GetTimestamp() }
+            if ($evidence.born -eq $born -and $evidence.path -eq [WindowsExchange]::Image($p)) {
+                if ($timing) { $timing.image=[Diagnostics.Stopwatch]::GetTimestamp() }
+                $evidence.hash=(Get-FileHash -LiteralPath $evidence.path).Hash
+                if ($timing) { $timing.hashed=[Diagnostics.Stopwatch]::GetTimestamp() }
+            }
+            if ($binding) { $evidence.context=$context }
+            if (!$p.HasExited) { $evidence }
+        } catch {
+            if ($timing) { $timing.error=Get-ForwardFault $_ }
+            throw
+        } finally {
+            if ($parent) { $parent.Dispose() }
+            if ($p) { $p.Dispose() }
+            if ($timing) { $timing.finished=[Diagnostics.Stopwatch]::GetTimestamp() }
+        }
+    }).AddArgument($Child).AddArgument($Born).AddArgument($Binding).AddArgument($Timing)
+    if ($Timing) { $Timing.submit=[Diagnostics.Stopwatch]::GetTimestamp() }
     $Probe.BeginInvoke()
 }
 

@@ -29,7 +29,8 @@ function Invoke-Check($Script,[string[]]$Options=@()) {
     } elseif (!$pass -or ($Script -eq 'Controller/Test-Lifecycle' -and $pass -ne 23) -or
         ($Script -eq 'Controller/Test-Exit' -and $pass -ne 18) -or
         ($Script -eq 'Controller/Test-Observation' -and $pass -ne 12) -or
-        ($Script -eq 'Controller/Test-Idle' -and $pass -ne 6)) {
+        ($Script -eq 'Controller/Test-Idle' -and $pass -ne 6) -or
+        ($Script -eq 'Controller/Test-Startup' -and $pass -ne 3)) {
         throw "Incomplete $label $Script"
     }
     if ($Script -eq 'Controller/Test-Campaign' -and '-KeepEvidence' -in $Options) {
@@ -86,6 +87,7 @@ if ($Lane) {
             Invoke-Check Controller/Test-Observation
             Invoke-Check Controller/Test-Lifecycle
             Invoke-Check Controller/Test-Idle
+            Invoke-Check Controller/Test-Startup @('-Profile','Combined')
         }
     }
     "PASS $Lane $($state.index) checks"

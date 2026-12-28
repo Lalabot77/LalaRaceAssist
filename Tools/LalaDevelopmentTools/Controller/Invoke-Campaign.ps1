@@ -87,7 +87,20 @@ if ($Reconciled -or $OriginalRestartVerified) {
         $terminal.forced -ne ($terminal.class -eq 'C') -or
         (Assert-ClosedBaseline $before.folder) -cne $before.inventory -or
         (Get-Families $plan).digest -cne $before.family) { throw 'Recovery hold' }
+    # A drained payload or a ready marker cannot prove either worker exit.
+    # This gate applies even to a failed run without a timed evidence seal.
+    $report=Read-Record "$run/summary.json" 32768|ConvertFrom-Json
     foreach ($role in 'primary','reserve') {
+        $created=$report.guardStart.workers.$role
+        $worker=$report.workers.$role
+        $outside=$terminal.exits.$role
+        if (!$created.id -or !$created.born -or !$created.pinned -or
+            $report.guardStart.workers.primary.id -eq $report.guardStart.workers.reserve.id -or
+            $worker.exited -isnot [bool] -or !$worker.exited -or $worker.signalled -isnot [bool] -or !$worker.signalled -or
+            $worker.pid -ne $created.id -or $worker.born -ne $created.born -or $worker.exitUtc -le $created.born -or
+            $outside.signalled -isnot [bool] -or !$outside.signalled -or $outside.error -or $outside.id -ne $created.id -or
+            $outside.born -ne $created.born -or $outside.exitUtc -ne $worker.exitUtc -or
+            $outside.code -ne $worker.exitCode) { throw 'Guard exit evidence incomplete' }
         $record=Read-Record "$run/guards/$role.lifecycle"
         $proof=$record|ConvertFrom-Json
         if ((Get-Digest $record) -cne $terminal.workers.$role -or $proof.campaign -cne $id -or
@@ -99,7 +112,6 @@ if ($Reconciled -or $OriginalRestartVerified) {
         Write-Record "$run/recovery/before-restart.json" (ConvertTo-Wire $check)
         return
     }
-    $report=Read-Record "$run/summary.json" 32768|ConvertFrom-Json
     if ($report.evidence -eq 'PASS') {
         if ((Get-EvidenceDigest $run) -cne (Read-Record "$run/timed.sha256")) { throw 'Timed evidence changed' }
         if ($report.orderedResults.Count -ne $plan.recordings.Count) { throw 'Incomplete order' }

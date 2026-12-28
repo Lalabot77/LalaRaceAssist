@@ -5,9 +5,11 @@ param(
     [Parameter(Mandatory,ParameterSetName='Arm')][int]$HostId,
     [Parameter(Mandatory)][string]$Evidence,
     [Parameter(ParameterSetName='Arm')][ValidateSet('single','pair')][string]$ControllerProfile,
+    [Parameter(ParameterSetName='Arm')][hashtable]$Startup,
     [Parameter(Mandatory,ParameterSetName='Gate')][switch]$AllowSecond,
     [Parameter(Mandatory,ParameterSetName='Monitor')][ValidateSet('primary','reserve')][string]$Worker
 )
+$entryTick=[Diagnostics.Stopwatch]::GetTimestamp()
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/PairState.ps1"
 . "$PSScriptRoot/Forwarding.ps1"
@@ -15,6 +17,7 @@ $install=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'SimHub'
 $exe=Join-Path $install 'SimHubWPF.exe'
 $log=Join-Path $install 'Logs\SimHub.txt'
 $hz=[Diagnostics.Stopwatch]::Frequency
+$loadedTick=[Diagnostics.Stopwatch]::GetTimestamp()
 $useProtection=$true
 $life=$null
 
@@ -54,41 +57,92 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
     }
     [IO.File]::WriteAllText("$Evidence/plan.tmp",($plan|ConvertTo-Json))
     [IO.File]::Move("$Evidence/plan.tmp","$Evidence/plan.json")
-    $children=foreach($name in 'primary','reserve') {
-        $arguments=@('-NoProfile','-File',('"{0}"' -f $PSCommandPath),'-Evidence',('"{0}"' -f $Evidence),'-Worker',$name)
-        Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardError "$Evidence/$name.err"
+    # Publish into caller-owned storage immediately. A throw from Arm cannot
+    # erase processes created before a peer failed. Never reacquire by PID.
+    if (!$Startup) { $Startup=@{} }
+    if ($Startup.guardStart) { throw 'Guard startup already attempted' }
+    $children=[Collections.Generic.List[Diagnostics.Process]]::new(2)
+    $Startup.children=$children
+    $Startup.guardPins=@{}
+    $armLog=@{origin=$origin;frequency=$hz;controller=$PID;entered=$entryTick;loaded=$loadedTick
+        utc=$utc.Ticks;workers=@{}}
+    $Startup.guardStart=$armLog
+    try {
+        foreach ($name in 'primary','reserve') {
+            $arguments=@('-NoProfile','-File',('"{0}"' -f $PSCommandPath),'-Evidence',('"{0}"' -f $Evidence),'-Worker',$name)
+            $launch=@{requested=[Diagnostics.Stopwatch]::GetTimestamp()}
+            $armLog.workers[$name]=$launch
+            $child=Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardError "$Evidence/$name.err"
+            $children.Add($child)
+            $launch.returned=[Diagnostics.Stopwatch]::GetTimestamp()
+            $launch.id=$child.Id
+            $pin=$child.SafeHandle
+            $Startup.guardPins[$name]=$pin
+            $launch.born=$child.StartTime.ToUniversalTime().Ticks
+            $launch.pinned=[Diagnostics.Stopwatch]::GetTimestamp()
+            if (!$launch.born -or $pin.IsInvalid -or $pin.IsClosed) { throw "Worker pin unavailable $name" }
+            Write-GuardStartup $Evidence "$name.creation" $launch
+        }
+        for ($i=0; $i -lt 65; $i++) {
+            Start-Sleep -Milliseconds 100
+            if ($children[0].HasExited -or $children[1].HasExited -or $target.HasExited) { throw 'Guard startup failed. Do not play.' }
+            if ($ControllerProfile -and $i % 8 -eq 0) {
+                [IO.File]::WriteAllText("$run/pulse.tmp","$([Diagnostics.Stopwatch]::GetTimestamp())")
+                [WindowsExchange]::PublishPulse("$run/pulse.tmp","$run/pulse")
+            }
+            $ok=0
+            foreach($name in 'primary','reserve') {
+                if ((Test-Path "$Evidence/$name.ready") -and (Test-Path "$Evidence/$name.csv") -and
+                    @(Get-Content "$Evidence/$name.csv").Count -ge 2 -and !(Test-Path "$Evidence/$name.result") -and
+                    !(Get-Item "$Evidence/$name.err").Length) {
+                        if (!$armLog.workers[$name].observed) {
+                            $armLog.workers[$name].observed=[Diagnostics.Stopwatch]::GetTimestamp()
+                        }
+                        $ok++
+                    }
+            }
+            if ($ok -eq 2) {
+                $armLog.acknowledged=[Diagnostics.Stopwatch]::GetTimestamp()
+                if ($ControllerProfile) { return $children }
+                "Armed host $HostId for 120 seconds at $($utc.ToString('o')). Guard PIDs $($children.Id -join ', ')"
+                return
+            }
+        }
+        throw 'Two growing monitors not established. Do not play.'
+    } catch {
+        $armLog.failed=[Diagnostics.Stopwatch]::GetTimestamp()
+        $armLog.error=Get-ForwardFault $_
+        throw
+    } finally {
+        try { Write-GuardStartup $Evidence controller $armLog }
+        catch {
+            $armLog.recordError=Get-ForwardFault $_
+            if (!$armLog.error) { throw }
+        }
     }
-    for ($i=0; $i -lt 65; $i++) {
-        Start-Sleep -Milliseconds 100
-        if ($children[0].HasExited -or $children[1].HasExited -or $target.HasExited) { throw 'Guard startup failed. Do not play.' }
-        if ($ControllerProfile -and $i % 8 -eq 0) {
-            [IO.File]::WriteAllText("$run/pulse.tmp","$([Diagnostics.Stopwatch]::GetTimestamp())")
-            [WindowsExchange]::PublishPulse("$run/pulse.tmp","$run/pulse")
-        }
-        $ok=0
-        foreach($name in 'primary','reserve') {
-            if ((Test-Path "$Evidence/$name.ready") -and (Test-Path "$Evidence/$name.csv") -and
-                @(Get-Content "$Evidence/$name.csv").Count -ge 2 -and !(Test-Path "$Evidence/$name.result") -and
-                !(Get-Item "$Evidence/$name.err").Length) { $ok++ }
-        }
-        if ($ok -eq 2) {
-            if ($ControllerProfile) { return $children }
-            "Armed host $HostId for 120 seconds at $($utc.ToString('o')). Guard PIDs $($children.Id -join ', ')"
-            return
-        }
-    }
-    throw 'Two growing monitors not established. Do not play.'
 }
 
-$plan=Get-Content -Raw "$Evidence/plan.json"|ConvertFrom-Json
-$controlled=$null -ne $plan.Profile
-$profileName=if ($controlled) { $plan.Profile } else { 'pair' }
-$limit=if ($profileName -ceq 'single') { 90 } else { 120 }
-if ($plan.Path -ne $exe -or $plan.Seconds -ne $limit -or $profileName -cnotin 'single','pair') { throw 'Unexpected plan' }
-$target=Get-Process -Id $plan.HostId
-if (Test-PairBinding $target $plan) { throw 'Wrong host' }
-$origin=[long]$plan.Origin
-$gate="$Evidence/second.tick"
+$boot=[hashtable]::Synchronized(@{entry=$entryTick;loaded=$loadedTick;pid=$PID;role=$Worker;frequency=$hz})
+try {
+    $plan=Get-Content -Raw "$Evidence/plan.json"|ConvertFrom-Json
+    $boot.origin=[long]$plan.Origin
+    $boot.born=[Diagnostics.Process]::GetCurrentProcess().StartTime.ToUniversalTime().Ticks
+    $controlled=$null -ne $plan.Profile
+    $profileName=if ($controlled) { $plan.Profile } else { 'pair' }
+    $limit=if ($profileName -ceq 'single') { 90 } else { 120 }
+    if ($plan.Path -ne $exe -or $plan.Seconds -ne $limit -or $profileName -cnotin 'single','pair') { throw 'Unexpected plan' }
+    $target=Get-Process -Id $plan.HostId
+    if (Test-PairBinding $target $plan) { throw 'Wrong host' }
+    $origin=[long]$plan.Origin
+    $gate="$Evidence/second.tick"
+    $boot.bound=[Diagnostics.Stopwatch]::GetTimestamp()
+} catch {
+    if ($Worker) {
+        $boot.error=Get-ForwardFault $_
+        try { Write-GuardStartup $Evidence $Worker $boot } catch { Write-Warning 'Startup evidence unavailable' }
+    }
+    throw
+}
 if ($AllowSecond) {
     # This is a guard boundary only. It does not arm the SDK or start a replay.
     if (!$target.Responding -or (Get-Process iRacingSim* -ErrorAction SilentlyContinue)) { throw 'Unsafe host' }
@@ -155,23 +209,28 @@ try {
             $witness=Get-Process -Id $plan.Witness
             if ($witness.StartTime.ToUniversalTime().Ticks -ne $plan.WitnessBorn -or $space.Contains(-1,$witness)) { throw 'Witness binding' }
         }
+        $boot.protection=[Diagnostics.Stopwatch]::GetTimestamp()
         Initialize-WindowsExchange
+        $boot.exchange=[Diagnostics.Stopwatch]::GetTimestamp()
         $controller=Get-Process -Id $plan.Controller
         if ($life -and !$space.Contains(-1,$controller)) { throw 'Controller outside campaign' }
         if ($controller.StartTime.ToUniversalTime().Ticks -ne $plan.Created) { throw 'Controller replaced' }
         if ($target.SessionId -ne $controller.SessionId) { throw 'Wrong host session' }
-        $watch=@{run=$run;session=$controller.SessionId;hz=$hz;probe=New-ForwardProbe
+        $watch=@{run=$run;session=$controller.SessionId;hz=$hz;probe=New-ForwardProbe $boot
             worker=$Worker;original=$target;journal=[Collections.Generic.List[object]]::new(3)}
         if ($life) { $watch.space=$space }
         $peerProcess=$null
     }
+    $boot.providerReady=[Diagnostics.Stopwatch]::GetTimestamp()
     $stream=[IO.File]::Open($log,'Open','Read','ReadWrite')
     $stream.Position=$plan.Offset
     $buffer=[byte[]]::new(65536)
     $ready="$PID $($plan.HostId) $($plan.Started) $($plan.Offset)"
     if ($controlled) { $ready+=" $((Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks) $origin $profileName" }
+    $boot.publishing=[Diagnostics.Stopwatch]::GetTimestamp()
     [IO.File]::WriteAllText("$Evidence/$Worker.ready.tmp",$ready)
     [IO.File]::Move("$Evidence/$Worker.ready.tmp","$Evidence/$Worker.ready")
+    $boot.ready=[Diagnostics.Stopwatch]::GetTimestamp()
     $extraSince=0
     $next=0
     $healthy=$true
@@ -298,6 +357,10 @@ try {
         }
         if ($stream.Position -eq $stream.Length) { Start-Sleep -Milliseconds 100 }
     }
+} catch {
+    $boot.failureTick=[Diagnostics.Stopwatch]::GetTimestamp()
+    $boot.fault=Get-ForwardFault $_
+    throw
 } finally {
     # Normal close only. The manual profile has no campaign job or emergency authority.
     $safe=$false
@@ -313,6 +376,14 @@ try {
         } else { $reason='protection not established' }
     } catch { $reason="closure fault ($reason) $($_.Exception.Message)" }
     if ($stream) { $stream.Dispose() }
+    if ($controlled) {
+        # Diagnostic writes are outside both the ready and monitoring paths.
+        $boot.closed=[Diagnostics.Stopwatch]::GetTimestamp()
+        $boot.reason=$reason
+        $boot.safe=$safe
+        try { Write-GuardStartup $Evidence $Worker ($boot.Clone()) }
+        catch { $traceLost=$true; $reason+=' startup evidence unavailable' }
+    }
     if ($trace) {
         try {
             $trace.Add("close,$($closureTicks[0]),$($closureTicks[1])")

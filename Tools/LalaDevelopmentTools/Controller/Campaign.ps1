@@ -602,7 +602,7 @@ function Connect-Observer($C) {
 }
 
 function Start-Workers($C) {
-    & "$PSScriptRoot/../PairGuard.ps1" -Evidence "$($C.run)/guards" -HostId $C.hostId -ControllerProfile $C.plan.profile
+    & "$PSScriptRoot/../PairGuard.ps1" -Evidence "$($C.run)/guards" -HostId $C.hostId -ControllerProfile $C.plan.profile -Startup $C
 }
 
 function Set-Result($C,$Verdict) {
@@ -749,7 +749,9 @@ function Invoke-Sequence($C) {
     Add-Decision $C Idle $C.offer
     $C.category='HostSafety'
     Assert-Witness $C
-    $C.children=@(Start-Workers $C)
+    # Arm stores every process in C as it is created, including on throw.
+    $startedWorkers=@(Start-Workers $C)
+    $C.children=$startedWorkers
     $C.planText=Read-Record "$($C.run)/guards/plan.json"
     $C.guard=$C.planText|ConvertFrom-Json
     if ($C.guard.Seconds -ne $C.plan.limitsSeconds.campaign -or $C.guard.Profile -cne $C.plan.profile -or $C.guard.HostId -ne $C.hostId -or
@@ -802,19 +804,52 @@ function Read-GuardOutcomes($C) {
         $path="$($C.run)/guards/$role"
         $status=@{exited=$null;exitCode=$null;outcome='UNKNOWN';stderrBytes=$null;complete=$false}
         $C.workers[$role]=$status
-        $child=if ($C.children) { $C.children[$index] }
+        $child=if ($index -lt $C.children.Count) { $C.children[$index] }
         $index++
         try {
             if ($child) {
                 $status.pid=$child.Id
-                $status.exited=$child.HasExited
-                if ($status.exited) { $status.exitCode=$child.ExitCode }
+                if ($C.guardStart) {
+                    $pin=$C.guardPins[$role]
+                    $created=$C.guardStart.workers[$role]
+                    $status.born=$child.StartTime.ToUniversalTime().Ticks
+                    if (!$pin -or $pin.IsClosed -or $pin.IsInvalid -or
+                        ![object]::ReferenceEquals($pin,$child.SafeHandle) -or
+                        $status.pid -ne $created.id -or $status.born -ne $created.born) {
+                        throw 'Guard process pin changed'
+                    }
+                    $status.signalled=$child.WaitForExit(0)
+                    $status.observed=Get-Tick
+                    if ($status.signalled) {
+                        $status.exitUtc=Get-ForwardExit $child $status.born
+                        if (!$status.exitUtc) { throw 'Worker exit time missing' }
+                        $status.exitCode=$child.ExitCode
+                        $status.exited=$true
+                    }
+                } else {
+                    # Process-free assertion doubles have no startup record.
+                    if ($child -is [Diagnostics.Process]) { throw 'Guard pin missing' }
+                    $status.exited=$child.HasExited
+                    if ($status.exited) { $status.exitCode=$child.ExitCode }
+                }
             }
-        } catch { $status.processError=$_.Exception.GetType().Name }
+        } catch { $status.processError=Get-ForwardFault $_ }
+        if ($C.guardStart -and $child) {
+            try {
+                $boot=Read-Record "$path.startup.json" 16384|ConvertFrom-Json
+                if ($boot.pid -ne $status.pid -or $boot.born -ne $status.born -or $boot.role -ne $role -or
+                    $boot.origin -ne $C.guardStart.origin) { throw 'Guard startup trace mismatch' }
+                $status.startup=$boot.fault
+                if (!$status.startup) { $status.startup=$boot.error }
+                $status.ready=$boot.ready
+                $status.provider=$boot.signalled
+            } catch { $status.startupRecordError=Get-ForwardFault $_ }
+        }
         try {
             $status.outcome=(Read-Record "$path.result").Trim()
             $status.stderrBytes=(Get-Item -LiteralPath "$path.err").Length
             $status.complete=$status.exited -and $status.exitCode -eq 0 -and $status.stderrBytes -eq 0 -and
+                (!$C.guardStart -or ($status.provider -and $status.ready -and !$status.startupRecordError)) -and
                 $status.outcome -cmatch ' campaign complete exit=True$'
         } catch { $status.resultError=$_.Exception.GetType().Name }
         $C.verdicts[$role]=$status.outcome
@@ -822,11 +857,21 @@ function Read-GuardOutcomes($C) {
 }
 
 function Confirm-Shutdown($C) {
+    $pulseFailed=$false
     if (!$C.closeDeadline) { $C.closeDeadline=(Get-Tick)+36*$frequency }
     try {
-        while ($C.children -and @($C.children|Where-Object { !$_.HasExited }).Count) {
+        while ($C.children -and @($C.children|Where-Object {
+            if ($_ -is [Diagnostics.Process]) { !$_.WaitForExit(0) } else { !$_.HasExited }
+        }).Count) {
             if ((Get-Tick) -ge $C.closeDeadline) { throw 'Blocked guard or host shutdown' }
-            Update-Pulse $C
+            if (!$pulseFailed) {
+                try { Update-Pulse $C }
+                catch {
+                    if (!$C.failure) { throw }
+                    $pulseFailed=$true
+                    Add-CollectionError $C 'shutdown pulse' $_
+                }
+            }
             Start-Sleep -Milliseconds 100
         }
     } finally {
@@ -1058,8 +1103,13 @@ function New-Run($Plan,$HostId,$Ownership=$null) {
 }
 
 function Stop-FailedRun($C,$Message,$Record=$null) {
-    if ($C.space) { [void]$C.space.Stop($true) }
+    $stopError=$null
+    if ($C.space) {
+        try { [void]$C.space.Stop($true) }
+        catch { $stopError=$_ }
+    }
     $C.failure=@{category=$C.category;message=$Message;utc=[datetime]::UtcNow.Ticks;tick=Get-Tick}
+    if ($stopError) { Add-CollectionError $C 'protective stop' $stopError }
     if ($Record) { $C.failure.detail=Get-FaultDetail $Record }
     if ($C.idleReads.last -and !$C.idleReads.last.accepted) { $C.failure.idleRead=$C.idleReads.last }
     Write-Warning "STOP. Check Live immediately and verify normal closure. $Message"
@@ -1068,7 +1118,7 @@ function Stop-FailedRun($C,$Message,$Record=$null) {
     } catch {
         if (![IO.File]::Exists("$($C.run)/abort")) { Add-CollectionError $C 'abort' $_; Write-Warning 'Abort publication failed' }
     }
-    if (!$C.space -and $C.target -and (!$C.children -or ($C.children[0].HasExited -and $C.children[1].HasExited)) -and
+    if (!$C.space -and $C.target -and (!$C.children -or !@($C.children|Where-Object { !$_.HasExited }).Count) -and
         !$C.target.HasExited -and $C.target.Path -eq $exe -and
         $C.target.Id -eq $C.hostId -and $C.target.StartTime.ToUniversalTime().Ticks -eq $C.started) {
         [void]$C.target.CloseMainWindow()
@@ -1090,6 +1140,7 @@ function Save-Summary($C) {
         native=@{receipts=$C.native;retrospective=$C.nativeTail;log=$C.nativeLog;finalExit=$C.finalExit}
         plugin=@{phases=@($C.events|ForEach-Object phase);samples=$C.samples.Count;advancingSamples=$C.progress.Count
             rejected=$C.rejected;retirement=$C.retirement;exports=$C.exports}
+        guardStart=$C.guardStart;outstanding=[IO.File]::Exists("$root/outstanding.json")
         workers=$C.workers;collectionErrors=$C.collectionErrors;firstCollectionError=$C.collectionDetail
         guards=$C.verdicts;hostExited=$C.hostExited;exit=$C.exit;evidence=$C.evidence;protection=$C.protection;hostSafety='UNKNOWN';recovery='UNKNOWN';release='UNKNOWN'
         intermediateSeconds=$C.intermediateSeconds;profile=$C.plan.profile;ordinal=$C.ordinal
