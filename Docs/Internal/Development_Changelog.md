@@ -1,3 +1,7 @@
+## CORE 028A — Shift Assist Property Qualification
+
+Internal evidence only · [Windows results, native observations and recovery](../Reviews/2026-12-28_Shift_Assist_028A/README.md) for #1039, #1036 and #904. Confirmed Boolean values under an Object catalogue declaration, independent idle state, restart persistence and 005B presentation. No implementation or dashboard changes.
+
 ## CORE 028 — Shift Assist Enablement Export
 
 Dashboard authors and internal diagnostics · [#1036](https://github.com/Lalabot77/LalaRaceAssist/issues/1036). Added [`LalaLaunch.ShiftAssist.Enabled`](../Subsystems/Shift_Assist/Shift_Assist.md#saved-enablement-and-runtime-state) as a read-only Boolean from the current global setting. `ShiftAssist.State` retains its runtime meaning. Property Snapshot list reviewed: yes, the existing `ShiftAssist.` prefix covers the new getter. Added [isolated registration and lifecycle coverage](../../Tools/Driver/ShiftExport.cs). No changes to settings storage, actions, cues, learning, audio, UI, logs or dashboard packages. [Qualification status](../RepoStatus.md#core-028--shift-assist-enablement-export).

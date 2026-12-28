@@ -30,7 +30,7 @@ $LASTEXITCODE
 powershell.exe -NoProfile -File .\Tools\Test-Driver.ps1 -Suite shift -SimHub 'C:\Program Files (x86)\SimHub'
 ```
 
-The script rebuilds LaunchPlugin.sln Release / Any CPU with Visual Studio MSBuild. It reports the DLL path, version and SHA-256 on stderr, then compiles Runner.cs and ShiftCases.cs with VS Roslyn into bin/Release/DriverRegression.exe (x86). Preserve the build log and TSV separately. The production run covers M.output, M.toggle, S.gears, S.cues, S.rate and P.*. Run S.enabled with Python only. Expect M.catalogue as a separate static check. M.policy and R.* explicitly skip because their fixtures require isolated compilation. Rejoin alone exits 2 on this runner. Run Python as well for full coverage. Windows execution awaits local verification.
+The script rebuilds LaunchPlugin.sln Release / Any CPU with Visual Studio MSBuild. It reports the DLL path, version and SHA-256 on stderr, then compiles Runner.cs and ShiftCases.cs with VS Roslyn into bin/Release/DriverRegression.exe (x86). Preserve the build log and TSV separately. The production run covers M.output, M.toggle, S.gears, S.cues, S.rate and P.*. Run S.enabled with Python only. Expect M.catalogue as a separate static check. M.policy and R.* explicitly skip because their fixtures require isolated compilation. Rejoin alone exits 2 on this runner. Run Python as well for full coverage. [CORE 028A](../Reviews/2026-12-28_Shift_Assist_028A/README.md) verified the Windows runner against the Release DLL and checked native persistence separately.
 
 ## Evidence and exit status
 

@@ -61,7 +61,7 @@ Retain the prior level across valid samples in a separate approved fix. Review s
 
 | Test | Expected invariant | Actual | Outstanding evidence |
 |---|---|---|---|
-| S.enabled (CORE 028, isolated) | One registered Boolean follows edits, toggle and reload independently of all four engine states. Snapshot group ShiftAssist. | PASS | Windows persistence and native type/value checks [#1036](https://github.com/Lalabot77/LalaRaceAssist/issues/1036) |
+| S.enabled (CORE 028, isolated) | One registered Boolean follows edits, toggle and reload independently of all four engine states. Snapshot group ShiftAssist. | PASS | [Windows restart and native values passed](../Reviews/2026-12-28_Shift_Assist_028A/README.md). Driver samples pending under #1036. |
 | S.gears | Reject 0 and 9, rearm after shifts only below reset RPM | PASS | DLL, gearbox and gear profile mapping |
 | S.cues | Throttle and cooldown gates, urgent at 1 s once, reset rearms | PASS | DLL, audio timing and physical output |
 | S.rate | 4000 rpm/s predicts 5600 rpm threshold, spike blocks two samples | PASS | DLL and real sample jitter |

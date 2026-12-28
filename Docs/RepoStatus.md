@@ -1,10 +1,10 @@
 ## CORE 028 — Shift Assist Enablement Export
 
-**OWNER REVIEW · Cloud** · [#1036](https://github.com/Lalabot77/LalaRaceAssist/issues/1036) from main `a0c7a370`. [Dashboard binding](Subsystems/Shift_Assist/Shift_Assist.md#saved-enablement-and-runtime-state) · [Inventory](Internal/SimHubParameterInventory.md#shift-assist). The read-only Boolean `LalaLaunch.ShiftAssist.Enabled` follows the global setting even at idle.
+**OWNER REVIEW · Cloud and UKSIM desktop** · [#1036](https://github.com/Lalabot77/LalaRaceAssist/issues/1036) from main `a0c7a370`. [Dashboard binding](Subsystems/Shift_Assist/Shift_Assist.md#saved-enablement-and-runtime-state) · [Inventory](Internal/SimHubParameterInventory.md#shift-assist). The read-only Boolean `LalaLaunch.ShiftAssist.Enabled` follows the global setting even at idle.
 
 [Isolated Driver checks](Internal/Automated_Regression_Testing.md#run-the-driver-suites) passed 22 cases including all four Shift cases, with the six existing #942 observations. A disposable C# 7.3 fixture also exercised both action registrations, the Profiles setter and the production JSON save/load methods against a reduced settings class on disk. Snapshot routing passed in the existing ShiftAssist group.
 
-Keep Windows Visual Studio Release / Any CPU compilation, assembly tests and native SimHub qualification open. Verify catalogue declaration and Boolean values separately, including idle, driver samples, edits and restart. No runtime allocation, installation or merge.
+[CORE 028A — Shift Assist Property Qualification](Reviews/2026-12-28_Shift_Assist_028A/README.md) passed the Windows Release rebuild, assembly checks and licensed disconnected tests at `8e038d22`. SimHub declared `System.Object` and exported Boolean true and false. Both values survived restart. The 005B Driver card displayed ON, OFF and UNAVAILABLE. ENGINEER and all protected files restored. UKSIM released. Keep [#1039](https://github.com/Lalabot77/LalaRaceAssist/pull/1039) in draft and #1036 open for driver samples or explicit deferral.
 
 ## TASK 018E — CORE — Runtime Termination Reliability
 
