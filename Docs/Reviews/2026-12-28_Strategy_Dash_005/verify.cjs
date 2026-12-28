@@ -42,8 +42,12 @@ for (let j=1; j<=10; j++) {
 }
 for (const [v,label] of [[0,'OFF'],[1,'REDUCED'],[2,'SPARSE'],[3,'--'],[null,'--']])
   check('Declutter.State',{DeclutterMode:v},label)
-for (const [v,label] of [['On','ON'],['Off','OFF'],['Cooldown','COOLDOWN'],['NoData','NO DATA'],[null,'--']])
-  check('Assist.State',{'ShiftAssist.State':v},label)
+for (const v of [true,false,undefined,null,0,1,'true','false','On','Off']) {
+  const data = {'ShiftAssist.Enabled':v,'ShiftAssist.State':v===true?'Off':'On'}
+  check('Assist.State',data,v===true?'ON':v===false?'OFF':'UNAVAILABLE')
+  check('Assist.Select.Tap',data,typeof v==='boolean','IsEnabled')
+  check('Assist.State',data,typeof v==='boolean'?65:49,'FontSize')
+}
 for (const v of [0,100,-1,101,null])
   check('Brightness',{'Dash.DarkMode.BrightnessPct':v},v===0||v===100?v+'%':'--')
 for (const [v,label] of [[0,'OFF'],[1,'MANUAL'],[2,'AUTO'],[null,'--']])

@@ -1,3 +1,7 @@
+## TASK 005A — DASH — Native Construction and Verification (#904)
+
+Internal only. [Recorded native review and recovery](../Reviews/2026-12-28_Strategy_Dash_005/Native.md). Separated the v0.5.0 pair from shelved 004B, retained initial exports and tested disconnected navigation. Amended the offline Driver card to read the #1039 saved Boolean and disable the existing toggle when unavailable. No production package or plugin change.
+
 ## DASH 005 — Configuration and Utilities (#904)
 
 Internal only. [Prepared DEV and inert PREVIEW](../Reviews/2026-12-28_Strategy_Dash_005/README.md) with local utility routes, display and Driver settings, read-only RaceStats, ten guarded message slots and original calculator, button and learning controls. Preserved 004B Pit and AutoPit. Separate referrals #1035 and #1036. Offline checks only.

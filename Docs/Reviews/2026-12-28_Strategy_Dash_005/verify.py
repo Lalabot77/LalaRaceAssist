@@ -49,24 +49,40 @@ def actions(node):
 
 
 def check(variant):
-    name = prefix + variant
+    previous_name = prefix + variant
+    name = 'Lala-Strategy 005 ' + variant
     path = here / (name + '.simhubdash')
     raw = files(path)
-    old = files(parent / path.name)
+    old = files(parent / (previous_name + '.simhubdash'))
+    installed = files(here / 'initial' / path.name)
+    assert raw.keys() == installed.keys()
+    for k, v in installed.items():
+        if k not in (name+'.djson', name+'.djson.metadata'):
+            assert raw[k] == v, k
     docs = {k: json.loads(v) for k, v in raw.items() if k.endswith('.djson')}
     root = docs[name + '.djson']
-    prior = json.loads(old[name + '.djson'])
-    assert root['Id'] == prior['Id']
+    prior = json.loads(old[previous_name + '.djson'])
+    assert root['Id'] != prior['Id'] and root['Metadata']['Title'] == name
     assert (root['BaseWidth'], root['BaseHeight']) == (1060, 540)
     assert len(docs) == len(set(d['Id'] for d in docs.values()))
     meta = json.loads(raw[name + '.djson.metadata'])
     assert root['Metadata'] == meta and meta['DashboardVersion'] == 'v0.5.0'
+    # Keep the host-tested material intact outside the amended Shift Assist card.
+    initial = json.loads(installed[name+'.djson'])
+    assert initial['Metadata'] == json.loads(installed[name+'.djson.metadata'])
+    assert initial['Id'] == root['Id']
+    initial['Metadata']['Description'] = meta['Description']
+    for key in ('Assist.Hint','Assist.State','Assist.Options','Assist.Select'):
+        item = find(initial, key)
+        item.clear()
+        item.update(find(root, key))
+    assert initial == root
     pages = {s['Name']: s for s in root['Screens']}
     assert len(pages) == len(root['Screens']) == meta['ScreenCount']
     for role in ['InGame', 'Idle', 'Pit']:
         assert meta[role+'ScreensIndexs'] == [i for i,s in enumerate(pages.values()) if s[role+'Screen']]
     for k in old:
-        if k.endswith(('.ttf','.txt','.svg')) or (k.endswith('.djson') and k != name+'.djson'):
+        if k.endswith(('.ttf','.txt','.svg')) or (k.endswith('.djson') and k != previous_name+'.djson'):
             assert old[k] == raw[k], k
     for k, doc in docs.items():
         ids = {s['ScreenId']:s for s in doc['Screens']}
@@ -128,7 +144,8 @@ for line in (here/'SHA256SUMS.txt').read_text().splitlines():
     digest, filename = line.split('  ')
     assert hashlib.sha256((here/filename).read_bytes()).hexdigest() == digest
 raw, docs, root, pages, old = check('DEV')
-_, _, _, preview, previous = check('PREVIEW')
+_, _, fixed_root, preview, previous = check('PREVIEW')
+assert fixed_root['Id'] != root['Id']
 production = files(repo/'Dash Files/Lala-Strategy Dash.simhubdash')
 calculator = files(repo/'Dash Files/Lala-Fuel Calculator.simhubdash')
 for k in ('FuelCalculator.djson','FuelCalculator.djson.carclasses'):
@@ -223,6 +240,13 @@ for k in ('Driver','Messages','Buttons','Calculator','Track','Shift','Session'):
 geometry(pages['Shared idle']['Items'])
 print('Touch bounds, intersections, nested widgets and separate host RETURN passed')
 source = (repo/'LalaLaunch.cs').read_text(encoding='utf-8-sig')
+driver = pages['Shared Driver']
+assert 'ShiftAssist.State' not in str(driver)
+assert find(driver,'Assist.Select.Tap')['TriggerAction'] == 'LalaLaunch.ShiftAssistToggle'
+assert not find(driver,'Assist.Select.Tap')['IsEnabled']
+assert find(driver,'Assist.State')['Text'] == 'UNAVAILABLE'
+assert find(preview['Shared Driver'],'Assist.State')['Text'] == 'UNAVAILABLE'
+assert 'LalaLaunch.ShiftAssist.Enabled' in str(driver)
 messages = pages['Shared Messages']
 for n in range(1,11):
     nn = f'{n:02}'
@@ -252,7 +276,9 @@ def run(folder, data):
 
 
 run(here,{k:v for k,v in pages.items() if k.startswith('Shared ') and k!='Shared Burn Analysis'})
-run(here.parent/'2026-12-24_Strategy_Dash_002D',[root])
+# The historical main fixture selects by the 004B title. Adapt only that lookup.
+main_input = dict(root, Metadata=dict(root['Metadata'], Title=prefix+'DEV'))
+run(here.parent/'2026-12-24_Strategy_Dash_002D',[main_input])
 tank = docs['StrategyFuelTank.djson']
 # The original detail fixture compares every displayed text item to a top-level
 # gallery item. Test the two new nested reserve groups separately above.

@@ -1,6 +1,6 @@
-## DASH 005 — Configuration and Utilities (#904)
+## TASK 005A — DASH — Native Construction and Verification (#904)
 
-**OWNER REVIEW** · [Stage A offline pair](Reviews/2026-12-28_Strategy_Dash_005/README.md) on da2fb1de. Separate dependent draft. v0.5.0 is uninstalled. The 004B pair remains the last recorded UKSIM baseline. CORE 027 metadata and native qualification remain outstanding. No change to main.
+**BLOCKED** · [Illustrated native results and retained identities](Reviews/2026-12-28_Strategy_Dash_005/Native.md). UKSIM released with ENGINEER unchanged and 004B shelved. Initial 005 exports match the installed pair. The newer #1039 saved-setting guard is offline only. Execution review stopped the combined installation. Native #1032, Shift Assist and editor round-trip checks remain open. A transient navigation click triggered brightness increase at 100, with no change. Draft #1038 only.
 
 ## DASH 004B — Pit Detail and AutoPit Implementation (#904)
 
