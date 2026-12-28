@@ -1372,13 +1372,15 @@ internal static class EngineerRegression
         values[g+"IsReplay"] = false;
         values[g+"ReplayMode"] = "Replay";
         Check(Tick().Replay == true, "host replay overrides false game flag");
-        values.Remove(g+"ReplayMode");
+        values[g+"ReplayMode"] = "Live";
+        values[g+"IsGameReplay"] = false;
         values[t+"IsReplayPlaying"] = true;
         Check(Tick().Replay == false && Tick().SimulatorPlayback == true, "simulator playback retains session");
         var blocked = new DriverAuthority();
         blocked.Observe(Tick());
         Check(!blocked.CommandGeneration().HasValue, "simulator playback veto");
-        values.Remove(t+"IsReplayPlaying");
+        values[t+"IsReplayPlaying"] = false;
+        values[g+"ReplayMode"] = "Replay";
         values[g+"IsReplay"] = true;
         var start = Tick();
         Check(start.Fresh && start.Driving == true && start.Player == 0, "zero slot driving");
@@ -1410,6 +1412,7 @@ internal static class EngineerRegression
         authority.Observe(driver);
         Check(authority.Samples && !authority.CommandGeneration().HasValue, "replay transport veto");
         driver.Replay = false;
+        driver.CommandHostVerified = true;
         authority.Observe(driver);
         int? pending = authority.CommandGeneration();
         Check(pending.HasValue, "driver");

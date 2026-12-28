@@ -8486,6 +8486,17 @@ namespace LaunchPlugin
             this.PluginManager = pluginManager;
             PluginStorage.Initialize(pluginManager);
             _engineer.Register(AttachCore);
+            AttachCore("Debug.Host.Mode", () => _engineer.Current.HostMode ?? "");
+            AttachCore("Debug.Host.CallbackMode", () => _engineer.Current.CallbackMode ?? "");
+            AttachCore("Debug.Host.ManagerMode", () => _engineer.Current.ManagerMode ?? "");
+            AttachCore("Debug.Host.GameReplay", () => _engineer.Current.CallbackReplay);
+            AttachCore("Debug.Host.IsReplay", () => _engineer.Current.LegacyReplay);
+            AttachCore("Debug.Host.IsGameReplay", () => _engineer.Current.GamePlayback);
+            AttachCore("Debug.Host.IsReplayPlaying", () => _engineer.Current.SimulatorPlayback);
+            AttachCore("Debug.Host.Replay", () => _engineer.Current.Replay);
+            AttachCore("Debug.Host.Samples", () => _driverAuthority.Samples);
+            AttachCore("Debug.Host.CommandEligible", () => _driverAuthority.CommandGeneration().HasValue);
+            AttachCore("Debug.Host.DetectorLap", () => _lapDetectorLastCompleted);
             Engineer.Register(AttachCore);
             foreach (var local in EngineerSession.LocalActions)
                 this.AddAction("RE." + local, (a, b) => Engineer.Act(local));
@@ -12329,12 +12340,33 @@ namespace LaunchPlugin
         private string _engineerFolder;
         private readonly EngineerContext _engineer = new EngineerContext();
 
+        private static EngineerContext.HostEvidence ReadHostEvidence(PluginManager manager, GameData data)
+        {
+            if (data.NewData == null || !data.GameRunning) return default;
+            try
+            {
+                var game = manager.GameManager;
+                var mode = game.ReplayMode;
+                string name = mode == ReplayModes.Live ? "Live" : mode == ReplayModes.Record ? "Record" :
+                    mode == ReplayModes.Replay ? "Replay" : null;
+                bool clear = (mode == ReplayModes.Live || mode == ReplayModes.Record) &&
+                    !data.GameReplay && !data.GamePaused && game.GetReplayStatus() == null;
+                if (mode != game.ReplayMode || !ReferenceEquals(game, manager.GameManager)) return default;
+                return new EngineerContext.HostEvidence
+                {
+                    CallbackMode = data.NewData.ReplayMode, ManagerMode = name,
+                    CallbackReplay = data.GameReplay, CommandClear = clear
+                };
+            }
+            catch (Exception) { return default; }
+        }
+
         public void DataUpdate(PluginManager pluginManager, ref GameData data)
         {
             // A matching refresh must not revive a publication that expired in silence.
             if (_guidance != null && !_engineer.Current.Fresh) InvalidateGuidance("STALE");
             _engineer.Update(data.GameRunning && data.NewData != null
-                ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null);
+                ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null, ReadHostEvidence(pluginManager, data));
             if (!_engineer.Current.Fresh) Engineer.Suspend();
             _driverAuthority.Observe(_engineer.Current);
             if (!data.GameRunning || data.NewData == null || Settings == null || pluginManager == null ||

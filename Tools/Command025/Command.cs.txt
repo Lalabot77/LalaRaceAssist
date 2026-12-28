@@ -142,7 +142,7 @@ namespace LaunchPlugin
             v[Row+"CarNumber"] = "07";
             v[G+"SessionTypeName"] = "Race";
             v[G+"ReplayMode"] = "Live";
-            v[G+"IsReplay"] = v[G+"Spectating"] = v[T+"IsReplayPlaying"] = false;
+            v[G+"IsGameReplay"] = v[G+"IsReplay"] = v[G+"Spectating"] = v[T+"IsReplayPlaying"] = false;
             v[T+"IsOnTrack"] = v[T+"IsOnTrackCar"] = true;
             v[T+"PitstopActive"] = v[T+"PlayerCarInPitStall"] = v[T+"dpAutoFuel"] = false;
             v[T+"dpFuelFill"] = true;
@@ -157,7 +157,8 @@ namespace LaunchPlugin
         void Observe(double time, bool offline = false)
         {
             PluginManager[T+"SessionTime"] = time;
-            context.Update(offline ? null : new Func<string, object>(PluginManager.GetPropertyValue));
+            context.Update(offline ? null : new Func<string, object>(PluginManager.GetPropertyValue),
+                new EngineerContext.HostEvidence { ManagerMode = "Live", CallbackMode = "Live", CallbackReplay = false, CommandClear = true });
             _driverAuthority.Observe(context.Current);
             if (_driverAuthority.Revoked)
             {

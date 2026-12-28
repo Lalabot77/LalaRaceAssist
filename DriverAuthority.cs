@@ -21,8 +21,10 @@ namespace LaunchPlugin
         {
             bool solo = frame.TeamRace == false && frame.Spectating != true;
             bool owner = frame.Fresh && frame.Local > 0 && frame.Local == frame.Active && frame.Spectating == false;
-            bool controls = solo || owner;
-            bool samples = solo || (owner && frame.Driving == true);
+            // Preserve replay learning. A connected observation must also bind the driver.
+            bool connected = frame.Replay == false;
+            bool controls = frame.Replay.HasValue && !frame.ObservationBlocked && (owner || (solo && !connected));
+            bool samples = controls && ((!connected && solo) || frame.Driving == true);
             bool changed = _generation != frame.Generation;
             Revoked = (Controls && (!controls || changed)) || (Samples && !samples);
             // Silence can expire the outgoing frame without any intervening observation
@@ -30,6 +32,7 @@ namespace LaunchPlugin
             bool recovered = _frame.Bound && !_frame.Fresh && frame.Fresh;
             if (changed || Revoked || recovered || _frame.Spectating != frame.Spectating ||
                 _frame.Active != frame.Active || _frame.Local != frame.Local ||
+                _frame.CommandHostVerified != frame.CommandHostVerified || _frame.HostMode != frame.HostMode ||
                 _frame.Replay != frame.Replay || _frame.Bound != frame.Bound ||
                 _frame.SimulatorPlayback != frame.SimulatorPlayback || _frame.Player != frame.Player)
                 _authorityEpoch++;
@@ -60,7 +63,8 @@ namespace LaunchPlugin
             lock (_sync)
             {
                 var f = _frame;
-                if (f.Replay != false || f.SimulatorPlayback == true || !f.Fresh || f.Spectating != false ||
+                if (!Controls || !f.CommandHostVerified || f.Replay != false || f.SimulatorPlayback != false ||
+                    !f.Fresh || f.Spectating != false ||
                     !(f.Local > 0 && f.Active == f.Local)) return null;
                 return _authorityEpoch;
             }

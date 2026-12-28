@@ -61,7 +61,7 @@ namespace LaunchPlugin
 
         static EngineerFrame Driver() => new EngineerFrame {
             Generation = 1, Local = 10, Active = 10, Entry = "car", Received = Ticks,
-            TeamRace = false, Driving = true, Replay = false, Spectating = false, SimulatorPlayback = false
+            TeamRace = false, Driving = true, Replay = false, Spectating = false, SimulatorPlayback = false, CommandHostVerified = true
         };
 
         Fixture(bool combined = false)

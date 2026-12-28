@@ -10,6 +10,9 @@ namespace LaunchPlugin
         internal string Event, Entry, Number, Driver, Status = "Offline";
         internal int? Team, Local, Active, Player, Camera, DriverIndex;
         internal bool? TeamRace, Replay, SimulatorPlayback, Driving, Spectating;
+        internal string HostMode, CallbackMode, ManagerMode;
+        internal bool? LegacyReplay, GamePlayback, CallbackReplay;
+        internal bool CommandHostVerified, ObservationBlocked;
         internal int Generation;
         internal double? Time;
         internal long Received;
@@ -76,7 +79,16 @@ namespace LaunchPlugin
             return n >= 0 && n < 64 ? n : null;
         }
 
-        internal void Update(Func<string, object> read)
+        // A DataCore mode classifies the observation. Commands also need independent
+        // SDK evidence from this callback and the active manager, never a text-only grant.
+        internal struct HostEvidence
+        {
+            internal string CallbackMode, ManagerMode;
+            internal bool? CallbackReplay;
+            internal bool CommandClear;
+        }
+
+        internal void Update(Func<string, object> read, HostEvidence? host = null)
         {
             var f = new EngineerFrame { Received = Timestamp() };
             try
@@ -86,7 +98,7 @@ namespace LaunchPlugin
                     _event = _entry = null;
                     _last = null;
                 }
-                else f.Status = Resolve(f, read);
+                else f.Status = Resolve(f, read, host);
             }
             catch (Exception)
             {
@@ -97,7 +109,7 @@ namespace LaunchPlugin
             Current = f;
         }
 
-        private string Resolve(EngineerFrame f, Func<string, object> read)
+        private string Resolve(EngineerFrame f, Func<string, object> read, HostEvidence? host)
         {
             f.Player = Slot(read(T + "PlayerCarIdx"));
             f.Camera = Slot(read(T + "CamCarIdx"));
@@ -105,13 +117,36 @@ namespace LaunchPlugin
             f.Local = Integer(read(D + "DriverUserID"));
             f.TeamRace = Flag(read(Y + "WeekendInfo.TeamRacing"));
             f.Spectating = Flag(read(G + "Spectating"));
-            var mode = read(G + "ReplayMode");
-            f.Replay = Flag(read(G + "IsReplay")) ?? Flag(mode);
-            // iRacing playback can switch on at a live relief change. Keep it independent of the host session.
+            object mode = read(G + "ReplayMode");
+            string text = (mode as string)?.Trim();
+            f.HostMode = text;
+            f.CallbackMode = host?.CallbackMode;
+            f.ManagerMode = host?.ManagerMode;
+            f.CallbackReplay = host?.CallbackReplay;
+            object legacy = read(G + "IsReplay");
+            f.LegacyReplay = Flag(legacy);
+            f.GamePlayback = Flag(read(G + "IsGameReplay"));
             f.SimulatorPlayback = Flag(read(T + "IsReplayPlaying"));
-            if (Flag(mode) == true ||
-                (Integer(mode) ?? 0) != 0 || string.Equals(Convert.ToString(mode).Trim(), "Replay", StringComparison.OrdinalIgnoreCase))
+
+            bool playback = string.Equals(text, "Replay", StringComparison.OrdinalIgnoreCase) ||
+                Flag(mode) == true || (Integer(mode) ?? 0) != 0;
+            bool connected = text == "Live" || text == "Record";
+            bool sdkMatches = !host.HasValue ||
+                (f.CallbackMode == text && f.ManagerMode == text && f.CallbackReplay == playback);
+            if (playback || f.LegacyReplay == true)
+            {
                 f.Replay = true;
+                // Never treat a transition or contrary live/legacy signal as a usable replay.
+                f.ObservationBlocked = !sdkMatches || !playback;
+            }
+            else if (connected && sdkMatches && (legacy == null || f.LegacyReplay == false))
+            {
+                f.Replay = false;
+                // IsGameReplay is a separate veto, never a substitute for the host mode.
+                f.ObservationBlocked = f.SimulatorPlayback != false || f.GamePlayback != false;
+                f.CommandHostVerified = !f.ObservationBlocked && host?.CommandClear == true;
+            }
+            else f.ObservationBlocked = true;
             f.SessionState = Integer(read(T + "SessionState"));
             f.Time = Numeric(read(T + "SessionTime"));
             var sub = Integer(read(Y + "WeekendInfo.SubSessionID"));
@@ -119,6 +154,7 @@ namespace LaunchPlugin
             if (!(sub > 0 && session >= 0 && f.Time >= 0 && f.TeamRace.HasValue && f.Replay.HasValue))
                 return "Missing session";
 
+            if (f.ObservationBlocked) return "Playback or unverified host";
             f.Event = (f.Replay.Value ? "replay-" : "live-") + sub + "-" + session + (f.TeamRace.Value ? "-team" : "-solo");
             if (_event != f.Event || f.Time < _last || f.Time - _last > 5)
             {
