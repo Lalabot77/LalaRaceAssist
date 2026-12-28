@@ -1,3 +1,7 @@
+## DASH 005 — Configuration and Utilities (#904)
+
+Internal only. [Prepared DEV and inert PREVIEW](../Reviews/2026-12-28_Strategy_Dash_005/README.md) with local utility routes, display and Driver settings, read-only RaceStats, ten guarded message slots and original calculator, button and learning controls. Preserved 004B Pit and AutoPit. Separate referrals #1035 and #1036. Offline checks only.
+
 ## DASH 004B — Pit Detail and AutoPit Implementation (#904)
 
 Internal only. [Added native Pit and AutoPit to the development pair](../Reviews/2026-12-26_Strategy_Dash_004B/README.md) with a local tank or traffic view, service controls, guarded timing, repair and stop review pages. DEV keeps the legacy MAX / ZERO toggle. PREVIEW uses fixed local examples. The host was released after export and restoration. Draft #1018 awaits owner review.

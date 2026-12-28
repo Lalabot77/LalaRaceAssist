@@ -1,5 +1,9 @@
 # Dash Integration
 
+## Development only · DASH 005
+
+[Offline v0.5.0 source, bindings and host acceptance](../../Reviews/2026-12-28_Strategy_Dash_005/README.md) builds on draft #1018. Main mode stays instance-local. Host screen IDs own utility returns. Shared settings, driver controls, command feedback and learning remain plugin-owned. The candidate reads #1032 slot metadata and fails closed without it. ShiftAssist.State describes runtime, including Off without samples. It cannot confirm the saved switch. Production packages and manifest are unchanged.
+
 Use the [Dash Studio development standard](Dash_Studio_Development_Standard.md) for construction, verification and packaging.
 
 [Lala-Race Engineer](../../../Dash%20Files/Lala-Race%20Engineer.simhubdash) is a separate 1200 × 800 review candidate. Its bindings use [local Engineer controls](../Race_Engineer.md) and the existing driver-only H2H widget. The [Overview candidate](../../Reviews/2026-12-17_Race_Engineer_Overview/README.md) pairs the new RE.Overview and RE.Bar fields with a packaged EngineerTraffic widget and a linked detail foreground. Keep the [native editing guide](../../Features/Race_Engineer_Dash_Studio.md) with the package. Desktop import and rendering were exercised on 9.13.11. Physical tablet verification remains open.

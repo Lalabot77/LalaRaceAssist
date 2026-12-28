@@ -1,0 +1,214 @@
+<svg width="1060" height="580" viewBox="0 0 1060 580" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<rect width="1060" height="580" fill="#06151D"/>
+<g transform="translate(0 0)">
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(8.0 54.0)">
+<rect width="5.0" height="44.0" fill="#39D9F5" rx="2" stroke="#39D9F5" stroke-width="1"/>
+</g>
+<g transform="translate(25.0 48.0)">
+<text x="1" y="38.0" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="30.0" fill="#FFFFFF">STANDBY</text>
+</g>
+<g transform="translate(302.0 50.0)">
+<text x="41.0" y="31.95" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="17.0" fill="#BACAD4">PLUGIN</text>
+</g>
+<g transform="translate(385.0 48.0)">
+<text x="66.0" y="35.9" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">v1.1</text>
+</g>
+<g transform="translate(8.0 110)">
+<g transform="translate(0.0 0)">
+<rect width="518.0" height="164" fill="#0D232E" rx="13" stroke="#0D232E" stroke-width="1"/>
+</g>
+<g transform="translate(1.0 1)">
+<rect width="516.0" height="37" fill="#09333F" rx="12" stroke="#09333F" stroke-width="1"/>
+</g>
+<g transform="translate(0.0 0)">
+<rect width="518.0" height="164" fill="none" rx="13" stroke="#1688A5" stroke-width="2"/>
+</g>
+<g transform="translate(18.0 1)">
+<text x="241.0" y="26.2" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="22.0" fill="#39D9F5">LALA RACE ASSIST</text>
+</g>
+<g transform="translate(8.0 44)">
+<text x="251.0" y="45.1" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="36.0" fill="#FFFFFF">READY</text>
+</g>
+<g transform="translate(10.0 105)">
+<text x="249.0" y="30.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#BACAD4">Waiting for a session</text>
+</g>
+</g>
+<g transform="translate(534.0 110)">
+<g transform="translate(0.0 0)">
+<rect width="518.0" height="164" fill="#0D232E" rx="13" stroke="#0D232E" stroke-width="1"/>
+</g>
+<g transform="translate(1.0 1)">
+<rect width="516.0" height="37" fill="#09333F" rx="12" stroke="#09333F" stroke-width="1"/>
+</g>
+<g transform="translate(0.0 0)">
+<rect width="518.0" height="164" fill="none" rx="13" stroke="#1688A5" stroke-width="2"/>
+</g>
+<g transform="translate(18.0 1)">
+<text x="241.0" y="26.2" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="22.0" fill="#39D9F5">SYSTEM HEALTH</text>
+</g>
+<g transform="translate(8.0 44)">
+<text x="251.0" y="43.35" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="31.0" fill="#FFFFFF">MONITOR READY</text>
+</g>
+<g transform="translate(10.0 105)">
+<text x="249.0" y="30.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#BACAD4">Monitor status</text>
+</g>
+</g>
+<g transform="translate(8.0 281)">
+<g transform="translate(0.0 0)">
+<rect width="518.0" height="164" fill="#0D232E" rx="13" stroke="#0D232E" stroke-width="1"/>
+</g>
+<g transform="translate(1.0 1)">
+<rect width="516.0" height="37" fill="#09333F" rx="12" stroke="#09333F" stroke-width="1"/>
+</g>
+<g transform="translate(0.0 0)">
+<rect width="518.0" height="164" fill="none" rx="13" stroke="#1688A5" stroke-width="2"/>
+</g>
+<g transform="translate(18.0 1)">
+<text x="241.0" y="26.2" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="22.0" fill="#39D9F5">LEAGUE CLASS</text>
+</g>
+<g transform="translate(8.0 44)">
+<text x="251.0" y="45.1" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="36.0" fill="#FFFFFF">Enabled</text>
+</g>
+<g transform="translate(10.0 105)">
+<text x="249.0" y="30.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#BACAD4">24 drivers</text>
+</g>
+</g>
+<g transform="translate(534.0 281)">
+<g transform="translate(0.0 0)">
+<rect width="518.0" height="164" fill="#0D232E" rx="13" stroke="#0D232E" stroke-width="1"/>
+</g>
+<g transform="translate(1.0 1)">
+<rect width="516.0" height="37" fill="#09333F" rx="12" stroke="#09333F" stroke-width="1"/>
+</g>
+<g transform="translate(0.0 0)">
+<rect width="518.0" height="164" fill="none" rx="13" stroke="#1688A5" stroke-width="2"/>
+</g>
+<g transform="translate(18.0 1)">
+<text x="241.0" y="26.2" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="22.0" fill="#39D9F5">DISPLAY</text>
+</g>
+<g transform="translate(8.0 44)">
+<text x="251.0" y="45.1" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="36.0" fill="#FFFFFF">Auto</text>
+</g>
+<g transform="translate(10.0 105)">
+<text x="249.0" y="30.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#BACAD4">Brightness   62%</text>
+</g>
+</g>
+<g transform="translate(534.0 458)">
+<g transform="translate(0.0 0)">
+<rect width="255.0" height="74" fill="#02090E" rx="10" stroke="#748B98" stroke-width="2"/>
+</g>
+<g transform="translate(5.0 5)">
+<rect width="245.0" height="65" fill="#152833" rx="6" stroke="#253F4E" stroke-width="1"/>
+</g>
+<g transform="translate(4.0 4)">
+<text x="123.5" y="19.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#BACAD4">FUEL DATA</text>
+</g>
+<g transform="translate(16.0 31)">
+<rect width="223.0" height="2" fill="#54707E" rx="0" stroke="#54707E" stroke-width="1"/>
+</g>
+<g transform="translate(4.0 33)">
+<text x="123.5" y="27.45" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="27.0" fill="#39D9F5">LIVE</text>
+</g>
+</g>
+<g transform="translate(8 458)">
+<g transform="translate(0 0)">
+<rect width="255" height="74" fill="#06131F" rx="9" stroke="#34617A" stroke-width="1"/>
+</g>
+<g transform="translate(4 4)">
+<rect width="247" height="66" fill="#173B50" rx="6" stroke="#467790" stroke-width="1"/>
+</g>
+<g transform="translate(5 3)">
+<text x="122.5" y="41.0" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="20.0" fill="#39D9F5">BRIGHTNESS   −</text>
+</g>
+<g transform="translate(0 0)">
+</g>
+</g>
+<g transform="translate(271 458)">
+<g transform="translate(0 0)">
+<rect width="255" height="74" fill="#06131F" rx="9" stroke="#34617A" stroke-width="1"/>
+</g>
+<g transform="translate(4 4)">
+<rect width="247" height="66" fill="#173B50" rx="6" stroke="#467790" stroke-width="1"/>
+</g>
+<g transform="translate(5 3)">
+<text x="122.5" y="41.0" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="20.0" fill="#39D9F5">BRIGHTNESS   +</text>
+</g>
+<g transform="translate(0 0)">
+</g>
+</g>
+<g transform="translate(797.0 458)">
+<g transform="translate(0.0 0)">
+<rect width="255.0" height="74" fill="#02090E" rx="10" stroke="#748B98" stroke-width="2"/>
+</g>
+<g transform="translate(5.0 5)">
+<rect width="245.0" height="65" fill="#152833" rx="6" stroke="#253F4E" stroke-width="1"/>
+</g>
+<g transform="translate(4.0 4)">
+<text x="123.5" y="19.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#BACAD4">DARK MODE</text>
+</g>
+<g transform="translate(16.0 31)">
+<rect width="223.0" height="2" fill="#54707E" rx="0" stroke="#54707E" stroke-width="1"/>
+</g>
+<g transform="translate(4.0 33)">
+<text x="123.5" y="27.45" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="27.0" fill="#39D9F5">Auto</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(526.0 51.0)">
+<g transform="translate(0.0 0.0)">
+<rect width="138.0" height="50.0" fill="#39D9F5" rx="10" stroke="#39D9F5" stroke-width="2"/>
+</g>
+<g transform="translate(0.0 0.0)">
+<text x="69.0" y="32.0" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="20.0" fill="#06151D">BASIC</text>
+</g>
+</g>
+<g transform="translate(670.0 51.0)">
+<g transform="translate(0.0 0.0)">
+<rect width="138.0" height="50.0" fill="#0D232E" rx="10" stroke="#1688A5" stroke-width="2"/>
+</g>
+<g transform="translate(0.0 0.0)">
+<text x="69.0" y="32.0" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="20.0" fill="#BACAD4">ADVANCED</text>
+</g>
+</g>
+<g transform="translate(824.0 50.0)">
+<text x="75.0" y="33.7" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="22.0" fill="#FFC247">PREVIEW</text>
+</g>
+<g transform="translate(986.0 51.0)">
+<g transform="translate(0.0 0.0)">
+<rect width="66.0" height="50.0" fill="#09333F" rx="10" stroke="#1688A5" stroke-width="2"/>
+</g>
+<g transform="translate(15.0 7.0)">
+<text x="18" y="30" text-anchor="middle" font-family="DejaVu Sans" font-size="33" fill="#39D9F5">⚙</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<rect width="1060" height="42" fill="#081C26" rx="0" stroke="#081C26" stroke-width="1"/>
+</g>
+<g transform="translate(16 0)">
+<text x="1" y="26.6" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="16.0" fill="#BACAD4">LALA RACE ASSIST</text>
+</g>
+<g transform="translate(653 0)">
+<text x="199.0" y="26.6" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="16.0" fill="#FFC247">FIXED EXAMPLES    /    v0.5.0</text>
+</g>
+<g transform="translate(8 41)">
+<rect width="1044" height="1" fill="#235064" rx="0" stroke="#235064" stroke-width="1"/>
+</g>
+</g>
+<g transform="translate(0 108)">
+</g>
+<g transform="translate(0 44)">
+</g>
+<g transform="translate(986 44)">
+</g>
+<g transform="translate(0 0)">
+<rect width="520" height="40" fill="#0B3444" rx="8" stroke="#0B3444" stroke-width="1"/>
+</g>
+<g transform="translate(9 0)">
+<text x="1" y="26.65" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="19.0" fill="#39D9F5">PIT REVIEW   /   TAP TITLE BELOW</text>
+</g>
+</g>
+<rect y="540" width="1060" height="40" fill="#173851"/>
+<text x="14" y="566" font-size="16" font-weight="bold" font-family="DejaVu Sans" fill="#C6D7E4">DASH 005    /    14     •     OFFLINE ILLUSTRATION    /    FIXED DATA    /    NOT A SIMHUB RENDER</text>
+</svg>

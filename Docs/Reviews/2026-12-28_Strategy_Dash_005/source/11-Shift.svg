@@ -1,0 +1,441 @@
+<svg width="1060" height="580" viewBox="0 0 1060 580" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<rect width="1060" height="580" fill="#06151D"/>
+<g transform="translate(0 0)">
+<g transform="translate(0 0)">
+<svg width="1060" height="540" viewBox="0 0 1060 540">
+<g transform="translate(0 0)">
+<g transform="translate(0 0)">
+<g transform="translate(0 0)">
+<rect width="1060" height="70" fill="#143D59" rx="9" stroke="#143D59" stroke-width="1"/>
+</g>
+<g transform="translate(380.0 0)">
+<rect width="3.0" height="540" fill="#34617A" rx="0" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(0.0 70.0)">
+<rect width="1060.0" height="4.0" fill="#34617A" rx="0" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(855.0 0)">
+<rect width="3.0" height="540" fill="#34617A" rx="0" stroke="#808080" stroke-width="2"/>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(0 0)">
+<g transform="translate(12.0 124.0)">
+<rect width="355.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(262.0 78.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(22.0 78.0)">
+<rect width="230.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 1 Shift Tgt</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(12.0 177.0)">
+<rect width="355.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(262.0 131.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(22.0 131.0)">
+<rect width="230.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 2 Shift Tgt</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(11.0 228.0)">
+<rect width="355.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(261.0 182.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(21.0 182.0)">
+<rect width="230.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 3 Shift Tgt</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(12.0 284.0)">
+<rect width="355.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(262.0 238.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(22.0 238.0)">
+<rect width="230.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 4 Shift Tgt</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(12.0 338.0)">
+<rect width="355.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(262.0 292.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(22.0 292.0)">
+<rect width="230.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 5 Shift Tgt</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(12.0 393.0)">
+<rect width="355.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(262.0 347.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(22.0 347.0)">
+<rect width="230.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 6 Shift Tgt</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(12.0 447.0)">
+<rect width="355.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(262.0 401.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(22.0 401.0)">
+<rect width="230.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 7 Shift Tgt</text>
+</g>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(400.0 15.0)">
+<g transform="translate(301.0 0.0)">
+<rect width="142.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="71.0" y="26.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#FFFFFF">Sampling</text>
+</g>
+<g transform="translate(113.0 0.0)">
+<rect width="177.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="88.5" y="26.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#D3D3D3">Learned RPMs</text>
+</g>
+<g transform="translate(0.0 0.0)">
+<text x="1" y="26.3" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#FFFFFF">T= 2344s</text>
+</g>
+<g transform="translate(465.0 0.0)">
+<rect width="189.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="94.5" y="26.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#D3D3D3">Avg Driver Delay</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(398.0 124.0)">
+<rect width="653.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(400.0 78.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 1</text>
+</g>
+<g transform="translate(510.0 78.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(610.0 78.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 99</text>
+</g>
+<g transform="translate(980.0 78.0)">
+<rect width="70.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 5</text>
+</g>
+<g transform="translate(870.0 78.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="55.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">3456</text>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(720.0 78.0)">
+<rect width="125.0" height="40.0" fill="#FFA500" rx="5" stroke="none" stroke-width="2"/>
+<text x="62.5" y="26.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#FFFFFF">UNLOCKED</text>
+</g>
+<g transform="translate(720.0 73.0)">
+</g>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(398.0 177.0)">
+<rect width="653.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(400.0 131.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 2</text>
+</g>
+<g transform="translate(510.0 131.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(610.0 131.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 99</text>
+</g>
+<g transform="translate(980.0 131.0)">
+<rect width="70.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 5</text>
+</g>
+<g transform="translate(870.0 131.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="55.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">3456</text>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(720.0 131.0)">
+<rect width="125.0" height="40.0" fill="#FFA500" rx="5" stroke="none" stroke-width="2"/>
+<text x="62.5" y="26.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#FFFFFF">UNLOCKED</text>
+</g>
+<g transform="translate(720.0 126.0)">
+</g>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(398.0 230.0)">
+<rect width="653.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(400.0 184.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 3</text>
+</g>
+<g transform="translate(510.0 184.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(610.0 184.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 99</text>
+</g>
+<g transform="translate(980.0 184.0)">
+<rect width="70.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 5</text>
+</g>
+<g transform="translate(870.0 184.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="55.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">3456</text>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(720.0 184.0)">
+<rect width="125.0" height="40.0" fill="#FFA500" rx="5" stroke="none" stroke-width="2"/>
+<text x="62.5" y="26.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#FFFFFF">UNLOCKED</text>
+</g>
+<g transform="translate(720.0 179.0)">
+</g>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(398.0 284.0)">
+<rect width="653.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(400.0 238.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 4</text>
+</g>
+<g transform="translate(510.0 238.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(610.0 238.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 99</text>
+</g>
+<g transform="translate(980.0 238.0)">
+<rect width="70.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 5</text>
+</g>
+<g transform="translate(870.0 238.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="55.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">3456</text>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(720.0 238.0)">
+<rect width="125.0" height="40.0" fill="#FFA500" rx="5" stroke="none" stroke-width="2"/>
+<text x="62.5" y="26.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#FFFFFF">UNLOCKED</text>
+</g>
+<g transform="translate(720.0 233.0)">
+</g>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(398.0 338.0)">
+<rect width="653.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(400.0 292.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 5</text>
+</g>
+<g transform="translate(510.0 292.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(610.0 292.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 99</text>
+</g>
+<g transform="translate(980.0 292.0)">
+<rect width="70.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 5</text>
+</g>
+<g transform="translate(870.0 292.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="55.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">3456</text>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(720.0 292.0)">
+<rect width="125.0" height="40.0" fill="#FFA500" rx="5" stroke="none" stroke-width="2"/>
+<text x="62.5" y="26.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#FFFFFF">UNLOCKED</text>
+</g>
+<g transform="translate(720.0 287.0)">
+</g>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(398.0 392.0)">
+<rect width="653.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(400.0 346.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 6</text>
+</g>
+<g transform="translate(510.0 346.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(610.0 346.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 99</text>
+</g>
+<g transform="translate(980.0 346.0)">
+<rect width="70.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 5</text>
+</g>
+<g transform="translate(870.0 346.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="55.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">3456</text>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(720.0 346.0)">
+<rect width="124.0" height="40.0" fill="#FFA500" rx="5" stroke="none" stroke-width="2"/>
+<text x="62.0" y="26.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#FFFFFF">UNLOCKED</text>
+</g>
+<g transform="translate(720.0 341.0)">
+</g>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(398.0 447.0)">
+<rect width="653.0" height="2.0" fill="#34617A" rx="2" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(400.0 401.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.049999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="23.0" fill="#B0C4D1">Gear 7</text>
+</g>
+<g transform="translate(510.0 401.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="50.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">7899</text>
+</g>
+<g transform="translate(610.0 401.0)">
+<rect width="100.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 99</text>
+</g>
+<g transform="translate(980.0 401.0)">
+<rect width="70.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="1" y="28.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#C0C0C0">x 5</text>
+</g>
+<g transform="translate(870.0 401.0)">
+<rect width="110.0" height="40.0" fill="none" rx="0" stroke="#808080" stroke-width="1"/>
+<text x="55.0" y="28.4" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">3456</text>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(720.0 401.0)">
+<rect width="125.0" height="40.0" fill="#FFA500" rx="5" stroke="none" stroke-width="2"/>
+<text x="62.5" y="26.3" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="18.0" fill="#FFFFFF">UNLOCKED</text>
+</g>
+<g transform="translate(720.0 396.0)">
+</g>
+</g>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(20.0 8.0)">
+<rect width="200.0" height="60.0" fill="none" rx="2" stroke="#808080" stroke-width="2"/>
+<text x="100.0" y="41.2" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="32.0" fill="#FFFFFF">6,200</text>
+</g>
+<g transform="translate(270.0 8.0)">
+<rect width="80.0" height="60.0" fill="none" rx="2" stroke="#808080" stroke-width="2"/>
+<text x="40.0" y="41.2" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="32.0" fill="#FFFFFF">4</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(0 0)">
+<g transform="translate(646.0 454.0)">
+<rect width="200.0" height="80.0" fill="#143D59" rx="9" stroke="#34617A" stroke-width="1"/>
+<text x="100.0" y="45.95" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="17.0" fill="#39D9F5">RESET LEARNING</text>
+</g>
+<g transform="translate(646.0 454.0)">
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(504.0 454.0)">
+<rect width="130.0" height="80.0" fill="#143D59" rx="9" stroke="#34617A" stroke-width="1"/>
+<text x="65.0" y="45.95" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="17.0" fill="#39D9F5">TEST BEEP</text>
+</g>
+<g transform="translate(504.0 454.0)">
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(866.0 454.0)">
+<rect width="185.0" height="80.0" fill="#143D59" rx="9" stroke="#34617A" stroke-width="1"/>
+<text x="92.5" y="45.95" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="17.0" fill="#39D9F5">RESET DELAYS</text>
+</g>
+<g transform="translate(866.0 454.0)">
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(169.0 454.0)">
+<rect width="200.0" height="80.0" fill="#143D59" rx="9" stroke="#34617A" stroke-width="1"/>
+<text x="100.0" y="45.95" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="17.0" fill="#39D9F5">RESET TARGETS</text>
+</g>
+<g transform="translate(169.0 454.0)">
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(393.0 454.0)">
+<rect width="100.0" height="80.0" fill="#008000" rx="9" stroke="#34617A" stroke-width="1"/>
+<text x="50.0" y="45.95" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="17.0" fill="#FFFFFF">CSV ON</text>
+</g>
+<g transform="translate(393.0 454.0)">
+</g>
+</g>
+<g transform="translate(0 0)">
+</g>
+<g transform="translate(12.0 80.0)">
+</g>
+</g>
+</g>
+</svg>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(9 454)">
+<g transform="translate(0 0)">
+<rect width="150" height="80" fill="#06131F" rx="9" stroke="#34617A" stroke-width="1"/>
+</g>
+<g transform="translate(4 4)">
+<rect width="142" height="72" fill="#173B50" rx="6" stroke="#467790" stroke-width="1"/>
+</g>
+<g transform="translate(5 3)">
+<text x="70.0" y="44.0" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="20.0" fill="#39D9F5">RETURN</text>
+</g>
+<g transform="translate(0 0)">
+</g>
+</g>
+</g>
+<rect y="540" width="1060" height="40" fill="#173851"/>
+<text x="14" y="566" font-size="16" font-weight="bold" font-family="DejaVu Sans" fill="#C6D7E4">DASH 005    /    11     •     OFFLINE ILLUSTRATION    /    FIXED DATA    /    NOT A SIMHUB RENDER</text>
+</svg>

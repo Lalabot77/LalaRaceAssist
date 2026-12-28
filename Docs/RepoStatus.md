@@ -1,3 +1,7 @@
+## DASH 005 — Configuration and Utilities (#904)
+
+**OWNER REVIEW** · [Stage A offline pair](Reviews/2026-12-28_Strategy_Dash_005/README.md) on da2fb1de. Separate dependent draft. v0.5.0 is uninstalled. The 004B pair remains the last recorded UKSIM baseline. CORE 027 metadata and native qualification remain outstanding. No change to main.
+
 ## DASH 004B — Pit Detail and AutoPit Implementation (#904)
 
 **OWNER REVIEW** · [Native review and exports](Reviews/2026-12-26_Strategy_Dash_004B/README.md) · Draft #1018. Accepted 004A design implemented in v0.4.0 DEV and action-free PREVIEW. Both remain installed after disconnected checks. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8082839319). CORE 024A, STRATEGY 020A and 020B, operational validation and the Burn Analysis safety referral remain open. No production or shared plugin changes.
