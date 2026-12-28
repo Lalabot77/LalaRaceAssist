@@ -59,8 +59,8 @@ def evaluate(expression, fields):
     return read(ast.parse(code, mode="eval").body)
 
 
-def project(page, fields):
-    items = PAGES[page]["Items"]
+def project(page, fields, screens=PAGES):
+    items = screens[page]["Items"]
     scripts = {i["Name"]: b["Formula"]["Expression"] for i in walk(items)
                for key,b in i.get("Bindings", {}).items() if b["Formula"].get("Interpreter") == 1 and key == "FontSize"}
     sizes = {}
@@ -188,51 +188,55 @@ def audit(parent):
     print("PASS 005A delta, routes, masks, disjoint active controls, packaged formulas and actions")
 
 
-def render(out, paint, chrome):
+def render_screen(name, state, paint, chrome, revision, screens=PAGES):
     import io
     import fitz
     from reportlab.lib.utils import ImageReader
-    from reportlab.pdfgen import canvas
     from reportlab.pdfbase import pdfmetrics
 
+    c, box, text, finish = paint(1200,844)
+    box(0,0,1200,844,"#05141D",radius=0)
+    chrome(c,box,text)
+    screen = "Fuel" if name.startswith("09") else "Confirm"
+    for key,item in project(screen, state, screens).items():
+        if not item["Visible"] or "Width" not in item:
+            continue
+        x,y,w,h = (item[k] for k in ("Left","Top","Width","Height"))
+        if key == "Fuel.Clock":
+            for j,(label,value) in enumerate((("REAL","1740Z"),("SIM","1742"))):
+                text(x+155*j,y,150,24,label,14,"#ACC1CB")
+                text(x+155*j,y+22,150,44,value,26)
+        if item.get("IsRectangleItem"):
+            border = item.get("BorderStyle",{})
+            fill = item["BackgroundColor"]
+            edge = "#"+border["BorderColor"][-6:] if border.get("BorderLeft") else None
+            if key == "Keypad.Dim":
+                c.saveState()
+                c.setFillColorRGB(0,0,0,alpha=int(fill[1:3],16)/255)
+                c.rect(x,844-y-h,w,h,fill=1,stroke=0)
+                c.restoreState()
+            else:
+                box(x,y,w,h,"#"+fill[-6:] if fill[1:3]!="00" else None,edge,
+                    border.get("BorderLeft",1),border.get("RadiusTopLeft",0))
+        if item.get("SVGFile"):
+            svg = fitz.open(stream=ARCHIVE.read("Lala-Race Engineer/svg/"+item["SVGFile"]),filetype="svg")
+            png = svg[0].get_pixmap(matrix=fitz.Matrix(3,3),alpha=True).tobytes("png")
+            c.drawImage(ImageReader(io.BytesIO(png)),x,844-y-h,w,h,mask="auto")
+        if item.get("IsTextItem"):
+            font = "Bold" if item.get("FontWeight")=="Bold" else "Regular"
+            align,size,title = item.get("HorizontalAlignment",0),item["FontSize"],item["Text"]
+            if align == 2:
+                x += w-pdfmetrics.stringWidth(title,font,size)
+            text(x,y,w,h,title,size,"#"+item["TextColor"][-6:],font,align!=1)
+    text(0,800,1200,44,"ENGINEER "+revision+"     /     OFFLINE PROJECTION     ·     FICTIONAL INPUTS     /     "+name.upper(),17,"#ACC1CB")
+    finish(name)
+
+
+def render(out, paint, chrome, original):
+    screens = {s["Name"]: s for s in original["Screens"]}
     examples = ("10-working", "10-fuel", "10-burn", "10-start", "10-first", "10-entry", "10-invalid", "10-measured", "09-normal", "09-overdue")
     for name in examples:
-        c, box, text, finish = paint(1200,844)
-        box(0,0,1200,844,"#05141D",radius=0)
-        chrome(c,box,text)
-        screen = "Fuel" if name.startswith("09") else "Confirm"
-        for key,item in project(screen,example(name)).items():
-            if not item["Visible"] or "Width" not in item:
-                continue
-            x,y,w,h = (item[k] for k in ("Left","Top","Width","Height"))
-            if key == "Fuel.Clock":
-                for j,(label,value) in enumerate((("REAL","1740Z"),("SIM","1742"))):
-                    text(x+155*j,y,150,24,label,14,"#ACC1CB")
-                    text(x+155*j,y+22,150,44,value,26)
-            if item.get("IsRectangleItem"):
-                border = item.get("BorderStyle",{})
-                fill = item["BackgroundColor"]
-                edge = "#"+border["BorderColor"][-6:] if border.get("BorderLeft") else None
-                if key == "Keypad.Dim":
-                    c.saveState()
-                    c.setFillColorRGB(0,0,0,alpha=int(fill[1:3],16)/255)
-                    c.rect(x,844-y-h,w,h,fill=1,stroke=0)
-                    c.restoreState()
-                else:
-                    box(x,y,w,h,"#"+fill[-6:] if fill[1:3]!="00" else None,edge,
-                        border.get("BorderLeft",1),border.get("RadiusTopLeft",0))
-            if item.get("SVGFile"):
-                svg = fitz.open(stream=ARCHIVE.read("Lala-Race Engineer/svg/"+item["SVGFile"]),filetype="svg")
-                png = svg[0].get_pixmap(matrix=fitz.Matrix(3,3),alpha=True).tobytes("png")
-                c.drawImage(ImageReader(io.BytesIO(png)),x,844-y-h,w,h,mask="auto")
-            if item.get("IsTextItem"):
-                font = "Bold" if item.get("FontWeight")=="Bold" else "Regular"
-                align,size,title = item.get("HorizontalAlignment",0),item["FontSize"],item["Text"]
-                if align == 2:
-                    x += w-pdfmetrics.stringWidth(title,font,size)
-                text(x,y,w,h,title,size,"#"+item["TextColor"][-6:],font,align!=1)
-        text(0,800,1200,44,"ENGINEER 005A     /     OFFLINE PROJECTION     ·     FICTIONAL INPUTS     /     "+name.upper(),17,"#ACC1CB")
-        finish(name)
+        render_screen(name, example(name), paint, chrome, "005A", screens)
 
     for name in ("Working","Fuel","Burn","09"):
         nine = name=="09"
@@ -246,6 +250,15 @@ def render(out, paint, chrome):
             text(32,top,1200,96,label+"    /    "+("09   ·   Fuel and stint" if nine else "10   ·   "+name),32,"#103443",left=True)
             c.drawImage(str(source),32,1912-top-940,1200,844)
         finish("compare-"+name.lower())
+
+    briefing(out, "005A")
+
+
+def briefing(out, revision):
+    import io
+    import fitz
+    from reportlab.pdfgen import canvas
+    from reportlab.pdfbase import pdfmetrics
 
     product = ROOT/"Docs/Product"
     pdf = fitz.open(product/"Race_Engineer_Dashboard_Briefing_v0.4_005.pdf")
@@ -267,14 +280,21 @@ def render(out, paint, chrome):
          "Compare reach across PUSH, NORMAL and SAVE. Under one hour the clocks show minutes and seconds.",
          "Ask for a new reading at the amber reminder. The actual burn comparison awaits comparable data.")
     ]
+    if revision == "005B":
+        pages.append(("10    /    Available confirmation", "10-overdue", "10-normal",
+                      "Amber requests an update or marks unconfirmed changes. Cyan shows an available working estimate.",
+                      "Grey blocks confirmation even during a reminder. Check the reason and act on global alerts separately."))
     for title,first,second,line1,line2 in pages:
         data=io.BytesIO()
         c=canvas.Canvas(data,pagesize=(1060,745),invariant=True)
         c.setFillColor("#0D2E3A")
         c.setFont("Bold",27)
-        c.drawString(35,687,"ENGINEER 005A    /    "+title)
+        c.drawString(35,687,"ENGINEER "+revision+"    /    "+title)
         for i,name in enumerate((first,second)):
-            c.drawImage(str(out/(name+".png")),35+i*502,287,488,343)
+            # The keypad covers the report. These figures and Screen 09 are identical in both editions.
+            source = out.parent/"2026-12-28_Race_Engineer_005A" if name in (
+                "10-fuel", "10-burn", "10-entry", "10-invalid", "09-normal", "09-overdue") else out
+            c.drawImage(str(source/(name+".png")),35+i*502,287,488,343)
         c.setFont("Regular",16)
         for i,line in enumerate((line1,line2)):
             assert pdfmetrics.stringWidth(line,"Regular",16)<990
@@ -283,5 +303,5 @@ def render(out, paint, chrome):
         c.drawString(35,55,"v0.4     /     SUPERSEDES EARLIER 09 AND 10 FIGURES     ·     OFFLINE PROJECTIONS     ·     NATIVE ACCEPTANCE OPEN")
         c.save()
         pdf.insert_pdf(fitz.open(stream=data.getvalue(),filetype="pdf"))
-    pdf.save(product/"Race_Engineer_Dashboard_Briefing_v0.4_005A.pdf",no_new_id=True,deflate=True)
-    print("Generated ten projections, four comparisons and 29-page briefing")
+    pdf.save(product/f"Race_Engineer_Dashboard_Briefing_v0.4_{revision}.pdf",no_new_id=True,deflate=True)
+    print(f"Generated {revision} briefing with {len(pdf)} pages")

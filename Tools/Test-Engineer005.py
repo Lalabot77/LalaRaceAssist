@@ -1,4 +1,4 @@
-"""Audit both fuel revisions. --render regenerates 005 and --review regenerates 005A."""
+"""Audit the fuel revisions. Render 005, 005A or 005B via --render, --review or --confirmation."""
 from pathlib import Path
 import io
 import json
@@ -92,13 +92,14 @@ def chrome(c, box, text):
         text(905,y+196,290,34,change,19,"#35E879" if label=="AHEAD" else "#FF4545")
 
 
-def render(current=False):
+def render(revision="005"):
     import fitz
     from reportlab.pdfgen import canvas
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
 
-    destination = OUT if not current else OUT.parent/"2026-12-28_Race_Engineer_005A"
+    destination = OUT if revision == "005" else OUT.parent/("2026-12-28_Race_Engineer_" + revision)
+    destination.mkdir(exist_ok=True)
     for weight in ("Regular", "Bold"):
         data = PACKAGE.read("Lala-Race Engineer/_SHFonts/Roboto-" + weight + ".ttf")
         pdfmetrics.registerFont(TTFont(weight, io.BytesIO(data)))
@@ -125,8 +126,10 @@ def render(current=False):
             doc[0].get_pixmap().save(destination / (name+".png"))
         return c, box, text, finish
 
-    if current:
-        return Engineer005A.render(destination, paint, chrome)
+    if revision == "005A":
+        return Engineer005A.render(destination, paint, chrome, Engineer005B.baseline())
+    if revision == "005B":
+        return Engineer005B.render(destination, paint, chrome)
     cyan, amber, grey = "#35D4E8", "#FFC247", "#ACC1CB"
     # Fictional text substitutions. Layout and fonts come from the archive. No host expression interpreter.
     for name in ("09-normal", "09-overdue", "10-inherited", "10-local", "10-dirty", "10-restricted"):
@@ -238,10 +241,13 @@ def render(current=False):
 
 
 if __name__ == "__main__":
-    import Engineer005A
+    import Engineer005A, Engineer005B
     audit()
     Engineer005A.audit(PACKAGE)
+    Engineer005B.audit()
+    if "--confirmation" in sys.argv:
+        render("005B")
     if "--review" in sys.argv:
-        render(True)
+        render("005A")
     if "--render" in sys.argv:
         render()
