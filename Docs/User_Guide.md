@@ -1,5 +1,7 @@
 # User Guide
 
+[Engineer 005B · Enter fuel, burn and pit reserve](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · Offline candidate. SET changes the estimate. Confirm a driver report separately when the button is amber or cyan. Both exits keep adjustments. Check the report age before relying on an estimate. Override persistence across restarts remains disabled.
+
 [Race Plan after missing coverage](Features/Race_Engineer_Guide.md#after-an-absence) · Review DATA GAP and incomplete driver totals separately from observed service. The candidate requires shared CORE authority before operational use.
 
 [003C dashboard](Features/Race_Engineer_Guide.md) · Select RACE, TRACK or PB under Our Car. Use WIDGETS to change the strip. No pit-exit prediction is available. Check local service choices separately in the simulator.
@@ -8,7 +10,7 @@
 
 **002D candidate** · [Service Review](Features/Race_Engineer_Guide.md#correct-a-stop-in-002d) can undo an assumed service. Check actual litres and outstanding work after a short fill. A teammate’s lane visit needs review.
 
-**Engineer 002B candidate.** When fuel advice disappears, wait for a fresh source before acting. Both exits from Confirm cancel the pending edit. Physical traffic can remain visible while the class order is unavailable. A visit advances the observed stint count. Check fuel rise, actual work and driver identity separately before treating a planned stop as fulfilled.
+**Engineer 002B candidate.** When fuel advice disappears, wait for a fresh source before acting. Physical traffic can remain visible while the class order is unavailable. A visit advances the observed stint count. Check fuel rise, actual work and driver identity separately before treating a planned stop as fulfilled.
 
 When class rank changes, race comparisons can go blank until fresh order arrives. The traffic strip can still show nearby cars. A blank slot does not establish clear track. In the embedded Head to Head view, wait for a timed lap and valid sectors before comparing pace. A measured tie can read 0.0. An unavailable comparison shows dashes or a waiting message.
 
@@ -19,7 +21,7 @@ If Follow shows expired observations, the followed rows are unavailable for disp
 At a rolling start, keep Engineer tracking on before green. If FOLLOW FROM START is unavailable, wait until the car crosses the line and reports its first lap. If coverage was interrupted, use the offline schedule.
 
 Engineering a team car? Use the [illustrated Race Engineer guide](Features/Race_Engineer_Guide.md) for the plugin and dashboard, from roster setup to [engineer handover](Features/Race_Engineer_Guide.md#hand-over-the-shift). Find [What If under Engineer Strategy](Features/Race_Engineer_Guide.md#what-if), [spectator fuel reporting](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard) and the [printable edition](Features/Race_Engineer_Guide.pdf).
-OUR CAR identifies the team as class leader without a gap to itself. An interrupted stint or lane visit may have no duration. After a tracking interruption wait for fresh observations before editing. Follow needs coverage from before green. At pit entry it keeps the planned lane loss until you leave the lane. Check the drift after exit and preview any changes again. When you take or leave the seat, wait for the new fuel source and reopen any draft. A camera change alone keeps the draft. After a pause or interruption, wait for fresh data. Check for missing history and a detached schedule, then preview again. Acknowledging a hidden alert or dismissing a withdrawn pit panel has no effect. If Storage shows Recovery required, close SimHub and preserve the event files. See [history recovery](Subsystems/Race_Engineer.md#interrupted-observation-and-recovery--899).
+OUR CAR identifies the team as class leader without a gap to itself. An interrupted stint or lane visit may have no duration. After a tracking interruption wait for fresh observations before editing. Follow needs coverage from before green. At pit entry it keeps the planned lane loss until you leave the lane. Check the drift after exit and preview any changes again. When you take or leave the seat, wait for the new fuel source and reopen the editor. A camera change alone retains the working values. After a pause or interruption, wait for fresh data. Check for missing history and a detached schedule, then preview again. Acknowledging a hidden alert or dismissing a withdrawn pit panel has no effect. If Storage shows Recovery required, close SimHub and preserve the event files. See [history recovery](Subsystems/Race_Engineer.md#interrupted-observation-and-recovery--899).
 
 Lala Race Assist is a SimHub plugin for iRacing that helps a driver prepare for a session, drive with better situational awareness, manage race strategy, execute pit stops, and review what happened afterward. It is not meant to replace driving judgment. It is meant to put the most useful information in the right place at the right moment, then keep enough memory between sessions that you do not have to rebuild the same decisions every race weekend.
 

@@ -15,6 +15,7 @@ namespace LaunchPlugin
         // Independent team and traffic data keep their original freshness guard.
         private void WithdrawGuidance(bool visitChanged)
         {
+            _pad = null;
             _guidancePending = true;
             _visitPending |= visitChanged;
             _inputs = null;
@@ -54,7 +55,7 @@ namespace LaunchPlugin
         private bool _dismissPit, _wide;
 
         internal void DismissPit() { lock (Sync) if (_lane == true && Equals(Read("Lane"), true)) _dismissPit = true; }
-        internal void TrafficScale() { lock (Sync) _wide = !_wide; }
+        internal void TrafficScale() { lock (Sync) if (_pad == null) _wide = !_wide; }
         private static readonly string[] SummaryFields =
         {
             "RaceRemainingSec", "RaceRemaining", "StintElapsedSec", "StintLaps", "StintPartial",
@@ -470,6 +471,7 @@ namespace LaunchPlugin
                 Overview(view, f, read, traffic, race, rank, rows, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness")));
                 ChooseMessage(view, f, message);
                 _display = view;
+                if (_pad != null && !PadReady) _pad = null;
             }
         }
 

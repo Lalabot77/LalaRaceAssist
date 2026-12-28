@@ -17,13 +17,13 @@ internal static class EngineerRecoveryCases
         double normal = 3.2, reserve = 1;
         string race = Event;
         double? measured = null;
-        double pct = 0;
+        double pct = 0, distance = 0;
         var session = new EngineerSession();
         object Read(string field)
         {
             if (indexed && field == EngineerContext.T + "CarIdxOnPitRoad") return new[] { false };
-            if (field == EngineerContext.T + "CarIdxLapCompleted") return new[] { 0 };
-            if (field == EngineerContext.T + "CarIdxLapDistPct") return new[] { pct };
+            if (field == EngineerContext.T + "CarIdxLapCompleted") return phase == "working" ? (indexed ? new[] { (int)distance } : null) : new[] { 0 };
+            if (field == EngineerContext.T + "CarIdxLapDistPct") return new[] { phase == "working" ? distance % 1 : pct };
             return null;
         }
         EngineerFrame Tick(int time, bool lane = false, bool publish = true)
@@ -61,6 +61,405 @@ internal static class EngineerRecoveryCases
             check(false,name);
         }
 
+        if (phase == "keypad")
+        {
+            replay = true;
+            normal = 0;
+            reserve = .10;
+            int time = 1;
+            Restart(time);
+            object Op(string field) => session.Operation(field);
+            bool Act(string name) => session.Act(name);
+            void Advance(bool lane = false) => Tick(++time, lane);
+            void Open(string mode)
+            {
+                session.Acknowledge();
+                check(Act("OpenFuel") && Act("Pad" + mode) && Equals(Op("PadEntry"), "") &&
+                    Equals(Op("PadIsFuel"), mode == "Fuel") && Equals(Op("PadCanSet"), false), "fresh " + mode);
+            }
+            void Enter(string digits)
+            {
+                foreach (char digit in digits)
+                    check(Act(digit == '.' ? "PadPoint" : "Pad" + digit), "accepted digit " + digit);
+            }
+            void Interrupted(string why)
+            {
+                check(!Equals(Op("PadActive"), true) && !Act("PadSetFuel") && !Act("PadSetBurn"), why);
+            }
+            void Near(string field, double expected)
+            {
+                check(Op(field) is double n && Math.Abs(n - expected) < 1e-8, field + " expected " + expected + " got " + Op(field));
+            }
+
+            check(EngineerSession.ShortDuration(3599) == "59:59" && EngineerSession.ShortDuration(3600) == "01:00:00" &&
+                EngineerSession.ShortDuration(null) == "--", "compact clock boundary");
+            check(Act("OpenFuel") && !Act("PadBurn") && !Act("PadFuel"), "alert first");
+            session.Acknowledge();
+            check(!Act("PadFuel") && !Act("RatePlus") && !Act("FuelPlus") && Op("Fuel") == null && Op("Burn") == null, "no invented starting point");
+            Open("Burn");
+            check(!Act("PadSetBurn") && !Act("Pad-") && !Act("PadNaN") && !Act("PadInfinity"), "no signed or special input");
+            Enter("000.");
+            check(Equals(Op("PadEntry"), "0.") && !Act("PadSetBurn") && !Act("PadPoint") &&
+                Equals(Op("PadCorrection"), true) && Act("PadBack"), "incomplete and repeated separator");
+            Enter("00");
+            check(!Act("PadSetBurn") && Act("PadBack") && Act("Pad1") && Equals(Op("PadCanSet"), true), "burn floor");
+            check(!Act("Pad9") && !Act("PadSetBurn") && Act("PadBack") && Act("PadCancel"), "excess burn precision");
+            Open("Burn");
+            Enter("003.17");
+            check(!Act("PadSetFuel") && Act("PadSetBurn") && !Act("PadSetBurn") && Op("Fuel") == null && Op("Confirmed") == null,
+                "direct non-grid burn only");
+            Near("Burn", 3.17);
+            check(Act("PadFuel"), "same screen after first burn");
+            Enter("55.0");
+            check(!Act("PadSetFuel") && Equals(Op("PadEntry"), "55.0") && Equals(Op("PadHint"), "Wait for the next update"),
+                "repeat digits retained on consumed frame");
+            Advance();
+            check(!Act("PadBurn") && !Act("ReserveUp") && !Act("RatePlus") && !Act("ConfirmFuel") &&
+                !Act("Pad1") && !Act("PadSetFuel") && Act("PadBack") && Act("PadSetFuel") &&
+                !Act("PadSetFuel") && !Act("ConfirmFuel"), "modal, excess fuel precision, single tablet commit");
+            Near("Fuel", 55);
+            check(Op("Confirmed") == null && Equals(Op("FuelDirty"), true) && Op("Reach") != null, "predictions without report");
+            pct = .25;
+            Advance();
+            check(Act("ConfirmFuel") && !Act("ConfirmFuel"), "separate report");
+            Near("Confirmed", 55);
+            Near("ConfirmedLap", 1);
+            Near("AgeSec", 1);
+            Near("Fuel", 55-.25*3.17);
+            Open("Fuel");
+            string token = session.EditToken;
+            Enter("012345678900");
+            check(Equals(Op("PadEntry"), "12345678900") && !Act("PadSetFuel"), "rapid ordered deliveries, capacity");
+            pct = .4;
+            Advance();
+            check(Act("PadCancel") && session.EditToken == token && Equals(Op("FuelDirty"), false), "cancel no edit");
+            Near("Fuel", 55-.4*3.17);
+            Near("AgeSec", 2);
+            Open("Burn");
+            Enter("3.1");
+            check(Act("PadSetBurn") && Equals(Op("FuelDirty"), true), "no trailing zero needed");
+            pct = .6;
+            Advance();
+            Near("Fuel", 55-.4*3.17-.2*3.1);
+            Near("Confirmed", 55);
+            check(Act("ReserveDown"), "first reserve step");
+            Advance();
+            check(Act("ReserveDown") && Equals(Op("ReserveLocal"), true), "explicit zero");
+            Near("ReservePercent", 0);
+            Advance();
+            check(Act("InheritReserve") && Equals(Op("ReserveLocal"), false) && Equals(Op("FuelDirty"), true), "reset to inherited");
+            Near("ReservePercent", 10);
+            Near("AgeSec", 5);
+            Open("Fuel");
+            Enter("73.7");
+            check(!Act("PadSetFuel") && Act("PadBack") && Act("Pad6"), "capacity boundary");
+            Advance();
+            token = session.EditToken;
+            check(Act("PadSetFuel") && !session.EditFuel(token, 21, null), "tablet wins competing WPF");
+            Near("Fuel", 73.6);
+            Open("Fuel");
+            Enter("9");
+            check(session.EditFuel(session.EditToken, 50, null), "WPF wins competing tablet");
+            Interrupted("invalidated by WPF");
+            for (int i=0; i<3; i++)
+            {
+                Open("Fuel");
+                Enter("0");
+                check(Act("CloseFuel") && !Act("PadSetFuel"), "navigation interrupt");
+                Near("Fuel", 50);
+            }
+            Open("Fuel");
+            Enter("47");
+            capacity = 46; Advance();
+            Interrupted("capacity changed");
+            capacity = null; Advance();
+            Open("Fuel");
+            Enter("151");
+            check(Act("PadSetFuel"), "no assumed capacity");
+            Open("Fuel");
+            Enter("12345678901234567");
+            Advance();
+            check(!Act("PadSetFuel"), "no silent floating point loss");
+            check(Act("PadCancel"), "cancel unrepresentable value");
+            Open("Fuel");
+            Enter("45");
+            measured = 0; Advance();
+            Interrupted("new measurement");
+            check(Act("OpenFuel") && !Act("FuelPlus") && !Act("PadFuel") && !Act("ConfirmFuel"), "measured zero locked");
+            Near("Fuel", 0);
+            Open("Burn");
+            Enter(".94");
+            check(Act("PadSetBurn"), "burn independent of measured zero");
+            Near("Fuel", 0);
+            Near("Burn", .94);
+            Open("Burn");
+            Enter("3");
+            var properties = new System.Collections.Generic.Dictionary<string, Func<object>>();
+            session.Register(properties.Add);
+            var wide = properties["RE.WideTraffic"];
+            session.TrafficScale();
+            check(Equals(wide(), false), "widget scale behind mask");
+            measured = 4; Advance();
+            check(!string.IsNullOrEmpty(session.Read("Message") as string), "alert above entry");
+            measured = 0; Advance();
+            Interrupted("pit warning cleared");
+            Open("Burn");
+            Enter("3");
+            session.ObserveRejoin(true);
+            check(!Act("PadBurn"), "no reentry during rejoin");
+            session.ObserveRejoin(false);
+            Interrupted("rejoin between fuel samples");
+            Open("Burn");
+            Enter("3");
+            driver = 3; Advance();
+            Interrupted("driver change");
+            Open("Burn");
+            Enter("3");
+            local = 0; Advance();
+            Interrupted("role withdrawal");
+            local = 2; Advance();
+            Open("Burn");
+            Enter("3");
+            pct = .2; Advance();
+            pct = .7; Advance();
+            Interrupted("staggered progress");
+            Open("Burn");
+            Enter("3");
+            measured = null; Advance();
+            Interrupted("measurement withdrawn");
+            Open("Burn");
+            Enter("3");
+            Advance(true);
+            Interrupted("automatic pit");
+            check(!Act("OpenFuel"), "active visit");
+            normal = 0; measured = 0; pct = 0; race += "-new";
+            Restart(++time);
+            check(Op("Burn") == null && Equals(Op("Fuel"), 0d), "measured zero, unknown burn");
+            Open("Burn");
+            Enter("3.13");
+            check(Act("PadSetBurn") && !Act("PadFuel"), "initial measured burn");
+            Open("Burn");
+            Enter("4");
+            session.Suspend();
+            Interrupted("suspension");
+            normal = 3.1; measured = null;
+            Restart(++time);
+            Open("Fuel");
+            Enter("42");
+            var staleFrame = Tick(++time);
+            staleFrame.Received -= 3 * Stopwatch.Frequency;
+            Interrupted("expired publication");
+            Restart(++time);
+            Open("Fuel");
+            Enter("0");
+            check(Act("PadSetFuel") && Equals(Op("Fuel"), 0d) && !Equals(Op("FuelSource"), "MEASURED"),
+                "manual zero, known inherited burn");
+            Open("Fuel");
+            Enter("12");
+            generation++;
+            race += "-event";
+            Advance();
+            session.Flush();
+            Advance();
+            Interrupted("changed subject event and generation");
+            session.Flush();
+            return;
+        }
+
+        if (phase == "working")
+        {
+            replay = true;
+            reserve = .125;
+            push = 3.4;
+            Restart(1);
+            object Op(string name) => session.Operation(name);
+            bool Step(string action) => session.AdjustFuel(session.EditToken,action);
+            void Near(string name, double expected)
+            {
+                var result = Op(name);
+                check(result is double n && Math.Abs(n - expected) < 1e-8, name+" expected "+expected+" got "+result);
+            }
+            check(Op("Fuel")==null && Equals(Op("FuelSource"),"UNKNOWN") && Equals(Op("Reminder"),true) &&
+                !Step("FuelPlus") && !Step("ConfirmFuel"),"no guessed tank or report");
+            check(!session.EditFuel(session.EditToken, double.NaN, 3) && !session.EditFuel(session.EditToken,74,null)
+                && !session.EditFuel(session.EditToken,0,0) && !session.EditFuel(session.EditToken,0,double.PositiveInfinity),
+                "invalid input rejected without partial changes");
+            check(session.EditFuel(session.EditToken,60,3.2) && Step("ConfirmFuel"),"opening driver observation");
+            string old = session.EditToken;
+            check(!Step("ConfirmFuel"),"duplicate at same clock");
+            for (int i=1; i<=40; i++) { distance=i*.25; Tick(1+i); }
+            Near("Fuel",28);
+            check(Step("RateMinus") && Step("RateMinus") && !session.ConfirmFuel(old),"prospective pair and stale confirmation");
+            Near("Fuel",28);
+            Near("Burn",3.10);
+            Near("Confirmed",60);
+            Near("ConfirmedLap",1);
+            Near("AgeSec",40);
+            for (int i=41; i<=44; i++) { distance=i*.25; Tick(1+i); }
+            Near("Fuel",24.9);
+            check(session.Act("Push") && Step("RatePlus"),"push does not change deduction basis");
+            distance=11.25; Tick(46);
+            Near("Fuel",24.9-.25*3.15);
+            check(Step("RateMinus") && session.Act("Normal"),"change back at quarter lap");
+            distance=11.5; Tick(47);
+            Near("Fuel",24.9-.25*(3.15+3.1));
+            for (int i=0;i<100;i++) if (!Step("RatePlus") || !Step("RateMinus")) throw new Exception("step drift");
+            Near("Burn",3.10);
+            check(session.EditFuel(session.EditToken,48,3.204) && Step("ConfirmFuel"),"two-decimal adoption");
+            Near("Burn",3.20);
+            var fullReach=Op("Reach");
+            check(session.Act("OpenFuel") && session.Act("FuelMinus") && !session.Act("FuelMinus"),"consume once on duplicate delivery");
+            Near("Fuel",47);
+            check(session.Act("CloseFuel") && !session.Act("FuelMinus") && session.Act("OpenFuel"),"close and reopen");
+            Tick(48);
+            check(session.Act("FuelMinus") && session.Act("CloseFuel") && !session.Act("Apply"),"second exit and stale Apply");
+            Near("Fuel",46);
+            Near("Confirmed",48);
+            Near("AgeSec",1);
+            check(!Equals(Op("Reach"),fullReach) && Equals(Op("FuelDirty"),true),"immediate predictions");
+            Near("ReservePercent",12.5);
+            check(Step("ReserveDown") && Step("ReserveDown") && Step("ReserveDown") && !Step("ReserveDown"),"directional entry and explicit zero");
+            for (int i=0;i<=6;i++)
+            {
+                if (i>0) check(Step("ReserveUp"),"five point step");
+                Near("ReservePercent",5*i);
+                Near("Reserve",.16*i);
+                check(Equals(Op("ReserveLocal"),true) && Equals(Op("FuelDirty"),true),"local and dirty independent");
+            }
+            check(!Step("ReserveUp") && reserve==.125,"maximum and unchanged upstream");
+            reserve=.17; Tick(49);
+            Near("ReservePercent",30);
+            check(Step("InheritReserve") && !Step("InheritReserve"),"return to inherited");
+            Near("ReservePercent",17);
+            Near("Confirmed",48);
+            Near("AgeSec",2);
+            check(session.EditFuel(session.EditToken,25,3),"fresh moving observation");
+            distance=11.75; Tick(50);
+            check(session.Act("OpenFuel") && session.Act("CloseFuel"),"movement during navigation");
+            distance=12; Tick(51);
+            check(session.Act("OpenFuel") && session.Act("ConfirmFuel"),"explicit confirmation after movement");
+            Tick(51);
+            check(!session.Act("ConfirmFuel"),"a repeated delivery cannot move the observation");
+            Near("Fuel",23.5);
+            Near("Confirmed",25);
+            Near("ConfirmedLap",12);
+            Near("AgeSec",2);
+            check(session.Record.Operations.ConfirmationProgress==11.5 && Step("ReserveUp") &&
+                Equals(Op("FuelDirty"),false),"original progress and clean reserve-only change");
+            Tick(1248);
+            check(Equals(Op("Reminder"),false),"1199 seconds");
+            Tick(1249);
+            check(Equals(Op("Reminder"),true),"1200 seconds");
+            check(session.Act("OpenFuel"),"tablet opened");
+            old=session.EditToken;
+            check(session.EditFuel(old,23.75,null) && !session.Act("FuelPlus") && !session.AdjustFuel(old,"RatePlus"),
+                "keyboard wins competing revision");
+            check(Step("FuelPlus") && Step("RatePlus"),"quantity before burn");
+            Near("Fuel",24.75);
+            old=session.EditToken;
+            measured=0; Tick(1250);
+            Near("Fuel",0);
+            check(!Step("FuelPlus") && !Step("ConfirmFuel") && !session.EditFuel(old,20,3) &&
+                Equals(Op("Reminder"),false),"authoritative zero and pending report withdrawn");
+            measured=null; Tick(1251);
+            Near("Fuel",0);
+            check(!Step("FuelMinus") && session.EditFuel(session.EditToken,capacity,.01) && !Step("RateMinus") &&
+                !Step("FuelPlus"),"boundaries");
+            old=session.EditToken;
+            driver=3; Tick(1252);
+            check(!session.ConfirmFuel(old) && Equals(Op("ReserveLocal"),true),"relief preserves reserve only for same team");
+            old=session.EditToken;
+            indexed=false; Tick(1253);
+            check(!Step("RatePlus") && !session.ConfirmFuel(old) && Op("Fuel")==null,"missing progress");
+            indexed=true; Tick(1254,true);
+            check(!Step("ReserveUp") && !Step("ConfirmFuel"),"active lane");
+            Tick(1255);
+            check(Op("Fuel")==null && session.EditFuel(session.EditToken,null,3.1) && Op("Fuel")==null,
+                "burn alone cannot restore fuel");
+            team++; Tick(1256);
+            check(Equals(Op("ReserveLocal"),false) && Op("Confirmed")==null,"new team");
+            check(Step("ReserveUp"),"second team override");
+            race+="-new"; Tick(1257);
+            check(Equals(Op("ReserveLocal"),false) && !Directory.Exists(folder),"new race and replay isolation");
+            check(session.EditFuel(session.EditToken,25,null),"unconfirmed inherited burn");
+            normal=3.1; distance+=.25; Tick(1258);
+            Near("Fuel",24.2);
+            distance+=.25; Tick(1259);
+            Near("Fuel",23.425);
+            return;
+        }
+        if (phase == "reserve-save" || phase == "reserve-read" || phase == "reserve-expire" || phase == "reserve-reset")
+        {
+            reserve=.05;
+            bool commit=true;
+            Func<long,Action,Action> gate=(stamp,write) => {
+                if (!commit || epoch!=stamp) return null;
+                bool used=false;
+                return () => {
+                    if (used) throw new InvalidOperationException("repeat admission");
+                    used=true;
+                    write();
+                };
+            };
+            if (phase=="reserve-save")
+            {
+                Restart(1,false);
+                check(session.AdjustFuel(session.EditToken,"ReserveDown") && session.Act("Select"),"in-memory zero and ordinary save");
+                session.Flush();
+                var legacyEvent=new EngineerStore(folder,session.Record.Key).Read(session.Record.Key);
+                check(!legacyEvent.PitReservePercent.HasValue && legacyEvent.Operations.Max,"no passive piggyback on service write");
+                Restart(2);
+                check(Equals(session.Operation("ReserveLocal"),false),"legacy file without percentage");
+                session.AdmitReserve=gate;
+                check(session.AdjustFuel(session.EditToken,"ReserveDown"),"qualified zero");
+                session.Flush();
+                check(new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).PitReservePercent==0,"durable explicit zero");
+                return;
+            }
+            driver=3;
+            session.RecoveryAuthority=f=>epoch;
+            Tick(phase=="reserve-read" ? 4 : 6);
+            session.Flush();
+            Tick(phase=="reserve-read" ? 4 : 6);
+            check(!session.Available && session.Storage=="Reserve held","restore blocked without commit boundary");
+            session.AdmitReserve=gate;
+            Tick(phase=="reserve-read" ? 4 : 6);
+            session.Flush();
+            check(Equals(session.Operation("ReservePercent"),0d) && session.Record.Operations.Max &&
+                session.Record.Drivers.First().User==1,"same event, new process and driver, history retained");
+            if (phase=="reserve-read")
+            {
+                session.Suspend();
+                Tick(5);
+                check(Equals(session.Operation("ReserveLocal"),true),"same entry reconnection");
+                session.Flush();
+            }
+            if (phase=="reserve-expire")
+            {
+                session.BeforeWrite=()=>epoch++;
+                check(session.AdjustFuel(session.EditToken,"ReserveUp"),"queue reserve");
+                session.Flush();
+                check(session.Storage=="Unsaved" && new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).PitReservePercent==0,
+                    "expired before replace");
+                session.BeforeWrite=null;
+                session.Act("Clear");
+                session.Flush();
+                check(new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).Operations.Max,
+                    "new epoch cannot replay a withdrawn reserve on an ordinary save");
+                commit=false;
+                check(session.AdjustFuel(session.EditToken,"ReserveUp"),"exercise denied commit admission");
+                session.Flush();
+                check(new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).Operations.Max,"ordinary save guarded too");
+            }
+            if (phase=="reserve-reset")
+            {
+                check(session.AdjustFuel(session.EditToken,"InheritReserve"),"explicit reset");
+                session.Flush();
+                check(!new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).PitReservePercent.HasValue,"durable reset");
+            }
+            return;
+        }
+
         // The Cloud runner waits for full process exit between each phase.
         if (phase == "return" || phase == "receipt")
         {
@@ -92,7 +491,7 @@ internal static class EngineerRecoveryCases
             Count = 20, Capacity = 73.6, Burn = 3.2, Pace = 106, Reserve = 3.2, Lane = 32.8, Rate = 2,
             Roster = { new EngineerDuty { Driver = "Michael" }, new EngineerDuty { Driver = "Andy", Runs = 2 } }
         };
-        if (phase == "admission" || phase == "queued" || phase == "materiality")
+        if (phase == "keypad-advice" || phase == "reserve-advice" || phase == "admission" || phase == "queued" || phase == "materiality")
         {
             Restart(0);
             Tick(1);
@@ -108,6 +507,43 @@ internal static class EngineerRecoveryCases
             RecoveryPreview Evidence() => session.InspectRecovery("0435Z");
             var sufficient = Evidence();
             check(sufficient.Margin.Value.TotalSeconds == 104 && sufficient.Block == null, "B Daytona positive control");
+            if (phase == "keypad-advice")
+            {
+                session.Acknowledge();
+                check(session.Act("OpenFuel") && session.Act("PadBurn") && session.Act("Pad3") &&
+                    session.Act("PadPoint") && session.Act("Pad1") && sufficient.SameDecision(Evidence()),
+                    "digits alone preserve the decision");
+                check(session.Act("PadSetBurn") && !sufficient.SameDecision(Evidence()) &&
+                    !session.RequestRecovery(sufficient,true), "keypad burn supersedes recovery approval");
+                session.Flush();
+                return;
+            }
+            if (phase == "reserve-advice")
+            {
+                reserve=.1;
+                measured=null;
+                Tick(Now+1);
+                check(session.Confirm(session.EditToken,48,3.2),"report before edit");
+                session.Flush();
+                var openingAdvice=Evidence();
+                check(session.AdjustFuel(session.EditToken,"FuelMinus") && !openingAdvice.SameDecision(Evidence()) &&
+                    Evidence().FuelSource=="WORKING EST","working edit invalidates advice");
+                var working=Evidence();
+                check(session.AdjustFuel(session.EditToken,"RateMinus") && !working.SameDecision(Evidence()),"rate invalidates advice");
+                var rate=Evidence();
+                check(session.ConfirmFuel(session.EditToken) && !rate.SameDecision(Evidence()),"report invalidates advice");
+                session.Flush();
+                var confirmed=Evidence();
+                check(session.AdjustFuel(session.EditToken,"ReserveUp") && !confirmed.SameDecision(Evidence()) &&
+                    Evidence().ReserveFraction==.15 && Evidence().FollowingLaps==confirmed.FollowingLaps &&
+                    Evidence().ReportAge==confirmed.ReportAge,"local advice separate from future forecast and age");
+                var adjusted=Evidence();
+                session.BeforeWrite=()=>session.AdjustFuel(session.EditToken,"ReserveUp");
+                check(session.RequestRecovery(adjusted,true),"queue before reserve changes");
+                session.Flush();
+                check(session.FollowKey==null && session.Record.Recovery.Audit.Count==0,"queued reserve change veto");
+                return;
+            }
             if (phase == "queued")
             {
                 session.BeforeWrite = () => { measured = 44; Tick(Now + 1); };

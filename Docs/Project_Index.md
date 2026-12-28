@@ -1,5 +1,11 @@
 # Project Index
 
+[ENGINEER 005B — Fuel Confirmation HMI Refinement](Reviews/2026-12-28_Race_Engineer_005B/README.md) · [Mobile comparison](Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png) · [Illustrated v0.4, pages 25–30](Product/Race_Engineer_Dashboard_Briefing_v0.4_005B.pdf) · [Operator steps](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · Draft #1030 HOLD.
+
+[ENGINEER 005A — Numeric Fuel Entry and Dashboard Refinements](Reviews/2026-12-28_Race_Engineer_005A/README.md) · [Review ZIP](Reviews/2026-12-28_Race_Engineer_005A/Review-005A.zip) · [v0.4 illustrated, pages 25–29](Product/Race_Engineer_Dashboard_Briefing_v0.4_005A.pdf) · [Operator steps](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · #1030 DRAFT HOLD.
+
+[ENGINEER 005 — Local Fuel, Burn and Pit Reserve Management](Reviews/2026-12-26_Race_Engineer_005/README.md) · [Decision record](Reviews/2026-12-26_Race_Engineer_005/Decision.md) · [Illustrated v0.4 with 005 addendum](Product/Race_Engineer_Dashboard_Briefing_v0.4_005.pdf) · [Fuel controls](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · Draft #1030 HOLD.
+
 [ENGINEER 004A — Recovery Checkpoint and Preview Integrity](Reviews/2026-12-26_Race_Engineer_004/004A.md) · [ENGINEER 004 — Race Plan Recovery and RESUME FROM NOW](Reviews/2026-12-26_Race_Engineer_004/README.md) · [Cloud evidence and acceptance gates](Reviews/2026-12-26_Race_Engineer_004/Verification.md) · [Operator guidance](Features/Race_Engineer_Guide.md#after-an-absence)
 
 [003H · Dashboard owner review](Reviews/2026-12-26_Race_Engineer_003H/README.md) · [Illustrated v0.4 draft](Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.pdf) · [Screen matrix](Reviews/2026-12-26_Race_Engineer_003H/Matrix.md) · [Recovery proposal](Reviews/2026-12-26_Race_Engineer_003H/Recovery.md). Offline design targets only.

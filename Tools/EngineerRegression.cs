@@ -134,9 +134,9 @@ internal static class EngineerRegression
         // Constant progress isolates elapsed session seconds from consumption.
         Message(0);
         Check(session.Confirm(session.EditToken, 3, 3), "start confirmation age at zero");
-        Check(session.Act("Preview") && session.Act("LitreUp") && session.Act("Cancel") &&
+        Check(session.Act("Preview") && !session.Act("LitreUp") && session.Act("Cancel") &&
             session.Operation("PreviewFuel")==null && !session.Act("Apply") && Equals(session.Operation("Fuel"),3d),
-            "navigation cancellation abandons edited amount");
+            "old dashboard cannot change working fuel");
         for (int second = 1; second < 1200; second++) Message(second);
         Check(Message(1199.75) == "BOX THIS LAP" && Equals(session.Operation("Reminder"), false),
             "manual report still in date immediately before 20 minutes");
@@ -1560,6 +1560,7 @@ internal static class EngineerRegression
         RollingStart(folder);
         FollowThroughPit(folder);
         EngineerRecoveryCases.Run(System.IO.Path.Combine(folder,"recovery004"), Check);
+        EngineerRecoveryCases.Run(System.IO.Path.Combine(folder,"keypad005A"), Check, "keypad");
         ServiceEvidence(folder);
         Reconciliation(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
@@ -1737,7 +1738,7 @@ internal static class EngineerRegression
         Check(Math.Abs((double)session.Operation("Fuel") - 39.68) < .001, "fractional burn");
         Check(Math.Abs((double)session.Operation("Reserve") - .32) < .001, "one lap reserve");
         Check(session.Act("Save") && (double)session.Operation("Burn") == 3.2, "target independent");
-        Check(session.Act("Preview") && session.Act("LitreUp") && session.Act("BurnDown") && session.Act("Cancel") &&
+        Check(session.Act("Preview") && !session.Act("LitreUp") && !session.Act("BurnDown") && session.Act("Cancel") &&
             !session.Act("Apply"), "cancel preview");
         session.Act("Tyres");
         session.Act("Tyres");
@@ -1774,10 +1775,10 @@ internal static class EngineerRegression
         Refresh();
         Check(session.Act("Repair") && Equals(session.Operation("Repair"), false), "003C cancel unavailable repair");
         var originalFuel = session.Operation("Fuel");
-        Check(session.Act("Preview") && session.Act("LitreDown") && session.Act("BurnUp") &&
+        Check(session.Act("Preview") && !session.Act("LitreDown") && !session.Act("BurnUp") &&
             session.Act("Preview") && Equals(session.Operation("PreviewFuel"), originalFuel) &&
             Equals(session.Operation("PreviewBurn"), session.Operation("Burn")) &&
-            session.Act("Cancel") && !session.Act("Apply"), "003C reload and abandon draft");
+            session.Act("Cancel") && !session.Act("Apply"), "old dashboard remains read only");
         model.Pace = 30;
         Refresh();
         Check(ShowMessage().Contains("10 MIN"), "pit advisory");
@@ -1825,16 +1826,17 @@ internal static class EngineerRegression
         values[t+"CarIdxLapDistPct"] = new[] { 0.9 };
         Feed(15);
         Refresh();
-        Check(session.Confirm(session.EditToken, 24, 3.2) && session.Act("Preview") &&
-            session.Act("LitreUp") && session.Act("BurnDown"), "moving preview");
+        Check(session.Confirm(session.EditToken, 24, 3.2) && session.Act("OpenFuel") &&
+            session.Act("FuelPlus") && session.AdjustFuel(session.EditToken,"RateMinus") &&
+            session.AdjustFuel(session.EditToken,"RateMinus"), "moving working observation");
         values[t+"CarIdxLapDistPct"] = new[] { 0.1 };
         Feed(15);
         Refresh();
-        Check(!session.Act("Apply"), "cannot apply while lap counters disagree");
+        Check(!session.ConfirmFuel(session.EditToken), "cannot confirm while lap counters disagree");
         Feed(16);
         Refresh();
-        Check(session.Act("Apply") && Math.Abs((double)session.Operation("Fuel") - 24.38) < .001 &&
-            (double)session.Operation("Confirmed") == 25, "preview includes distance across line");
+        Check(session.ConfirmFuel(session.EditToken) && Math.Abs((double)session.Operation("Fuel") - 24.38) < .001 &&
+            (double)session.Operation("Confirmed") == 25, "working rate includes distance across line once");
         model.Measured = 4;
         Feed(16, true);
         Refresh();

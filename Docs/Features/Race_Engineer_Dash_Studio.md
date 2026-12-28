@@ -1,5 +1,24 @@
 # Race Engineer in Dash Studio
 
+## 005B · Confirmation states
+
+[Mobile comparison](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png) · [Checks](../Reviews/2026-12-28_Race_Engineer_005B/README.md). In Confirm.Content, inspect Confirm.Report.Surface BackgroundColor, Confirm.Report.Title Text and Confirm.Report.Note Text. Keep the outer condition identical to Confirm.Report.Tap IsEnabled, including missing-value defaults and PadActive. Only the enabled branch may choose amber or cyan. Keep the measured and prerequisite instructions in the disabled branch. The global banner has a separate foreground layer.
+
+Run `python3 -B Tools/Test-Engineer005.py` to reproduce the earlier defect and test the current archive. Add `--confirmation` to regenerate the 005B figures and briefing. The historical `--review` reads the approved 005A definitions. Check the keypad, measured zero, stale editor and an overdue reminder on the licensed host when separately authorised.
+
+## 005A · Modal entry
+
+[Native projection review](../Reviews/2026-12-28_Race_Engineer_005A/README.md) · [Property contract](../Internal/SimHubParameterInventory.md#005a--numeric-entry) · [94 Rejoin intersections](../Reviews/2026-12-28_Race_Engineer_005A/Rejoin.csv). This section supersedes the 005 screen counts. Use the paired dashboard and plugin. Keep both screen IDs and the foreground, Traffic.Panel and both CloseFuel routes.
+
+* In Confirm.Content locate Confirm.Litre and Confirm.Burn. Their centre Tap opens the matching mode. The seven earlier quick/reset controls keep their local actions. RESET RESERVE dispatches InheritReserve. Hours appear when needed. The Fuel header retains provenance. Do not fabricate ACTUAL − TARGET.
+* Expand the last Keypad layer. It starts hidden in the editor. Inspect it using the eye in an isolated copy, then restore the Visible binding. Keep Dim and the inactive-action Shield behind Entry and the keys. Every underlying button also requires PadActive false. The widget remains visible. Its scale action is guarded under the session lock. Keep both SET groups at the same position with exclusive mode and enabled bindings. Preserve the linked foreground warning and Rejoin host.
+* Keep Entry.Keypad.svg and Entry.Back.svg in the dashboard svg folder. Use local group coordinates, bundled Roboto, numeric fallbacks only as guards and literal local triggers. Open the Layer to edit captions, sizes and individual touch targets. Keep the JS font sizing independent of calculation. Keep all widget bytes and the existing font notices.
+* Run `python3 -B Tools/Test-Engineer005.py --review` for the archived 005 delta and historical 005A masks, bindings and figures. `--render` targets the historical 005 evidence. Inspect all active and inactive controls on a licensed device after reimport. In the CSV, pass means the underlying control follows its own gate when Rejoin is absent. Test the actual mode and layer at each coordinate.
+
+## 005 · Fuel and Confirm
+
+[Review and projections](../Reviews/2026-12-26_Race_Engineer_005/README.md) · [Bindings](../Internal/SimHubParameterInventory.md#005--engineer-fuel). Keep the original IDs and editor hierarchy. Verify all four entries, seven working controls, confirmation and both exits. The two new intersections under Rejoin are the reserve steps. Check the 76 targets from `python3 -B Tools/Test-Engineer003F.py --csv` on an allocated host. Older sections describe historical packages.
+
 ## 003G · Reproduce the desktop review
 
 [Screen links](../Reviews/2026-12-24_Race_Engineer_003G/README.md) · [Checksums and timing caveat](../Reviews/2026-12-24_Race_Engineer_003G/Audit.md) · [Catalogue](../Reviews/2026-12-24_Race_Engineer_003G/Catalogue.md). Choose Engineer DEV v0.1.1 with the paired DLL for real bindings. PREVIEW v0.1.1 pins the strip to Gap Trend and removes command dispatch. Its values are separate illustration scenarios. No map or active telemetry is supplied. Preserve both existing Strategy templates.
@@ -23,17 +42,17 @@ Start with the [review and identities](../Reviews/2026-12-23_Race_Engineer_003E/
 
 1. Bind Plan.Row1–4 directly. Keep pending status visible. Never parse RunLine or infer work from observed visits. Keep signed offset independent of original and trial edits.
 2. Compare eligible seconds before formatting. Green means negative current-minus-reference on Stint and positive rival-minus-team on RACE and CLASS. The fight label has a separate closing-rate gate.
-3. Check all three reach cells at once with one missing band. Confirm the report lap stays fixed while a measured anchor moves. Preserve both draft exits. Distinguish lane loss, tyre and refuel components from elapsed visit timers.
+3. Check all three reach cells at once with one missing band. Confirm the report lap stays fixed while a measured anchor moves. Keep both navigation exits. Distinguish lane loss, tyre and refuel components from elapsed visit timers.
 4. Use the identical screen size and centre coordinate with the outer Rejoin host on and off. [Known obstruction](../Reviews/2026-12-23_Race_Engineer_003E/Audit.md#touch-and-cancellation) blocks acceptance. Check RETURN, mask, gallery, arm and cancellation separately. Keep the original widget intact.
 
 ## 003D · Earlier editing and test route
 
 Use the [binding audit](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md), [layout plates](../Reviews/2026-12-23_Race_Engineer_003D/README.md) and [briefing](../Product/Race_Engineer_Dashboard_Briefing_v0.4_DRAFT.md). Earlier sections record older candidates.
 
-1. Edit RETURN B in Detail navigation. Keep the native root tap separate at 905, 6. Adjust returns to Pit. Confirm sends Cancel on RETURN and WIDGETS. Keep × DISMISS on Automatic pit. Check all three Message groups, including the full-width Overview mask. Preserve SVG filenames and the svg folder in exports.
+1. Edit RETURN B in Detail navigation. Keep the native root tap separate at 905, 6. Adjust returns to Pit. Confirm sends CloseFuel on RETURN and WIDGETS. Keep × DISMISS on Automatic pit. Check all three Message groups, including the full-width Overview mask. Preserve SVG filenames and the svg folder in exports.
 2. Keep the original DashRejoinWidget inside EngineerAssist. The imported RejoinAssist instance retains the original expression. Resize only its outer geometry. The transparent no-action guard mirrors the gate. Inspect the existing MsgCx source and the RE.Driving outer host. Do not wire it to RE.Acknowledge. Check no underlying service tap fires.
 3. Edit the class and physical tables in EngineerOrder. Check class pins, a held rank and a different physical car at the same position. Keep the H2H child files intact. Confirm the driver gate in both compact and expanded views.
-4. Exercise four Preview entries on Fuel. The reserve row in Confirm is informational. Keep both Cancel routes and the distance-corrected explicit Apply. In Adjust, test disabled ZERO for a custom request and disabled litre steps at MAX. Preserve repair removal when availability changes.
+4. Exercise four OpenFuel entries. Verify both reserve steps and INHERIT %. Check both exits and explicit confirmation. In Adjust, test disabled ZERO for a custom request and disabled litre steps at MAX. Preserve repair removal when availability changes.
 5. EngineerStop owns both pit pages. REVisit defaults to 0. Only Auto.Services supplies 1 for the real timing row. The automatic strip is locked to Pit Exit. Confirm the local plan is separate from the player projection.
 6. In Traffic select a full Choice column. Inputs LalaRE003View1–4 mean Live, Gap Trend, Pit Exit and Class Progress. REPanel uses internal values 1 or 2 for Live zoom, 5 for Trend, 3 for Exit and 4 for Class. The header changes RE.WideTraffic without replacing the gallery choice. RELocked protects previews. Verify rapid repeats, ordinary RETURN and selection restoration after a visit.
 7. Run Tools/Test-EngineerDashboard.ps1 and Tools/Test-Engineer.ps1 after edits. With allocation, inspect first paint, 1200 × 800 and a smaller viewport, long names, missing data, SVG paths, map modes and export/reimport. The pre-003D native record belongs to 003C. Keep the historical [identity list](../Reviews/2026-12-23_Race_Engineer_003D/Identities.md) separate.
@@ -47,7 +66,7 @@ Follow the [current route map](../Product/Race_Engineer_Dashboard_Briefing_v0.4_
 |EngineerAhead / EngineerBehind|Mirrored RACE and TRACK views. Check signed gaps and opposite closing eligibility.|
 |EngineerDuel|Three local selectors and the unchanged native reference children. Keep the driving gate.|
 |EngineerOrder|CLASS window and expanded TRACK list. The upper-right RETURN belongs to the parent.|
-|Fuel / Confirm|Targets, modes, preview, Apply and both Cancel exits. Do not copy a fuel action onto another tap.|
+|Fuel / Confirm|Targets, modes, working values, report and both CloseFuel exits. Do not copy a fuel action onto another tap.|
 |EngineerStop|Edit the common services and ordered exit cards once. Check Pit and Automatic pit.|
 |Adjust|Keep the separate guarded ZeroMax buttons and the link to Pit.|
 |Traffic root / EngineerTraffic|Four native selector columns and the consuming strip. EngineerRejoin and EngineerClassProgress are shared previews.|
@@ -143,13 +162,7 @@ Traffic.Gallery.Tap opens Traffic. Switching scale affects every consuming page.
 
 **Automatic pit.** OverlayTriggerExpression is `isnull([LalaLaunch.RE.AutoPit],false) and isnull([LalaLaunch.RE.PitPopup],false)`. Enable Automatic Engineer pit screen in dashboard settings. The popup needs the monitored car in lane and an undismissed visit. `LalaLaunch.RE.DismissPit` dismisses the overlay until the visit ends or generation changes. Traffic has its own option. Do not reuse driver pit box, limiter, flag, radio or rejoin triggers as observer advice.
 
-**Fuel.** Fuel Fuel.GoTo.Confirm.Tap both calls `LalaLaunch.RE.Preview` and jumps to Confirm. Quantity uses
-
-```text
-if(isnull([LalaLaunch.RE.PreviewFuel],-1)<0,'--',format([LalaLaunch.RE.PreviewFuel],'0.0')+' L')
-```
-
-TriggerAction uses the prefix `LalaLaunch.RE.` followed by LitreDown, LitreUp, BurnDown or BurnUp. Steps are 1 L or 0.1 L/lap. Preview reloads the draft and Apply confirms. Both Confirm RETURN and Traffic.Gallery.Tap call Cancel before leaving the draft behind. Reopening from Fuel reloads the preview. Check the reported age, quantity and adopted burn in Strategy.
+**Fuel.** Each entry invokes `LalaLaunch.RE.OpenFuel` and navigates to Confirm. Bind the working fields to RE.Fuel and RE.Burn. RE.FuelEditorReady gates adjustments. RE.TabletCanConfirm gates the report. Use FuelMinus/Plus, RateMinus/Plus, ReserveDown/Up, InheritReserve and ConfirmFuel with the same action prefix. Both native exits use CloseFuel without changing working values. Keep the shared alert mask above controls. With an old DLL, missing readiness disables new inputs. With a new DLL, legacy draft mutations and Apply are rejected. Always install matching versions.
 
 **Pit plan.** The literal TriggerAction names are `LalaLaunch.RE.ZeroMax`, `LalaLaunch.RE.Tyres`, `LalaLaunch.RE.AddDown`, `LalaLaunch.RE.AddUp`, `LalaLaunch.RE.TearOff`, `LalaLaunch.RE.Repair` and `LalaLaunch.RE.ToggleServices`. The last button reads `isnull([LalaLaunch.RE.ServiceAction],'--')`. These edit local service intent immediately. SELECT ALL restores MAX, the retained compound and tear-off without selecting repair. RETURN does not undo service selections. No simulator command is emitted.
 

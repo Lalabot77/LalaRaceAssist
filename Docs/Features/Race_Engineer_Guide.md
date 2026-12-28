@@ -1,5 +1,7 @@
 # Race Engineer
 
+**[005B review candidate](../Reviews/2026-12-28_Race_Engineer_005B/README.md)** · Use the new fuel instructions below with the matching tablet and plugin. The printable training edition and earlier screenshots show older controls. Operational recovery and durable local reserve remain unavailable.
+
 ## After an absence
 
 **004 draft · unavailable for operational use.** The [illustrated example](../Reviews/2026-12-26_Race_Engineer_004/README.md) uses synthetic authority. Today, stay detached and confirm the plan with the team. Keep a separate record of unresolved work. The printable training edition predates this candidate.
@@ -455,7 +457,7 @@ First call the prototype. Then check the class leader against official timing. A
 
 ### Getting home
 
-**RETURN** leaves accepted changes in place. On Confirm it cancels the draft. On Adjust it returns to the pit plan. Elsewhere it takes you to Overview. Automatic pit uses **DISMISS**.
+**RETURN** leaves accepted changes in place. On Confirm it keeps working values. On Adjust it returns to the pit plan. Elsewhere it takes you to Overview. Automatic pit uses **DISMISS**.
 
 **Try a safe route** — Race Remaining → Race Plan → Race Remaining › → CLASS WINDOW → RETURN. Check the selected widget before handing over.
 
@@ -571,7 +573,7 @@ White is neutral or actual, grey secondary or unavailable. Green favours our tea
 
 ### Acknowledge, cancel or change
 
-Tap a banner to clear that notice locally. It can temporarily cover navigation. Recheck the next message and the card. **RETURN** on Confirm cancels an uncommitted draft. On Pit it leaves changes in place. Reopen Pit and correct any mistaken selection.
+Tap a banner to clear that notice locally. It can temporarily cover navigation. Recheck the next message and the card. **RETURN** on Confirm keeps your edits. On Pit it leaves changes in place. Reopen Pit and correct any mistaken selection.
 
 Older detail pages differ in colour, labels and signs. Use the field name, source and units whenever styling is ambiguous.
 
@@ -608,6 +610,7 @@ Tap **Race Remaining → Race Plan → Race Remaining ›** for time left, entry
 |Source|What you can safely say|
 |---|---|
 |MEASURED|This station is identified as driving and has a current fuel reading. Even zero counts. It takes priority.|
+|WORKING EST|A manual adjustment is awaiting confirmation. Read the separate last report and age.|
 |EST|An estimate from a report or previous measurement, reduced by distance travelled at adopted burn.|
 |ASSUMED EST|Someone explicitly assumed a full tank after an eligible stop. Verify it urgently.|
 |UNKNOWN or dashes|We have no usable balance. Ask the driver and avoid a range call.|
@@ -628,7 +631,7 @@ Tap **Race Remaining → Race Plan → Race Remaining ›** for time left, entry
 |Driver changes|Verify the entry and seat. Read the source again. A loss of driving authority can remove measured fuel while leaving inherited burn.|
 |Missing fuel|Ask for a fresh report. Never substitute maximum capacity. Use official instruments and withhold reach until progress agrees.|
 |Consumption changes|Ask for an updated average. Correct adopted burn. Compare the new range with the agreed stop and separately review future forecast rows.|
-|Interrupted telemetry|Pause estimates and abandon stale drafts. Wait for continuous off-lane progress. Reconfirm litres and burn even if a value reappears.|
+|Interrupted telemetry|Pause estimates and check the source again. Wait for continuous off-lane progress. Reconfirm litres and burn even if a value reappears.|
 
 ### One report, two input methods
 
@@ -638,41 +641,44 @@ On one host a keyboard confirmation and dashboard adjustment feed the same local
 
 ## Confirm fuel by keyboard
 
-![Keyboard fields and the estimate after 2.40 laps](Race_Engineer/report.svg)
-
-*Training diagram · Enter the driver’s figures in Engineer Strategy. RESET reloads current values. APPLY records the report.*
-
-### Example at the end of a long green run
-
-1. Confirm that the team is moving, off pit lane and reporting valid progress. Ask “Litres aboard **now**, and average burn?” Suppose the driver reports **41.00 L** and **3.15 L/lap**. Note lap and time.
-2. On the plugin’s Engineer **STRATEGY**, click **RESET** to abandon any old typing. Enter **Litres** and **L/lap**. Use a non-negative quantity within capacity and a burn of at least 0.01. Press **APPLY** promptly.
-3. Look for **Local fuel confirmation recorded.** Check **EST**, the last report, age and adopted burn. After 2.40 laps at 3.15 L/lap, expect **41 − 7.56 = 33.44 L**, displayed with rounding. Ask again if the numbers diverge.
+1. On the paired 005B candidate, open **Race Engineer → Strategy**. Verify the driver, entry and off-lane progress. With a measured tank, use its value even at zero. Do not report a camera car.
+2. Ask for litres and burn. Enter **L/lap** first if no burn is available. Finish each field with Enter or by leaving it. A complete valid edit changes the estimate. Check the working litres, rate and amber indication. Recheck both displays if another editor changed a value.
+3. Press **CONFIRM FUEL** for the driver's observation. Check LAST CONFIRMED and the original age. An old report can remain overdue. The report clock follows session time.
 
 ### Correct only the burn
 
-Focusing a fuel field starts the edit. If the prefilled litres text stays identical, applying a new burn preserves that opening quantity and time. For example, opening at 33.44 and changing to 3.20 after half a lap gives about **31.84 L**. This can span the timing line once progress agrees.
-
-Changing the litres text makes it a report **at Apply**. Ask again if the driver’s report has aged. Even reformatting the same number can change the interpretation. RESET reloads current values. It cannot undo a confirmation already applied.
-
-![Fuel page sources, modes, reserve and confirmation route](Race_Engineer/guidance.svg)
-
-*Training diagram · This observer has entered a report. Check the source before changing guidance.*
+Changing 3.20 to 3.10 L/lap after ten laps from 60 L leaves 28 L. One lap later expect 24.9 L. Ask the driver to confirm the current balance before recording a new observation.
 
 ## Confirm fuel by touch
 
-![Fuel draft of 41 litres and current balance of 40 litres](Race_Engineer/Training/confirm.png)
+![Screen 10 with working values and a local override](../Reviews/2026-12-28_Race_Engineer_005B/10-working.png)
 
-*Training mock-up · The draft is one litre above CURRENT. The earlier report and its age remain visible until you apply.*
+1. Open **Fuel & Stint**. Check the car, fuel source, selected mode, target and last report. Times under one hour show minutes and seconds. An amber reminder calls for a driver update. Acknowledging it leaves the report unchanged.
+2. Tap fuel, burn, reserve or **UPDATE FUEL & BURN**. If locked, check the active driver, role and off-lane progress. Reopen after the display recovers. Use one operator at a time.
+3. Tap a centre value with the keypad symbol. If both values show dashes, start with **WORKING BURN**. Enter a rate such as **3.17** and select **SET BURN**. Previous consumption stands. No fuel appears until a quantity is known.
+4. Tap **FUEL QUANTITY**. Type the full reading, for example **48** or **48.5**. Check every digit, then press **SET FUEL**. This starts the working observation at SET. A measured tank locks manual litres and reports even at zero. Burn can still be edited.
+5. Check the predictions and the report button. Press **CONFIRM FUEL** only for a genuine driver reading. Check LAST CONFIRMED, lap and age. RETURN and WIDGETS keep working edits.
 
-**1 · Open and adjust** — Check LAST CONFIRMED on Fuel & Stint. Tap the fuel, burn or UPDATE FUEL & BURN card. Edit quantity by ±1 L and burn by ±0.1 L/lap. The draft reach and time remain unavailable.
+[Compare all report states on one screen](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png)
 
-**2 · Keep or abandon** — Tap APPLY ADJUSTMENTS once. Check the report, source and age on Fuel and in the plugin. RELOAD replaces the draft. RETURN and WIDGETS both abandon pending edits.
+* **Grey** means you cannot confirm. For ENTER BURN FIRST, tap WORKING BURN. For ENTER FUEL QUANTITY, tap the centre quantity and enter litres. Finish or cancel keypad entry before confirming.
+* **REPORT LOCKED** shows the reason. Trust measured fuel, including zero. For EDIT LOCKED, check your role and progress, then reopen the editor. For REPORT RECORDED, check the last report before making another observation.
+* **Amber** means confirmation is available and changes are unconfirmed or an update is due. When both apply, the button shows UNCONFIRMED CHANGES. A separate fuel alert can still require attention while the button is grey.
+* **Cyan** means confirmation is available for the current working estimate.
+
+[Fuel keypad](../Reviews/2026-12-28_Race_Engineer_005A/10-fuel.png) · [Burn keypad](../Reviews/2026-12-28_Race_Engineer_005A/10-burn.png) · [First quantity](../Reviews/2026-12-28_Race_Engineer_005A/10-entry.png) · [Capacity warning](../Reviews/2026-12-28_Race_Engineer_005A/10-invalid.png) · [Measured zero](../Reviews/2026-12-28_Race_Engineer_005B/10-measured.png)
+
+Each opening starts blank. Use a single point and up to one decimal place for litres or two for burn. Burn must be at least 0.01 L/lap. Check the capacity warning when a tank limit is known. Backspace removes a digit or clears a rejected key first. A trailing point needs a digit or backspace. A grey SET stays unavailable until the hint clears. **CANCEL** discards typing while the race continues. If interrupted, recheck the car and working values before re-entering anything.
+
+Quick adjustments still use ±1 L, ±0.05 L/lap and ±5 percentage points. They require a valid starting value. Wait for the changed value between working edits. Check digits before SET, especially after rapid taps or a screen change.
 
 ### Why did the value change on Apply?
 
-A prefilled touch draft stays tied to the instant you opened it, even if you tap quantity. Suppose it opens at 40 L with 3.15 L/lap already set. Correct the opening figure to 41 L. Half a lap passes. Expect **39.425 L** before display rounding. The report age includes the edit interval. A new quantity entered by keyboard instead starts at Apply. With no starting estimate a new quantity is taken at Apply. Confirm both values. Never tap up from unknown to guess a balance.
+The 005B pair has no Apply step. After entering 25 L at 3.00 L/lap, travelling half a lap leaves 23.5 L. Confirmation preserves 25 L at the original observation and the current 23.5 L estimate. Reopening does not change the clock.
 
-> **Use RETURN to cancel.** In this build leaving through the traffic shortcut can leave a preview outstanding. Reopen from Fuel and reload before editing again. After a pit entry, another local change, a gap or a session switch, discard old figures and request fresh ones.
+### Pit reserve
+
+INHERITED follows **Settings → Fuel Strategy → Pit-in Fuel Reserve**. The first tap from 12.5% selects 10% down or 15% up. LOCAL OVERRIDE ranges from 0 to 30% of one lap. Explicit 0% stays local. Tap **RESET RESERVE** to follow the setting again. Reserve alone leaves the report and amber state untouched. Recheck after a reconnect or restart because operational persistence is disabled. Keep the finish contingency and saved plan separate.
 
 ## Choose a fuel target
 
@@ -835,7 +841,7 @@ Event / car ____________________   Lap / time __________   From / to ___________
 
 Wait for a consistent entry, driver and lane state. A familiar name can lag behind a changed seat, particularly on detail pages. A missing lane value can look like **OFF**. Verify actual exit with the driver. Check **Driver Changes** and **Stint History** individually. If a lap, points change or service cannot be attributed, leave it unassigned.
 
-**Fuel still blank?** Wait until off lane with settled progress, check the matching profile and ask for both litres and burn. RESET and retry when the lap and fraction agree. Use official driver data until the station agrees.
+**Fuel still blank?** Wait until off lane with settled progress, check the matching profile and ask for both litres and burn. Reopen the editor and retry when the lap and fraction agree. Use official driver data until the station agrees.
 
 ## Fallback procedures
 

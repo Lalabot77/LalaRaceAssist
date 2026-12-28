@@ -1,3 +1,15 @@
+## ENGINEER 005B — Fuel Confirmation HMI Refinement
+
+HOLD · Draft #1030 · [Screen 10 evidence](Reviews/2026-12-28_Race_Engineer_005B/README.md). Presentation only. The confirmation button stays grey whenever its tap is disabled. Global alerts remain independent. Offline verification passed 20 presentation cases, 81 combinations and the applicable 005A checks. Windows qualification, native interaction and shared authority integration remain open. Retain ENGINEER 002–005 and all production holds.
+
+## ENGINEER 005A — Numeric Fuel Entry and Dashboard Refinements
+
+DRAFT HOLD · [#1030 evidence](Reviews/2026-12-28_Race_Engineer_005A/README.md) · [Implementation f0c5e9d7](https://github.com/Lalabot77/LalaRaceAssist/commit/f0c5e9d77c85b7fcecd2c491976f66dd45f982ec) follows 72e75f5f. Screen 10 accepts initial manual quantities and rates. SET uses the 005 working transaction. Screen 09 keeps report provenance and hides the unavailable comparison. Isolated Cloud compilation, 1,060 Engineer checks and 182 process checks passed. No native or production acceptance. CORE 026C accepted offline only. Shared authority, Windows, licensed rendering, physical touch and operational recovery remain gated. Earlier entries are historical.
+
+## ENGINEER 005 — Local Fuel, Burn and Pit Reserve Management
+
+DRAFT HOLD · [#1030 evidence](Reviews/2026-12-26_Race_Engineer_005/README.md) on #1026. Local edits, prospective burn and independent reports on Screens 09–10 and WPF. Isolated markup, 881 Engineer, 61 inherited and 118 new process checks passed. Event reserve restoration only under synthetic admission. CORE 026C, observed burn, Windows, native and operational acceptance remain open.
+
 ## ENGINEER 004A — Recovery Checkpoint and Preview Integrity
 
 DRAFT HOLD · [#1026 continuation](Reviews/2026-12-26_Race_Engineer_004/004A.md) on the accepted offline 004 baseline. Both defects reproduced and corrected. 881 Engineer checks and 61 separate-process checks passed. CORE 026 authority, Windows compilation and licensed acceptance remain open.

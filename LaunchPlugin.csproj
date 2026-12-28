@@ -184,6 +184,7 @@
     <Compile Include="EngineerOverview.cs" />
     <Compile Include="StintFuelMath.cs" />
     <Compile Include="EngineerOperations.cs" />
+    <Compile Include="EngineerKeypad.cs" />
     <Compile Include="EngineerContext.cs" />
     <Compile Include="LalaLaunch.cs" />
     <Compile Include="LeagueClassResolver.cs" />

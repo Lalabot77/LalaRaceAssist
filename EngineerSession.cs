@@ -72,6 +72,10 @@ namespace LaunchPlugin
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public EngineerCheckpoint Recovery;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public int? PitReservePercent;
+        [JsonIgnore] internal bool ProtectedReserve;
+        [JsonIgnore] internal long? ReserveEpoch;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string RecoveryChecksum;
 
         internal string Checksum()
@@ -136,6 +140,9 @@ namespace LaunchPlugin
                     doc.Actual.Any(a => a.Start > doc.Current.Start || a.End > doc.Current.Start))) ||
                 doc.Actual.Any(s => s == null || !ValidStint(s)) || (doc.Current != null && !ValidStint(doc.Current)))
                 throw new InvalidDataException();
+            if (doc.PitReservePercent.HasValue && (doc.PitReservePercent < 0 || doc.PitReservePercent > 30 ||
+                doc.PitReservePercent % 5 != 0)) throw new InvalidDataException("Invalid event reserve.");
+            doc.ProtectedReserve = doc.PitReservePercent.HasValue;
             if (doc.Checksum() != doc.RecoveryChecksum) throw new InvalidDataException("Recovery data changed.");
             doc.Recovery?.Validate(doc);
             _committed = doc.Recovery;
@@ -295,6 +302,7 @@ namespace LaunchPlugin
                 EndObservation(EngineerFuelResult.Interrupted);
                 InterruptRecovery();
                 InterruptComparisons();
+                CloseTablet();
                 Available = false;
                 // A short interruption can leave the old frame fresh in this generation.
                 _published = null;
@@ -328,6 +336,7 @@ namespace LaunchPlugin
             _startClosed = false;
             _series.Clear();
             ClassField.Clear();
+            _reservePercent = null;
             Record = new EngineerEvent { Key = key };
             _store = null;
             _loading = null;
@@ -363,6 +372,13 @@ namespace LaunchPlugin
                     Storage = "Recovery held";
                     return false;
                 }
+                if (saved.ProtectedReserve && (AdmitReserve == null || !AuthorityFor(f).HasValue || !progress.HasValue))
+                {
+                    Storage = "Reserve held";
+                    return false;
+                }
+                if (saved.ProtectedReserve) saved.ReserveEpoch = AuthorityFor(f);
+                _reservePercent = saved.PitReservePercent;
                 Record = saved;
                 _returning = saved.Recovery != null && !saved.Recovery.Superseded;
                 _driver = Record.Drivers.LastOrDefault()?.User;
@@ -391,11 +407,45 @@ namespace LaunchPlugin
             catch (Exception) { /* A failed read is handled by Loaded on the next update. */ }
         }
 
+        // Synthetic only. Admission returns the bound write or null, never a passive
+        // eligibility result. CORE 026B supplies no production admission API.
+        internal Func<long, Action, Action> AdmitReserve { private get; set; }
+
+        private bool ProtectReserve()
+        {
+            var epoch = QualifiedEpoch();
+            if (AdmitReserve == null || !epoch.HasValue) return false;
+            Record.ReserveEpoch = epoch;
+            Record.ProtectedReserve = true; // keep protecting ordinary saves after a reset to inherited
+            Record.PitReservePercent = _reservePercent;
+            return true;
+        }
+
+        private void CommitSnapshot(EngineerStore store, EngineerEvent snapshot, long? epoch, Action commit)
+        {
+            if (!snapshot.ProtectedReserve) { commit(); return; }
+            Action admitted;
+            lock (Sync)
+            {
+                EngineerPlan.Require(_store == store && epoch.HasValue && snapshot.ReserveEpoch == epoch &&
+                    QualifiedEpoch() == epoch && snapshot.PitReservePercent == _reservePercent &&
+                    snapshot.Operations.Revision == Ops.Revision, "Event reserve write withdrawn.");
+                admitted = AdmitReserve?.Invoke(epoch.Value, commit);
+            }
+            EngineerPlan.Require(admitted != null, "No admission for event reserve.");
+            admitted();
+        }
+
         private void Save(EngineerCheckpoint retired = null, long? epoch = null)
         {
             var store = _store;
             if (store == null || _loading != null) return;
             if (retired == null && Record.Recovery != null && !QualifiedEpoch().HasValue) return;
+            if (Record.ProtectedReserve)
+            {
+                epoch = epoch ?? QualifiedEpoch();
+                if (!epoch.HasValue || AdmitReserve == null) { _failed = true; return; }
+            }
             StampObservation();
             _saveVersion++;
             var snapshot = Record.Snapshot();
@@ -405,17 +455,17 @@ namespace LaunchPlugin
                 try
                 {
                     BeforeWrite?.Invoke();
-                    if (snapshot.Recovery == null) store.Save(snapshot.Encode());
+                    if (snapshot.Recovery == null && !snapshot.ProtectedReserve) store.Save(snapshot.Encode());
                     else
                     {
-                        snapshot.Recovery.Validate(snapshot);
+                        snapshot.Recovery?.Validate(snapshot);
                         store.Prepare(snapshot.Encode(), true);
-                        if (retired == null) store.Commit(snapshot.Recovery);
+                        if (retired == null) CommitSnapshot(store, snapshot, epoch, () => store.Commit(snapshot.Recovery));
                         else lock (Sync)
                         {
                             EngineerPlan.Require(_store == store && epoch.HasValue && QualifiedEpoch() == epoch,
                                 "Authority changed while replacing the checkpoint.");
-                            store.Commit(snapshot.Recovery, retired);
+                            CommitSnapshot(store, snapshot, epoch, () => store.Commit(snapshot.Recovery, retired));
                         }
                     }
                 }
@@ -470,6 +520,7 @@ namespace LaunchPlugin
                 // A silent host can resume with an advancing clock and no stale callback.
                 if (_lastObservation?.Fresh == false) Suspend();
                 bool discontinuity = f.Time < Clock || f.Time - Clock > 2;
+                if (discontinuity || lane) _pad = null;
                 if (discontinuity && Record.Recovery != null && RecoveryAuthority != null) Suspend();
                 else if (discontinuity) InterruptComparisons();
                 var e = Record;
@@ -488,12 +539,19 @@ namespace LaunchPlugin
                     _sectors.Remove(idx);
                     _mixedWeather = true;
                 }
-                if (e.Recovery != null && _lastObservation != null && (_lastObservation.Active != f.Active ||
+                if (_lastObservation != null && (_lastObservation.Active != f.Active ||
                     _lastObservation.Local != f.Local || _lastObservation.Player != f.Player ||
-                    _lastObservation.Spectating != f.Spectating || _lastObservation.Driving != f.Driving)) _decision++;
+                    _lastObservation.Spectating != f.Spectating || _lastObservation.Driving != f.Driving))
+                {
+                    if (e.Recovery != null) _decision++;
+                    _editGeneration++;
+                    CloseTablet();
+                    ClearPending();
+                }
                 _lastObservation = f;
                 if (f.SessionState < 4)
                 {
+                    CloseTablet();
                     _gridSeen = f.SessionState == 3;
                     _greenSeen = true;
                     Available = false;
@@ -557,6 +615,7 @@ namespace LaunchPlugin
                 }
                 else
                 {
+                    _pad = null;
                     if (!_skewSince.HasValue) _skewSince = Clock;
                     if (!next.HasValue || Clock - _skewSince > 1)
                     {

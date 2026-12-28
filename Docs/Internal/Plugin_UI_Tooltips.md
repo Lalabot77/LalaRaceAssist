@@ -25,7 +25,7 @@ Expand Planning Inputs to edit assumptions. Strategy → What If remains availab
 
 Track Engineer race history and operations defaults on. Turning it off suspends local history and projections. Identity diagnostics and driver protections remain active. Re-enabling tracking requires a new display publication before local operation edits resume.
 
-Race Engineer. Litres are reported at Apply. Burn accepts two decimal places. Reset reloads local values. Service choices are immediate and local. Automatic Engineer pit screen defaults off and traffic messages default on. This setting controls ordinary approach messages. The local BOX THIS LAP and FUEL UPDATE REQUIRED banners take precedence independently. Acknowledgement does not change the plan. No new settings or tooltip controls in #904.
+Race Engineer 005A. The WPF INHERIT button and tablet RESET RESERVE clear the same override. The tablet keypad uses SET before separate confirmation. No new WPF controls or settings. Enter or leave the field to adopt working litres or prospective two-decimal burn. Confirm the driver report separately. INHERIT restores the plugin pit-entry fraction without changing report age. Service choices are immediate and local. Automatic Engineer pit screen defaults off and traffic messages default on. This setting controls ordinary approach messages. The local BOX THIS LAP and FUEL UPDATE REQUIRED banners take precedence independently. Acknowledgement does not change the plan. No new settings or tooltip controls in #904.
 
 Validated against commit: HEAD
 Last updated: 2026-12-16

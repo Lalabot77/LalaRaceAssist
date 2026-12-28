@@ -76,7 +76,7 @@ try {
     if (($previews.FileName -join ',') -ne 'EngineerTraffic.djson,EngineerTrend.djson,EngineerPitExit.djson,EngineerClassProgress.djson' -or
         ($gallery | Where-Object TriggerAction -eq LalaLaunch.RE.TrafficScale)) { throw 'Gallery contents or scale ownership' }
     $fuel = @(Get-DashboardItems ($dash.Screens | Where-Object Name -eq Fuel).Items)
-    if (@($fuel | Where-Object { $_.TriggerAction -eq 'LalaLaunch.RE.Preview' -and $_.Behavior.Settings.ScreenId -eq $routes['Confirm'] }).Count -ne 4) { throw 'Fuel entry routes' }
+    if (@($fuel | Where-Object { $_.TriggerAction -eq 'LalaLaunch.RE.OpenFuel' -and $_.Behavior.Settings.ScreenId -eq $routes['Confirm'] }).Count -ne 4) { throw 'Fuel entry routes' }
     $controls = @(Get-DashboardItems ($dash.Screens | Where-Object Name -eq Adjust).Items)
     foreach ($name in 'Adjust.Less.Tap','Adjust.More.Tap','Adjust.Zero.Tap','Adjust.Max.Tap') {
         $gate = ($controls | Where-Object Name -eq $name).Bindings.IsEnabled.Formula.Expression
@@ -158,7 +158,7 @@ try {
             if (@($nodes | Where-Object FileName -eq 'EngineerStop.djson').Count -ne 1) {throw 'Shared services'}
         }
         if ($screen.Name -eq 'Confirm') {
-            if (@($nodes | Where-Object TriggerAction -eq 'LalaLaunch.RE.Cancel').Count -ne 2) {throw 'Draft escape'}
+            if (@($nodes | Where-Object TriggerAction -eq 'LalaLaunch.RE.CloseFuel').Count -ne 2) {throw 'Close fuel controls'}
         }
         if ($screen.Name -eq 'Traffic') {
             $choices = @($nodes | Where-Object TriggerSimHubInputName -like 'LalaRE003View*')
@@ -185,7 +185,7 @@ try {
             $target = if ($screen.Name -eq 'Adjust') {$routes['Pit']} else {$ids[0]}
             $backButton = @($nodes | Where-Object { $_.Behavior.Settings.ScreenId -eq $target -and $_.Left -eq 905 -and $_.Top -lt 94 })
             if ($backButton.Count -ne 1 -or $backButton[0].Left -ne 905 -or $screen.ForegroundLayerScreenId -ne $chrome[0].ScreenId -or
-                ($screen.Name -eq 'Confirm' -and $backButton[0].TriggerAction -ne 'LalaLaunch.RE.Cancel')) { throw "Return on $($screen.Name)" }
+                ($screen.Name -eq 'Confirm' -and $backButton[0].TriggerAction -ne 'LalaLaunch.RE.CloseFuel')) { throw "Return on $($screen.Name)" }
         }
         if (!$screen.IsForegroundLayer -and $screen.Name -notin @('Class','H2H','Traffic')) {
             $widget=@($nodes | Where-Object FileName -eq 'EngineerTraffic.djson')

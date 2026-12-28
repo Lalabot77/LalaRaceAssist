@@ -14,7 +14,8 @@ namespace LaunchPlugin
         private readonly FuelCalcs _planner;
         private readonly DispatcherTimer _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         private string _edit, _feedbackToken, _initialQuantity;
-        private double? _editProgress, _editTime;
+        private string _initialBurn, _shownToken;
+        private bool _entryRejected;
         private readonly Brush _selected = new SolidColorBrush(Color.FromRgb(8, 99, 123));
         private readonly Brush _idle = new SolidColorBrush(Color.FromRgb(16, 61, 75));
 
@@ -28,21 +29,46 @@ namespace LaunchPlugin
             _refresh.Tick += (s, e) => Refresh();
             Loaded += (s, e) => { Refresh(); _refresh.Start(); };
             Unloaded += (s, e) => _refresh.Stop();
-            Quantity.GotKeyboardFocus += (s, e) => BeginEdit();
-            Burn.GotKeyboardFocus += (s, e) => BeginEdit();
+            foreach (var input in new[] { Quantity, Burn })
+            {
+                input.GotKeyboardFocus += (s, e) => BeginEdit();
+                input.LostKeyboardFocus += (s, e) => FinishEdit();
+                input.KeyDown += (s, e) =>
+                {
+                    if (e.Key != System.Windows.Input.Key.Enter) return;
+                    e.Handled = true;
+                    FinishEdit();
+                    BeginEdit();
+                };
+            }
             Refresh();
         }
 
         private void BeginEdit()
         {
-            lock (_state.Sync)
-            {
-                if (_edit != null) return;
-                _edit = _state.EditProgress.HasValue ? _state.EditToken : "";
-                _initialQuantity = Quantity.Text;
-                _editProgress = _state.Operation("Fuel") != null ? _state.EditProgress : null;
-                _editTime = _editProgress.HasValue ? _state.Clock : null;
-            }
+            if (_edit != null) return;
+            _entryRejected = false;
+            _edit = _shownToken;
+            _initialQuantity = Quantity.Text;
+            _initialBurn = Burn.Text;
+        }
+
+        private bool FinishEdit()
+        {
+            if (_edit == null) return true;
+            var token = _edit;
+            _edit = null;
+            bool amount = Quantity.Text != _initialQuantity, rate = Burn.Text != _initialBurn;
+            if (!amount && !rate) return true;
+            double litres = 0, burn = 0;
+            bool accepted = (!amount || Parse(Quantity.Text, out litres)) && (!rate || Parse(Burn.Text, out burn)) &&
+                _state.EditFuel(token, amount ? (double?)litres : null, rate ? (double?)burn : null);
+            _entryRejected = !accepted;
+            Refresh();
+            Feedback.Text = accepted ? "Working values changed. Confirm the driver report separately." :
+                "Entry rejected. Check the current values, source and team progress.";
+            _feedbackToken = _shownToken;
+            return accepted;
         }
 
         private void Navigate(object sender, RoutedEventArgs args)
@@ -68,19 +94,22 @@ namespace LaunchPlugin
             if (action == null) return;
             Feedback.Text = "";
             _feedbackToken = null;
-            if (action == "Reset") _edit = null;
-            else if (action == "Apply")
+            if (action == "ConfirmFuel" || action == "FuelPlus" || action == "FuelMinus" ||
+                action == "RatePlus" || action == "RateMinus" || action == "ReserveUp" ||
+                action == "ReserveDown" || action == "InheritReserve")
             {
-                bool retained = Quantity.Text == _initialQuantity;
-                if (!Parse(Quantity.Text, out double litres) || !Parse(Burn.Text, out double burn) ||
-                    !_state.Confirm(_edit, litres, burn, false, retained ? _editProgress : null, retained ? _editTime : null))
-                    Feedback.Text = "Check quantities and current team progress. Reset to reload a changed plan.";
-                else
+                // Focus can leave invalid or superseded text on the same press.
+                // Never turn that press into a report of the newly refreshed values.
+                if (!FinishEdit() || _entryRejected)
                 {
-                    _edit = null;
-                    _feedbackToken = _state.EditToken;
-                    Feedback.Text = "Local fuel confirmation recorded.";
+                    _entryRejected = false;
+                    Feedback.Text = "Entry rejected. Review the displayed values before trying again.";
+                    return;
                 }
+                if (!_state.AdjustFuel(_shownToken, action))
+                    Feedback.Text = "Unavailable, at limit or changed. Check the current working values.";
+                else if (action == "ConfirmFuel") Feedback.Text = "Local fuel confirmation recorded.";
+                _feedbackToken = _state.EditToken;
             }
             else if (!_state.Act(action)) Feedback.Text = "Unavailable for the current observation.";
             Refresh();
@@ -253,9 +282,18 @@ namespace LaunchPlugin
                 Remaining.Text = Op("StintRemaining");
                 Anchor.Text = "Source   " + Op("FuelSource") + "     /     Last report   " + Op("Confirmed") + " L     /     Age   " +
                     EngineerSession.Duration(_state.Operation("AgeSec") as double?) + (Flag("Reminder") ? "     CHECK FUEL" : "");
-                Anchor.Foreground = Flag("Reminder") ? Brushes.Orange : Brushes.LightGray;
+                if (Flag("FuelDirty")) Anchor.Text += "     UNCONFIRMED";
+                bool attention = Flag("Reminder") || Flag("FuelDirty");
+                Anchor.Foreground = attention ? Brushes.Orange : Brushes.LightGray;
+                ConfirmFuel.Foreground = attention ? Brushes.Orange : Brushes.White;
+                ConfirmFuel.IsEnabled = Flag("CanConfirm");
+                ReserveStatus.Text = "Pit reserve   " + Op("ReservePercent","0.####") + "%   /   " +
+                    Op("Reserve","0.00") + " L   ·   " + (Flag("ReserveLocal") ? "LOCAL" : "INHERITED");
+                Quantity.IsReadOnly = !Flag("FuelEditable") || Op("FuelSource") == "MEASURED";
+                Burn.IsReadOnly = !Flag("FuelEditable");
                 if (_edit == null)
                 {
+                    _shownToken = _state.EditToken;
                     Quantity.Text = Op("Fuel", "0.##");
                     Burn.Text = Op("Burn", "0.00");
                 }

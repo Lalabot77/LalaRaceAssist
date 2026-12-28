@@ -1,3 +1,15 @@
+## ENGINEER 005B — Fuel Confirmation HMI Refinement (#881 #900 #904 #1030)
+
+User-facing · [Offline comparison](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png). Screen 10 now explains missing burn, missing quantity or a locked report on a grey control. Amber and cyan require the existing confirmation permission and a closed keypad. Updated the native binding tests, operator steps and illustrated briefing. No calculation, action, property, log, setting or eligibility changes.
+
+## ENGINEER 005A — Numeric Fuel Entry and Dashboard Refinements (#881 #900 #904 #1030)
+
+User-facing and internal · [Offline review](../Reviews/2026-12-28_Race_Engineer_005A/README.md). Screen 10 now offers direct replacement, including a first manual quantity after establishing burn. SET adopts working values. CONFIRM FUEL records a report. RESET RESERVE clears the override. The modal layer yields to safety presentations. Screens 09–10 use compact clocks and centred predictions. Added nine RE properties and seventeen local actions under existing registration. No shared writes, new logs, WPF settings, deployment or production acceptance.
+
+## ENGINEER 005 — Local Fuel, Burn and Pit Reserve Management (#900 #904 #881 #1030)
+
+User-facing and internal · [Candidate review](../Reviews/2026-12-26_Race_Engineer_005/README.md). Fuel and rate changes now update estimates immediately. Only CONFIRM FUEL records a report. Both exits retain changes. A local pit fraction feeds reach and recovery advice independently of the plan. New RE actions and fields stay local. Synthetic reserve admission only. No production recovery, shared setting, command, log or release change.
+
 ## ENGINEER 004A — Recovery Checkpoint and Preview Integrity (#881 #900 #1026)
 
 Both user-facing and internal · [004A evidence](../Reviews/2026-12-26_Race_Engineer_004/004A.md). Fresh qualified Follow can replace a retired checkpoint. WPF and the event writer reject acknowledged decisions after material fuel or feasibility changes. Synthetic authority only. No export, log, dashboard, shared calculation or release change.

@@ -44,14 +44,14 @@ internal static class EngineerBindings
         return exp.Evaluate();
     }
 
-    private static string Formula(string package, string member, string signature)
+    private static string Formula(string package, string member, string signature, bool exact = false)
     {
         string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "Dash Files");
         using (var archive = ZipFile.OpenRead(Path.Combine(root, package + ".simhubdash")))
         using (var reader = new StreamReader(archive.GetEntry(package + "/" + member + ".djson").Open()))
             return JObject.Parse(reader.ReadToEnd()).Descendants().OfType<JProperty>()
                 .Where(p => p.Name == "Expression" && p.Value.Type == JTokenType.String)
-                .Select(p => (string)p.Value).Where(s => s.Contains(signature)).Distinct().Single();
+                .Select(p => (string)p.Value).Where(s => exact ? s == signature : s.Contains(signature)).Distinct().Single();
     }
 
     private static void CheckDriverGuards()
@@ -198,7 +198,8 @@ internal static class EngineerBindings
         CheckDriverGuards();
         const string rejoinPackage = "Lala-Race Engineer";
         string active = Formula(rejoinPackage, rejoinPackage, "changed(20000, [LalaLaunch.MsgCxPressed])");
-        string host = Formula(rejoinPackage, rejoinPackage, "[variable.RERejoinActive]");
+        string host = Formula(rejoinPackage, rejoinPackage, "isnull([variable.RERejoinActive],false)", exact: true);
+        string pad = Formula(rejoinPackage, rejoinPackage, "isnull([LalaLaunch.RE.PadActive],false) and not " + host, exact: true);
         foreach (bool driving in new[] { false, true })
         foreach (bool enabled in new[] { false, true })
         foreach (int reason in new[] { 0, 50, 51 })
@@ -213,6 +214,12 @@ internal static class EngineerBindings
             inputs["variable.RERejoinActive"] = Evaluate(gate, driving: driving, reference: inputs);
             if (!Equals(Evaluate(host, reference: inputs), driving && enabled && reason > 50 && since >= 20000))
                 throw new Exception("Rejoin visibility and masking");
+            foreach (bool open in new[] { false, true })
+            {
+                inputs["LalaLaunch.RE.PadActive"] = open;
+                if (!Equals(Evaluate(pad, reference: inputs), open && !(bool)inputs["variable.RERejoinActive"]))
+                    throw new Exception("Keypad must yield to Rejoin");
+            }
         }
         Console.WriteLine("PASS 48 Rejoin host states with simulated changed()");
         const string dash = "Lala-Race Engineer";
