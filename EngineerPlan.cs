@@ -36,9 +36,10 @@ namespace LaunchPlugin
         public string Engineer { get; set; }
         public int Laps { get; set; }
         public double Seconds, Start, Loss, Burn, Pace, Reserve;
+        internal double? BoxSec;
         internal EngineerRun Copy() => (EngineerRun)MemberwiseClone();
         public string Duration => EngineerSession.Duration(Seconds);
-        public string Elapsed => EngineerSession.Duration(Start);
+        public string Elapsed => Local == "—" ? "—" : EngineerSession.Duration(Start);
         public string Local { get; set; }
         public string Tyres { get; set; }
         public double? FillTo { get; set; }
@@ -126,6 +127,7 @@ namespace LaunchPlugin
                 if (people[engineer].Away(from,end)) status.Add("Engineer away");
                 if (people[engineer] == person) status.Add("Dual duty");
                 rows.Add(new EngineerRun { No = i, Driver = driver, Engineer = engineer, Laps = laps, Burn = burn,
+                    BoxSec = i == Count ? (double?)null : service.CoreServiceSeconds,
                     Pace = pace, Seconds = laps * pace, Start = start, Loss = loss, Tyres = tyres,
                     Reserve = remaining, FillTo = fillTo, Local = from.ToString("dd MMM HH:mm:ss", CultureInfo.InvariantCulture),
                     Status = status.Count > 0 ? string.Join(" / ",status) : "Planned" });
@@ -144,8 +146,45 @@ namespace LaunchPlugin
         internal int ForecastRevision { get; private set; }
         internal List<EngineerRun> Runs { get; private set; } = new List<EngineerRun>();
         internal string FollowKey { get; private set; }
-        internal int LockedRuns => FollowKey != null && Record?.Key == FollowKey ?
-            Record.Actual.Count + (Record.Current == null ? 0 : 1) : 0;
+        // Completed planning decisions and the current run are fixed independently of visit count.
+        internal int LockedRuns => FollowKey != null && Record?.Key == FollowKey &&
+            (Record.Actual.Count > 0 || Record.Current != null) ? _advanced + 1 : 0;
+
+        // Read under Sync. Detached schedules remain available without a live car.
+        private object PlanValue(string key)
+        {
+            if (Forecast == null || _advanced >= Runs.Count ||
+                (FollowKey != null && (!Ready || Record.Key != FollowKey))) return null;
+            bool held = TimingHeld;
+            var current = Runs[_advanced];
+            switch (key)
+            {
+                case "Plan.Mode": return held ? current.Status.ToUpperInvariant() : FollowKey == null ? "PLAN" : "EST";
+                case "Plan.Stops": return Runs.Count - _advanced - 1;
+                case "Plan.TargetSec": return current.Seconds;
+                case "Plan.OffsetSec": return FollowKey == null || held || Record.Current == null ? null : _originalOffsetSec;
+                case "Plan.Drivers": return string.Join(" / ", Runs.Skip(_advanced).Take(4).Select(r => r.Driver));
+                case "Plan.Engineers": return string.Join(" / ", Runs.Skip(_advanced).Take(4).Select(r => r.Engineer));
+                case "Plan.Tyres": return string.Join(" / ", Runs.Skip(_advanced).Take(4).Select(r => r.Tyres));
+            }
+            if (!key.StartsWith("Plan.Row", StringComparison.Ordinal) || key.Length < 11 || key[9] != '.') return null;
+            int index = key[8] - '1';
+            if (index < 0 || index >= 4 || index + _advanced >= Runs.Count) return null;
+            var row = Runs[index + _advanced];
+            switch (key.Substring(10))
+            {
+                case "No": return row.No;
+                case "Driver": return row.Driver;
+                case "Engineer": return row.Engineer;
+                case "Laps": return row.Laps;
+                case "Start": return held ? null : row.Local;
+                case "Fuel": return row.Tyres == "END" ? null : row.FillTo?.ToString("0.##", CultureInfo.InvariantCulture) ?? "MAX";
+                case "Tyres": return row.Tyres;
+                case "BoxSec": return row.BoxSec;
+                case "LossSec": return row.Tyres == "END" ? (double?)null : row.Loss;
+                default: return null;
+            }
+        }
 
         internal void SetPlan(EngineerPlan input, bool original, bool follow)
         {
@@ -153,7 +192,10 @@ namespace LaunchPlugin
             plan.Schedule();
             lock (Sync)
             {
+                EngineerPlan.Require(!follow || FollowKey != null || Record == null || !Record.Actual.Any(x => x.Decision != null),
+                    "This race already has detached service decisions. Review the offline schedule.");
                 var rows = Project(plan, follow);
+                if (!follow) ClearFollowContext();
                 if (original) Original = plan.Copy();
                 Forecast = plan;
                 Runs = rows;
@@ -171,7 +213,7 @@ namespace LaunchPlugin
             string file = Path.Combine(PlanFolder, DateTime.UtcNow.ToString("yyyyMMddHHmmssfffffff",CultureInfo.InvariantCulture) + ".json");
             File.WriteAllText(file + ".tmp", JsonConvert.SerializeObject(plan, Formatting.Indented));
             File.Move(file + ".tmp", file);
-            lock (Sync) Original = plan.Copy();
+            lock (Sync) { Original = plan.Copy(); _originalOffsetSec = null; }
         }
 
         internal EngineerPlan Latest()

@@ -1,3 +1,7 @@
+## TASK 029 — CORE — Connected Race Test Preparation and Deployment (#881)
+
+Dashboard-facing and internal. [Temporary candidate](Connected_Race_029.md) preserves ENGINEER 003F behaviour and exposes ten Custom Message label/configuration pairs and the saved Shift Assist switch to Strategy 005. No new actions, dispatch, persistence schema, recovery authority, package or release change.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.

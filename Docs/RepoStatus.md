@@ -1,3 +1,7 @@
+## TASK 029 — CORE — Connected Race Test Preparation and Deployment
+
+Development only under #881, #903, #904 and #1036. [Integration scope, verification and limits](Internal/Connected_Race_029.md). This draft pairs the retained ENGINEER implementation with #1032 and #1039. All production holds remain.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

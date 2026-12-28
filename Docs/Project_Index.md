@@ -1,5 +1,7 @@
 # Project Index
 
+[CORE 029 · UKSIM development build and race notes](Internal/Connected_Race_029.md) · [Strategy 005](https://github.com/Lalabot77/LalaRaceAssist/pull/1038) · [Engineer 003G](https://github.com/Lalabot77/LalaRaceAssist/pull/1014)
+
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)

@@ -14,8 +14,77 @@ namespace LaunchPlugin
     {
         private readonly ObservableCollection<EngineerDuty> _people = new ObservableCollection<EngineerDuty>();
         private string _basis = "LOCAL";
+        private readonly List<EngineerStint> _reviews = new List<EngineerStint>();
+        private int _reviewRevision = -1;
+
+        // A change of revision clears the selected action. Never carry an edit to the next visit.
+        private void RefreshService(bool ready)
+        {
+            if (_reviewRevision != _state.ForecastRevision)
+            {
+                _reviewRevision = _state.ForecastRevision;
+                ServiceVisit.Items.Clear();
+                _reviews.Clear();
+                if (_state.FollowKey != null)
+                {
+                    var actual = _state.Record.Actual;
+                    for (int i = actual.Count - 1; i >= 0; i--)
+                    {
+                        if (actual[i].Decision == null) continue;
+                        _reviews.Add(actual[i]);
+                        ServiceVisit.Items.Add("Visit " + (i+1) + " · run " + actual[i].Decision.Run);
+                    }
+                }
+                if (_reviews.Count > 0) ServiceVisit.SelectedIndex = 0;
+                ServiceReview.Visibility = _reviews.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+                if (_trial != null && _trial.Revision != _reviewRevision)
+                {
+                    _trial = null;
+                    TrialResult.Text = "Forecast changed · preview again";
+                }
+            }
+            ServiceReview.IsEnabled = ready && _state.Record?.Current != null;
+        }
+
+        private void SelectService(object sender, SelectionChangedEventArgs e)
+        {
+            if (ServiceVisit.SelectedIndex < 0) return;
+            var visit = _reviews[ServiceVisit.SelectedIndex];
+            var item = visit.Decision;
+            ServiceEvidence.Text = "Observed · " + visit.ServiceDetail;
+            ServiceDetail.Text = "Forecast · " + item.Description;
+            ServiceChoice.SelectedIndex = -1;
+            ServiceFuel.SelectedItem = item.Fuel;
+            ServiceTyres.SelectedItem = item.Tyres;
+            ServiceLitres.Text = item.ReportedLitres?.ToString(CultureInfo.CurrentCulture) ?? "";
+            ServiceWarning.Text = ServiceVisit.SelectedIndex > 0 ?
+                "Earlier visit · applying any correction stops Follow. Later visits stay on record." :
+                "Retain, Partial and Repair only keep work open. Confirmed, Deviation and Observer assumption advance. No telemetry changes.";
+        }
+
+        private void ReconcileService(object sender, RoutedEventArgs e)
+        {
+            if (ServiceVisit.SelectedIndex < 0) return;
+            try
+            {
+                double? litres = null;
+                if (!string.IsNullOrWhiteSpace(ServiceLitres.Text))
+                {
+                    EngineerPlan.Require(Parse(ServiceLitres.Text, out double value), "Check delivered litres.");
+                    litres = value;
+                }
+                _state.Reconcile(_reviews[ServiceVisit.SelectedIndex], _reviewRevision, (string)ServiceChoice.SelectedItem,
+                    (string)ServiceFuel.SelectedItem, (string)ServiceTyres.SelectedItem, litres);
+                Refresh();
+            }
+            catch (InvalidDataException error) { ServiceWarning.Text = error.Message; }
+        }
+
         private void PreparePlan()
         {
+            ServiceChoice.ItemsSource = new[] { "Retain", "Partial", "Repair only", "Confirmed", "Deviation", "Observer assumption" };
+            ServiceFuel.ItemsSource = new[] { "Unknown", "Target met", "Partial", "None" };
+            ServiceTyres.ItemsSource = new[] { "Unknown", "None", "DRY", "WET" };
             TrialScope.ItemsSource = new[] { "Next future", "All future" };
             TrialBand.ItemsSource = new[] { "Local", "Push", "Normal", "Save" };
             TrialTyres.ItemsSource = new[] { "Keep", "OFF", "DRY", "WET" };
@@ -30,9 +99,11 @@ namespace LaunchPlugin
         private string TrialKey() => string.Join("/", TrialScope.SelectedIndex, TrialBand.SelectedIndex, TrialTyres.SelectedIndex,
             TrialBurn.Text, TrialPace.Text, TrialLaps.Text, TrialCadence.Text, TrialTank.Text, TrialRate.Text);
         private string _trialKey;
+        private int? _trialResultRevision;
 
         private void TryScenario(object sender, RoutedEventArgs e)
         {
+            _trialResultRevision = null;
             try
             {
                 double? Value(TextBox b)
@@ -49,12 +120,14 @@ namespace LaunchPlugin
                         _trial = _state.Preview(TrialScope.SelectedIndex == 1, Choice(TrialBand), Value(TrialBurn),
                             Value(TrialPace), Whole(TrialLaps), Whole(TrialCadence), Choice(TrialTyres), Value(TrialTank), Value(TrialRate));
                         _trialKey = TrialKey();
+                        _trialResultRevision = _trial.Revision;
                         TrialResult.Text = "Preview · " + _trial.Description;
                         return;
                     case "Apply":
                         EngineerPlan.Require(_trialKey == TrialKey(), "Preview these changes first.");
                         _state.Apply(_trial);
                         ShowSchedule();
+                        _trialResultRevision = _state.ForecastRevision;
                         TrialResult.Text = "Applied to revision " + _state.ForecastRevision + " · " + _trial.Description;
                         break;
                     default: TrialResult.Text = "Discarded. Forecast unchanged."; break;
@@ -136,6 +209,15 @@ namespace LaunchPlugin
 
         private void ShowSchedule()
         {
+            // Reload, row edits and followed pit boundaries can replace the schedule
+            // while What If is hidden. Keep inputs, but retire the previous result.
+            if (_trialResultRevision.HasValue && _trialResultRevision != _state.ForecastRevision)
+            {
+                _trial = null;
+                _trialKey = null;
+                _trialResultRevision = null;
+                TrialResult.Text = "Forecast changed. Preview again.";
+            }
             Schedule.ItemsSource = _state.Runs;
             PlanResult.Text = "Revision " + _state.ForecastRevision + "   /   " + _state.Runs.Count +
                 " planned runs   /   " + _state.Runs.Count(x => x.Status.Contains("away") || x.Status.Contains("Dual duty")) +
@@ -203,6 +285,7 @@ namespace LaunchPlugin
 
         private string ScheduleText()
         {
+            EngineerPlan.Require(!_state.FollowExpired, "Follow unavailable. Detach to use the offline schedule.");
             EngineerPlan.Require(_state.Runs.Count > 0,"Build a schedule first.");
             return "STINT    DRIVER    ENGINEER    LAPS    DRIVE    START    LOCAL    SERVICE    LOSS    STATUS\n" +
                 string.Join("\n",_state.Runs.Select(r => string.Join("    ",r.No,r.Driver,r.Engineer,r.Laps,r.Duration,

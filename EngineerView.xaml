@@ -171,6 +171,35 @@
                         <Button Content="DETACH" Click="SetFollow" ToolTip="Return to the offline schedule."/>
                         <TextBlock x:Name="DriftLabel" VerticalAlignment="Center"/>
                     </WrapPanel>
+                    <Expander x:Name="ServiceReview" Foreground="#39D9F5" Visibility="Collapsed" Header="SERVICE REVIEW    /    Follow">
+                        <StackPanel>
+                            <WrapPanel>
+                                <ComboBox x:Name="ServiceVisit" Width="190" SelectionChanged="SelectService" ToolTip="Completed visits with a planned stop, latest first."/>
+                                <TextBlock x:Name="ServiceEvidence" VerticalAlignment="Center"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="ServiceDetail" Foreground="#39D9F5"/>
+                            <WrapPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="DECISION"/>
+                                    <ComboBox x:Name="ServiceChoice" Width="200" ToolTip="Confirmed requires all planned work. Deviation accepts a different service and advances. Observer assumption attests a witnessed normal box visit."/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="MANUAL FUEL"/>
+                                    <ComboBox x:Name="ServiceFuel" Width="135"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="ADDED L (OPTIONAL)"/>
+                                    <TextBox x:Name="ServiceLitres" Width="135"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="NEW TYRES"/>
+                                    <ComboBox x:Name="ServiceTyres" Width="116"/>
+                                </StackPanel>
+                                <Button x:Name="SaveService" VerticalAlignment="Bottom" Click="ReconcileService" Content="APPLY DECISION" ToolTip="Change this visit's forecast decision only. Correcting an earlier visit stops Follow."/>
+                            </WrapPanel>
+                            <TextBlock x:Name="ServiceWarning" Foreground="#FFC462"/>
+                        </StackPanel>
+                    </Expander>
                     <Expander x:Name="PlanInputs" IsExpanded="False" ToolTip="Expand to choose LIVE or MANUAL inputs, or edit local pace, tank, service and tyre assumptions." Foreground="#39D9F5" Header="PLANNING INPUTS    /    Strategy snapshot and local assumptions">
                         <StackPanel>
                     <WrapPanel>
@@ -272,7 +301,7 @@
                             <DataGridTextColumn Header="Coverage" Width="95" Binding="{Binding Coverage}"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock x:Name="StintDetail"/>
+                    <TextBlock x:Name="StintDetail" TextWrapping="Wrap"/>
                     <WrapPanel>
                         <TextBox x:Name="Note" Width="420" MaxLength="500" ToolTip="Private engineer note for selected stint. Replay is memory only."/>
                         <Button Content="SAVE NOTE" Click="WriteNote"/>

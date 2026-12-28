@@ -82,7 +82,7 @@ Use groups to limit noise and preserve ownership boundaries.
 - **Fuel/Strategy**: runtime fuel, strategy basis, pre-race planning deltas, and the `MonitorSystem.*` dash-facing monitor surface.
 - **Car/Opp/H2H**: race context, opponents, pit-exit cohort/position surfaces, class context.
 - **Pit/PitExit**: `Pit.*` and `PitExit.*`. Select Raw Debug for `PitLite.*`, including `PitLite.LastSaved.Sec`.
-- **Shift Assist**: shift cues and related assist-state surfaces.
+- **Shift Assist** includes `ShiftAssist.Enabled` (global setting), `ShiftAssist.State` (runtime evaluator) and shift cues. Compare the two even at idle.
 - **Message System**: message engine outputs and queue surfaces.
 - **League Class**: effective class resolver outputs and class-facing publication seams.
 - **Raw Debug**: everything else that is intentionally uncategorized.

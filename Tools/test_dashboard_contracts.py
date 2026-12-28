@@ -66,6 +66,18 @@ class Contracts(unittest.TestCase):
         self.assertIn('RE.Preview', self.names['action'])
         self.assertEqual('PitPitExit', self.names['property']['PitExit.Ahead.GapSec']['group'])
 
+    def test_custom_message_metadata(self):
+        props = self.names['property']
+        expected = {f'Pit.CustomMessage{i:02}.{field}' for i in range(1, 11)
+                    for field in ('Name', 'Configured')}
+        self.assertEqual(expected, {key for key in props if key.startswith('Pit.CustomMessage')})
+        for key in expected:
+            self.assertEqual('AttachCore', props[key]['registration'])
+            self.assertEqual('PitPitExit', props[key]['group'])
+            self.assertTrue(props[key]['mentioned'], key)
+        for i in range(1, 11):
+            self.assertIn(f'CustomMessage{i:02}', self.names['action'])
+
     def test_dynamic_source_and_verbose(self):
         root = self.path.parent
         for name in ('EngineerOperations.cs', 'DashboardVersionManifest.cs', 'CarSAEngine.cs',

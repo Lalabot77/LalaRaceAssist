@@ -100,6 +100,11 @@ def inventory(root=ROOT):
     methods = {'AttachH2HFamilyExports': families,
                'AttachLapRefSideExports': arguments('AttachLapRefSideExports'),
                'AttachLapRefCompareExports': arguments('AttachLapRefCompareExports')}
+    if 'AttachCustomMessageExports();' in source:
+        stems = re.findall(r'string prefix = \$"([^"]+)\{slotNumber:00\}";', source)
+        methods['AttachCustomMessageExports'] = [
+            f'{stem}{i+1:02}' for stem in stems
+            for i in range(limit('LalaLaunch.cs', 'CustomPitMessageSlotCount'))]
 
     # Task 005 expansions keyed by enclosing method instead of source line numbers.
     project = ET.parse(root / 'LaunchPlugin.csproj')
