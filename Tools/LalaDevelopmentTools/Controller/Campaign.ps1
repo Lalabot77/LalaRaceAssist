@@ -43,7 +43,12 @@ function Write-Record($Path,[string]$Text,[switch]$Replace,[int]$Limit=8192) {
     $tmp="$Path.$([guid]::NewGuid()).tmp"
     $stream=[IO.File]::Open($tmp,'CreateNew','Write','None')
     try { $stream.Write($bytes,0,$bytes.Length); $stream.Flush($true) } finally { $stream.Dispose() }
-    [IO.File]::Move($tmp,$Path,$Replace.IsPresent)
+    if ($Replace -and [IO.Path]::GetFileName($Path) -ceq 'pulse') {
+        Initialize-WindowsExchange
+        [WindowsExchange]::PublishPulse($tmp,$Path)
+    } else {
+        [IO.File]::Move($tmp,$Path,$Replace.IsPresent)
+    }
 }
 
 function Assert-Shape($Actual,$Spec,[int]$Depth=0) {
@@ -203,6 +208,21 @@ function Assert-Workers($C) {
     }
 }
 
+function Read-Receipts($Path) {
+    # The worker owns this append-only journal. File.ReadAllLines denies its
+    # write handle. Read exactly one bounded prefix, require complete lines.
+    $stream=[IO.File]::Open($Path,'Open','Read','ReadWrite')
+    try {
+        $size=$stream.Length
+        if ($size -gt 8192) { throw 'Oversized receipt journal' }
+        if (!$size) { return }
+        $data=[byte[]]::new($size)
+        $stream.ReadExactly($data,0,$size)
+        if ($data[-1] -ne 10) { throw 'Incomplete receipt' }
+        $utf8.GetString($data,0,$size-1).Split([char]10) | ForEach-Object { $_.TrimEnd([char]13) }
+    } finally { $stream.Dispose() }
+}
+
 function Read-Native($C) {
     foreach ($name in 'primary','reserve') {
         $file="$($C.run)/guards/$name.receipts"
@@ -210,7 +230,7 @@ function Read-Native($C) {
             if ($C.first -or $C.native[$name].Count) { throw 'Missing prior native receipt' }
             continue
         }
-        $rows=@([IO.File]::ReadAllLines($file))
+        $rows=@(Read-Receipts $file)
         if ($C.first) {
             if ($rows.Count -lt 2 -or $rows[0] -cne $C.first.native[$name][0].line -or
                 $rows[1] -cne $C.first.native[$name][1].line) { throw 'First native receipts changed' }
@@ -786,6 +806,19 @@ function Confirm-Shutdown($C) {
     Test-PairJournals @(Get-Content "$($C.run)/guards/primary.events") @(Get-Content "$($C.run)/guards/reserve.events")
 }
 
+function Get-FaultDetail($Record) {
+    $exception=$Record.Exception.GetBaseException()
+    $native=if ($exception -is [ComponentModel.Win32Exception]) { $exception.NativeErrorCode }
+    [ordered]@{type=$exception.GetType().FullName;hresult=$exception.HResult;native=$native
+        message=$exception.Message;position=$Record.InvocationInfo.PositionMessage}
+}
+
+function Add-CollectionError($C,$Stage,$Record) {
+    $C.collectionErrors+=$Stage
+    # Keep summary.json bounded even when every sample is corrupt.
+    if (!$C.collectionDetail) { $C.collectionDetail=@{stage=$Stage;error=Get-FaultDetail $Record} }
+}
+
 # Collect independently of live admission and immutable slot results. In
 # particular, a rejected event must not prevent reading its matching sample.
 function Save-RejectedExchange($C) {
@@ -820,7 +853,7 @@ function Save-RejectedExchange($C) {
                     $samples[[string]$v.sequence]=$v
                     $latest=$v
                 }
-            } catch { $C.collectionErrors+="failure $name" }
+            } catch { Add-CollectionError $C "failure $name" $_ }
         }
     }
     $match=if ($reason) { $samples[[string]$reason.sequence] } else { $latest }
@@ -835,7 +868,7 @@ function Save-RejectedExchange($C) {
 # or replace the first failure and the immutable per-recording result.
 function Save-FailureEvidence($C) {
     $C.evidence='FAIL'
-    try { Update-Launcher $C -CollectOnly } catch { $C.collectionErrors+='launcher' }
+    try { Update-Launcher $C -CollectOnly } catch { Add-CollectionError $C 'launcher' $_ }
     if ($C.exit -ne 'PASS') { $C.collectionErrors+='host exit unverified'; return }
     try {
         $copy="$($C.run)/native/failure.txt"
@@ -850,7 +883,7 @@ function Save-FailureEvidence($C) {
             $C.finalExit=$tail -match '\] INFO - Final Exit'
             $C.retirement=@([regex]::Matches($tail,'\[LalaDevTools\] (\w+) ')|ForEach-Object { $_.Groups[1].Value })
         }
-    } catch { $C.collectionErrors+='native log' }
+    } catch { Add-CollectionError $C 'native log' $_ }
     if (!$C.instance) { return }
     foreach ($suffix in '.csv','.events.csv','.pending') {
         $name="$($C.instance)$suffix"
@@ -861,20 +894,20 @@ function Save-FailureEvidence($C) {
                 if (![IO.File]::Exists($to)) { [IO.File]::Copy($from,$to) }
                 $C.exports+=$suffix
             }
-        } catch { $C.collectionErrors+="observer $suffix" }
+        } catch { Add-CollectionError $C "observer $suffix" $_ }
     }
     if (!$C.permission) { return }
     $C.rejected=[IO.File]::Exists("$($C.home)/$($C.offer.offer).rejected.json")
-    try { Read-Native $C } catch { $C.collectionErrors+='native receipts' }
-    try { Save-RejectedExchange $C } catch { $C.collectionErrors+='exchange' }
+    try { Read-Native $C } catch { Add-CollectionError $C 'native receipts' $_ }
+    try { Save-RejectedExchange $C } catch { Add-CollectionError $C 'exchange' $_ }
 }
 
-function Complete-Failure($C,$Message) {
-    try { Stop-FailedRun $C $Message }
-    catch { $C.collectionErrors+='abort or result publication' }
+function Complete-Failure($C,$Message,$Record=$null) {
+    try { Stop-FailedRun $C $Message $Record }
+    catch { Add-CollectionError $C 'abort or result publication' $_ }
     try { Confirm-Shutdown $C }
     catch { $C.shutdownFailure=$_.Exception.Message; Write-Warning $C.shutdownFailure }
-    try { Save-FailureEvidence $C } catch { $C.collectionErrors+='failure evidence' }
+    try { Save-FailureEvidence $C } catch { Add-CollectionError $C 'failure evidence' $_ }
 }
 
 function Confirm-Export($C) {
@@ -959,14 +992,15 @@ function New-Run($Plan,$HostId,$Ownership=$null) {
         exit='UNKNOWN';evidence='UNKNOWN';pulse=0;sealed=$false}
 }
 
-function Stop-FailedRun($C,$Message) {
+function Stop-FailedRun($C,$Message,$Record=$null) {
     if ($C.space) { [void]$C.space.Stop($true) }
-    $C.failure=@{category=$C.category;message=$Message;utc=[datetime]::UtcNow.Ticks}
+    $C.failure=@{category=$C.category;message=$Message;utc=[datetime]::UtcNow.Ticks;tick=Get-Tick}
+    if ($Record) { $C.failure.detail=Get-FaultDetail $Record }
     Write-Warning "STOP. Check Live immediately and verify normal closure. $Message"
     try {
         if (![IO.File]::Exists("$($C.run)/abort")) { Write-Record "$($C.run)/abort" (ConvertTo-Wire $C.failure) }
     } catch {
-        if (![IO.File]::Exists("$($C.run)/abort")) { $C.collectionErrors+='abort'; Write-Warning 'Abort publication failed' }
+        if (![IO.File]::Exists("$($C.run)/abort")) { Add-CollectionError $C 'abort' $_; Write-Warning 'Abort publication failed' }
     }
     if (!$C.space -and $C.target -and (!$C.children -or ($C.children[0].HasExited -and $C.children[1].HasExited)) -and
         !$C.target.HasExited -and $C.target.Path -eq $exe -and
@@ -982,6 +1016,7 @@ function Stop-FailedRun($C,$Message) {
 }
 
 function Save-Summary($C) {
+    if (!$C.failure -and $C.collectionErrors.Count) { throw 'Unresolved evidence errors' }
     $summary=[ordered]@{campaignId=$C.plan.campaignId;requestId=$C.id;overall=$(if ($C.failure) {'FAIL'} else {'UNKNOWN'})
         firstFailure=$C.failure;failureEvidence=$C.failureEvidence;shutdownFailure=$C.shutdownFailure;transport=$C.transport;assertions=$C.assertions
         dispatch=$C.dispatch;launcher=$C.launch;deliveryTick=$C.deliveryTick
@@ -989,7 +1024,7 @@ function Save-Summary($C) {
         native=@{receipts=$C.native;retrospective=$C.nativeTail;log=$C.nativeLog;finalExit=$C.finalExit}
         plugin=@{phases=@($C.events|ForEach-Object phase);samples=$C.samples.Count;advancingSamples=$C.progress.Count
             rejected=$C.rejected;retirement=$C.retirement;exports=$C.exports}
-        workers=$C.workers;collectionErrors=$C.collectionErrors
+        workers=$C.workers;collectionErrors=$C.collectionErrors;firstCollectionError=$C.collectionDetail
         guards=$C.verdicts;hostExited=$C.hostExited;exit=$C.exit;evidence=$C.evidence;protection=$C.protection;hostSafety='UNKNOWN';recovery='UNKNOWN';release='UNKNOWN'
         intermediateSeconds=$C.intermediateSeconds;profile=$C.plan.profile;ordinal=$C.ordinal
         firstResultHash=$(if ($C.first) { $C.first.resultHash } else { $C.resultHash })

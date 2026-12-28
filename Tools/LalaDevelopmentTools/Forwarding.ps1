@@ -2,6 +2,23 @@
 # This module never starts a launcher, grants SDK permission or confirms playback.
 $forwardImage='B43112A9C31DD578A65D60F03EA73DB538C9460B4F2B26A4E035D99CE546EC14'
 
+function Initialize-WindowsExchange {
+    if (!('WindowsExchange' -as [type])) {
+        Add-Type -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot/Controller/WindowsExchange.cs.txt")) -Language CSharp -CompilerOptions /langversion:7.3
+    }
+}
+
+function Get-ProcessMismatch($Extra,$Watch,$Plan,$Ordinal) {
+    if ($Extra.SessionId -ne $Watch.session) { return 'unexpected-session' }
+    # The PEB may not be populated at first census. Require the kernel image
+    # even then, plus the exact job branch for process-backed campaigns.
+    if ([WindowsExchange]::Image($Extra) -ne $Plan.Path) { return 'unexpected-image' }
+    if ($Extra.MainWindowHandle.ToInt64()) { return 'unexpected-window' }
+    if ($Watch.space -and (!$Watch.space.Contains(-1,$Extra) -or !$Watch.space.Contains($Ordinal,$Extra))) {
+        return 'outside-job'
+    }
+}
+
 function Get-ForwardArguments($Ordinal) {
     if ($Ordinal -eq 1) { return '-startreplay IRacing 20260616_133857.telemetry' }
     if ($Ordinal -eq 2) { return '-startreplay IRacing 20261005_104221.telemetry' }
@@ -58,6 +75,7 @@ function Get-ForwardIntent($Run,$Plan,$Ordinal,$Gate,$Hz) {
 # Slow CIM and file hashing never run on the monitoring thread. One local
 # runspace per worker, one query per observed slot, no shared verdict.
 function New-ForwardProbe {
+    Initialize-WindowsExchange
     $probe=[PowerShell]::Create()
     [void]$probe.AddScript('. $args[0]').AddArgument("$PSScriptRoot/Forwarding.ps1").Invoke()
     $probe.Commands.Clear()
@@ -97,8 +115,8 @@ function Start-ForwardProbe($Probe,$Child,$Born,$Binding=$null) {
                     cimBorn=$row.CreationDate.ToUniversalTime().Ticks;path=$row.ExecutablePath
                     session=$row.SessionId;command=$row.CommandLine;parent=$parent.Id
                     parentBorn=$parent.StartTime.ToUniversalTime().Ticks}
-                if ($evidence.born -eq $born -and $evidence.path -eq $p.Path) {
-                    $evidence.hash=(Get-FileHash -LiteralPath $p.Path).Hash
+                if ($evidence.born -eq $born -and $evidence.path -eq [WindowsExchange]::Image($p)) {
+                    $evidence.hash=(Get-FileHash -LiteralPath $evidence.path).Hash
                 }
                 if ($binding) { $evidence.context=$context }
                 if (!$p.HasExited) { $evidence }
@@ -181,9 +199,8 @@ function Update-ForwardGuard($Watch,$Plan,$Others,$Phase,$Clock,$End,$Second) {
     }
     $born=$extra.StartTime.ToUniversalTime().Ticks
     if ($slot -and $slot.born -ne $born -and !$slot.retired) { return 'replacement' }
-    if ($extra.SessionId -ne $Watch.session -or $extra.Path -ne $Plan.Path -or $extra.MainWindowHandle.ToInt64()) {
-        return 'unexpected-host'
-    }
+    $mismatch=Get-ProcessMismatch $extra $Watch $Plan $ordinal
+    if ($mismatch) { return $mismatch }
     if (!$slot -or $slot.ordinal -ne $ordinal) {
         if ($slot -and $slot.pending -and !$slot.pending.IsCompleted) { return 'prior-query' }
         [void]$extra.Handle

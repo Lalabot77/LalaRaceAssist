@@ -55,6 +55,7 @@ function New-TestPlan {
 }
 
 . "$PSScriptRoot/Test-Workers.ps1"
+. "$PSScriptRoot/Test-Refusal.ps1"
 
 function Start-Workers($C) {
     & "$root/PairGuard.ps1" -Evidence "$($C.run)/guards" -HostId $PID -ControllerProfile $C.plan.profile
@@ -135,9 +136,9 @@ if (!$LossOnly) {
         }
     } catch {
         $reason=$_.Exception.Message
-        if (!$Fault -and !$Absent) { Stop-FailedRun $ctx $reason; throw }
+        if (!$Fault -and !$Absent) { Stop-FailedRun $ctx $reason $_; throw }
         if ($reason -like 'Accepted fault*') { throw }
-        Stop-FailedRun $ctx $reason 3>$null
+        Stop-FailedRun $ctx $reason $_ 3>$null
     } finally {
         # A lost controller cannot publish a simulated normal host exit. Let
         # the independent workers observe child exit and close the host double.
@@ -149,6 +150,7 @@ if (!$LossOnly) {
         Save-FailureEvidence $ctx
         $summary=Save-Summary $ctx
         $proof=Read-Record "$($ctx.run)/$($summary.failureEvidence)" 32768|ConvertFrom-Json
+        Assert-RefusalEvidence $ctx $summary $proof $Absent
         if (!$reason -or !$ctx.transition -or $ctx.starts -ne 1 -or $fixture.Writes -or $ctx.progress.Count -or
             $ctx.events.Count -ne 2 -or $ctx.deliveryTick -or !$proof.observation -or $ctx.collectionErrors.Count -or
             $summary.overall -ne 'FAIL' -or $summary.exit -ne 'PASS' -or $summary.campaignSeconds -ge 15 -or
@@ -171,12 +173,21 @@ if (!$LossOnly) {
             $summary.guards.reserve -notmatch 'exit=True' -or !$summary.workers.primary.exited -or !$summary.workers.reserve.exited -or
             ($Fault -eq 'Setter' -and !(Select-String 'SetterFault' "$root/Evidence/$($ctx.instance).events.csv")) -or
             ($Fault -eq 'Missing' -and $ctx.progress.Count) -or ($Fault -eq 'Consumed' -and $ctx.first)) { throw "Failure check $Fault $reason" }
-        if ($Fault -in 'Wrong','Setter') {
-            $proof=Read-Record "$($ctx.run)/$($summary.failureEvidence)" 32768|ConvertFrom-Json
-            if (!$proof.event.reason -or $proof.event.sequence -ne $proof.observation.sequence -or
-                $proof.observation.digest -cne $ctx.digest -or $proof.event.binding.requestId -cne $ctx.id -or
-                !$proof.native.primary.Count -or !$proof.native.reserve.Count -or
-                $proof.failure.message -cne $reason -or $ctx.collectionErrors.Count) { throw 'Failure evidence lost' }
+        $proof=Read-Record "$($ctx.run)/$($summary.failureEvidence)" 32768|ConvertFrom-Json
+        Assert-RefusalEvidence $ctx $summary $proof $Fault
+        if ($Fault -eq 'Missing') {
+            # Replay the false-positive shape with otherwise sufficient counters.
+            $bad=$ctx.Clone()
+            $bad.failure=$ctx.failure.Clone()
+            $bad.failure.message='Exception calling Move: Access to the path is denied.'
+            $bad.failure.detail=@{type='System.UnauthorizedAccessException'}
+            $altered=$proof.PSObject.Copy()
+            $altered.failure=$bad.failure
+            Expect-Refusal { Assert-RefusalEvidence $bad $summary $altered Missing }
+            $bad=@{}+$summary
+            $bad.collectionErrors=@('exchange')
+            Expect-Refusal { Assert-RefusalEvidence $ctx $bad $proof Missing }
+            'PASS no missing-playback credit for access denial or unresolved evidence'
         }
         "PASS $Fault stopped, first seal preserved, both exits, $($ctx.starts) starts, $($fixture.Writes) setters. $reason"
         return
@@ -239,8 +250,7 @@ foreach ($iteration in 1..6) {
         while (![IO.File]::Exists($result) -and (Get-Tick) -lt $end) { Start-Sleep -Milliseconds 50 }
         $outcome=if (Test-Path $result) { [IO.File]::ReadAllText($result) }
         if (!$outcome -or $outcome -notmatch 'controller exited exit=True' -or
-            ($env:LALA_PROCESS_OBSERVATION -and
-                (Get-Content "$guardPath/$name.polls" -Tail 1) -notmatch ',controller exited,True,False$') -or
+            (Get-Content "$guardPath/$name.polls" -Tail 1) -notmatch ',controller exited,True,False$' -or
             (Get-Item "$guardPath/$name.err").Length) { throw "Controller loss $name $(Get-ChildItem $guardPath -Name) $(Get-Content "$guardPath/*.err") $(Get-Content $result -ErrorAction SilentlyContinue)" }
     }
     "PASS both independent processes observed exit 37 after parent loss at $stage and completed normal close using host doubles"
@@ -248,6 +258,7 @@ foreach ($iteration in 1..6) {
 }
 if ($LossOnly) { return }
 if ($KeepEvidence) {
+    "Retained campaign $($ctx.plan.campaignId)"
     $destination="$PSScriptRoot/../bin/002IB1/Offline/$($ctx.plan.campaignId)"
     [void][IO.Directory]::CreateDirectory($destination)
     foreach ($part in 'runs','instances','Evidence','death-1','death-2','death-3','death-4','death-5','death-6') {

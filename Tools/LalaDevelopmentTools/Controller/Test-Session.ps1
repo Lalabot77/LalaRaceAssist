@@ -62,6 +62,8 @@ function Invoke-Sequence($C) {
         $result=Invoke-ProtectedSession $hostSession -LicensedLiveAndFallbackReady
         $summary=Read-Record "$root/runs/$Campaign/summary.json" 32768|ConvertFrom-Json
         if ($result.changes -ne 1 -or $result.class -ne 'C' -or !$result.empty -or $result.witnessExit -ne 0 -or $result.controllerExit -ne 1 -or
+            $summary.collectionErrors.Count -or $summary.shutdownFailure -or
+            !(Select-String -Path "$root/runs/$Campaign/guards/*.polls" -Pattern ',dispatch-ceiling,') -or
             $summary.firstFailure.message -ne 'Expected failed forwarding' -or $summary.protection -ne 'C' -or
             !(Test-Path "$root/outstanding.json")) { throw "Session result $($summary.firstFailure.message)" }
         "PASS outside holder, observed roots, protected controller, immutable dispatch, C and persistent claim"

@@ -73,7 +73,7 @@ function New-Wait([int]$Code) {
 function Add-ReplayReceipt($C,$Ms,$Role) {
     $stamp=(Get-Stamp $Ms).ToString('o')
     $elapsed=($Ms/1000.0).ToString([cultureinfo]::InvariantCulture)
-    Write-Record "$($C.run)/guards/$Role.receipts" "$stamp,$elapsed,Replay|$stamp"
+    Write-Record "$($C.run)/guards/$Role.receipts" ("$stamp,$elapsed,Replay|$stamp"+[Environment]::NewLine)
     Read-Native $C
 }
 

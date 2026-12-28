@@ -174,7 +174,7 @@ try {
     Confirm-Shutdown $c
     Confirm-Export $c
 } catch {
-    Complete-Failure $c $_.Exception.Message
+    Complete-Failure $c $_.Exception.Message $_
 } finally {
     Save-Summary $c
 }

@@ -29,6 +29,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
     }
     if (Test-Path -LiteralPath $Evidence) { throw 'Require fresh private evidence directory' }
     $Evidence=(New-Item -ItemType Directory -Path $Evidence).FullName
+    if ($ControllerProfile) { Initialize-WindowsExchange }
     $origin=[Diagnostics.Stopwatch]::GetTimestamp()
     $utc=[datetime]::UtcNow
     $plan=@{HostId=$HostId; Started="$($target.StartTime.ToUniversalTime().Ticks)"; Path=$exe
@@ -62,7 +63,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
         if ($children[0].HasExited -or $children[1].HasExited -or $target.HasExited) { throw 'Guard startup failed. Do not play.' }
         if ($ControllerProfile -and $i % 8 -eq 0) {
             [IO.File]::WriteAllText("$run/pulse.tmp","$([Diagnostics.Stopwatch]::GetTimestamp())")
-            [IO.File]::Move("$run/pulse.tmp","$run/pulse",$true)
+            [WindowsExchange]::PublishPulse("$run/pulse.tmp","$run/pulse")
         }
         $ok=0
         foreach($name in 'primary','reserve') {
@@ -154,11 +155,13 @@ try {
             $witness=Get-Process -Id $plan.Witness
             if ($witness.StartTime.ToUniversalTime().Ticks -ne $plan.WitnessBorn -or $space.Contains(-1,$witness)) { throw 'Witness binding' }
         }
+        Initialize-WindowsExchange
         $controller=Get-Process -Id $plan.Controller
         if ($life -and !$space.Contains(-1,$controller)) { throw 'Controller outside campaign' }
         if ($controller.StartTime.ToUniversalTime().Ticks -ne $plan.Created) { throw 'Controller replaced' }
         if ($target.SessionId -ne $controller.SessionId) { throw 'Wrong host session' }
         $watch=@{run=$run;session=$controller.SessionId;hz=$hz;probe=New-ForwardProbe}
+        if ($life) { $watch.space=$space }
         $peerProcess=$null
     }
     $stream=[IO.File]::Open($log,'Open','Read','ReadWrite')
@@ -310,9 +313,11 @@ try {
             $trace.Add("close,$($closureTicks[0]),$($closureTicks[1])")
             $trace.Add("end,$([Diagnostics.Stopwatch]::GetTimestamp()),$([datetime]::UtcNow.Ticks),$reason,$safe,$traceLost")
             [IO.File]::WriteAllLines("$Evidence/$Worker.polls",$trace)
-        } catch { } # A missing footer invalidates diagnostics, never suppress the guard verdict.
+        } catch { $traceLost=$true; $reason+=" trace error $($_.Exception.GetBaseException().Message)" }
+        if ($traceLost) { $reason+=' incomplete guard evidence' }
     }
     [IO.File]::WriteAllText("$Evidence/$Worker.result.tmp","$([datetime]::UtcNow.ToString('o')) $reason exit=$safe")
     [IO.File]::Move("$Evidence/$Worker.result.tmp","$Evidence/$Worker.result")
     if (!$safe) { throw 'Unresolved process safety. Retain claim and escalate.' }
+    if ($trace -and $traceLost) { throw $reason }
 }

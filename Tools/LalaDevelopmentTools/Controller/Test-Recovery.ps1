@@ -1,10 +1,14 @@
 # Exercise both postflight parameter sets on a copy of a retained synthetic run.
 # No installation, process launch, or real claim. Run Test-Campaign -KeepEvidence first.
-param([switch]$FailedCampaign,[switch]$Assisted)
+param([switch]$FailedCampaign,[switch]$Assisted,[guid]$CampaignId)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
-$source=Get-ChildItem "$PSScriptRoot/../bin/002IB1/Offline" -Recurse -Filter timed.sha256 |
-    Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+$archive="$PSScriptRoot/../bin/002IB1/Offline"
+$source=if ($CampaignId) {
+    Get-Item -LiteralPath "$archive/$CampaignId/runs/$CampaignId/timed.sha256"
+} else {
+    Get-ChildItem $archive -Recurse -Filter timed.sha256 | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+}
 if (!$source -or !(Test-Path "$($source.DirectoryName)/guards/primary.close")) { throw 'Require synthetic evidence' }
 $test=Join-Path ([IO.Path]::GetTempPath()) ("Lala-recovery-"+[guid]::NewGuid())
 $private="$test/private"

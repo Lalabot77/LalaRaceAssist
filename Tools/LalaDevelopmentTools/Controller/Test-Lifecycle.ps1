@@ -130,7 +130,7 @@ foreach ($case in $Cases) {
     [IO.File]::WriteAllText("$folder/PluginsData/GlobalSimhubSettings.json",'{"CloseInTray":false}')
     Copy-Item -LiteralPath "$PSScriptRoot/../PairState.ps1" -Destination $folder
     [void][IO.Directory]::CreateDirectory("$folder/Controller")
-    Copy-Item -LiteralPath "$PSScriptRoot/Lifecycle.ps1","$PSScriptRoot/CampaignSpace.cs.txt" -Destination "$folder/Controller"
+    Copy-Item -LiteralPath "$PSScriptRoot/Lifecycle.ps1","$PSScriptRoot/CampaignSpace.cs.txt","$PSScriptRoot/WindowsExchange.cs.txt" -Destination "$folder/Controller"
     $worker=Get-Content -Raw "$PSScriptRoot/../PairGuard.ps1"
     $worker=$worker.Replace("Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'SimHub'",'$PSScriptRoot')
     $worker=$worker.Replace('Logs\SimHub.txt','SimHub.txt').Replace('SimHubWPF',$name)
@@ -217,15 +217,49 @@ foreach ($case in $Cases) {
             { $_ -in 'Wrong','Denied','Unrelated','Tree','Simulator','Replacement' } { 'E' }
             default { 'C' }
         }
+        if (($case -in 'Controller','Pending') -ne ($controller.ExitCode -eq 37)) { throw 'Unexpected controller exit' }
+        $outcomes=@()
+        $polls=@()
         foreach ($worker in 'primary','reserve') {
             if ($case -eq 'Peer' -and $worker -eq 'reserve') {
                 if (Test-Path "$dir/reserve.lifecycle") { throw 'Lost peer returned a verdict' }
                 continue
             }
             $v=Get-Content -Raw "$dir/$worker.lifecycle"|ConvertFrom-Json
+            $outcomes+=$v
+            $trace=Get-Content "$dir/$worker.polls"
+            $polls+=$trace
+            $stderr=Get-Content "$dir/$worker.err" -Raw
+            $result=Read-Record "$dir/$worker.result"
+            if ($v.worker -cne $worker -or $v.campaign -cne $key -or $v.stop -ne $s.StopTick -or
+                $v.deadline -ne $v.stop+6*$frequency -or ($v.confirmed -and $v.checked -ge $v.deadline) -or
+                ($v.reason -in 'controller silent','monitor error') -or
+                $trace[-1] -notlike "end,*,$($v.reason),$($v.confirmed),False" -or
+                !$result.EndsWith(" $($v.reason) exit=$($v.confirmed)") -or
+                ($expected -ne 'E' -and $stderr) -or ($expected -eq 'E' -and
+                    ($stderr -notmatch 'Unresolved process safety' -or $stderr -match 'access .*denied|IOException|being used'))) {
+                throw "Incomplete guard evidence $worker $result $stderr"
+            }
             if ($v.class -ne $expected -or $v.confirmed -ne ($expected -ne 'E') -or !$v.drained) {
                 throw "$worker $($v.class) expected $expected $($v.reason) $($v.failure)"
             }
+        }
+        # A class alone cannot prove that the intended fault occurred.
+        $required=switch ($case) {
+            { $_ -in 'Joined','Delayed','Late','Denied','Simulator','Replacement','BlockedHost' } { 'dispatch-ceiling' }
+            { $_ -in 'Blocked','Window' } { 'unexpected-window' }
+            Wrong { 'os-mismatch' }
+            Unrelated { 'multiple' }
+        }
+        if ($required -and !($polls -match ",$required,")) { throw "Missing $required" }
+        $cause=@{Controller='controller exited';Pending='controller exited';Peer='peer lost';Witness='witness lost'
+            Expired='campaign stopped';Race='campaign stopped'}[$case]
+        if ($cause -and $cause -notin $outcomes.reason) { throw "Missing $cause" }
+        if (($case -eq 'Denied' -and 'termination refused' -notin $outcomes.actions.'1/True') -or
+            ($case -eq 'Simulator' -and 'refused 1 simulator' -notin $outcomes.failure) -or
+            ($case -eq 'Tree' -and 'additional member 1' -notin $outcomes.failure) -or
+            ($case -in 'Replacement','Unrelated' -and 'unaccounted process or replacement' -notin $outcomes.failure)) {
+            throw "Missing specific refusal $case"
         }
         if ($case -eq 'Pair' -and ($s.Counts(2)[0] -ne 1 -or $s.Counts(2)[1] -or $s.Id(1) -eq $s.Id(2))) { throw 'Second slot' }
         if ($case -eq 'Joined') {

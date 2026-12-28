@@ -4,6 +4,8 @@ function New-TestWorkers($Path) {
     [void][IO.Directory]::CreateDirectory("$Path/PluginsData")
     [IO.File]::WriteAllText("$Path/PluginsData/GlobalSimhubSettings.json",'{"CloseInTray":false}')
     Copy-Item "$PSScriptRoot/../PairState.ps1","$PSScriptRoot/../Forwarding.ps1","$PSScriptRoot/Test-Host.ps1" -Destination $Path
+    [void][IO.Directory]::CreateDirectory("$Path/Controller")
+    Copy-Item -LiteralPath "$PSScriptRoot/WindowsExchange.cs.txt" -Destination "$Path/Controller"
     $body=Get-Content -Raw "$PSScriptRoot/../PairGuard.ps1"
     # Legacy file-backed fake host has no Windows process or ownership job.
     $body=$body.Replace('$useProtection=$true','$useProtection=$false')
