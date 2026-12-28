@@ -1,0 +1,105 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using LaunchPlugin;
+
+internal static partial class Trials
+{
+    // An adversarial fresh caller knows the old ID from the controller. No session is
+    // automatically resumed, and only a second disposable copy can be written.
+    static void Cold(string scenario)
+    {
+        var r = new Race(false);
+        string p = r.PathName;
+        Guid old = Guid.Parse(File.ReadAllText("id"));
+        File.Copy("primary",p);
+        File.Copy("previous",p+".bak");
+        if (File.Exists("temporary")) File.Copy("temporary",p+".tmp");
+        int StartingReceipts() => r.Disk().Recovery.Audit.Count(a => a.Request==old);
+        int original=StartingReceipts();
+        var backup=ReadCopy(p+".bak","check").Recovery.Audit.Count(a => a.Request==old);
+        Check(original==(scenario=="committed" ? 1 : 0) && backup==(scenario=="rollback" ? 1 : 0),
+              "preconditions " + scenario);
+        r.Source.Arm(Now+1);
+        r.Tick();
+        r.Session.Drain();
+        r.Source.Feed(Now+1);
+        r.Tick();
+        r.Session.Drain();
+        Check(StartingReceipts()==original && r.Session.FollowKey==null &&
+              r.Session.Record.Recovery.Audit.Count(a=>a.Request==old)==original,"no automatic application");
+        int backupAfterLoad=ReadCopy(p+".bak","after-load").Recovery.Audit.Count(a => a.Request==old);
+        Console.WriteLine("LOAD {0} old receipts in backup after return={1} detached writes={2}",
+            scenario, backupAfterLoad, Probe.Replaced);
+        Check(backupAfterLoad==original && Probe.Replaced==1,"return write");
+        var candidate=r.Session.InspectRecovery("0435Z");
+        Check(candidate!=null && (original==1 || candidate.Block==null), "cold preview " + candidate?.Block);
+        typeof(RecoveryPreview).GetField("Request", BindingFlags.NonPublic | BindingFlags.Instance)
+            .SetValue(candidate,old);
+        string primary=r.Primary, prior=r.Backup;
+        Probe.Reset();
+        bool answer = r.Session.RequestRecovery(candidate,true);
+        r.Session.Drain();
+        int after=StartingReceipts();
+        Console.WriteLine("COLD {0} initial={1} prior={2} answer={3} admitted={4} replaced={5} receipts={6}",
+            scenario,original,backup,answer,Probe.Admitted,Probe.Replaced,after);
+        Check(answer && after==1 && r.Session.FollowKey==null,"acknowledged exactly once in primary");
+        if(original==1)
+            Check(Probe.Admitted==0 && Probe.Replaced==0 && r.Primary==primary && r.Backup==prior,
+                  "receipt blocks second mutation");
+        else
+            // Characterize the missing owner gate. This is a release blocker, not a desired result.
+            Check(Probe.Admitted==1 && Probe.Replaced==1 && r.Backup==primary,"review duplicate protection");
+    }
+
+    // Race callback delivery against an actual writer on a different thread. No
+    // delay or handoff inside the filesystem call. Count observed overlap only.
+    static void Overlap()
+    {
+        const int count=1024;
+        var r=Setup("save");
+        var callback=new long[count];
+        var owner=new long[count];
+        var replace=new long[count];
+        int overlaps=0, finished=0;
+        long began=0, ended=0;
+        using (var ready=new AutoResetEvent(false))
+        {
+            Probe.Step=point=>{
+                if (point=="replace")
+                {
+                    Interlocked.Exchange(ref began,Stamp());
+                    ready.Set();
+                }
+                if (point=="replaced") Interlocked.Exchange(ref ended,Stamp());
+            };
+            for(int i=0;i<count;i++)
+            {
+                Check(r.Session.Confirm(r.Session.EditToken,45+i%2,3.2), "concurrent save");
+                Check(ready.WaitOne(10000), "concurrent writer");
+                long a=Stamp();
+                Ticks += Stopwatch.Frequency/60;
+                var obs=r.Source.Feed(Now+(i+1)/60.0);
+                long b=Stamp();
+                lock (r.Session.Sync) owner[i]=Stamp()-b;
+                r.Tick();
+                long c=Stamp();
+                callback[i]=c-a;
+                r.Session.Drain();
+                Check(obs.Qualified && Probe.Admitted==i+1 && Probe.Replaced==i+1 && ended>=began &&
+                      a>=began && r.Session.FollowKey==null,"concurrent outcome");
+                replace[i]=ended-began;
+                if (a<ended) overlaps++;
+                if (c<ended) finished++;
+            }
+        }
+        Console.WriteLine("OVERLAP iterations={0} started={1} finished={2}",count,overlaps,finished);
+        Check(finished>0 && r.Disk().Operations.Quantity==46,"independent progress");
+        Stats("concurrent-source+owner+session",callback);
+        Stats("concurrent-owner-wait",owner);
+        Stats("concurrent-replacement",replace);
+    }
+}

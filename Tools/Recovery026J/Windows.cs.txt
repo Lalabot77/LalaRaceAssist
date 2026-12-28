@@ -1,0 +1,251 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using LaunchPlugin;
+using Newtonsoft.Json;
+
+internal static partial class Trials
+{
+    internal static string Cut;
+    internal static Guid Op;
+    internal static string Fault;
+    internal static void Error(Exception ex)
+    {
+        Fault = ex.GetType().Name + "/" + (ex.HResult & 65535);
+    }
+
+    static void Windows(string[] args)
+    {
+        Check(IntPtr.Size == 4 && Environment.Version.Major == 4, "native x86 CLR");
+        switch (args[0])
+        {
+            case "cut": Cut = args[2]; Interrupt(args[1]); break;
+            case "read": Reopen(args[1], args[2]); break;
+            case "faults":
+                foreach (var op in new[] { "save", "Apply", "Undo" })
+                    foreach (var f in new[] { "temp-busy", "temp-denied", "temp-readonly", "read-busy", "dest-busy",
+                                               "backup-busy", "source-busy", "shutdown" }) FaultCase(op, f);
+                Damage();
+                break;
+            case "cold": Cold(args[1]); break;
+            case "overlap": Overlap(); break;
+            case "load": Load(); break;
+            default: throw new ArgumentException();
+        }
+    }
+
+    static Race Setup(string op)
+    {
+        var race = new Race();
+        if (op == "Undo") race.Apply();
+        Fault = null;
+        Op = Guid.Empty;
+        return race;
+    }
+
+    // The controller terminates only its own child. The oracle is outside the store.
+    static void Interrupt(string op)
+    {
+        var r = Setup(op);
+        File.Copy(r.PathName, "before");
+        File.Copy(r.PathName + ".bak", "backup");
+        Probe.Step = point => {
+            if (point == "prepared") File.Copy(r.PathName + ".tmp", "expected");
+            if (point != Cut && !(Cut == "edge" && (point == "replace" || point == "replaced"))) return;
+            Check(!Monitor.IsEntered(r.Session.Sync), "detached");
+            if (Cut == "edge" && point == "replaced") { Thread.Sleep(30000); return; }
+            Check(Op != Guid.Empty && Probe.Admitted == (point == "replace" || point == "admitted" || point == "replaced" ? 1 : 0),
+                  "decision cut");
+            Console.WriteLine("CUT " + Op.ToString("D"));
+            Console.Out.Flush();
+            if (Cut != "edge") Thread.Sleep(30000);
+        };
+        r.Queue(op);
+        r.Session.Drain();
+        throw new InvalidOperationException("Missed cut " + Cut);
+    }
+
+    static string Bytes(string p) => File.Exists(p) ? Convert.ToBase64String(File.ReadAllBytes(p)) : null;
+
+    static EngineerEvent ReadCopy(string p, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        File.Copy(p, Path.Combine(folder, Path.GetFileName(p).Split('.')[0]+".json"));
+        return new EngineerStore(folder, Key).Read(Key);
+    }
+
+    static void Reopen(string op, string cut)
+    {
+        string dir = "trial-1";
+        string p = Directory.GetFiles(dir, "*.json*").Select(f=>f.Split('.')[0]+".json").Distinct().Single();
+        Guid id = Guid.Parse(File.ReadAllText("id"));
+        if (!File.Exists(p))
+        {
+            // A real interrupt can fall between the two renames. Never promote the temporary.
+            Check(cut=="edge" && Bytes(p+".bak")==Bytes("before") &&
+                  Bytes(p+".tmp")==Bytes("expected"), "unknown interruption state");
+            bool denied=false;
+            try { new EngineerStore(dir, Key).Read(Key); }
+            catch (InvalidDataException) { denied=true; }
+            Check(denied && !File.Exists(p) && Bytes(p+".bak")==Bytes("before") &&
+                  Bytes(p+".tmp")==Bytes("expected"), "must hold on missing primary");
+            var previous=ReadCopy(p+".bak","prior");
+            var uncommitted=ReadCopy(p+".tmp","prepared");
+            Check(previous.Key==Key && uncommitted.Key==Key &&
+                previous.Recovery.Audit.All(a=>a.Request!=id) &&
+                uncommitted.Recovery.Audit.Count(a=>a.Request==id)==(op=="save" ? 0 : 1),"receipt only in temp");
+            Console.WriteLine("HOLD " + op + " edge missing-primary backup=before tmp=expected cold=rejected");
+            return;
+        }
+        var doc = new EngineerStore(dir, Key).Read(Key);
+        bool installed = Bytes(p) == Bytes("expected");
+        Check(installed || Bytes(p) == Bytes("before"), "torn or unexpected primary");
+        Check(cut == "edge" || installed == (cut == "replaced"), "wrong outcome");
+        if (cut=="edge" && !installed && !File.Exists(p+".bak"))
+            Console.WriteLine("HOLD "+op+" edge missing-backup primary=before");
+        else
+        {
+            Check(Bytes(p+".bak") == Bytes(installed ? "before" : "backup"), "backup lineage");
+            var back = ReadCopy(p+".bak","prior");
+            Check(back.Key==Key && !back.Recovery.Audit.Any(a => a.Request == id), "backup");
+        }
+        Check(doc.Key == Key && doc.Recovery.Gaps.Single().Unverified == 5, "binding");
+        var audit = doc.Recovery.Audit;
+        int receipts = installed && op != "save" ? 1 : 0;
+        Check(audit.Count(a => a.Request == id) == receipts &&
+              audit.Count == (op == "Undo" ? 1 : 0) + receipts, "audit");
+        if (op == "save") Check((doc.Operations.Quantity == 45) == installed, "ordinary save");
+        else
+        {
+            bool corrected = op == "Apply" ? installed : !installed;
+            Check(RecoveryPreview.Z(doc.Recovery.Rows[15].PitUtc) == (corrected ? "0435Z" : "0440Z") &&
+                  RecoveryPreview.Z(doc.Recovery.Rows[16].PitUtc) == "0520Z", "correction");
+        }
+        if (installed) Check(!File.Exists(p+".tmp"), "unconsumed prepared file");
+        else if (cut != "partial" && cut != "writing")
+            Check(Bytes(p+".tmp") == Bytes("expected"), "orphan changed");
+        if (cut == "partial")
+            Check(new FileInfo(p+".tmp").Length > 0 && new FileInfo(p+".tmp").Length < new FileInfo(p).Length, "partial");
+
+        // Exercise the actual 004A duplicate acknowledgement path against a fresh disk read.
+        // Hydrate only the record. No live authority, no automatic retry or automatic restore.
+        if (receipts == 1)
+        {
+            var sess = new EngineerSession();
+            sess.RestoreForTest(doc);
+            var repeat = new RecoveryPreview { Source = doc.Recovery, Undo = op == "Undo" };
+            typeof(RecoveryPreview).GetField("Request", System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance).SetValue(repeat, id);
+            Check(!sess.RequestRecovery(repeat,false) && sess.RequestRecovery(repeat,true), "receipt duplicate");
+            sess.Drain();
+            Check(Probe.Admitted == 0 && Probe.Replaced == 0 && Bytes(p)==Bytes("expected") &&
+                  Bytes(p+".bak")==Bytes("before") && sess.FollowKey==null, "duplicate effects");
+        }
+        // Separate negative control. A fresh CORE has no durable knowledge of this ID.
+        var source = new Source();
+        var req = new Request(source.Arm(1), id);
+        using (var a = source.Enter(req)) Check(a != null, "scope of in-memory protection");
+        Console.WriteLine("READ " + op + " " + cut + " " + (installed ? "new" : "old") +
+                          " receipts=" + receipts + " tmp=" + (File.Exists(p+".tmp") ? new FileInfo(p+".tmp").Length : -1));
+    }
+
+    static void FaultCase(string op, string test)
+    {
+        var r = Setup(op);
+        string p = r.PathName, tmp = p+".tmp", before = r.Primary, backup = r.Backup;
+        FileStream held = null;
+        bool shutdown = test == "shutdown";
+        bool early = test.StartsWith("temp-") || test == "read-busy";
+        Task drain = null;
+        using (var parked = new ManualResetEventSlim())
+        using (var resume = new ManualResetEventSlim())
+        {
+            if (test == "temp-busy") held = File.Open(tmp, FileMode.CreateNew,FileAccess.Write,FileShare.None);
+            if (test == "temp-denied") Directory.CreateDirectory(tmp);
+            if (test == "temp-readonly")
+            {
+                File.WriteAllText(tmp,"retained");
+                File.SetAttributes(tmp,FileAttributes.ReadOnly);
+            }
+            Probe.Step = point => {
+                if (point == "prepared" && test == "read-busy") held = File.Open(p,FileMode.Open,FileAccess.Read,FileShare.None);
+                if (point == "replace" && !early && !shutdown)
+                {
+                    string f = test == "source-busy" ? tmp : test == "backup-busy" ? p+".bak" : p;
+                    held = File.Open(f,FileMode.Open,FileAccess.Read,FileShare.Read);
+                }
+                if (shutdown && point == "admitted")
+                {
+                    parked.Set();
+                    if (!resume.Wait(15000)) throw new TimeoutException();
+                }
+            };
+            Guid id = r.Queue(op);
+            if (shutdown)
+            {
+                try
+                {
+                    Check(parked.Wait(10000), "shutdown barrier");
+                    r.Source.Gate.End();
+                    drain = Task.Run(() => r.Session.Flush());
+                    Check(Task.Run(() => { lock (r.Session.Sync) Check(!r.Source.Gate.ReadFor(r.Source.Current).Qualified,
+                          "ended"); }).Wait(5000), "shutdown monitor");
+                }
+                finally { resume.Set(); }
+                Check(drain.Wait(10000),"shutdown drain");
+            }
+            r.Session.Drain();
+            held?.Dispose();
+            if (test == "temp-readonly")
+            {
+                File.SetAttributes(tmp,FileAttributes.Normal);
+                Check(File.ReadAllText(tmp)=="retained","read-only file");
+            }
+            if (test=="temp-denied" || test=="temp-readonly") Check(Fault=="UnauthorizedAccessException/5","access");
+            else if (!shutdown) Check(Fault=="IOException/32" || Fault=="IOException/1175","contention");
+            Console.WriteLine("FAULT " + op + " " + test + " " + (Fault ?? "none") + " admitted=" + Probe.Admitted +
+                " replaced=" + Probe.Replaced + " backup=" + (r.Backup == backup ? "same" : r.Backup == null ? "missing" : "changed"));
+            Check(Probe.Admitted == (early ? 0 : 1) && Probe.Replaced == (shutdown ? 1 : 0), "decision " + test);
+            Check(shutdown ? Fault == null && r.Primary != before && r.Backup == before :
+                  Fault != null && r.Primary == before && r.Backup == backup, "failed storage " + test);
+            Check(r.Session.FollowKey == null && (op == "save" ? (r.Disk().Operations.Quantity==45)==shutdown :
+                  r.Disk().Recovery.Audit.Count(a => a.Request==id)==(shutdown ? 1 : 0)), "durable result");
+        }
+    }
+
+    static void Damage()
+    {
+        foreach (var fault in new[]{"orphan-bak","orphan-tmp","torn","wrong-key","bad-checksum","bad-backup"})
+        {
+            var r = Setup("Undo");
+            string p = r.PathName;
+            var disk = r.Disk();
+            var old = r.Backup;
+            var valid = r.Primary;
+            if (fault=="orphan-bak") File.Move(p,p+".saved");
+            if (fault=="orphan-tmp") { File.Move(p,p+".tmp"); File.Move(p+".bak",p+".saved"); }
+            if (fault=="torn") File.WriteAllText(p,"{");
+            if (fault=="wrong-key") File.WriteAllText(p,File.ReadAllText(p).Replace(Key, "live-2402-2-team/77-77"));
+            if (fault=="bad-checksum") { disk.Recovery.Audit.Clear(); File.WriteAllText(p, JsonConvert.SerializeObject(disk)); }
+            if (fault=="bad-backup") File.WriteAllText(p+".bak","{");
+            bool rejected = false;
+            try { Check(r.Disk().Recovery.Audit.Count==1, "valid primary"); }
+            catch (InvalidDataException) { rejected=true; }
+            catch (JsonException) { rejected=true; }
+            Check(rejected == (fault!="bad-backup"), "cold read " + fault);
+            Check(rejected ? (fault=="orphan-tmp" || old==r.Backup) : r.Primary==valid, "read-only");
+        }
+        Console.WriteLine("DAMAGE PASS 6");
+    }
+}
+
+namespace LaunchPlugin
+{
+    internal sealed partial class EngineerSession
+    {
+        internal void RestoreForTest(EngineerEvent doc) { Record = doc; }
+    }
+}
