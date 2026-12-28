@@ -1,3 +1,7 @@
+## CORE 026J — Windows Admission and Storage Qualification (#881)
+
+Internal only. Added [native disposable writer and restart tests](../../Tools/Recovery026J/README.md) on the unchanged #1033 admission provider. Documented interrupted replacement, backup-only receipts and uncertain admission in the [owner contract](../Subsystems/Recovery_Authority.md#stage-w--windows-process-interruption). [#1034](https://github.com/Lalabot77/LalaRaceAssist/issues/1034) blocks integrated storage. No product code, export, setting, UI, log or release change.
+
 ## CORE 026G — Replay Evidence Contract Correction and Offline Qualification (#881)
 
 Internal and driver-facing. [Resolver and regression evidence](../../Tools/Recovery026B/Replay.md) separate explicit transport mode from simulator playback. Unknown mode can withdraw a live entry. Unknown playback now blocks pit commands. A verified absent legacy property can support represented identity in offline qualification without opening driver, learning or storage paths. No new bindings or positive host recovery.

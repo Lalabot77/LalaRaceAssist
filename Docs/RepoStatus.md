@@ -1,3 +1,7 @@
+## CORE 026J — Windows Admission and Storage Qualification
+
+**OWNER REVIEW · UKSIM offline** · [Stage W evidence](../Tools/Recovery026J/README.md) on [#1033](https://github.com/Lalabot77/LalaRaceAssist/pull/1033) at `083d0481`. Admission and telemetry separation verified in the isolated writer. Interrupted replacement and durable duplicate handling remain open under [#1034](https://github.com/Lalabot77/LalaRaceAssist/issues/1034). Accelerated 24-hour load only. No production writer integration, positive host clearance, runtime session, installation or merge.
+
 ## CORE 026G — Replay Evidence Contract Correction and Offline Qualification
 
 **OWNER REVIEW · Cloud only** · [Qualification](../Tools/Recovery026B/Replay.md) depends on [#1031](https://github.com/Lalabot77/LalaRaceAssist/pull/1031) at `46bf3468`, accepted offline. Live event binding and command clearance tightened. Unsupported-key resolution is isolated to fixtures pending native evidence. All production recovery observations remain denied. No Engineer recovery integration, installation or merge.

@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using LaunchPlugin;
+
+internal static partial class Trials
+{
+    static long Stamp() => Stopwatch.GetTimestamp();
+    static double Micros(long ticks) => ticks * 1000000.0 / Stopwatch.Frequency;
+    static void Stats(string name, long[] data)
+    {
+        Array.Sort(data);
+        double P(int pc) => Micros(data[(int)Math.Ceiling(pc * data.Length / 100.0) - 1]);
+        Console.WriteLine("us {0} n={1} median={2:F2} p95={3:F2} p99={4:F2} max={5:F2}",
+            name, data.Length, P(50), P(95), P(99), P(100));
+    }
+
+    static readonly FieldInfo ids = typeof(RecoveryAuthority).GetField("_admitted",
+        BindingFlags.Instance | BindingFlags.NonPublic);
+    static HashSet<Guid> Ids(Source s) => (HashSet<Guid>)ids.GetValue(s.Gate);
+
+    static void Load()
+    {
+        Console.WriteLine("CLR " + Environment.Version + " ptr=" + IntPtr.Size + " Hz=" + Stopwatch.Frequency);
+        Endurance();
+        Park();
+        Physical(86400);
+    }
+
+    static void Physical(int count)
+    {
+        var r = Setup("save");
+        string[] stages = {"writing","flushed","prepared","locking","entered","admitted","replace","replaced","drain"};
+        long[][] elapsed = Array.ConvertAll(stages, x => new long[count]);
+        int index = 0, stage = 0;
+        long start = Stamp(), previous = start;
+        Action<string> sample = name => {
+            long tick = Stamp();
+            if (name != stages[stage]) throw new InvalidOperationException(name + " expected " + stages[stage] + " " + Fault);
+            elapsed[stage++][index] = tick - previous;
+            previous = tick;
+        };
+        Probe.Step = sample;
+        int revision = r.Disk().Operations.Revision;
+        string last = r.Primary;
+        for (;index<count;index++)
+        {
+            stage = 0;
+            previous = Stamp();
+            Check(r.Session.Confirm(r.Session.EditToken,45+(index%2),3.2),"save request");
+            r.Session.Drain();
+            sample("drain");
+            Check(stage==stages.Length && Fault==null && Probe.Admitted==index+1 &&
+                Probe.Replaced==index+1 && r.Session.FollowKey==null,"save outcome");
+            if (index==0 || (index+1)%3600==0)
+            {
+                var d = r.Disk();
+                Check(d.Operations.Revision==revision+index+1 && d.Operations.Quantity==45+(index%2)
+                      && d.Recovery.Audit.Count==0 && d.Recovery.Gaps[0].Unverified==5, "readback");
+                Console.WriteLine("NTFS writes={0} elapsed={1:F3}s ids={2}",index+1,Micros(Stamp()-start)/1e6,Ids(r.Source).Count);
+            }
+            if (index==count-2) last=r.Primary;
+        }
+        Check(r.Backup==last && Ids(r.Source).Count==count+1 && !File.Exists(r.PathName+".tmp"),"backup and id count");
+        for(int i=0;i<stages.Length;i++) Stats(stages[i],elapsed[i]);
+    }
+
+    static void Park()
+    {
+        var r = Setup("Apply");
+        const int n = 600;
+        var core = new long[n];
+        var session = new long[n];
+        var wait = new long[n];
+        using (var entered = new ManualResetEventSlim())
+        using (var release = new ManualResetEventSlim())
+        {
+            Probe.Step = stage => {
+                if (stage=="replace")
+                {
+                    entered.Set();
+                    if(!release.Wait(30000)) throw new TimeoutException();
+                }
+            };
+            var id=r.Queue("Apply");
+            try
+            {
+                Check(entered.Wait(10000),"parked");
+                long began = Stamp();
+                var task = Task.Run(() => {
+                    for(int i=0;i<n;i++)
+                    {
+                        long a=Stamp();
+                        Ticks += Stopwatch.Frequency/60;
+                        var obs=r.Source.Feed(Now+(i+1)/60.0);
+                        long b=Stamp();
+                        Check(obs.Qualified && r.Source.Enter(new Request(obs))==null,"writer exclusion");
+                        long c=Stamp();
+                        lock (r.Session.Sync) wait[i]=Stamp()-c;
+                        long d=Stamp();
+                        r.Tick();
+                        session[i]=Stamp()-d;
+                        core[i]=b-a;
+                    }
+                });
+                Check(task.Wait(20000) && r.Session.Clock==Now+10 && Probe.Replaced==0, "progress before replace");
+                Console.WriteLine("Parked callback wall ms={0:F2}",Micros(Stamp()-began)/1000.0);
+                r.Source.Gate.End();
+            }
+            finally { release.Set(); }
+            r.Session.Drain();
+            Check(Probe.Replaced==1 && r.Disk().Recovery.Audit[0].Request==id && r.Session.FollowKey==null,"late completion");
+        }
+        Stats("parked-source",core);
+        Stats("parked-owner-wait",wait);
+        Stats("parked-session",session);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static WeakReference Rotate(Source s, Request stale)
+    {
+        var held = new WeakReference(Ids(s));
+        s.Gate.End();
+        Check(Ids(s).Count==86400,"End retains last admitted interval");
+        s.Gate.Start(s);
+        var next = s.Arm(1);
+        Check(s.Enter(stale)==null && Ids(s).Count==86400,"stale refusal before next admission");
+        using (var a=s.Enter(new Request(next))) Check(a!=null && Ids(s).Count==1,"set rotated");
+        return held;
+    }
+
+    static void Endurance()
+    {
+        var s=new Source();
+        var start=s.Arm(1);
+        var stale=new Request(start);
+        const int n=86400, hz=60;
+        long[] feed=new long[n], admit=new long[n];
+        long t0=Ticks;
+        long baseline=GC.GetTotalMemory(true);
+        var wall=Stopwatch.StartNew();
+        for(int i=1;i<=n*hz;i++)
+        {
+            Ticks=t0+(long)i*Stopwatch.Frequency/hz;
+            long a=Stamp();
+            var obs=s.Feed(1+i/(double)hz);
+            Check(obs.Qualified && obs.Interval==start.Interval, "continuous");
+            if(i%hz!=0) continue;
+            int j=i/hz-1;
+            feed[j]=Stamp()-a;
+            var p=new Request(obs);
+            long b=Stamp();
+            using(var writer=s.Enter(p))
+            {
+                admit[j]=Stamp()-b;
+                Check(writer!=null && writer.TryTake(p) && !writer.TryTake(p),"single delivery");
+            }
+            Check(s.Enter(new Request(obs,p.Operation))==null,"spent");
+            if((j+1)%21600==0)
+                Console.WriteLine("logical seconds={0} retained={1} heapDelta={2}",j+1,Ids(s).Count,
+                    GC.GetTotalMemory(true)-baseline);
+        }
+        Check(Ids(s).Count==n && Ticks-t0==86400*Stopwatch.Frequency,"24 hours");
+        Console.WriteLine("Synthetic callbacks={0} admits={1} duplicates={1} wall={2:F3}s",n*hz,n,wall.Elapsed.TotalSeconds);
+        Stats("source-every-60th",feed);
+        Stats("admission",admit);
+        var old=Rotate(s,stale);
+        long after=GC.GetTotalMemory(true);
+        GC.KeepAlive(feed);
+        GC.KeepAlive(admit);
+        Check(!old.IsAlive,"old set collected");
+        Console.WriteLine("Rotated oldSetAlive={0} heapDelta={1}",old.IsAlive,after-baseline);
+        for(int i=1;i<=1024;i++)
+        {
+            Check(!s.Feed(i+0.1,true).Qualified,"withdraw");
+            var obs=s.Arm(i+1);
+            var next=new Request(obs);
+            Check(s.Enter(stale)==null,"no revival");
+            using(var a=s.Enter(next)) Check(a!=null && Ids(s).Count==1,"retire");
+            stale=next;
+        }
+        Console.WriteLine("Rotations PASS 1024");
+    }
+}
