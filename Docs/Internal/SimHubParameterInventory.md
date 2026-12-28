@@ -1,5 +1,24 @@
 # SimHub Parameter Inventory
 
+## ENGINEER 006 · Local services and visit
+
+All names below take the `LalaLaunch.RE.` prefix. [Meaning, owners and limits](../Reviews/2026-12-28_Race_Engineer_006/Verification.md). Property Snapshot list reviewed, yes. ResolvePropertySnapshotGroup already assigns RE.* to CarOppH2H. Missing samples withdraw nullable fields. Display text is local and never a command permission.
+
+|New publications|Type and meaning|
+|---|---|
+|PitReady, CanAdd, CanSubtract, Setup|Boolean. Combine the action gate with the relevant step flag. Setup selects the alternate vehicle row.|
+|UpliftReady, UpliftActive, UpliftCanSet, UpliftEntry, UpliftHint, UpliftLimit|Three Boolean gates, typed string, feedback string and existing request ceiling in L. Temporary state is shared within this plugin instance.|
+|PitSpace, Achievable, Excess, ExtraFuel|Unrounded entry space, achievable uplift, excess in L and optional extra tenths of a litre expressed in L. No opportunity returns null.|
+|FitsText, SpaceText, RefuelDetail, Limiting|Display strings. Effective rate in L/s. Limiting is FUEL or TYRES on unequal concurrent service.|
+|CompoundWarning, Fitted, RepairCount, UnlimitedRepairs|Conflict text or null, fitted compound or null, exact remaining count or null, explicit unlimited flag. RepairAvailable remains the selection gate.|
+|VisitAdjust, Phase, LaneElapsed, BoxElapsed, ExitSeconds, TeamFuel|Boolean, phase text, three durations in s, measured L. Box elapsed can retain a verified final duration.|
+|Mandatory, Optional, OptionalWork, NoRepairs, Changed, Complete|Remaining seconds, nullable optional selection, two-zero replacement flag, observed count and all-work flag. Count, selection and affirmative completion require further evidence.|
+|Exit.Rank, Exit.Change, Exit.Behind, Exit.BehindGap, Exit.Ahead, Exit.AheadGap|Active driver model only. Positive predicted class rank, signed change text (gain positive), matched numbers and signed gap strings.|
+|PitSummary, NetAdded, Receipt, ActualBox, ActualLane, PredictedRank, ActualRank|Boolean, CORE 022 net L, MEASURED NET / UNKNOWN / INTERRUPTED, actual seconds and nullable class positions. Visit-bound.|
+|Changed existing surfaces|AddDown starts from floored entry space at MAX. AddUp cannot increase MAX. RefuelSec, TyreServiceSec, BoxSec and LossSec follow component eligibility. Message and Overview.Check share the compound conflict. FuelAdd retains the legacy 0 L token, shown as ZERO.|
+
+**New local actions** · Zero, Max, ToggleSetup, VisitAdjust, ClosePit, CloseSummary, UpliftOpen, Uplift0 through Uplift9, UpliftBack, UpliftSet and UpliftCancel. Existing ZeroMax, Tyres, AddDown, AddUp, TearOff, Repair, ToggleServices, Clear, Select, DismissPit and Acknowledge stay local. No decimal key. The paired archive is required.
+
 ## 005A · Numeric entry
 
 [Candidate and gates](../Reviews/2026-12-28_Race_Engineer_005A/README.md). Prefix with `LalaLaunch.RE.`. Property Snapshot list reviewed: yes, with all nine additions covered by ResolvePropertySnapshotGroup's existing RE.* → CarOppH2H rule. No new group, logger or settings. Missing permission flags disable editing.

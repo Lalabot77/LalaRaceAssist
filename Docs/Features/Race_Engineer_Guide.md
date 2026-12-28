@@ -1,5 +1,7 @@
 # Race Engineer
 
+**[ENGINEER 006 pit candidate](../Reviews/2026-12-28_Race_Engineer_006/README.md)** · [Screens 11–13](#prepare-the-stop) require the matching plugin and tablet. The printable training edition predates these controls.
+
 **[005B review candidate](../Reviews/2026-12-28_Race_Engineer_005B/README.md)** · Use the new fuel instructions below with the matching tablet and plugin. The printable training edition and earlier screenshots show older controls. Operational recovery and durable local reserve remain unavailable.
 
 ## After an absence
@@ -698,13 +700,13 @@ INHERITED follows **Settings → Fuel Strategy → Pit-in Fuel Reserve**. The fi
 
 ## Prepare the stop
 
-![Local plan showing 36 litres to add, tyres off and a 46 second loss](Race_Engineer/Training/pit.png)
+![20 L requested, 12 L fits and 8 L over](../Reviews/2026-12-28_Race_Engineer_006/11B.png)
 
-*Training mock-up · The crew plans to add 36 L. Tear-off is on and fast repair is off.*
+*ENGINEER 006 offline candidate · The crew wants to add 20 L. At 48 L on arrival a 60 L tank accepts 12 L. Check the amber excess before calling the stop.*
 
 **1 · Open Next Pit Stop** — Fuel toggles between zero and **MAX**. Tapping a partial quantity jumps to MAX. Tyres cycle **OFF → DRY → WET → OFF**. Check the resulting label after every tap. The plugin’s Engineer Strategy workspace offers the same local plan.
 
-**2 · ADJUST PIT PLAN** — Use ±1 L for the addition. From MAX, minus starts at capacity less one. From a custom quantity use MAX then ZERO to clear fuel only. Both taps change the plan immediately. Check tear-off and fast repair. RETURN opens Next Pit Stop.
+**2 · ADJUST PIT PLAN** — Tap ZERO or MAX directly. Minus from MAX uses the whole litres that fit at pit entry, then subtracts one. It needs a qualified estimate. Tap TYRE STATUS to switch to CAR SETUP. Missing history or an unsupported adjustment shows a dash. Check tear-off and fast repair. RETURN opens Next Pit Stop.
 
 **CLEAR ALL** removes all services. **SELECT ALL** restores MAX, the last non-off compound (initially dry) and tear-off. Repair stays off. Check selections afresh on every visit. Changes to a forecast row do not programme this panel.
 
@@ -714,24 +716,22 @@ Expecting 5 L at arrival and needing 41 L on exit? Plan **36 L to add**. If the 
 
 **Recheck consumption.** At the exercise pace and 3.00 L/lap, 12 laps leave 5 L. At the reported 3.15 they leave just 3.20 L. At 3.20 L/lap only 11 whole laps fit above the 3 L planning reserve. Revise the fill or the stop before promising 12.
 
-**BOX EST** models service using available tank space, rate, tyres and service rules. **TOTAL LOSS EST** includes lane loss and transition allowance. Do not add these twice. Repair or missing inputs can suppress estimates. Leave class exit unknown until independently verified.
+**BOX TIME** models service using available tank space, rate, tyres and service rules. **TOTAL PIT LOSS** includes lane loss and transition allowance. Do not add these twice. Repair or missing inputs can suppress estimates. Leave class exit unknown until independently verified.
 
 ## Adjust the local pit plan
 
-![Six rows of pit adjustments with a 36 L addition](Race_Engineer/pit.svg)
+![Whole-litre pit keypad](../Reviews/2026-12-28_Race_Engineer_006/12B.png)
 
-*Training diagram · Read the controls in row order. Times include the allowances on the next page.*
-
-![Adjust Pit Plan with individual litre controls and service switches](Race_Engineer/Training/adjust.png)
-
-*Training mock-up · Use the second row to change the addition by one litre at a time.*
-
-1. **Choose a starting point.** From Next Pit Stop tap ADJUST PIT PLAN. Check fuel and cycle to OFF for tyres on this odd-numbered stop.
-2. **Set the addition.** From zero use +1 L until the display says 36 L. If you overshoot, subtract one. Verify the final value.
+1. **Choose a starting point.** Tap ADJUST PIT PLAN. For the final-stop exercise select OFF for tyres.
+2. **Enter the addition.** Tap the centre quantity, type 36 and press SET. CANCEL keeps the old request. The keypad changes litres to add. Use Screen 10 for a driver report. Check the final value and use ±1 L for small changes.
 3. **Read the switches.** Confirm tear-off on. Check remaining fast repairs in iRacing before selecting one. Leave repair off for this exercise.
 4. **Recheck both times.** Repair or an unknown rate can leave a blank. Compare the available space with the amount requested.
 5. **Check the all-services control.** With any service selected it clears everything. With none selected it restores MAX, the previous active compound and tear-off, leaving fast repair off. This will change your partial fill.
 6. **Return to Pit.** Tap RETURN to see the revised plan. A second RETURN goes to Overview. Neither reverses your edits. Check the actual simulator selection separately.
+
+[CHECK TYRE COMPOUND](../Reviews/2026-12-28_Race_Engineer_006/12C.png) briefly warns about a mismatch. Red on yellow persists while the selection conflicts with qualified conditions. Check actual conditions with the driver. The warning never changes tyres for you.
+
+[Additional fuel](../Reviews/2026-12-28_Race_Engineer_006/12D.png) is advice only. With 12 L of space and 6 L selected, another 6 L could fit during a 26 s concurrent tyre job at 3 L/s. A 20 L request fills that space already, so no extra fuel fits. Check the rate and rules again after changing the plan.
 
 ## Stationary time and total loss
 
@@ -743,7 +743,7 @@ Expecting 5 L at arrival and needing 41 L on exit? Plan **36 L to add**. If the 
 
 For the same fuel addition, compare the scheduled stop with an optional tyre change. The exercise uses concurrent service. The sequential row shows what changes if the rule differs.
 
-|Work|Core work|Race Plan loss|Live BOX EST|Live TOTAL LOSS EST|
+|Work|Core work|Race Plan loss|Live BOX TIME|Live TOTAL PIT LOSS|
 |---|---|---|---|---|
 |Fuel only|18 s|43 s|19 s|46 s|
 |Together|20 s|45 s|21 s|48 s|
@@ -755,15 +755,15 @@ For the same fuel addition, compare the scheduled stop with an optional tyre cha
 
 > Verify actual timing with the crew. Delays finding the box, a substitution, damage or traffic can change the loss. Use official timing and the spotter for rejoining.
 
-![Automatic pit controls and dismissal](Race_Engineer/auto.svg)
-
-*Earlier training diagram · Check tear-off and repair on Adjust Pit Plan. The automatic overlay uses the same service body as Next Pit Stop.*
-
 ## Entry to exit
 
-![Optional automatic pit overlay with Dismiss](Race_Engineer/Training/auto.png)
+![Team visit with independently observed repair times](../Reviews/2026-12-28_Race_Engineer_006/13D.png)
 
-*Training mock-up · DISMISS reveals the underlying page. This overlay has no ±1 L buttons.*
+*Offline example with simulated progress.* ADJUST opens local controls over the visit. RETURN restores the visit. Removing the overlay restores the underlying page and widget. Current all-class traffic gaps do not establish safe release.
+
+A [limited observer](../Reviews/2026-12-28_Race_Engineer_006/13C.png) can see fewer values. A selected service is a request. Verify work over voice. Optional seconds alone never confirm the request. Two verified repair zeroes allow the vehicle row to return. The [green completion example](../Reviews/2026-12-28_Race_Engineer_006/13E.png) needs proof for every required item. That feed is unavailable in this candidate. **The driver decides when to leave.**
+
+The [exit summary](../Reviews/2026-12-28_Race_Engineer_006/13F.png) lasts up to ten session seconds. Tap to dismiss it early. A measured zero differs from unknown or [interrupted observation](../Reviews/2026-12-28_Race_Engineer_006/13G.png). Compare positions only if both are present. Check higher-priority alerts first.
 
 ### One call, from preparation to exit
 

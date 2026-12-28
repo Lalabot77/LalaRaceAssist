@@ -1,3 +1,7 @@
+## ENGINEER 006 — Local Pit Planning and Service Management
+
+[Draft #1041](https://github.com/Lalabot77/LalaRaceAssist/pull/1041) · OWNER REVIEW / HOLD · [Review and evidence](Reviews/2026-12-28_Race_Engineer_006/README.md). Dependent on #1030 at 7610a58e. Local planning, service warnings, visit controls and receipt overlay passed isolated checks through c41692f8. Unsupported observations stay unavailable. #1040 remains separate. Keep #1034 open, 004D on HOLD and native, operational and production acceptance outstanding.
+
 ## ENGINEER 005B — Fuel Confirmation HMI Refinement
 
 HOLD · Draft #1030 · [Screen 10 evidence](Reviews/2026-12-28_Race_Engineer_005B/README.md). Presentation only. The confirmation button stays grey whenever its tap is disabled. Global alerts remain independent. Offline verification passed 20 presentation cases, 81 combinations and the applicable 005A checks. Windows qualification, native interaction and shared authority integration remain open. Retain ENGINEER 002–005 and all production holds.

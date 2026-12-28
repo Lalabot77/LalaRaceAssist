@@ -1,10 +1,18 @@
 # Race Engineer in Dash Studio
 
+## ENGINEER 006 · Native pit pages
+
+[Review](../Reviews/2026-12-28_Race_Engineer_006/README.md) · [Touch intersections](../Reviews/2026-12-28_Race_Engineer_006/Rejoin.csv). Preserve the root page IDs. In EngineerStop, REVisit 0 selects the four planning rows. Auto.Services alone overrides it to 1. The automatic root owns the clock, merge strip, visit adjustment copy and receipt. Keep the ordinary and visit adjustment bodies and Uplift copies aligned. Use the native editor. No generator runs on build.
+
+Keep the opaque live shield below visit controls, the full keypad shield below its keys, and the existing Rejoin and Message hosts above. Check foreground RETURN and Gallery taps separately. Normal RETURN goes to Pit, while visit RETURN clears VisitAdjust without routing. A summary overlays only its own band and never changes REPanel or WideTraffic. Verify transparency, input capture through widgets, rapid taps and multiple clients in the licensed host.
+
+Run `python3 -B Tools/Test-Engineer006.py`. Add `--art PATH` with the verified extracted owner package to refresh offline projections. The 005 delta checks now use their pinned endpoint. The 006 audit compares all unaffected objects with that endpoint.
+
 ## 005B · Confirmation states
 
 [Mobile comparison](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png) · [Checks](../Reviews/2026-12-28_Race_Engineer_005B/README.md). In Confirm.Content, inspect Confirm.Report.Surface BackgroundColor, Confirm.Report.Title Text and Confirm.Report.Note Text. Keep the outer condition identical to Confirm.Report.Tap IsEnabled, including missing-value defaults and PadActive. Only the enabled branch may choose amber or cyan. Keep the measured and prerequisite instructions in the disabled branch. The global banner has a separate foreground layer.
 
-Run `python3 -B Tools/Test-Engineer005.py` to reproduce the earlier defect and test the current archive. Add `--confirmation` to regenerate the 005B figures and briefing. The historical `--review` reads the approved 005A definitions. Check the keypad, measured zero, stale editor and an overdue reminder on the licensed host when separately authorised.
+Run `python3 -B Tools/Test-Engineer005.py` to reproduce the earlier defect and test the historical 005B archive. Add `--confirmation` to regenerate the 005B figures and briefing. The historical `--review` reads the approved 005A definitions. Check the keypad, measured zero, stale editor and an overdue reminder on the licensed host when separately authorised.
 
 ## 005A · Modal entry
 
@@ -52,8 +60,8 @@ Use the [binding audit](../Reviews/2026-12-23_Race_Engineer_003D/Audit.md), [lay
 1. Edit RETURN B in Detail navigation. Keep the native root tap separate at 905, 6. Adjust returns to Pit. Confirm sends CloseFuel on RETURN and WIDGETS. Keep × DISMISS on Automatic pit. Check all three Message groups, including the full-width Overview mask. Preserve SVG filenames and the svg folder in exports.
 2. Keep the original DashRejoinWidget inside EngineerAssist. The imported RejoinAssist instance retains the original expression. Resize only its outer geometry. The transparent no-action guard mirrors the gate. Inspect the existing MsgCx source and the RE.Driving outer host. Do not wire it to RE.Acknowledge. Check no underlying service tap fires.
 3. Edit the class and physical tables in EngineerOrder. Check class pins, a held rank and a different physical car at the same position. Keep the H2H child files intact. Confirm the driver gate in both compact and expanded views.
-4. Exercise four OpenFuel entries. Verify both reserve steps and INHERIT %. Check both exits and explicit confirmation. In Adjust, test disabled ZERO for a custom request and disabled litre steps at MAX. Preserve repair removal when availability changes.
-5. EngineerStop owns both pit pages. REVisit defaults to 0. Only Auto.Services supplies 1 for the real timing row. The automatic strip is locked to Pit Exit. Confirm the local plan is separate from the player projection.
+4. Exercise four OpenFuel entries. Verify both reserve steps and INHERIT %. Check both exits and explicit confirmation. In Adjust, test direct ZERO from custom, disabled plus at MAX and evidence-gated minus. Preserve repair removal when availability changes.
+5. EngineerStop owns both pit pages. REVisit defaults to 0. Only Auto.Services supplies 1 for the active service, timing and repairs rows. The automatic strip is locked to Pit Exit. Confirm the local plan is separate from the player projection.
 6. In Traffic select a full Choice column. Inputs LalaRE003View1–4 mean Live, Gap Trend, Pit Exit and Class Progress. REPanel uses internal values 1 or 2 for Live zoom, 5 for Trend, 3 for Exit and 4 for Class. The header changes RE.WideTraffic without replacing the gallery choice. RELocked protects previews. Verify rapid repeats, ordinary RETURN and selection restoration after a visit.
 7. Run Tools/Test-EngineerDashboard.ps1 and Tools/Test-Engineer.ps1 after edits. With allocation, inspect first paint, 1200 × 800 and a smaller viewport, long names, missing data, SVG paths, map modes and export/reimport. The pre-003D native record belongs to 003C. Keep the historical [identity list](../Reviews/2026-12-23_Race_Engineer_003D/Identities.md) separate.
 
@@ -68,7 +76,7 @@ Follow the [current route map](../Product/Race_Engineer_Dashboard_Briefing_v0.4_
 |EngineerOrder|CLASS window and expanded TRACK list. The upper-right RETURN belongs to the parent.|
 |Fuel / Confirm|Targets, modes, working values, report and both CloseFuel exits. Do not copy a fuel action onto another tap.|
 |EngineerStop|Edit the common services and ordered exit cards once. Check Pit and Automatic pit.|
-|Adjust|Keep the separate guarded ZeroMax buttons and the link to Pit.|
+|Adjust|Keep direct Zero and Max, the independent Uplift modal and the link to Pit.|
 |Traffic root / EngineerTraffic|Four native selector columns and the consuming strip. EngineerRejoin and EngineerClassProgress are shared previews.|
 |EngineerClock|REAL UTC and SIM time on 01–04, Fuel and Traffic. Overview retains compact equivalents.|
 
@@ -160,11 +168,11 @@ Traffic.Gallery.Tap opens Traffic. Switching scale affects every consuming page.
 
 **Alerts.** The Message layer uses `isnull([LalaLaunch.RE.Message],'')<>''`. Header uses the inverse condition so a visible banner hides the navigation hit areas. Message.Banner uses `isnull([LalaLaunch.RE.Message],'')`. Message.Acknowledge invokes `LalaLaunch.RE.Acknowledge`. BOX THIS LAP precedes FUEL UPDATE REQUIRED, then ordinary traffic and timed reminders. Only the displayed episode is acknowledged. The card can continue to indicate the condition.
 
-**Automatic pit.** OverlayTriggerExpression is `isnull([LalaLaunch.RE.AutoPit],false) and isnull([LalaLaunch.RE.PitPopup],false)`. Enable Automatic Engineer pit screen in dashboard settings. The popup needs the monitored car in lane and an undismissed visit. `LalaLaunch.RE.DismissPit` dismisses the overlay until the visit ends or generation changes. Traffic has its own option. Do not reuse driver pit box, limiter, flag, radio or rejoin triggers as observer advice.
+**Automatic pit.** OverlayTriggerExpression is `isnull([LalaLaunch.RE.AutoPit],false) and (isnull([LalaLaunch.RE.PitPopup],false) or isnull([LalaLaunch.RE.PitSummary],false))`. Enable Automatic Engineer pit screen in dashboard settings. The popup needs the monitored car in lane and an undismissed visit. `LalaLaunch.RE.DismissPit` dismisses the overlay until the visit ends or generation changes. Traffic has its own option. Do not reuse driver pit box, limiter, flag, radio or rejoin triggers as observer advice.
 
 **Fuel.** Each entry invokes `LalaLaunch.RE.OpenFuel` and navigates to Confirm. Bind the working fields to RE.Fuel and RE.Burn. RE.FuelEditorReady gates adjustments. RE.TabletCanConfirm gates the report. Use FuelMinus/Plus, RateMinus/Plus, ReserveDown/Up, InheritReserve and ConfirmFuel with the same action prefix. Both native exits use CloseFuel without changing working values. Keep the shared alert mask above controls. With an old DLL, missing readiness disables new inputs. With a new DLL, legacy draft mutations and Apply are rejected. Always install matching versions.
 
-**Pit plan.** The literal TriggerAction names are `LalaLaunch.RE.ZeroMax`, `LalaLaunch.RE.Tyres`, `LalaLaunch.RE.AddDown`, `LalaLaunch.RE.AddUp`, `LalaLaunch.RE.TearOff`, `LalaLaunch.RE.Repair` and `LalaLaunch.RE.ToggleServices`. The last button reads `isnull([LalaLaunch.RE.ServiceAction],'--')`. These edit local service intent immediately. SELECT ALL restores MAX, the retained compound and tear-off without selecting repair. RETURN does not undo service selections. No simulator command is emitted.
+**Pit plan.** The 006 direct actions are `LalaLaunch.RE.Zero` and `LalaLaunch.RE.Max`. Other TriggerAction names include `LalaLaunch.RE.ZeroMax`, `LalaLaunch.RE.Tyres`, `LalaLaunch.RE.AddDown`, `LalaLaunch.RE.AddUp`, `LalaLaunch.RE.TearOff`, `LalaLaunch.RE.Repair` and `LalaLaunch.RE.ToggleServices`. The last button reads `isnull([LalaLaunch.RE.ServiceAction],'--')`. These edit local service intent immediately. SELECT ALL restores MAX, the retained compound and tear-off without selecting repair. RETURN does not undo service selections. No simulator command is emitted.
 
 ## Make a change and return it to Git
 

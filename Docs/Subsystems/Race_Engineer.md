@@ -1,5 +1,17 @@
 # Race Engineer
 
+## ENGINEER 006 · Local pit planning and service management
+
+[Operator steps](../Features/Race_Engineer_Guide.md#prepare-the-stop) · [Native maintenance](../Features/Race_Engineer_Dash_Studio.md) · [Publication inventory](../Internal/SimHubParameterInventory.md) · [Dependency and verification matrix](../Reviews/2026-12-28_Race_Engineer_006/Verification.md). Candidate #1041 supersedes earlier descriptions of Screens 11–13 only.
+
+EngineerOperations and the EngineerPit partial of EngineerSession serialize intent under Sync. A change commits one revision through CommitOperation, retiring the old editor and invalidating recovery context. ZERO, MAX and fixed repeats are idempotent. Toggle actions represent individual presses. Whole litres use the inherited request ceiling. A fixed request survives a change in predicted entry space. On MAX, decrease starts at the floor of achievable litres and subtracts one with a zero floor. Local intent cannot set the simulator, change the measured quantity, update a report or advance the schedule.
+
+CaptureEngineerInputs uses the existing driver gate, PitObservation, TryGetRuntimeLiveCapForStrategy raw result and explicit restriction evidence. The request ceiling remains separate from the unrounded permitted cap. Entry space requires off-lane coherent progress, measured balance within that cap and a qualified selected reach. Expected arrival subtracts reach times the adopted band burn. Unknown reach, capacity or arrival withholds space. Round displayed space down and excess up to tenths. The existing PitServiceTimeModel receives only what fits. Lane includes 2 s transition and box includes 1 s overhead once. Unsupported repair overlap withdraws estimates. For unequal simultaneous service, search tenths within remaining space against the same model and original duration.
+
+EngineerDisplay prioritises box, fuel and traffic above the five-second compound advisory. A continuing mismatch stays highlighted. Fitted tyres require current driver evidence. The existing player forecast is never a local-plan forecast. The active cycle uses the matching current class feed, team row, rank and fresh snapshot object, excluding final suppression, substitutions and league ambiguity. The strip uses existing physical Track slots and current gaps.
+
+A witnessed entry retains the existing stint row in memory. ObserveBox consumes the PitEngine clock and explicit stall transitions. The exit receipt follows that exact row, including a same-callback CORE 022 completion. The summary uses session time from exit, never a repeating timer. No row or forecast is restored from disk for presentation. Unsupported work and crew observations remain unknown. No changes to 002 service reconciliation, automatic progression, original plan, reserve inheritance or recovery admission.
+
 ## 005B · Confirmation presentation
 
 [Screen 10 states](../Reviews/2026-12-28_Race_Engineer_005B/README.md) · [Operator steps](../Features/Race_Engineer_Guide.md#confirm-fuel-by-touch). Confirm.Report.Tap continues to require TabletCanConfirm and an inactive keypad. Its unchanged expression also gates the fill and both captions. Grey takes priority over FuelDirty and Reminder. Measured fuel, including zero, locks reporting. An eligible editor without usable burn prompts burn first, then quantity once burn is available. Preserve EDIT LOCKED for protected input and REPORT RECORDED for an existing clean report with confirmation inhibited.

@@ -1,3 +1,7 @@
+## ENGINEER 006 — Local Pit Planning and Service Management (#881 #899 #900 #901 #904)
+
+User-facing and internal · [Offline review](../Reviews/2026-12-28_Race_Engineer_006/README.md). Edit requested pit litres separately from the fuel report. Preview achievable service, check compounds and monitor independently qualified visit fields. Added local RE actions, presentation fields and an exit summary. WPF steps and the Overview advisory share the local guards. Unchanged simulator commands, physical accounting, forecast decisions, storage schema, log and settings. No release.
+
 ## ENGINEER 005B — Fuel Confirmation HMI Refinement (#881 #900 #904 #1030)
 
 User-facing · [Offline comparison](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png). Screen 10 now explains missing burn, missing quantity or a locked report on a grey control. Amber and cyan require the existing confirmation permission and a closed keypad. Updated the native binding tests, operator steps and illustrated briefing. No calculation, action, property, log, setting or eligibility changes.
