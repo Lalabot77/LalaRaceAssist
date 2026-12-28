@@ -5,6 +5,8 @@ function New-TestWorkers($Path) {
     [IO.File]::WriteAllText("$Path/PluginsData/GlobalSimhubSettings.json",'{"CloseInTray":false}')
     Copy-Item "$PSScriptRoot/../PairState.ps1","$PSScriptRoot/../Forwarding.ps1","$PSScriptRoot/Test-Host.ps1" -Destination $Path
     $body=Get-Content -Raw "$PSScriptRoot/../PairGuard.ps1"
+    # Legacy file-backed fake host has no Windows process or ownership job.
+    $body=$body.Replace('$useProtection=$true','$useProtection=$false')
     $body=$body.Replace("Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'SimHub'",'$PSScriptRoot')
     $body=$body.Replace('Logs\SimHub.txt','SimHub.txt').Replace('$target=Get-Process -Id $HostId',
         '$fixtureStart=(Get-Process -Id $HostId).StartTime; . "$PSScriptRoot/Test-Host.ps1"; $target=Get-FixtureHost')

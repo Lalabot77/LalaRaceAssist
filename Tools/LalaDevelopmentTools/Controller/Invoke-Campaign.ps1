@@ -68,20 +68,33 @@ if ($Prepare) {
     [void][IO.Directory]::CreateDirectory($root)
     Assert-PrivateRoot
     Write-Record $ticket (ConvertTo-Wire @{campaignId=$id;folder=$folder;inventory=$list;family=$family.digest
+        snapshot=(Get-FileHash "$folder/Snapshot/manifest.csv").Hash
         config=Get-Digest $original;manifest=(Get-FileHash "$folder/protected.csv").Hash;utc=[datetime]::UtcNow.Ticks})
     return
 }
 
 $before=Read-Record $ticket|ConvertFrom-Json
 if ($before.campaignId -cne $id -or $before.config -cne (Get-Digest $original) -or
+    $before.snapshot -cne (Get-FileHash "$($before.folder)/Snapshot/manifest.csv").Hash -or
     $before.manifest -cne (Get-FileHash "$($before.folder)/protected.csv").Hash) { throw 'Protection or configuration changed' }
 
 if ($Reconciled -or $OriginalRestartVerified) {
     $claim=Read-Record "$root/outstanding.json"
-    if ($claim -cne (Read-Record "$run/claim.json") -or
+    $terminal=Read-Record "$root/ownership/$id/terminal.json"|ConvertFrom-Json
+    if ($claim -cne (Read-Record "$run/reservation.json") -or
+        $claim -cne (Read-Record "$root/ownership/$id/reservation.json") -or
+        $terminal.campaign -cne $id -or $terminal.class -cnotin 'A','B','C' -or !$terminal.drained -or !$terminal.empty -or
+        $terminal.forced -ne ($terminal.class -eq 'C') -or
         (Assert-ClosedBaseline $before.folder) -cne $before.inventory -or
         (Get-Families $plan).digest -cne $before.family) { throw 'Recovery hold' }
-    $check=@{campaignId=$id;baseline=$before.manifest;utc=[datetime]::UtcNow.Ticks;inventory=$before.inventory}
+    foreach ($role in 'primary','reserve') {
+        $record=Read-Record "$run/guards/$role.lifecycle"
+        $proof=$record|ConvertFrom-Json
+        if ((Get-Digest $record) -cne $terminal.workers.$role -or $proof.campaign -cne $id -or
+            !$proof.confirmed -or !$proof.drained -or $proof.worker -cne $role -or $proof.stop -ne $terminal.stop -or
+            $proof.checked -ge $proof.deadline) { throw 'Recovery proof missing' }
+    }
+    $check=@{campaignId=$id;baseline=$before.manifest;terminal=(Get-FileHash "$root/ownership/$id/terminal.json").Hash;utc=[datetime]::UtcNow.Ticks;inventory=$before.inventory}
     if ($Reconciled) {
         Write-Record "$run/recovery/before-restart.json" (ConvertTo-Wire $check)
         return
@@ -99,7 +112,7 @@ if ($Reconciled -or $OriginalRestartVerified) {
     $prior=Read-Record "$run/recovery/before-restart.json"|ConvertFrom-Json
     Assert-Local $RestartLog
     $logs=Get-Content -Raw -LiteralPath $RestartLog
-    if ($prior.campaignId -cne $id -or $logs -match 'LalaDevTools|\] ERROR -|Replay mode : Replay' -or
+    if ($prior.campaignId -cne $id -or $prior.terminal -cne $check.terminal -or $logs -match 'LalaDevTools|\] ERROR -|Replay mode : Replay' -or
         $logs -notmatch '(?s)\[([0-9: ,\-]+)\] INFO - Starting SimHub v9\.13\.11 .*Initializing LaunchPlugin.LalaLaunch plugin.*LaunchPlugin.LalaLaunch::DataUpdate\s+[1-9]\d*calls.*Final Exit' -or
         [datetime]::ParseExact($Matches[1],'yyyy-MM-dd HH:mm:ss,fff',[cultureinfo]::InvariantCulture).ToUniversalTime().Ticks -le $prior.utc) {
         throw 'Original restart evidence incomplete'
@@ -109,10 +122,13 @@ if ($Reconciled -or $OriginalRestartVerified) {
     Write-Record "$run/recovery/verified.json" (ConvertTo-Wire $check)
     $report.manualIntervention=$Intervention
     $report.replayControls=$Controls
+    $report|Add-Member -Force NoteProperty protection $terminal.class
+    $report|Add-Member -Force NoteProperty emergencyTermination $terminal.forced
+    if ($Intervention -ne 'None') { $report.protection='D' }
     $report.recovery='PASS'
     $report.hostSafety='SAFE'
     $report.release='READY'
-    $report.overall=if (!$report.firstFailure -and !$report.shutdownFailure -and $report.transport -eq 'PASS' -and
+    $report.overall=if ($report.protection -eq 'A' -and !$report.firstFailure -and !$report.shutdownFailure -and $report.transport -eq 'PASS' -and
         $report.assertions -eq 'PASS' -and $report.exit -eq 'PASS' -and $report.evidence -eq 'PASS' -and
         $Intervention -eq 'None' -and $Controls -ne 'Obstructed') { 'PASS' } else { 'FAIL' }
     Write-Record "$run/final.json" (ConvertTo-Wire $report) -Limit 32768
@@ -124,7 +140,24 @@ if ($Reconciled -or $OriginalRestartVerified) {
 
 if ($PSCmdlet.ParameterSetName -ne 'Run' -or !$LicensedLiveAndFallbackReady) { throw 'No runtime authority' }
 Assert-PrivateRoot
-$c=New-Run $plan $HostId
+# Only the dedicated controller, born into the protected job, can run.
+. "$PSScriptRoot/Lifecycle.ps1"
+$folder="$root/ownership/$id"
+$until=(Get-Tick)+12*$frequency
+while (![IO.File]::Exists("$folder/ready.json")) {
+    if ((Get-Tick) -ge $until) { throw 'No protected session' }
+    Start-Sleep -Milliseconds 40
+}
+$owner=Read-Record "$folder/ready.json"|ConvertFrom-Json
+$space=[CampaignSpace]::new($owner.key,$false,$true)
+if ($owner.controller -ne $PID -or $owner.created -ne (Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks -or
+    $owner.campaign -cne $id -or $owner.hostId -ne $HostId -or $space.Stopped -or
+    !$space.Contains(-1,[Diagnostics.Process]::GetCurrentProcess()) -or
+    !$space.Bound((Get-Process -Id $HostId),0,$owner.started,$exe)) { throw 'Ownership unavailable' }
+$env:LALA_PROCESS_OBSERVATION="$folder/observation"
+$c=New-Run $plan $HostId $owner
+$c.space=$space
+$c.protection='E'
 try {
     Write-Record "$run/config.original.json" $original -Limit 32768
     Write-Record "$run/validated.json" (ConvertTo-Wire $plan) -Limit 32768

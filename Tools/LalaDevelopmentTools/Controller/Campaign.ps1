@@ -395,24 +395,23 @@ function Test-Transport($C) {
 }
 
 function Start-ReplayLauncher($C) {
-    $start=[Diagnostics.ProcessStartInfo]::new($exe)
-    $start.WorkingDirectory=$install
-    $start.UseShellExecute=$false
-    $file=if ($C.first) { '20261005_104221.telemetry' } else { '20260616_133857.telemetry' }
-    if ($C.permission.expected.file -cne $file) { throw 'Dispatch identity' }
-    foreach ($word in '-startreplay','IRacing',$file) { $start.ArgumentList.Add($word) }
-    [Diagnostics.Process]::Start($start)
+    if (!$C.space -or $C.space.Stopped -or $C.permission.expected.file -cne (Get-ForwardArguments $C.ordinal).Split(' ')[2]) {
+        throw 'Unowned or withdrawn dispatch'
+    }
+    $C.space.Start($C.ordinal,$exe,(Get-ForwardArguments $C.ordinal),$install,($C.permission.entryUntil-4*$frequency))
 }
 
-# No dependency in ordinary operation. An opted-in diagnostic run must
-# have a live independently bound witness before arming and before dispatch.
+# Protected campaigns require a live independent witness before both gates.
 function Assert-Witness($C) {
-    if (!$env:LALA_PROCESS_OBSERVATION) { return }
+    if (!$env:LALA_PROCESS_OBSERVATION) {
+        if ($C.space) { throw 'Missing process witness' }
+        return
+    }
     $fields=[IO.File]::ReadAllText("$env:LALA_PROCESS_OBSERVATION/witness.ready").Split(' ')
     $watch=Get-Process -Id $fields[0]
     if ($fields.Count -ne 5 -or $watch.HasExited -or $watch.StartTime.ToUniversalTime().Ticks -ne $fields[1] -or
         $fields[2] -ne $PID -or [long]$fields[3] -ne (Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks -or
-        $fields[4] -cne $C.plan.campaignId -or $C.plan.profile -cne 'single') { throw 'Diagnostic witness lost' }
+        $fields[4] -cne $C.plan.campaignId -or ($C.plan.profile -cne 'single' -and !$C.space)) { throw 'Diagnostic witness lost' }
 }
 
 function Invoke-StartOnce($C) {
@@ -441,20 +440,23 @@ function Invoke-StartOnce($C) {
     Read-Native $C
     if ([IO.File]::Exists("$($C.run)/abort") -or [IO.File]::Exists("$($C.home)/$($C.offer.offer).rejected.json") -or
         (Get-Tick)+4*$frequency -ge $C.permission.entryUntil) { throw 'Dispatch withdrawn' }
-    $C.dispatch=@{tick=Get-Tick;utc=[datetime]::UtcNow.Ticks}
-    $C.launch=@{dispatch=$C.dispatch;state='CreationPending'}
+    if ($C.space) { $C.space.Begin($C.permission.entryUntil-4*$frequency) }
     try {
-        $process=Start-ReplayLauncher $C
-        if (!$process -or $process.Id -eq $C.hostId) { throw 'Invalid launcher process' }
-        $C.launcher=$process
-    } catch {
-        $C.launch.state='CreationUnconfirmed'
-        throw
-    }
-    $C.launch=@{id=$C.launcher.Id;created=$C.launcher.StartTime.ToUniversalTime().Ticks;dispatch=$C.dispatch;state='Created'}
-    # Create-only atomic publication before journal I/O. A failure consumes this dispatch.
-    $receipt=New-ForwardReceipt $C.guard $C.permission $intentHash $C.dispatch $C.launch.id $C.launch.created $session
-    Write-Record "$($C.run)/guards/launch-$($C.ordinal).json" $receipt
+        $C.dispatch=@{tick=Get-Tick;utc=[datetime]::UtcNow.Ticks}
+        $C.launch=@{dispatch=$C.dispatch;state='CreationPending'}
+        try {
+            $process=Start-ReplayLauncher $C
+            if (!$process -or $process.Id -eq $C.hostId) { throw 'Invalid launcher process' }
+            $C.launcher=$process
+        } catch {
+            $C.launch.state='CreationUnconfirmed'
+            throw
+        }
+        $C.launch=@{id=$C.launcher.Id;created=$C.launcher.StartTime.ToUniversalTime().Ticks;dispatch=$C.dispatch;state='Created'}
+        # Create-only atomic publication before journal I/O. A failure consumes this dispatch.
+        $receipt=New-ForwardReceipt $C.guard $C.permission $intentHash $C.dispatch $C.launch.id $C.launch.created $session
+        Write-Record "$($C.run)/guards/launch-$($C.ordinal).json" $receipt
+    } finally { if ($C.space) { $C.space.End() } }
     Add-Decision $C LauncherCreated $C.launch
     Add-Decision $C Dispatch $C.launch
     Assert-Host $C
@@ -479,6 +481,7 @@ function Update-Launcher($C,[switch]$CollectOnly) {
 }
 
 function Assert-Host($C) {
+    if ($C.space -and $C.space.Failed) { throw 'Campaign stopped' }
     $target=$C.target
     $target.Refresh()
     $extra=@(Get-Process SimHubWPF | Where-Object Id -ne $C.hostId)
@@ -570,7 +573,9 @@ function Start-SecondSlot($C) {
     $C.betweenDeadline=$live+35*$frequency
     Assert-Between $C
     $advance=[ordered]@{binding=$C.permission;digest=$C.digest;tick=Get-Tick}
-    Write-Record "$($C.slot)/advance.json" (ConvertTo-Wire $advance)
+    if ($C.space) { $C.space.Begin($C.betweenDeadline) }
+    try { Write-Record "$($C.slot)/advance.json" (ConvertTo-Wire $advance) }
+    finally { if ($C.space) { $C.space.End() } }
     Add-Decision $C FirstSealed $C.resultHash
     $candidate=$C.Clone()
     $candidate.offer=$null
@@ -641,7 +646,11 @@ function Send-Permission($C) {
     $C.wire=ConvertTo-Wire $C.permission
     $C.digest=Get-Digest $C.wire
     Write-Record "$($C.slot)/request.json" $C.wire
-    Write-Record "$($C.home)/inbox/$($C.offer.offer).request.json" $C.wire
+    if ($C.space) { $C.space.Begin($C.permission.entryUntil-4*$frequency) }
+    try {
+        if ($C.space -and $C.space.Stopped) { throw 'Permission withdrawn' }
+        Write-Record "$($C.home)/inbox/$($C.offer.offer).request.json" $C.wire
+    } finally { if ($C.space) { $C.space.End() } }
     Add-Decision $C Permission $C.digest
 }
 
@@ -744,6 +753,23 @@ function Confirm-Shutdown($C) {
             $C.hostExited=$C.target.HasExited
             $C.exit=if ($C.hostExited -and !(Get-Process SimHubWPF -ErrorAction SilentlyContinue)) { 'PASS' } else { 'FAIL' }
         }
+    }
+    if ($C.space) {
+        $C.protection='E'
+        try {
+            if (!$C.space.Drained()) { throw 'Outstanding dispatch' }
+            foreach ($branch in 0,1,2) {
+                if ($C.space.Counts($branch)[1]) { throw 'Outstanding process' }
+            }
+            foreach ($role in 'primary','reserve') {
+                $verdict=Read-Record "$($C.run)/guards/$role.lifecycle"|ConvertFrom-Json
+                if (!$C.workers[$role].exited -or $C.workers[$role].exitCode -ne 0 -or !$verdict.confirmed -or
+                    $verdict.campaign -cne $C.plan.campaignId -or $verdict.worker -cne $role -or !$verdict.drained -or
+                    $verdict.stop -ne $C.space.StopTick -or $verdict.checked -ge $verdict.deadline) { throw 'Independent exit proof missing' }
+            }
+            $C.protection=if ($C.space.Forced) { 'C' } elseif ($C.failure -or $C.space.Failed) { 'B' } else { 'A' }
+        } catch { $C.exit='FAIL'; throw }
+        if (!$C.failure -and $C.protection -ne 'A') { throw 'Protective shutdown' }
     }
     if ($C.exit -ne 'PASS') { throw 'Host still open. Intervene immediately.' }
     if (!$C.workers.primary.exited -or !$C.workers.reserve.exited) { throw 'Worker exit unverified' }
@@ -909,7 +935,7 @@ function Confirm-Export($C) {
     $C.evidence='PASS'
 }
 
-function New-Run($Plan,$HostId) {
+function New-Run($Plan,$HostId,$Ownership=$null) {
     $run="$root/runs/$($Plan.campaignId)"
     Assert-Local $run
     if ([IO.Directory]::Exists($run)) { throw 'Existing campaign' }
@@ -918,7 +944,12 @@ function New-Run($Plan,$HostId) {
     [void][IO.Directory]::CreateDirectory($run)
     $claim=ConvertTo-Wire @{campaignId=$Plan.campaignId;requestId=$id;pid=$PID;hostId=$HostId;utc=[datetime]::UtcNow.Ticks}
     Write-Record "$run/claim.json" $claim
-    Write-Record "$root/outstanding.json" $claim
+    if ($Ownership) {
+        # A claim already exists from before original-host creation.
+        if ((Read-Record "$root/outstanding.json") -cne $Ownership.claim) { throw 'Reservation changed' }
+        Write-Record "$run/reservation.json" $Ownership.claim
+        Write-Record "$run/ownership.json" (ConvertTo-Wire $Ownership)
+    } else { Write-Record "$root/outstanding.json" $claim }
     foreach ($folder in "$slot/observations","$slot/acknowledgements","$run/native","$run/recovery","$run/observer") {
         [void][IO.Directory]::CreateDirectory($folder)
     }
@@ -929,11 +960,15 @@ function New-Run($Plan,$HostId) {
 }
 
 function Stop-FailedRun($C,$Message) {
+    if ($C.space) { [void]$C.space.Stop($true) }
     $C.failure=@{category=$C.category;message=$Message;utc=[datetime]::UtcNow.Ticks}
     Write-Warning "STOP. Check Live immediately and verify normal closure. $Message"
-    try { Write-Record "$($C.run)/abort" (ConvertTo-Wire $C.failure) }
-    catch { $C.collectionErrors+='abort'; Write-Warning 'Abort publication failed' }
-    if ($C.target -and (!$C.children -or ($C.children[0].HasExited -and $C.children[1].HasExited)) -and
+    try {
+        if (![IO.File]::Exists("$($C.run)/abort")) { Write-Record "$($C.run)/abort" (ConvertTo-Wire $C.failure) }
+    } catch {
+        if (![IO.File]::Exists("$($C.run)/abort")) { $C.collectionErrors+='abort'; Write-Warning 'Abort publication failed' }
+    }
+    if (!$C.space -and $C.target -and (!$C.children -or ($C.children[0].HasExited -and $C.children[1].HasExited)) -and
         !$C.target.HasExited -and $C.target.Path -eq $exe -and
         $C.target.Id -eq $C.hostId -and $C.target.StartTime.ToUniversalTime().Ticks -eq $C.started) {
         [void]$C.target.CloseMainWindow()
@@ -955,7 +990,7 @@ function Save-Summary($C) {
         plugin=@{phases=@($C.events|ForEach-Object phase);samples=$C.samples.Count;advancingSamples=$C.progress.Count
             rejected=$C.rejected;retirement=$C.retirement;exports=$C.exports}
         workers=$C.workers;collectionErrors=$C.collectionErrors
-        guards=$C.verdicts;hostExited=$C.hostExited;exit=$C.exit;evidence=$C.evidence;hostSafety='UNKNOWN';recovery='UNKNOWN';release='UNKNOWN'
+        guards=$C.verdicts;hostExited=$C.hostExited;exit=$C.exit;evidence=$C.evidence;protection=$C.protection;hostSafety='UNKNOWN';recovery='UNKNOWN';release='UNKNOWN'
         intermediateSeconds=$C.intermediateSeconds;profile=$C.plan.profile;ordinal=$C.ordinal
         firstResultHash=$(if ($C.first) { $C.first.resultHash } else { $C.resultHash })
         campaignSeconds=$(if ($C.guard) { ((Get-Tick)-[long]$C.guard.Origin)/$frequency })
@@ -1026,6 +1061,9 @@ function Get-EvidenceDigest($Run) {
     }
     $files+=foreach ($item in 'config.original.json','claim.json','validated.json','host.json','recordings.json',
         'controller.jsonl','summary.json','recovery/baseline.json') { Get-Item -LiteralPath "$Run/$item" }
+    foreach ($item in 'reservation.json','ownership.json') {
+        if ([IO.File]::Exists("$Run/$item")) { $files+=Get-Item -LiteralPath "$Run/$item" }
+    }
     $lines=foreach ($file in $files|Sort-Object FullName) {
         $key=[IO.Path]::GetRelativePath($Run,$file.FullName)
         "$key|$((Get-FileHash -LiteralPath $file.FullName).Hash)"

@@ -1,6 +1,6 @@
 # Exercise both postflight parameter sets on a copy of a retained synthetic run.
 # No installation, process launch, or real claim. Run Test-Campaign -KeepEvidence first.
-param([switch]$FailedCampaign)
+param([switch]$FailedCampaign,[switch]$Assisted)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
 $source=Get-ChildItem "$PSScriptRoot/../bin/002IB1/Offline" -Recurse -Filter timed.sha256 |
@@ -60,12 +60,37 @@ $records|Export-Csv "$test/backup/protected.csv" -NoTypeInformation
 & $entry @prepare
 Copy-Item -LiteralPath $source.DirectoryName -Destination "$private/runs" -Recurse
 Copy-Item -LiteralPath "$run/claim.json" -Destination "$private/outstanding.json"
+$owner="$private/ownership/$($plan.campaignId)"
+[void][IO.Directory]::CreateDirectory($owner)
+Copy-Item "$run/claim.json" "$run/reservation.json"
+Copy-Item "$run/claim.json" "$owner/reservation.json"
+$terminal=@{campaign=$plan.campaignId;empty=$false;drained=$true;forced=$false;class='E';stop=1;workers=@{}}
+Write-Record "$owner/terminal.json" (ConvertTo-Wire $terminal)
+try { & $entry -Configuration "$test/config.json" -Reconciled; throw 'Unresolved released' }
+catch { if ($_.Exception.Message -ne 'Recovery hold' -or !(Test-Path "$private/outstanding.json")) { throw } }
+$terminal.empty=$true
+$terminal.class=if ($FailedCampaign) { 'C' } else { 'A' }
+$terminal.forced=[bool]$FailedCampaign
+foreach ($role in 'primary','reserve') {
+    $proof=ConvertTo-Wire @{campaign=$plan.campaignId;worker=$role;confirmed=$true;drained=$true;checked=2;stop=1;deadline=3}
+    $terminal.workers[$role]=Get-Digest $proof
+    Write-Record "$run/guards/$role.lifecycle" $proof
+}
+Write-Record "$owner/terminal.json" (ConvertTo-Wire $terminal) -Replace
+Write-Record "$run/timed.sha256" (Get-EvidenceDigest $run) -Replace
+'PASS unresolved claim retained'
+Write-Record "$test/install/$asset" 'partial write' -Replace
+try { & $entry -Configuration "$test/config.json" -Reconciled; throw 'Accepted protected damage' }
+catch { if ($_.Exception.Message -notlike 'Unreconciled file*' -or !(Test-Path "$private/outstanding.json")) { throw } }
+Copy-Item "$test/backup/Restore/$asset" "$test/install/$asset" -Force
+'PASS retained claim on incomplete protected file, verified fixture restoration'
 'PASS closed preflight with interior double dot and 13 invalid or duplicate keys'
 & $entry -Configuration "$test/config.json" -Reconciled
 Start-Sleep -Milliseconds 50
 $stamp=[datetime]::Now.ToString('yyyy-MM-dd HH:mm:ss,fff')
 Write-Record "$test/restart.txt" "[$stamp] INFO - Starting SimHub v9.13.11 synthetic Initializing LaunchPlugin.LalaLaunch plugin LaunchPlugin.LalaLaunch::DataUpdate 5calls Final Exit"
 $post=@{Configuration="$test/config.json";OriginalRestartVerified=$true;RestartLog="$test/restart.txt";Intervention='None';Controls='Retained'}
+if ($Assisted) { $post.Intervention='Fallback' }
 if ($FailedCampaign) {
     $timed=Read-Record "$run/summary.json" 32768|ConvertFrom-Json
     $timed.firstFailure=@{category='TransportUncertainty';message='synthetic timeout'}
@@ -74,7 +99,7 @@ if ($FailedCampaign) {
     $timed.overall='FAIL'
     Write-Record "$run/summary.json" (ConvertTo-Wire $timed) -Limit 32768 -Replace
     $report=& $entry @post
-    if ($LASTEXITCODE -ne 1 -or $report.overall -ne 'FAIL' -or $report.firstFailure.message -ne 'synthetic timeout' -or
+    if ($LASTEXITCODE -ne 1 -or $report.protection -ne 'C' -or !$report.emergencyTermination -or $report.overall -ne 'FAIL' -or $report.firstFailure.message -ne 'synthetic timeout' -or
         $report.recovery -ne 'PASS' -or $report.release -ne 'READY' -or (Test-Path "$private/outstanding.json")) {
         throw 'Incorrect recovered failure'
     }
@@ -85,5 +110,10 @@ Write-Record "$run/native/SimHub.txt" 'changed' -Replace
 try { & $entry @post; throw 'Accepted incomplete evidence' } catch { if ($_.Exception.Message -ne 'Timed evidence changed') { throw } }
 Copy-Item -LiteralPath "$($source.DirectoryName)/native/SimHub.txt" -Destination "$run/native/SimHub.txt" -Force
 $report=& $entry @post
-if ($report.overall -ne 'PASS' -or (Test-Path "$private/outstanding.json")) { throw 'Recovery gate' }
+if ($Assisted) {
+    if ($report.protection -ne 'D' -or $report.overall -ne 'FAIL' -or $report.recovery -ne 'PASS') { throw 'Assisted recovery' }
+    'PASS assisted recovery cannot qualify'
+    exit 0
+}
+if ($report.protection -ne 'A' -or $report.overall -ne 'PASS' -or (Test-Path "$private/outstanding.json")) { throw 'Recovery gate' }
 'PASS synthetic reconciliations, interrupted evidence hold, independent restart record and final verdict'

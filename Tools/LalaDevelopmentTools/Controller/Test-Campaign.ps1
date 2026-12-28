@@ -223,6 +223,7 @@ $successRoot=$root
 if (!$DelayedReplay -and !$Pair -and !$SkipLoss) {
 foreach ($iteration in 1..6) {
     $stage=@('First','First','First','Between','Second','Transition')[$iteration-1]
+    if ($LossOnly -and $PSBoundParameters.ContainsKey('LossStage') -and $stage -ne $LossStage) { continue }
     $root="$successRoot/death-$iteration"
     New-TestWorkers $root
     [IO.File]::WriteAllText("$root/SimHub.txt",'')

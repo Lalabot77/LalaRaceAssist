@@ -15,6 +15,8 @@ $install=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'SimHub'
 $exe=Join-Path $install 'SimHubWPF.exe'
 $log=Join-Path $install 'Logs\SimHub.txt'
 $hz=[Diagnostics.Stopwatch]::Frequency
+$useProtection=$true
+$life=$null
 
 if ($PSCmdlet.ParameterSetName -eq 'Arm') {
     $target=Get-Process -Id $HostId
@@ -39,6 +41,14 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
         $plan.Created=(Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks
         $plan.LogStart=(Get-Item $log).CreationTimeUtc.Ticks
         $run=Split-Path $Evidence
+        if ($useProtection) {
+            $owner=Read-ForwardFile "$run/ownership.json"|ConvertFrom-Json
+            if ($owner.controller -ne $PID -or $owner.hostId -ne $HostId -or
+                $owner.campaign -cne [IO.Path]::GetFileName($run)) { throw 'Ownership binding' }
+            $plan.Space=$owner.key
+            $plan.Witness=$owner.witness
+            $plan.WitnessBorn=$owner.witnessBorn
+        }
         [IO.File]::WriteAllText("$run/pulse","$origin")
     }
     [IO.File]::WriteAllText("$Evidence/plan.tmp",($plan|ConvertTo-Json))
@@ -92,8 +102,17 @@ if ($AllowSecond) {
         }
     }
     $tick=[Diagnostics.Stopwatch]::GetTimestamp()
-    [io.file]::WriteAllText("$gate.tmp","$tick")
-    [io.file]::Move("$gate.tmp",$gate)
+    if ($controlled -and $useProtection) {
+        . "$PSScriptRoot/Controller/Lifecycle.ps1"
+        $gateSpace=[CampaignSpace]::new($plan.Space,$false,$false)
+        if ($gateSpace.Counts(1)[1] -or $gateSpace.Counts(1)[0] -ne 1 -or !$gateSpace.Birth(1)) { throw 'First child unresolved' }
+        $gateSpace.Begin($origin+$limit*$hz)
+    }
+    try {
+        [io.file]::WriteAllText("$gate.tmp","$tick")
+        if ($gateSpace -and $gateSpace.Stopped) { throw 'Second gate withdrawn' }
+        [io.file]::Move("$gate.tmp",$gate)
+    } finally { if ($gateSpace) { $gateSpace.End(); $gateSpace.Dispose() } }
     for ($i=0;$i -lt 15;$i++) {
         Start-Sleep -Milliseconds 100
         if ($target.HasExited -or (Test-Path "$Evidence/primary.result") -or (Test-Path "$Evidence/reserve.result")) { break }
@@ -127,7 +146,16 @@ try {
         if ((Read-ForwardFile "$Evidence/plan.json"|ConvertFrom-Json).Origin -ne $plan.Origin) {
             throw 'Guard origin changed'
         }
+        if ($useProtection) {
+            . "$PSScriptRoot/Controller/Lifecycle.ps1"
+            $space=[CampaignSpace]::new($plan.Space,$false,$false)
+            $life=New-ProtectionState $space $plan $target $Evidence $Worker
+            if (!$space.Contains(-1,[Diagnostics.Process]::GetCurrentProcess())) { throw 'Worker outside campaign' }
+            $witness=Get-Process -Id $plan.Witness
+            if ($witness.StartTime.ToUniversalTime().Ticks -ne $plan.WitnessBorn -or $space.Contains(-1,$witness)) { throw 'Witness binding' }
+        }
         $controller=Get-Process -Id $plan.Controller
+        if ($life -and !$space.Contains(-1,$controller)) { throw 'Controller outside campaign' }
         if ($controller.StartTime.ToUniversalTime().Ticks -ne $plan.Created) { throw 'Controller replaced' }
         if ($target.SessionId -ne $controller.SessionId) { throw 'Wrong host session' }
         $watch=@{run=$run;session=$controller.SessionId;hz=$hz;probe=New-ForwardProbe}
@@ -149,6 +177,17 @@ try {
         $invalid=Test-PairBinding $target $plan
         if ($invalid) { $reason=$invalid; break }
         if ($controlled) {
+            if ($life) {
+                if ([CampaignSpace]::SimulatorPresent()) {
+                    foreach ($n in 0,1,2) { $space.Refuse($n) }
+                    $reason='live simulator'
+                    break
+                }
+                if ($space.Failed) { $reason='campaign stopped'; break }
+                if ($witness.HasExited) { $reason='witness lost'; break }
+                Update-ProtectionCensus $life
+                if ($life.fault) { $reason=$life.fault; break }
+            }
             if ([IO.File]::Exists("$run/abort")) { $reason='controller abort'; break }
             $streamPulse=[IO.File]::Open("$run/pulse",'Open','Read','Read,Delete')
             try {
@@ -168,7 +207,13 @@ try {
                 $secondTick=if ($null -ne $state.Second) { $origin+[long][math]::Round($state.Second*$hz) } else { $null }
                 $predicate=Update-ForwardGuard $watch $plan $others $state.Phase $clock $postPoll $secondTick
             } catch { $predicate='identity-unavailable' }
-            if ($predicate -notin 'clear','pending','verified','exited') { $reason='competing process' }
+            if ($predicate -notin 'clear','pending','verified','exited') {
+                $reason='competing process'
+                if ($life -and $predicate -in 'identity-unavailable','changed-receipt','receipt-mismatch','os-mismatch','changed-intent','ambiguous-os','replacement') {
+                    $life.fault=$predicate
+                    if ($watch.slot) { $space.Refuse($watch.slot.ordinal) }
+                }
+            }
             if ($trace) {
                 try {
                     $decision=[Diagnostics.Stopwatch]::GetTimestamp()
@@ -246,18 +291,28 @@ try {
         if ($stream.Position -eq $stream.Length) { Start-Sleep -Milliseconds 100 }
     }
 } finally {
-    # Normal close only. A peer failure or missed boundary takes the emergency path without settling.
-    try { $reason=Invoke-PairClose $target $plan $Worker $reason $closureTicks }
-    catch { $reason="normal closure fault ($reason)" }
+    # Normal close only. The manual profile has no campaign job or emergency authority.
+    $safe=$false
+    try {
+        if ($life) {
+            $life.slot=$watch.slot
+            $terminal=Invoke-ProtectedClose $life $reason
+            $safe=$terminal.confirmed
+            if ($terminal.class -ne 'A' -and $reason -eq 'campaign complete') { $reason="shutdown $($terminal.class)" }
+        } elseif (!$controlled -or !$useProtection) {
+            $reason=Invoke-PairClose $target $plan $Worker $reason $closureTicks
+            $safe=$target.HasExited
+        } else { $reason='protection not established' }
+    } catch { $reason="closure fault ($reason) $($_.Exception.Message)" }
     if ($stream) { $stream.Dispose() }
     if ($trace) {
         try {
             $trace.Add("close,$($closureTicks[0]),$($closureTicks[1])")
-            $trace.Add("end,$([Diagnostics.Stopwatch]::GetTimestamp()),$([datetime]::UtcNow.Ticks),$reason,$($target.HasExited),$traceLost")
+            $trace.Add("end,$([Diagnostics.Stopwatch]::GetTimestamp()),$([datetime]::UtcNow.Ticks),$reason,$safe,$traceLost")
             [IO.File]::WriteAllLines("$Evidence/$Worker.polls",$trace)
         } catch { } # A missing footer invalidates diagnostics, never suppress the guard verdict.
     }
-    [IO.File]::WriteAllText("$Evidence/$Worker.result.tmp","$([datetime]::UtcNow.ToString('o')) $reason exit=$($target.HasExited)")
+    [IO.File]::WriteAllText("$Evidence/$Worker.result.tmp","$([datetime]::UtcNow.ToString('o')) $reason exit=$safe")
     [IO.File]::Move("$Evidence/$Worker.result.tmp","$Evidence/$Worker.result")
-    if (!$target.HasExited) { throw 'Host still open. Intervene immediately.' }
+    if (!$safe) { throw 'Unresolved process safety. Retain claim and escalate.' }
 }

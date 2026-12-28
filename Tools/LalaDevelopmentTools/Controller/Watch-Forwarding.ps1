@@ -1,20 +1,27 @@
 #requires -Version 7.4
-# Dedicated, non-elevated witness. Only its own waiting parent is joined.
+# Standalone fixture joins its own waiting parent. A protected campaign already owns both roots.
 param([Parameter(Mandatory)][string]$Directory,[int]$Controller,[long]$Born,
-    [int]$HostId,[long]$HostStart,[guid]$Campaign,[switch]$Fixture)
+    [int]$HostId,[long]$HostStart,[guid]$Campaign,[switch]$Fixture,[string]$SpaceKey,[int]$Holder,[int]$Seconds=90)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/../Forwarding.ps1"
 $frequency=[Diagnostics.Stopwatch]::Frequency
 $timer=[Diagnostics.Stopwatch]::StartNew()
 $parent=Get-Process -Id $Controller
+$expectedParent=if ($SpaceKey) { $Holder } else { $Controller }
+if ($SpaceKey) {
+    . "$PSScriptRoot/Lifecycle.ps1"
+    $space=[CampaignSpace]::new($SpaceKey,$false,$false)
+    if (!$space.Contains(-1,$parent) -or $space.Contains(-1,[Diagnostics.Process]::GetCurrentProcess()) -or
+        $Seconds -notin 90,120) { throw 'Invalid witness boundary' }
+}
 if ($parent.StartTime.ToUniversalTime().Ticks -ne $Born -or $parent.Path -ne (Get-Process -Id $PID).Path -or
-    (Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId -ne $Controller) { throw 'Require dedicated parent' }
+    (Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId -ne $expectedParent) { throw 'Require dedicated parent' }
 $name=if ($Fixture) { 'LalaObservationFixture' } else { 'SimHubWPF' }
 $original=Get-Process -Id $HostId
 if ($original.StartTime.ToUniversalTime().Ticks -ne $HostStart -or
     (!$Fixture -and ($original.ProcessName -ne $name -or $original.Id -eq $Controller))) { throw 'Original binding' }
 # A private job with only a notification port. No limits, UI restrictions or
-# kill-on-close. It never contains the observer or the original SimHub host.
+# kill-on-close. In protected mode it already includes the original host.
 Add-Type -Language CSharp -CompilerOptions '/langversion:7.3' -TypeDefinition @'
 using System;
 using System.ComponentModel;
@@ -36,12 +43,15 @@ public sealed class BirthPort : IDisposable {
     static extern bool AssignProcessToJobObject(SafeFileHandle job, IntPtr process);
     [DllImport("kernel32.dll", SetLastError=true)]
     static extern bool GetQueuedCompletionStatus(SafeFileHandle port, out uint code, out UIntPtr key, out IntPtr pid, uint ms);
-    readonly SafeFileHandle job = CreateJobObject(IntPtr.Zero, null);
+    [DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)]
+    static extern SafeFileHandle OpenJobObject(uint access, bool inherit, string name);
+    readonly SafeFileHandle job;
     readonly SafeFileHandle port = CreateIoCompletionPort(new IntPtr(-1), IntPtr.Zero, UIntPtr.Zero, 1);
-    public BirthPort(IntPtr process) {
+    public BirthPort(IntPtr process, string root) {
+        job=String.IsNullOrEmpty(root) ? CreateJobObject(IntPtr.Zero,null) : OpenJobObject(2,false,root+"0");
         var a = new Association { Key = new IntPtr(1), Port = port.DangerousGetHandle() };
         if (job.IsInvalid || port.IsInvalid || !SetInformationJobObject(job, 7, ref a, Marshal.SizeOf(a))
-            || !AssignProcessToJobObject(job, process)) throw new Win32Exception();
+            || (String.IsNullOrEmpty(root) && !AssignProcessToJobObject(job, process))) throw new Win32Exception();
     }
     public sealed class Packet {
         public int Code, Id;
@@ -142,7 +152,7 @@ try {
     Save-Process $original 'host'
     Save-Process $parent 'controller'
     if ($seen.Count -ne 2) { throw 'Missing original handles' }
-    $port=[BirthPort]::new($parent.Handle)
+    $port=[BirthPort]::new($parent.Handle,$space.RootName)
     $port.Start()
     $active=@{}
     $next=0
@@ -192,7 +202,7 @@ try {
                 $armed=[long]([IO.File]::ReadAllText($planFile)|ConvertFrom-Json).Origin
             }
         }
-        if ($armed -and [Diagnostics.Stopwatch]::GetTimestamp()-$armed -ge 90*$frequency) {
+        if ($armed -and [Diagnostics.Stopwatch]::GetTimestamp()-$armed -ge $Seconds*$frequency) {
             throw 'Observation reached guard cap'
         }
         if (!$ready -and $active.ContainsKey($Controller)) {
