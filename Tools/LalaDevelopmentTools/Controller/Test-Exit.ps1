@@ -148,3 +148,48 @@ foreach ($field in 'signal','born','id','active') {
 $v.exits.Remove('1')
 if (Test-WorkerRetirement $v $s primary) { throw 'Missing retirement accepted' }
 'PASS per-worker retirement proof, creation binding, branch counts and missing signal'
+
+# A job member can be visible before the publisher stores PID and birth.
+# Interleave those stores with the reader without changing any guard clock.
+# Use this fixture process only for a read-only pin. No action methods exist.
+. "$PSScriptRoot/Lifecycle.ps1"
+function Get-CensusFixture($Schedule) {
+    $p=[Diagnostics.Process]::GetCurrentProcess()
+    $s=[pscustomobject]@{mode=$Schedule;member=$p.Id;born=$p.StartTime.ToUniversalTime().Ticks;reads=0;checks=0}
+    $s|Add-Member ScriptMethod Counts { param($n)
+        if ($n -eq 1) { if ($this.mode -eq 'Tree') { return @(2,1) }; return @(1,1) }
+        @(0,0)
+    }
+    $s|Add-Member ScriptMethod Members { param($n) $this.member }
+    $s|Add-Member ScriptMethod Id { param($n)
+        $this.reads++
+        if ($this.mode -in 'Pending','NoId' -or ($this.mode -in 'Crossed','Foreign' -and $this.reads -eq 1)) { return 0 }
+        if ($this.mode -in 'Foreign','Different') { return $this.member+1 }
+        $this.member
+    }
+    $s|Add-Member ScriptMethod Birth { param($n)
+        if ($this.mode -in 'Pending','PidOnly') { return 0 }
+        if ($this.mode -eq 'WrongBirth') { return $this.born+1 }
+        $this.born
+    }
+    $s|Add-Member ScriptMethod Bound { param($process,$branch,$birth,$path)
+        $this.checks++
+        $branch -eq 1 -and $process.Id -eq $this.member -and $birth -eq $this.born -and $process.Path -eq $path
+    }
+    $state=@{space=$s;plan=@{Profile='single';Path=$p.Path};totals=@{};pins=@{}}
+    Update-ProtectionCensus $state
+    $state
+}
+foreach ($schedule in 'Current','Crossed','PidOnly','Pending','Different','Foreign','NoId','WrongBirth','Tree') {
+    $v=Get-CensusFixture $schedule
+    $expected=switch ($schedule) {
+        { $_ -in 'Different','Foreign','NoId' } { 'additional member 1' }
+        { $_ -in 'PidOnly','WrongBirth' } { 'invalid member 1' }
+        Tree { 'unexpected descendant or slot 1' }
+    }
+    if ($v.fault -cne $expected) { throw "Unexpected $schedule result $($v.fault)" }
+    if ($schedule -in 'Current','Crossed') {
+        if ($v.pins[1].Id -ne $PID -or $v.space.checks -ne 1) { throw "Unbound $schedule" }
+    } elseif ($schedule -ne 'Tree' -and $v.pins.Count) { throw "Premature $schedule pin" }
+}
+'PASS job publication interleavings, pending state, contradictory member, PID and birth, extra descendant'

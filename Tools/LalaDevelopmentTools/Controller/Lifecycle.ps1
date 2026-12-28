@@ -29,11 +29,16 @@ function Update-ProtectionCensus($Life) {
         }
         if (!$counts[1]) { continue }
         foreach ($number in $s.Members($branch)) {
-            if ($number -ne $s.Id($branch)) {
-                # Creation is atomic with membership. Publication of the root
-                # identity can follow. A pending start cannot grant close rights.
-                if ($s.Birth($branch)) { $Life.fault="additional member $branch" }
-                continue
+            $published=$s.Id($branch)
+            if ($number -ne $published) {
+                # The creator stores PID then birth after atomic job admission.
+                # Only a zero read can straddle that publication. Reconcile it
+                # once against the now-published ID, then require Bound as usual.
+                if (!$s.Birth($branch)) { continue }
+                if ($published -or $number -ne $s.Id($branch)) {
+                    $Life.fault="additional member $branch"
+                    continue
+                }
             }
             if (!$Life.pins.ContainsKey($branch)) {
                 try {
