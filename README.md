@@ -1,6 +1,6 @@
 # Lala Race Assist Plugin
 
-[ENGINEER 005A · Numeric fuel entry](Docs/Reviews/2026-12-28_Race_Engineer_005A/README.md) · [Operator steps](Docs/Features/Race_Engineer_Guide.md#confirm-fuel-by-touch). Match the DLL and tablet. Edits affect estimates immediately. Confirm reports separately. Offline draft #1030 on HOLD.
+[ENGINEER 005B · Fuel confirmation](Docs/Reviews/2026-12-28_Race_Engineer_005B/README.md) · [Operator steps](Docs/Features/Race_Engineer_Guide.md#confirm-fuel-by-touch). Match the DLL and tablet. Edits affect estimates immediately. Confirm reports separately. Offline draft #1030 on HOLD.
 
 [Race Plan recovery candidate](Docs/Reviews/2026-12-26_Race_Engineer_004/README.md) · Offline verification only. Keep the schedule detached after missing coverage. [004A checkpoint and confirmation checks](Docs/Reviews/2026-12-26_Race_Engineer_004/004A.md) passed offline. Operational recovery requires CORE 026.
 

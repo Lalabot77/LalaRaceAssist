@@ -1,6 +1,6 @@
 # Race Engineer
 
-**[005A review candidate](../Reviews/2026-12-28_Race_Engineer_005A/README.md)** · Use the new fuel instructions below with the matching tablet and plugin. The printable training edition and earlier screenshots show older controls. Operational recovery and durable local reserve remain unavailable.
+**[005B review candidate](../Reviews/2026-12-28_Race_Engineer_005B/README.md)** · Use the new fuel instructions below with the matching tablet and plugin. The printable training edition and earlier screenshots show older controls. Operational recovery and durable local reserve remain unavailable.
 
 ## After an absence
 
@@ -641,7 +641,7 @@ On one host a keyboard confirmation and dashboard adjustment feed the same local
 
 ## Confirm fuel by keyboard
 
-1. On the paired 005A candidate, open **Race Engineer → Strategy**. Verify the driver, entry and off-lane progress. With a measured tank, use its value even at zero. Do not report a camera car.
+1. On the paired 005B candidate, open **Race Engineer → Strategy**. Verify the driver, entry and off-lane progress. With a measured tank, use its value even at zero. Do not report a camera car.
 2. Ask for litres and burn. Enter **L/lap** first if no burn is available. Finish each field with Enter or by leaving it. A complete valid edit changes the estimate. Check the working litres, rate and amber indication. Recheck both displays if another editor changed a value.
 3. Press **CONFIRM FUEL** for the driver's observation. Check LAST CONFIRMED and the original age. An old report can remain overdue. The report clock follows session time.
 
@@ -651,15 +651,22 @@ Changing 3.20 to 3.10 L/lap after ten laps from 60 L leaves 28 L. One lap later 
 
 ## Confirm fuel by touch
 
-![Screen 10 with working values and a local override](../Reviews/2026-12-28_Race_Engineer_005A/10-working.png)
+![Screen 10 with working values and a local override](../Reviews/2026-12-28_Race_Engineer_005B/10-working.png)
 
 1. Open **Fuel & Stint**. Check the car, fuel source, selected mode, target and last report. Times under one hour show minutes and seconds. An amber reminder calls for a driver update. Acknowledging it leaves the report unchanged.
 2. Tap fuel, burn, reserve or **UPDATE FUEL & BURN**. If locked, check the active driver, role and off-lane progress. Reopen after the display recovers. Use one operator at a time.
 3. Tap a centre value with the keypad symbol. If both values show dashes, start with **WORKING BURN**. Enter a rate such as **3.17** and select **SET BURN**. Previous consumption stands. No fuel appears until a quantity is known.
 4. Tap **FUEL QUANTITY**. Type the full reading, for example **48** or **48.5**. Check every digit, then press **SET FUEL**. This starts the working observation at SET. A measured tank locks manual litres and reports even at zero. Burn can still be edited.
-5. Check the predictions and the amber indication. Press **CONFIRM FUEL** only for a genuine driver reading. Check LAST CONFIRMED, lap and age. RETURN and WIDGETS keep working edits.
+5. Check the predictions and the report button. Press **CONFIRM FUEL** only for a genuine driver reading. Check LAST CONFIRMED, lap and age. RETURN and WIDGETS keep working edits.
 
-[Fuel keypad](../Reviews/2026-12-28_Race_Engineer_005A/10-fuel.png) · [Burn keypad](../Reviews/2026-12-28_Race_Engineer_005A/10-burn.png) · [First quantity](../Reviews/2026-12-28_Race_Engineer_005A/10-entry.png) · [Capacity warning](../Reviews/2026-12-28_Race_Engineer_005A/10-invalid.png) · [Measured zero](../Reviews/2026-12-28_Race_Engineer_005A/10-measured.png)
+[Compare all report states on one screen](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png)
+
+* **Grey** means you cannot confirm. For ENTER BURN FIRST, tap WORKING BURN. For ENTER FUEL QUANTITY, tap the centre quantity and enter litres. Finish or cancel keypad entry before confirming.
+* **REPORT LOCKED** shows the reason. Trust measured fuel, including zero. For EDIT LOCKED, check your role and progress, then reopen the editor. For REPORT RECORDED, check the last report before making another observation.
+* **Amber** means confirmation is available and changes are unconfirmed or an update is due. When both apply, the button shows UNCONFIRMED CHANGES. A separate fuel alert can still require attention while the button is grey.
+* **Cyan** means confirmation is available for the current working estimate.
+
+[Fuel keypad](../Reviews/2026-12-28_Race_Engineer_005A/10-fuel.png) · [Burn keypad](../Reviews/2026-12-28_Race_Engineer_005A/10-burn.png) · [First quantity](../Reviews/2026-12-28_Race_Engineer_005A/10-entry.png) · [Capacity warning](../Reviews/2026-12-28_Race_Engineer_005A/10-invalid.png) · [Measured zero](../Reviews/2026-12-28_Race_Engineer_005B/10-measured.png)
 
 Each opening starts blank. Use a single point and up to one decimal place for litres or two for burn. Burn must be at least 0.01 L/lap. Check the capacity warning when a tank limit is known. Backspace removes a digit or clears a rejected key first. A trailing point needs a digit or backspace. A grey SET stays unavailable until the hint clears. **CANCEL** discards typing while the race continues. If interrupted, recheck the car and working values before re-entering anything.
 
@@ -667,7 +674,7 @@ Quick adjustments still use ±1 L, ±0.05 L/lap and ±5 percentage points. They 
 
 ### Why did the value change on Apply?
 
-The 005A pair has no Apply step. After entering 25 L at 3.00 L/lap, travelling half a lap leaves 23.5 L. Confirmation preserves 25 L at the original observation and the current 23.5 L estimate. Reopening does not change the clock.
+The 005B pair has no Apply step. After entering 25 L at 3.00 L/lap, travelling half a lap leaves 23.5 L. Confirmation preserves 25 L at the original observation and the current 23.5 L estimate. Reopening does not change the clock.
 
 ### Pit reserve
 

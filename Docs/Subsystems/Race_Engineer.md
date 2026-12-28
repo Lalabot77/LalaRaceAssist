@@ -1,5 +1,11 @@
 # Race Engineer
 
+## 005B · Confirmation presentation
+
+[Screen 10 states](../Reviews/2026-12-28_Race_Engineer_005B/README.md) · [Operator steps](../Features/Race_Engineer_Guide.md#confirm-fuel-by-touch). Confirm.Report.Tap continues to require TabletCanConfirm and an inactive keypad. Its unchanged expression also gates the fill and both captions. Grey takes priority over FuelDirty and Reminder. Measured fuel, including zero, locks reporting. An eligible editor without usable burn prompts burn first, then quantity once burn is available. Preserve EDIT LOCKED for protected input and REPORT RECORDED for an existing clean report with confirmation inhibited.
+
+Only enabled confirmation shows CONFIRM FUEL. Unconfirmed changes take precedence over an overdue update, both amber. Otherwise show the cyan working estimate. The global message and Screen 09 reminder operate independently. No new RE properties, actions or persistence paths.
+
 ## 005A · Tablet numeric entry
 
 [Review and limitations](../Reviews/2026-12-28_Race_Engineer_005A/README.md) · [Operator sequence](../Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · [Native maintenance](../Features/Race_Engineer_Dash_Studio.md#005a--modal-entry). The paired 005A tablet can initialise manual values. Keep the 005 calculation and report contract below.

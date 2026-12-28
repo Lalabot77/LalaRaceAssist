@@ -1,3 +1,7 @@
+## ENGINEER 005B — Fuel Confirmation HMI Refinement (#881 #900 #904 #1030)
+
+User-facing · [Offline comparison](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png). Screen 10 now explains missing burn, missing quantity or a locked report on a grey control. Amber and cyan require the existing confirmation permission and a closed keypad. Updated the native binding tests, operator steps and illustrated briefing. No calculation, action, property, log, setting or eligibility changes.
+
 ## ENGINEER 005A — Numeric Fuel Entry and Dashboard Refinements (#881 #900 #904 #1030)
 
 User-facing and internal · [Offline review](../Reviews/2026-12-28_Race_Engineer_005A/README.md). Screen 10 now offers direct replacement, including a first manual quantity after establishing burn. SET adopts working values. CONFIRM FUEL records a report. RESET RESERVE clears the override. The modal layer yields to safety presentations. Screens 09–10 use compact clocks and centred predictions. Added nine RE properties and seventeen local actions under existing registration. No shared writes, new logs, WPF settings, deployment or production acceptance.

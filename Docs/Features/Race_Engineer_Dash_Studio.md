@@ -1,5 +1,11 @@
 # Race Engineer in Dash Studio
 
+## 005B · Confirmation states
+
+[Mobile comparison](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png) · [Checks](../Reviews/2026-12-28_Race_Engineer_005B/README.md). In Confirm.Content, inspect Confirm.Report.Surface BackgroundColor, Confirm.Report.Title Text and Confirm.Report.Note Text. Keep the outer condition identical to Confirm.Report.Tap IsEnabled, including missing-value defaults and PadActive. Only the enabled branch may choose amber or cyan. Keep the measured and prerequisite instructions in the disabled branch. The global banner has a separate foreground layer.
+
+Run `python3 -B Tools/Test-Engineer005.py` to reproduce the earlier defect and test the current archive. Add `--confirmation` to regenerate the 005B figures and briefing. The historical `--review` reads the approved 005A definitions. Check the keypad, measured zero, stale editor and an overdue reminder on the licensed host when separately authorised.
+
 ## 005A · Modal entry
 
 [Native projection review](../Reviews/2026-12-28_Race_Engineer_005A/README.md) · [Property contract](../Internal/SimHubParameterInventory.md#005a--numeric-entry) · [94 Rejoin intersections](../Reviews/2026-12-28_Race_Engineer_005A/Rejoin.csv). This section supersedes the 005 screen counts. Use the paired dashboard and plugin. Keep both screen IDs and the foreground, Traffic.Panel and both CloseFuel routes.
@@ -7,7 +13,7 @@
 * In Confirm.Content locate Confirm.Litre and Confirm.Burn. Their centre Tap opens the matching mode. The seven earlier quick/reset controls keep their local actions. RESET RESERVE dispatches InheritReserve. Hours appear when needed. The Fuel header retains provenance. Do not fabricate ACTUAL − TARGET.
 * Expand the last Keypad layer. It starts hidden in the editor. Inspect it using the eye in an isolated copy, then restore the Visible binding. Keep Dim and the inactive-action Shield behind Entry and the keys. Every underlying button also requires PadActive false. The widget remains visible. Its scale action is guarded under the session lock. Keep both SET groups at the same position with exclusive mode and enabled bindings. Preserve the linked foreground warning and Rejoin host.
 * Keep Entry.Keypad.svg and Entry.Back.svg in the dashboard svg folder. Use local group coordinates, bundled Roboto, numeric fallbacks only as guards and literal local triggers. Open the Layer to edit captions, sizes and individual touch targets. Keep the JS font sizing independent of calculation. Keep all widget bytes and the existing font notices.
-* Run `python3 -B Tools/Test-Engineer005.py --review` for the archived 005 delta and current 005A masks, bindings and figures. `--render` targets the historical 005 evidence. Inspect all active and inactive controls on a licensed device after reimport. In the CSV, pass means the underlying control follows its own gate when Rejoin is absent. Test the actual mode and layer at each coordinate.
+* Run `python3 -B Tools/Test-Engineer005.py --review` for the archived 005 delta and historical 005A masks, bindings and figures. `--render` targets the historical 005 evidence. Inspect all active and inactive controls on a licensed device after reimport. In the CSV, pass means the underlying control follows its own gate when Rejoin is absent. Test the actual mode and layer at each coordinate.
 
 ## 005 · Fuel and Confirm
 
