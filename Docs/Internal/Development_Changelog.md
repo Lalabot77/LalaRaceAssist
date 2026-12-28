@@ -1,3 +1,7 @@
+## TASK 030 — CORE — Connected Strategy Data Failure Investigation (#881)
+
+Internal only. [Compared two connected races across three revisions](Connected_Strategy_030.md). Reproduced lost lap crossings when the host replay flag is missing in Live or Record. Recorded profile, planner and per-lap capture consequences under #1043 and separate projection parsing under #1044. No behaviour, export, dashboard, setting or release change.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
