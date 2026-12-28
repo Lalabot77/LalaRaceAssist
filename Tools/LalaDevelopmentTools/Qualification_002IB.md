@@ -1,5 +1,7 @@
 # WORKFLOW 002IB — Successive Controller-Managed Replay Qualification
 
+**[002IB5 lifecycle investigation and proposal](Lifecycle_002IB5.md) · OWNER REVIEW.** Paired qualification remains on hold. Before gate B, the proposed checks require proof that the first launcher and all associated playback risks have been resolved.
+
 **002IB1 · [offline correction](#002ib1-offline-correction) · [two supervised campaigns FAIL](#002ib1-supervised-campaigns) · recovery PASS · laptop released.**
 
 **002IB · laptop · offline PASS · [supervised pair FAIL](#supervised-pair-attempt) · recovery PASS · laptop released.** [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [controller and operating instructions](Controller/README.md) · [pair configuration](Controller/pair.json) · [offline reproduction](README.md#build-and-verify-offline).

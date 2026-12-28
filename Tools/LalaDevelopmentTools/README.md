@@ -1,5 +1,7 @@
 # Lala Development Tools
 
+**[002IB5 lifecycle investigation and proposal](Lifecycle_002IB5.md) · OWNER REVIEW.** The original-host exit reports did not cover the surviving child. No protection change or new runtime allocation.
+
 **[002IB4 supervised singles](Protection_002IB4.md#supervised-spielberg-runtime) · first FAIL with late Replay in the surviving launcher, second PASS with automatic return.** Both recovered. No allocation remains. Hold further runtime for protection review.
 
 **Internal development only · [WORKFLOW 002IB4](Protection_002IB4.md) · [previous supervised single](Qualification_002IA.md#002ia1-supervised-spielberg-qualification).** Version 0.6.1.0 supports the pinned single and the fixed Spielberg then Zandvoort pair. The separate DLL starts disarmed. Each recording requires its own controller permission. Only the controller dispatches the CLI. Retain the [manual pair](Qualification_002H.md) and 0.5.1.0 evidence separately.

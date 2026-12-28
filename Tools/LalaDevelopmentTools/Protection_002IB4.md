@@ -1,5 +1,7 @@
 # WORKFLOW 002IB4 — Identity-Bound CLI Forwarding Protection
 
+**[002IB5 lifecycle investigation and proposal](Lifecycle_002IB5.md) · OWNER REVIEW.** The first single required operator recovery after both guards exited. The proposed protection changes are unimplemented. The 002IB4 record below stands.
+
 **Laptop · [supervised results](#supervised-spielberg-runtime) · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · no runtime allocation**
 
 The [002IB3 observation](Observation_002IB3.md#supervised-spielberg-observation) at `0fbcb319`, accepted evidence `f4d7060f`, showed that both workers rejected the exact authorised child. The new exception applies to one independently identified process instance for one dispatch. Unresolved identity still expires at one second. The [earlier pair identities](Investigation_002IB2.md) remain unknown.
