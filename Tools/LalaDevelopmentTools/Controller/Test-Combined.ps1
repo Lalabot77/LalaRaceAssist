@@ -27,7 +27,8 @@ function Invoke-Check($Script,[string[]]$Options=@()) {
     if ($Script -eq 'SnapshotPython') {
         if (!($lines -match 'Ran 19 tests') -or !($lines -match '^OK$')) { throw 'Incomplete Snapshot suite' }
     } elseif (!$pass -or ($Script -eq 'Controller/Test-Lifecycle' -and $pass -ne 23) -or
-        ($Script -eq 'Controller/Test-Exit' -and $pass -ne 18)) {
+        ($Script -eq 'Controller/Test-Exit' -and $pass -ne 18) -or
+        ($Script -eq 'Controller/Test-Idle' -and $pass -ne 6)) {
         throw "Incomplete $label $Script"
     }
     if ($Script -eq 'Controller/Test-Campaign' -and '-KeepEvidence' -in $Options) {
@@ -83,6 +84,7 @@ if ($Lane) {
             if ($Archive) { Invoke-Check Controller/Test-PollTrace @('-Archive',$Archive) }
             Invoke-Check Controller/Test-Observation
             Invoke-Check Controller/Test-Lifecycle
+            Invoke-Check Controller/Test-Idle
         }
     }
     "PASS $Lane $($state.index) checks"

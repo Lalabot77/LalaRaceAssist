@@ -66,10 +66,11 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
             if ($controller.HasExited -or $observer.HasExited -or (Get-Tick) -ge $end) { throw 'Witness not ready' }
             Start-Sleep -Milliseconds 40
         }
-        $owner=@{key=$Session.key;claim=$Session.claim;campaign=$id;controller=$controller.Id;created=$controller.StartTime.ToUniversalTime().Ticks
+        # Publish the same preparation cutoff the outside holder enforces.
+        $until=(Get-Tick)+15*$frequency
+        $owner=@{prepareUntil=$until;key=$Session.key;claim=$Session.claim;campaign=$id;controller=$controller.Id;created=$controller.StartTime.ToUniversalTime().Ticks
             hostId=$original.Id;started=$s.Birth(0);witness=$observer.Id;witnessBorn=$observer.StartTime.ToUniversalTime().Ticks}
         Write-Record "$folder/ready.json" (ConvertTo-Wire $owner)
-        $until=(Get-Tick)+15*$frequency
         $armed=$false
         while (!$controller.HasExited) {
             if (!$armed -and (Test-Path "$run/guards/plan.json")) {

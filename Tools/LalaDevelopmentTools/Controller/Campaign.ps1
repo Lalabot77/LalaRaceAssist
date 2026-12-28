@@ -165,31 +165,89 @@ function Update-Pulse($C) {
     }
 }
 
-function Read-Idle($C) {
-    # ReplaceFile can briefly hold the idle snapshot exclusively on Windows.
-    # Re-observe only this read-only advertisement, never a request or intent.
-    $path="$($C.home)/idle.json"
-    try { $raw=Read-Record $path }
-    catch [IO.IOException] {
-        $code=$_.Exception.GetBaseException().HResult -band 0xffff
-        # During the pair handoff ReplaceFile can also leave a momentary
-        # missing name. Apply the same one-read allowance to that window only.
-        if ($code -ne 32 -and !($code -eq 2 -and $C.betweenDeadline -and (Get-Tick) -lt $C.betweenDeadline)) { throw }
-        Start-Sleep -Milliseconds 10
-        $raw=Read-Record $path
+# Idle is the only replaceable offer. Commands, acknowledgements, pulses
+# and sealed evidence must never inherit this read allowance.
+function Assert-IdleWindow($C,[long]$Until,[long]$Reserve=0) {
+    if ((Get-Tick)+$Reserve -ge $Until -or ($C.space -and $C.space.Stopped) -or
+        ($C.target -and $C.target.HasExited) -or [IO.File]::Exists("$($C.run)/abort")) {
+        throw 'Idle observation withdrawn or expired'
     }
-    $raw|ConvertFrom-Json
 }
 
-function Assert-Idle($C) {
-    $o=Read-Idle $C
+function Read-Idle($C,[long]$Until) {
+    $path="$($C.home)/idle.json"
+    $audit=$C.idleReads
+    $audit.last=@{ordinal=$C.ordinal;start=Get-Tick;until=$Until;attempts=0}
+    $sample=$audit.last
+    Assert-IdleWindow $C $Until
+    $sample.attempts=1
+    try { $raw=Read-Record $path }
+    catch [IO.IOException] {
+        $cause=$_.Exception.GetBaseException()
+        $sample.first=@{type=$cause.GetType().FullName;hresult=$cause.HResult;tick=Get-Tick}
+        # Only ERROR_FILE_NOT_FOUND or ERROR_SHARING_VIOLATION. A missing
+        # directory, denied access, invalid bytes or content remain terminal.
+        if ($cause.HResult -notin -2147024894,-2147024864) { throw }
+        Assert-IdleWindow $C $Until ([long]($frequency/100))
+        Start-Sleep -Milliseconds 10
+        Assert-IdleWindow $C $Until
+        $sample.attempts=2
+        $sample.secondTick=Get-Tick
+        if (!$audit.first) { $audit.first=$sample.first }
+        $audit.rereads++
+        $raw=Read-Record $path
+    }
+    $sample.opened=Get-Tick
+    Assert-IdleWindow $C $Until
+    # Require exactly the SDK's ten typed fields. In particular, do not
+    # collapse duplicate keys or allow PowerShell string/number coercion.
+    $doc=[Text.Json.JsonDocument]::Parse([string]$raw)
+    try {
+        $data=[ordered]@{}
+        foreach ($field in $doc.RootElement.EnumerateObject()) {
+            if ($data.Contains($field.Name)) { throw 'Duplicate idle field' }
+            if ($field.Name -cin 'instance','offer','version') { $data[$field.Name]=$field.Value.GetString() }
+            elseif ($field.Name -cin 'hostId','hostStart','frequency','expires','sequence','tick','utc') {
+                $data[$field.Name]=$field.Value.GetInt64()
+            } else { throw 'Unexpected idle field' }
+        }
+        if ($data.Count -ne 10) { throw 'Incomplete idle advertisement' }
+        [pscustomobject]$data
+    } finally { $doc.Dispose() }
+}
+
+function Assert-Idle($C,[long]$Until=[long]::MaxValue,[string]$Previous) {
+    # Before arming, the first read has no gate yet. Never move a known
+    # expiry, original guard cap, handoff limit or dispatch margin.
+    if ($C.plan.campaignId -cne [IO.Path]::GetFileName($C.run)) { throw 'Idle campaign changed' }
+    if (!$C.guard -and $C.space) {
+        $Until=[math]::Min($Until,[long]$C.prepareUntil)
+    }
+    if ($C.guard) {
+        $Until=[math]::Min($Until,[long]$C.guard.Origin+[long]$C.guard.Seconds*$frequency)
+        if (!$C.sealed) {
+            $gate=if ($C.ordinal -eq 2) { [long]$C.secondGate } else { [long]$C.guard.Origin }
+            $Until=[math]::Min($Until,$gate+11*$frequency)
+        }
+    }
+    if ($C.offer) { $Until=[math]::Min($Until,[long]$C.offer.expires) }
+    if ($C.betweenDeadline) { $Until=[math]::Min($Until,[long]$C.betweenDeadline-4*$frequency) }
+    $o=Read-Idle $C $Until
     $now=Get-Tick
     if ($o.hostId -ne $C.hostId -or $o.hostStart -ne $C.started -or $o.instance -cne $C.instance -or
         $o.version -cne '0.6.2.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
-        $o.tick -gt $now -or $now-$o.tick -ge $frequency -or $o.expires -le $now -or
+        $o.offer -cnotmatch '\A[a-f0-9]{32}\z' -or [IO.File]::Exists("$($C.home)/$($o.offer).rejected.json")) {
+        throw 'Inactive offer'
+    }
+    # During handoff A's last advertisement can still be visible. It is
+    # never admissible for B and cannot satisfy either fresh-sample check.
+    if (!$C.offer -and $Previous -and $o.offer -ceq $Previous) { return }
+    if ($o.tick -gt $now -or $now-$o.tick -ge $frequency -or $o.expires -le $now -or
         [math]::Abs(([datetime]::UtcNow.Ticks-$o.utc)/1e7-($now-$o.tick)/$frequency) -gt 1 -or
-        $o.offer -cnotmatch '\A[a-f0-9]{32}\z' -or ($C.offer -and $o.offer -cne $C.offer.offer) -or
-        [IO.File]::Exists("$($C.home)/$($o.offer).rejected.json")) { throw 'Inactive offer' }
+        ($C.offer -and ($o.offer -cne $C.offer.offer -or $o.expires -ne $C.offer.expires -or
+            $o.sequence -lt $C.offer.sequence -or $o.tick -lt $C.offer.tick))) { throw 'Inactive offer' }
+    Assert-IdleWindow $C ([math]::Min($Until,[math]::Min($o.expires,$o.tick+$frequency)))
+    $C.idleReads.last.accepted=$o.sequence
     $C.offer=$o
 }
 
@@ -605,12 +663,16 @@ function Start-SecondSlot($C) {
     while ($true) {
         Assert-Between $C
         $now=Get-Tick
-        if (!$initial -and $now-$advance.tick -ge 2*$frequency) { throw 'No fresh second offer' }
-        if (!$initial -and (Read-Idle $C).offer -ceq $C.offer.offer) {
+        $until=$C.betweenDeadline-15*$frequency
+        if (!$initial) {
+            $until=[math]::Min($until,[long]$advance.tick+2*$frequency)
+            if ($now -ge $until) { throw 'No fresh second offer' }
+        }
+        Assert-Idle $candidate $until $C.offer.offer
+        if (!$candidate.offer) {
             Start-Sleep -Milliseconds 75
             continue
         }
-        Assert-Idle $candidate
         $fresh=$candidate.offer
         if ($fresh.offer -cne $C.offer.offer) {
             if ($fresh.tick -le $advance.tick -or $fresh.sequence -le $C.events[8].sequence) { throw 'Stale second offer' }
@@ -634,7 +696,7 @@ function Start-SecondSlot($C) {
             [math]::Abs($due-$expectedDue) -gt 0.001) { throw 'Invalid second acknowledgement' }
     }
     Assert-Between $C
-    Assert-Idle $candidate
+    Assert-Idle $candidate ($gate+11*$frequency)
     $C.first=$C.Clone()
     $C.ordinal=2
     $C.secondGate=$gate
@@ -990,7 +1052,7 @@ function New-Run($Plan,$HostId,$Ownership=$null) {
         [void][IO.Directory]::CreateDirectory($folder)
     }
     @{plan=$Plan;ordinal=1;run=$run;slot=$slot;id=$id;hostId=$HostId;number=0;events=@();samples=@();progress=@();cleared=0
-        workers=@{};exports=@();collectionErrors=@();nativeTail=@();retirement=@()
+        prepareUntil=$Ownership.prepareUntil;idleReads=@{rereads=0};workers=@{};exports=@();collectionErrors=@();nativeTail=@();retirement=@()
         native=@{primary=@();reserve=@()};verdicts=@{};category='HostSafety';transport='SKIPPED';assertions='UNKNOWN'
         exit='UNKNOWN';evidence='UNKNOWN';pulse=0;sealed=$false}
 }
@@ -999,6 +1061,7 @@ function Stop-FailedRun($C,$Message,$Record=$null) {
     if ($C.space) { [void]$C.space.Stop($true) }
     $C.failure=@{category=$C.category;message=$Message;utc=[datetime]::UtcNow.Ticks;tick=Get-Tick}
     if ($Record) { $C.failure.detail=Get-FaultDetail $Record }
+    if ($C.idleReads.last -and !$C.idleReads.last.accepted) { $C.failure.idleRead=$C.idleReads.last }
     Write-Warning "STOP. Check Live immediately and verify normal closure. $Message"
     try {
         if (![IO.File]::Exists("$($C.run)/abort")) { Write-Record "$($C.run)/abort" (ConvertTo-Wire $C.failure) }
@@ -1021,7 +1084,7 @@ function Stop-FailedRun($C,$Message,$Record=$null) {
 function Save-Summary($C) {
     if (!$C.failure -and $C.collectionErrors.Count) { throw 'Unresolved evidence errors' }
     $summary=[ordered]@{campaignId=$C.plan.campaignId;requestId=$C.id;overall=$(if ($C.failure) {'FAIL'} else {'UNKNOWN'})
-        firstFailure=$C.failure;failureEvidence=$C.failureEvidence;shutdownFailure=$C.shutdownFailure;transport=$C.transport;assertions=$C.assertions
+        idleReads=$C.idleReads;firstFailure=$C.failure;failureEvidence=$C.failureEvidence;shutdownFailure=$C.shutdownFailure;transport=$C.transport;assertions=$C.assertions
         dispatch=$C.dispatch;launcher=$C.launch;deliveryTick=$C.deliveryTick
         delivery=$(if ($C.deliveryTick) {'CONFIRMED'} elseif ($C.dispatch) {'UNKNOWN'} else {'SKIPPED'})
         native=@{receipts=$C.native;retrospective=$C.nativeTail;log=$C.nativeLog;finalExit=$C.finalExit}

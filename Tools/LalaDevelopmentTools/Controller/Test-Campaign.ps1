@@ -318,7 +318,11 @@ if ((Get-EvidenceDigest $ctx.run) -ceq (Read-Record "$($ctx.run)/timed.sha256"))
     $o.utc=[datetime]::UtcNow.Ticks
     $o.expires=$o.tick+10*$frequency
     Write-Record $temp (ConvertTo-Wire $o)
+    # This is an isolated pre-arm advertisement check, after the completed
+    # campaign's gate expired and its fixture target exited.
     $copy=$ctx.Clone()
+    $copy.guard=$copy.target=$null
+    $copy.idleReads=@{rereads=0}
     $copy.home=$root
     Assert-Idle $copy
     if ($counter.reads -ne 2) { throw 'Expected fresh observation' }
