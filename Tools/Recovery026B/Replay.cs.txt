@@ -1,0 +1,190 @@
+using System;
+using System.Diagnostics;
+using LaunchPlugin;
+using static LaunchPlugin.RecoveryAuthority;
+
+internal static partial class Cases
+{
+    const string Key = Manager.G + "IsReplay", ModeKey = Manager.G + "ReplayMode";
+    const string Raw = Manager.T + "IsReplayPlaying";
+
+    static void ReplayEvidence()
+    {
+        int before = checks, rows = 0;
+        // The manager, status, normalized mode, Race and transition clearances here are synthetic.
+        // A missing dictionary key returns null. IsGameReplay is deliberately non-discriminating.
+        foreach (bool unsupported in new[] { false, true })
+        foreach (object mode in new object[] { "Live", "Replay", "Record", null, "live", " Replay ", "?", 0, 1, false })
+        foreach (object legacy in new object[] { null, false, true, "bad", 0, 1, "00" })
+        foreach (object raw in new object[] { null, false, true, "bad", 0, 1, "False", "True", 2, "00", 0.0 })
+        {
+            var r = new Rig(unsupported);
+            r.Now = Stopwatch.GetTimestamp();
+            var m = r.Provider;
+            m.Fields[Manager.G+"IsGameReplay"] = false;
+            m.Fields[ModeKey] = mode;
+            if (legacy == null) m.Fields.Remove(Key);
+            else m.Fields[Key] = legacy;
+            m.Fields[Raw] = raw;
+            bool veto = Equals(mode,"Replay") || Equals(mode," Replay ") || Equals(mode,1) ||
+                Equals(legacy,true) || Equals(legacy,1);
+            bool live = Equals(mode,"Live") && (unsupported ? legacy == null :
+                Equals(legacy,false) || Equals(legacy,0));
+            bool clear = Equals(raw,false) || Equals(raw,0) || Equals(raw,"False");
+            bool playing = Equals(raw,true) || Equals(raw,1) || Equals(raw,"True");
+            string label = $"unsupported={unsupported}, mode={mode}, key={legacy}, raw={raw} ({raw?.GetType()})";
+            var seed = r.Feed(1);
+            var o = r.Feed(1.125);
+            var f = r.Frame;
+            Check(!m.Keys.Contains(Manager.G+"IsGameReplay"), label);
+            Check(f.Replay == (veto ? true : live ? false : (bool?)null), label);
+            Check(f.Bound == (live || veto) &&
+                f.Event == (live ? "live-2401-2-team" : veto ? "replay-2401-2-team" : null), label);
+            Check(f.SimulatorPlayback == (clear ? false : playing ? true : (bool?)null), label);
+            Check(!seed.Qualified && o.Qualified == (clear && live), label);
+            Check(o.Reasons.HasFlag(Block.Playback) == !clear, label);
+            Check(o.Reasons.HasFlag(Block.Conflict) == veto, label);
+            if (legacy == null) Check(o.Frame.IsReplay == null, label);
+            var driver = new DriverAuthority();
+            driver.Observe(f);
+            Check(driver.CommandGeneration().HasValue == (live && !unsupported && clear), label);
+            if (live && unsupported)
+            {
+                var pit = new PitObservation();
+                pit.Update(f,true,true,0);
+                Check(!driver.Controls && !driver.Samples && !pit.Learn, label);
+            }
+            rows++;
+        }
+        Check(rows == 1540, "matrix incomplete");
+        PlaybackTransitions();
+        CommitOrdering();
+        Console.WriteLine("CORE 026G PASS " + (checks - before) + " checks across " + rows + " combinations and transitions");
+    }
+
+    // Storage-free owner double. The 026C suite covers revision and file validation separately.
+    sealed class Request : PreparedCommit
+    {
+        internal Request(Observation origin) : base(origin, Guid.NewGuid(), origin.Frame.Event,
+            origin.Frame.Entry, new object()) { }
+        internal override bool ValidateOwner(EngineerFrame current) =>
+            System.Threading.Monitor.IsEntered(OwnerSync);
+        internal Admission Enter(Rig r)
+        {
+            lock (OwnerSync) return r.Gate.TryEnterCommit(this,r.Frame);
+        }
+    }
+
+    static void CommitOrdering()
+    {
+        var r = new Rig(true);
+        r.Provider.Fields.Remove(Key);
+        r.Arm();
+        var origin = r.Gate.ReadFor(r.Frame);
+        var first = new Request(origin);
+        var later = new Request(origin);
+        using (var accepted = first.Enter(r))
+        {
+            r.Provider.Fields[Raw] = true;
+            Check(!r.Feed(1.25).Qualified, "playback withdraws interval");
+            Check(accepted != null && !accepted.TryTake(later) && accepted.TryTake(first) &&
+                !accepted.TryTake(first), "only original admission survives playback");
+        }
+        Check(later.Enter(r) == null, "withdrawal wins before later admission");
+        r.Provider.Fields[Raw] = false;
+        Check(r.Arm(2) != origin.Interval && later.Enter(r) == null, "no transaction revival");
+        r.At(2000);
+        Check(!r.Gate.ReadFor(r.Frame).Qualified, "verified profile still expires at boundary");
+    }
+
+    static void PlaybackTransitions()
+    {
+        var r = new Rig(true);
+        var m = r.Provider;
+        m.Fields.Remove(Key);
+        object first = r.Arm();
+        int generation = r.Frame.Generation;
+        m.Fields[Raw] = true;
+        Check(r.Feed(1.25).Reasons == Block.Playback && r.Frame.Generation == generation &&
+            r.Frame.Event == "live-2401-2-team", "simulator playback does not change host event");
+        m.Fields[Manager.Row+"UserID"] = 44;
+        Check(!r.Feed(1.5).Qualified && r.Frame.Driving == false && r.Frame.Entry == "77-077" &&
+            r.Frame.Generation == generation, "relief retains indexed entry");
+        m.Fields[Raw] = false;
+        Check(r.Arm(2) != first, "new observer interval");
+        m.Fields[Raw] = null;
+        Check(r.Feed(2.125).Reasons == Block.Playback, "missing raw revokes");
+        m.Fields[Raw] = false;
+        var next = r.Arm(2.5);
+        r.Frame.IsReplayUnsupported = false;
+        Check(!r.Gate.ReadFor(r.Frame).Qualified && r.Arm(3) != next, "capability mutation retires interval");
+        m.Fields[Key] = false;
+        Check(!r.Feed(3.125).Qualified && !r.Frame.Bound, "unexpected key contradicts profile");
+        m.Fields.Remove(Key);
+        Check(!r.Feed(3.25).Qualified && !r.Frame.Bound, "dropout cannot restore exemption");
+
+        foreach (string key in new[] { Key, Raw, ModeKey })
+        {
+            var fault = new Rig(true);
+            fault.Provider.Fields.Remove(Key);
+            fault.Arm();
+            var callback = fault.Begin();
+            var f = fault.Context.Update(k => k == key ? throw new Exception() : fault.Provider.GetPropertyValue(k),
+                callback.Lifetime, callback.Sequence);
+            fault.Gate.Publish(callback,f,Row());
+            Check(fault.Gate.ReadFor(f).Reasons.HasFlag(Block.Fault) && !f.Bound, "getter fault " + key);
+        }
+
+        var solo = new Rig(true);
+        solo.Provider.Fields.Remove(Key);
+        solo.Provider.Fields[Manager.Y+"WeekendInfo.TeamRacing"] = false;
+        solo.Now = Stopwatch.GetTimestamp();
+        Check(!solo.Feed(1).Qualified && solo.Frame.ModeOnlyLive, "solo is not team Race");
+        var soloDriver = new DriverAuthority();
+        soloDriver.Observe(solo.Frame);
+        Check(!soloDriver.Controls && !soloDriver.Samples && !soloDriver.CommandGeneration().HasValue,
+            "no solo bypass for newly resolved live identity");
+
+        var host = new Host();
+        var provider = new Manager();
+        host.Init(provider);
+        var data = new Data { NewData = new Data() };
+        host.Update(provider,data);
+        var old = host._driverAuthority.CommandGeneration();
+        Check(old.HasValue, "legacy control");
+        provider.Fields[Raw] = null;
+        host.Update(provider,data);
+        Check(!host._driverAuthority.CommandGeneration().HasValue, "missing playback loses ticket");
+        provider.Fields[Raw] = false;
+        host.Update(provider,data);
+        Check(host._driverAuthority.CommandGeneration() != old, "withdrawn ticket stays retired");
+        provider.Fields.Remove(Key);
+        foreach (bool playback in new[] { false, true })
+        {
+            provider.Fields[Raw] = playback;
+            host.Update(provider,data);
+            Check(!host.Frame.Bound && host.Frame.Status == "Missing session" &&
+                !host.ReadRecoveryFor(host.Frame).Qualified, "unverified absent Live key stays denied");
+        }
+        provider.Fields[ModeKey] = "Replay";
+        host.Update(provider,data);
+        Check(host.Frame.Replay == true && host.Frame.Bound, "replay presentation retained");
+        provider.Keys.Clear();
+        host.Update(provider,new Data());
+        Check(provider.Keys.Count == 0 && !host.Frame.Bound &&
+            host.ReadRecoveryFor(host.Frame).Reasons.HasFlag(Block.MissingData), "retained values without frame");
+        provider.Fields[ModeKey] = "Live";
+        provider.Fields[Key] = false;
+        host.Update(provider,data);
+        Check(host.Frame.Replay == false && host.Frame.SimulatorPlayback == true &&
+            !host._driverAuthority.CommandGeneration().HasValue && !host.ReadRecoveryFor(host.Frame).Qualified,
+            "retained raw true cannot clear on reconnect");
+        provider.Fields[Raw] = false;
+        provider.Fields[ModeKey] = "Replay";
+        host.Update(provider,data);
+        var conflict = host.ReadRecoveryFor(host.Frame);
+        Check(conflict.Reasons.HasFlag(Block.Conflict) && !conflict.Qualified &&
+            host.Frame.Event.StartsWith("replay-"), "retained DataCore Replay with normalized Live");
+        host.End();
+    }
+}

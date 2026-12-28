@@ -126,6 +126,8 @@ internal static class EngineerRegression
         values[g+"ReplayMode"] = "Replay";
         Check(Tick().Replay == true, "host replay overrides false game flag");
         values.Remove(g+"ReplayMode");
+        Check(!Tick().Bound, "negative legacy flag alone cannot bind live");
+        values[g+"ReplayMode"] = "Live";
         values[t+"IsReplayPlaying"] = true;
         Check(Tick().Replay == false && Tick().SimulatorPlayback == true, "simulator playback retains session");
         var blocked = new DriverAuthority();
@@ -133,6 +135,7 @@ internal static class EngineerRegression
         Check(!blocked.CommandGeneration().HasValue, "simulator playback veto");
         values.Remove(t+"IsReplayPlaying");
         values[g+"IsReplay"] = true;
+        values[g+"ReplayMode"] = "Replay";
         var start = Tick();
         Check(start.Fresh && start.Driving == true && start.Player == 0, "zero slot driving");
         values[t+"CarIdxClassPosition"] = new[] { 0 };
@@ -162,7 +165,12 @@ internal static class EngineerRegression
         driver.Driving = true;
         authority.Observe(driver);
         Check(authority.Samples && !authority.CommandGeneration().HasValue, "replay transport veto");
+        driver.DataCoreMode = "Live";
+        driver.DataCoreIsReplay = false;
         driver.Replay = false;
+        authority.Observe(driver);
+        Check(!authority.CommandGeneration().HasValue, "unknown playback blocks driver command");
+        driver.SimulatorPlayback = false;
         authority.Observe(driver);
         int? pending = authority.CommandGeneration();
         Check(pending.HasValue, "driver");
@@ -264,6 +272,13 @@ internal static class EngineerRegression
         values[t+"CarIdxTrackSurface"] = new[] { 3 };
         values[t+"PlayerCarTeamIncidentCount"] = 0;
         var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Engineer-" + Guid.NewGuid());
+        var verified = new EngineerContext(isReplayVerifiedUnsupported: true);
+        verified.Update(key => key == g+"IsReplay" ? null : key == g+"ReplayMode" ? "Live" : ReadFrame(key));
+        Check(verified.Current.ModeOnlyLive && verified.Current.Fresh, "verified host identity only");
+        session.Update(verified.Current, folder, ReadFrame, false);
+        session.Flush();
+        Check(session.Record == null && !session.Available && session.Storage == "Offline" &&
+            !System.IO.Directory.Exists(folder), "newly resolved live entry cannot open storage");
         void Feed(int lap, bool lane = false, bool live = false)
         {
             values[t+"CarIdxLapCompleted"] = new[] { lap };

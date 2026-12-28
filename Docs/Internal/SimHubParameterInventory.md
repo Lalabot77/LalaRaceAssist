@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+[CORE 026G](../Subsystems/Recovery_Authority.md#replay-source-contract) requires explicit Live for live binding. RE.Event and RE.Entry can now be empty and RE.Valid false where a negative flag previously masked an unknown mode. RE.Valid alone grants no permission. Existing RE.* remains in CarOppH2H. No new property or action.
+
 [CORE 026C admission](../Subsystems/Recovery_Authority.md) adds no export or Property Snapshot change. Production Engineer remains disconnected.
 
 [CORE 026B](../Subsystems/Recovery_Authority.md) adds no export. Existing RE.* values remain in the CarOppH2H Property Snapshot group. RE.Valid describes frame freshness only.

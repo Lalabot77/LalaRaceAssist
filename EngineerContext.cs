@@ -12,6 +12,9 @@ namespace LaunchPlugin
         internal readonly long CallbackSequence;
         internal string DataCoreMode;
         internal bool? DataCoreIsReplay;
+        // Positive source capability, never inferred from a null property read.
+        internal bool IsReplayUnsupported;
+        internal bool ModeOnlyLive => IsReplayUnsupported && Replay == false;
         internal bool SourceFault, InvalidDriverIndex;
         internal EngineerFrame() { }
         internal EngineerFrame(object lifetime, long sequence)
@@ -44,6 +47,16 @@ namespace LaunchPlugin
         internal const string Y = "DataCorePlugin.GameRawData.SessionData.";
         internal const string G = "DataCorePlugin.GameData.";
         private const string D = Y + "DriverInfo.";
+        private readonly bool _isReplayUnsupported;
+        private bool _profileContradicted;
+
+        // Production uses the default until a specific host contract has been verified.
+        internal EngineerContext() { }
+        internal EngineerContext(bool isReplayVerifiedUnsupported)
+        {
+            _isReplayUnsupported = isReplayVerifiedUnsupported;
+        }
+
         private static readonly string[] Slots = BuildSlots();
         private static string[] BuildSlots()
         {
@@ -84,6 +97,21 @@ namespace LaunchPlugin
             var n = Integer(value);
             return n == 1 ? true : n == 0 ? false : (bool?)null;
         }
+        // Do not accept arbitrary objects, padded numbers or unknown encodings as clearance.
+        private static bool? ReplayFlag(object value)
+        {
+            if (value is bool flag) return flag;
+            if (value is string text)
+            {
+                if (text == "1" || string.Equals(text, "True", StringComparison.OrdinalIgnoreCase)) return true;
+                if (text == "0" || string.Equals(text, "False", StringComparison.OrdinalIgnoreCase)) return false;
+                return null;
+            }
+            if (value is byte || value is sbyte || value is short || value is ushort ||
+                value is int || value is uint || value is long || value is ulong) return Flag(value);
+            return null;
+        }
+
         private static int? Slot(object value)
         {
             var n = Integer(value);
@@ -126,13 +154,21 @@ namespace LaunchPlugin
             f.Spectating = Flag(read(G + "Spectating"));
             var mode = read(G + "ReplayMode");
             f.DataCoreMode = mode as string;
-            f.DataCoreIsReplay = Flag(read(G + "IsReplay"));
-            f.Replay = f.DataCoreIsReplay ?? Flag(mode);
-            // iRacing playback can switch on at a live relief change. Keep it independent of the host session.
-            f.SimulatorPlayback = Flag(read(T + "IsReplayPlaying"));
-            if (Flag(mode) == true ||
-                (Integer(mode) ?? 0) != 0 || string.Equals(Convert.ToString(mode).Trim(), "Replay", StringComparison.OrdinalIgnoreCase))
+            var legacy = read(G + "IsReplay");
+            f.DataCoreIsReplay = ReplayFlag(legacy);
+            // A key observed on a supposedly unsupported host invalidates that exemption
+            // for this resolver. A later dropout cannot establish non-support.
+            if (_isReplayUnsupported && legacy != null) _profileContradicted = true;
+            f.IsReplayUnsupported = _isReplayUnsupported && !_profileContradicted;
+            // Keep historical replay vetoes, but only explicit Live can select a live event.
+            if (Flag(legacy) == true || Flag(mode) == true || (Integer(mode) ?? 0) != 0 ||
+                string.Equals(Convert.ToString(mode).Trim(), "Replay", StringComparison.OrdinalIgnoreCase))
                 f.Replay = true;
+            else if (f.DataCoreMode == "Live" &&
+                (f.IsReplayUnsupported || (!_isReplayUnsupported && f.DataCoreIsReplay == false)))
+                f.Replay = false;
+            // Simulator playback can start during relief. It never selects the event namespace.
+            f.SimulatorPlayback = ReplayFlag(read(T + "IsReplayPlaying"));
             f.SessionState = Integer(read(T + "SessionState"));
             f.Time = Numeric(read(T + "SessionTime"));
             var sub = Integer(read(Y + "WeekendInfo.SubSessionID"));

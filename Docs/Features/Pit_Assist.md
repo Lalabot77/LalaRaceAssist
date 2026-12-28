@@ -41,6 +41,8 @@ Trust pit popups most when your pit data is good. That usually means:
 
 ### Pit command button mapping (Strategy Dash + PitPopUp)
 
+Pit commands require a confirmed live driver and a clear simulator playback signal. If playback is active or its status is unavailable, check your service choices directly in iRacing. A visible team car or a Live label alone cannot confirm that a command was sent.
+
 Pit command buttons should now be bound to plugin-owned Controls & Events actions:
 
 Technical contract note: this page is driver-facing usage guidance. The canonical subsystem ownership/exports/log contract for pit/custom commands + fuel/tyre control lives in [Docs/Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md).

@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+[CORE 026G](../Subsystems/Recovery_Authority.md#replay-source-contract) changes eligibility without adding a user switch, control or tooltip.
+
 [CORE 026C admission](../Subsystems/Recovery_Authority.md) adds no control or tooltip. Production Engineer remains disconnected.
 
 [CORE 026B](../Subsystems/Recovery_Authority.md) adds no control, status or tooltip. Operational recovery remains disabled.

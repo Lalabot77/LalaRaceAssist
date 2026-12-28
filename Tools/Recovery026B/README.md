@@ -1,5 +1,7 @@
 # CORE 026B — Passive Recovery Authority Publication
 
+[026G replay qualification](Replay.md) extends this runner with the later admission source and replay matrix. The 026B counts and source policy below describe the original checkpoint.
+
 **OWNER REVIEW · Cloud · Internal only · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)**
 
 [Canonical contract and admission decision](../../Docs/Subsystems/Recovery_Authority.md) · [Original matrix](../Recovery026/Contract.md) · [Accepted offline fixture](../Recovery026/README.md) · [Engineer context](../../EngineerContext.cs) · [Publisher](../../RecoveryAuthority.cs) · [Host adapter](../../LalaLaunch.cs)

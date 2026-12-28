@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+[CORE 026G](../Subsystems/Recovery_Authority.md#replay-source-contract) retains source vetoes in memory. No additional logging or diagnostic stream.
+
 [CORE 026C admission](../Subsystems/Recovery_Authority.md) adds no log message or stream. Production Engineer remains disconnected.
 
 [CORE 026B](../Subsystems/Recovery_Authority.md) retains denial reasons in memory only. No new log message or stream.

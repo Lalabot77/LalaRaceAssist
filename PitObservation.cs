@@ -23,6 +23,11 @@ namespace LaunchPlugin
                 _team = Lane = _disputed = false;
             }
             if (frame.TeamRace.HasValue) _team = frame.TeamRace.Value;
+            if (frame.ModeOnlyLive)
+            {
+                Learn = false;
+                return;
+            }
             if (!_team)
             {
                 Lane = scalarLane;

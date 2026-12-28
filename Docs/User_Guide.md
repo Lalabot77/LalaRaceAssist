@@ -214,6 +214,8 @@ This distinction is important. A slow pit entry is different from missing the bo
 
 ### Pit commands
 
+During a driver change, the team entry can remain visible while commands are blocked. Check the [pit command requirements](Features/Pit_Assist.md#pit-command-button-mapping-strategy-dash--pitpopup) before relying on a binding.
+
 Pit commands allow the plugin or dashboard bindings to help set fuel, tyres, and related service choices. They are powerful because a correct command at the right time reduces cockpit workload. They are also worth testing because service rules, button bindings, and old local setups can cause confusion if you assume they are correct without verification.
 
 Before racing, test the commands you intend to use. Know which button sets fuel, which clears fuel, which changes tyres, and which actions are only display controls. Current plugin-owned pit command workflows do not require `RSC.iRacingExtraProperties.dll`, but older bindings may still refer to old action paths.
