@@ -2,6 +2,28 @@
 
 Dashboard-facing and internal. [Temporary candidate](Connected_Race_029.md) preserves ENGINEER 003F behaviour and exposes ten Custom Message label/configuration pairs and the saved Shift Assist switch to Strategy 005. No new actions, dispatch, persistence schema, recovery authority, package or release change.
 
+## CORE 024D — Precision Boundary Correction (#881, #1024)
+
+Driver-facing and internal. [Draft #1028](../../Tools/PitMax024/Integration.md#precision-boundaries) accepts nominal 0.02 L agreement and the source encoding of 1% without rounding quantities. Withhold one-way MAX when remaining space could be 0.05 L or less. Genuine-zero agreement, command authority, accounting and publication contracts remain unchanged.
+
+## CORE 024B — Combined Command and Fuel Integrity Integration (#881, #1024)
+
+Driver-facing and internal. Integrated 025C, 024A and STRATEGY 020A in that order. Only one-way MAX takes exclusive transport admission. A supported GameData estimate without explicit restriction degrades WillAdd and cannot authorise MAX. Matched measurements preserve zero. Invalid numeric targets no longer send an apparent zero or change the committed AUTO selection. The fuel poll finishes publication before the controller processes a crossing. [Integration evidence and remaining gates](../../Tools/PitMax024/Integration.md).
+
+## STRATEGY 020A — Fuel Calculation Integrity (#881 / #901 / #904)
+
+User-facing and internal candidate. Remove unsupported stable burn and false empty PUSH balance. Keep real zero distinct from setup, select eligible wet pace and each saved extremum independently, identify simulator and derived fallback and publish matching reserve, requirement and validity for [DASH 003](../Subsystems/Strategy/DASH_003_Fuel_Contract.md). Legacy margins retain their units and request semantics. No change to dashboard packages, command actions or actual uplift. [Cloud verification and Windows gates](../../Tools/Fuel020A/README.md).
+
+## CORE 024A — Pit Control MAX Implementation and Regression (#881)
+
+Both user-facing and internal. Added [MAN-only SetMax](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) with explicit permitted capacity and service checks, driver epoch validation and nonblocking exclusion during MAX dispatch. Existing toggle and ZERO mappings remain intact. [Regression results and acceptance limits](../../Tools/PitMax024/README.md).
+
+## CORE 025C — Command Authority Expiry Correction (#1024)
+
+Both driver-facing and internal. [Pit commands](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#command-expiry-and-recovery) retire stale command tickets on recovery and retain the original authority through preparation. An interrupted press cannot submit the remaining characters, Enter or delayed confirmation after recovery. Already posted input remains possible. No change to the two-second threshold, bindings, settings, message vocabulary or transport.
+
+A lap crossing during a manual fuel change exposed a second path for a rejected selection to affect AUTO. The armed controller keeps its committed source during the send. [Qualification](../../Tools/Command025/README.md) covers the current checkout and isolated CORE 024A integration. Keep all holds.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.

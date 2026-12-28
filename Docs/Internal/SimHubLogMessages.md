@@ -1,5 +1,13 @@
 # SimHub Log Messages
 
+CORE 024D adds no log messages. At the full-tank boundary the controller publishes `FUEL MAX` without a dispatch attempt.
+
+CORE 024B retains the existing target-invalid and blocked-action diagnostics. A missing numeric target cannot produce a fuel send. No new periodic logging. See [combined verification](../../Tools/PitMax024/Integration.md).
+
+CORE 024A uses the existing `[LalaPlugin:PitCommand]` raw-command log with `action=Pit.FuelControl.SetMax` and `delivery=unverified effect-confirmed=false` on dispatch. Contention uses `reason=transport-busy`. A host read exception emits `[LalaPlugin:PitFuelControl] blocked action=SetMax telemetry=<exception type>` without sending.
+
+CORE 025C keeps the existing pit command messages. An action-entry log can precede cancellation during preparation. A posted prefix or attempt cannot establish simulator acceptance. An expired ticket does not retry or generate a new generic timeout warning.
+
 CORE 021 retains the existing PACE and fuel lap messages. A lower lap number after a witnessed restart can be valid under the same session token. A lap message does not establish a Summary write or a finish. No new message.
 
 Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.

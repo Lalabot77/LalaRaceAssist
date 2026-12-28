@@ -1,0 +1,636 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using SimHub.Plugins;
+
+namespace SimHub
+{
+    static class Logging
+    {
+        internal static readonly Log Current = new Log();
+        internal class Log
+        {
+            internal void Warn(string message) { }
+            internal void Info(string message) { }
+        }
+    }
+    namespace Plugins
+    {
+        class PluginManager : Dictionary<string, object>
+        {
+            internal Action<string> BeforeRead;
+            internal object GetPropertyValue(string key)
+            {
+                BeforeRead?.Invoke(key);
+                return TryGetValue(key, out var value) ? value : null;
+            }
+        }
+    }
+}
+
+namespace LaunchPlugin
+{
+    enum Keys { Escape = 27, T = 84, Enter = 13 }
+    enum PitPhase { None, EnteringPits, ApproachingBox, InBox, LeavingBox, ExitingPits, MissedBoxLeft }
+    class Pit { internal PitPhase CurrentPitPhase; }
+    static class Clock
+    {
+        internal const long Frequency = 1000;
+        internal static int Ms;
+        internal static long GetTimestamp() => 10000L + Ms;
+        internal static DateTime UtcNow => DateTime.UnixEpoch.AddMilliseconds(Ms);
+    }
+
+    partial class Probe
+    {
+        const string T = EngineerContext.T, G = EngineerContext.G, Y = EngineerContext.Y;
+        const string D = Y + "DriverInfo.", Row = D + "Drivers01.";
+        const string Open = "<Escape+><Escape-><T+><T->", Submit = "<Enter+><Enter->";
+        class Slot { internal string Name = "sample";
+            internal string MessageText { get { current.beforeSlot?.Invoke(); return "test"; } } }
+        class Config { internal List<Slot> CustomMessages = new List<Slot> { new Slot() }; }
+        readonly Config Settings = new Config();
+        readonly PluginManager PluginManager = new PluginManager();
+        readonly EngineerContext context = new EngineerContext();
+        readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        readonly PitCommandEngine _pitCommandEngine = new PitCommandEngine();
+        readonly PitFuelControlEngine _pitFuelControlEngine;
+        readonly PitTyreControlEngine _pitTyreControlEngine;
+        readonly PitTyreControlSnapshot tyre = new PitTyreControlSnapshot();
+        readonly PitFuelControlSnapshot fuel = new PitFuelControlSnapshot {
+            TelemetryFuelFillEnabled = true, CurrentFuelLitres = 48, MaxTankLitres = 60,
+            TankSpaceLitres = 12, TargetNormLitres = 6, TargetSaveLitres = 4, TargetPushLitres = 8, TelemetryRequestedFuelLitres = 2
+        };
+        const double Pit_TankSpaceAvailable = 12;
+#if MAX
+        readonly PitObservation _pitObservation = new PitObservation();
+        readonly Pit _pit = new Pit();
+        readonly PitFuelMeasurement _actualFuel = new PitFuelMeasurement();
+        bool _isRefuelling;
+#endif
+        static int checks;
+        static Probe current;
+        int? Ticket => _driverAuthority.CommandGeneration();
+        int first;
+        string trace = "";
+        int waits, enter = -1, firstChar = -1;
+        Action window, beforeFuelSnapshot;
+        Action<int, int> atWait;
+        static void Check(bool ok, string message)
+        {
+            if (!ok) throw new Exception(message);
+            checks++;
+        }
+
+        string failure;
+        Action beforeCharacter, beforeSlot;
+        internal static void BeforeCharacter() => current.beforeCharacter?.Invoke();
+        internal static bool Window(out string reason)
+        {
+            current.window?.Invoke();
+            reason = current.failure == "window" ? "no-iracing-window" : "none";
+            return reason == "none";
+        }
+        internal static bool Post(uint message, int key)
+        {
+            var p = current;
+            if ((p.failure == "chat" && key == (int)Keys.T) ||
+                (p.failure == "submit" && key == (int)Keys.Enter) ||
+                (p.failure == "char" && message == 0x102)) return false;
+            if (message == 0x102)
+            {
+                if (p.firstChar < 0) p.firstChar = Clock.Ms;
+                p.trace += (char)key;
+            }
+            else
+            {
+                if (message != 0x100 && message != 0x101) throw new Exception("unexpected native call");
+                if (key == (int)Keys.Enter && message == 0x100) p.enter = Clock.Ms;
+                p.trace += "<" + (Keys)key + (message == 0x100 ? "+>" : "->");
+            }
+            return true;
+        }
+
+        // Pause the real synchronous stack and run the chosen observation on a
+        // second thread. No lock held over a wait, no wall-time scheduling race.
+        internal static void Wait(int ms)
+        {
+            var p = current;
+            int end = Clock.Ms + ms;
+            int n = ++p.waits;
+            p.atWait?.Invoke(n, ms);
+            Clock.Ms = Math.Max(end, Clock.Ms);
+        }
+
+        Probe(bool team = true)
+        {
+            current = this;
+            Clock.Ms = 0;
+            _pitCommandEngine.Authority = _driverAuthority;
+            _pitFuelControlEngine = new PitFuelControlEngine(() => { beforeFuelSnapshot?.Invoke(); return fuel; },
+                SendPitFuelControlCommand, _pitCommandEngine.PublishActionFeedback);
+            _pitTyreControlEngine = new PitTyreControlEngine(() => tyre, SendPitTyreControlCommand,
+                _pitCommandEngine.PublishActionFeedback, null);
+            var v = PluginManager;
+            v[T+"PlayerCarIdx"] = v[D+"DriverCarIdx"] = v[Row+"CarIdx"] = 0;
+            v[Y+"WeekendInfo.TeamRacing"] = team;
+            v[Y+"WeekendInfo.SubSessionID"] = 32;
+            v[T+"SessionNum"] = 1;
+            v[T+"SessionState"] = 4;
+            v[Row+"TeamID"] = 34;
+            v[Row+"UserID"] = v[D+"DriverUserID"] = 7;
+            v[Row+"CarNumber"] = "07";
+            v[G+"SessionTypeName"] = "Race";
+            v[G+"ReplayMode"] = "Live";
+            v[G+"IsReplay"] = v[G+"Spectating"] = v[T+"IsReplayPlaying"] = false;
+            v[T+"IsOnTrack"] = v[T+"IsOnTrackCar"] = true;
+            v[T+"PitstopActive"] = v[T+"PlayerCarInPitStall"] = v[T+"dpAutoFuel"] = false;
+            v[T+"dpFuelFill"] = true;
+            v[T+"FuelLevel"] = 48;
+            v[T+"PitSvFuel"] = 2;
+            v[D+"DriverCarFuelMaxLtr"] = 120;
+            v[D+"DriverCarMaxFuelPct"] = .5;
+            Observe(10);
+            first = Ticket.Value;
+        }
+
+        void Observe(double time, bool offline = false)
+        {
+            PluginManager[T+"SessionTime"] = time;
+            context.Update(offline ? null : new Func<string, object>(PluginManager.GetPropertyValue));
+            _driverAuthority.Observe(context.Current);
+            if (_driverAuthority.Revoked)
+            {
+                _pitFuelControlEngine.ResetToOffStby();
+                _pitTyreControlEngine.ResetToOff();
+                _pitCommandEngine.ResetFeedbackState();
+            }
+        }
+
+        void Resume(bool readWhileExpired = true)
+        {
+            Check(Clock.Ms < 2000, "expiry must fall inside this interval");
+            Clock.Ms = 2000;
+            if (readWhileExpired) Check(!Ticket.HasValue, "authority closed at exactly two seconds");
+            Clock.Ms = 2001;
+            Task.Run(() => Observe(12.001)).GetAwaiter().GetResult();
+            Check(Ticket.HasValue && Ticket != first, "recovery retires old epoch");
+        }
+
+        void Expect(string payload, string label)
+        {
+            Check(trace == Open + payload + Submit, label + " saw " + trace);
+        }
+
+        static void Dispatch()
+        {
+            foreach (string kind in new[] { "zero", "built-in", "custom", "fuel", "tyre", "legacy max"
+#if MAX
+                , "one-way max"
+#endif
+            })
+            {
+                var p = new Probe();
+                Clock.Ms = 1940;
+                p.atWait = (n, ms) => {
+                    if (n != 3) return;
+                    Check(Clock.Ms == 1992 && ms == 12 && p.enter < 0, "unsent Enter before expiry");
+                    p.Resume(kind != "custom");
+                };
+                string payload;
+                switch (kind)
+                {
+                    case "zero": p.PitFuelSetZero(); payload = "#fuel 0.01"; break;
+                    case "built-in": p.PitClearAll(); payload = "#clear"; break;
+                    case "custom": p.TriggerCustomMessageSlot(1); payload = "test"; break;
+                    case "fuel": p.PitFuelControlSetPush(); payload = "#fuel 8"; break;
+                    case "tyre": p.PitTyreControlSetWet(); payload = "#t tc 2"; break;
+                    case "legacy max": p.PitFuelSetMax(); payload = "#fuel +150"; break;
+#if MAX
+                    case "one-way max": p.PitFuelControlSetMax(); payload = "#fuel +500"; break;
+#endif
+                    default: throw new Exception(kind);
+                }
+                Check(p.firstChar == 1992 && p.enter < 0 && p.waits == 3 &&
+                      p.trace == Open + payload && !p._pitCommandEngine.Active, "expired submit " + kind);
+                p.PitClearAll();
+                Check(p.trace == Open + payload + Open + "#clear" + Submit, "new press " + kind);
+            }
+
+            var q = new Probe();
+            Clock.Ms = 1960;
+            q.atWait = (n, ms) => { if (n == 2) q.Resume(); };
+            q.PitClearAll();
+            Check(q.trace == Open && q.firstChar < 0 && q.enter < 0, "no post-gap payload");
+
+            q = new Probe();
+            Clock.Ms = 1999;
+            q.window = () => q.Resume();
+            q.PitClearAll();
+            Check(q.trace == "", "nothing after expired window lookup");
+
+            q = new Probe();
+            Clock.Ms = 1999;
+            q.window = () => Clock.Ms = 2000;
+            q.atWait = (n, ms) => {
+                if (n == 1)
+                {
+                    Check(q.trace == "" && !q.Ticket.HasValue, "expired Escape skipped");
+                    Clock.Ms = 2001;
+                    q.Observe(12.001);
+                }
+            };
+            q.PitClearAll();
+            Check(q.trace == "", "no opener after expired pre-close");
+        }
+
+        static void StageBoundaries()
+        {
+            var p = new Probe();
+            Clock.Ms = 1995;
+            p.atWait = (n, ms) => { if (n == 1) p.Resume(false); };
+            p.PitClearAll();
+            Check(p.trace == "<Escape+><Escape->", "no T after gap");
+
+            for (int cut = 0; cut < "#clear".Length; cut++)
+            {
+                p = new Probe();
+                Clock.Ms = 1940;
+                int chars = 0;
+                p.beforeCharacter = () => { if (chars++ == cut) p.Resume(false); };
+                p.PitClearAll();
+                Check(p.trace == Open + "#clear".Substring(0, cut) && p.enter < 0,
+                      "no further character or Enter after expiry at " + cut);
+            }
+            p = new Probe();
+            Clock.Ms = 1940;
+            p.atWait = (n, ms) => {
+                if (n != 3) return;
+                // A ticket has no independent timeout during regular refresh.
+                foreach (int t in new[] { 1999, 2999, 3999, 4999 })
+                {
+                    Clock.Ms = t;
+                    p.Observe(10 + t / 1000.0);
+                    Check(p.Ticket == p.first, "uninterrupted advancing session");
+                }
+            };
+            p.PitClearAll();
+            p.Expect("#clear", "fresh updates throughout scheduler delay");
+            p = new Probe();
+            p.PitFuelSetMax();
+            p.PitFuelSetMax();
+            p.PitFuelSetZero();
+            Check(p.trace == Open + "#fuel +150" + Submit + Open + "#fuel 0.01" + Submit +
+                  Open + "#fuel 0.01" + Submit, "legacy alternating and dedicated ZERO");
+
+            p = new Probe();
+            Clock.Ms = 1999;
+            p.Observe(10);
+            Clock.Ms = 2000;
+            p.Observe(12);
+            Check(p.Ticket.HasValue && p.Ticket != p.first, "frozen repeat cannot renew the deadline");
+        }
+
+        static void Preparation()
+        {
+            var p = new Probe();
+            p.beforeSlot = () => p.Resume(false);
+            p.TriggerCustomMessageSlot(1);
+            Check(p.trace == "", "custom slot cannot reacquire authority");
+            p.beforeSlot = null;
+            p.TriggerCustomMessageSlot(1);
+            p.Expect("test", "later custom press");
+
+            foreach (string path in new[] { "push", "save", "norm", "source", "enable", "disable", "arm" })
+            {
+                p = new Probe();
+                if (path == "enable") p.fuel.TelemetryFuelFillEnabled = false;
+                if (path == "disable") p.PitFuelControlModeCycle();
+                if (path == "arm") p.PitFuelControlSetPush();
+                p.trace = "";
+                p.beforeFuelSnapshot = () => {
+                    p.beforeFuelSnapshot = null;
+                    p.Resume(false);
+                };
+                switch (path)
+                {
+                    case "push": p.PitFuelControlSetPush(); break;
+                    case "save": p.PitFuelControlSetSave(); break;
+                    case "norm": p.PitFuelControlSetNorm(); break;
+                    case "source": p.PitFuelControlSourceCycle(); break;
+                    default: p.PitFuelControlModeCycle(); break;
+                }
+                Check(p.beforeFuelSnapshot == null && p.trace == "", "expired preparation " + path);
+                p._pitFuelControlEngine.OnTelemetryTick();
+                p._pitFuelControlEngine.OnLapCross();
+                Check(p.trace == "", "no queued fuel work " + path);
+            }
+            p = new Probe();
+            p.Observe(0, true);
+            p.PitTyreControlSetAuto();
+            Check(p._pitTyreControlEngine.Mode == PitTyreControlMode.Auto && p.trace == "", "offline configuration");
+            p.beforeFuelSnapshot = () => {
+                p.beforeFuelSnapshot = null;
+                p.Observe(10.1);
+            };
+            p.PitFuelControlSetPush();
+            Check(p.Ticket.HasValue && p.trace == "", "no initial ticket cannot become a send");
+            Check(p.TryPreparePitAction(out var send, out _), "eligible manual ticket");
+            p.PluginManager[T+"IsReplayPlaying"] = true;
+            p.Observe(10.2);
+            p.PluginManager[T+"IsReplayPlaying"] = false;
+            p.Observe(10.3);
+            p._pitTyreControlEngine.SetWet(send);
+            Check(p.trace == "", "pre-veto tyre ticket refused");
+            p.PitTyreControlSetDry();
+            p.PitTyreControlModeCycle();
+            p.PitTyreControlSetOff();
+            Check(p.trace == Open + "#t tc 0" + Submit + Open + "#t tc 2" + Submit +
+                  Open + "#cleartires" + Submit, "new manual tyre actions");
+        }
+
+        static void Feedback()
+        {
+            foreach (string failure in new[] { "window", "chat", "char", "submit", "confirm" })
+            {
+                var p = new Probe { failure = failure };
+                p.PitToggleAutoFuel();
+                string reason = failure == "char" || failure == "submit" ? "SEND" : failure.ToUpperInvariant();
+                Check(p._pitCommandEngine.DisplayText == "PIT CMD " + reason + " FAIL" &&
+                      p._pitCommandEngine.Severity == 4, "specific failure " + reason);
+            }
+            foreach (bool gap in new[] { false, true })
+            {
+                var p = new Probe();
+                int reads = 0;
+                p.PluginManager.BeforeRead = key => {
+                    if (key != T+"dpAutoFuel" || ++reads != 2) return;
+                    if (gap) p.Resume(false);
+                    p.PluginManager[key] = true;
+                };
+                p.PitToggleAutoFuel();
+                p.Expect("#!autofuel", "one submission before confirmation");
+                Check(reads == 2 && (gap ? !p._pitCommandEngine.Active :
+                      p._pitCommandEngine.DisplayText == "MFD A/F ON"), "authority after confirmation read");
+            }
+        }
+
+        static void Controls()
+        {
+            var p = new Probe();
+            Clock.Ms = 1935;
+            p.PitClearAll();
+            p.Expect("#clear", "last millisecond");
+            Check(p.enter == 1999, "eligible before expiry");
+            foreach (int age in new[] { 1936, 1940, 1960, 1999, 2000 })
+            {
+                p = new Probe();
+                Clock.Ms = age;
+                p.PitClearAll();
+                string prefix = age == 2000 ? "" : age == 1999 ? "<Escape+><Escape->" :
+                    age == 1960 ? Open : Open + "#clear";
+                Check(p.trace == prefix && p.enter < 0 && !p.Ticket.HasValue, "stopped at " + age);
+                p.Observe(12.125);
+                Check(p.trace == prefix && p.Ticket.HasValue && p.Ticket != p.first, "no automatic retry on return");
+                p.PitClearAll();
+                Check(p.trace == prefix + Open + "#clear" + Submit, "new press allowed");
+            }
+
+            foreach (string change in new[] { "offline", "session", "driver", "spectator",
+                     "simulator", "host replay", "unknown", "unknown spectator", "team frozen", "solo frozen" })
+            {
+                bool frozen = change.EndsWith("frozen");
+                bool solo = change == "solo frozen" || change == "unknown spectator";
+                p = new Probe(!solo);
+                Clock.Ms = frozen ? 1940 : 40;
+                p.atWait = (n, ms) => {
+                    if (n != 3) return;
+                    Clock.Ms = frozen ? 2000 : 100;
+                    var v = p.PluginManager;
+                    v[T+"IsReplayPlaying"] = change == "simulator";
+                    v[G+"Spectating"] = change == "spectator";
+                    if (change == "unknown spectator") v[G+"Spectating"] = null;
+                    if (change == "host replay") v[G+"ReplayMode"] = "Replay";
+                    if (change == "unknown") v[G+"ReplayMode"] = v[G+"IsReplay"] = null;
+                    if (change == "driver") v[Row+"UserID"] = 8;
+                    if (change == "session") v[T+"SessionNum"] = 2;
+                    p.Observe(frozen ? 10 : 10.1, change == "offline");
+                    if (change != "session") Check(!p.Ticket.HasValue, "veto " + change);
+                    Clock.Ms++;
+                    v[T+"IsReplayPlaying"] = v[G+"Spectating"] = v[G+"IsReplay"] = false;
+                    v[G+"ReplayMode"] = "Live";
+                    v[Row+"UserID"] = 7;
+                    p.Observe(frozen ? 12.001 : 10.101);
+                    Check(p.Ticket.HasValue && p.Ticket != p.first, "epoch after " + change);
+                };
+                p.PitClearAll();
+                Check(p.trace == Open + "#clear", "old stage after " + change);
+            }
+            // Start while fresh, then wait much longer than the ordinary 12 ms.
+            p = new Probe();
+            p.atWait = (n, ms) => { if (n == 3) p.Resume(); };
+            p.PitClearAll();
+            Check(p.trace == Open + "#clear" && p.enter < 0, "long scheduler stall");
+        }
+
+        static void BeforeCapture()
+        {
+            // An initial ticket must survive preparation unchanged until raw admission.
+            var p = new Probe();
+            Clock.Ms = 1999;
+            p.beforeFuelSnapshot = () => {
+                p.beforeFuelSnapshot = null;
+                Clock.Ms = 2000;
+                p.PluginManager[T+"IsReplayPlaying"] = true;
+                p.Observe(12);
+                Check(!p.Ticket.HasValue && p.trace == "", "veto before raw capture");
+                Clock.Ms = 2001;
+                p.PluginManager[T+"IsReplayPlaying"] = false;
+                p.Observe(12.001);
+                Check(p.Ticket.HasValue && p.Ticket != p.first, "new ticket before raw capture");
+            };
+            p.PitFuelControlSetPush();
+            Check(p.trace == "", "no admission for pre-veto action");
+            p.PitFuelControlSetPush();
+            p.Expect("#fuel 8", "qualified later press");
+
+            p = new Probe();
+            Clock.Ms = 1999;
+            p.PluginManager.BeforeRead = key => {
+                if (key != T+"dpAutoFuel") return;
+                p.PluginManager.BeforeRead = null;
+                p.Resume();
+            };
+            p.PitToggleAutoFuel();
+            Check(p.trace == "" && p.enter < 0, "expired before-state read");
+        }
+
+        static void Confirmations()
+        {
+            foreach (bool returnBeforeRead in new[] { true, false })
+            {
+                var p = new Probe();
+                Clock.Ms = 1860;
+                int reads = 0;
+                p.PluginManager.BeforeRead = key => { if (key == T+"dpAutoFuel") reads++; };
+                p.atWait = (n, ms) => {
+                    if (n != 4) return;
+                    Check(ms == 180 && p.enter == 1924 && reads == 1, "confirmation follows submission");
+                    p.PluginManager[T+"dpAutoFuel"] = true;
+                    if (returnBeforeRead) p.Resume();
+                };
+                p.PitToggleAutoFuel();
+                p.Expect("#!autofuel", "one original submit only");
+                Check(p.waits == 4 && reads == 1 && !p._pitCommandEngine.Active,
+                      "no confirmation after expiry");
+            }
+            var q = new Probe();
+            q.PitFuelControlSetPush();
+            q.Expect("#fuel 8", "one manual request");
+            Clock.Ms = 2100;
+            q.Observe(12.1);
+            Check(!q._pitFuelControlEngine.TryClearExpiredPendingOwnedRequest("early"), "expectation pending");
+            Clock.Ms = 3064;
+            q.Observe(13.064);
+            Check(q._pitFuelControlEngine.TryClearExpiredPendingOwnedRequest("due"), "expectation expires");
+            q._pitFuelControlEngine.OnTelemetryTick();
+            q.Expect("#fuel 8", "no repeat on timeout");
+
+            q = new Probe();
+            q.PitTyreControlSetAuto();
+            q._pitTyreControlEngine.OnTelemetryTick();
+            Check(q.trace == "", "initial unknown truth waits");
+            q.Resume();
+            q.tyre.HasTireServiceSelection = true;
+            q.tyre.WeatherDeclaredWet = true;
+            q._pitTyreControlEngine.OnTelemetryTick();
+            q._pitTyreControlEngine.OnTelemetryTick();
+            q.Expect("#t tc 2", "new AUTO evaluation uses resumed weather once");
+
+            q = new Probe();
+            q.PitFuelControlSetPush();
+            q.PitFuelControlModeCycle();
+            Check(q._pitFuelControlEngine.AutoArmed, "fuel auto armed");
+            q.trace = "";
+            q.Resume();
+            q._pitFuelControlEngine.OnLapCross();
+            Check(q.trace == "", "no new target");
+            q.fuel.TargetPushLitres = 9;
+            q._pitFuelControlEngine.OnLapCross();
+            q.Expect("#fuel 9", "new lap decision uses new target");
+
+            q = new Probe();
+            q.PitFuelControlSetPush();
+            q.PitFuelControlModeCycle();
+            q.trace = "";
+            q.beforeFuelSnapshot = () => {
+                q.beforeFuelSnapshot = null;
+                q.Resume(false);
+            };
+            q.PitFuelControlSetSave();
+            q._pitFuelControlEngine.OnLapCross();
+            Check(q.trace == "" && q._pitFuelControlEngine.AutoArmed &&
+                  q._pitFuelControlEngine.Source == PitFuelControlSource.Push, "no deferred SAVE");
+            q.fuel.TargetPushLitres = 10;
+            q._pitFuelControlEngine.OnLapCross();
+            q.Expect("#fuel 10", "prior armed selection still follows current target");
+
+            foreach (bool cycle in new[] { false, true })
+            {
+                q = new Probe();
+                q.PitFuelControlSetPush();
+                q.PitFuelControlModeCycle();
+                q.trace = "";
+                q.waits = 0;
+                Clock.Ms = 1940;
+                q.atWait = (n, ms) => {
+                    if (n != 3) return;
+                    q.Resume(false);
+                    // A resumed DataUpdate can reach OnLapCross before the
+                    // waiting manual call gets CPU time to observe rejection.
+                    Check(q._pitFuelControlEngine.TargetLitres == 8, "pending source not published");
+                    q._pitFuelControlEngine.OnLapCross();
+                };
+                if (cycle) q.PitFuelControlSourceCycle();
+                else q.PitFuelControlSetSave();
+                Check(q.trace == Open + "#fuel 4" && q._pitFuelControlEngine.AutoArmed &&
+                      q._pitFuelControlEngine.Source == PitFuelControlSource.Push, "uncommitted source leaked to AUTO");
+                q.trace = "";
+                if (cycle) q.PitFuelControlSourceCycle();
+                else q.PitFuelControlSetSave();
+                q.Expect("#fuel 4", "new authenticated press commits SAVE");
+                Check(q._pitFuelControlEngine.Source == PitFuelControlSource.Save &&
+                      q._pitFuelControlEngine.TargetLitres == 4 &&
+                      q._pitCommandEngine.DisplayText == "AUTO REFUEL SET SAVE 4L", "committed source and feedback");
+            }
+        }
+
+#if MAX
+        static void MaxControls()
+        {
+            foreach (string change in new[] { "resume", "stale", "veto" })
+            {
+                var p = new Probe();
+                Clock.Ms = 1999;
+                p.PluginManager.BeforeRead = key => {
+                    if (key != T+"PitSvFuel") return;
+                    p.PluginManager.BeforeRead = null;
+                    if (change == "resume") p.Resume();
+                    else if (change == "stale") Clock.Ms = 2000;
+                    else
+                    {
+                        p.PluginManager[T+"IsReplayPlaying"] = true;
+                        p.Observe(11.999);
+                        p.PluginManager[T+"IsReplayPlaying"] = false;
+                        Clock.Ms = 2001;
+                        p.Observe(12.001);
+                    }
+                };
+                p.PitFuelControlSetMax();
+                Check(p.PluginManager.BeforeRead == null, "reached MAX input");
+                Check(p.trace == "", "MAX blocked before transport " + change);
+            }
+            var q = new Probe();
+            q.atWait = (n, ms) => {
+                if (n != 2) return;
+                Task.Run(() => q.PitFuelControlSetMax()).GetAwaiter().GetResult();
+                Check(q.trace == Open, "MAX refused during manual raw send");
+                bool ordinary = Task.Run(() => q.ExecutePitCommand(PitCommandAction.ClearAll)).GetAwaiter().GetResult();
+                Check(ordinary, "legacy manual sends retain shared admission");
+            };
+            q.PitFuelControlSetPush();
+            Check(q.trace == Open + Open + "#clear" + Submit + "#fuel 8" + Submit, "no queued MAX");
+            q = new Probe();
+            q.atWait = (n, ms) => {
+                if (n != 2) return;
+                bool nested = Task.Run(() => q.ExecutePitCommand(PitCommandAction.ClearAll)).GetAwaiter().GetResult();
+                Check(!nested, "contention rejected");
+            };
+            q.PitFuelControlSetMax();
+            q.Expect("#fuel +500", "exclusive without queue");
+            q = new Probe();
+            Clock.Ms = 1940;
+            q.PitFuelControlSetMax();
+            Check(q.trace == Open + "#fuel +500" && q.enter < 0, "stale MAX at submit");
+            q.Observe(12.004);
+            q._pitFuelControlEngine.OnTelemetryTick();
+            Check(q.enter < 0, "no deferred MAX submit");
+        }
+#endif
+
+        static void Main()
+        {
+            Dispatch();
+            StageBoundaries();
+            Preparation();
+            Feedback();
+            Controls();
+            BeforeCapture();
+            Confirmations();
+#if MAX
+            MaxControls();
+#endif
+            Console.WriteLine("  checks " + checks);
+        }
+    }
+}

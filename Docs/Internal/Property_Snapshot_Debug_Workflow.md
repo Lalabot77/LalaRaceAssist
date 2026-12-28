@@ -3,6 +3,10 @@
 Validated against commit: HEAD
 Last updated: 2026-12-20
 
+## STRATEGY 020A · Fuel guidance
+
+The existing FuelStrategy group includes the 49 [Fuel.Guidance properties](../Subsystems/Strategy/DASH_003_Fuel_Contract.md) via the Fuel. prefix and AttachCore inventory. Check revision, state, sources and per-row statuses alongside the existing deltas. Do not promote zero or empty snapshot cells to valid evidence. No new group, periodic capture or trace is required. Native host visibility remains unverified.
+
 ## Purpose and ownership
 This page is the **canonical internal workflow guide** for Property Snapshot debugging operations:
 - manual snapshot workflow,
