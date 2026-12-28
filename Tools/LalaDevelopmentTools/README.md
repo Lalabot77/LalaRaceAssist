@@ -1,6 +1,6 @@
 # Lala Development Tools
 
-**[002IB5B2 process exit verification](Exit_002IB5B2.md) · process checks PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [exchange correction](Exchange_002IB5B1.md). Each guard independently checks its retained process signal and repeats enumeration after exit. The holder requires both terminal proofs. An initial idle file read failed before permission. Hold installed qualification. Windows endurance remains open.
+**[002IB5B3 idle advertisement availability](Availability_002IB5B3.md) · targeted PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [exit checks](Exit_002IB5B2.md). The controller permits one bounded reread of a temporarily unavailable idle advertisement. Run 2 lacked required independent process metadata. Hold installed idle qualification. Windows endurance remains open.
 
 **[002IB4 supervised singles](Protection_002IB4.md#supervised-spielberg-runtime) · first FAIL with late Replay in the surviving launcher, second PASS with automatic return.** Both recovered. No allocation remains. Hold further runtime for protection review.
 

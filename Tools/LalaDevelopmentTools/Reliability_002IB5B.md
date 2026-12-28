@@ -1,5 +1,7 @@
 # WORKFLOW 002IB5B — Controller and Guard Reliability Correction
 
+[002IB5B3 follow-up](Availability_002IB5B3.md) · the initial and paired idle reader now handles a temporarily missing name within the original cutoffs. Targeted checks passed. A separate witness identity failure reset combined qualification to 0/3. The evidence below records the earlier revision.
+
 **Laptop · existing WORKFLOW 002IB5A · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · offline only**
 
 [002IB5B1 follow-up](Exchange_002IB5B1.md) corrected the exchange handoff and reached the paired setter fault. Two separate process fixtures failed in the new combined run. This page retains the original 0.6.1.0 observations.

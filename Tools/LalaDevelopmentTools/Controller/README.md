@@ -1,6 +1,8 @@
-# WORKFLOW 002IB5B2 — Local controller
+# WORKFLOW 002IB5B3 — Local controller
 
-**[002IB5B2 process exit verification](../Exit_002IB5B2.md) · process checks PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [exchange correction](../Exchange_002IB5B1.md). Each guard independently checks its retained process signal and repeats enumeration after exit. The holder requires both terminal proofs. An initial idle file read failed before permission. Hold installed qualification. Windows endurance remains open.
+**[002IB5B3 idle advertisement availability](../Availability_002IB5B3.md) · targeted PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [exit checks](../Exit_002IB5B2.md). The controller permits one bounded reread of a temporarily unavailable idle advertisement. Run 2 lacked required independent process metadata. Hold installed idle qualification. Windows endurance remains open.
+
+[Campaign.ps1](Campaign.ps1) uses the original 15 s preparation cutoff supplied by [ProtectedSession.ps1](ProtectedSession.ps1). Keep the holder and controller together. An idle open may be repeated once after 10 ms only for Windows error 2 or 32 with enough time left. Check the original expiry, dispatch margin, campaign and handoff limits before acceptance. Require a complete, fresh, correctly bound generation. Older A data cannot qualify B. No new SDK fields, request retries or dispatch retries. [Test-Idle.ps1](Test-Idle.ps1) exercises this policy and runs last in the combined protection group.
 
 [WindowsExchange.cs.txt](WindowsExchange.cs.txt) is required alongside the controller and by both independent workers. The pulse publisher requires local extended rename support. Open receipt journals allow the worker to append. The guard queries the kernel image even before the user-mode loader has populated the module list. A missing image, wrong session, unexpected window or wrong campaign branch stops admission. [Test-Combined.ps1](Test-Combined.ps1) runs one fixed offline profile. Preserve any failure and stop the series.
 

@@ -1,5 +1,7 @@
 # WORKFLOW 002IB5B2 — Process Exit Verification Correction
 
+[002IB5B3 follow-up](Availability_002IB5B3.md) · the initial and paired idle reader now handles a temporarily missing name within the original cutoffs. Targeted checks passed. A separate witness identity failure reset combined qualification to 0/3. The evidence below records the earlier revision.
+
 **Laptop · existing WORKFLOW 002IB5B1 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · offline only**
 
 **Process exit verification PASS within the isolated fixtures. Combined qualification FAIL, 0/3.** The final revision passed all protection and refusal checks. An initial idle advertisement was missing on a controller read before permission or dispatch. Idle SimHub qualification remains blocked.

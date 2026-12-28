@@ -1,3 +1,7 @@
+## WORKFLOW 002IB5B3 — Idle Advertisement and File Exchange Availability Correction (#881)
+
+[Availability and evidence](../Tools/LalaDevelopmentTools/Availability_002IB5B3.md) · OWNER REVIEW · **targeted PASS, combined FAIL 0/3** at `912e18f5`. The controller permits one bounded reread of a missing or sharing-blocked idle file. All original cutoffs apply. Development Tools 0.6.2.0 unchanged. Run 1 passed all 41 checks. Run 2 failed the independent process identity check. No retry. Hold installed idle qualification for witness review. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.
+
 ## WORKFLOW 002IB5B2 — Process Exit Verification Correction (#881)
 
 [Exit checks and verification](../Tools/LalaDevelopmentTools/Exit_002IB5B2.md) · OWNER REVIEW · **process checks PASS, combined FAIL 0/3** at `f3303bd5`. Each guard verifies its own pinned process and fresh census before retiring a stale launcher observation. The controller and holder require both workers' exit records. Bounded private faults retained. Development Tools 0.6.2.0 unchanged. An initial idle file read failed before permission. Hold installed qualification. No installed activity or merge. 002IB remains unqualified. Windows endurance open. 002J and 003 on hold.
