@@ -1,5 +1,7 @@
 # WORKFLOW 002IB5A — Autonomous Process Lifecycle Protection and Recovery
 
+[002IB5B2 follow-up](Exit_002IB5B2.md) · process checks PASS, combined FAIL 0/3. The later guard requires an exact retained signal, valid OS time and fresh census for launcher retirement. Final closure now requires independent signals for all consumed branches. The following evidence records the earlier revision.
+
 **Historical partial offline evidence · Laptop · existing WORKFLOW 002IB5 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · offline fixtures only**
 
 [002IB5B reliability follow-up](Reliability_002IB5B.md) retains this baseline. Combined qualification failed before the paired setter injection. Installed qualification remains on hold.

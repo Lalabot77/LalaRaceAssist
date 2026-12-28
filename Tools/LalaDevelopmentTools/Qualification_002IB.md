@@ -1,6 +1,6 @@
 # WORKFLOW 002IB — Successive Controller-Managed Replay Qualification
 
-**[002IB5B1 exchange correction](Exchange_002IB5B1.md) · combined FAIL, 0/3.** Development Tools 0.6.2.0 reached the intended second setter fault after correcting the [previous handoff race](Reliability_002IB5B.md). Short and Late stopped near launcher exit. Installed qualification and unattended use remain on hold.
+**[002IB5B2 process exit verification](Exit_002IB5B2.md) · process checks PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [exchange correction](Exchange_002IB5B1.md). Each guard independently checks its retained process signal and repeats enumeration after exit. The holder requires both terminal proofs. An initial idle file read failed before permission. Hold installed qualification. Windows endurance remains open.
 
 **002IB1 · [offline correction](#002ib1-offline-correction) · [two supervised campaigns FAIL](#002ib1-supervised-campaigns) · recovery PASS · laptop released.**
 

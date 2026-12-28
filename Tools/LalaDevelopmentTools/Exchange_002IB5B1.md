@@ -1,5 +1,7 @@
 # WORKFLOW 002IB5B1 — Recording Exchange State Ownership Correction
 
+[002IB5B2 follow-up](Exit_002IB5B2.md) · process checks PASS, combined FAIL 0/3. The later guard requires an exact retained signal, valid OS time and fresh census for launcher retirement. Final closure now requires independent signals for all consumed branches. The following evidence records the earlier revision.
+
 **Laptop · existing WORKFLOW 002IB5B · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · offline only**
 
 **Exchange handoff and paired setter fault PASS. Combined qualification FAIL · 0/3.** Two guard checks failed near the exit of an already verified process. The first batch was preserved. No second batch, installed qualification or further implementation.

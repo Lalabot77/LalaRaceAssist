@@ -1,3 +1,7 @@
+## WORKFLOW 002IB5B2 — Process Exit Verification Correction (#881)
+
+[Exit checks and verification](../../Tools/LalaDevelopmentTools/Exit_002IB5B2.md) · OWNER REVIEW · **process checks PASS, combined FAIL 0/3** at `f3303bd5`. Each guard verifies its own pinned process and fresh census before retiring a stale launcher observation. The controller and holder require both workers' exit records. Bounded private faults retained. Development Tools 0.6.2.0 unchanged. An initial idle file read failed before permission. Hold installed qualification. No installed activity or merge. 002IB remains unqualified. Windows endurance open. 002J and 003 on hold.
+
 ## WORKFLOW 002IB5B1 — Recording Exchange State Ownership Correction (#881)
 
 [Offline results and guard timeline](../../Tools/LalaDevelopmentTools/Exchange_002IB5B1.md) · OWNER REVIEW · **combined FAIL, 0/3 clean** at `ad7002d1`. Development Tools 0.6.2.0 binds each permission, departure and return to one recording. Private worker exceptions are retained. Both handoff schedules and the second setter fault passed. Short and Late failed at the guard exit check. No retry, installed operation, production change or merge. Hold idle qualification, unattended use, 002J and 003. 002IB remains unqualified.

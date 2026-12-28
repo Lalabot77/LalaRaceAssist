@@ -1,5 +1,7 @@
 # WORKFLOW 002IB4 — Identity-Bound CLI Forwarding Protection
 
+[002IB5B2 follow-up](Exit_002IB5B2.md) · process checks PASS, combined FAIL 0/3. The later guard requires an exact retained signal, valid OS time and fresh census for launcher retirement. Final closure now requires independent signals for all consumed branches. The following evidence records the earlier revision.
+
 **[002IB5A autonomous process recovery](Recovery_002IB5A.md) · OWNER REVIEW.** The offline continuation replaces original-only shutdown for controlled campaigns. The historical record below is unchanged.
 
 **Laptop · [supervised results](#supervised-spielberg-runtime) · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · no runtime allocation**
