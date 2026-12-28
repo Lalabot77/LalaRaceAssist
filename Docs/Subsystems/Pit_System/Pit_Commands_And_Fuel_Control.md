@@ -20,6 +20,12 @@ It combines:
 
 This is the canonical technical document for the pit/custom command stack and replaces ad-hoc split references across unrelated subsystem pages.
 
+## Custom message metadata
+
+The [ten dashboard bindings](../../Internal/SimHubParameterInventory.md#custom-message-buttons) use the same zero-based collection position as `TriggerCustomMessageSlot`. Slot 01 reads row 0 and slot 10 reads row 9. Each getter reads the current row, so replacement, reload and live edits need no separate cache, subscription or telemetry update. The slot setter and load normalization still own label trimming and defaults. A missing row gives an empty label and false without creating a row or saving settings.
+
+`Configured` tests for nonblank message text only. It can remain true while idle, in replay, while spectating or with stale telemetry. Only the existing action path checks dispatch authority and publishes feedback. The metadata omits the chat text. Existing post-action `Pit.Command.LastRaw` diagnostics are unchanged.
+
 ## Inputs (source + cadence)
 - Driver actions from SimHub Controls & Events / dash touch bindings.
 - Live telemetry/state confirmation inputs used by stateful pit toggles (fuel/tyres/repair/auto-fuel).

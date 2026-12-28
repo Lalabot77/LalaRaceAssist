@@ -34,6 +34,9 @@ internal sealed class ShiftCases
 
     public static void Run()
     {
+#if ISOLATED
+        Case("S.enabled", () => new ShiftExport().CheckEnabled());
+#endif
         Case("S.gears", () => new ShiftCases().Gears());
         Case("S.cues", () => new ShiftCases().Cues());
         Case("S.rate", () => new ShiftCases().Rate());

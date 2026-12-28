@@ -8096,6 +8096,10 @@ namespace LaunchPlugin
         private const string GlobalSettingsFileName = "GlobalSettings.json";
         private const string GlobalSettingsLegacyFileName = "LalaLaunch.GlobalSettings_V2.json";
 
+        // Reuse boxed Boolean values for allocation-free reads through Func<object>.
+        private static readonly object BoxedTrue = true;
+        private static readonly object BoxedFalse = false;
+
         private readonly Dictionary<string, Func<object>> _attachedCoreGetters = new Dictionary<string, Func<object>>(StringComparer.Ordinal);
         private void AttachCore(string name, Func<object> getter)
         {
@@ -8164,6 +8168,28 @@ namespace LaunchPlugin
                     _dashboardAvailableVersionCheckTask = null;
                     return;
                 }
+            }
+        }
+
+        private void AttachCustomMessageExports()
+        {
+            // AttachCore getters return object. Box both flags once at registration.
+            object configured = true;
+            object unconfigured = false;
+            for (int slotNumber = 1; slotNumber <= CustomPitMessageSlotCount; slotNumber++)
+            {
+                int index = slotNumber - 1;
+                string prefix = $"Pit.CustomMessage{slotNumber:00}";
+
+                CustomMessageSlot ReadSlot()
+                {
+                    var slots = Settings?.CustomMessages;
+                    return slots != null && index < slots.Count ? slots[index] : null;
+                }
+
+                AttachCore(prefix + ".Name", () => ReadSlot()?.Name ?? string.Empty);
+                AttachCore(prefix + ".Configured", () =>
+                    string.IsNullOrWhiteSpace(ReadSlot()?.MessageText) ? unconfigured : configured);
             }
         }
 
@@ -9100,6 +9126,7 @@ namespace LaunchPlugin
             AttachCore("OfflineDataModule", () => Settings?.OfflineDataModule == true ? 1 : 0);
             AttachCore("PitScreenActive", () => _pitScreenActive);
             AttachCore("PitScreenMode", () => _pitScreenMode);
+            AttachCustomMessageExports();
             AttachCore("Pit.Command.DisplayText", () => _pitCommandEngine.DisplayText);
             AttachCore("Pit.Command.Active", () => _pitCommandEngine.Active);
             AttachCore("Pit.Command.Severity", () => _pitCommandEngine.Severity);
@@ -9231,6 +9258,7 @@ namespace LaunchPlugin
             AttachCore("ZeroTo100Delta", () => _zeroTo100Delta);
             AttachCore("ZeroTo100Time", () => _hasValidLaunchData ? _zeroTo100LastTime : 0);
 
+            AttachCore("ShiftAssist.Enabled", () => Settings?.ShiftAssistEnabled == true ? BoxedTrue : BoxedFalse);
             AttachCore("ShiftAssist.ActiveGearStackId", () => _shiftAssistActiveGearStackId ?? "Default");
             AttachCore("ShiftAssist.TargetRPM_CurrentGear", () => _shiftAssistTargetCurrentGear);
             AttachCore("ShiftAssist.ShiftRPM_G1", () => GetShiftAssistTargetRpmForGear(1));
@@ -12566,6 +12594,18 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info($"[LalaPlugin:PitFuel] {fuelVisit} litres={_actualFuel.Litres?.ToString("R") ?? "n/a"} debrief={_pitDebrief?.ServiceFuelAddedLitres:R}");
                 SessionSummaryRuntime.OnFuelAdded(_currentSessionToken, _actualFuel.Litres);
             }
+            if (_actualFuel.Started || fuelVisit != PitFuelMeasurement.Result.None || (wasInLane && !inLane))
+            {
+                try
+                {
+                    bool completed = fuelVisit == PitFuelMeasurement.Result.Completed;
+                    Engineer.ObserveService(pitSubject, _actualFuel.Started, completed ? EngineerFuelResult.Completed :
+                        fuelVisit == PitFuelMeasurement.Result.Interrupted ? EngineerFuelResult.Interrupted :
+                        EngineerFuelResult.Unknown, completed ? _actualFuel.Litres : null,
+                        TryReadNullableBool(stallSignal) == false);
+                }
+                catch (Exception) { Engineer.Suspend(); }
+            }
             UpdateFinishTiming(
                 pluginManager,
                 data,
@@ -13350,7 +13390,8 @@ namespace LaunchPlugin
             int laps = Convert.ToInt32(data.NewData?.CompletedLaps ?? 0);
 
             // --- 250ms group: things safe to refresh at ~4 Hz ---
-            if (_poll250ms.ElapsedMilliseconds >= 250)
+            bool engineerTick = _poll250ms.ElapsedMilliseconds >= 250;
+            if (engineerTick)
             {
                 _poll250ms.Restart();
                 UpdateLiveMaxFuel(pluginManager);
@@ -13364,13 +13405,31 @@ namespace LaunchPlugin
                     _msgSystem.MaintainMsgCxTimers();
 
                 _msgV1Engine?.Tick(data);
+            }
+
+            // Sample existing Opponents outputs on the coherent Engineer line callback.
+            // All unrelated 250 ms work and service input capture retain their cadence.
+            if (engineerTick || Engineer.AtLine(pitSubject))
+            {
                 try
                 {
-                    if (Settings.EngineerTracking && pitSubject.Fresh && isRaceSessionNow)
+                    if (engineerTick && Settings.EngineerTracking && pitSubject.Fresh && isRaceSessionNow)
                         Engineer.SetInputs(CaptureEngineerInputs(pluginManager, pitSubject));
                     Engineer.Publish(pitSubject, key => pluginManager.GetPropertyValue(key), _carSaEngine?.Outputs,
                         _opponentsEngine, Settings.EngineerTraffic && _msgSystem.Enabled ? _msgSystem.OvertakeApproachLine : null, TrackWetnessLabel,
-                        SessionType >= 400 && SessionType <= 430);
+                        SessionType >= 400 && SessionType <= 430,
+                        Settings.EngineerTracking && pitSubject.Fresh && Settings.LeagueClassEnabled &&
+                        IsLeagueRaceContextClassPresentationActive() ? ResolvePlayerClassPresentationName(pitSubject.Player.Value) : null,
+                        _h2hEngine?.Outputs,
+                        Settings.EngineerTracking && pitSubject.Fresh && Settings.LeagueClassEnabled &&
+                        IsLeagueRaceContextClassPresentationActive() ? new Func<int,string,string>((id, name) =>
+                        {
+                            var info = ResolveLeagueClassDriverInfo(id, name);
+                            return info.Valid ? info.Name : null;
+                        }) : _opponentsEngine == null || _opponentsEngine.CurrentNativeClassState == OpponentsEngine.NativeClassState.Unresolved
+                            ? new Func<int,string,string>((id, name) => null) : null,
+                        _carSaEngine == null ? null : new H2HEngine.FixedSectorCacheReader(_carSaEngine.TryGetFixedSectorCacheSnapshot),
+                        id => _badUserIds.Contains(id) ? "BAD" : _friendUserIds.Contains(id) ? "FRIEND" : null, !engineerTick);
                 }
                 catch (Exception) { Engineer.Suspend(); }
             }
@@ -23751,8 +23810,10 @@ namespace LaunchPlugin
                 TyreSeconds = Positive(matchingPlan ? FuelCalculator.TireChangeTime : profile?.TireChangeTime ?? 0),
                 LaneLoss = Positive(laneOnly) + PitExitTransitionAllowanceSec,
                 RepairAvailable = used >= 0 && repairs > used,
-                Service = (litres, tyres) => litres > 0 && !(rate > 0) ? (double?)null :
-                    PitServiceTimeModel.Calculate(rules, litres, rate, tyres, PitBoxModeledServiceOverheadSeconds, nec).ServiceSecondsWithOverhead
+                Regulation = PitServiceTimeModel.NormalizeRegulation(rules),
+                NecPercent = nec,
+                Service = (litres, tyres) => litres > 0 && !(rate > 0) ? null :
+                    PitServiceTimeModel.Calculate(rules, litres, rate, tyres, PitBoxModeledServiceOverheadSeconds, nec)
             };
         }
 

@@ -1,5 +1,9 @@
 # Race Engineer
 
+## CORE 029 · Driver observation
+
+This draft preserves the [003F source](https://github.com/Lalabot77/LalaRaceAssist/commit/47ea4d1d772effb01a89716bc4f0808dd46c696f) and [003G tablet contract](https://github.com/Lalabot77/LalaRaceAssist/blob/8ed026227b460c536557825be3195dc8500252b7/Docs/Subsystems/Race_Engineer.md). EngineerContext selects the represented team. EngineerSession projects coherent crossing comparisons, qualified credentials and weather. Missing authority can withdraw fields independently. Use the installed 003G DEV v0.1.1 for passive observation only. The repository package remains on main’s design. See [limits and pairing](../Internal/Connected_Race_029.md).
+
 For operating procedures see the [Race Engineer team guide](../Features/Race_Engineer_Guide.md).
 
 ## Actual fuel for future Follow work

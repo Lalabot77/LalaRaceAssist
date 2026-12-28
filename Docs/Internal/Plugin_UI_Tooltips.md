@@ -251,7 +251,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 
 ## Shift Assist controls
 - `ProfilesManagerView.xaml` L251: `SHIFT` tab header for per-profile shift controls.
-- `ProfilesManagerView.xaml` L257: `Enable Shift Assist` toggle exists without a tooltip string.
+- `ProfilesManagerView.xaml` · `Enable Shift Assist` has no tooltip. Its checked value is available as `LalaLaunch.ShiftAssist.Enabled` even when the engine is idle.
 - `ProfilesManagerView.xaml` L274-L280: `Shift Light` toggle and duration tooltip clarify canonical `ShiftAssist.ShiftLight` latch/export semantics.
 - `ProfilesManagerView.xaml` L320-L356: `Shift Light Mode` label/selector tooltip says audio is controlled separately by Shift Sound / Urgent sound.
 - `ProfilesManagerView.xaml` L373: `Shift Sound` toggle exists without a tooltip string.
@@ -274,6 +274,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
   - the obsolete direct-transport note has been removed from the Pit Commands binding UI,
   - no `Pit command transport` combo/tooltip is exposed; pit/custom commands use fixed plugin-owned direct window-message transport.
 - `DashesTabView.xaml` now includes a collapsed `Custom Messages` expander in the Bindings tab with 10 rows; each row has a `Label` textbox tooltip (friendly feedback name), `Message` textbox tooltip (message text to send), and a binding row for `LalaLaunch.CustomMessage01..10`.
+  - Pit/PitExit snapshots include the [label and configured flag](SimHubParameterInventory.md#custom-message-buttons) for each slot. The flag reflects nonblank Message input. Both editor tooltips are unchanged.
 - `GlobalSettingsView.xaml` `Mute Shift Assist sound in replay` tooltip says replay sessions suppress only Shift Assist audio while lights, learning, and other Shift Assist logic continue normally.
 - `GlobalSettingsView.xaml` `Shift Assist Debug CSV` tooltip explains per-tick diagnostic CSV logging.
 - `GlobalSettingsView.xaml` `Shift Assist Debug Max Hz` textbox tooltip documents valid range (1..60 Hz).

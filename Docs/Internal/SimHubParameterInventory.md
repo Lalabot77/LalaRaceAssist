@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+CORE 029 retains [634 Engineer registrations](https://github.com/Lalabot77/LalaRaceAssist/blob/8ed026227b460c536557825be3195dc8500252b7/Docs/Reviews/2026-12-24_Race_Engineer_003G/Engineer.csv) with [003F validity and units](https://github.com/Lalabot77/LalaRaceAssist/blob/8ed026227b460c536557825be3195dc8500252b7/Docs/Internal/SimHubParameterInventory.md). All RE fields belong to CarOppH2H. Registration alone cannot validate a live subject.
+
 CORE 021 clears the unfinished `Fuel.Pit.Box.EntryFuel` and `Fuel.Pit.AddedSoFar` gauge and invalidates interrupted fuel intervals. No binding names or units change. `Fuel.*` (including this gauge) remains in FuelStrategy and `Pit.*` remains in PitPitExit. [Boundaries](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle).
 
 ### Race Engineer Overview v0.3 (#904)
@@ -393,6 +395,7 @@ Shift Assist runtime/settings notes:
 
 | Exported name | Type | Units / meaning | Update cadence | Defined in |
 | --- | --- | --- | --- | --- |
+| ShiftAssist.Enabled | bool (`System.Boolean` value, [`System.Object` catalogue declaration on 9.13.11](https://github.com/Lalabot77/LalaRaceAssist/blob/3e79176ce2723de5b3aaf083897db6111d168d5a/Docs/Reviews/2026-12-28_Shift_Assist_028A/README.md)) | Read-only `LalaLaunch.ShiftAssist.Enabled` mirrors the global Enable Shift Assist checkbox. Default and missing settings give `false`. Independent of driver samples, engine state, lights and learning. | On read, including after a toggle, edit or settings reload. | `LalaLaunch.cs` · `AttachCore` reads `Settings.ShiftAssistEnabled` · ShiftAssist snapshot group. |
 | ShiftAssist.ActiveGearStackId | string | Active gear stack id read from `DataCorePlugin.GameRawData.SessionData.CarSetup.Chassis.GearsDifferential.GearStack` (falls back to `Default`). | Per tick. | `LalaLaunch.cs` — `EvaluateShiftAssist` + `AttachCore`. |
 | ShiftAssist.TargetRPM_CurrentGear | int | Current gear target RPM resolved from active car profile + active gear stack; when profile target is `0`, falls back to `DataCorePlugin.GameData.CarSettings_CurrentGearRedLineRPM` if available (else `0`). | Per tick. | `LalaLaunch.cs` — `EvaluateShiftAssist` + `AttachCore`. |
 | ShiftAssist.ShiftRPM_G1..ShiftAssist.ShiftRPM_G8 | int | Active-stack target RPM values for each source gear, exported directly for dash display and tuning overlays. | Per tick. | `LalaLaunch.cs` — per-gear target resolver + `AttachCore`. |
@@ -416,7 +419,7 @@ Shift Assist runtime/settings notes:
 | ShiftAssist.Learn.Samples_G1..ShiftAssist.Learn.Samples_G8 | int | Count of valid passive curve samples retained per source gear for active stack (sample progress `N`). | Per tick. | `ShiftAssistLearningEngine.cs` sample store + `LalaLaunch.cs` export. |
 | ShiftAssist.Learn.LearnedRpm_G1..ShiftAssist.Learn.LearnedRpm_G8 | int | Adjacent-gear speed-domain solved learned shift RPM per source gear (`0` until curve coverage, ratio readiness, and stability are satisfied). | Per tick. | `ShiftAssistLearningEngine.cs` sample aggregation + `LalaLaunch.cs` export. |
 | ShiftAssist.Learn.Locked_G1..ShiftAssist.Learn.Locked_G8 | bool | Active-stack per-gear lock state; locked gears are preserved during learning auto-apply/reset workflows. | Per tick. | `LalaLaunch.cs` active profile stack lock state + `AttachCore`. |
-| ShiftAssist.State | string | Runtime evaluator state (`Off` / `On` / `NoData` / `Cooldown`). | Per tick. | `ShiftAssistEngine.cs` state machine + `LalaLaunch.cs` export. |
+| ShiftAssist.State | string | Runtime evaluator state (`Off` / `On` / `NoData` / `Cooldown`). Without driver samples it can be `Off` while `ShiftAssist.Enabled` is true. | Per tick. | `ShiftAssistEngine.cs` state machine + `LalaLaunch.cs` export. |
 | ShiftAssist.Debug.AudioDelayMs | int | Most recent measured delay between trigger and `SoundPlayer` issue time (ms), clamped and session-local. | Per tick. | `LalaLaunch.cs` — `EvaluateShiftAssist` + `AttachCore`. |
 | ShiftAssist.Debug.AudioDelayAgeMs | int | Age (ms) of `AudioDelayMs`; returns `-1` when no measurement exists yet this session. | Per tick. | `LalaLaunch.cs` — `GetShiftAssistAudioDelayAgeMs` + `AttachCore`. |
 | ShiftAssist.Debug.AudioIssued | bool | Pulse true when an audio issue timestamp is captured this tick. | Per tick. | `LalaLaunch.cs` — `EvaluateShiftAssist` + `AttachCore`. |
@@ -510,9 +513,30 @@ Dash Control action surface now includes `DarkModeBrightnessDecrease`, `DarkMode
 
 Dark Mode binding warning: When `Use Lovely True Dark` is enabled and Lovely is available, Lovely controls `DarkMode.Active` even if Mode is `Off`, and `BrightnessPct` stays on the user slider value (no auto scaling while Lovely drives). `OpacityPct` remains the final dim value published to dashes. `ModeText` remains tied to `Mode` only (`Off`/`Manual`/`Auto`). `LalaLaunch.ToggleDarkMode` is ignored to prevent conflicting toggles. Do not bind both Lovely and LalaLaunch dark-mode toggles to the same physical input.
 
-Settings persistence note (not runtime SimHub exports): `MonitorSystemEnabled` gates dashboard-facing MonitorSystem publication and `EnableMonitorEventCsv` gates the debug-only `MonitorSystem_Events.csv` writer; neither field is a SimHub export. `PitCommandTransportMode` (`0=Auto`, `1=LegacyForegroundSendInput`, `2=DirectMessageOnly`) is retained only as ignored legacy persisted data so old settings load safely; pit/custom dispatch is fixed to direct window-message transport and Settings no longer shows a transport selector. `PitCommandsAutoFocusPreview` (legacy persisted field; no longer shown in Settings UI) and `CustomMessages[1..10].Name/MessageText` are persisted UI/settings fields in `LaunchPluginSettings` used by Settings-tab editors and custom-message dispatch. Custom-message slot collection changes still save immediately, while slot `Name`/`MessageText` typing is debounced (500 ms settle window) before writing settings; pending debounced saves are flushed during normal tick/shutdown so latest settled text persists across restarts. These settings fields are intentionally not attached via `AttachCore/AttachVerbose`.
+Settings persistence note (not runtime SimHub exports): `MonitorSystemEnabled` gates dashboard-facing MonitorSystem publication and `EnableMonitorEventCsv` gates the debug-only `MonitorSystem_Events.csv` writer; neither field is a SimHub export. `PitCommandTransportMode` (`0=Auto`, `1=LegacyForegroundSendInput`, `2=DirectMessageOnly`) is retained only as ignored legacy persisted data so old settings load safely; pit/custom dispatch is fixed to direct window-message transport and Settings no longer shows a transport selector. `PitCommandsAutoFocusPreview` is also legacy data and has no editor.
 
 Pit action surface note (Controls & Events): plugin-owned pit actions include `Pit.ClearAll`, `Pit.ClearTires`, `Pit.ToggleFuel`, `Pit.FuelSetZero`, `Pit.FuelAdd1`, `Pit.FuelRemove1`, `Pit.FuelAdd10`, `Pit.FuelRemove10`, `Pit.FuelSetMax`, `Pit.ToggleTiresAll`, `Pit.ToggleFastRepair`, `Pit.ToggleAutoFuel`, `Pit.Windshield`, `Pit.FuelControl.SourceCycle`, `Pit.FuelControl.ModeCycle`, `Pit.FuelControl.SetPush`, `Pit.FuelControl.SetNorm`, `Pit.FuelControl.SetSave`, `Pit.FuelControl.SetDataLive`, `Pit.FuelControl.SetDataPlan`, `Pit.FuelControl.CycleData`, legacy `Pit.FuelControl.SetPlan`, `Pit.TyreControl.ModeCycle`, `Pit.TyreControl.SetOff`, `Pit.TyreControl.SetDry`, `Pit.TyreControl.SetWet`, and `Pit.TyreControl.SetAuto`. League Class control surface now also includes plugin action `LeagueClass.ToggleEnabled` (toggles `Settings.LeagueClassEnabled`, applies existing enable-mode guard, reloads resolver state, and on enable performs a quiet CSV self-check reload in CSV-capable modes when CSV file exists but valid rows are not loaded; missing/empty path does not block enable). In plugin Bindings → Pit Commands, tyre-control binding UI now intentionally exposes only `Pit.TyreControl.ModeCycle`; direct `SetOff/SetDry/SetWet/SetAuto` remain available in SimHub Controls & Events / Dash Studio. Pit Fuel Control binding UI exposes `Pit.FuelControl.CycleData` as `Fuel Data Cycle`, and canonical DATA actions (`SetDataLive`, `SetDataPlan`, `CycleData`). Monitor System toggle action `MonitorSystemToggle` toggles the existing monitor-enabled setting and uses existing `MonitorSystem.Text` for state. Custom-message actions are also plugin-owned (`CustomMessage01..CustomMessage10`), with text/labels authored in Bindings → Custom Messages (not as dash-side raw chat literals).
+
+## Custom message buttons
+
+`LalaLaunch.AttachCustomMessageExports` registers these read-only properties through `AttachCore` at startup. The action column lists the existing Controls & Events bindings. Property Snapshot includes both properties per slot in **Pit/PitExit** (`PitPitExit`).
+
+| Action | Label (string) | Configured (bool) |
+| --- | --- | --- |
+| `LalaLaunch.CustomMessage01` | `LalaLaunch.Pit.CustomMessage01.Name` | `LalaLaunch.Pit.CustomMessage01.Configured` |
+| `LalaLaunch.CustomMessage02` | `LalaLaunch.Pit.CustomMessage02.Name` | `LalaLaunch.Pit.CustomMessage02.Configured` |
+| `LalaLaunch.CustomMessage03` | `LalaLaunch.Pit.CustomMessage03.Name` | `LalaLaunch.Pit.CustomMessage03.Configured` |
+| `LalaLaunch.CustomMessage04` | `LalaLaunch.Pit.CustomMessage04.Name` | `LalaLaunch.Pit.CustomMessage04.Configured` |
+| `LalaLaunch.CustomMessage05` | `LalaLaunch.Pit.CustomMessage05.Name` | `LalaLaunch.Pit.CustomMessage05.Configured` |
+| `LalaLaunch.CustomMessage06` | `LalaLaunch.Pit.CustomMessage06.Name` | `LalaLaunch.Pit.CustomMessage06.Configured` |
+| `LalaLaunch.CustomMessage07` | `LalaLaunch.Pit.CustomMessage07.Name` | `LalaLaunch.Pit.CustomMessage07.Configured` |
+| `LalaLaunch.CustomMessage08` | `LalaLaunch.Pit.CustomMessage08.Name` | `LalaLaunch.Pit.CustomMessage08.Configured` |
+| `LalaLaunch.CustomMessage09` | `LalaLaunch.Pit.CustomMessage09.Name` | `LalaLaunch.Pit.CustomMessage09.Configured` |
+| `LalaLaunch.CustomMessage10` | `LalaLaunch.Pit.CustomMessage10.Name` | `LalaLaunch.Pit.CustomMessage10.Configured` |
+
+- `Name` reads the current **Bindings → Custom Messages → Label**, including the normal default (`Custom Msg 1` through `Custom Msg 10`). A label can exist with no message. A missing row or null name returns an empty string.
+- `Configured` is true only when the corresponding **Message** contains a non-whitespace character. Missing settings, a missing collection or row, and null, empty or whitespace-only text give false. The flag conveys no permission, transport readiness or delivery result. These properties never return the message body.
+- Both read `Settings.CustomMessages` by position on each request. Edits are visible on the next read, independently of the 500 ms save debounce. Collection changes still request an immediate save. Normal updates and shutdown flush pending saves subject to the existing settings protections. See the [settings and dispatch contract](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#custom-message-metadata).
 
 ## Friends
 | Exported name | Type | Units / meaning | Update cadence | Defined in |
