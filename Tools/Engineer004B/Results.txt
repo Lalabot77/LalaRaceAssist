@@ -1,0 +1,86 @@
+kind cut attempted admitted attemptedIO replaced receipts effects
+Save half 0 0 0 0 0 0
+Save unflushed 0 0 0 0 0 0
+Save prepared 0 0 0 0 0 0
+Save journal 0 0 0 0 0 0
+Save pending 0 0 0 0 0 0
+Save enter 0 0 0 0 0 0
+Save admitted 1 1 0 0 0 0
+Save replace 1 1 1 0 0 0
+Save replaced 1 1 1 1 0 1
+Save terminal 1 1 1 1 0 1
+Save published 1 1 1 1 1 1
+Apply half 0 0 0 0 0 0
+Apply unflushed 0 0 0 0 0 0
+Apply prepared 0 0 0 0 0 0
+Apply journal 0 0 0 0 0 0
+Apply pending 0 0 0 0 0 0
+Apply enter 0 0 0 0 0 0
+Apply admitted 1 1 0 0 0 0
+Apply replace 1 1 1 0 0 0
+Apply replaced 1 1 1 1 0 1
+Apply terminal 1 1 1 1 0 1
+Apply published 1 1 1 1 1 1
+Undo half 0 0 0 0 0 0
+Undo unflushed 0 0 0 0 0 0
+Undo prepared 0 0 0 0 0 0
+Undo journal 0 0 0 0 0 0
+Undo pending 0 0 0 0 0 0
+Undo enter 0 0 0 0 0 0
+Undo admitted 1 1 0 0 0 0
+Undo replace 1 1 1 0 0 0
+Undo replaced 1 1 1 1 0 1
+Undo terminal 1 1 1 1 0 1
+Undo published 1 1 1 1 1 1
+First admitted 1 1 0 0 0 0
+First replaced 1 1 1 1 0 1
+Return admitted 1 1 0 0 0 0
+Return replaced 1 1 1 1 0 1
+Retired admitted 1 1 0 0 0 0
+Retired replaced 1 1 1 1 0 1
+Successor admitted 1 1 0 0 0 0
+Successor replaced 1 1 1 1 0 1
+Reset admitted 1 1 0 0 0 0
+Reset replaced 1 1 1 1 0 1
+Report admitted 1 1 0 0 0 0
+Report replaced 1 1 1 1 0 1
+PASS Apply denied
+PASS Apply withdraw
+PASS Apply changed
+PASS Apply late
+CALLBACKS edit 600 ms 47.480
+DRAIN edit ms 1.284
+PASS Apply edit
+CALLBACKS shutdown 600 ms 20.766
+DRAIN shutdown ms 1.274
+PASS Apply shutdown
+CALLBACKS switch 600 ms 29.341
+DRAIN switch ms 1.881
+PASS Apply switch
+CALLBACKS journalwait 600 ms 95.396
+DRAIN journalwait ms 4.292
+PASS Apply journalwait
+PASS Apply iofail
+PASS Apply missing
+PASS Apply service
+PASS Save missing
+PASS Save iofail
+PASS Undo missing
+PASS Undo iofail
+PASS Retired denied
+PASS Retired iofail
+PASS Successor denied
+PASS Successor iofail
+PASS Queue failure
+PASS Queue ordered
+PASS Combined ok
+PASS Visits ok
+PASS backup
+PASS older
+PASS corrupt
+PASS truncated
+PASS nojournal
+PASS payload
+PASS wrongpath
+PASS legacybackup
+LOAD 960 elapsedMs=5107.22 journalBytes=550417 eventBytes=728 coldMs=51.332 prep50/95=1.553/2.546 replace50/95=0.051/0.129

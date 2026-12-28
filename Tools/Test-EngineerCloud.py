@@ -146,10 +146,10 @@ internal partial class OwnerCases {""",
     (out / "OwnerCases.cs").write_text(source("Tools/EngineerOwnerCases"))
 
 
-def run(out):
+def project(out):
     owner_probes(out)
     (out / "RecoveryCases.cs").write_text(source("Tools/EngineerRecoveryCases"))
-    for name in ("EngineerSession", "EngineerContext", "EngineerOperations", "EngineerKeypad", "EngineerTrial", "EngineerRecovery",
+    for name in ("EngineerStore", "EngineerSession", "EngineerContext", "EngineerOperations", "EngineerKeypad", "EngineerTrial", "EngineerRecovery",
                  "EngineerComparisons", "EngineerEnvironment", "EngineerGapTrend", "EngineerPlan", "EngineerOverview", "CarSASlot", "CarSAStyleResolver", "StintFuelMath",
                  "PitObservation", "DriverAuthority", "PitServiceTimeModel"):
         (out / (name + ".cs")).write_text(source(name))
@@ -192,6 +192,10 @@ def run(out):
     <Reference Include="Newtonsoft.Json" HintPath="$(MSBuildToolsPath)/Newtonsoft.Json.dll" />
   </ItemGroup>
 </Project>""")
+
+
+def run(out):
+    project(out)
     env = dict(os.environ, TMPDIR=str(out), DOTNET_CLI_TELEMETRY_OPTOUT="1")
     subprocess.run(["dotnet", "run", "--configuration", "Release"], cwd=out, env=env, check=True)
     def processes(folder, *phases):

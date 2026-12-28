@@ -10130,7 +10130,7 @@ namespace LaunchPlugin
 
         public void End(PluginManager pluginManager)
         {
-            Engineer.Flush();
+            Engineer.Shutdown();
             // Shutdown behavior for launch traces is close/flush only.
             // Explicit runtime abort/invalid paths own discard decisions.
             _telemetryTraceLogger?.EndService();

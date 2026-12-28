@@ -1,3 +1,11 @@
+## ENGINEER 004C — Legacy Persistence Reconciliation Integrity (#1034 #1040 #900 #881)
+
+User-facing and internal · [EngineerStore reconciliation](../Subsystems/Race_Engineer.md#004c--legacy-reconciliation) protects confirmed fuel, local reserve and service evidence before backup rotation. Ambiguous legacy pairs stay at Recovery required. Measured anchors, working edits, compatible older reports and later operator corrections retain their separate semantics. [Regression evidence](../../Tools/Engineer004B/Legacy.md). No new schema, export, setting, host message, authority or calculation change.
+
+## ENGINEER 004B — Recovery Persistence Integrity (#1034 #900 #881)
+
+User-facing and internal · [Event storage](../Subsystems/Race_Engineer.md#004b--event-persistence) now refuses ambiguous file sets and protects operation identity across backup rotation. Confirmed observation progress and lap survive reload when available. A reset retains protection under isolated admission. Preserve the whole event set before downgrade. [Tests and qualification](../../Tools/Engineer004B/README.md). No shared authority, calculation, command, dashboard or release change.
+
 ## ENGINEER 005B — Fuel Confirmation HMI Refinement (#881 #900 #904 #1030)
 
 User-facing · [Offline comparison](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png). Screen 10 now explains missing burn, missing quantity or a locked report on a grey control. Amber and cyan require the existing confirmation permission and a closed keypad. Updated the native binding tests, operator steps and illustrated briefing. No calculation, action, property, log, setting or eligibility changes.

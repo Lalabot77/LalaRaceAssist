@@ -73,7 +73,11 @@ namespace LaunchPlugin
         public EngineerCheckpoint Recovery;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public int? PitReservePercent;
-        [JsonIgnore] internal bool ProtectedReserve;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        internal bool ProtectedReserve;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        internal Guid Transaction;
+        [JsonIgnore] internal EngineerOperation Proposal;
         [JsonIgnore] internal long? ReserveEpoch;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string RecoveryChecksum;
@@ -104,111 +108,6 @@ namespace LaunchPlugin
             copy.Actual = Actual.Select(s => s.Copy()).ToList();
             copy.Current = Current?.Copy();
             return copy;
-        }
-    }
-
-    internal sealed class EngineerStore
-    {
-        private readonly string _path;
-        internal EngineerStore(string folder, string key)
-        {
-            using (var sha = SHA256.Create())
-                _path = Path.Combine(folder, BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-", "") + ".json");
-        }
-
-        internal EngineerEvent Read(string key)
-        {
-            if (!File.Exists(_path))
-            {
-                if (File.Exists(_path + ".bak") || File.Exists(_path + ".tmp")) throw new InvalidDataException();
-                return new EngineerEvent { Key = key };
-            }
-            var bytes = File.ReadAllBytes(_path);
-            EngineerEvent doc;
-            using (var reader = new StreamReader(new MemoryStream(bytes)))
-                doc = JsonConvert.DeserializeObject<EngineerEvent>(reader.ReadToEnd());
-            if (doc == null || doc.Schema != 1 || doc.Key != key || doc.Operations == null || doc.Actual == null || doc.Drivers == null ||
-                !(doc.Through >= 0 && doc.Through < double.PositiveInfinity) || !doc.Operations.Valid() || doc.Trips < 0 ||
-                doc.Operations.Quantity.HasValue != doc.Operations.ReportedAt.HasValue || doc.Operations.ReportedAt > doc.Through ||
-                (doc.Operations.Quantity.HasValue && !doc.Operations.Burn.HasValue) ||
-                doc.Total < 0 || doc.Trips > doc.Actual.Count ||
-                doc.Drivers.Any(d => d == null || !(d.At >= 0 && d.At <= doc.Through && d.User > 0)) ||
-                doc.Drivers.Zip(doc.Drivers.Skip(1), (a,b) => a.At > b.At).Any(x => x) ||
-                doc.Actual.Any(s => s == null || (!s.Partial && !s.End.HasValue) || s.End > doc.Through || s.Start > doc.Through) ||
-                doc.Actual.Zip(doc.Actual.Skip(1), (a,b) => a.Start > b.Start || a.End > b.Start).Any(x => x) ||
-                (doc.Current != null && (doc.Current.End.HasValue || doc.Current.Start > doc.Through ||
-                    doc.Actual.Any(a => a.Start > doc.Current.Start || a.End > doc.Current.Start))) ||
-                doc.Actual.Any(s => s == null || !ValidStint(s)) || (doc.Current != null && !ValidStint(doc.Current)))
-                throw new InvalidDataException();
-            if (doc.PitReservePercent.HasValue && (doc.PitReservePercent < 0 || doc.PitReservePercent > 30 ||
-                doc.PitReservePercent % 5 != 0)) throw new InvalidDataException("Invalid event reserve.");
-            doc.ProtectedReserve = doc.PitReservePercent.HasValue;
-            if (doc.Checksum() != doc.RecoveryChecksum) throw new InvalidDataException("Recovery data changed.");
-            doc.Recovery?.Validate(doc);
-            _committed = doc.Recovery;
-            using (var sha = SHA256.Create()) _identity = Convert.ToBase64String(sha.ComputeHash(bytes));
-            return doc;
-        }
-
-        private static bool ValidStint(EngineerStint s) =>
-            (s.Decision == null || (s.LaneSeconds.HasValue && s.Decision.Valid())) &&
-            (!s.DriverChanged || s.End.HasValue) &&
-            (s.FuelResult == EngineerFuelResult.Unknown ? !s.FuelDriver.HasValue && !s.ActualFuelAdded.HasValue :
-                s.End.HasValue && s.FuelDriver > 0 && (s.FuelResult == EngineerFuelResult.Interrupted ?
-                    !s.ActualFuelAdded.HasValue : s.FuelResult == EngineerFuelResult.Completed &&
-                    (!s.ActualFuelAdded.HasValue || s.ActualFuelAdded >= 0 && s.ActualFuelAdded < double.PositiveInfinity))) &&
-            (!s.TimingGap || (s.Partial && s.CounterGap && !s.Points.HasValue)) &&
-            (s.Note == null || s.Note.Length <= 500) && (!s.LaneSeconds.HasValue ||
-                (s.End.HasValue && s.LaneSeconds >= 0 && s.LaneSeconds < double.PositiveInfinity)) &&
-            s.Start >= 0 && s.Start < double.PositiveInfinity && (!s.End.HasValue || s.End >= s.Start) &&
-            !(s.Points < 0 || s.InitialPoints < 0 || s.FirstLap < 0 || s.LastLap < 0) && s.Pace != null && s.Pace.All(x => x > 20 && x < 900);
-
-        private string _identity;
-        private string Identity()
-        {
-            using (var sha = SHA256.Create())
-            using (var file = File.OpenRead(_path)) return Convert.ToBase64String(sha.ComputeHash(file));
-        }
-
-        internal void Save(string snapshot)
-        {
-            Prepare(snapshot, false);
-            Commit();
-        }
-
-        private string _pendingIdentity;
-        internal void Prepare(string snapshot, bool checkRevision)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path));
-            string tmp = _path + ".tmp";
-            byte[] json = Encoding.UTF8.GetBytes(snapshot);
-            using (var file = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                file.Write(json, 0, json.Length);
-                file.Flush(true);
-            }
-            if (checkRevision && (_identity == null || Identity() != _identity))
-                throw new InvalidDataException("Event changed on disk.");
-            using (var sha = SHA256.Create()) _pendingIdentity = Convert.ToBase64String(sha.ComputeHash(json));
-        }
-
-        // Accessed only on the existing ordered writer. An ordinary observation save
-        // must never publish a new identity after the replacement write failed.
-        private EngineerCheckpoint _committed;
-        internal void Commit(EngineerCheckpoint next = null, EngineerCheckpoint retired = null)
-        {
-            if (retired != null)
-                EngineerPlan.Require(_committed?.Superseded == true && _committed.PlanId == retired.PlanId &&
-                    _committed.Revision == retired.Revision && next.PlanId != retired.PlanId &&
-                    next.Revision > retired.Revision, "Prior checkpoint retirement was not committed.");
-            else if (_committed != null && next != null)
-                EngineerPlan.Require(next.PlanId == _committed.PlanId && (!_committed.Superseded || next.Superseded),
-                    "Checkpoint identity changed outside replacement.");
-            string tmp = _path + ".tmp";
-            if (File.Exists(_path)) File.Replace(tmp, _path, _path + ".bak");
-            else File.Move(tmp, _path);
-            _identity = _pendingIdentity;
-            _committed = next;
         }
     }
 
@@ -299,6 +198,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                _decision++;
                 EndObservation(EngineerFuelResult.Interrupted);
                 InterruptRecovery();
                 InterruptComparisons();
@@ -324,6 +224,7 @@ namespace LaunchPlugin
         private void Open(EngineerFrame f, string folder)
         {
             Suspend();
+            _successorOf = null;
             _returning = false;
             RecoveryMessage = null;
             _failed = false;
@@ -367,12 +268,12 @@ namespace LaunchPlugin
             {
                 var saved = _loading.GetAwaiter().GetResult();
                 if (saved.Through > f.Time) throw new InvalidDataException();
-                if (saved.Recovery != null && (!AuthorityFor(f).HasValue || !(progress >= saved.Recovery.Progress)))
+                if (saved.Recovery != null && (Admit == null || !AuthorityFor(f).HasValue || !(progress >= saved.Recovery.Progress)))
                 {
                     Storage = "Recovery held";
                     return false;
                 }
-                if (saved.ProtectedReserve && (AdmitReserve == null || !AuthorityFor(f).HasValue || !progress.HasValue))
+                if (saved.ProtectedReserve && (Admit == null || !AuthorityFor(f).HasValue || !progress.HasValue))
                 {
                     Storage = "Reserve held";
                     return false;
@@ -384,8 +285,9 @@ namespace LaunchPlugin
                 _driver = Record.Drivers.LastOrDefault()?.User;
                 Storage = "Local";
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                RecoveryMessage = ex is IOException ? "Storage busy or inaccessible" : "Reconciliation required";
                 _store = null;
                 Storage = "Recovery required";
             }
@@ -393,92 +295,162 @@ namespace LaunchPlugin
             return true;
         }
 
-        internal void Flush()
+        internal void Flush() => Drain(false);
+        internal void Shutdown() => Drain(true);
+
+        private void Drain(bool shutdown)
         {
             System.Threading.Tasks.Task pending;
             lock (Sync)
             {
                 // Plugin End may be the final callback, without an explicit Suspend.
-                if (!_committing && !_returning && Record?.Recovery != null && Clock > Record.Recovery.Through)
+                if (!_committing && !_returning && Record?.Recovery?.Superseded == false && Clock > Record.Recovery.Through)
                     Save();
+                if (shutdown) _ending = true;
                 pending = _tail;
             }
             try { pending.GetAwaiter().GetResult(); }
             catch (Exception) { /* A failed read is handled by Loaded on the next update. */ }
         }
 
-        // Synthetic only. Admission returns the bound write or null, never a passive
-        // eligibility result. CORE 026B supplies no production admission API.
-        internal Func<long, Action, Action> AdmitReserve { private get; set; }
+        // Set only by isolated qualification fixtures. The same provider owns
+        // every protected snapshot, including reserve changes within recovery.
+        internal Func<EngineerWrite, EngineerFrame, IEngineerAdmission> Admit { private get; set; }
+        private bool _ending;
+        private EngineerCheckpoint _successorOf;
 
         private bool ProtectReserve()
         {
             var epoch = QualifiedEpoch();
-            if (AdmitReserve == null || !epoch.HasValue) return false;
+            if (Admit == null || !epoch.HasValue) return false;
             Record.ReserveEpoch = epoch;
-            Record.ProtectedReserve = true; // keep protecting ordinary saves after a reset to inherited
+            Record.ProtectedReserve = true;
             Record.PitReservePercent = _reservePercent;
             return true;
-        }
-
-        private void CommitSnapshot(EngineerStore store, EngineerEvent snapshot, long? epoch, Action commit)
-        {
-            if (!snapshot.ProtectedReserve) { commit(); return; }
-            Action admitted;
-            lock (Sync)
-            {
-                EngineerPlan.Require(_store == store && epoch.HasValue && snapshot.ReserveEpoch == epoch &&
-                    QualifiedEpoch() == epoch && snapshot.PitReservePercent == _reservePercent &&
-                    snapshot.Operations.Revision == Ops.Revision, "Event reserve write withdrawn.");
-                admitted = AdmitReserve?.Invoke(epoch.Value, commit);
-            }
-            EngineerPlan.Require(admitted != null, "No admission for event reserve.");
-            admitted();
         }
 
         private void Save(EngineerCheckpoint retired = null, long? epoch = null)
         {
             var store = _store;
-            if (store == null || _loading != null) return;
-            if (retired == null && Record.Recovery != null && !QualifiedEpoch().HasValue) return;
-            if (Record.ProtectedReserve)
+            if (store == null || _loading != null || _ending || store.Blocked) return;
+            bool protect = Record.Recovery != null || Record.ProtectedReserve || Admit != null;
+            if (protect)
             {
                 epoch = epoch ?? QualifiedEpoch();
-                if (!epoch.HasValue || AdmitReserve == null) { _failed = true; return; }
+                if (!epoch.HasValue || Admit == null)
+                {
+                    _failed = true;
+                    RecoveryMessage = "No current admission · changes unsaved";
+                    return;
+                }
             }
+            string kind = retired != null ? "Successor" : _returning ? "Return" :
+                Record.Recovery?.Superseded == true ? "Retired" : Record.Recovery != null ? "Checkpoint" : "Save";
             StampObservation();
             _saveVersion++;
             var snapshot = Record.Snapshot();
+            snapshot.Proposal = new EngineerOperation(store);
+            snapshot.Transaction = snapshot.Proposal.Id;
+            QueueWrite(snapshot, retired, epoch, kind, null);
+        }
+
+        private void QueueWrite(EngineerEvent snapshot, EngineerCheckpoint retired, long? epoch,
+            string kind, RecoveryPreview preview)
+        {
+            var store = _store;
+            var origin = preview?.Frame ?? _lastObservation;
+            var provider = Admit;
+            var authority = RecoveryAuthority;
+            int version = _saveVersion, decision = _decision;
+            var source = retired ?? Record.Recovery;
+            int forecast = ForecastRevision;
+            int visits = Record.Actual.Count;
+            bool CurrentRequest()
+            {
+                if (_store != store || _loading != null || authority != RecoveryAuthority || provider != Admit ||
+                    !epoch.HasValue || QualifiedEpoch() != epoch || _decision != decision ||
+                    _lastObservation.Active != origin.Active || _lastObservation.Local != origin.Local ||
+                    _lastObservation.Player != origin.Player || _lastObservation.Driving != origin.Driving ||
+                    _lastObservation.Spectating != origin.Spectating || _lastObservation.Generation != origin.Generation ||
+                    _lastObservation.Time < origin.Time || snapshot.Key != Record.Key ||
+                    snapshot.Operations.Revision != Ops.Revision || visits != Record.Actual.Count ||
+                    snapshot.ProtectedReserve != Record.ProtectedReserve ||
+                    (snapshot.ProtectedReserve && (snapshot.ReserveEpoch != epoch || snapshot.PitReservePercent != _reservePercent)))
+                    return false;
+                // An explicit retirement may already have a dependent successor queued.
+                if (retired == null && source?.Superseded == true && source == _successorOf) return true;
+                if (retired != null && (_successorOf != retired || forecast != ForecastRevision)) return false;
+                return version == _saveVersion && source == Record.Recovery && (preview == null || Current(preview));
+            }
+
+            IEngineerAdmission Enter(EngineerWrite prepared)
+            {
+                lock (Sync) return CurrentRequest() ? provider(prepared, _lastObservation) : null;
+            }
+
             _tail = _tail.ContinueWith(_ =>
             {
-                bool failed = false;
+                bool committed = false;
+                string error = null;
                 try
                 {
+                    if (store.Blocked) return;
                     BeforeWrite?.Invoke();
-                    if (snapshot.Recovery == null && !snapshot.ProtectedReserve) store.Save(snapshot.Encode());
-                    else
-                    {
-                        snapshot.Recovery?.Validate(snapshot);
-                        store.Prepare(snapshot.Encode(), true);
-                        if (retired == null) CommitSnapshot(store, snapshot, epoch, () => store.Commit(snapshot.Recovery));
-                        else lock (Sync)
-                        {
-                            EngineerPlan.Require(_store == store && epoch.HasValue && QualifiedEpoch() == epoch,
-                                "Authority changed while replacing the checkpoint.");
-                            CommitSnapshot(store, snapshot, epoch, () => store.Commit(snapshot.Recovery, retired));
-                        }
-                    }
+                    committed = store.Write(snapshot, retired, origin, epoch, preview?.Acknowledgement(), kind,
+                        epoch.HasValue ? (Func<EngineerWrite, IEngineerAdmission>)Enter : null);
                 }
-                catch (Exception) { failed = true; }
-                lock (Sync)
+                catch (Exception ex)
                 {
-                    if (_store != store) return;
-                    _failed = failed;
-                    if (failed && retired != null && Record.Recovery?.PlanId == snapshot.Recovery.PlanId)
+                    store.Stop();
+                    error = ex is IOException ? "Storage busy or interrupted · reconciliation required" :
+                        "Transaction uncertain · reconciliation required";
+                }
+                finally
+                {
+                    lock (Sync)
                     {
-                        Record.Recovery = retired;
-                        _loadedPlan = Guid.Empty;
-                        Detach();
+                        if (preview != null) _committing = false;
+                        if (_store == store)
+                        {
+                            bool current = committed && (epoch == null || CurrentRequest());
+                            if (retired != null) _successorOf = null;
+                            if (!committed)
+                            {
+                                if (store.Blocked || (preview == null && version == _saveVersion)) _failed = true;
+                                RecoveryMessage = error ?? (store.Blocked ? "Reconciliation required" :
+                                    "Admission refused · review current evidence");
+                                if (retired != null && Record.Recovery == source)
+                                {
+                                    Record.Recovery = retired;
+                                    _loadedPlan = Guid.Empty;
+                                    Detach();
+                                }
+                            }
+                            else if (preview != null || retired != null)
+                            {
+                                if (current && !_ending)
+                                {
+                                    _failed = false;
+                                    if (preview != null) PublishRecovery(snapshot.Recovery, preview);
+                                    else
+                                    {
+                                        Record.Recovery = snapshot.Recovery;
+                                        _loadedPlan = snapshot.Recovery.PlanId;
+                                        FollowKey = Record.Key;
+                                        UpdateDrift();
+                                    }
+                                }
+                                else
+                                {
+                                    // A late completion is evidence only. Do not overwrite
+                                    // later observations or allow stale lineage to rotate it.
+                                    store.Stop();
+                                    _failed = true;
+                                    RecoveryMessage = "Committed after change · reopen event";
+                                }
+                            }
+                            else if (version == _saveVersion && current) _failed = false;
+                        }
                     }
                 }
             }, System.Threading.Tasks.TaskScheduler.Default);

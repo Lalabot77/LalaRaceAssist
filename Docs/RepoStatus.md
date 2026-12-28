@@ -1,3 +1,11 @@
+## ENGINEER 004C — Legacy Persistence Reconciliation Integrity
+
+DRAFT HOLD · [Legacy pair evidence](../Tools/Engineer004B/Legacy.md) on #1040 from 0f6f1fa2. The Cloud writer protected all 47 conflicting pairs in two processes. All 20 compatible controls passed. Keep #1034 open pending integrated Windows qualification, including native interruption, sharing, endurance and CORE authority. No operational recovery or production acceptance.
+
+## ENGINEER 004B — Recovery Persistence Integrity
+
+DRAFT HOLD · [Cloud results and Windows gates](../Tools/Engineer004B/README.md) · dependent on #1030 at 7610a58e. Integrated local journal, restart checks and ordered admission fixture. Keep #1034 open. No production authority, Windows verification, deployment, release or Daytona acceptance.
+
 ## ENGINEER 005B — Fuel Confirmation HMI Refinement
 
 HOLD · Draft #1030 · [Screen 10 evidence](Reviews/2026-12-28_Race_Engineer_005B/README.md). Presentation only. The confirmation button stays grey whenever its tap is disabled. Global alerts remain independent. Offline verification passed 20 presentation cases, 81 combinations and the applicable 005A checks. Windows qualification, native interaction and shared authority integration remain open. Retain ENGINEER 002–005 and all production holds.

@@ -6,6 +6,19 @@ using LaunchPlugin;
 
 internal static class EngineerRecoveryCases
 {
+    private sealed class Ticket : IEngineerAdmission
+    {
+        private EngineerWrite _bound;
+        internal Ticket(EngineerWrite write) { _bound = write; }
+        public bool TryTake(EngineerWrite write)
+        {
+            if (write != _bound || write == null) return false;
+            _bound = null;
+            return true;
+        }
+        public void Dispose() { _bound = null; }
+    }
+
     internal static void Run(string folder, Action<bool,string> check, string phase = null)
     {
         const string Event = "live-2401-2-team";
@@ -44,11 +57,14 @@ internal static class EngineerRecoveryCases
             }
             return f;
         }
+        bool commit = true;
+        IEngineerAdmission Gate(EngineerWrite write, EngineerFrame current) =>
+            commit && write.Epoch == epoch && System.Threading.Monitor.IsEntered(session.Sync) ? new Ticket(write) : null;
         void Restart(int time, bool provider = true)
         {
             session.Flush();
             session = new EngineerSession();
-            if (provider) session.RecoveryAuthority = f => epoch;
+            if (provider) { session.RecoveryAuthority = f => epoch; session.Admit = Gate; }
             Tick(time);
             session.Flush();
             Tick(time);
@@ -391,16 +407,6 @@ internal static class EngineerRecoveryCases
         if (phase == "reserve-save" || phase == "reserve-read" || phase == "reserve-expire" || phase == "reserve-reset")
         {
             reserve=.05;
-            bool commit=true;
-            Func<long,Action,Action> gate=(stamp,write) => {
-                if (!commit || epoch!=stamp) return null;
-                bool used=false;
-                return () => {
-                    if (used) throw new InvalidOperationException("repeat admission");
-                    used=true;
-                    write();
-                };
-            };
             if (phase=="reserve-save")
             {
                 Restart(1,false);
@@ -410,7 +416,7 @@ internal static class EngineerRecoveryCases
                 check(!legacyEvent.PitReservePercent.HasValue && legacyEvent.Operations.Max,"no passive piggyback on service write");
                 Restart(2);
                 check(Equals(session.Operation("ReserveLocal"),false),"legacy file without percentage");
-                session.AdmitReserve=gate;
+                session.Admit=Gate;
                 check(session.AdjustFuel(session.EditToken,"ReserveDown"),"qualified zero");
                 session.Flush();
                 check(new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).PitReservePercent==0,"durable explicit zero");
@@ -422,7 +428,7 @@ internal static class EngineerRecoveryCases
             session.Flush();
             Tick(phase=="reserve-read" ? 4 : 6);
             check(!session.Available && session.Storage=="Reserve held","restore blocked without commit boundary");
-            session.AdmitReserve=gate;
+            session.Admit=Gate;
             Tick(phase=="reserve-read" ? 4 : 6);
             session.Flush();
             check(Equals(session.Operation("ReservePercent"),0d) && session.Record.Operations.Max &&
@@ -538,7 +544,8 @@ internal static class EngineerRecoveryCases
                     Evidence().ReserveFraction==.15 && Evidence().FollowingLaps==confirmed.FollowingLaps &&
                     Evidence().ReportAge==confirmed.ReportAge,"local advice separate from future forecast and age");
                 var adjusted=Evidence();
-                session.BeforeWrite=()=>session.AdjustFuel(session.EditToken,"ReserveUp");
+                session.Flush();
+                session.BeforeWrite=()=>{ session.BeforeWrite=null; session.AdjustFuel(session.EditToken,"ReserveUp"); };
                 check(session.RequestRecovery(adjusted,true),"queue before reserve changes");
                 session.Flush();
                 check(session.FollowKey==null && session.Record.Recovery.Audit.Count==0,"queued reserve change veto");
@@ -759,6 +766,18 @@ internal static class EngineerRecoveryCases
         var saved = store.Read(key);
         check(saved.Recovery.Through == Last && saved.Recovery.Driver == "James" && session.FollowKey == null,
             "save last observation before detach");
+        // Isolate independent scenarios by restoring the complete synthetic file set.
+        Action Capture()
+        {
+            var files = Directory.GetFiles(folder, Path.GetFileName(file) + "*").ToDictionary(x => x, File.ReadAllBytes);
+            return () => {
+                session.Flush();
+                foreach (var path in Directory.GetFiles(folder, Path.GetFileName(file) + "*"))
+                    if (!files.ContainsKey(path)) File.Delete(path);
+                foreach (var item in files) File.WriteAllBytes(item.Key, item.Value);
+            };
+        }
+        var restoreSeed = Capture();
         var seed = File.ReadAllText(file);
         driver = 2;
         local = 3;
@@ -823,18 +842,23 @@ internal static class EngineerRecoveryCases
         session.Flush();
         session.BeforeWrite = null;
         check(session.FollowKey == null && File.ReadAllText(file) == prior, "no mutation on failed write");
+        restoreSeed();
+        Restart(Now);
+        check(session.Confirm(session.EditToken,48,3.2), "renew after failed writer");
+        session.Flush();
+        preview = session.InspectRecovery("0435Z");
         camera = 36;
         Tick(Now);
         check(session.RequestRecovery(preview,true), "observer apply ignores camera");
         session.Flush();
-        check(session.RequestRecovery(preview,true) && session.Record.Recovery.Audit.Count == 1 &&
+        check(!session.RequestRecovery(preview,true) && session.Record.Recovery.Audit.Count == 1 &&
             session.LockedRuns == 16 && session.Drift == "FOLLOWING / PARTIAL HISTORY · Next pit 0435Z", "duplicate apply");
         check(RecoveryPreview.Z(session.Runs[15].PitUtc) == "0435Z" && RecoveryPreview.Z(session.Runs[16].PitUtc) == "0520Z" &&
             RecoveryPreview.Z(session.Runs[17].PitUtc) == "0600Z" && session.Runs[16].Driver == "Andy" &&
             session.Runs[17].Driver == "Andy" && session.Original.Reserve == 3.2 &&
             RecoveryPreview.Z(session.Record.Recovery.OriginalPits[15]) == "0440Z", "only next pit changed");
         Reject(() => session.Apply(trial), "superseded What If");
-        var committed = File.ReadAllText(file);
+        var restoreCommitted = Capture();
         check(store.Read(key).Recovery.Audit.Single().Request == preview.Request, "durable request");
         check(session.RequestRecovery(session.InspectRecovery(null,true),true), "eligible undo");
         session.Flush();
@@ -864,13 +888,13 @@ internal static class EngineerRecoveryCases
         check(session.Record.Recovery.Gaps.Count == 2 && session.InspectRecovery().Fuel == 0 &&
             session.Record.Actual.Single().Decision.Choice == "Partial", "second gap, genuine zero, open work");
         var beforeRetirement = session.InspectRecovery();
-        var withPartial = File.ReadAllText(file);
+        var restorePartial = Capture();
         session.SetPlan(plan,false,false);
         session.Flush();
         check(!session.RequestRecovery(beforeRetirement,true) && store.Read(key).Actual.Single().Decision.Choice == "Partial",
             "A7/A9 reject formerly eligible preview without closing mandatory work");
         Reject(() => session.SetPlan(plan,false,true), "A9 no replacement across partial coverage");
-        File.WriteAllText(file,withPartial);
+        restorePartial();
         Restart(Now + 102);
         check(session.RequestRecovery(session.InspectRecovery(),true), "acknowledge unresolved partial work");
         session.Flush();
@@ -890,19 +914,23 @@ internal static class EngineerRecoveryCases
             retained.Recovery.Audit.Count == detachedEvidence.Audit.Count && retained.Recovery.Gaps.Count == detachedEvidence.Gaps.Count &&
             retained.Actual.Single().ActualFuelAdded == 24 && retained.Actual.Single().Decision.Choice == "Deviation",
             "A9 retirement preserves service, coverage and audit");
-        File.WriteAllText(file, committed);
+        restoreCommitted();
         File.WriteAllText(file + ".tmp","{");
         Restart(Now + 20000);
-        check(session.FollowKey == null && session.Record.Recovery.Audit.Count == 1 && session.RequestRecovery(preview,true),
-            "restart after commit, ignore incomplete tmp, retry receipt");
+        check(session.Storage == "Recovery required" && File.ReadAllText(file + ".tmp") == "{", "preserve incomplete tmp");
+        restoreCommitted();
+        Restart(Now + 20000);
+        check(session.FollowKey == null && session.Record.Recovery.Audit.Count == 1 && !session.RequestRecovery(preview,true),
+            "restart after commit, preserve receipt and refuse resubmission");
         check(session.InspectRecovery().Pit == null && session.RequestRecovery(session.InspectRecovery(),true), "end of plan");
         session.Flush();
         check(session.LockedRuns == plan.Count && session.Drift.Contains("END OF PLAN"), "terminal anchor creates no stop");
-        File.WriteAllText(file, seed);
+        restoreSeed();
         Restart(Now,false);
         check(session.InspectRecovery() == null && session.Storage == "Recovery held" && File.ReadAllText(file) == seed,
             "no production writer or unqualified restore");
         session.RecoveryAuthority = f => epoch;
+        session.Admit = Gate;
         pct = -1;
         Tick(Now);
         check(session.Storage == "Recovery held", "unqualified progress during queued restoration");
@@ -944,9 +972,12 @@ internal static class EngineerRecoveryCases
         File.WriteAllText(file,seed.Replace("Michael","Changed"));
         Restart(Now);
         check(session.Storage == "Recovery required", "changed assignment checksum");
-        File.WriteAllText(file,seed);
+        restoreSeed();
         Restart(Last - 1);
         check(session.Storage == "Recovery required", "future checkpoint rejected");
+        File.Delete(file + ".journal");
+        File.Delete(file + ".bak");
+        saved.Transaction = Guid.Empty;
         saved.Recovery = null;
         File.WriteAllText(file,saved.Encode());
         Restart(Now);
