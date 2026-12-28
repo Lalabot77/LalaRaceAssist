@@ -159,5 +159,96 @@ def audit():
     print("PASS 15 projected states, touch bounds, disjoint controls, modal keys, Rejoin and visit return")
 
 
+
+def render(art):
+    import fitz
+    import runpy
+    from reportlab.pdfgen import canvas
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.lib.utils import ImageReader
+
+    chrome=runpy.run_path(str(ROOT/"Tools/Test-Engineer005.py"))["chrome"]
+    out.mkdir(exist_ok=True)
+    for weight in ("Regular","Bold"):
+        pdfmetrics.registerFont(TTFont(weight,io.BytesIO(archive.read(
+            "Lala-Race Engineer/_SHFonts/Roboto-"+weight+".ttf"))))
+
+    def paint(w,h):
+        buf=io.BytesIO()
+        c=canvas.Canvas(buf,pagesize=(w,h),invariant=True)
+        def box(x,y,width,height,fill,edge=None,thickness=1,radius=6):
+            if fill: c.setFillColor(fill)
+            if edge:
+                c.setStrokeColor(edge)
+                c.setLineWidth(thickness)
+            c.roundRect(x,h-y-height,width,height,min(radius,height/2,width/2),
+                        fill=int(bool(fill)),stroke=int(bool(edge)))
+        def text(x,y,width,height,title,size=21,colour="#FFFFFF",font="Bold",left=False):
+            length=pdfmetrics.stringWidth(title,font,size)
+            assert length<=width+1,(title,length,width)
+            c.setFont(font,size)
+            c.setFillColor(colour)
+            c.drawString(x if left else x+(width-length)/2,h-y-height/2-size*.34,title)
+        def finish(name):
+            c.save()
+            page=fitz.open(stream=buf.getvalue(),filetype="pdf")
+            page[0].get_pixmap().save(out/(name+".png"))
+        box(0,0,w,h,"#06151B",radius=0)
+        return c,box,text,finish
+
+    def draw(ui):
+        for item in ui:
+            if not item["Visible"] or "Width" not in item: continue
+            x,y,w,h=(item[k] for k in ("Left","Top","Width","Height"))
+            if item.get("FileName")=="EngineerClock.djson":
+                for j,(label,clock) in enumerate((("REAL","1654Z"),("SIM","1912"))):
+                    text(x+155*j,y,150,24,label,14,"#ACC1CB")
+                    text(x+155*j,y+22,150,44,clock,26)
+            fill=item.get("BackgroundColor","#00000000")
+            if item.get("IsRectangleItem") or item.get("IsTextItem") and fill[1:3]!="00":
+                border=item.get("BorderStyle",{})
+                edge="#"+border["BorderColor"][-6:] if border.get("BorderLeft") else None
+                c.saveState()
+                c.setFillAlpha(int(fill[1:3],16)/255)
+                box(x,y,w,h,"#"+fill[-6:] if fill[1:3]!="00" else None,edge,
+                    border.get("BorderLeft",1),border.get("RadiusTopLeft",0))
+                c.restoreState()
+            if item.get("SVGFile"):
+                svg=fitz.open(stream=archive.read("Lala-Race Engineer/svg/"+item["SVGFile"]),filetype="svg")
+                png=svg[0].get_pixmap(matrix=fitz.Matrix(3,3),alpha=True).tobytes("png")
+                c.drawImage(ImageReader(io.BytesIO(png)),x,844-y-h,w,h,mask="auto")
+            if item.get("IsTextItem"):
+                font="Bold" if item.get("FontWeight")=="Bold" else "Regular"
+                align,size,title=item.get("HorizontalAlignment",0),item["FontSize"],item["Text"]
+                if align==2: x+=w-pdfmetrics.stringWidth(title,font,size)
+                text(x,y,w,h,title,size,"#"+item["TextColor"][-6:],font,align!=1)
+
+    states=dict(examples())
+    for name,state in states.items():
+        c,box,text,finish=paint(1200,844)
+        page=targets[int(name[:2])-11]
+        if page!=auto or state.get("PitSummary"): chrome(c,box,text)
+        if state.get("PitSummary"): draw(project("Pit",states["11B"]))
+        draw(project(page,state))
+        label="   /   SIMULATED EVIDENCE" if name in ["13B","13C","13D","13E"] else ""
+        text(0,800,1200,44,"ENGINEER 006     /     "+name+"     ·     OFFLINE PROJECTION     /     FICTIONAL DATA"+label,17,"#ACC1CB")
+        finish(name)
+    for name,source in [("11A","11-Next-Pit"),("11B","11-Fixed-Request"),("12C","12-Adjust-Plan"),
+                        ("13B","13-team"),("13C","13-observer"),("13E","13-completion-and-summary")]:
+        folder="003H-existing-designs" if source in ("13-team","13-observer") else "006-designs"
+        files=[art/folder/(source+".png"),out/(name+".png")]
+        if name=="13E": files.append(out/"13F.png")
+        h=80+882*len(files)
+        c,box,text,finish=paint(1248,h)
+        for j,path in enumerate(files):
+            title=["APPROVED ARTWORK","CANDIDATE   /   "+name,"CANDIDATE   /   13F"][j]
+            text(26,882*j+9,1192,55,title,25,"#35D4E8",left=True)
+            c.drawImage(str(path),24,h-882*j-886,1200,822,preserveAspectRatio=True)
+        finish("Compare-"+name)
+
+
 if __name__=="__main__":
     audit()
+    if "--art" in sys.argv:
+        render(Path(sys.argv[sys.argv.index("--art")+1]))
