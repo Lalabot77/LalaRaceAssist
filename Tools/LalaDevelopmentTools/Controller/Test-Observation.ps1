@@ -48,7 +48,13 @@ foreach ($line in $children) {
     $id,$birth,$exitStamp,$ms=$line.Split(' ')
     $events=@($rows|Where-Object id -eq $id)
     $identity=($events|Where-Object kind -eq Identity).data
-    $end=($events|Where-Object kind -eq Exit).data
+    $exitRows=@($events|Where-Object kind -eq Exit)
+    if ($exitRows.Count -ne 1) { throw "Require one pinned exit for $id" }
+    $end=$exitRows[0].data
+    if (!$end.signalTick -or $end.signalTick -gt $exitRows[0].tick -or
+        !$end.exited -or $end.signalUtc -lt $end.exited -or $end.signalUtc -gt $exitRows[0].utc) {
+        throw "Invalid exit sequence for $id. OS $($end.exited), signal observed $($end.signalUtc), recorded $($exitRows[0].utc)"
+    }
     $codes=@(($events|Where-Object kind -eq Job).data.code)
     if ($codes.Count -ne 2 -or $codes[0] -ne 6 -or $codes[1] -ne 7 -or $identity.created -ne $birth -or
         $end.created -ne $birth -or $end.status -ne 23 -or $end.exited -le $end.created -or

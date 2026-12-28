@@ -190,10 +190,15 @@ try {
             $next=$timer.ElapsedMilliseconds+35
         }
         foreach ($entry in $seen.Values) {
-            if ($entry.closed -or !$entry.process.HasExited) { continue }
+            # Exit status can be readable before the retained kernel object is
+            # signalled. Keep observing within the existing loop and cap.
+            if ($entry.closed -or !$entry.process.WaitForExit(0)) { continue }
+            $signalTick=[Diagnostics.Stopwatch]::GetTimestamp()
+            $signalUtc=[datetime]::UtcNow.Ticks
             $p=$entry.process
-            Write-Sighting 'Exit' $p.Id @{created=$p.StartTime.ToUniversalTime().Ticks
-                exited=Get-ForwardExit $p $p.StartTime.ToUniversalTime().Ticks;status=$p.ExitCode}
+            $birth=$p.StartTime.ToUniversalTime().Ticks
+            Write-Sighting 'Exit' $p.Id @{created=$birth;signalTick=$signalTick;signalUtc=$signalUtc
+                exited=Get-ForwardExit $p $birth;status=$p.ExitCode}
             $entry.closed=$true
         }
         if (!$Fixture -and $ready -and !$armed) {
