@@ -251,7 +251,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 
 ## Shift Assist controls
 - `ProfilesManagerView.xaml` L251: `SHIFT` tab header for per-profile shift controls.
-- `ProfilesManagerView.xaml` L257: `Enable Shift Assist` toggle exists without a tooltip string.
+- `ProfilesManagerView.xaml` · `Enable Shift Assist` has no tooltip. Its checked value is available as `LalaLaunch.ShiftAssist.Enabled` even when the engine is idle.
 - `ProfilesManagerView.xaml` L274-L280: `Shift Light` toggle and duration tooltip clarify canonical `ShiftAssist.ShiftLight` latch/export semantics.
 - `ProfilesManagerView.xaml` L320-L356: `Shift Light Mode` label/selector tooltip says audio is controlled separately by Shift Sound / Urgent sound.
 - `ProfilesManagerView.xaml` L373: `Shift Sound` toggle exists without a tooltip string.

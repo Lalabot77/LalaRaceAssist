@@ -313,8 +313,7 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Rejoin Assist] MsgCx override triggered.`** — Message context override fired inside rejoin assist engine.【F:RejoinAssistEngine.cs†L601-L622】
 
 ## Shift Assist
-- **`[LalaPlugin:ShiftAssist] Enabled=true/false`** — Shift assist runtime evaluation toggled on/off (startup + live toggle + action toggle).【F:LalaLaunch.cs†L3616-L3616】【F:LalaLaunch.cs†L5905-L5913】
-- **`[LalaPlugin:ShiftAssist] Toggle action -> Enabled=...`** — Action binding flipped shift assist on/off from the button map.【F:LalaLaunch.cs†L3635-L3643】
+- **`[LalaPlugin:ShiftAssist] Enabled=true/false`** — Startup reports the global setting. Later evaluation transitions also depend on driver samples. Read `LalaLaunch.ShiftAssist.Enabled` for the current setting. Both toggle actions write the `ShiftAssistToggle action fired` message listed above.
 - **`[LalaPlugin:ShiftAssist] Debug CSV toggle action -> Enabled=...`** — Action binding toggled the Shift Assist debug CSV writer on/off for the current settings profile.【F:LalaLaunch.cs†L3651-L3659】
 - **`[LalaPlugin:ShiftAssist] Learning samples reset for stack '...'.`** — Action binding cleared retained learning samples for the active stack and re-armed learning state where applicable.【F:LalaLaunch.cs†L3834-L3845】
 - **`[LalaPlugin:ShiftAssist] ShiftAssist_ResetTargets_ActiveStack stack='...' changed=true/false`** — Action binding reset active-stack targets to defaults (without clearing learning samples); reports whether any profile row changed.【F:LalaLaunch.cs†L1029-L1062】【F:LalaLaunch.cs†L3847-L3848】

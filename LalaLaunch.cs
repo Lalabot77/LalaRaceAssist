@@ -8096,6 +8096,10 @@ namespace LaunchPlugin
         private const string GlobalSettingsFileName = "GlobalSettings.json";
         private const string GlobalSettingsLegacyFileName = "LalaLaunch.GlobalSettings_V2.json";
 
+        // Reuse boxed Boolean values for allocation-free reads through Func<object>.
+        private static readonly object BoxedTrue = true;
+        private static readonly object BoxedFalse = false;
+
         private readonly Dictionary<string, Func<object>> _attachedCoreGetters = new Dictionary<string, Func<object>>(StringComparer.Ordinal);
         private void AttachCore(string name, Func<object> getter)
         {
@@ -9231,6 +9235,7 @@ namespace LaunchPlugin
             AttachCore("ZeroTo100Delta", () => _zeroTo100Delta);
             AttachCore("ZeroTo100Time", () => _hasValidLaunchData ? _zeroTo100LastTime : 0);
 
+            AttachCore("ShiftAssist.Enabled", () => Settings?.ShiftAssistEnabled == true ? BoxedTrue : BoxedFalse);
             AttachCore("ShiftAssist.ActiveGearStackId", () => _shiftAssistActiveGearStackId ?? "Default");
             AttachCore("ShiftAssist.TargetRPM_CurrentGear", () => _shiftAssistTargetCurrentGear);
             AttachCore("ShiftAssist.ShiftRPM_G1", () => GetShiftAssistTargetRpmForGear(1));

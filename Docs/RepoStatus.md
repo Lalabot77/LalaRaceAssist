@@ -1,3 +1,11 @@
+## CORE 028 — Shift Assist Enablement Export
+
+**OWNER REVIEW · Cloud** · [#1036](https://github.com/Lalabot77/LalaRaceAssist/issues/1036) from main `a0c7a370`. [Dashboard binding](Subsystems/Shift_Assist/Shift_Assist.md#saved-enablement-and-runtime-state) · [Inventory](Internal/SimHubParameterInventory.md#shift-assist). The read-only Boolean `LalaLaunch.ShiftAssist.Enabled` follows the global setting even at idle.
+
+[Isolated Driver checks](Internal/Automated_Regression_Testing.md#run-the-driver-suites) passed 22 cases including all four Shift cases, with the six existing #942 observations. A disposable C# 7.3 fixture also exercised both action registrations, the Profiles setter and the production JSON save/load methods against a reduced settings class on disk. Snapshot routing passed in the existing ShiftAssist group.
+
+Keep Windows Visual Studio Release / Any CPU compilation, assembly tests and native SimHub qualification open. Verify catalogue declaration and Boolean values separately, including idle, driver samples, edits and restart. No runtime allocation, installation or merge.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

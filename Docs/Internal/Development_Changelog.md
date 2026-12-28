@@ -1,3 +1,7 @@
+## CORE 028 — Shift Assist Enablement Export
+
+Dashboard authors and internal diagnostics · [#1036](https://github.com/Lalabot77/LalaRaceAssist/issues/1036). Added [`LalaLaunch.ShiftAssist.Enabled`](../Subsystems/Shift_Assist/Shift_Assist.md#saved-enablement-and-runtime-state) as a read-only Boolean from the current global setting. `ShiftAssist.State` retains its runtime meaning. Property Snapshot list reviewed: yes, the existing `ShiftAssist.` prefix covers the new getter. Added [isolated registration and lifecycle coverage](../../Tools/Driver/ShiftExport.cs). No changes to settings storage, actions, cues, learning, audio, UI, logs or dashboard packages. [Qualification status](../RepoStatus.md#core-028--shift-assist-enablement-export).
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.

@@ -1,8 +1,6 @@
 # Shift Assist
 
-Validated against commit: b115732
-Last updated: 2026-06-08
-Branch: work
+CORE 028 · [Enablement export qualification](../../RepoStatus.md#core-028--shift-assist-enablement-export)
 
 ## Purpose
 - Provide an audible upshift cue when RPM reaches a profile target for the current gear.
@@ -78,8 +76,14 @@ Branch: work
 - `RedlineRpm`, `OverRedline`, `Rpm`, `Gear`, `BeepType` provide lightweight runtime context for diagnosing missed urgent reminders around limiter/redline conditions.
 - Learning debug columns expose passive-collection and solve readiness: artifact flags, limiter hold, current/next ratio validity, current speed-bin diagnostics, crossover candidate/final RPM, scan bounds, and explicit skip reasons such as awaiting curve coverage, missing overlap, or awaiting stability. `LearnedRpm_G*` stays `0` until a genuine adjacent-gear solve is stable.
 
+## Saved enablement and runtime state
+
+Bind a settings indicator to **`LalaLaunch.ShiftAssist.Enabled`** (read-only Boolean). The getter reads `Settings.ShiftAssistEnabled` on each request. It defaults to false and requires no telemetry. Both [toggle actions](#dash-control-action) and the Profiles checkbox use this global setting. Startup loads it from `GlobalSettings.json`. If settings protection prevents saving, the indicator still follows the current checkbox. Only a successful save and reload confirm persistence.
+
+Use `LalaLaunch.ShiftAssist.State` for the engine. Without driver samples the engine resets to `Off` even with enablement true. With samples it may report `On`, `NoData` or `Cooldown`. A change to the setting can precede the next evaluation. Neither the independent light and learning flags nor an audio pulse indicates master enablement.
+
 ## Outputs (exports + logs)
-- Exports: `ShiftAssist.ActiveGearStackId`, `ShiftAssist.TargetRPM_CurrentGear`, `ShiftAssist.ShiftRPM_G1..G8`, `ShiftAssist.EffectiveTargetRPM_CurrentGear`, `ShiftAssist.RpmRate`, `ShiftAssist.Beep`, `ShiftAssist.ShiftLight`, `ShiftAssist.ShiftLightPrimary`, `ShiftAssist.ShiftLightUrgent`, `ShiftAssist.BeepLight`, `ShiftAssist.BeepPrimary`, `ShiftAssist.BeepUrgent`, `ShiftAssist.ShiftLightEnabled`, `ShiftAssist.Learn.Enabled`, `ShiftAssist.Learn.State`, `ShiftAssist.Learn.ActiveGear`, `ShiftAssist.Learn.WindowMs`, `ShiftAssist.Learn.PeakAccelMps2`, `ShiftAssist.Learn.PeakRpm`, `ShiftAssist.Learn.LastSampleRpm`, `ShiftAssist.Learn.SavedPulse`, `ShiftAssist.Learn.Samples_G1..G8`, `ShiftAssist.Learn.LearnedRpm_G1..G8`, `ShiftAssist.Learn.Locked_G1..G8`, `ShiftAssist.State`, `ShiftAssist.Debug.AudioDelayMs`, `ShiftAssist.Debug.AudioDelayAgeMs`, `ShiftAssist.Debug.AudioIssued`, `ShiftAssist.Debug.AudioBackend`, `ShiftAssist.Debug.CsvEnabled`, `ShiftAssist.DelayAvg_G1..G8`, `ShiftAssist.DelayN_G1..G8`, `ShiftAssist.Delay.Pending`, `ShiftAssist.Delay.PendingGear`, `ShiftAssist.Delay.PendingAgeMs`, `ShiftAssist.Delay.PendingRpmAtCue`, `ShiftAssist.Delay.RpmAtBeep`, `ShiftAssist.Delay.CaptureState`.
+- Exports: `ShiftAssist.Enabled`, `ShiftAssist.ActiveGearStackId`, `ShiftAssist.TargetRPM_CurrentGear`, `ShiftAssist.ShiftRPM_G1..G8`, `ShiftAssist.EffectiveTargetRPM_CurrentGear`, `ShiftAssist.RpmRate`, `ShiftAssist.Beep`, `ShiftAssist.ShiftLight`, `ShiftAssist.ShiftLightPrimary`, `ShiftAssist.ShiftLightUrgent`, `ShiftAssist.BeepLight`, `ShiftAssist.BeepPrimary`, `ShiftAssist.BeepUrgent`, `ShiftAssist.ShiftLightEnabled`, `ShiftAssist.Learn.Enabled`, `ShiftAssist.Learn.State`, `ShiftAssist.Learn.ActiveGear`, `ShiftAssist.Learn.WindowMs`, `ShiftAssist.Learn.PeakAccelMps2`, `ShiftAssist.Learn.PeakRpm`, `ShiftAssist.Learn.LastSampleRpm`, `ShiftAssist.Learn.SavedPulse`, `ShiftAssist.Learn.Samples_G1..G8`, `ShiftAssist.Learn.LearnedRpm_G1..G8`, `ShiftAssist.Learn.Locked_G1..G8`, `ShiftAssist.State`, `ShiftAssist.Debug.AudioDelayMs`, `ShiftAssist.Debug.AudioDelayAgeMs`, `ShiftAssist.Debug.AudioIssued`, `ShiftAssist.Debug.AudioBackend`, `ShiftAssist.Debug.CsvEnabled`, `ShiftAssist.DelayAvg_G1..G8`, `ShiftAssist.DelayN_G1..G8`, `ShiftAssist.Delay.Pending`, `ShiftAssist.Delay.PendingGear`, `ShiftAssist.Delay.PendingAgeMs`, `ShiftAssist.Delay.PendingRpmAtCue`, `ShiftAssist.Delay.RpmAtBeep`, `ShiftAssist.Delay.CaptureState`.
 - Logs: enable/toggle/debug-csv transitions, learning reset, active-stack reset/lock/apply-learned action outcomes, beep trigger context (including urgent/primary type and suppression flags), test beep, delay sample capture/reset, optional audio-delay telemetry gated by master debug + Enable Debug Logging, custom/default sound choice, and audio warning/error paths.
 
 ## Dependencies / ordering assumptions
@@ -100,7 +104,9 @@ Branch: work
 - Session-transition hardening note: Shift Assist remains tick-driven from `LalaLaunch.DataUpdate`, but refuel-cooldown handling no longer short-circuits the entire tick loop, preventing prior starvation of Shift Assist runtime/audio updates during cooldown windows.
 
 ## Test checklist
-- Enable Shift Assist and confirm `ShiftAssist.State` transitions away from `Off`.
+- Run `python3 Tools/Test-Driver.py shift` for isolated registration, settings and engine checks.
+- On an authorised Windows host, compare the native property name, declared type and both Boolean values with the checkbox, each toggle action and the Shift Assist snapshot. Check reload after each saved value and restore the original setting.
+- Check idle without driver samples (`Enabled=true`, `State=Off`), then valid samples, missing targets, cooldown and session reset. Confirm changes in state leave enablement unchanged.
 - Validate beep trigger at target RPM with throttle pinned and no duplicate cues within cooldown.
 - Confirm predictive lead-time lowers `EffectiveTargetRPM_CurrentGear` when RPM rate is valid.
 - Trigger test beep and verify latch export + log line (and no audio when Beep Sound is disabled).

@@ -393,6 +393,7 @@ Shift Assist runtime/settings notes:
 
 | Exported name | Type | Units / meaning | Update cadence | Defined in |
 | --- | --- | --- | --- | --- |
+| ShiftAssist.Enabled | bool (`System.Boolean` value) | Read-only `LalaLaunch.ShiftAssist.Enabled` mirrors the global Enable Shift Assist checkbox. Default and missing settings give `false`. Independent of driver samples, engine state, lights and learning. | On read, including after a toggle, edit or settings reload. | `LalaLaunch.cs` · `AttachCore` reads `Settings.ShiftAssistEnabled` · ShiftAssist snapshot group. |
 | ShiftAssist.ActiveGearStackId | string | Active gear stack id read from `DataCorePlugin.GameRawData.SessionData.CarSetup.Chassis.GearsDifferential.GearStack` (falls back to `Default`). | Per tick. | `LalaLaunch.cs` — `EvaluateShiftAssist` + `AttachCore`. |
 | ShiftAssist.TargetRPM_CurrentGear | int | Current gear target RPM resolved from active car profile + active gear stack; when profile target is `0`, falls back to `DataCorePlugin.GameData.CarSettings_CurrentGearRedLineRPM` if available (else `0`). | Per tick. | `LalaLaunch.cs` — `EvaluateShiftAssist` + `AttachCore`. |
 | ShiftAssist.ShiftRPM_G1..ShiftAssist.ShiftRPM_G8 | int | Active-stack target RPM values for each source gear, exported directly for dash display and tuning overlays. | Per tick. | `LalaLaunch.cs` — per-gear target resolver + `AttachCore`. |
@@ -416,7 +417,7 @@ Shift Assist runtime/settings notes:
 | ShiftAssist.Learn.Samples_G1..ShiftAssist.Learn.Samples_G8 | int | Count of valid passive curve samples retained per source gear for active stack (sample progress `N`). | Per tick. | `ShiftAssistLearningEngine.cs` sample store + `LalaLaunch.cs` export. |
 | ShiftAssist.Learn.LearnedRpm_G1..ShiftAssist.Learn.LearnedRpm_G8 | int | Adjacent-gear speed-domain solved learned shift RPM per source gear (`0` until curve coverage, ratio readiness, and stability are satisfied). | Per tick. | `ShiftAssistLearningEngine.cs` sample aggregation + `LalaLaunch.cs` export. |
 | ShiftAssist.Learn.Locked_G1..ShiftAssist.Learn.Locked_G8 | bool | Active-stack per-gear lock state; locked gears are preserved during learning auto-apply/reset workflows. | Per tick. | `LalaLaunch.cs` active profile stack lock state + `AttachCore`. |
-| ShiftAssist.State | string | Runtime evaluator state (`Off` / `On` / `NoData` / `Cooldown`). | Per tick. | `ShiftAssistEngine.cs` state machine + `LalaLaunch.cs` export. |
+| ShiftAssist.State | string | Runtime evaluator state (`Off` / `On` / `NoData` / `Cooldown`). Without driver samples it can be `Off` while `ShiftAssist.Enabled` is true. | Per tick. | `ShiftAssistEngine.cs` state machine + `LalaLaunch.cs` export. |
 | ShiftAssist.Debug.AudioDelayMs | int | Most recent measured delay between trigger and `SoundPlayer` issue time (ms), clamped and session-local. | Per tick. | `LalaLaunch.cs` — `EvaluateShiftAssist` + `AttachCore`. |
 | ShiftAssist.Debug.AudioDelayAgeMs | int | Age (ms) of `AudioDelayMs`; returns `-1` when no measurement exists yet this session. | Per tick. | `LalaLaunch.cs` — `GetShiftAssistAudioDelayAgeMs` + `AttachCore`. |
 | ShiftAssist.Debug.AudioIssued | bool | Pulse true when an audio issue timestamp is captured this tick. | Per tick. | `LalaLaunch.cs` — `EvaluateShiftAssist` + `AttachCore`. |

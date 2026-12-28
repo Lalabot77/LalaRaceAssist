@@ -134,7 +134,7 @@ Subsystem pages are the technical/canonical implementation layer. They explain i
 - [Race Awareness / League Class](Subsystems/Race_Awareness/League_Class_System.md)
 - [Race Awareness / LapRef](Subsystems/Race_Awareness/LapRef.md)
 - [Standing Start Assist / Launch Mode](Subsystems/Standing_Start_Assist/Launch_Mode.md)
-- [Shift Assist](Subsystems/Shift_Assist/Shift_Assist.md)
+- [Shift Assist](Subsystems/Shift_Assist/Shift_Assist.md) · [Saved enablement and runtime state](Subsystems/Shift_Assist/Shift_Assist.md#saved-enablement-and-runtime-state)
 - [Rejoin Assist](Subsystems/Rejoin_Assist/Rejoin_Assist.md)
 - [Dashboard Integration](Subsystems/Dashboard_Management/Dash_Integration.md)
 - [Message System V1](Subsystems/Dashboard_Management/Message_System_V1.md) · Messages.json recovery and essential flag coverage
