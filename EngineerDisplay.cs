@@ -487,8 +487,8 @@ namespace LaunchPlugin
                 // A role-only projection may refresh independent traffic without fuel.
                 _visitPending = false;
                 if (_inputs != null) _guidancePending = false;
-                Overview(view, f, read, traffic, race, rank, rows, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness")));
                 CheckCompound();
+                Overview(view, f, read, traffic, race, rank, rows);
                 ChooseMessage(view, f, message);
                 if (!string.IsNullOrEmpty(view["Message"] as string)) _summary = null;
                 _display = view;

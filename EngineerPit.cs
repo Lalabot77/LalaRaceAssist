@@ -70,7 +70,7 @@ namespace LaunchPlugin
             _lastObservation.Spectating == _published.Spectating && _published.Driving.HasValue &&
             _published.Spectating.HasValue && _published.Active > 0 && !_padRejoin && _pad == null;
         private bool UpliftReady => PitReady && _inputs.Capacity > 0 && !_skewSince.HasValue &&
-            (_lane == false || _adjustVisit && !_dismissPit) &&
+            (_lane == false || _adjustVisit || _dismissPit || !_inputs.AutoPit) &&
             (!_display.TryGetValue("Message", out var m) || string.IsNullOrEmpty(m as string));
 
         private string UpliftProblem(out int litres)
@@ -103,6 +103,7 @@ namespace LaunchPlugin
             }
             if (action == "UpliftOpen" && _uplift == null)
             {
+                _summary = null;
                 _uplift = new NumericEntry { Token = EditToken };
                 return true;
             }
@@ -152,9 +153,10 @@ namespace LaunchPlugin
             double? tyres = Ops.Compound == "OFF" ? 0d : _inputs.TyreSeconds > 0 ? _inputs.TyreSeconds : null;
             var service = _inputs.Service(amount ?? 0, tyres ?? 0);
             if (field == "TyreServiceSec") return tyres;
-            if (service == null || amount > 0 && !(service.EffectiveRefuelRateLps > 0)) return null;
+            if (service == null || amount > 0 && (!(service.EffectiveRefuelRateLps > 0) ||
+                !Valid(service.EffectiveRefuelRateLps) || !Valid(service.FuelSeconds))) return null;
             if (field == "RefuelSec") return amount.HasValue ? (object)service.FuelSeconds : null;
-            if (field == "RefuelDetail") return amount.HasValue && service.EffectiveRefuelRateLps > 0
+            if (field == "RefuelDetail") return amount.HasValue && Valid(service.EffectiveRefuelRateLps) && service.EffectiveRefuelRateLps > 0
                 ? Litres(amount.Value) + " AT " + service.EffectiveRefuelRateLps.ToString("0.0#", PitCulture) + " L/s" : null;
             if (!amount.HasValue || !tyres.HasValue) return null;
             if (field == "BoxSec") return service.ServiceSecondsWithOverhead;
@@ -187,14 +189,15 @@ namespace LaunchPlugin
             if (_lane != true) return;
             _prediction = null;
             var exit = field?.Exit;
-            if (exit == null || ReferenceEquals(exit, _lastExit) || !exit.Valid || !exit.ActivePitCycle ||
+            bool repeated = ReferenceEquals(exit, _lastExit);
+            _lastExit = exit;
+            if (exit == null || repeated || !exit.Valid || !exit.ActivePitCycle ||
                 !(remaining > 120) || _pitVisit == null || f.Driving != true || f.DriverIndex != f.Player ||
                 f.Local != f.Active || _pitVisit.DriverChanged || field.League != null || rank != f.Rank ||
                 !(rank > 0) || exit.PlayerPositionInClass != rank || !(exit.PredictedPositionInClass > 0) ||
                 string.IsNullOrEmpty(exit.PlayerIdentityKey) || !rows.TryGetValue(field.Player, out var us) ||
                 !us.IsInPit || us.IdentityKey != exit.PlayerIdentityKey || !(us.CarClassID > 0)) return;
 
-            _lastExit = exit;
             _prediction = exit.PredictedPositionInClass;
             view["Exit.Rank"] = _prediction;
             view["Exit.Change"] = (rank.Value - _prediction.Value).ToString("+0;-0;0", PitCulture);
@@ -217,14 +220,15 @@ namespace LaunchPlugin
             _summaryEnd = _boxTime = _compoundSince = null;
             _mismatch = null;
             _exitRank = _prediction = null;
-            _lastExit = null;
+            // Keep the last snapshot identity as a veto across a rapid re-entry.
         }
 
-        private void FinishPitPresentation(EngineerStint visit, EngineerFrame f)
+        private void FinishPitPresentation(EngineerStint visit, EngineerFrame f, bool indexedExit)
         {
             _adjustVisit = false;
             _uplift = null;
             if (_dismissPit || visit != _pitVisit || !(visit.LaneSeconds > 0)) return;
+            if (f.TeamRace == true && f.Driving != true && !indexedExit) return;
             _summary = visit; // CORE 022 can still close this exact row later in the same callback.
             _summaryEnd = Clock + 10;
             _exitRank = f.Rank > 0 ? f.Rank : null;
@@ -267,6 +271,7 @@ namespace LaunchPlugin
                 case "UpliftHint": return UpliftProblem(out _);
                 case "UpliftLimit": return _inputs.Capacity;
                 case "CompoundWarning": return _mismatch;
+                case "UnlimitedRepairs": return _inputs.UnlimitedRepairs;
                 case "RepairCount": return _inputs.RepairsLeft;
                 case "Fitted": return _inputs.Fitted;
                 case "Setup": return _showSetup;
@@ -276,7 +281,7 @@ namespace LaunchPlugin
                 case "LaneElapsed": return _lane == true ? Clock - _pitVisit?.End : null;
                 case "BoxElapsed": return _lane == true ? _boxTime : null;
                 case "ExitSeconds": return _lane == true && _prediction.HasValue ? sample?.ExitSeconds : null;
-                case "TeamFuel": return _lane == true ? _inputs.Measured : null;
+                case "TeamFuel": return _lane == true && _published.Driving == true && sample != null ? _inputs.Measured : null;
                 case "Mandatory": return _lane == true ? sample?.Mandatory : null;
                 case "Optional": return _lane == true ? sample?.Optional : null;
                 case "OptionalWork": return _lane == true ? sample?.OptionalSelected : null;

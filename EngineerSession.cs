@@ -329,7 +329,7 @@ namespace LaunchPlugin
             RecoveryMessage = null;
             _failed = false;
             _generation = f.Generation;
-            _dismissPit = false;
+            _dismissPit = _showSetup = false;
             string key = f.Event + "/" + f.Entry;
             _references = new EngineerReferences();
             _fieldSize = null;
@@ -622,7 +622,7 @@ namespace LaunchPlugin
                 }
                 else
                 {
-                    _pad = null;
+                    _pad = _uplift = null;
                     if (!_skewSince.HasValue) _skewSince = Clock;
                     if (!next.HasValue || Clock - _skewSince > 1)
                     {
@@ -736,7 +736,8 @@ namespace LaunchPlugin
                         previous.LaneSeconds = Clock - previous.End;
                         previous.RefuelObserved = _canAssume;
                         FinishService(f, previous);
-                        FinishPitPresentation(previous, f);
+                        FinishPitPresentation(previous, f, f.Driving == true ||
+                            EngineerContext.Flag(Indexed(read, "CarIdxOnPitRoad", idx)) == false);
                         dirty = true;
                     }
                     _observedEntry = false;

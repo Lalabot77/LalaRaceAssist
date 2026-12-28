@@ -324,7 +324,7 @@ internal static class EngineerRegression
         int driver = 7;
         var sample = new EngineerPitSample();
         var model = new EngineerInputs { Measured = 58, Pit = .75, Normal = 40, Margin = .25, Capacity = 60,
-            Permitted = 60, LaneLoss = 24, TyreSeconds = 26, NecPercent = 50, Fitted = "DRY",
+            Permitted = 60, AutoPit = true, LaneLoss = 24, TyreSeconds = 26, NecPercent = 50, Fitted = "DRY",
             Regulation = PitServiceRegulation.ImsaSimultaneous, PitSample = sample };
         model.Service = (l,t) => PitServiceTimeModel.Calculate(model.Regulation,l,3,t,1,model.NecPercent);
         object Read(string key)
@@ -485,6 +485,33 @@ internal static class EngineerRegression
         Check(Get("TeamFuel")==null && Get("BoxElapsed")==null && Get("LaneElapsed")!=null,"substitution preserves lane");
         session.Suspend();
         Check(!Flag("PitSummary") && Get("Phase")==null && !Act("Zero"),"suspension");
+        driver=7; model.Measured=58;
+        Tick(); Tick();
+        var partial=Tick(true);
+        session.ObserveService(partial,true,EngineerFuelResult.Unknown,null);
+        Tick(true,true,0);
+        var broken=Tick(true,null);
+        session.ObserveService(broken,false,EngineerFuelResult.Interrupted,11);
+        Tick();
+        Check(Flag("PitSummary") && Equals(Get("Receipt"),"INTERRUPTED") &&
+            Get("NetAdded")==null && Get("ActualBox")==null,"interrupted summary never supplies delivered amount");
+        Check(Act("CloseSummary") && !Flag("PitSummary"),"manual dismissal");
+        entry=Tick(true); session.ObserveService(entry,true,EngineerFuelResult.Unknown,null);
+        Tick(true); exit=Tick();
+        session.ObserveService(exit,false,EngineerFuelResult.Completed,null);
+        Check(Flag("PitSummary") && Equals(Get("Receipt"),"UNKNOWN") && Get("NetAdded")==null,"completed unknown");
+        session.ObserveRejoin(true); session.ObserveRejoin(false);
+        Check(!Flag("PitSummary"),"Rejoin retires summary");
+        Tick(true); Tick(true); model.Measured=null; Tick();
+        Check(!Flag("PitSummary") && !string.IsNullOrEmpty(Get("Message") as string),"urgent fuel message takes priority");
+        session.Acknowledge(); model.Measured=58; Tick();
+        Type("5"); driver=9; model.Measured=null; Tick();
+        Check(!Act("UpliftSet") && !Flag("UpliftActive"),"authority changed before SET");
+        driver=7; model.Measured=58; model.Pit=.5; model.Normal=60; model.Permitted=58; Tick();
+        Check(Equals(Get("PitSpace"),0d) && Act("Max") && !Act("AddDown"),"full at pit entry");
+        model.Capacity=null; model.Permitted=null; Tick();
+        Check(Act("Zero") && !Act("UpliftOpen") && !Act("AddUp") && Act("Max"),"direct intent without capacity");
+
     }
 
     static void ServiceEvidence(string folder)

@@ -29,6 +29,8 @@ namespace LaunchPlugin
         internal double? Measured, Pit, Capacity, Pace, Normal, Push, Save, TyreSeconds, LaneLoss;
         internal double Margin;
         internal bool RepairAvailable, Approach;
+        internal bool AutoPit { get; set; }
+        internal bool UnlimitedRepairs { get; set; }
         internal double? Permitted;
         internal bool? Wet;
         internal int? RepairsLeft;
@@ -135,6 +137,12 @@ namespace LaunchPlugin
                 {
                     // The inherited basis can also change between two unconfirmed observations.
                     SetWorkingAnchor(_skewSince.HasValue || !inputs.Normal.HasValue ? null : Estimate(_inputs.Normal));
+                }
+                if (_inputs != null && _inputs.AutoPit != inputs.AutoPit)
+                {
+                    _adjustVisit = false;
+                    _uplift = null;
+                    _summary = null;
                 }
                 if (_inputs != null && (_inputs.Measured.HasValue != inputs.Measured.HasValue ||
                     _inputs.Capacity != inputs.Capacity || rateChanged ||
@@ -319,11 +327,13 @@ namespace LaunchPlugin
                 if (action == "ClosePit")
                 {
                     _uplift = null;
+                    _summary = null;
                     _showSetup = _adjustVisit = false;
                     return true;
                 }
                 if (action != null && action.StartsWith("Uplift", StringComparison.Ordinal)) return UpliftAction(action);
                 if (_uplift != null) return false;
+                if (action == "OpenFuel") _summary = null;
                 if (action == "CloseFuel") { CloseTablet(); return true; }
                 if (action == "Cancel") { _previewToken = null; return true; }
                 if (action != null && action.StartsWith("Pad", StringComparison.Ordinal)) return PadAction(action);
@@ -331,7 +341,7 @@ namespace LaunchPlugin
                 var o = Ops;
                 if (action == "VisitAdjust")
                 {
-                    if (!PitReady || _lane != true || _dismissPit) return false;
+                    if (!PitReady || !_inputs.AutoPit || _lane != true || _dismissPit) return false;
                     _adjustVisit = true;
                     return true;
                 }
@@ -399,7 +409,7 @@ namespace LaunchPlugin
         private static readonly string[] OperationsFields =
         {
             "PitReady", "CanAdd", "CanSubtract", "UpliftReady", "UpliftActive", "UpliftEntry", "UpliftCanSet", "UpliftHint",
-            "UpliftLimit", "CompoundWarning", "RepairCount", "Fitted", "Setup", "VisitAdjust", "Phase", "LaneElapsed",
+            "UpliftLimit", "UnlimitedRepairs", "CompoundWarning", "RepairCount", "Fitted", "Setup", "VisitAdjust", "Phase", "LaneElapsed",
             "BoxElapsed", "ExitSeconds", "TeamFuel", "Mandatory", "Optional", "OptionalWork", "NoRepairs", "Changed",
             "Complete", "PitSummary", "NetAdded", "Receipt", "ActualBox", "ActualLane", "PredictedRank", "ActualRank",
             "PitSpace", "Achievable", "Excess", "FitsText", "SpaceText", "RefuelDetail", "Limiting", "ExtraFuel",

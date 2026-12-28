@@ -309,6 +309,8 @@ namespace LaunchPlugin
                 Services.Content = Op("ServiceAction");
                 Services.Background = Services.Content as string == "CLEAR ALL" ? Brushes.DarkRed : _idle;
                 Add.Content = "FUEL   " + Op("FuelAdd");
+                AddLitre.IsEnabled = Flag("PitReady") && Flag("CanAdd");
+                SubtractLitre.IsEnabled = Flag("PitReady") && Flag("CanSubtract");
                 bool mismatch = _state.Operation("CompoundWarning") != null;
                 Tyres.Content = "TYRES   " + Op("Tyres") + (mismatch ? " · CHECK" : "");
                 Tyres.Background = mismatch ? Brushes.Yellow : _idle;

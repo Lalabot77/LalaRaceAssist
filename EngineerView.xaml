@@ -159,8 +159,8 @@
                         <TextBlock Style="{StaticResource Label}" Text="NEXT PIT STOP   /   LOCAL PLAN ONLY"/>
                         <WrapPanel>
                             <Button Tag="ZeroMax" x:Name="Add"/>
-                            <Button Tag="AddDown" Content="−1 L"/>
-                            <Button Tag="AddUp" Content="+1 L"/>
+                            <Button x:Name="SubtractLitre" Tag="AddDown" Content="−1 L"/>
+                            <Button x:Name="AddLitre" Tag="AddUp" Content="+1 L"/>
                             <Button Tag="Tyres" x:Name="Tyres"/>
                             <Button Tag="TearOff" x:Name="Tear"/>
                             <Button Tag="Repair" x:Name="Repair"/>

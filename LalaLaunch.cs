@@ -23757,7 +23757,8 @@ namespace LaunchPlugin
         {
             double? Positive(double value) => value > 0 && !double.IsInfinity(value) ? (double?)value : null;
             var measured = frame.Driving == true ? EngineerContext.Numeric(pm.GetPropertyValue(EngineerContext.G + "Fuel")) : null;
-            var repairs = EngineerContext.Integer(pm.GetPropertyValue(EngineerContext.Y + "WeekendInfo.WeekendOptions.FastRepairsLimit"));
+            object repairLimit = pm.GetPropertyValue(EngineerContext.Y + "WeekendInfo.WeekendOptions.FastRepairsLimit");
+            var repairs = EngineerContext.Integer(repairLimit);
             var used = EngineerContext.Integer(pm.GetPropertyValue(EngineerContext.T + "FastRepairUsed"));
             var profile = ProfilesViewModel?.GetProfileForCar(CurrentCarModel);
             var track = profile?.ResolveTrackByNameOrKey(CurrentTrackKey) ?? profile?.ResolveTrackByNameOrKey(CurrentTrackName);
@@ -23789,7 +23790,9 @@ namespace LaunchPlugin
             var exit = _opponentsEngine?.Outputs.PitExit;
             return new EngineerInputs
             {
-                Permitted = permitted,
+                AutoPit = Settings.EngineerAutoPit,
+                Permitted = measured >= 0 ? permitted : null,
+                UnlimitedRepairs = player && string.Equals(repairLimit as string, "unlimited", StringComparison.OrdinalIgnoreCase),
                 Fitted = fitted == 1 ? "WET" : fitted == 0 ? "DRY" : null,
                 Wet = EngineerSession.WetTrack(pm.GetPropertyValue(EngineerContext.T + "TrackWetness"),
                     pm.GetPropertyValue(EngineerContext.T + "WeatherDeclaredWet")),
