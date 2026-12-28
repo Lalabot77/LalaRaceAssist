@@ -445,7 +445,7 @@ internal static class EngineerRegression
         sample.Mandatory=8; sample.Optional=15; sample.ExitSeconds=26.6;
         Tick(true,true,0);
         Check(Equals(Get("Phase"),"IN BOX") && Get("Changed")==null && !Flag("Complete") &&
-            Get("OptionalWork")==null && Equals(Get("ExitSeconds"),26.6),"no inferred work");
+            Get("OptionalWork")==null && Get("ExitSeconds")==null && Get("Exit.Rank")==null,"no inferred work");
         sample.Required=EngineerWork.Fuel|EngineerWork.Tyres;
         sample.Verified=EngineerWork.Fuel; sample.Changed=2;
         Tick(true,true,1);
@@ -1360,6 +1360,39 @@ internal static class EngineerRegression
         Check(Text("Overview.Driver")==null && Text("Behind.Name")==null, "withhold on loss");
         Tick();
         Check(Text("Behind.Name")=="Third", "recover on verified publication");
+        // A player forecast can describe the active cycle, never the detached local plan.
+        f.DriverIndex = 0; f.Driving = true; f.Spectating = false; f.Local = 4;
+        rank[0] = 1; f.Rank = 1;
+        us.OfficialPositionInClass = 1;
+        us.IdentityKey = "entry";
+        field.League = null;
+        data[t+"SessionTimeRemain"] = 600;
+        data[t+"CarIdxLapCompleted"] = new[] { 1, 1 };
+        void Forecast(bool lane, string identity="entry", int rival=3)
+        {
+            f.Time += .25;
+            f.Received = System.Diagnostics.Stopwatch.GetTimestamp();
+            us.IsInPit = lane;
+            field.Exit = new OpponentsEngine.PitExitSnapshot { Valid=true, ActivePitCycle=true, PlayerIdentityKey=identity,
+                PlayerPositionInClass=1, PredictedPositionInClass=2, AheadUserID=rival, AheadCarNumber="2", AheadGapSec=1.5 };
+            session.Update(f,folder,Read,lane);
+            session.SetInputs(new EngineerInputs { Measured=10, Capacity=60, PitSample=new EngineerPitSample { ExitSeconds=7 } });
+            session.Project(f,Read,cars,field,null,"NA",true);
+        }
+        Forecast(false);
+        Check(session.Read("Exit.Rank")==null,"player forecast outside lane");
+        Forecast(true,"other");
+        Check(session.Read("Exit.Rank")==null,"wrong player identity");
+        Forecast(true,rival:2);
+        Check(Equals(session.Read("Exit.Rank"),2) && session.Read("Exit.Ahead")==null,"withhold old rival independently");
+        Forecast(true);
+        Check(Equals(session.Read("Exit.Change"),"-1") && Text("Exit.Ahead")=="#2" &&
+            Text("Exit.AheadGap")=="+1.5s" && Equals(session.Operation("ExitSeconds"),7d),"active player class projection");
+        data[t+"SessionTimeRemain"] = 120; Forecast(true);
+        Check(session.Read("Exit.Rank")==null,"final suppression");
+        data[t+"SessionTimeRemain"] = 300; Forecast(true); Forecast(false);
+        Check(Equals(session.Operation("PredictedRank"),2) && Equals(session.Operation("ActualRank"),1),"same-visit forecast");
+
     }
 
     static void ObservedRace()

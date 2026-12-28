@@ -26,6 +26,7 @@ namespace LaunchPlugin
                     "Overview.Stint", "Overview.Delta" })
                     _display.Remove(key);
             foreach (string key in new[] { "Overview.Remaining", "Overview.FuelLine",
+                "Exit.Rank", "Exit.Change", "Exit.Ahead", "Exit.Behind", "Exit.AheadGap", "Exit.BehindGap",
                 "Overview.FuelDetail", "Overview.Box", "Overview.FuelDue", "Overview.Check" })
                 _display.Remove(key);
             if (_alertKey != "traffic")
@@ -113,6 +114,8 @@ namespace LaunchPlugin
                     RegisterField(attach, "Board" + i + "." + column);
             }
             RegisterField(attach, "TeamClass");
+            foreach (string name in new[] { "Rank", "Change", "Ahead", "Behind", "AheadGap", "BehindGap" })
+                RegisterField(attach, "Exit." + name);
             foreach (string family in new[] { "H2HRace", "H2HTrack" })
                 foreach (string side in new[] { "Ahead", "Behind" })
                     RegisterField(attach, family + "." + side + ".Name");
@@ -172,6 +175,9 @@ namespace LaunchPlugin
         // Called under Sync between display ticks. Do not revive this order on a brief recovery.
         private void WithdrawClass(EngineerFrame f)
         {
+            if (_lane == true) _prediction = null;
+            foreach (string key in _display.Keys.Where(k => k.StartsWith("Exit.", StringComparison.Ordinal)).ToList())
+                _display.Remove(key);
             if (!_display.TryGetValue("Overview.Rank", out var rank) || rank == null) return;
             ClassField.Clear();
             foreach (var key in _display.Keys.Where(k =>
@@ -258,6 +264,7 @@ namespace LaunchPlugin
             internal OpponentsEngine.OpponentTargetOutput Ahead, Behind, Leader;
             internal Func<OpponentsEngine.NativeCarRow, double?> Gap;
             internal string League;
+            internal OpponentsEngine.PitExitSnapshot Exit;
         }
 
         private sealed class Occupant
@@ -316,6 +323,8 @@ namespace LaunchPlugin
                     Ahead = opponents.Outputs.Ahead1, Behind = opponents.Outputs.Behind1,
                     Leader = opponents.GetCurrentClassLeader(), Gap = opponents.ClassGap, League = league
                 };
+            if (field != null && race && !sampleOnly && opponents.TryGetPitExitSnapshot(out var exit))
+                field.Exit = exit;
             Project(f, read, traffic, field, message, surface, race, h2h, effective, cache, tag, sampleOnly);
         }
 
@@ -438,6 +447,7 @@ namespace LaunchPlugin
                         Race(view, field.Leader, "Leader", rows, names, field);
                     }
                 }
+                if (!sampleOnly) ProjectExit(f, field, rows, rank, time, view);
                 if (race)
                 {
                     if (!sampleOnly) EnvironmentFields(view, f, roster, read, effective, driver);

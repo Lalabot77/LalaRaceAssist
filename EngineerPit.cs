@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace LaunchPlugin
 {
@@ -176,6 +178,37 @@ namespace LaunchPlugin
             return low > 0 ? (object)(low / 10) : null;
         }
 
+        // Opponents owns the active player cycle. Never reuse it for the local planning horizon.
+        private OpponentsEngine.PitExitSnapshot _lastExit;
+        private int? _prediction;
+        private void ProjectExit(EngineerFrame f, ClassFeed field, Dictionary<int, OpponentsEngine.NativeCarRow> rows,
+            int? rank, double? remaining, Dictionary<string, object> view)
+        {
+            if (_lane != true) return;
+            _prediction = null;
+            var exit = field?.Exit;
+            if (exit == null || ReferenceEquals(exit, _lastExit) || !exit.Valid || !exit.ActivePitCycle ||
+                !(remaining > 120) || _pitVisit == null || f.Driving != true || f.DriverIndex != f.Player ||
+                f.Local != f.Active || _pitVisit.DriverChanged || field.League != null || rank != f.Rank ||
+                !(rank > 0) || exit.PlayerPositionInClass != rank || !(exit.PredictedPositionInClass > 0) ||
+                string.IsNullOrEmpty(exit.PlayerIdentityKey) || !rows.TryGetValue(field.Player, out var us) ||
+                !us.IsInPit || us.IdentityKey != exit.PlayerIdentityKey || !(us.CarClassID > 0)) return;
+
+            _lastExit = exit;
+            _prediction = exit.PredictedPositionInClass;
+            view["Exit.Rank"] = _prediction;
+            view["Exit.Change"] = (rank.Value - _prediction.Value).ToString("+0;-0;0", PitCulture);
+            void Rival(string side, int id, string number, double gap)
+            {
+                if (id <= 0 || id == f.Active || !Valid(gap) || !rows.Values.Any(r =>
+                    r.CarClassID == us.CarClassID && r.UserID == id && SameNumber(number, r.CarNumber))) return;
+                view["Exit." + side] = "#" + number.TrimStart('#');
+                view["Exit." + side + "Gap"] = SignedGap(gap, side == "Ahead");
+            }
+            Rival("Ahead", exit.AheadUserID, exit.AheadCarNumber, exit.AheadGapSec);
+            Rival("Behind", exit.BehindUserID, exit.BehindCarNumber, exit.BehindGapSec);
+        }
+
         private void ResetPitPresentation()
         {
             _uplift = null;
@@ -183,7 +216,8 @@ namespace LaunchPlugin
             _summary = _pitVisit = null;
             _summaryEnd = _boxTime = _compoundSince = null;
             _mismatch = null;
-            _exitRank = null;
+            _exitRank = _prediction = null;
+            _lastExit = null;
         }
 
         private void FinishPitPresentation(EngineerStint visit, EngineerFrame f)
@@ -241,7 +275,7 @@ namespace LaunchPlugin
                     _boxTime.HasValue ? "DEPARTURE" : _inputs.Approach ? "PIT APPROACH" : "IN PIT LANE";
                 case "LaneElapsed": return _lane == true ? Clock - _pitVisit?.End : null;
                 case "BoxElapsed": return _lane == true ? _boxTime : null;
-                case "ExitSeconds": return _lane == true ? sample?.ExitSeconds : null;
+                case "ExitSeconds": return _lane == true && _prediction.HasValue ? sample?.ExitSeconds : null;
                 case "TeamFuel": return _lane == true ? _inputs.Measured : null;
                 case "Mandatory": return _lane == true ? sample?.Mandatory : null;
                 case "Optional": return _lane == true ? sample?.Optional : null;
@@ -259,6 +293,7 @@ namespace LaunchPlugin
                     _summary.ActualFuelAdded.HasValue ? "MEASURED NET" : "UNKNOWN";
                 case "ActualBox": return _inBox ? null : _boxTime;
                 case "ActualLane": return _summary.LaneSeconds;
+                case "PredictedRank": return _prediction;
                 case "ActualRank": return _exitRank;
                 default: return null;
             }

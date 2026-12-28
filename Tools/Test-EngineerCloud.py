@@ -157,7 +157,7 @@ def run(out):
     # Retain the actual row and target declarations. No engine is instantiated.
     owner = source("Opponents")
     row = omit(owner[owner.index("namespace LaunchPlugin"):], "public enum NativeClassState", "public class NativeCarRow")
-    target = row[row.index("public class OpponentTargetOutput"):row.index("public class PitExitSnapshot")]
+    target = row[row.index("public class OpponentTargetOutput"):row.index("public class PitExitOutput")]
     (out / "Row.cs").write_text(row[:row.index("public class OpponentOutputs")] + target + "} }")
     (out / "EngineerCompetitors.cs").write_text(source("EngineerCompetitors"))
     display = omit(source("EngineerDisplay"), "internal void Publish(", "internal void Project(")

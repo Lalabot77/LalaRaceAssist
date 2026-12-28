@@ -315,6 +315,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                if (action == "CloseSummary") { _summary = null; return true; }
                 if (action == "ClosePit")
                 {
                     _uplift = null;
@@ -400,7 +401,7 @@ namespace LaunchPlugin
             "PitReady", "CanAdd", "CanSubtract", "UpliftReady", "UpliftActive", "UpliftEntry", "UpliftCanSet", "UpliftHint",
             "UpliftLimit", "CompoundWarning", "RepairCount", "Fitted", "Setup", "VisitAdjust", "Phase", "LaneElapsed",
             "BoxElapsed", "ExitSeconds", "TeamFuel", "Mandatory", "Optional", "OptionalWork", "NoRepairs", "Changed",
-            "Complete", "PitSummary", "NetAdded", "Receipt", "ActualBox", "ActualLane", "ActualRank",
+            "Complete", "PitSummary", "NetAdded", "Receipt", "ActualBox", "ActualLane", "PredictedRank", "ActualRank",
             "PitSpace", "Achievable", "Excess", "FitsText", "SpaceText", "RefuelDetail", "Limiting", "ExtraFuel",
             "PitDuration", "ReportDuration", "PadReady", "PadActive", "PadIsFuel", "PadEntry", "PadHint", "PadCanSet", "PadCorrection",
             "ReportAge", "FuelEditorReady", "FuelDirty", "CanConfirm", "TabletCanConfirm", "FuelEditable", "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
@@ -416,7 +417,7 @@ namespace LaunchPlugin
             "Pad0", "Pad1", "Pad2", "Pad3", "Pad4", "Pad5", "Pad6", "Pad7", "Pad8", "Pad9",
             "ReserveUp", "ReserveDown", "InheritReserve", "OpenFuel", "CloseFuel", "FuelPlus", "FuelMinus", "RatePlus", "RateMinus", "ConfirmFuel",
             "Preview", "Cancel", "LitreUp", "LitreDown", "BurnUp", "BurnDown", "Apply", "AssumeFull",
-            "Zero", "Max", "ToggleSetup", "ClosePit", "VisitAdjust", "UpliftOpen", "UpliftCancel", "UpliftSet", "UpliftBack",
+            "CloseSummary", "Zero", "Max", "ToggleSetup", "ClosePit", "VisitAdjust", "UpliftOpen", "UpliftCancel", "UpliftSet", "UpliftBack",
             "Uplift0", "Uplift1", "Uplift2", "Uplift3", "Uplift4", "Uplift5", "Uplift6", "Uplift7", "Uplift8", "Uplift9",
             "ZeroMax", "AddUp", "AddDown", "Tyres", "TearOff", "Repair", "Clear", "Select", "ToggleServices", "Push", "Normal", "Save"
         };

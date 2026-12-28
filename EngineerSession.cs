@@ -548,6 +548,7 @@ namespace LaunchPlugin
                     _uplift = null;
                     _adjustVisit = false;
                     _summary = null;
+                    _prediction = null;
                     if (_inBox || _boxTime.HasValue) { _boxTime = null; _inBox = false; _boxInterrupted = true; }
                     if (e.Recovery != null) _decision++;
                     _editGeneration++;
