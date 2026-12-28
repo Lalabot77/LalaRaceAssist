@@ -1,3 +1,7 @@
+## ENGINEER 006A — Keypad Feedback and Automatic Pit Navigation Integrity
+
+[Draft #1041](https://github.com/Lalabot77/LalaRaceAssist/pull/1041) · [006A verification](Reviews/2026-12-28_Race_Engineer_006A/README.md) · OWNER REVIEW / HOLD on #1030. Both findings reproduced at ddfb34b8. Corrections at 8dcaef37 passed isolated model, WPF markup and offline expression checks. Windows, licensed interaction and shared integration remain open. #1040 and Racing DEV remain separate.
+
 ## ENGINEER 006 — Local Pit Planning and Service Management
 
 [Draft #1041](https://github.com/Lalabot77/LalaRaceAssist/pull/1041) · OWNER REVIEW / HOLD · [Review and evidence](Reviews/2026-12-28_Race_Engineer_006/README.md). Dependent on #1030 at 7610a58e. Local planning, service warnings, visit controls and receipt overlay passed isolated checks through c41692f8. Unsupported observations stay unavailable. #1040 remains separate. Keep #1034 open, 004D on HOLD and native, operational and production acceptance outstanding.

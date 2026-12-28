@@ -1,5 +1,7 @@
 # Race Engineer dashboard · Consolidated briefing v0.4
 
+**ENGINEER 006A · [Current illustrated edition, pages 46–51](Race_Engineer_Dashboard_Briefing_v0.4_006A.pdf)** · [Mobile review](../Reviews/2026-12-28_Race_Engineer_006A/README.md). The typed request now drives the fit preview. Page 35 shows the earlier behaviour. Automatic Pit must be enabled for the exit summary to mask navigation.
+
 **ENGINEER 006 · Screens 11–13** · [Illustrated briefing, pp. 31–45](Race_Engineer_Dashboard_Briefing_v0.4_006.pdf) · [Individual figures and owner comparisons](../Reviews/2026-12-28_Race_Engineer_006/README.md). These pages supersede the earlier implementation notes for 11–13. Pages 1–30 remain historical evidence. Synthetic service progress and completion illustrate the evidence contract. Native and operational review remain open.
 
 **ENGINEER 005B · Confirmation presentation** · [Current illustrated briefing, pages 25–30](Race_Engineer_Dashboard_Briefing_v0.4_005B.pdf) · [Mobile comparison](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png). This edition supersedes earlier Screen 10 report colours and wording. Prior editions remain available for comparison. All figures are offline projections.

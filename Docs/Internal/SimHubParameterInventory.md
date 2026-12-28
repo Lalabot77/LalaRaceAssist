@@ -1,5 +1,9 @@
 # SimHub Parameter Inventory
 
+## ENGINEER 006A · Read-only keypad feedback
+
+[006A review](../Reviews/2026-12-28_Race_Engineer_006A/README.md). Add three LalaLaunch.RE publications. UpliftSpaceText gives conservatively rounded available entry litres or null. UpliftFitsText gives the typed quantity that fits and any excess. UpliftExcess gives the corresponding unrounded excess in litres, including zero. Both preview fields return null without valid input and qualified space. FitsText and Excess still refer to committed intent. PitSummary requires enabled Automatic Pit. No new actions. Property Snapshot reviewed, RE.* remains in CarOppH2H.
+
 ## ENGINEER 006 · Local services and visit
 
 All names below take the `LalaLaunch.RE.` prefix. [Meaning, owners and limits](../Reviews/2026-12-28_Race_Engineer_006/Verification.md). Property Snapshot list reviewed, yes. ResolvePropertySnapshotGroup already assigns RE.* to CarOppH2H. Missing samples withdraw nullable fields. Display text is local and never a command permission.

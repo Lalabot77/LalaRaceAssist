@@ -720,7 +720,9 @@ Expecting 5 L at arrival and needing 41 L on exit? Plan **36 L to add**. If the 
 
 ## Adjust the local pit plan
 
-![Whole-litre pit keypad](../Reviews/2026-12-28_Race_Engineer_006/12B.png)
+![18 L entered, 12 L fits and 6 L over](../Reviews/2026-12-28_Race_Engineer_006A/B.png)
+
+**Read the preview before SET.** Request stays at the saved amount. With 20 L saved and 12 L of estimated entry space, typing 18 L shows 6 L over in amber. Typing [8 L](../Reviews/2026-12-28_Race_Engineer_006A/C.png) shows 8 L fits in cyan. Backspace to clear the preview. Typing zero is a valid request. [FIT UNKNOWN](../Reviews/2026-12-28_Race_Engineer_006A/D.png) means there is no qualified space estimate, including during this pit visit. The limit still governs what you can request. SET saves the full valid entry, including any excess.
 
 1. **Choose a starting point.** Tap ADJUST PIT PLAN. For the final-stop exercise select OFF for tyres.
 2. **Enter the addition.** Tap the centre quantity, type 36 and press SET. CANCEL keeps the old request. The keypad changes litres to add. Use Screen 10 for a driver report. Check the final value and use ±1 L for small changes.
@@ -763,7 +765,7 @@ For the same fuel addition, compare the scheduled stop with an optional tyre cha
 
 A [limited observer](../Reviews/2026-12-28_Race_Engineer_006/13C.png) can see fewer values. A selected service is a request. Verify work over voice. Optional seconds alone never confirm the request. Two verified repair zeroes allow the vehicle row to return. The [green completion example](../Reviews/2026-12-28_Race_Engineer_006/13E.png) needs proof for every required item. That feed is unavailable in this candidate. **The driver decides when to leave.**
 
-The [exit summary](../Reviews/2026-12-28_Race_Engineer_006/13F.png) lasts up to ten session seconds. Tap to dismiss it early. A measured zero differs from unknown or [interrupted observation](../Reviews/2026-12-28_Race_Engineer_006/13G.png). Compare positions only if both are present. Check higher-priority alerts first.
+With Automatic Pit off, [RETURN and WIDGETS](../Reviews/2026-12-28_Race_Engineer_006A/E.png) remain available after exit unless another overlay or keypad blocks them. With it on, the [exit summary](../Reviews/2026-12-28_Race_Engineer_006A/F.png) protects those controls for up to ten session seconds. Switching Automatic Pit off clears the summary. Switching it back on does not recall the previous stop. Tap to dismiss it early. A measured zero differs from unknown or [interrupted observation](../Reviews/2026-12-28_Race_Engineer_006/13G.png). Compare positions only if both are present. Check higher-priority alerts first.
 
 ### One call, from preparation to exit
 

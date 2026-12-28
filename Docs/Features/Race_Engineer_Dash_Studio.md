@@ -1,5 +1,9 @@
 # Race Engineer in Dash Studio
 
+## ENGINEER 006A · Keypad and navigation bindings
+
+[Review and navigation table](../Reviews/2026-12-28_Race_Engineer_006A/README.md). In both Adjust and Automatic pit, Uplift.Entry.Space.Value shows UpliftSpaceText. Uplift.Entry.Help1 gives UpliftHint priority, then UpliftFitsText or FIT UNKNOWN. UpliftExcess selects grey, cyan or amber. Keep the committed Request row separate. Pit.GoTo.Overview.Tap, Adjust.GoTo.Pit.Tap and both Traffic.Gallery.Tap guards mask an enabled PitSummary, UpliftActive or RERejoinActive. Verify the complete layer and screen trigger with each control. Test-EngineerCloud.py passes synthetic session fields to Test-Engineer006A.py. The 006 --art option explicitly uses the historical 006 definition.
+
 ## ENGINEER 006 · Native pit pages
 
 [Review](../Reviews/2026-12-28_Race_Engineer_006/README.md) · [Touch intersections](../Reviews/2026-12-28_Race_Engineer_006/Rejoin.csv). Preserve the root page IDs. In EngineerStop, REVisit 0 selects the four planning rows. Auto.Services alone overrides it to 1. The automatic root owns the clock, merge strip, visit adjustment copy and receipt. Keep the ordinary and visit adjustment bodies and Uplift copies aligned. Use the native editor. No generator runs on build.

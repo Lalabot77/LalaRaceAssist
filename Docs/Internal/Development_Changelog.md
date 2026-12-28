@@ -1,3 +1,9 @@
+## ENGINEER 006A — Keypad Feedback and Automatic Pit Navigation Integrity (#881 #900 #904 #1041)
+
+User-facing · [Keypad and navigation comparisons](../Reviews/2026-12-28_Race_Engineer_006A/README.md). Both uplift keypads preview entered litres separately from committed intent. Disabled Automatic Pit leaves RETURN and WIDGETS available after exit. A visible summary still protects them.
+
+Internal · Three read-only RE fields, live enablement at exit, receipt retirement and eight native object binding changes. Added session and packaged expression regressions. No new setting, storage, logging, simulator command or shared model change.
+
 ## ENGINEER 006 — Local Pit Planning and Service Management (#881 #899 #900 #901 #904)
 
 User-facing and internal · [Offline review](../Reviews/2026-12-28_Race_Engineer_006/README.md). Edit requested pit litres separately from the fuel report. Preview achievable service, check compounds and monitor independently qualified visit fields. Added local RE actions, presentation fields and an exit summary. WPF steps and the Overview advisory share the local guards. Unchanged simulator commands, physical accounting, forecast decisions, storage schema, log and settings. No release.

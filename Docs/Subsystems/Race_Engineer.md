@@ -1,5 +1,11 @@
 # Race Engineer
 
+## ENGINEER 006A · Keypad feedback and Automatic Pit
+
+[Evidence and state table](../Reviews/2026-12-28_Race_Engineer_006A/README.md#exit-and-navigation) · [Operator guidance](../Features/Race_Engineer_Guide.md#adjust-the-local-pit-plan). UpliftProblem validates the current editor and opening token for both preview and SET. ServiceValue reads the typed amount only for UpliftFitsText and UpliftExcess. PitSpace remains the single entry estimate. UpliftSpaceText floors it to tenths. Empty, stale or invalid input and unknown space withdraw preview feedback. Only SET commits a valid edit. Plan timing and FitsText retain committed intent.
+
+Update receives the existing Automatic Pit setting on each tracked callback, including exit, independently of the 250 ms input sample. A disabled callback or input retires the summary. Lane transitions invalidate earlier inputs, so a change comparison alone cannot protect the exit. FinishPitPresentation excludes disabled exits and active Rejoin. SummaryActive also requires enabled inputs. Only an enabled summary masks ordinary navigation. The four buttons check the same setting as the overlay to cover a setting change before the next callback. Existing modal and Rejoin guards remain independent.
+
 ## ENGINEER 006 · Local pit planning and service management
 
 [Operator steps](../Features/Race_Engineer_Guide.md#prepare-the-stop) · [Native maintenance](../Features/Race_Engineer_Dash_Studio.md) · [Publication inventory](../Internal/SimHubParameterInventory.md) · [Dependency and verification matrix](../Reviews/2026-12-28_Race_Engineer_006/Verification.md). Candidate #1041 supersedes earlier descriptions of Screens 11–13 only.
