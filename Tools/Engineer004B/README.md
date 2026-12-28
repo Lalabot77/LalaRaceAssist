@@ -1,5 +1,7 @@
 # ENGINEER 004B — Recovery Persistence Integrity
 
+[ENGINEER 004C — Legacy Persistence Reconciliation Integrity](Legacy.md) continues [draft #1040](https://github.com/Lalabot77/LalaRaceAssist/pull/1040) on this branch. The original 004B evidence below remains pinned. The full runner now also exercises the 004C legacy matrix.
+
 **DRAFT HOLD · Cloud offline · [#1034](https://github.com/Lalabot77/LalaRaceAssist/issues/1034) remains OPEN** · [Architecture and reconciliation](../../Docs/Subsystems/Race_Engineer.md#004b--event-persistence) · [Operator procedure](../../Docs/Features/Race_Engineer_Guide.md#3--application-or-storage-failure) · [Process observations](Results.txt) · [Windows transfer](Windows.md)
 
 ## Scope and source identities

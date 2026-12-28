@@ -1,5 +1,16 @@
 # Race Engineer
 
+## 004C · Legacy reconciliation
+
+[Reproduction and compatibility cases](../../Tools/Engineer004B/Legacy.md) · [Operator response](../Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Apply these predecessor rules with the [004B journal protocol](#004b--event-persistence) below. They apply both on cold read, before adopting a legacy pair or completing a provable receipt, and when checking the next proposed snapshot before preparation.
+
+For an unmarked schema 1 pair, compare the backup to the proposed primary in event order. Validate both documents independently. Require nondecreasing coverage, operations revision, retained driver and visit history and the existing checkpoint lineage checks. Equality of a counter alone cannot resolve a conflict.
+
+* **Reports and intent.** At equal operations revision require identical nullable confirmed quantity, report time, original progress and lap, adopted burn, mode, compound, previous compound, MAX, requested addition, tear-off and repair. A measurement may move or clear the anchor and end an assumption. A new assumption requires a later revision. A working edit can advance the revision without recording fuel. Later confirmation may change quantity even at the same observation time. Never lose or backdate an existing report, remove known original progress or clear an adopted burn. Two historical reports can both omit original progress and lap. Never fill either from a moving anchor.
+* **Reserve.** A stored percentage, including zero, implies protection even on older files. At equal operations revision both effective protection and the nullable event percentage must match. Changing either requires a later revision. Never drop protection. A later protected null is a reset to inherited. A missing percentage and missing marker following protected evidence cannot establish a reset, even at a higher revision. Without any such evidence, historical absence remains inherited.
+* **Visits.** A decision has its own forecast revision. Retain its run and request, never lose prior assumption provenance and never regress its revision. At equal decision revision require the same basis, choice, assumption flag, fuel and tyre answers and nullable reported litres. A later revision may resolve a pending basis or correct operator answers. Once beyond Pending, the basis stays fixed. A sealed lane duration retains its refuel observation. Driver substitutions may arrive later and cannot disappear. An unknown fuel result may become observed. A recorded interrupted or completed result, driver and nullable physical litres stay independent of manual corrections. Notes may change.
+* **Failure.** An ambiguous cold pair reports **Recovery required**. The existing writer treats an invalid proposed transition as unsaved and stops that store. No selection by file dates, repair, admission, backup rotation or Follow from conflicting evidence. These checks cannot reconstruct absent reports or identify an entire coherent rollback without independent records.
+
 ## 004B · Event persistence
 
 [Cloud evidence and Windows qualification](../../Tools/Engineer004B/README.md) · [Operator recovery](../Features/Race_Engineer_Guide.md#3--application-or-storage-failure) · [#1034](https://github.com/Lalabot77/LalaRaceAssist/issues/1034) remains open. These rules supersede the earlier storage and rollback notes below. Operational recovery and durable event reserve remain disabled on the host.
@@ -61,7 +72,7 @@ EngineerOperations owns one session-locked working state. A fresh matched drivin
 
 Use the adopted burn times the effective one-lap fraction once before StintFuelMath. This sets all three reach bands and the inputs to target, stop, time and service estimates. PUSH and SAVE select guidance only. Recovery uses this same fraction for current advice. A local edit advances the operations revision. Re-evaluate SameDecision at WPF refresh, admission and queued commit. Keep 004A materiality for ordinary movement, whole laps, margin sign and the following range. The latter still uses the fixed forecast reserve.
 
-The override lives on the event instance. A new event or team starts inherited. A qualified synthetic restart can restore the optional PitReservePercent. The production adapter has no admission provider, so reserve changes stay in memory. No ordinary event save may carry a new override. Existing reports and service history continue using the legacy store. No new shared setting, replay detector, optimisation, fuel learning or operational recovery.
+The override lives on the event instance. A new event or team starts inherited. A qualified synthetic restart can restore the optional PitReservePercent. The production adapter has no admission provider, so reserve changes stay in memory. No ordinary event save may carry a new override. Existing reports and service history share the 004B event writer. No new shared setting, replay detector, optimisation, fuel learning or operational recovery.
 
 ## 004A · Checkpoint and preview integrity
 
@@ -97,7 +108,7 @@ EngineerSession.Read resolves Plan fields under Sync, including detached schedul
 
 Projection supplies historical cohorts and matched class data. The immediate previous row never skips an incomplete stint. Driver history requires the same unmixed user. Eligible means require three samples. Current minus history favours negative. Rival minus our three favours positive. Keep the independent blended closing model for fight estimates. Never concatenate samples across an occupant change. Entry counts can include visits without service.
 
-Operations exposes three independently qualified reaches from StintFuelMath. Confirmation lap is in memory only and refers to the original quantity observation. Reporting, elapsed age, measured-zero precedence, movement correction, transactions and persisted schema are unchanged. The same PitServiceTimeResult supplies component times, current box and loss. Preserve the model's overhead and transition once. Lane loss is not a transit clock.
+Operations exposes three independently qualified reaches from StintFuelMath. Confirmation lap refers to the original quantity observation. Older files can lack it and 004B preserves it when known. Reporting, elapsed age, measured-zero precedence, movement correction, transactions and persisted schema are unchanged. The same PitServiceTimeResult supplies component times, current box and loss. Preserve the model's overhead and transition once. Lane loss is not a transit clock.
 
 Native tests found an Overview hit area blocked while the outer Rejoin widget was visible with its child inactive. Keep operational approval open. No shared Rejoin or cancellation change.
 

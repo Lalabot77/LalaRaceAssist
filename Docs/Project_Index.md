@@ -1,5 +1,7 @@
 # Project Index
 
+[ENGINEER 004C — Legacy Persistence Reconciliation Integrity](../Tools/Engineer004B/Legacy.md) · [Predecessor rules](Subsystems/Race_Engineer.md#004c--legacy-reconciliation) · [Windows gates](../Tools/Engineer004B/Windows.md) · #1040 DRAFT HOLD.
+
 [ENGINEER 004B — Recovery Persistence Integrity](../Tools/Engineer004B/README.md) · [Event journal](Subsystems/Race_Engineer.md#004b--event-persistence) · [Storage incident procedure](Features/Race_Engineer_Guide.md#3--application-or-storage-failure) · #1034 HOLD.
 
 [ENGINEER 005B — Fuel Confirmation HMI Refinement](Reviews/2026-12-28_Race_Engineer_005B/README.md) · [Mobile comparison](Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png) · [Illustrated v0.4, pages 25–30](Product/Race_Engineer_Dashboard_Briefing_v0.4_005B.pdf) · [Operator steps](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · Draft #1030 HOLD.
