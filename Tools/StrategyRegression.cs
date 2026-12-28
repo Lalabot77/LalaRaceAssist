@@ -58,6 +58,13 @@ internal static class StrategyRegression
             Console.WriteLine("PASS {0} checks ({1} original, {2} stint, {3} timed)", passed, original, passed - original - timed, timed);
             CheckMinimumStops();
             CheckSimulator();
+            var parser = typeof(LalaLaunch).GetMethod("ParseProjectionLapSeconds",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            double Seconds(string text) => (double)parser.Invoke(null, new object[] { text });
+            Check(Seconds("1:26") == 86 && Seconds("01:26") == 86, "planner minutes");
+            Check(Seconds("1:26,5") == 86.5 && Seconds("1:26.125") == 86.125, "planner fractions");
+            Check(Seconds("00:01:26") == 86 && Seconds("1:02:03.500") == 3723.5, "duration preserved");
+            Check(Seconds("1:60") == 0 && Seconds("1:") == 0 && Seconds("") == 0, "invalid pace");
             CheckWetSources();
             CheckFuelEditor();
             CheckStintPresentation();

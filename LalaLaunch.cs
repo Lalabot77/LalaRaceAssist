@@ -1665,6 +1665,25 @@ namespace LaunchPlugin
             return string.Equals(stableSource, "telemetry.lastlap", StringComparison.OrdinalIgnoreCase);
         }
 
+        // Planner entries with a single colon are minutes and seconds.
+        // Keep explicit hour/day durations on the existing duration parser.
+        private static double ParseProjectionLapSeconds(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return 0;
+            string text = input.Trim();
+            int colon = text.IndexOf(':');
+            TimeSpan span;
+            if (colon >= 0 && colon == text.LastIndexOf(':'))
+            {
+                if (text.Length == colon + 4) return 0; // unfinished decimal
+                string format = text.Length == colon + 3 ? @"m\:ss" : @"m\:ss\.FFFFFFF";
+                if (!TimeSpan.TryParseExact(text.Replace(',', '.'), format,
+                    System.Globalization.CultureInfo.InvariantCulture, out span)) return 0;
+            }
+            else if (colon < 0 || !TimeSpan.TryParse(text, out span)) return 0;
+            return span.TotalSeconds > 0 ? span.TotalSeconds : 0;
+        }
+
         private void ResolveDataGovernedBurnAndPaceBasis(
             GameData data,
             double fallbackFuelPerLap,
@@ -1681,12 +1700,7 @@ namespace LaunchPlugin
             double stableLap = hasGameData ? GetProjectionLapSeconds(data) : 0.0;
             string stableLapSource = ProjectionLapTime_StableSource ?? string.Empty;
 
-            double planLap = 0.0;
-            string planLapText = FuelCalculator?.EstimatedLapTime ?? string.Empty;
-            if (TimeSpan.TryParse(planLapText, out var planLapSpan) && planLapSpan.TotalSeconds > 0.0)
-            {
-                planLap = planLapSpan.TotalSeconds;
-            }
+            double planLap = ParseProjectionLapSeconds(FuelCalculator?.EstimatedLapTime);
 
             var (profileFuelDry, profileFuelWet) = GetProfileFuelBaselines();
             double profileFuel = _lastIsWetTyres.HasValue ? (_isWetMode ? profileFuelWet : profileFuelDry) : 0.0;
@@ -25490,15 +25504,8 @@ namespace LaunchPlugin
             }
             else
             {
-                double estimator = 0.0;
-                string estimatorSource = string.Empty;
-
-                string estimatedLap = FuelCalculator?.EstimatedLapTime ?? string.Empty;
-                if (TimeSpan.TryParse(estimatedLap, out var ts) && ts.TotalSeconds > 0.0)
-                {
-                    estimator = ts.TotalSeconds;
-                    estimatorSource = "fuelcalc.estimated";
-                }
+                double estimator = ParseProjectionLapSeconds(FuelCalculator?.EstimatedLapTime);
+                string estimatorSource = estimator > 0 ? "fuelcalc.estimated" : string.Empty;
 
                 double lastLapSeconds = (data.NewData?.LastLapTime ?? TimeSpan.Zero).TotalSeconds;
                 if (estimator <= 0.0 && lastLapSeconds > 0.0)
