@@ -1,0 +1,231 @@
+<svg width="1060" height="580" viewBox="0 0 1060 580" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<rect width="1060" height="580" fill="#06151D"/>
+<g transform="translate(0 0)">
+<g transform="translate(0 60)">
+<svg width="1060" height="480" viewBox="0 0 1060 480">
+<g transform="translate(0 0)">
+<g transform="translate(0 0)">
+<g transform="translate(0.0 0.0)">
+<rect width="1060.0" height="480.0" fill="#262626" rx="0" stroke="#808080" stroke-width="2"/>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(0 0)">
+<g transform="translate(0 0)">
+<g transform="translate(209.0 424.0)">
+<text x="1" y="34.75" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">--</text>
+</g>
+<g transform="translate(13.0 424.0)">
+<text x="1" y="31.6" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="26.0" fill="#FFD700">Pit Window</text>
+</g>
+</g>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(13.0 370.0)">
+<g transform="translate(0.0 0.0)">
+<rect width="1030.0" height="47.0" fill="#545454" rx="2" stroke="none" stroke-width="1"/>
+</g>
+<g transform="translate(850.0 0.0)">
+<text x="80.0" y="34.75" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">1.23</text>
+</g>
+<g transform="translate(635.0 0.0)">
+<text x="104.0" y="34.75" text-anchor="end" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">4.8</text>
+</g>
+<g transform="translate(745.0 14.0)">
+<text x="1" y="19.85" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="21.0" fill="#DCDCDC">RES</text>
+</g>
+<g transform="translate(110.0 14.0)">
+<text x="1" y="18.1" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="16.0" fill="#DCDCDC">SESSION</text>
+</g>
+<g transform="translate(130.0 0.0)">
+<text x="122.5" y="34.75" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">3.06</text>
+</g>
+<g transform="translate(0.0 0.0)">
+<text x="1" y="31.6" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="26.0" fill="#FFD700">Target</text>
+</g>
+</g>
+<g transform="translate(13.0 318.0)">
+<g transform="translate(0.0 0.0)">
+<rect width="1030.0" height="52.0" fill="#353535" rx="2" stroke="none" stroke-width="1"/>
+</g>
+<g transform="translate(850.0 0.0)">
+<text x="80.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">1.34</text>
+</g>
+<g transform="translate(630.0 0.0)">
+<text x="85.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">-100.3</text>
+</g>
+<g transform="translate(395.0 0.0)">
+<text x="95.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">27.5</text>
+</g>
+<g transform="translate(167.0 0.0)">
+<text x="87.5" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">3.33</text>
+</g>
+<g transform="translate(0.0 0.0)">
+<text x="1" y="39.3" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="38.0" fill="#DCDCDC">Max</text>
+</g>
+</g>
+<g transform="translate(12.0 266.0)">
+<g transform="translate(0.0 0.0)">
+<rect width="1030.0" height="52.0" fill="#4A4A4A" rx="2" stroke="none" stroke-width="1"/>
+</g>
+<g transform="translate(850.0 0.0)">
+<text x="80.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">1.34</text>
+</g>
+<g transform="translate(630.0 0.0)">
+<text x="85.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">-100.3</text>
+</g>
+<g transform="translate(395.0 0.0)">
+<text x="95.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">27.5</text>
+</g>
+<g transform="translate(167.0 0.0)">
+<text x="87.5" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">3.33</text>
+</g>
+<g transform="translate(0.0 0.0)">
+<text x="1" y="39.3" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="38.0" fill="#DCDCDC">Min</text>
+</g>
+</g>
+<g transform="translate(13.0 214.0)">
+<g transform="translate(0.0 0.0)">
+<rect width="1030.0" height="52.0" fill="#353535" rx="2" stroke="none" stroke-width="1"/>
+</g>
+<g transform="translate(850.0 0.0)">
+<text x="80.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">1.34</text>
+</g>
+<g transform="translate(630.0 0.0)">
+<text x="85.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">-100.3</text>
+</g>
+<g transform="translate(395.0 0.0)">
+<text x="95.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">27.5</text>
+</g>
+<g transform="translate(167.0 0.0)">
+<text x="87.5" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">3.33</text>
+</g>
+<g transform="translate(0.0 0.0)">
+<text x="1" y="39.3" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="38.0" fill="#DCDCDC">Session</text>
+</g>
+</g>
+<g transform="translate(14.0 162.0)">
+<g transform="translate(0.0 0.0)">
+<rect width="1030.0" height="52.0" fill="#4A4A4A" rx="2" stroke="none" stroke-width="1"/>
+</g>
+<g transform="translate(850.0 0.0)">
+<text x="80.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">1.34</text>
+</g>
+<g transform="translate(630.0 0.0)">
+<text x="85.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">-100.3</text>
+</g>
+<g transform="translate(395.0 0.0)">
+<text x="95.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">27.5</text>
+</g>
+<g transform="translate(167.0 0.0)">
+<text x="87.5" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">3.33</text>
+</g>
+<g transform="translate(0.0 0.0)">
+<text x="1" y="39.3" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="38.0" fill="#DCDCDC">Last 10</text>
+</g>
+</g>
+<g transform="translate(14.0 110.0)">
+<g transform="translate(0.0 0.0)">
+<rect width="1030.0" height="52.0" fill="#353535" rx="2" stroke="none" stroke-width="1"/>
+</g>
+<g transform="translate(850.0 0.0)">
+<text x="80.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">1.34</text>
+</g>
+<g transform="translate(630.0 0.0)">
+<text x="85.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">-100.3</text>
+</g>
+<g transform="translate(395.0 0.0)">
+<text x="95.0" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">27.5</text>
+</g>
+<g transform="translate(167.0 0.0)">
+<text x="87.5" y="38.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">3.33</text>
+</g>
+<g transform="translate(0.0 0.0)">
+<text x="1" y="39.3" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="38.0" fill="#DCDCDC">Last</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(15.0 319.0)">
+<rect width="160.0" height="50.0" fill="none" rx="20" stroke="#00BFFF" stroke-width="1"/>
+</g>
+<g transform="translate(15.0 267.0)">
+<rect width="160.0" height="50.0" fill="none" rx="20" stroke="#7FFFD4" stroke-width="1"/>
+</g>
+<g transform="translate(15.0 214.0)">
+<rect width="160.0" height="50.0" fill="none" rx="20" stroke="#FF0000" stroke-width="1"/>
+</g>
+<g transform="translate(15.0 163.0)">
+<rect width="160.0" height="50.0" fill="none" rx="20" stroke="#FFA500" stroke-width="1"/>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(177.0 71.0)">
+<text x="1" y="24.613999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="26.0" fill="#A9A9A9">Usage (L/Lap)</text>
+</g>
+<g transform="translate(412.0 71.0)">
+<text x="1" y="24.613999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="26.0" fill="#A9A9A9">Laps to Empty</text>
+</g>
+<g transform="translate(650.0 71.0)">
+<text x="1" y="24.613999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="26.0" fill="#A9A9A9">Fuel at End</text>
+</g>
+<g transform="translate(871.0 71.0)">
+<text x="1" y="24.613999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="26.0" fill="#A9A9A9">Pits to End</text>
+</g>
+</g>
+</g>
+<g transform="translate(393.0 70.0)">
+<rect width="1.0" height="355.0" fill="#696969" rx="2" stroke="#808080" stroke-width="1"/>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(825.0 15.0)">
+<text x="110.0" y="33.25" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">29.9 - 26.2</text>
+</g>
+<g transform="translate(320.0 15.0)">
+<text x="1" y="33.25" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="35.0" fill="#DCDCDC">27.5 / 55 Litres</text>
+</g>
+<g transform="translate(125.0 21.0)">
+<text x="1" y="24.613999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="26.0" fill="#A9A9A9">E                     F</text>
+</g>
+<g transform="translate(160.0 21.0)">
+<rect width="120.0" height="31.0" fill="#000000" rx="10" stroke="#D3D3D3" stroke-width="1"/>
+<rect width="60.0" height="31.0" fill="#1E90FF"/>
+</g>
+<g transform="translate(13.0 14.0)">
+<text x="1" y="34.936" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="37.0" fill="#FFD700">FUEL</text>
+</g>
+<g transform="translate(651.0 21.0)">
+<text x="1" y="24.613999999999997" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="26.0" fill="#A9A9A9">Rem. (Laps)</text>
+</g>
+</g>
+</g>
+</g>
+</svg>
+</g>
+<g transform="translate(0 0)">
+<rect width="1060" height="60" fill="#143D59" rx="0" stroke="#143D59" stroke-width="1"/>
+</g>
+<g transform="translate(17 1)">
+<text x="1" y="37.4" text-anchor="start" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="24.0" fill="#FFFFFF">FUEL CALCULATOR</text>
+</g>
+</g>
+<g transform="translate(0 0)">
+<g transform="translate(445 0)">
+<text x="196.0" y="34.1" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="16.0" fill="#B0C4D1">PREVIEW  /  FIXED   v0.5.0</text>
+</g>
+<g transform="translate(850 5)">
+<g transform="translate(0 0)">
+<rect width="200" height="50" fill="#06131F" rx="9" stroke="#34617A" stroke-width="1"/>
+</g>
+<g transform="translate(4 4)">
+<rect width="192" height="42" fill="#173B50" rx="6" stroke="#467790" stroke-width="1"/>
+</g>
+<g transform="translate(5 3)">
+<text x="95.0" y="29.0" text-anchor="middle" font-family="Roboto,DejaVu Sans" font-weight="bold" font-size="20.0" fill="#39D9F5">RETURN</text>
+</g>
+<g transform="translate(0 0)">
+</g>
+</g>
+</g>
+<rect y="540" width="1060" height="40" fill="#173851"/>
+<text x="14" y="566" font-size="16" font-weight="bold" font-family="DejaVu Sans" fill="#C6D7E4">DASH 005    /    09     •     OFFLINE ILLUSTRATION    /    FIXED DATA    /    NOT A SIMHUB RENDER</text>
+</svg>

@@ -1,5 +1,9 @@
 # Dash Integration
 
+## Development only · DASH 005
+
+[005B development pair and host evidence](../../Reviews/2026-12-28_Strategy_Dash_005/Completion.md) builds on draft #1018. Main mode stays instance-local. Host screen IDs own utility returns. Shared settings, driver controls, command feedback and learning remain plugin-owned. The candidate reads #1032 slot metadata and fails closed without it. ShiftAssist.State describes runtime, including Off without samples. Only the Boolean ShiftAssist.Enabled from #1039 supplies the saved switch. Without it Driver Dash Settings shows UNAVAILABLE and disables the ShiftAssistToggle tap. The retained PREVIEW is fixed and action-free. Dash Studio Save regenerated both root IDs and added unassigned key defaults to disabled PREVIEW faces. Recheck after editing. Use persistent navigation clear of the WPF title and navigation bars. Production packages and manifest are unchanged.
+
 Use the [Dash Studio development standard](Dash_Studio_Development_Standard.md) for construction, verification and packaging.
 
 [Lala-Race Engineer](../../../Dash%20Files/Lala-Race%20Engineer.simhubdash) is a separate 1200 × 800 review candidate. Its bindings use [local Engineer controls](../Race_Engineer.md) and the existing driver-only H2H widget. The [Overview candidate](../../Reviews/2026-12-17_Race_Engineer_Overview/README.md) pairs the new RE.Overview and RE.Bar fields with a packaged EngineerTraffic widget and a linked detail foreground. Keep the [native editing guide](../../Features/Race_Engineer_Dash_Studio.md) with the package. Desktop import and rendering were exercised on 9.13.11. Physical tablet verification remains open.

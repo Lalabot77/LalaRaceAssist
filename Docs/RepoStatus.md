@@ -1,3 +1,7 @@
+## TASK 005B — DASH — Native Verification Completion (#904)
+
+**OWNER REVIEW** · [Native results, installed hashes and limitations](Reviews/2026-12-28_Strategy_Dash_005/Completion.md) · Draft #1038. UKSIM released. The revised v0.5.0 pair matched all 54 files after clean native import. Original ENGINEER restored, 3,443 protected files matched. #1032 native metadata and withdrawal verified. Missing saved Shift Assist disables the tap. Native #1039 ON/OFF and operational checks remain open. Editor Save regenerated IDs and added key defaults to disabled faces. Inspect PREVIEW and avoid transient renderer controls. No operational dispatch observed in 005B. #1018 remains shelved.
+
 ## DASH 004B — Pit Detail and AutoPit Implementation (#904)
 
 **OWNER REVIEW** · [Native review and exports](Reviews/2026-12-26_Strategy_Dash_004B/README.md) · Draft #1018. Accepted 004A design implemented in v0.4.0 DEV and action-free PREVIEW. Both remain installed after disconnected checks. [UKSIM released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8082839319). CORE 024A, STRATEGY 020A and 020B, operational validation and the Burn Analysis safety referral remain open. No production or shared plugin changes.
