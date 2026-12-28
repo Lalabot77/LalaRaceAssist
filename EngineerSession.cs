@@ -302,6 +302,7 @@ namespace LaunchPlugin
                 EndObservation(EngineerFuelResult.Interrupted);
                 InterruptRecovery();
                 InterruptComparisons();
+                CloseTablet();
                 Available = false;
                 // A short interruption can leave the old frame fresh in this generation.
                 _published = null;
@@ -519,6 +520,7 @@ namespace LaunchPlugin
                 // A silent host can resume with an advancing clock and no stale callback.
                 if (_lastObservation?.Fresh == false) Suspend();
                 bool discontinuity = f.Time < Clock || f.Time - Clock > 2;
+                if (discontinuity || lane) _pad = null;
                 if (discontinuity && Record.Recovery != null && RecoveryAuthority != null) Suspend();
                 else if (discontinuity) InterruptComparisons();
                 var e = Record;
@@ -543,12 +545,13 @@ namespace LaunchPlugin
                 {
                     if (e.Recovery != null) _decision++;
                     _editGeneration++;
-                    _tabletToken = null;
+                    CloseTablet();
                     ClearPending();
                 }
                 _lastObservation = f;
                 if (f.SessionState < 4)
                 {
+                    CloseTablet();
                     _gridSeen = f.SessionState == 3;
                     _greenSeen = true;
                     Available = false;
@@ -612,6 +615,7 @@ namespace LaunchPlugin
                 }
                 else
                 {
+                    _pad = null;
                     if (!_skewSince.HasValue) _skewSince = Clock;
                     if (!next.HasValue || Clock - _skewSince > 1)
                     {

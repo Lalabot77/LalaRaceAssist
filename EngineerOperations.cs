@@ -64,7 +64,7 @@ namespace LaunchPlugin
             ClearPending();
             _workingFuel = _workingAt = _workingBurn = null;
             _dirty = _fromReport = false;
-            _tabletToken = null;
+            CloseTablet();
             _editGeneration++;
         }
         internal double? EditProgress => Ready && _lane == false && !_skewSince.HasValue ? Progress : null;
@@ -136,7 +136,7 @@ namespace LaunchPlugin
                     (!_reservePercent.HasValue && _inputs.Margin != inputs.Margin)))
                 {
                     _editGeneration++;
-                    _tabletToken = null;
+                    CloseTablet();
                 }
                 if (inputs.Measured.HasValue)
                 {
@@ -280,18 +280,23 @@ namespace LaunchPlugin
         {
             // Native triggers carry no revision or delivery ID. Bind to entry and consume
             // at most one successful edit per published frame, including concurrent taps.
-            if (_tabletToken != EditToken || _consumedFrame == _published ||
+            if (_pad != null || _tabletToken != EditToken || _consumedFrame == _published ||
                 (action == "ConfirmFuel" && _tabletReported) || !AdjustFuel(_tabletToken, action))
                 return false;
-            if (action == "ConfirmFuel") _tabletReported = true;
-            else if (_dirty) _tabletReported = false;
+            FinishTabletEdit(action == "ConfirmFuel");
+            return true;
+        }
+
+        private void FinishTabletEdit(bool reported)
+        {
+            if (reported || _dirty) _tabletReported = reported;
             _consumedFrame = _published;
             _tabletToken = EditToken;
-            return true;
         }
 
         private bool CommitOperation(bool persist = true)
         {
+            _pad = null;
             Ops.Revision++;
             _previewToken = null;
             if (persist) Save();
@@ -304,14 +309,16 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
-                if (action == "CloseFuel") { _tabletToken = null; return true; }
+                if (action == "CloseFuel") { CloseTablet(); return true; }
                 if (action == "Cancel") { _previewToken = null; return true; }
+                if (action != null && action.StartsWith("Pad", StringComparison.Ordinal)) return PadAction(action);
                 if (!Ready) return false;
                 var o = Ops;
                 if (action == "ToggleServices") action = AnyService(o) ? "Clear" : "Select";
                 switch (action)
                 {
                     case "OpenFuel":
+                        _pad = null;
                         _tabletReported = false;
                         _tabletToken = Editable ? EditToken : null;
                         return _tabletToken != null;
@@ -364,6 +371,7 @@ namespace LaunchPlugin
 
         private static readonly string[] OperationsFields =
         {
+            "PitDuration", "ReportDuration", "PadReady", "PadActive", "PadIsFuel", "PadEntry", "PadHint", "PadCanSet", "PadCorrection",
             "ReportAge", "FuelEditorReady", "FuelDirty", "CanConfirm", "TabletCanConfirm", "FuelEditable", "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
             "ReservePercent", "ReserveLocal", "Reserve", "Mode", "Push", "Normal", "Save", "Target", "Reach", "PitLap", "StintRemaining",
             "StintRemainingSec", "FuelAdd", "Tyres", "TearOff", "Repair", "RepairAvailable", "BoxSec", "LossSec",
@@ -373,6 +381,8 @@ namespace LaunchPlugin
 
         internal static readonly string[] LocalActions =
         {
+            "PadFuel", "PadBurn", "PadBack", "PadPoint", "PadCancel", "PadSetFuel", "PadSetBurn",
+            "Pad0", "Pad1", "Pad2", "Pad3", "Pad4", "Pad5", "Pad6", "Pad7", "Pad8", "Pad9",
             "ReserveUp", "ReserveDown", "InheritReserve", "OpenFuel", "CloseFuel", "FuelPlus", "FuelMinus", "RatePlus", "RateMinus", "ConfirmFuel",
             "Preview", "Cancel", "LitreUp", "LitreDown", "BurnUp", "BurnDown", "Apply", "AssumeFull",
             "ZeroMax", "AddUp", "AddDown", "Tyres", "TearOff", "Repair", "Clear", "Select", "ToggleServices", "Push", "Normal", "Save"
@@ -397,11 +407,19 @@ namespace LaunchPlugin
                 switch (field)
                 {
                     case "ServiceAction": return AnyService(o) ? "CLEAR ALL" : "SELECT ALL";
+                    case "PadReady": return PadReady;
+                    case "PadActive": return _pad != null && PadReady;
+                    case "PadIsFuel": return _pad?.Fuel;
+                    case "PadEntry": return _pad?.Text;
+                    case "PadCorrection": return _pad?.Error != null;
+                    case "PadCanSet": return PadProblem(out _) == null;
+                    case "PadHint": return PadProblem(out _);
+                    case "ReportDuration": return ShortDuration(age);
                     case "ReportAge": return Duration(age);
                     case "FuelEditorReady": return Editable && _tabletToken == EditToken;
                     case "FuelDirty": return _dirty;
                     case "CanConfirm": return CanConfirm;
-                    case "TabletCanConfirm": return CanConfirm && !_tabletReported && _tabletToken == EditToken;
+                    case "TabletCanConfirm": return _pad == null && CanConfirm && !_tabletReported && _tabletToken == EditToken;
                     case "FuelEditable": return Editable;
                     case "Fuel": return fuel;
                     case "Burn": case "Normal": return burn;
@@ -457,6 +475,7 @@ namespace LaunchPlugin
                     case "Reach": return distance;
                     case "PitLap": return Math.Floor(Progress.Value + distance) + 1;
                     case "StintRemainingSec": return distance * input.Pace;
+                    case "PitDuration": return ShortDuration(distance * input.Pace);
                     case "StintRemaining": return Duration(distance * input.Pace);
                 }
                 if (o.Repair || !(input.Capacity > 0) || input.Service == null ||

@@ -1560,6 +1560,7 @@ internal static class EngineerRegression
         RollingStart(folder);
         FollowThroughPit(folder);
         EngineerRecoveryCases.Run(System.IO.Path.Combine(folder,"recovery004"), Check);
+        EngineerRecoveryCases.Run(System.IO.Path.Combine(folder,"keypad005A"), Check, "keypad");
         ServiceEvidence(folder);
         Reconciliation(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));

@@ -61,6 +61,211 @@ internal static class EngineerRecoveryCases
             check(false,name);
         }
 
+        if (phase == "keypad")
+        {
+            replay = true;
+            normal = 0;
+            reserve = .10;
+            int time = 1;
+            Restart(time);
+            object Op(string field) => session.Operation(field);
+            bool Act(string name) => session.Act(name);
+            void Advance(bool lane = false) => Tick(++time, lane);
+            void Open(string mode)
+            {
+                session.Acknowledge();
+                check(Act("OpenFuel") && Act("Pad" + mode) && Equals(Op("PadEntry"), "") &&
+                    Equals(Op("PadIsFuel"), mode == "Fuel") && Equals(Op("PadCanSet"), false), "fresh " + mode);
+            }
+            void Enter(string digits)
+            {
+                foreach (char digit in digits)
+                    check(Act(digit == '.' ? "PadPoint" : "Pad" + digit), "accepted digit " + digit);
+            }
+            void Interrupted(string why)
+            {
+                check(!Equals(Op("PadActive"), true) && !Act("PadSetFuel") && !Act("PadSetBurn"), why);
+            }
+            void Near(string field, double expected)
+            {
+                check(Op(field) is double n && Math.Abs(n - expected) < 1e-8, field + " expected " + expected + " got " + Op(field));
+            }
+
+            check(EngineerSession.ShortDuration(3599) == "59:59" && EngineerSession.ShortDuration(3600) == "01:00:00" &&
+                EngineerSession.ShortDuration(null) == "--", "compact clock boundary");
+            check(Act("OpenFuel") && !Act("PadBurn") && !Act("PadFuel"), "alert first");
+            session.Acknowledge();
+            check(!Act("PadFuel") && !Act("RatePlus") && !Act("FuelPlus") && Op("Fuel") == null && Op("Burn") == null, "no invented starting point");
+            Open("Burn");
+            check(!Act("PadSetBurn") && !Act("Pad-") && !Act("PadNaN") && !Act("PadInfinity"), "no signed or special input");
+            Enter("000.");
+            check(Equals(Op("PadEntry"), "0.") && !Act("PadSetBurn") && !Act("PadPoint") &&
+                Equals(Op("PadCorrection"), true) && Act("PadBack"), "incomplete and repeated separator");
+            Enter("00");
+            check(!Act("PadSetBurn") && Act("PadBack") && Act("Pad1") && Equals(Op("PadCanSet"), true), "burn floor");
+            check(!Act("Pad9") && !Act("PadSetBurn") && Act("PadBack") && Act("PadCancel"), "excess burn precision");
+            Open("Burn");
+            Enter("003.17");
+            check(!Act("PadSetFuel") && Act("PadSetBurn") && !Act("PadSetBurn") && Op("Fuel") == null && Op("Confirmed") == null,
+                "direct non-grid burn only");
+            Near("Burn", 3.17);
+            check(Act("PadFuel"), "same screen after first burn");
+            Enter("55.0");
+            check(!Act("PadSetFuel") && Equals(Op("PadEntry"), "55.0") && Equals(Op("PadHint"), "Wait for the next update"),
+                "repeat digits retained on consumed frame");
+            Advance();
+            check(!Act("PadBurn") && !Act("ReserveUp") && !Act("RatePlus") && !Act("ConfirmFuel") &&
+                !Act("Pad1") && !Act("PadSetFuel") && Act("PadBack") && Act("PadSetFuel") &&
+                !Act("PadSetFuel") && !Act("ConfirmFuel"), "modal, excess fuel precision, single tablet commit");
+            Near("Fuel", 55);
+            check(Op("Confirmed") == null && Equals(Op("FuelDirty"), true) && Op("Reach") != null, "predictions without report");
+            pct = .25;
+            Advance();
+            check(Act("ConfirmFuel") && !Act("ConfirmFuel"), "separate report");
+            Near("Confirmed", 55);
+            Near("ConfirmedLap", 1);
+            Near("AgeSec", 1);
+            Near("Fuel", 55-.25*3.17);
+            Open("Fuel");
+            string token = session.EditToken;
+            Enter("012345678900");
+            check(Equals(Op("PadEntry"), "12345678900") && !Act("PadSetFuel"), "rapid ordered deliveries, capacity");
+            pct = .4;
+            Advance();
+            check(Act("PadCancel") && session.EditToken == token && Equals(Op("FuelDirty"), false), "cancel no edit");
+            Near("Fuel", 55-.4*3.17);
+            Near("AgeSec", 2);
+            Open("Burn");
+            Enter("3.1");
+            check(Act("PadSetBurn") && Equals(Op("FuelDirty"), true), "no trailing zero needed");
+            pct = .6;
+            Advance();
+            Near("Fuel", 55-.4*3.17-.2*3.1);
+            Near("Confirmed", 55);
+            check(Act("ReserveDown"), "first reserve step");
+            Advance();
+            check(Act("ReserveDown") && Equals(Op("ReserveLocal"), true), "explicit zero");
+            Near("ReservePercent", 0);
+            Advance();
+            check(Act("InheritReserve") && Equals(Op("ReserveLocal"), false) && Equals(Op("FuelDirty"), true), "reset to inherited");
+            Near("ReservePercent", 10);
+            Near("AgeSec", 5);
+            Open("Fuel");
+            Enter("73.7");
+            check(!Act("PadSetFuel") && Act("PadBack") && Act("Pad6"), "capacity boundary");
+            Advance();
+            token = session.EditToken;
+            check(Act("PadSetFuel") && !session.EditFuel(token, 21, null), "tablet wins competing WPF");
+            Near("Fuel", 73.6);
+            Open("Fuel");
+            Enter("9");
+            check(session.EditFuel(session.EditToken, 50, null), "WPF wins competing tablet");
+            Interrupted("invalidated by WPF");
+            for (int i=0; i<3; i++)
+            {
+                Open("Fuel");
+                Enter("0");
+                check(Act("CloseFuel") && !Act("PadSetFuel"), "navigation interrupt");
+                Near("Fuel", 50);
+            }
+            Open("Fuel");
+            Enter("47");
+            capacity = 46; Advance();
+            Interrupted("capacity changed");
+            capacity = null; Advance();
+            Open("Fuel");
+            Enter("151");
+            check(Act("PadSetFuel"), "no assumed capacity");
+            Open("Fuel");
+            Enter("12345678901234567");
+            Advance();
+            check(!Act("PadSetFuel"), "no silent floating point loss");
+            check(Act("PadCancel"), "cancel unrepresentable value");
+            Open("Fuel");
+            Enter("45");
+            measured = 0; Advance();
+            Interrupted("new measurement");
+            check(Act("OpenFuel") && !Act("FuelPlus") && !Act("PadFuel") && !Act("ConfirmFuel"), "measured zero locked");
+            Near("Fuel", 0);
+            Open("Burn");
+            Enter(".94");
+            check(Act("PadSetBurn"), "burn independent of measured zero");
+            Near("Fuel", 0);
+            Near("Burn", .94);
+            Open("Burn");
+            Enter("3");
+            var properties = new System.Collections.Generic.Dictionary<string, Func<object>>();
+            session.Register(properties.Add);
+            var wide = properties["RE.WideTraffic"];
+            session.TrafficScale();
+            check(Equals(wide(), false), "widget scale behind mask");
+            measured = 4; Advance();
+            check(!string.IsNullOrEmpty(session.Read("Message") as string), "alert above entry");
+            measured = 0; Advance();
+            Interrupted("pit warning cleared");
+            Open("Burn");
+            Enter("3");
+            session.ObserveRejoin(true);
+            check(!Act("PadBurn"), "no reentry during rejoin");
+            session.ObserveRejoin(false);
+            Interrupted("rejoin between fuel samples");
+            Open("Burn");
+            Enter("3");
+            driver = 3; Advance();
+            Interrupted("driver change");
+            Open("Burn");
+            Enter("3");
+            local = 0; Advance();
+            Interrupted("role withdrawal");
+            local = 2; Advance();
+            Open("Burn");
+            Enter("3");
+            pct = .2; Advance();
+            pct = .7; Advance();
+            Interrupted("staggered progress");
+            Open("Burn");
+            Enter("3");
+            measured = null; Advance();
+            Interrupted("measurement withdrawn");
+            Open("Burn");
+            Enter("3");
+            Advance(true);
+            Interrupted("automatic pit");
+            check(!Act("OpenFuel"), "active visit");
+            normal = 0; measured = 0; pct = 0; race += "-new";
+            Restart(++time);
+            check(Op("Burn") == null && Equals(Op("Fuel"), 0d), "measured zero, unknown burn");
+            Open("Burn");
+            Enter("3.13");
+            check(Act("PadSetBurn") && !Act("PadFuel"), "initial measured burn");
+            Open("Burn");
+            Enter("4");
+            session.Suspend();
+            Interrupted("suspension");
+            normal = 3.1; measured = null;
+            Restart(++time);
+            Open("Fuel");
+            Enter("42");
+            var staleFrame = Tick(++time);
+            staleFrame.Received -= 3 * Stopwatch.Frequency;
+            Interrupted("expired publication");
+            Restart(++time);
+            Open("Fuel");
+            Enter("0");
+            check(Act("PadSetFuel") && Equals(Op("Fuel"), 0d) && !Equals(Op("FuelSource"), "MEASURED"),
+                "manual zero, known inherited burn");
+            Open("Fuel");
+            Enter("12");
+            generation++;
+            race += "-event";
+            Advance();
+            session.Flush();
+            Advance();
+            Interrupted("changed subject event and generation");
+            session.Flush();
+            return;
+        }
+
         if (phase == "working")
         {
             replay = true;
@@ -286,7 +491,7 @@ internal static class EngineerRecoveryCases
             Count = 20, Capacity = 73.6, Burn = 3.2, Pace = 106, Reserve = 3.2, Lane = 32.8, Rate = 2,
             Roster = { new EngineerDuty { Driver = "Michael" }, new EngineerDuty { Driver = "Andy", Runs = 2 } }
         };
-        if (phase == "reserve-advice" || phase == "admission" || phase == "queued" || phase == "materiality")
+        if (phase == "keypad-advice" || phase == "reserve-advice" || phase == "admission" || phase == "queued" || phase == "materiality")
         {
             Restart(0);
             Tick(1);
@@ -302,6 +507,17 @@ internal static class EngineerRecoveryCases
             RecoveryPreview Evidence() => session.InspectRecovery("0435Z");
             var sufficient = Evidence();
             check(sufficient.Margin.Value.TotalSeconds == 104 && sufficient.Block == null, "B Daytona positive control");
+            if (phase == "keypad-advice")
+            {
+                session.Acknowledge();
+                check(session.Act("OpenFuel") && session.Act("PadBurn") && session.Act("Pad3") &&
+                    session.Act("PadPoint") && session.Act("Pad1") && sufficient.SameDecision(Evidence()),
+                    "digits alone preserve the decision");
+                check(session.Act("PadSetBurn") && !sufficient.SameDecision(Evidence()) &&
+                    !session.RequestRecovery(sufficient,true), "keypad burn supersedes recovery approval");
+                session.Flush();
+                return;
+            }
             if (phase == "reserve-advice")
             {
                 reserve=.1;

@@ -12663,6 +12663,7 @@ namespace LaunchPlugin
 
             // --- Rejoin assist update & lap incident tracking ---
             _rejoinEngine?.Update(data, pluginManager, IsLaunchActive);
+            Engineer.ObserveRejoin(pitSubject.Driving == true && Settings.OverlayDashShowRejoinAssist && (int)CurrentRejoinReason > 50);
             if (_rejoinEngine != null && !_hadOffTrackThisLap)
             {
                 var latchedReason = _rejoinEngine.CurrentLogicCode;

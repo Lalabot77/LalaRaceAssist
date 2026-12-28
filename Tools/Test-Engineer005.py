@@ -1,4 +1,4 @@
-"""Verify native delta from the approved parent. --render regenerates the offline projections and briefing."""
+"""Audit both fuel revisions. --render regenerates 005 and --review regenerates 005A."""
 from pathlib import Path
 import io
 import json
@@ -11,7 +11,8 @@ BASE = "7145d3e11ecff49ad847b064c2023405f91d0a43"
 DASH = "Dash Files/Lala-Race Engineer.simhubdash"
 MAIN = "Lala-Race Engineer/Lala-Race Engineer.djson"
 OUT = ROOT / "Docs/Reviews/2026-12-26_Race_Engineer_005"
-PACKAGE = zipfile.ZipFile(ROOT / DASH)
+ROLLBACK = "72e75f5f56e35c9ce767e71fb20bc744ae517e5b"
+PACKAGE = zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git", "show", ROLLBACK + ":" + DASH], cwd=ROOT)))
 DOC = json.loads(PACKAGE.read(MAIN))
 PAGES = {s["Name"]: s for s in DOC["Screens"]}
 
@@ -63,12 +64,41 @@ def audit():
     print("PASS root only, 16 other screens, all widget bytes, routing, actions and editable labels")
 
 
-def render():
+def chrome(c, box, text):
+    cyan = "#35D4E8"
+    # Shared chrome is schematic. The native widget files are unchanged.
+    box(905,6,290,82,"#0D232E",cyan,2)
+    text(966,6,225,82,"RETURN",28)
+    c.setStrokeColor(cyan)
+    c.setLineWidth(4)
+    c.setLineCap(1)
+    for x1,y1,x2,y2 in [(936,46,956,28),(936,46,956,64),(936,46,985,46),(985,46,985,60),(985,60,969,60)]:
+        c.line(x1,844-y1,x2,844-y2)
+    box(905,97,290,693,"#0D232E","#1688A5")
+    for y, label in [(103,"GAP TREND"), (742,"WIDGETS   ›")]:
+        box(907,y,286,42,"#09333F")
+        text(907,y,286,42,label,20,cyan)
+    for y,label,gap,change,series in [(169,"AHEAD","+2.4 s","GAIN   0.90 s",[75,67,50,45,15]),
+                                      (452,"BEHIND","−3.8 s","LOSS   0.40 s",[10,40,45,58,80])]:
+        text(905,y,290,30,label,17,cyan)
+        text(905,y+38,290,42,gap,30)
+        points=[(938+i*56, y+98+n) for i,n in enumerate(series)]
+        c.setLineWidth(2)
+        c.setStrokeColor(cyan)
+        for a,b in zip(points,points[1:]):
+            c.line(a[0],844-a[1],b[0],844-b[1])
+        for px,py in points:
+            box(px-4,py-4,8,8,cyan,radius=1)
+        text(905,y+196,290,34,change,19,"#35E879" if label=="AHEAD" else "#FF4545")
+
+
+def render(current=False):
     import fitz
     from reportlab.pdfgen import canvas
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
 
+    destination = OUT if not current else OUT.parent/"2026-12-28_Race_Engineer_005A"
     for weight in ("Regular", "Bold"):
         data = PACKAGE.read("Lala-Race Engineer/_SHFonts/Roboto-" + weight + ".ttf")
         pdfmetrics.registerFont(TTFont(weight, io.BytesIO(data)))
@@ -92,9 +122,11 @@ def render():
         def finish(name):
             c.save()
             doc = fitz.open(stream=pdf.getvalue(), filetype="pdf")
-            doc[0].get_pixmap().save(OUT / (name+".png"))
+            doc[0].get_pixmap().save(destination / (name+".png"))
         return c, box, text, finish
 
+    if current:
+        return Engineer005A.render(destination, paint, chrome)
     cyan, amber, grey = "#35D4E8", "#FFC247", "#ACC1CB"
     # Fictional text substitutions. Layout and fonts come from the archive. No host expression interpreter.
     for name in ("09-normal", "09-overdue", "10-inherited", "10-local", "10-dirty", "10-restricted"):
@@ -161,30 +193,7 @@ def render():
                          "Bold" if item.get("FontWeight")=="Bold" else "Regular",item.get("HorizontalAlignment",0)==0)
                 draw(item.get("Childrens",[]),l,t)
         draw(PAGES["Fuel" if fuel else "Confirm"]["Items"])
-        # Shared chrome is schematic. The native widget files are unchanged.
-        box(905,6,290,82,"#0D232E",cyan,2)
-        text(966,6,225,82,"RETURN",28)
-        c.setStrokeColor(cyan)
-        c.setLineWidth(4)
-        c.setLineCap(1)
-        for x1,y1,x2,y2 in [(936,46,956,28),(936,46,956,64),(936,46,985,46),(985,46,985,60),(985,60,969,60)]:
-            c.line(x1,844-y1,x2,844-y2)
-        box(905,97,290,693,"#0D232E","#1688A5")
-        for y, label in [(103,"GAP TREND"), (742,"WIDGETS   ›")]:
-            box(907,y,286,42,"#09333F")
-            text(907,y,286,42,label,20,cyan)
-        for y,label,gap,change,series in [(169,"AHEAD","+2.4 s","GAIN   0.90 s",[75,67,50,45,15]),
-                                          (452,"BEHIND","−3.8 s","LOSS   0.40 s",[10,40,45,58,80])]:
-            text(905,y,290,30,label,17,cyan)
-            text(905,y+38,290,42,gap,30)
-            points=[(938+i*56, y+98+n) for i,n in enumerate(series)]
-            c.setLineWidth(2)
-            c.setStrokeColor(cyan)
-            for a,b in zip(points,points[1:]):
-                c.line(a[0],844-a[1],b[0],844-b[1])
-            for px,py in points:
-                box(px-4,py-4,8,8,cyan,radius=1)
-            text(905,y+196,290,34,change,19,"#35E879" if label=="AHEAD" else "#FF4545")
+        chrome(c, box, text)
         text(0,800,1200,44,"ENGINEER 005     /     OFFLINE PROJECTION     ·     FICTIONAL INPUTS     /     "+name.upper(),17,grey)
         finish(name)
     base = ROOT/"Docs/Reviews/2026-12-24_Race_Engineer_003G"
@@ -229,6 +238,10 @@ def render():
 
 
 if __name__ == "__main__":
+    import Engineer005A
     audit()
+    Engineer005A.audit(PACKAGE)
+    if "--review" in sys.argv:
+        render(True)
     if "--render" in sys.argv:
         render()
