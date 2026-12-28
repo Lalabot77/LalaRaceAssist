@@ -193,8 +193,11 @@ function Invoke-ProtectedClose($Life,$Reason) {
                     if ($n[1] -or ($p -and !$p.HasExited)) { $empty=$false; continue }
                     if (($branch -eq 0 -or $n[0]) -and ($n[0] -ne 1 -or !$s.Birth($branch))) { $Life.fault="incomplete birth $branch" }
                     if ($n[0] -and !$Life.released["$branch"]) {
-                        $stamp=if ($p) { Get-ForwardExit $p $s.Birth($branch) }
-                        $Life.released["$branch"]=@{id=$s.Id($branch);born=$s.Birth($branch);signal=[bool]$p;osExit=$stamp;active=$n[1]}
+                        $signal=$p -and $p.Id -eq $s.Id($branch) -and
+                            $p.StartTime.ToUniversalTime().Ticks -eq $s.Birth($branch) -and $p.WaitForExit(0)
+                        if (!$signal) { $Life.fault="missing independent exit signal $branch" }
+                        $stamp=if ($signal) { Get-ForwardExit $p $s.Birth($branch) }
+                        $Life.released["$branch"]=@{id=$s.Id($branch);born=$s.Birth($branch);signal=$signal;osExit=$stamp;active=$n[1]}
                         Add-ProtectionEvent $Life $branch "exit $($s.Id($branch))"
                     }
                 }

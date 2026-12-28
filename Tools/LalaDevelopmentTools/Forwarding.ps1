@@ -12,7 +12,12 @@ function Get-ProcessMismatch($Extra,$Watch,$Plan,$Ordinal) {
     if ($Extra.SessionId -ne $Watch.session) { return 'unexpected-session' }
     # The PEB may not be populated at first census. Require the kernel image
     # even then, plus the exact job branch for process-backed campaigns.
-    if ([WindowsExchange]::Image($Extra) -ne $Plan.Path) { return 'unexpected-image' }
+    $Watch.image='query'
+    if ([WindowsExchange]::Image($Extra) -ne $Plan.Path) {
+        $Watch.image='mismatch'
+        return 'unexpected-image'
+    }
+    $Watch.image='matched'
     if ($Extra.MainWindowHandle.ToInt64()) { return 'unexpected-window' }
     if ($Watch.space -and (!$Watch.space.Contains(-1,$Extra) -or !$Watch.space.Contains($Ordinal,$Extra))) {
         return 'outside-job'
@@ -165,7 +170,110 @@ function Get-ForwardDecision($Slot,$Now,$Hz) {
     'verified'
 }
 
+# The pinned process is the worker's original handle, never opened by PID here.
+# Only actual OS exit strictly before the applicable bound can retire a slot.
+function Test-ForwardExitTime($Slot,$Stamp) {
+    $limit=if ($Slot.verified) { $Slot.utc+20000000L } else { $Slot.firstUtc+10000000L }
+    if (!$Stamp -or $Stamp -le $Slot.born -or $Stamp -gt [datetime]::UtcNow.Ticks -or $Stamp -ge $limit) {
+        return 'late-or-unknown-exit'
+    }
+}
+
+function Confirm-ForwardExit($Watch,$Plan) {
+    $slot=$Watch.slot
+    $p=$slot.process
+    $Watch.signal='unavailable'
+    if (!$slot.pin -or $slot.pin.IsInvalid -or $slot.pin.IsClosed -or
+        ![object]::ReferenceEquals($slot.pin,$p.SafeHandle) -or $p.Id -ne $slot.id -or
+        $p.StartTime.ToUniversalTime().Ticks -ne $slot.born) { return 'identity-unavailable' }
+    if (!$p.WaitForExit(0)) {
+        $Watch.signal='running'
+        if ($Watch.imageError) { return 'identity-unavailable' }
+        return 'lost-child'
+    }
+    $Watch.signal='signalled'
+    $slot.exit=$p.ExitTime.ToUniversalTime().Ticks
+    $invalid=Test-ForwardExitTime $slot $slot.exit
+    if ($invalid) { return $invalid }
+    if ($slot.verified -and ($slot.proof -ne 'matched' -or !$slot.context -or !$slot.receipt -or
+        $slot.receipt -cne $slot.wire -or !$slot.dispatch -or !$slot.utc)) { return 'identity-unavailable' }
+    if ($slot.wire -and (Read-ForwardFile $slot.path) -cne $slot.wire) { return 'changed-receipt' }
+    $context=$slot.context
+    if ($context -and ((Read-ForwardFile "$($context.slot)/request.json") -cne $context.request -or
+        (Read-ForwardFile "$($context.slot)/start-intent.json") -cne $context.intent)) { return 'changed-intent' }
+
+    # Repeat the name census AFTER the signal. Even a survivor bearing the old
+    # PID is a refusal. The file-backed host double has no real host process.
+    $Watch.fresh='unavailable'
+    $rows=[Diagnostics.Process]::GetProcessesByName([IO.Path]::GetFileNameWithoutExtension($Plan.Path))
+    try {
+        $found=$false
+        $extra=0
+        foreach ($row in $rows) {
+            if ($row.Id -ne $Plan.HostId) { $extra++; continue }
+            if ($found -or $row.StartTime.ToUniversalTime().Ticks -ne [long]$Plan.Started) {
+                $Watch.fresh='host-replaced'
+                return 'replacement'
+            }
+            $found=$true
+        }
+        $Watch.fresh="host=$found extra=$extra"
+        if ($extra -gt 1) { return 'multiple' }
+        if ($extra) { return 'replacement' }
+        $s=$Watch.space
+        if ($s) {
+            $n=$s.Counts($slot.ordinal)
+            if (!$found -or !$s.Bound($Watch.original,0,[long]$Plan.Started,$Plan.Path) -or
+                $s.Id($slot.ordinal) -ne $slot.id -or $s.Birth($slot.ordinal) -ne $slot.born -or
+                $n[0] -ne 1 -or $n[1] -ne 0 -or $s.Members($slot.ordinal).Length) {
+                return 'identity-unavailable'
+            }
+        }
+    } finally { foreach ($row in $rows) { $row.Dispose() } }
+    $slot.retired=$true
+    'exited'
+}
+
+# Private worker evidence. Capture only on retirement or rejection. Never
+# serialize or write inside the protection loop. Two slots and one failure.
+function Get-ForwardFault($Record) {
+    $cause=$Record.Exception.GetBaseException()
+    $message=$cause.Message
+    $stack=[string]$Record.ScriptStackTrace
+    @{type=$cause.GetType().FullName;code=$cause.HResult
+      message=$message.Substring(0,[math]::Min(320,$message.Length))
+      stack=$stack.Substring(0,[math]::Min(768,$stack.Length))}
+}
+
 function Update-ForwardGuard($Watch,$Plan,$Others,$Phase,$Clock,$End,$Second) {
+    $Watch.image='not queried'
+    $Watch.signal='not checked'
+    $Watch.fresh='not run'
+    $Watch.imageError=$null
+    $Watch.censusId=$Watch.censusBirth=$null
+    $failure=$null
+    try { $decision=Invoke-ForwardPoll $Watch $Plan $Others $Phase $Clock $End $Second }
+    catch {
+        $failure=Get-ForwardFault $_
+        $decision='identity-unavailable'
+    }
+    if ($null -ne $Watch.journal -and $decision -notin 'clear','pending','verified') {
+        $a=$Watch.slot
+        if ($Watch.journal.Count -ge 3) { throw 'Forward evidence overflow' }
+        $deadline=if ($a.verified) { $a.dispatch+2*$Watch.hz } elseif ($a) { $a.since+$Watch.hz }
+        $Watch.journal.Add([ordered]@{
+            worker=$Watch.worker;campaign=[IO.Path]::GetFileName($Watch.run);request=$a.context.permission.requestId
+            ordinal=$a.ordinal;phase=$Phase;child=$a.id;born=$a.born;verified=$a.verified;proof=$a.proof
+            observed=$Others.Count;censusId=$Watch.censusId;censusBirth=$Watch.censusBirth
+            first=$a.since;dispatch=$a.dispatch;deadline=$deadline;hz=$Watch.hz
+            tick=[Diagnostics.Stopwatch]::GetTimestamp();exit=$a.exit;signal=$Watch.signal;image=$Watch.image
+            fresh=$Watch.fresh;imageError=$Watch.imageError;failure=$failure;decision=$decision
+        })
+    }
+    $decision
+}
+
+function Invoke-ForwardPoll($Watch,$Plan,$Others,$Phase,$Clock,$End,$Second) {
     $slot=$Watch.slot
     $hz=$Watch.hz
     if ($Others.Count -gt 1) { return 'multiple' }
@@ -173,39 +281,37 @@ function Update-ForwardGuard($Watch,$Plan,$Others,$Phase,$Clock,$End,$Second) {
 
     if (!$Others.Count) {
         if (!$slot -or $slot.retired) { return 'clear' }
-        if (!$slot.process.HasExited) { return 'lost-child' }
-        $slot.retired=$true
-        $slot.exit=Get-ForwardExit $slot.process $slot.born
-        if ($slot.verified) {
-            $limit=$slot.utc+20000000L
-            $cutoff=$slot.dispatch+2*$hz
-        } else {
-            $limit=$slot.firstUtc+10000000L
-            $cutoff=$slot.since+$hz
-        }
-        if (($slot.exit -and $slot.exit -ge $limit) -or (!$slot.exit -and $End -ge $cutoff)) {
-            return 'late-or-unknown-exit'
-        }
-        return 'exited'
+        return Confirm-ForwardExit $Watch $Plan
     }
 
     $ordinal=if ($Phase -in 'FirstStart','FirstRun') { 1 }
         elseif ($Phase -in 'SecondStart','SecondRun' -and $Plan.Profile -eq 'pair' -and $Second) { 2 }
         else { return 'outside-dispatch' }
     $extra=$Others[0]
+    $Watch.censusId=$extra.Id
     if ($slot -and $slot.ordinal -eq $ordinal -and $slot.retired) { return 'retired' }
     if ($slot -and !$slot.retired -and ($slot.ordinal -ne $ordinal -or $extra.Id -ne $slot.id)) {
         return 'replacement'
     }
     $born=$extra.StartTime.ToUniversalTime().Ticks
+    $Watch.censusBirth=$born
     if ($slot -and $slot.born -ne $born -and !$slot.retired) { return 'replacement' }
-    $mismatch=Get-ProcessMismatch $extra $Watch $Plan $ordinal
+    try { $mismatch=Get-ProcessMismatch $extra $Watch $Plan $ordinal }
+    catch {
+        # Only the image query of a previously verified, exact PID and birth
+        # can enter the stale-positive path. Never convert a mismatch to exit.
+        if ($Watch.image -ne 'query' -or !$slot.verified -or $slot.retired -or
+            $_.Exception.GetBaseException() -isnot [InvalidOperationException]) { throw }
+        $Watch.imageError=Get-ForwardFault $_
+        $Watch.image='failed'
+        return Confirm-ForwardExit $Watch $Plan
+    }
     if ($mismatch) { return $mismatch }
     if (!$slot -or $slot.ordinal -ne $ordinal) {
         if ($slot -and $slot.pending -and !$slot.pending.IsCompleted) { return 'prior-query' }
-        [void]$extra.Handle
+        $pin=$extra.SafeHandle
         $gate=if ($ordinal -eq 1) { [long]$Plan.Origin } else { [long]$Second }
-        $slot=@{id=$extra.Id;born=$born;process=$extra;ordinal=$ordinal;since=$Clock;firstEnd=$End
+        $slot=@{id=$extra.Id;born=$born;process=$extra;pin=$pin;ordinal=$ordinal;since=$Clock;firstEnd=$End
             firstUtc=[datetime]::UtcNow.Ticks-[long](([Diagnostics.Stopwatch]::GetTimestamp()-$Clock)*1e7/$hz)
             proof='pending';path="$($Watch.run)/guards/launch-$ordinal.json"}
         $Watch.slot=$slot
@@ -214,7 +320,10 @@ function Update-ForwardGuard($Watch,$Plan,$Others,$Phase,$Clock,$End,$Second) {
         $binding=@{run=$Watch.run;plan=$Plan;ordinal=$ordinal;gate=$gate;hz=$hz}
         $slot.pending=Start-ForwardProbe $Watch.probe $slot.id $born $binding
     }
-    if ($slot.process.HasExited) { return 'replacement' }
+    if ($slot.process.HasExited) {
+        if (!$slot.verified) { return 'identity-unavailable' }
+        return Confirm-ForwardExit $Watch $Plan
+    }
     # Reject a different child even while the independent query is outstanding.
     if ($slot.wire) {
         if ((Read-ForwardFile $slot.path) -cne $slot.wire) { return 'changed-receipt' }
@@ -248,6 +357,21 @@ function Update-ForwardGuard($Watch,$Plan,$Others,$Phase,$Clock,$End,$Second) {
     if ($context -and ((Read-ForwardFile "$($context.slot)/request.json") -cne $context.request -or
         (Read-ForwardFile "$($context.slot)/start-intent.json") -cne $context.intent)) { return 'changed-intent' }
     Get-ForwardDecision $slot ([Diagnostics.Stopwatch]::GetTimestamp()) $hz
+}
+
+# The controller and outside holder each require BOTH workers' own terminal
+# proofs. A launch receipt, peer signal or empty job alone is insufficient.
+function Test-WorkerRetirement($Verdict,$Space,$Role) {
+    if ($Verdict.worker -cne $Role -or !$Verdict.exits) { return $false }
+    foreach ($branch in 0,1,2) {
+        $counts=$Space.Counts($branch)
+        $exit=$Verdict.exits."$branch"
+        if (!$counts[0] -and !$counts[1] -and $branch -and !$exit -and !$Space.Birth($branch) -and !$Space.Id($branch)) { continue }
+        if ($counts[0] -ne 1 -or $counts[1] -ne 0 -or !$exit -or $exit.signal -isnot [bool] -or
+            !$exit.signal -or $exit.active -ne 0 -or !$exit.born -or !$exit.id -or
+            $exit.id -ne $Space.Id($branch) -or $exit.born -ne $Space.Birth($branch)) { return $false }
+    }
+    $true
 }
 
 # Windows can transiently report zero FILETIME (1601). Never turn an

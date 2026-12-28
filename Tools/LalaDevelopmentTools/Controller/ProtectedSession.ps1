@@ -135,6 +135,7 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
                 $wire=Read-Record "$run/guards/$role.lifecycle"
                 $v=$wire|ConvertFrom-Json
                 if (!$v.confirmed -or !$v.drained -or $v.worker -cne $role -or $v.stop -ne $s.StopTick -or
+                    !(Test-WorkerRetirement $v $s $role) -or
                     $v.campaign -ne $id -or $v.checked -ge $v.deadline -or (Read-Record "$run/guards/$role.result") -notmatch 'exit=True') {
                     throw 'Incomplete protection'
                 }

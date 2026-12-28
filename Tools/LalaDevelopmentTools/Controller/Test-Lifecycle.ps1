@@ -240,6 +240,19 @@ foreach ($case in $Cases) {
                     ($stderr -notmatch 'Unresolved process safety' -or $stderr -match 'access .*denied|IOException|being used'))) {
                 throw "Incomplete guard evidence $worker $result $stderr"
             }
+            if ($v.confirmed -and !(Test-WorkerRetirement $v $s $worker)) { throw "Missing $worker retirement proof" }
+            if ($case -in 'Short','Pair') {
+                $proof=Read-Record "$dir/$worker.forward.json" 32768|ConvertFrom-Json
+                $total=if ($case -eq 'Pair') { 2 } else { 1 }
+                if ($proof.events.Count -ne $total -or $proof.fault) { throw "Incomplete $worker exit journal" }
+                foreach ($i in 1..$total) {
+                    $event=$proof.events[$i-1]
+                    if ($event.worker -cne $worker -or $event.campaign -cne $key -or $event.ordinal -ne $i -or
+                        $event.signal -cne 'signalled' -or $event.decision -cne 'exited' -or $event.fresh -cne 'host=True extra=0' -or
+                        $event.child -ne $s.Id($i) -or $event.born -ne $s.Birth($i) -or !$event.exit -or
+                        $event.exit -ne $v.exits."$i".osExit) { throw "Incomplete $worker exit proof $i" }
+                }
+            }
             if ($v.class -ne $expected -or $v.confirmed -ne ($expected -ne 'E') -or !$v.drained) {
                 throw "$worker $($v.class) expected $expected $($v.reason) $($v.failure)"
             }

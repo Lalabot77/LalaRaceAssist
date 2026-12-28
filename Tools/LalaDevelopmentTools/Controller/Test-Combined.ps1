@@ -26,7 +26,8 @@ function Invoke-Check($Script,[string[]]$Options=@()) {
     if ($exitCode -or !$lines -or ($lines -match '^FAIL ')) { throw "Failed $label $Script $Options" }
     if ($Script -eq 'SnapshotPython') {
         if (!($lines -match 'Ran 19 tests') -or !($lines -match '^OK$')) { throw 'Incomplete Snapshot suite' }
-    } elseif (!$pass -or ($Script -eq 'Controller/Test-Lifecycle' -and $pass -ne 23)) {
+    } elseif (!$pass -or ($Script -eq 'Controller/Test-Lifecycle' -and $pass -ne 23) -or
+        ($Script -eq 'Controller/Test-Exit' -and $pass -ne 17)) {
         throw "Incomplete $label $Script"
     }
     if ($Script -eq 'Controller/Test-Campaign' -and '-KeepEvidence' -in $Options) {
@@ -69,6 +70,7 @@ if ($Lane) {
         }
         Protection {
             Invoke-Check Controller/Test-Reliability
+            Invoke-Check Controller/Test-Exit
             Invoke-Check Test-Offline
             Invoke-Check Test-Offline @('-ControllerFixture','-Handoff')
             Invoke-Check Test-PairGuard

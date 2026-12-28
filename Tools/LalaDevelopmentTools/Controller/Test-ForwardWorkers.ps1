@@ -100,6 +100,13 @@ foreach ($role in 'primary','reserve') {
     "$role $checks $($trace[-1])"
     if ($trace[-1] -notmatch ',True,False$' -or (Get-Item "$evidence/$role.err").Length) { throw 'Incomplete trace' }
     if ($Case -in 'Exact','Late') {
+        $entry=Read-Record "$evidence/$role.forward.json" 32768|ConvertFrom-Json
+        $exit=$entry.events[0]
+        if ($entry.events.Count -ne 1 -or $entry.fault -or $exit.worker -cne $role -or
+            $exit.campaign -cne $plan.campaignId -or $exit.request -cne $c.permission.requestId -or
+            $exit.child -ne $p.Id -or $exit.born -ne $p.StartTime.ToUniversalTime().Ticks -or
+            $exit.exit -ne $p.ExitTime.ToUniversalTime().Ticks -or $exit.signal -cne 'signalled' -or
+            $exit.fresh -cne 'host=False extra=0' -or $exit.decision -cne 'exited') { throw "Missing $role independent exit" }
         $verified=@($rows|Where-Object { $_.Split(',')[9] -eq 'verified' })
         if (!$verified.Count -or [long]$verified[-1].Split(',')[8] -lt $frequency -or
             !$trace.Where({$_ -match ',exited,'}) -or ($Case -eq 'Late' -and $checks[0] -ne 'pending')) {

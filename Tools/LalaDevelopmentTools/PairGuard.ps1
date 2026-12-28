@@ -160,7 +160,8 @@ try {
         if ($life -and !$space.Contains(-1,$controller)) { throw 'Controller outside campaign' }
         if ($controller.StartTime.ToUniversalTime().Ticks -ne $plan.Created) { throw 'Controller replaced' }
         if ($target.SessionId -ne $controller.SessionId) { throw 'Wrong host session' }
-        $watch=@{run=$run;session=$controller.SessionId;hz=$hz;probe=New-ForwardProbe}
+        $watch=@{run=$run;session=$controller.SessionId;hz=$hz;probe=New-ForwardProbe
+            worker=$Worker;original=$target;journal=[Collections.Generic.List[object]]::new(3)}
         if ($life) { $watch.space=$space }
         $peerProcess=$null
     }
@@ -202,14 +203,18 @@ try {
             if ((Get-Item $log).CreationTimeUtc.Ticks -ne $plan.LogStart -or
                 $target.MainWindowHandle.ToInt64() -ne $plan.Window -or
                 (Get-Process iRacingSim* -ErrorAction SilentlyContinue)) { $reason='host context changed'; break }
-            # One census and one local identity decision per controlled worker.
+            # Each worker repeats the census after a pinned exit signal.
             if ($trace) { $prePoll=[Diagnostics.Stopwatch]::GetTimestamp() }
             $others=@(Get-Process SimHubWPF | Where-Object Id -ne $plan.HostId)
             if ($trace) { $postPoll=[Diagnostics.Stopwatch]::GetTimestamp() }
             try {
                 $secondTick=if ($null -ne $state.Second) { $origin+[long][math]::Round($state.Second*$hz) } else { $null }
                 $predicate=Update-ForwardGuard $watch $plan $others $state.Phase $clock $postPoll $secondTick
-            } catch { $predicate='identity-unavailable' }
+            } catch {
+                $traceLost=$true
+                $predicate='identity-unavailable'
+                $pollFailure=Get-ForwardFault $_
+            }
             if ($predicate -notin 'clear','pending','verified','exited') {
                 $reason='competing process'
                 if ($life -and $predicate -in 'identity-unavailable','changed-receipt','receipt-mismatch','os-mismatch','changed-intent','ambiguous-os','replacement') {
@@ -312,6 +317,13 @@ try {
         try {
             $trace.Add("close,$($closureTicks[0]),$($closureTicks[1])")
             $trace.Add("end,$([Diagnostics.Stopwatch]::GetTimestamp()),$([datetime]::UtcNow.Ticks),$reason,$safe,$traceLost")
+            if ($watch.journal.Count -or $pollFailure) {
+                $summary=@{events=$watch.journal;fault=$pollFailure;worker=$Worker;reason=$reason;safe=$safe}
+                $json=ConvertTo-Json $summary -Depth 6 -Compress -WarningAction Stop
+                if ([Text.Encoding]::UTF8.GetByteCount($json) -gt 32768) { throw 'Forward evidence size' }
+                [IO.File]::WriteAllText("$Evidence/$Worker.forward.tmp",$json)
+                [IO.File]::Move("$Evidence/$Worker.forward.tmp","$Evidence/$Worker.forward.json")
+            }
             [IO.File]::WriteAllLines("$Evidence/$Worker.polls",$trace)
         } catch { $traceLost=$true; $reason+=" trace error $($_.Exception.GetBaseException().Message)" }
         if ($traceLost) { $reason+=' incomplete guard evidence' }

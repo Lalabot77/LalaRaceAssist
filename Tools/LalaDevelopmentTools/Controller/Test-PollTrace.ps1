@@ -148,20 +148,19 @@ foreach ($exitStamp in 504911232000000000L,$born,([datetime]::UtcNow.AddHours(1)
 }
 'PASS missing, delayed and exact boundaries, receipts and OS identity, PID reuse, replacement, retirement, multiple, settlement and invalid exits'
 
-# An empty census can be the first sample after a cutoff. Require a valid
-# earlier OS exit, and never allow a second child in the same slot.
+# Deterministic clock tests use the same decision as the real pinned-handle
+# fixtures. No fabricated process object can stand in for the retained handle.
 foreach ($verified in $false,$true) {
     $limit=if ($verified) { 2*$hz } else { $hz }
     $begin=[datetime]::UtcNow.AddSeconds(-4).Ticks
+    $instance=@{born=$begin+1;verified=$verified;utc=$begin;firstUtc=$begin}
     foreach ($delta in -1,0,1,$null) {
-        $endStamp=if ($null -ne $delta) { [datetime]::new(($begin+$limit+$delta),[DateTimeKind]::Utc) }
-        $instance=@{process=@{HasExited=$true;ExitTime=$endStamp};born=$begin+1;ordinal=1
-            verified=$verified;utc=$begin;firstUtc=$begin;dispatch=$hz;since=$hz}
-        $watch=@{slot=$instance;hz=$hz}
-        $after=$hz+$limit+100
-        $expected=if ($delta -eq -1) { 'exited' } else { 'late-or-unknown-exit' }
-        Expect (Update-ForwardGuard $watch $plan @() FirstRun $after $after $null) $expected
-        Expect (Update-ForwardGuard $watch $plan @($p) FirstRun $after $after $null) retired
+        $stamp=if ($null -ne $delta) { $begin+$limit+$delta }
+        $expected=if ($delta -ne -1) { 'late-or-unknown-exit' }
+        Expect (Test-ForwardExitTime $instance $stamp) $expected
+    }
+    foreach ($stamp in 0,504911232000000000L,$begin,($begin+1),([datetime]::UtcNow.AddHours(1).Ticks)) {
+        Expect (Test-ForwardExitTime $instance $stamp) late-or-unknown-exit
     }
 }
 'PASS retirement across one- and two-second cutoffs, including unavailable OS exit'

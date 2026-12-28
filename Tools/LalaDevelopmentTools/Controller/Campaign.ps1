@@ -785,6 +785,7 @@ function Confirm-Shutdown($C) {
                 $verdict=Read-Record "$($C.run)/guards/$role.lifecycle"|ConvertFrom-Json
                 if (!$C.workers[$role].exited -or $C.workers[$role].exitCode -ne 0 -or !$verdict.confirmed -or
                     $verdict.campaign -cne $C.plan.campaignId -or $verdict.worker -cne $role -or !$verdict.drained -or
+                    !(Test-WorkerRetirement $verdict $C.space $role) -or
                     $verdict.stop -ne $C.space.StopTick -or $verdict.checked -ge $verdict.deadline) { throw 'Independent exit proof missing' }
             }
             $C.protection=if ($C.space.Forced) { 'C' } elseif ($C.failure -or $C.space.Failed) { 'B' } else { 'A' }
