@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+[ENGINEER 006 local services](../Features/Race_Engineer_Guide.md#prepare-the-stop) · WPF ±1 L follows the same request ceiling and achievable MAX decrement as the tablet. TYRES adds CHECK for a mismatch. Existing bulk tooltip and settings remain unchanged. No extra tooltip or command mapping.
+
 Race Plan → Recovery · [004 candidate](../Reviews/2026-12-26_Race_Engineer_004/README.md). Minus and plus adjust one minute. HHmmZ entry requires checking the displayed date. Edits and material changes to fuel or range clear acknowledgement. Review the refreshed values before confirming again. Earlier service corrections before the recovery anchor cannot advance the current schedule. No operational writer.
 
 [003E read-only publications](../Reviews/2026-12-23_Race_Engineer_003E/Audit.md) · Existing Property Snapshot group CarOppH2H includes the new RE fields. Its UI label and controls are unchanged. No new local-time, edit or confirmation setting.

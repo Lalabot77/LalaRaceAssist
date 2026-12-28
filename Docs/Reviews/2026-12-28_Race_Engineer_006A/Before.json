@@ -1,0 +1,74 @@
+{
+  "entry": {
+    "AutoPit": true,
+    "PitPopup": false,
+    "PitSummary": false,
+    "UpliftActive": true,
+    "UpliftEntry": "18",
+    "FuelAdd": "20 L",
+    "PitSpace": 12.0,
+    "FitsText": "12 L FITS   ·   8 L OVER",
+    "VisitAdjust": false,
+    "Message": ""
+  },
+  "enabled": {
+    "AutoPit": true,
+    "PitPopup": false,
+    "PitSummary": true,
+    "UpliftActive": false,
+    "UpliftEntry": null,
+    "FuelAdd": "20 L",
+    "PitSpace": 56.75,
+    "FitsText": "20 L FITS",
+    "VisitAdjust": false,
+    "Message": ""
+  },
+  "closed": {
+    "AutoPit": true,
+    "PitPopup": false,
+    "PitSummary": false,
+    "UpliftActive": false,
+    "UpliftEntry": null,
+    "FuelAdd": "20 L",
+    "PitSpace": 56.75,
+    "FitsText": "20 L FITS",
+    "VisitAdjust": false,
+    "Message": ""
+  },
+  "disabled": {
+    "AutoPit": false,
+    "PitPopup": false,
+    "PitSummary": true,
+    "UpliftActive": false,
+    "UpliftEntry": null,
+    "FuelAdd": "20 L",
+    "PitSpace": 56.75,
+    "FitsText": "20 L FITS",
+    "VisitAdjust": false,
+    "Message": ""
+  },
+  "disabled+9": {
+    "AutoPit": false,
+    "PitPopup": false,
+    "PitSummary": true,
+    "UpliftActive": false,
+    "UpliftEntry": null,
+    "FuelAdd": "20 L",
+    "PitSpace": 56.75,
+    "FitsText": "20 L FITS",
+    "VisitAdjust": false,
+    "Message": ""
+  },
+  "disabled+10": {
+    "AutoPit": false,
+    "PitPopup": false,
+    "PitSummary": false,
+    "UpliftActive": false,
+    "UpliftEntry": null,
+    "FuelAdd": "20 L",
+    "PitSpace": 56.75,
+    "FitsText": "20 L FITS",
+    "VisitAdjust": false,
+    "Message": ""
+  }
+}

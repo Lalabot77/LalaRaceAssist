@@ -299,6 +299,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                ResetPitPresentation();
                 EndObservation(EngineerFuelResult.Interrupted);
                 InterruptRecovery();
                 InterruptComparisons();
@@ -328,7 +329,7 @@ namespace LaunchPlugin
             RecoveryMessage = null;
             _failed = false;
             _generation = f.Generation;
-            _dismissPit = false;
+            _dismissPit = _showSetup = false;
             string key = f.Event + "/" + f.Entry;
             _references = new EngineerReferences();
             _fieldSize = null;
@@ -490,7 +491,7 @@ namespace LaunchPlugin
             return a != null && a.Rank == 1 && index < a.Length ? a.GetValue(index) : null;
         }
 
-        internal void Update(EngineerFrame f, string folder, Func<string, object> read, bool lane)
+        internal void Update(EngineerFrame f, string folder, Func<string, object> read, bool lane, bool autoPit = false)
         {
             lock (Sync)
             {
@@ -520,7 +521,10 @@ namespace LaunchPlugin
                 // A silent host can resume with an advancing clock and no stale callback.
                 if (_lastObservation?.Fresh == false) Suspend();
                 bool discontinuity = f.Time < Clock || f.Time - Clock > 2;
+                // Observe disablement even between display samples, including the exit callback.
+                if (!autoPit) _summary = null;
                 if (discontinuity || lane) _pad = null;
+                if (discontinuity || _gap || lane && _lane != true || f.SessionState < 4) ResetPitPresentation();
                 if (discontinuity && Record.Recovery != null && RecoveryAuthority != null) Suspend();
                 else if (discontinuity) InterruptComparisons();
                 var e = Record;
@@ -543,6 +547,11 @@ namespace LaunchPlugin
                     _lastObservation.Local != f.Local || _lastObservation.Player != f.Player ||
                     _lastObservation.Spectating != f.Spectating || _lastObservation.Driving != f.Driving))
                 {
+                    _uplift = null;
+                    _adjustVisit = false;
+                    _summary = null;
+                    _prediction = null;
+                    if (_inBox || _boxTime.HasValue) { _boxTime = null; _inBox = false; _boxInterrupted = true; }
                     if (e.Recovery != null) _decision++;
                     _editGeneration++;
                     CloseTablet();
@@ -615,7 +624,7 @@ namespace LaunchPlugin
                 }
                 else
                 {
-                    _pad = null;
+                    _pad = _uplift = null;
                     if (!_skewSince.HasValue) _skewSince = Clock;
                     if (!next.HasValue || Clock - _skewSince > 1)
                     {
@@ -654,6 +663,7 @@ namespace LaunchPlugin
                             if (points != e.Total || !points.HasValue) { stint.CounterGap = true; stint.Points = null; }
                             stint.LastLap = lap;
                             e.Trips++;
+                            _pitVisit = stint;
                             _entryFrame = f;
                             BeginService(f);
                             _observedEntry = true;
@@ -728,6 +738,8 @@ namespace LaunchPlugin
                         previous.LaneSeconds = Clock - previous.End;
                         previous.RefuelObserved = _canAssume;
                         FinishService(f, previous);
+                        FinishPitPresentation(previous, f, autoPit, f.Driving == true ||
+                            EngineerContext.Flag(Indexed(read, "CarIdxOnPitRoad", idx)) == false);
                         dirty = true;
                     }
                     _observedEntry = false;

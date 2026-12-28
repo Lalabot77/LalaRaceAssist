@@ -72,7 +72,7 @@ namespace LaunchPlugin
                 .OrderBy(Conflict).ThenByDescending(c => Math.Abs(c.GapTrackSec));
 
         private void Overview(Dictionary<string, object> v, EngineerFrame f, Func<string, object> read,
-            CarSAOutputs traffic, bool race, int? rank, Dictionary<int, OpponentsEngine.NativeCarRow> rows, int? wetness)
+            CarSAOutputs traffic, bool race, int? rank, Dictionary<int, OpponentsEngine.NativeCarRow> rows)
         {
             const string prefix = "Overview.";
             string cls = v.TryGetValue("TeamClass", out var name) ? ShortLabel(name as string, 11) : "--";
@@ -177,8 +177,7 @@ namespace LaunchPlugin
             v[prefix + "Box"] = box;
             v[prefix + "FuelDue"] = due;
             v[prefix + "Check"] = (box || seconds > 0 && seconds <= 600) && Ready && !AnyService(Ops) ?
-                "NO SERVICES SELECTED" : Ready && wetness >= 4 && wetness <= 7 && Ops.Compound == "DRY" ?
-                "DRY TYRES · WET TRACK" : "";
+                "NO SERVICES SELECTED" : _mismatch != null ? Ops.Compound + " TYRES · " + _mismatch : "";
         }
     }
 }

@@ -52,7 +52,12 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 _padRejoin = active;
-                if (active) _pad = null;
+                if (active)
+                {
+                    _pad = _uplift = null;
+                    _summary = null;
+                    _adjustVisit = false;
+                }
             }
         }
 
@@ -62,6 +67,7 @@ namespace LaunchPlugin
 
         private void CloseTablet()
         {
+            _uplift = null;
             _pad = null;
             _tabletToken = null;
         }

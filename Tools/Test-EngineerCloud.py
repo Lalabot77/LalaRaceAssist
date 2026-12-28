@@ -149,7 +149,7 @@ internal partial class OwnerCases {""",
 def run(out):
     owner_probes(out)
     (out / "RecoveryCases.cs").write_text(source("Tools/EngineerRecoveryCases"))
-    for name in ("EngineerSession", "EngineerContext", "EngineerOperations", "EngineerKeypad", "EngineerTrial", "EngineerRecovery",
+    for name in ("EngineerSession", "EngineerContext", "EngineerOperations", "EngineerPit", "EngineerKeypad", "EngineerTrial", "EngineerRecovery",
                  "EngineerComparisons", "EngineerEnvironment", "EngineerGapTrend", "EngineerPlan", "EngineerOverview", "CarSASlot", "CarSAStyleResolver", "StintFuelMath",
                  "PitObservation", "DriverAuthority", "PitServiceTimeModel"):
         (out / (name + ".cs")).write_text(source(name))
@@ -157,7 +157,7 @@ def run(out):
     # Retain the actual row and target declarations. No engine is instantiated.
     owner = source("Opponents")
     row = omit(owner[owner.index("namespace LaunchPlugin"):], "public enum NativeClassState", "public class NativeCarRow")
-    target = row[row.index("public class OpponentTargetOutput"):row.index("public class PitExitSnapshot")]
+    target = row[row.index("public class OpponentTargetOutput"):row.index("public class PitExitOutput")]
     (out / "Row.cs").write_text(row[:row.index("public class OpponentOutputs")] + target + "} }")
     (out / "EngineerCompetitors.cs").write_text(source("EngineerCompetitors"))
     display = omit(source("EngineerDisplay"), "internal void Publish(", "internal void Project(")
@@ -174,6 +174,7 @@ def run(out):
             }
             Run();
             OwnerCases.Run();
+            System.IO.File.WriteAllText("pit.json", Newtonsoft.Json.JsonConvert.SerializeObject(PitCases));
             var fields = new Dictionary<string, Func<object>>();
             new EngineerContext().Register(fields.Add);
             new EngineerSession().Register(fields.Add);
@@ -208,6 +209,8 @@ def run(out):
     processes("reserve", "reserve-save", "reserve-read", "reserve-expire", "reserve-reset")
     processes("reserve-advice", "reserve-advice")
     check_bindings(out)
+    subprocess.run([sys.executable, "-B", str(ROOT / "Tools/Test-Engineer006A.py"), str(out / "pit.json")],
+                   check=True)
     if "--compile-view" in sys.argv:
         compile_view(out, env)
 

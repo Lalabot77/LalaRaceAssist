@@ -8,7 +8,11 @@ import subprocess
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ZipFile(ROOT / "Dash Files/Lala-Race Engineer.simhubdash")
+# The 005 delta audits compare whole archives. Keep their exact reviewed endpoint.
+# Test-Engineer006.py independently checks every later change against that endpoint.
+import io
+ARCHIVE = ZipFile(io.BytesIO(subprocess.check_output(["git", "show",
+    "7610a58e45d10063db2c736db2311f69dd7383f4:Dash Files/Lala-Race Engineer.simhubdash"], cwd=ROOT)))
 MAIN = "Lala-Race Engineer/Lala-Race Engineer.djson"
 DOC = json.loads(ARCHIVE.read(MAIN))
 PAGES = {s["Name"]: s for s in DOC["Screens"]}
@@ -52,7 +56,7 @@ def evaluate(expression, fields):
                 return read(node.args[1]) if a is None else a
             if name == "format":
                 pattern = read(node.args[1])
-                digits = {"0": 0, "0.0": 1, "0.00": 2, "0.####": 4}[pattern]
+                digits = {"0": 0, "0.#": 1, "0.0": 1, "0.00": 2, "0.####": 4}[pattern]
                 text = f"{a:.{digits}f}"
                 return text.rstrip("0").rstrip(".") if "#" in pattern else text
         raise ValueError(expression)

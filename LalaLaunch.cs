@@ -12535,7 +12535,8 @@ namespace LaunchPlugin
             try
             {
                 if (Settings.EngineerTracking && IsRaceSession(data.NewData.SessionTypeName))
-                    Engineer.Update(pitSubject, _engineerFolder, key => pluginManager.GetPropertyValue(key), _pitObservation.Lane);
+                    Engineer.Update(pitSubject, _engineerFolder, key => pluginManager.GetPropertyValue(key),
+                        _pitObservation.Lane, Settings.EngineerAutoPit);
                 else Engineer.Suspend();
             }
             catch (Exception) { Engineer.Suspend(); }
@@ -12553,6 +12554,10 @@ namespace LaunchPlugin
             bool inLane = _pit?.IsOnPitRoad ?? (data.NewData.IsInPitLane != 0);
             object stallSignal = pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.PlayerCarInPitStall");
             bool isInPitStall = Convert.ToBoolean(stallSignal ?? false);
+            if (Settings.EngineerTracking && (inLane || wasInLane))
+                Engineer.ObserveBox(pitSubject, _driverAuthority.Samples && _pitObservation.Learn &&
+                    pitSubject.Driving == true ? TryReadNullableBool(stallSignal) : null,
+                    _pit.CurrentPitPhase == PitPhase.InBox, _pit.PitStopElapsedSec);
             double speedKph = data.NewData?.SpeedKmh ?? 0.0;
             bool onPitSurface = isOnTrackCar && (!inLane ||
                 !SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.IsInGarage", true));
@@ -23753,7 +23758,8 @@ namespace LaunchPlugin
         {
             double? Positive(double value) => value > 0 && !double.IsInfinity(value) ? (double?)value : null;
             var measured = frame.Driving == true ? EngineerContext.Numeric(pm.GetPropertyValue(EngineerContext.G + "Fuel")) : null;
-            var repairs = EngineerContext.Integer(pm.GetPropertyValue(EngineerContext.Y + "WeekendInfo.WeekendOptions.FastRepairsLimit"));
+            object repairLimit = pm.GetPropertyValue(EngineerContext.Y + "WeekendInfo.WeekendOptions.FastRepairsLimit");
+            var repairs = EngineerContext.Integer(repairLimit);
             var used = EngineerContext.Integer(pm.GetPropertyValue(EngineerContext.T + "FastRepairUsed"));
             var profile = ProfilesViewModel?.GetProfileForCar(CurrentCarModel);
             var track = profile?.ResolveTrackByNameOrKey(CurrentTrackKey) ?? profile?.ResolveTrackByNameOrKey(CurrentTrackName);
@@ -23770,8 +23776,34 @@ namespace LaunchPlugin
             var high = _isWetMode ? track?.MaxFuelPerLapWet : track?.MaxFuelPerLapDry;
             var low = _isWetMode ? track?.MinFuelPerLapWet : track?.MinFuelPerLapDry;
             var rules = FuelCalculator?.SelectedPitServiceRegulation ?? PitServiceRegulation.DefaultSequential;
+            bool player = frame.Fresh && frame.Driving == true && frame.Player == frame.DriverIndex &&
+                frame.Player.HasValue && _driverAuthority.Samples && _pitObservation.Learn;
+            double? permitted = null;
+            if (player && TryGetRuntimeLiveCapForStrategy(out double rawCap, out string capSource))
+                permitted = EngineerSession.PermittedCapacity(rawCap, capSource,
+                    pm.GetPropertyValue(EngineerContext.Y + "DriverInfo.DriverCarMaxFuelPct"));
+            var fitted = player ? EngineerContext.Integer(pm.GetPropertyValue(EngineerContext.T + "PlayerTireCompound")) : null;
+            double? RepairTime(string name)
+            {
+                var value = EngineerContext.Numeric(pm.GetPropertyValue(EngineerContext.T + name));
+                return value >= 0 ? value : null;
+            }
+            var exit = _opponentsEngine?.Outputs.PitExit;
             return new EngineerInputs
             {
+                AutoPit = Settings.EngineerAutoPit,
+                Permitted = measured >= 0 ? permitted : null,
+                UnlimitedRepairs = player && string.Equals(repairLimit as string, "unlimited", StringComparison.OrdinalIgnoreCase),
+                Fitted = fitted == 1 ? "WET" : fitted == 0 ? "DRY" : null,
+                Wet = EngineerSession.WetTrack(pm.GetPropertyValue(EngineerContext.T + "TrackWetness"),
+                    pm.GetPropertyValue(EngineerContext.T + "WeatherDeclaredWet")),
+                Approach = player && _pit.CurrentPitPhase == PitPhase.EnteringPits,
+                PitSample = player && _pitObservation.Lane ? new EngineerPitSample
+                {
+                    Mandatory = RepairTime("PitRepairLeft"),
+                    Optional = RepairTime("PitOptRepairLeft"),
+                    ExitSeconds = exit?.Valid == true && exit.ActivePitCycle ? Positive(_pitExitTimeToExitSec) : null
+                } : null,
                 Measured = measured >= 0 ? measured : null,
                 Pit = EngineerContext.Numeric(pm.GetPropertyValue(EngineerContext.Y + "DriverInfo.DriverPitTrkPct")),
                 Capacity = Positive(LiveCarMaxFuel) ?? (driver ? Positive(Fuel_MaxTank) : null),
@@ -23782,7 +23814,8 @@ namespace LaunchPlugin
                 Save = driver ? Positive(FuelSaveFuelPerLap) : Positive(low ?? 0),
                 TyreSeconds = Positive(matchingPlan ? FuelCalculator.TireChangeTime : profile?.TireChangeTime ?? 0),
                 LaneLoss = Positive(laneOnly) + PitExitTransitionAllowanceSec,
-                RepairAvailable = used >= 0 && repairs > used,
+                RepairAvailable = player && used >= 0 && repairs > used,
+                RepairsLeft = player && used >= 0 && repairs >= used ? repairs - used : null,
                 Regulation = PitServiceTimeModel.NormalizeRegulation(rules),
                 NecPercent = nec,
                 Service = (litres, tyres) => litres > 0 && !(rate > 0) ? null :

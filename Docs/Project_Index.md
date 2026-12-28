@@ -1,5 +1,9 @@
 # Project Index
 
+[ENGINEER 006A · Keypad feedback and Automatic Pit navigation](Reviews/2026-12-28_Race_Engineer_006A/README.md) · [v0.4 illustrated addendum, pp. 46–51](Product/Race_Engineer_Dashboard_Briefing_v0.4_006A.pdf)
+
+[ENGINEER 006 · Local Pit Planning and Service Management](Reviews/2026-12-28_Race_Engineer_006/README.md) · [Mobile review](Reviews/2026-12-28_Race_Engineer_006/Review-006.zip) · [Illustrated v0.4, pp. 31–45](Product/Race_Engineer_Dashboard_Briefing_v0.4_006.pdf) · [Source and verification matrix](Reviews/2026-12-28_Race_Engineer_006/Verification.md) · [Operator steps](Features/Race_Engineer_Guide.md#prepare-the-stop). #1041 DRAFT HOLD.
+
 [ENGINEER 005B — Fuel Confirmation HMI Refinement](Reviews/2026-12-28_Race_Engineer_005B/README.md) · [Mobile comparison](Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png) · [Illustrated v0.4, pages 25–30](Product/Race_Engineer_Dashboard_Briefing_v0.4_005B.pdf) · [Operator steps](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · Draft #1030 HOLD.
 
 [ENGINEER 005A — Numeric Fuel Entry and Dashboard Refinements](Reviews/2026-12-28_Race_Engineer_005A/README.md) · [Review ZIP](Reviews/2026-12-28_Race_Engineer_005A/Review-005A.zip) · [v0.4 illustrated, pages 25–29](Product/Race_Engineer_Dashboard_Briefing_v0.4_005A.pdf) · [Operator steps](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · #1030 DRAFT HOLD.

@@ -1,5 +1,7 @@
 # User Guide
 
+**[Engineer 006A candidate](Reviews/2026-12-28_Race_Engineer_006A/README.md)** · [Prepare a local pit stop](Features/Race_Engineer_Guide.md#prepare-the-stop). Tap the litres on Adjust for whole litres to add. Check what fits as you type. SET saves the full request. Check actual iRacing work separately. The [visit display](Features/Race_Engineer_Guide.md#entry-to-exit) can show partial evidence. The driver retains release authority.
+
 [Engineer 005B · Enter fuel, burn and pit reserve](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · Offline candidate. SET changes the estimate. Confirm a driver report separately when the button is amber or cyan. Both exits keep adjustments. Check the report age before relying on an estimate. Override persistence across restarts remains disabled.
 
 [Race Plan after missing coverage](Features/Race_Engineer_Guide.md#after-an-absence) · Review DATA GAP and incomplete driver totals separately from observed service. The candidate requires shared CORE authority before operational use.

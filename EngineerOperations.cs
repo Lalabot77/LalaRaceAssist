@@ -28,7 +28,14 @@ namespace LaunchPlugin
     {
         internal double? Measured, Pit, Capacity, Pace, Normal, Push, Save, TyreSeconds, LaneLoss;
         internal double Margin;
-        internal bool RepairAvailable;
+        internal bool RepairAvailable, Approach;
+        internal bool AutoPit { get; set; }
+        internal bool UnlimitedRepairs { get; set; }
+        internal double? Permitted;
+        internal bool? Wet;
+        internal int? RepairsLeft;
+        internal string Fitted;
+        internal EngineerPitSample PitSample;
         internal PitServiceRegulation Regulation;
         internal double NecPercent;
         internal Func<double, double, PitServiceTimeResult> Service;
@@ -130,6 +137,14 @@ namespace LaunchPlugin
                 {
                     // The inherited basis can also change between two unconfirmed observations.
                     SetWorkingAnchor(_skewSince.HasValue || !inputs.Normal.HasValue ? null : Estimate(_inputs.Normal));
+                }
+                // Lane edges withdraw the previous input before the first post-exit sample.
+                if (!inputs.AutoPit) _summary = null;
+                if (_inputs != null && _inputs.AutoPit != inputs.AutoPit)
+                {
+                    _adjustVisit = false;
+                    _uplift = null;
+                    _summary = null;
                 }
                 if (_inputs != null && (_inputs.Measured.HasValue != inputs.Measured.HasValue ||
                     _inputs.Capacity != inputs.Capacity || rateChanged ||
@@ -296,8 +311,9 @@ namespace LaunchPlugin
 
         private bool CommitOperation(bool persist = true)
         {
-            _pad = null;
+            _pad = _uplift = null;
             Ops.Revision++;
+            CheckCompound();
             _previewToken = null;
             if (persist) Save();
             return true;
@@ -309,11 +325,29 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                if (action == "CloseSummary") { _summary = null; return true; }
+                if (action == "ClosePit")
+                {
+                    _uplift = null;
+                    _summary = null;
+                    _showSetup = _adjustVisit = false;
+                    return true;
+                }
+                if (action != null && action.StartsWith("Uplift", StringComparison.Ordinal)) return UpliftAction(action);
+                if (_uplift != null) return false;
+                if (action == "OpenFuel") _summary = null;
                 if (action == "CloseFuel") { CloseTablet(); return true; }
                 if (action == "Cancel") { _previewToken = null; return true; }
                 if (action != null && action.StartsWith("Pad", StringComparison.Ordinal)) return PadAction(action);
                 if (!Ready) return false;
                 var o = Ops;
+                if (action == "VisitAdjust")
+                {
+                    if (!PitReady || !_inputs.AutoPit || _lane != true || _dismissPit) return false;
+                    _adjustVisit = true;
+                    return true;
+                }
+                if (action == "ToggleSetup") { if (!PitReady) return false; _showSetup = !_showSetup; return true; }
                 if (action == "ToggleServices") action = AnyService(o) ? "Clear" : "Select";
                 switch (action)
                 {
@@ -336,24 +370,29 @@ namespace LaunchPlugin
                     case "AssumeFull":
                         return _inputs.Capacity > 0 && Burn > 0 &&
                             Confirm(EditToken, _inputs.Capacity.Value, Burn.Value, true);
-                    case "ZeroMax": o.Max = !o.Max; o.Add = 0; break;
-                    case "AddUp": case "AddDown":
-                        if (!(_inputs.Capacity > 0)) return false;
-                        o.Add = Math.Min(_inputs.Capacity.Value, Math.Max(0,
-                            (o.Max ? _inputs.Capacity.Value : o.Add) + (action == "AddUp" ? 1 : -1)));
-                        o.Max = false;
-                        break;
+                    case "ZeroMax": return PitReady && SetRequest(!o.Max, 0);
+                    case "Zero": return PitReady && SetRequest(false, 0);
+                    case "Max": return PitReady && SetRequest(true, 0);
+                    case "AddUp": return PitReady && CanStepUp && SetRequest(false, o.Add + 1);
+                    case "AddDown":
+                        if (!PitReady || !CanStepDown) return false;
+                        return SetRequest(false, Math.Max(0, (o.Max ? Math.Floor(PitSpace().Value) : o.Add) - 1));
                     case "Tyres":
+                        if (!PitReady) return false;
                         o.Compound = o.Compound == "OFF" ? "DRY" : o.Compound == "DRY" ? "WET" : "OFF";
                         if (o.Compound != "OFF") o.Previous = o.Compound;
                         break;
-                    case "TearOff": o.TearOff = !o.TearOff; break;
+                    case "TearOff": if (!PitReady) return false; o.TearOff = !o.TearOff; break;
                     case "Repair":
-                        if (!_inputs.RepairAvailable && !o.Repair) return false;
+                        if (!PitReady || (!_inputs.RepairAvailable && !o.Repair)) return false;
                         o.Repair = !o.Repair;
                         break;
                     case "Clear": case "Select":
-                        o.Max = o.TearOff = action == "Select";
+                        if (!PitReady) return false;
+                        bool all = action == "Select";
+                        if (o.Max == all && o.TearOff == all && o.Add == 0 && !o.Repair &&
+                            o.Compound == (all ? o.Previous : "OFF")) return true;
+                        o.Max = o.TearOff = all;
                         o.Add = 0;
                         o.Repair = false;
                         o.Compound = o.Max ? o.Previous : "OFF";
@@ -371,6 +410,12 @@ namespace LaunchPlugin
 
         private static readonly string[] OperationsFields =
         {
+            "PitReady", "CanAdd", "CanSubtract", "UpliftReady", "UpliftActive", "UpliftEntry", "UpliftCanSet", "UpliftHint",
+            "UpliftSpaceText", "UpliftFitsText", "UpliftExcess",
+            "UpliftLimit", "UnlimitedRepairs", "CompoundWarning", "RepairCount", "Fitted", "Setup", "VisitAdjust", "Phase", "LaneElapsed",
+            "BoxElapsed", "ExitSeconds", "TeamFuel", "Mandatory", "Optional", "OptionalWork", "NoRepairs", "Changed",
+            "Complete", "PitSummary", "NetAdded", "Receipt", "ActualBox", "ActualLane", "PredictedRank", "ActualRank",
+            "PitSpace", "Achievable", "Excess", "FitsText", "SpaceText", "RefuelDetail", "Limiting", "ExtraFuel",
             "PitDuration", "ReportDuration", "PadReady", "PadActive", "PadIsFuel", "PadEntry", "PadHint", "PadCanSet", "PadCorrection",
             "ReportAge", "FuelEditorReady", "FuelDirty", "CanConfirm", "TabletCanConfirm", "FuelEditable", "Fuel", "Burn", "BurnSource", "FuelSource", "Confirmed", "AgeSec", "Reminder", "PreviewFuel", "PreviewBurn",
             "ReservePercent", "ReserveLocal", "Reserve", "Mode", "Push", "Normal", "Save", "Target", "Reach", "PitLap", "StintRemaining",
@@ -385,6 +430,8 @@ namespace LaunchPlugin
             "Pad0", "Pad1", "Pad2", "Pad3", "Pad4", "Pad5", "Pad6", "Pad7", "Pad8", "Pad9",
             "ReserveUp", "ReserveDown", "InheritReserve", "OpenFuel", "CloseFuel", "FuelPlus", "FuelMinus", "RatePlus", "RateMinus", "ConfirmFuel",
             "Preview", "Cancel", "LitreUp", "LitreDown", "BurnUp", "BurnDown", "Apply", "AssumeFull",
+            "CloseSummary", "Zero", "Max", "ToggleSetup", "ClosePit", "VisitAdjust", "UpliftOpen", "UpliftCancel", "UpliftSet", "UpliftBack",
+            "Uplift0", "Uplift1", "Uplift2", "Uplift3", "Uplift4", "Uplift5", "Uplift6", "Uplift7", "Uplift8", "Uplift9",
             "ZeroMax", "AddUp", "AddDown", "Tyres", "TearOff", "Repair", "Clear", "Select", "ToggleServices", "Push", "Normal", "Save"
         };
 
@@ -406,6 +453,11 @@ namespace LaunchPlugin
                 var reserve = burn * EffectiveMargin;
                 switch (field)
                 {
+                    case "UpliftSpaceText": case "UpliftFitsText": case "UpliftExcess":
+                    case "PitSpace": case "Achievable": case "Excess": case "FitsText": case "SpaceText":
+                    case "RefuelDetail": case "Limiting": case "ExtraFuel":
+                    case "TyreServiceSec": case "RefuelSec": case "BoxSec": case "LossSec":
+                        return ServiceValue(field);
                     case "ServiceAction": return AnyService(o) ? "CLEAR ALL" : "SELECT ALL";
                     case "PadReady": return PadReady;
                     case "PadActive": return _pad != null && PadReady;
@@ -457,6 +509,12 @@ namespace LaunchPlugin
                     case "CanAssume": return CanAssume;
                 }
 
+                switch (field)
+                {
+                    case "ReachNormal": case "ReachPush": case "ReachSave": case "Reach": case "Target":
+                    case "PitLap": case "StintRemainingSec": case "PitDuration": case "StintRemaining": break;
+                    default: return PitValue(field);
+                }
                 if (!(fuel > reserve && burn > 0 && input.Pit >= 0 && input.Pit <= 1 && Progress.HasValue)) return null;
                 double? selected = o.Mode == "SAVE" ? Economy : o.Mode == "PUSH" ? Push : burn;
                 var reach = StintFuelMath.Calculate((fuel - reserve).Value, burn.Value,
@@ -478,15 +536,7 @@ namespace LaunchPlugin
                     case "PitDuration": return ShortDuration(distance * input.Pace);
                     case "StintRemaining": return Duration(distance * input.Pace);
                 }
-                if (o.Repair || !(input.Capacity > 0) || input.Service == null ||
-                    (o.Compound != "OFF" && !(input.TyreSeconds > 0))) return null;
-                var space = Math.Max(0, input.Capacity.Value - Math.Max(0, fuel.Value - distance * selected.Value));
-                var service = input.Service(o.Max ? space : Math.Min(o.Add, space), o.Compound == "OFF" ? 0 : input.TyreSeconds.Value);
-                if (field == "TyreServiceSec") return service?.TyreSeconds;
-                if (field == "RefuelSec") return service?.FuelSeconds;
-                var box = service?.ServiceSecondsWithOverhead;
-                if (field == "BoxSec") return box;
-                return field == "LossSec" && input.LaneLoss > 0 ? box + input.LaneLoss : null;
+                return null;
             }
         }
     }

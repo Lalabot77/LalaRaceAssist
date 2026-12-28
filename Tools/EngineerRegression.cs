@@ -312,6 +312,334 @@ internal static class EngineerRegression
         }
     }
 
+    static readonly Dictionary<string, Dictionary<string, object>> PitCases =
+        new Dictionary<string, Dictionary<string, object>>();
+
+    static void LocalPit(string folder)
+    {
+        var session = new EngineerSession();
+        var publish = new Dictionary<string, Func<object>>();
+        session.Register(publish.Add);
+        object Get(string field) => publish["RE." + field]();
+        bool Act(string action) => session.Act(action);
+        bool Flag(string key) => Equals(Get(key), true);
+        int time = 0;
+        int driver = 7;
+        var sample = new EngineerPitSample();
+        var model = new EngineerInputs { Measured = 58, Pit = .75, Normal = 40, Margin = .25, Capacity = 60,
+            Permitted = 60, AutoPit = true, LaneLoss = 24, TyreSeconds = 26, NecPercent = 50, Fitted = "DRY",
+            Regulation = PitServiceRegulation.ImsaSimultaneous, PitSample = sample };
+        model.Service = (l,t) => PitServiceTimeModel.Calculate(model.Regulation,l,3,t,1,model.NecPercent);
+        object Read(string key)
+        {
+            if (key == EngineerContext.T + "CarIdxLapCompleted") return new[] { 11 };
+            if (key == EngineerContext.T + "CarIdxLapDistPct") return new[] { .5 };
+            if (key == EngineerContext.T + "CarIdxOnPitRoad") return new[] { false };
+            return null;
+        }
+        EngineerFrame Tick(bool lane=false, bool? stall=false, double elapsed=0, string traffic=null, bool display=true)
+        {
+            var frame = new EngineerFrame { Entry="team", Event="local", Number="07", Player=0, Active=driver,
+                Local=7, Spectating=driver!=7, Driving=driver==7, TeamRace=true, Generation=1, Replay=true,
+                SessionState=time==0?3:4, Time=time++, Rank=6, Camera=time%3,
+                Received=System.Diagnostics.Stopwatch.GetTimestamp() };
+            session.Update(frame,folder,Read,lane,model.AutoPit);
+            if (!display) return frame;
+            session.ObserveBox(frame,stall,stall==true,elapsed);
+            session.SetInputs(model);
+            session.Project(frame,Read,null,null,traffic,null,true);
+            return frame;
+        }
+        void Type(string s)
+        {
+            Check(Act("UpliftOpen"),"open uplift");
+            foreach (char digit in s) Check(Act("Uplift"+digit),"whole digit "+digit);
+        }
+        void Set(string s)
+        {
+            Type(s);
+            Check(Act("UpliftSet") && !Act("UpliftSet") && !Flag("UpliftActive"),"single SET "+s);
+        }
+        Tick(); Tick();
+        session.Acknowledge();
+        Check(Equals(Get("PitSpace"),12d) && Equals(Get("Fuel"),58d),"predicted entry differs from now");
+        int rev = (int)Get("Revision");
+        Type("");
+        Check(!Act("UpliftSet") && !Act("UpliftPoint") && !Act("Pad1") && !Act("AddUp"),"modal protects edits");
+        Check(Act("UpliftCancel") && Equals(Get("Revision"),rev),"cancel preserves request");
+        Type("61");
+        Check(!Act("UpliftSet") && Act("UpliftBack") && Act("Uplift0") && Act("UpliftSet"),"repair excessive request");
+        Check(Equals(Get("FuelAdd"),"60 L") && !Act("AddUp") && Equals(Get("Revision"),rev+1),"request ceiling");
+        Check(Act("Zero") && Act("Zero") && Equals(Get("Revision"),rev+2),"direct ZERO once");
+        Check(Act("Max") && Act("Max") && Equals(Get("Revision"),rev+3) && !Act("AddUp"),"MAX once");
+        Check(Act("Zero") && Act("ZeroMax") && Act("ZeroMax") && Equals(Get("FuelAdd"),"0 L"),"ZERO MAX cycling");
+        Set("20");
+        Check(Act("ZeroMax") && Equals(Get("FuelAdd"),"MAX"),"custom toggles to MAX");
+        Set("20");
+        Check(Act("Max") && Act("AddDown") && Equals(Get("FuelAdd"),"11 L"),"step from entry headroom");
+        Set("20");
+        Check(Act("Tyres") && Equals(Get("Tyres"),"DRY") && Equals(Get("Fitted"),"DRY"),"immediate selection");
+        Check(Equals(Get("FitsText"),"12 L FITS   ·   8 L OVER") && Equals(Get("Excess"),8d),"fixed excess");
+        Check(Equals(Get("RefuelSec"),4d) && Equals(Get("BoxSec"),27d) && Equals(Get("LossSec"),51d) &&
+            Equals(Get("Limiting"),"TYRES") && Get("ExtraFuel")==null,"parallel overhead once and full");
+        // Capture actual registered publications for the packaged dashboard regression.
+        void Capture(string name)
+        {
+            var fields = new Dictionary<string, object> { ["AutoPit"] = model.AutoPit };
+            foreach (var key in new[] { "PitPopup", "PitSummary", "VisitAdjust", "Message", "UpliftActive", "UpliftCanSet",
+                "UpliftEntry", "UpliftLimit", "UpliftHint", "UpliftSpaceText", "UpliftFitsText", "UpliftExcess",
+                "PitSpace", "FuelAdd", "FitsText", "ActualLane", "ActualBox", "Receipt", "NetAdded", "ActualRank" })
+                fields[key] = Get(key);
+            PitCases.Add(name, fields);
+        }
+        void Preview(string digits, string fits, double? over, string name)
+        {
+            Type(digits);
+            Check(Equals(Get("UpliftFitsText"),fits) && Equals(Get("UpliftExcess"),over),name);
+            Capture(name);
+        }
+        int saved = (int)Get("Revision");
+        Type("");
+        Check(Get("UpliftFitsText")==null && Get("UpliftExcess")==null && Equals(Get("UpliftSpaceText"),"12 L"),
+            "empty editor keeps space without reusing plan feedback");
+        Act("UpliftCancel");
+        Preview("18","12 L FITS   ·   6 L OVER",6,"over");
+        Check(Equals(Get("UpliftSpaceText"),"12 L") && Equals(Get("FuelAdd"),"20 L") &&
+            Equals(Get("Excess"),8d) && Equals(Get("RefuelSec"),4d) && Equals(Get("Revision"),saved),"plan unaffected");
+        Check(Act("UpliftBack") && Equals(Get("UpliftFitsText"),"1 L FITS") &&
+            Equals(Get("UpliftExcess"),0d),"backspace retires excess");
+        Check(Act("UpliftBack") && Get("UpliftFitsText")==null && Get("UpliftExcess")==null &&
+            !Flag("UpliftCanSet"),"cleared preview");
+        Capture("empty");
+        Act("UpliftCancel");
+        Preview("8","8 L FITS",0,"within");
+        Check(!Act("OpenFuel") && !Act("PadBurn") && Equals(Get("UpliftEntry"),"8"),"independent report editor");
+        Check(Equals(Get("RefuelSec"),4d) && Equals(Get("Tyres"),"DRY") && Equals(Get("Fuel"),58d) &&
+            Equals(Get("Burn"),40d) && Equals(Get("Reserve"),10d) && Get("Confirmed")==null,"read-only preview");
+        Act("UpliftCancel");
+        Preview("0","0 L FITS",0,"zero");
+        Act("UpliftCancel");
+        Preview("12","12 L FITS",0,"exact");
+        model.Permitted=59.75;
+        Check(Equals(Get("UpliftSpaceText"),"11.7 L") && Equals(Get("UpliftFitsText"),"11.7 L FITS   ·   0.3 L OVER") &&
+            Equals(Get("UpliftExcess"),.25d),"conservative fractional preview");
+        model.Permitted=null;
+        Check(Get("UpliftSpaceText")==null && Get("UpliftFitsText")==null && Get("UpliftExcess")==null &&
+            Flag("UpliftCanSet"),"lost headroom preserves valid intent");
+        model.Permitted=60;
+        Check(Equals(Get("UpliftFitsText"),"12 L FITS"),"restored space recomputes");
+        Act("UpliftCancel");
+        model.Permitted=null;
+        Preview("18",null,null,"unknown");
+        Act("UpliftCancel");
+        model.Permitted=60;
+        Preview("61",null,null,"invalid");
+        Check(!Act("UpliftSet") && Act("UpliftCancel") && Equals(Get("Revision"),saved) &&
+            Equals(Get("FuelAdd"),"20 L"),"cancelled previews preserve revision and intent");
+        Type("18");
+        session.Record.Operations.Revision++; // Simulate a concurrent writer with an outstanding token.
+        Check(Get("UpliftFitsText")==null && !Act("UpliftSet") && Equals(Get("FuelAdd"),"20 L"),"stale editor refused");
+        Set("18");
+        Check(Equals(Get("Revision"),saved+2) && Equals(Get("FuelAdd"),"18 L") && Equals(Get("Excess"),6d),
+            "SET alone commits full request once");
+        Set("20");
+        model.Regulation=PitServiceRegulation.DefaultSequential;
+        Check(Equals(Get("LossSec"),55d) && Get("ExtraFuel")==null && Get("Limiting")==null,"sequential");
+        model.Regulation=PitServiceRegulation.NecSimultaneous;
+        Check(Equals(Get("RefuelSec"),8d) && Equals(Get("LossSec"),51d),"NEC once");
+        model.Permitted=59.95;
+        Check(Equals(Get("FuelAdd"),"20 L") && ((string)Get("FitsText")).StartsWith("11.9 L"),"falling headroom");
+        Check(Act("Max") && Act("AddDown") && Equals(Get("FuelAdd"),"10 L"),"floor after minus");
+        model.Permitted=57;
+        Check(Get("PitSpace")==null && Get("BoxSec")==null,"balance above cap");
+        model.Permitted=null;
+        Check(Act("Max") && !Act("AddDown") && Act("Zero"),"no MAX step without proof");
+        model.Permitted=60;
+        Set("6");
+        Check(Equals(Get("ExtraFuel"),6d),"space-limited opportunity");
+        model.TyreSeconds=5;
+        Check(Equals(Get("ExtraFuel"),1.5d),"time-limited opportunity");
+        model.TyreSeconds=2;
+        Check(Get("ExtraFuel")==null && Equals(Get("Limiting"),"FUEL"),"no time");
+        model.TyreSeconds=null;
+        Check(Get("LossSec")==null && Equals(Get("RefuelSec"),4d),"unknown tyre duration");
+        model.TyreSeconds=26;
+        Check(Get("Confirmed")==null && Equals(Get("Fuel"),58d) && Equals(Get("Burn"),40d) &&
+            Equals(Get("Reserve"),10d),"report, measured fuel, reserve and burn independent");
+        Type("12"); session.ObserveRejoin(true);
+        Check(!Act("UpliftSet") && !Act("Tyres"),"Rejoin interruption");
+        session.ObserveRejoin(false);
+        Type("3"); Act("ClosePit");
+        Check(!Act("UpliftSet"),"navigation interruption");
+        model.RepairsLeft=0;
+        Check(!Act("Repair") && Equals(Get("RepairCount"),0),"known zero repairs");
+        model.RepairsLeft=1; model.RepairAvailable=true;
+        Check(Act("Repair") && Get("BoxSec")==null,"unknown repair overlap");
+        model.RepairsLeft=null; model.RepairAvailable=false;
+        Check(Get("RepairCount")==null && Act("Repair") && !Act("Repair"),"remove with missing evidence");
+        rev=(int)Get("Revision");
+        Check(Act("TearOff") && Act("Tyres") && Act("Clear") && Act("Select") && Flag("TearOff") &&
+            Equals(Get("Tyres"),"WET") && !Flag("Repair") && Equals(Get("Revision"),rev+4),"one revision per service change");
+        Check(EngineerSession.WetTrack(1,true)==false && EngineerSession.WetTrack(4,false)==true &&
+            EngineerSession.WetTrack(null,true)==true && EngineerSession.WetTrack(null,false)==null &&
+            EngineerSession.WetTrack(99,true)==null && EngineerSession.WetTrack(3,true)==null,"surface precedence");
+        model.Wet=false; Tick();
+        Check(Equals(Get("CompoundWarning"),"DRY TRACK") && Equals(Get("Message"),"CHECK TYRE COMPOUND"),"wet on dry");
+        for(int i=0;i<5;i++) Tick();
+        Check(!Equals(Get("Message"),"CHECK TYRE COMPOUND") && Get("CompoundWarning")!=null,"advisory expires");
+        Act("Tyres"); model.Wet=true; Tick();
+        Check(Get("CompoundWarning")==null,"off");
+        Act("Tyres"); Tick();
+        Check(Equals(Get("CompoundWarning"),"WET TRACK") && Equals(Get("Message"),"CHECK TYRE COMPOUND"),"dry on wet rearm");
+        model.Wet=null; Tick();
+        Check(Get("CompoundWarning")==null,"no surface");
+        Check(EngineerSession.PermittedCapacity(60,"raw",.6)==60 &&
+            EngineerSession.PermittedCapacity(60,"fallback",.6)==null &&
+            EngineerSession.PermittedCapacity(60,"raw",null)==null &&
+            EngineerSession.PermittedCapacity(60,"raw",.01f)==60 &&
+            EngineerSession.PermittedCapacity(60,"raw",(double).01f)==null &&
+            EngineerSession.PermittedCapacity(double.PositiveInfinity,"raw",1)==null,"restriction and provenance");
+        model.Normal=3; // Exit with sufficient reach to avoid BOX THIS LAP.
+        model.Approach=true;
+        var entry=Tick(true);
+        session.ObserveService(entry,true,EngineerFuelResult.Unknown,null);
+        Check(Flag("PitPopup") && Equals(Get("Phase"),"PIT APPROACH") && Get("PitSpace")==null,"entry");
+        model.Approach=false; Tick(true);
+        Check(Equals(Get("Phase"),"IN PIT LANE") && Equals(Get("LaneElapsed"),1d) && Get("BoxElapsed")==null,"lane");
+        Check(Act("VisitAdjust") && Flag("VisitAdjust") && Act("Zero") && Act("ClosePit") && !Flag("VisitAdjust"),"local visit adjustment");
+        sample.Mandatory=8; sample.Optional=15; sample.ExitSeconds=26.6;
+        Tick(true,true,0);
+        Check(Equals(Get("Phase"),"IN BOX") && Get("Changed")==null && !Flag("Complete") &&
+            Get("OptionalWork")==null && Get("ExitSeconds")==null && Get("Exit.Rank")==null,"no inferred work");
+        sample.Required=EngineerWork.Fuel|EngineerWork.Tyres;
+        sample.Verified=EngineerWork.Fuel; sample.Changed=2;
+        Tick(true,true,1);
+        Check(Equals(Get("Changed"),2) && !Flag("Complete") && !Flag("NoRepairs"),"partial");
+        sample.Mandatory=0; sample.Optional=null;
+        Check(!Flag("NoRepairs") && Equals(Get("Mandatory"),0d),"zero and unknown");
+        sample.Optional=0;
+        Check(Flag("NoRepairs") && !Flag("Complete"),"two zeroes only replace repairs");
+        sample.Verified=sample.Required.Value; sample.Changed=4;
+        Check(Flag("Complete"),"positive coverage");
+        sample.Optional=1;
+        Check(!Flag("NoRepairs") && !Flag("Complete"),"repair evidence changes");
+        model.PitSample=null;
+        Tick(true,false,2);
+        Check(Equals(Get("Phase"),"DEPARTURE") && Equals(Get("BoxElapsed"),2d) && !Flag("Complete"),"departure retains box");
+        Tick(true,false,2);
+        var exit=Tick(false,false,2);
+        session.ObserveService(exit,false,EngineerFuelResult.Completed,0);
+        Check(Flag("PitSummary") && Equals(Get("NetAdded"),0d) && Equals(Get("ActualBox"),2d) &&
+            Equals(Get("ActualLane"),6d) && Equals(Get("ActualRank"),6),"exit retains measured zero");
+        session.ObserveService(exit,false,EngineerFuelResult.Completed,88);
+        for(int i=0;i<9;i++) Tick();
+        Check(Flag("PitSummary") && Equals(Get("NetAdded"),0d),"summary not replaced");
+        Tick();
+        Check(!Flag("PitSummary") && Get("NetAdded")==null,"ten seconds");
+        Capture("expired");
+        Tick(true); session.DismissPit(); Tick(true);
+        Check(!Flag("PitPopup") && Get("BoxElapsed")==null,"dismiss and clear previous box");
+        Tick();
+        Check(!Flag("PitSummary"),"dismissed exit");
+        Capture("dismissed");
+        Tick(true); Tick(true);
+        Check(Flag("PitPopup"),"rearm");
+        Tick();
+        Check(Flag("PitSummary") && Get("NetAdded")==null && Get("ActualBox")==null,"lane-only unknown");
+        Tick(true);
+        Check(!Flag("PitSummary"),"new visit suppresses summary");
+        Tick(true,true,0); driver=9; model.Measured=null; Tick(true,null);
+        Check(Get("TeamFuel")==null && Get("BoxElapsed")==null && Get("LaneElapsed")!=null,"substitution preserves lane");
+        session.Suspend();
+        Check(!Flag("PitSummary") && Get("Phase")==null && !Act("Zero"),"suspension");
+        driver=7; model.Measured=58;
+        Tick(); Tick();
+        var partial=Tick(true);
+        session.ObserveService(partial,true,EngineerFuelResult.Unknown,null);
+        Tick(true,true,0);
+        var broken=Tick(true,null);
+        session.ObserveService(broken,false,EngineerFuelResult.Interrupted,11);
+        Tick();
+        Check(Flag("PitSummary") && Equals(Get("Receipt"),"INTERRUPTED") &&
+            Get("NetAdded")==null && Get("ActualBox")==null,"interrupted summary never supplies delivered amount");
+        Check(Act("CloseSummary") && !Flag("PitSummary"),"manual dismissal");
+        entry=Tick(true); session.ObserveService(entry,true,EngineerFuelResult.Unknown,null);
+        Tick(true); exit=Tick();
+        session.ObserveService(exit,false,EngineerFuelResult.Completed,null);
+        Check(Flag("PitSummary") && Equals(Get("Receipt"),"UNKNOWN") && Get("NetAdded")==null,"completed unknown");
+        session.ObserveRejoin(true); session.ObserveRejoin(false);
+        Check(!Flag("PitSummary"),"Rejoin retires summary");
+        Tick(true); Tick(true); model.Measured=null; Tick();
+        Check(!Flag("PitSummary") && !string.IsNullOrEmpty(Get("Message") as string),"urgent fuel message takes priority");
+        Capture("alert");
+        session.Acknowledge(); model.Measured=58; Tick();
+        Type("5"); driver=9; model.Measured=null; Tick();
+        Check(!Act("UpliftSet") && !Flag("UpliftActive"),"authority changed before SET");
+        driver=7; model.Measured=58; model.Pit=.5; model.Normal=60; model.Permitted=58; Tick();
+        Check(Equals(Get("PitSpace"),0d) && Act("Max") && !Act("AddDown"),"full at pit entry");
+        model.Capacity=null; model.Permitted=null; Tick();
+        Check(Act("Zero") && !Act("UpliftOpen") && !Act("AddUp") && Act("Max"),"direct intent without capacity");
+
+        model.Capacity=60; model.Permitted=60; model.Pit=.75; model.Normal=3; Tick();
+        Type("18");
+        var replacement = new EngineerInputs { AutoPit=true, Measured=58, Pit=.75, Normal=3, Permitted=60 };
+        session.SetInputs(replacement);
+        Check(!Flag("UpliftActive") && !Act("UpliftSet") && Get("UpliftFitsText")==null,"lost request ceiling");
+        Tick();
+        model.AutoPit=false;
+        Tick(); Tick(true); Tick(true); Tick();
+        Check(!Flag("PitSummary") && Get("ActualLane")==null,"disabled throughout");
+        Capture("disabled");
+        for(int i=0;i<9;i++) Tick();
+        Capture("disabled+9");
+        Tick(); Capture("disabled+10");
+        model.AutoPit=true; Tick();
+        Tick(true); model.AutoPit=false; Tick(true); Tick();
+        Check(!Flag("PitSummary"),"disable in lane");
+        Capture("midVisit");
+        model.AutoPit=true; Tick();
+        Check(!Flag("PitSummary"),"enable after disabled exit");
+        Tick(true); Tick(true);
+        model.AutoPit=false; Tick();
+        Capture("atExit");
+        model.AutoPit=true; Tick();
+        Check(!Flag("PitSummary"),"disabled on exit cannot reappear");
+        Tick(true); Tick(true);
+        model.AutoPit=false; Tick(false,false,0,null,false);
+        model.AutoPit=true; Tick();
+        Check(!Flag("PitSummary"),"disabled exit between display samples");
+        Tick(true); Tick(true); Tick();
+        Check(Flag("PitSummary"),"genuine return visit");
+        Capture("enabled");
+        model.AutoPit=false; Tick(false,false,0,null,false);
+        model.AutoPit=true; Tick();
+        Check(!Flag("PitSummary"),"disable between projections retires summary");
+        Capture("reenabled");
+        Tick(true); Tick(true); Tick();
+        Check(Flag("PitSummary"),"receipt before input withdrawal");
+        replacement.AutoPit=false; replacement.Capacity=60;
+        session.SetInputs(replacement);
+        Check(!Flag("PitSummary"),"disable on input sample");
+        session.SetInputs(model);
+        Check(!Flag("PitSummary"),"no old receipt on input re-enable");
+        Type("8"); Tick(true);
+        Check(!Flag("UpliftActive") && !Act("UpliftSet") && Act("VisitAdjust"),"entry interrupts ordinary keypad");
+        Type("18");
+        Check(!Flag("PitSummary") && Flag("UpliftActive") && Get("UpliftFitsText")==null,"visit has no entry projection");
+        Capture("visit");
+        Tick();
+        Check(!Flag("UpliftActive") && !Act("UpliftSet") && Flag("PitSummary"),"exit interrupts visit keypad");
+        Check(Act("CloseSummary") && !Flag("PitSummary"),"manual close permits routing");
+        Capture("closed");
+        Tick(true); session.ObserveRejoin(true); Tick();
+        session.ObserveRejoin(false);
+        Check(!Flag("PitSummary"),"Rejoin spanning exit cannot reveal a deferred receipt");
+        Tick(true); Tick(); driver=9; model.Measured=null; Tick();
+        Check(!Flag("PitSummary"),"observer transition retires prior receipt");
+        driver=7; model.Measured=58; Tick();
+        Check(!Flag("PitSummary"),"driver return cannot revive receipt");
+    }
+
     static void ServiceEvidence(string folder)
     {
         var session = new EngineerSession();
@@ -1185,6 +1513,39 @@ internal static class EngineerRegression
         Check(Text("Overview.Driver")==null && Text("Behind.Name")==null, "withhold on loss");
         Tick();
         Check(Text("Behind.Name")=="Third", "recover on verified publication");
+        // A player forecast can describe the active cycle, never the detached local plan.
+        f.DriverIndex = 0; f.Driving = true; f.Spectating = false; f.Local = 4;
+        rank[0] = 1; f.Rank = 1;
+        us.OfficialPositionInClass = 1;
+        us.IdentityKey = "entry";
+        field.League = null;
+        data[t+"SessionTimeRemain"] = 600;
+        data[t+"CarIdxLapCompleted"] = new[] { 1, 1 };
+        void Forecast(bool lane, string identity="entry", int rival=3)
+        {
+            f.Time += .25;
+            f.Received = System.Diagnostics.Stopwatch.GetTimestamp();
+            us.IsInPit = lane;
+            field.Exit = new OpponentsEngine.PitExitSnapshot { Valid=true, ActivePitCycle=true, PlayerIdentityKey=identity,
+                PlayerPositionInClass=1, PredictedPositionInClass=2, AheadUserID=rival, AheadCarNumber="2", AheadGapSec=1.5 };
+            session.Update(f,folder,Read,lane,true);
+            session.SetInputs(new EngineerInputs { AutoPit=true, Measured=10, Capacity=60, PitSample=new EngineerPitSample { ExitSeconds=7 } });
+            session.Project(f,Read,cars,field,null,"NA",true);
+        }
+        Forecast(false);
+        Check(session.Read("Exit.Rank")==null,"player forecast outside lane");
+        Forecast(true,"other");
+        Check(session.Read("Exit.Rank")==null,"wrong player identity");
+        Forecast(true,rival:2);
+        Check(Equals(session.Read("Exit.Rank"),2) && session.Read("Exit.Ahead")==null,"withhold old rival independently");
+        Forecast(true);
+        Check(Equals(session.Read("Exit.Change"),"-1") && Text("Exit.Ahead")=="#2" &&
+            Text("Exit.AheadGap")=="+1.5s" && Equals(session.Operation("ExitSeconds"),7d),"active player class projection");
+        data[t+"SessionTimeRemain"] = 120; Forecast(true);
+        Check(session.Read("Exit.Rank")==null,"final suppression");
+        data[t+"SessionTimeRemain"] = 300; Forecast(true); Forecast(false);
+        Check(Equals(session.Operation("PredictedRank"),2) && Equals(session.Operation("ActualRank"),1),"same-visit forecast");
+
     }
 
     static void ObservedRace()
@@ -1562,6 +1923,7 @@ internal static class EngineerRegression
         EngineerRecoveryCases.Run(System.IO.Path.Combine(folder,"recovery004"), Check);
         EngineerRecoveryCases.Run(System.IO.Path.Combine(folder,"keypad005A"), Check, "keypad");
         ServiceEvidence(folder);
+        LocalPit(folder);
         Reconciliation(folder);
         LongEvent(System.IO.Path.Combine(folder,"long-event"));
         // Independent fixtures can outlast the two-second source clock. Advance the live sample.
@@ -1704,7 +2066,7 @@ internal static class EngineerRegression
         Feed(11);
         var model = new EngineerInputs
         {
-            Pit = 0.7, Normal = 3.2, Save = 3.1, Push = 3.3, Margin = 0.1, Capacity = 80, Pace = 100,
+            Pit = 0.7, Normal = 3.2, Save = 3.1, Push = 3.3, Margin = 0.1, Capacity = 80, Permitted = 80, Pace = 100,
             Regulation = PitServiceRegulation.DefaultSequential, NecPercent = 100,
             RepairAvailable = false, LaneLoss = 26, TyreSeconds = 10, Service = (litres, tyres) =>
                 PitServiceTimeModel.Calculate(PitServiceRegulation.DefaultSequential, litres, 1, tyres, 0, 100)
