@@ -235,7 +235,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
-                if (!f.Fresh || !f.Time.HasValue || !f.SessionState.HasValue || f.SessionState > 4)
+                if (f.ModeOnlyLive || !f.Fresh || !f.Time.HasValue || !f.SessionState.HasValue || f.SessionState > 4)
                 {
                     Suspend();
                     return;

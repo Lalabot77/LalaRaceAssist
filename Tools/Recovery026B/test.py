@@ -58,9 +58,10 @@ namespace LaunchPlugin
 with tempfile.TemporaryDirectory(prefix="core026b-") as work:
     out = Path(work)
     (out / "Host.cs").write_text(host())
-    for name in ("RecoveryAuthority.cs", "EngineerContext.cs", "DriverAuthority.cs"):
+    for name in ("RecoveryAuthority.cs", "EngineerContext.cs", "DriverAuthority.cs", "PitObservation.cs", "RecoveryCommit.cs"):
         (out / name).write_bytes((ROOT / name).read_bytes())
     (out / "Cases.cs").write_bytes((HERE / "Cases.cs.txt").read_bytes())
+    (out / "Replay.cs").write_bytes((HERE / "Replay.cs.txt").read_bytes())
     (out / "Tests.csproj").write_text("""<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>

@@ -1,3 +1,7 @@
+## CORE 026G — Replay Evidence Contract Correction and Offline Qualification
+
+**OWNER REVIEW · Cloud only** · [Qualification](../Tools/Recovery026B/Replay.md) depends on [#1031](https://github.com/Lalabot77/LalaRaceAssist/pull/1031) at `46bf3468`, accepted offline. Live event binding and command clearance tightened. Unsupported-key resolution is isolated to fixtures pending native evidence. All production recovery observations remain denied. No Engineer recovery integration, installation or merge.
+
 ## CORE 026C — Recovery Commit Admission and Storage Qualification
 
 **OWNER REVIEW** · [Shared admission](Subsystems/Recovery_Authority.md) depends on [#1029](https://github.com/Lalabot77/LalaRaceAssist/pull/1029) at `d21645ce`. [Offline trials](../Tools/Recovery026C/README.md) cover both withdrawal orders with disposable 004A storage. No production caller, host clearance, Engineer integration, storage change or operational recovery. Windows, connected and integrated writer qualification remain open.

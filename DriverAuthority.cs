@@ -19,15 +19,17 @@ namespace LaunchPlugin
 
         private void ObserveLocked(EngineerFrame frame)
         {
-            bool solo = frame.TeamRace == false && frame.Spectating != true;
-            bool owner = frame.Fresh && frame.Local > 0 && frame.Local == frame.Active && frame.Spectating == false;
+            // Newly representable mode-only events cannot extend legacy operational permissions.
+            bool solo = !frame.ModeOnlyLive && frame.TeamRace == false && frame.Spectating != true;
+            bool owner = !frame.ModeOnlyLive && frame.Fresh && frame.Local > 0 && frame.Local == frame.Active && frame.Spectating == false;
             bool controls = solo || owner;
             bool samples = solo || (owner && frame.Driving == true);
             bool changed = _generation != frame.Generation;
             Revoked = (Controls && (!controls || changed)) || (Samples && !samples);
             if (changed || Revoked || _frame.Active != frame.Active || _frame.Local != frame.Local ||
                 _frame.Replay != frame.Replay || _frame.Bound != frame.Bound ||
-                _frame.SimulatorPlayback != frame.SimulatorPlayback || _frame.Player != frame.Player)
+                _frame.SimulatorPlayback != frame.SimulatorPlayback || _frame.Player != frame.Player ||
+                _frame.ModeOnlyLive != frame.ModeOnlyLive)
                 _authorityEpoch++;
             if (changed) _interrupted = false;
             if (!samples && frame.SessionState >= 4) _interrupted = true;
@@ -56,7 +58,8 @@ namespace LaunchPlugin
             lock (_sync)
             {
                 var f = _frame;
-                if (f.Replay != false || f.SimulatorPlayback == true || !f.Fresh || f.Spectating != false ||
+                if (f.ModeOnlyLive || f.Replay != false || f.SimulatorPlayback != false ||
+                    !f.Fresh || f.Spectating != false ||
                     !(f.Local > 0 && f.Active == f.Local)) return null;
                 return _authorityEpoch;
             }

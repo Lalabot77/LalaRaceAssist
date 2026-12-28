@@ -1,3 +1,7 @@
+## CORE 026G — Replay Evidence Contract Correction and Offline Qualification (#881)
+
+Internal and driver-facing. [Resolver and regression evidence](../../Tools/Recovery026B/Replay.md) separate explicit transport mode from simulator playback. Unknown mode can withdraw a live entry. Unknown playback now blocks pit commands. A verified absent legacy property can support represented identity in offline qualification without opening driver, learning or storage paths. No new bindings or positive host recovery.
+
 ## CORE 026C — Recovery Commit Admission and Storage Qualification (#881)
 
 Internal only. Added [single-use irreversible admission](../Subsystems/Recovery_Authority.md) to the existing provider. [Offline trials](../../Tools/Recovery026C/README.md) exercise a disposable Engineer queue and store across withdrawal, changed evidence, failures and replacement. No host or Engineer activation, export, workflow or release change.

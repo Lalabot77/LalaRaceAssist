@@ -34,7 +34,7 @@ internal sealed class Data
     internal string ReplayMode => Fault ? throw new Exception() : "Live";
 }
 
-internal static class Cases
+internal static partial class Cases
 {
     static int checks;
     static void Check(bool ok, string name)
@@ -59,10 +59,10 @@ internal static class Cases
         internal long Now = Stopwatch.Frequency * 10;
         internal void At(int ms) => Now = Stopwatch.Frequency * 10 + ms * Stopwatch.Frequency / 1000;
 
-        internal Rig()
+        internal Rig(bool unsupported = false)
         {
             Gate = new RecoveryAuthority(() => Now);
-            Context = new EngineerContext { Timestamp = () => Now };
+            Context = new EngineerContext(unsupported) { Timestamp = () => Now };
             Gate.Start(Provider);
         }
 
@@ -354,6 +354,7 @@ internal static class Cases
         Binding();
         Adapter();
         Console.WriteLine("CORE 026B PASS " + checks);
+        ReplayEvidence();
         Cost();
     }
 }

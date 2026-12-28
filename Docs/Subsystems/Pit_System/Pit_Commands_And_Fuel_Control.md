@@ -1,6 +1,6 @@
 # Pit Commands and Fuel/Tyre Control
 
-Native sends require fresh matching driver identity and explicit live mode at both action and transport. Replay, spectator and uncertain identity cannot dispatch. Loss of driver authority clears automatic controllers. Authority is checked again between transport steps and after the delayed confirmation. A role change can interrupt an in-progress send. Already delivered input cannot be recalled. Local Engineer operations have no command binding.
+Native sends require fresh matching driver identity and explicit live mode at both action and transport. Replay, spectator and uncertain identity cannot dispatch. The [026G command gate](../Recovery_Authority.md#replay-source-contract) requires explicit simulator playback false. A missing or malformed flag withdraws eligibility. A Live identity relying on the unsupported-key exception cannot issue tickets. Loss of driver authority clears automatic controllers. Authority is checked again between transport steps and after the delayed confirmation. A role change can interrupt an in-progress send. Already delivered input cannot be recalled. Local Engineer operations have no command binding.
 
 Validated against commit: HEAD
 Last updated: 2026-06-05

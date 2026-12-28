@@ -82,7 +82,7 @@ namespace LaunchPlugin
             internal readonly double? Time;
             internal readonly Mode DataCore;
             internal readonly long Advanced;
-            internal readonly bool SourceFault, InvalidDriverIndex;
+            internal readonly bool SourceFault, InvalidDriverIndex, IsReplayUnsupported;
 
             internal Subject(EngineerFrame f)
             {
@@ -102,6 +102,7 @@ namespace LaunchPlugin
                 Replay = f.Replay;
                 Playback = f.SimulatorPlayback;
                 IsReplay = f.DataCoreIsReplay;
+                IsReplayUnsupported = f.IsReplayUnsupported;
                 DataCore = ParseMode(f.DataCoreMode);
                 Time = f.Time;
                 Advanced = f.Received;
@@ -110,6 +111,7 @@ namespace LaunchPlugin
             }
 
             internal bool SameSubject(EngineerFrame f) =>
+                IsReplayUnsupported == f.IsReplayUnsupported &&
                 Event == f.Event && Entry == f.Entry && Generation == f.Generation && Number == f.Number &&
                 Player == f.Player && DriverIndex == f.DriverIndex && Team == f.Team && TeamRace == f.TeamRace &&
                 Active == f.Active && Local == f.Local && Driving == f.Driving && Spectating == f.Spectating &&
@@ -126,7 +128,8 @@ namespace LaunchPlugin
                 if (!source.Running || !source.HasFrame) reasons |= Block.MissingData;
                 if (source.Before != Mode.Live || source.After != Mode.Live || source.Manager <= 0 ||
                     source.ReplayStatus != Status.Absent || source.Normalized != Mode.Live ||
-                    DataCore != Mode.Live || IsReplay != false || Replay != false) reasons |= Block.Host;
+                    DataCore != Mode.Live || Replay != false ||
+                    (IsReplayUnsupported ? IsReplay.HasValue : IsReplay != false)) reasons |= Block.Host;
 
                 bool live = source.Before == Mode.Live || source.After == Mode.Live ||
                     source.Normalized == Mode.Live || DataCore == Mode.Live || IsReplay == false || Replay == false;
