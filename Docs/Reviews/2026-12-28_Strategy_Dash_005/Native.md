@@ -17,6 +17,20 @@ Both are v0.5.0. The Stage A names and IDs collided with the shelved v0.4.0 pair
 
 The amended pair changes only the Driver Shift Assist card and DEV description. The [#1039](https://github.com/Lalabot77/LalaRaceAssist/pull/1039) registration at `8e038d22858fe65f8651030e10de4ba11173b980` supplies read-only `LalaLaunch.ShiftAssist.Enabled`. Strict true and false show ON and OFF. All other values show UNAVAILABLE with a smaller font and a disabled tap. The same `LalaLaunch.ShiftAssistToggle` action remains behind that guard. Runtime `ShiftAssist.State` cannot establish the saved value. CORE 028 was excluded from deployment. Verify the missing-property view and both Boolean values natively before acceptance.
 
+## DASH 005A — Dependency Update
+
+**Offline binding verified · Native qualification pending** · [#1036](https://github.com/Lalabot77/LalaRaceAssist/issues/1036) · [CORE 028 source](https://github.com/Lalabot77/LalaRaceAssist/blob/8e038d22858fe65f8651030e10de4ba11173b980/LalaLaunch.cs#L9238)
+
+CORE 028 was accepted for offline use. The revised pair at `08685058735ce9599299af6a047b9dfab5b85642` already consumes the approved Boolean. This Cloud follow-up preserves all four package hashes. The export reads the current global checkbox. Persistence still requires a successful save and reload.
+
+![Offline Shift Assist states with independent runtime values](images/005A-Shift-Assist.png)
+
+[Editable comparison](source/005A-Shift-Assist.svg) · Synthetic inputs evaluated against the revised DEV card in Node. Inkscape rendered the resulting SVG. The initial WPF capture below predates the change.
+
+The [verifier](verify.py) checks the pinned getter, toggle registration and exclusive input to all five PBA expressions. [50 cases](verify.cjs) cross ten enablement inputs with runtime On, Off, NoData, Cooldown and absent. They check label, size, state colour, tap enablement and toggle colour. All passed. No actions were executed.
+
+For later qualification on an explicitly authorised host, confirm the revised DEV displays UNAVAILABLE and ignores taps without the export. With a separately approved build, verify Boolean true at idle with runtime Off, false with no driver samples, checkbox updates, one toggle per press and withdrawal on property loss. Confirm the revised PREVIEW remains inert. Record save/reload separately. CORE 028 deployment is excluded from DASH 005A.
+
 ## What the renderer showed
 
 Licensed SimHub 9.13.11 on UKSIM, 28 December 2026. WPF, waiting for data. The logical canvas is 1060 × 540. Full-screen captures are 1920 × 1080 with letterboxing. Window captures are 800 × 408. Each link opens the complete capture. The cursor and temporary window controls can appear. PREVIEW values are fixed. No live or physical-device inference.

@@ -42,12 +42,24 @@ for (let j=1; j<=10; j++) {
 }
 for (const [v,label] of [[0,'OFF'],[1,'REDUCED'],[2,'SPARSE'],[3,'--'],[null,'--']])
   check('Declutter.State',{DeclutterMode:v},label)
-for (const v of [true,false,undefined,null,0,1,'true','false','On','Off']) {
-  const data = {'ShiftAssist.Enabled':v,'ShiftAssist.State':v===true?'Off':'On'}
-  check('Assist.State',data,v===true?'ON':v===false?'OFF':'UNAVAILABLE')
-  check('Assist.Select.Tap',data,typeof v==='boolean','IsEnabled')
-  check('Assist.State',data,typeof v==='boolean'?65:49,'FontSize')
+// Exercise the packaged PBA with independent runtime state, including loss
+// and recovery of the property while the same expressions remain loaded.
+const runtimeStates = ['Off', 'On', 'NoData', 'Cooldown', undefined]
+const enablement = [undefined, true, null, false, 0, 1, 'true', 'false', 'On', 'Off']
+for (const runtime of runtimeStates) {
+  for (const enabled of enablement) {
+    const data = {}
+    if (runtime !== undefined) data['ShiftAssist.State'] = runtime
+    if (enabled !== undefined) data['ShiftAssist.Enabled'] = enabled
+    const available = typeof enabled === 'boolean'
+    check('Assist.State', data, enabled === true ? 'ON' : enabled === false ? 'OFF' : 'UNAVAILABLE')
+    check('Assist.State', data, available ? 65 : 49, 'FontSize')
+    check('Assist.State', data, enabled === true ? '#FF35E879' : '#FFB0C4D1', 'TextColor')
+    check('Assist.Select.Tap', data, available, 'IsEnabled')
+    check('Assist.Select.Label', data, available ? '#FF39D9F5' : '#FF929CA8', 'TextColor')
+  }
 }
+console.log(runtimeStates.length * enablement.length, 'Shift Assist configuration and runtime combinations passed')
 for (const v of [0,100,-1,101,null])
   check('Brightness',{'Dash.DarkMode.BrightnessPct':v},v===0||v===100?v+'%':'--')
 for (const [v,label] of [[0,'OFF'],[1,'MANUAL'],[2,'AUTO'],[null,'--']])

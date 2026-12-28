@@ -1,3 +1,7 @@
+## DASH 005A — Dependency Update (#904, #1036)
+
+Internal only. [Verified the revised Shift Assist card](../Reviews/2026-12-28_Strategy_Dash_005/Native.md#dash-005a--dependency-update) against the accepted CORE 028 source and 50 synthetic input combinations. All package bytes preserved. No deployment or native qualification.
+
 ## TASK 005A — DASH — Native Construction and Verification (#904)
 
 Internal only. [Recorded native review and recovery](../Reviews/2026-12-28_Strategy_Dash_005/Native.md). Separated the v0.5.0 pair from shelved 004B, retained initial exports and tested disconnected navigation. Amended the offline Driver card to read the #1039 saved Boolean and disable the existing toggle when unavailable. No production package or plugin change.

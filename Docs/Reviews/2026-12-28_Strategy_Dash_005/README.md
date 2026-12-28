@@ -7,6 +7,8 @@ Review the layout and return paths from the illustrations. The [editable PREVIEW
 
 ![Offline Configuration hub](images/01-Configuration.png)
 
+[DASH 005A — Dependency Update](Native.md#dash-005a--dependency-update) · [Shift Assist ON, OFF and UNAVAILABLE](images/005A-Shift-Assist.png) · Revised digital examples only.
+
 ## Stage A illustration index
 
 Each image shows the entire 1060 × 540 design and a separate 40 px evidence label. The editable SVGs lay out PREVIEW objects with fixed text, a synthetic circuit, embedded artwork and approximate font metrics. Inkscape rendered the PNGs. Values, controller states and examples are illustrative. They establish neither SimHub layout nor operational results.
@@ -70,7 +72,7 @@ Historical evidence at [0e819290](https://github.com/Lalabot77/LalaRaceAssist/tr
 
 The advisory contract command exits 1 with 27 error groups, 26 warnings and 21 information groups. Six production errors remain across #943, #944 and #950. DEV adds the unchanged #943 Launch popup and 20 metadata names absent on this branch. The latter were checked against the #1032 registration loop separately. Case warnings in Launch and Track Learning and the unqualified pit-loss fallback remain. Keep #960, #1016 and #1017 open. Property Snapshot list reviewed: yes, Pit and ShiftAssist grouping is unchanged. Internal-only documentation impact. No log, tooltip, driver, release guide or production contract change.
 
-Run from this folder in a trusted checkout with Python 3, Node and the #1032 Git object available.
+Run from this folder in a trusted checkout with Python 3, Node and both dependency commits (#1032 and #1039) available locally. The verifier reports missing Git objects separately. See [005A](Native.md#verification-and-recovery) for the revised audit counts.
 
 ```sh
 python verify.py

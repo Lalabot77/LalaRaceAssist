@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="610" viewBox="0 0 1620 610" font-family="Roboto,DejaVu Sans" font-weight="bold">
+<rect width="1620" height="610" fill="#06151D"/>
+<text x="21" y="43" font-size="27" text-anchor="start" fill="#FFFFFF">DASH 005A    /    SHIFT ASSIST ENABLEMENT</text>
+<text x="1598" y="43" font-size="18" text-anchor="end" fill="#B0C4D1">OFFLINE ILLUSTRATION    /    NOT A SIMHUB RENDER</text>
+<text x="22" y="96" font-size="22" text-anchor="start" fill="#39D9F5">Enabled = true</text>
+<g transform="translate(18 117)">
+<rect x="0" y="0" width="518" height="425" rx="8" stroke="#34617A" fill="#0D232E"/>
+<rect x="2" y="2" width="514" height="46" rx="8" stroke="#143D59" fill="#143D59"/>
+<text x="12" y="29.95" font-size="17" text-anchor="start" fill="#B0C4D1">SHIFT ASSIST</text>
+<text x="259.0" y="89.85" font-size="21" text-anchor="middle" fill="#B0C4D1">Saved setting</text>
+<text x="259.0" y="177.25" font-size="65" text-anchor="middle" fill="#35E879">ON</text>
+<text x="259.0" y="246.3" font-size="18" text-anchor="middle" fill="#B0C4D1">ON     /     OFF</text>
+<g transform="translate(17 290)">
+<rect x="0" y="0" width="484" height="116" rx="8" stroke="#34617A" fill="#06131F"/>
+<rect x="4" y="4" width="476" height="108" rx="8" stroke="#467790" fill="#173B50"/>
+<text x="242.0" y="66.4" font-size="24" text-anchor="middle" fill="#39D9F5">TOGGLE SHIFT ASSIST</text>
+<g transform="translate(0 0)">
+
+</g>
+</g>
+</g>
+<text x="22" y="585" font-size="20" text-anchor="start" fill="#B0C4D1">Runtime Off   ·   toggle available</text>
+<text x="555" y="96" font-size="22" text-anchor="start" fill="#39D9F5">Enabled = false</text>
+<g transform="translate(551 117)">
+<rect x="0" y="0" width="518" height="425" rx="8" stroke="#34617A" fill="#0D232E"/>
+<rect x="2" y="2" width="514" height="46" rx="8" stroke="#143D59" fill="#143D59"/>
+<text x="12" y="29.95" font-size="17" text-anchor="start" fill="#B0C4D1">SHIFT ASSIST</text>
+<text x="259.0" y="89.85" font-size="21" text-anchor="middle" fill="#B0C4D1">Saved setting</text>
+<text x="259.0" y="177.25" font-size="65" text-anchor="middle" fill="#B0C4D1">OFF</text>
+<text x="259.0" y="246.3" font-size="18" text-anchor="middle" fill="#B0C4D1">ON     /     OFF</text>
+<g transform="translate(17 290)">
+<rect x="0" y="0" width="484" height="116" rx="8" stroke="#34617A" fill="#06131F"/>
+<rect x="4" y="4" width="476" height="108" rx="8" stroke="#467790" fill="#173B50"/>
+<text x="242.0" y="66.4" font-size="24" text-anchor="middle" fill="#39D9F5">TOGGLE SHIFT ASSIST</text>
+<g transform="translate(0 0)">
+
+</g>
+</g>
+</g>
+<text x="555" y="585" font-size="20" text-anchor="start" fill="#B0C4D1">Runtime On   ·   toggle available</text>
+<text x="1088" y="96" font-size="22" text-anchor="start" fill="#39D9F5">Property missing</text>
+<g transform="translate(1084 117)">
+<rect x="0" y="0" width="518" height="425" rx="8" stroke="#34617A" fill="#0D232E"/>
+<rect x="2" y="2" width="514" height="46" rx="8" stroke="#143D59" fill="#143D59"/>
+<text x="12" y="29.95" font-size="17" text-anchor="start" fill="#B0C4D1">SHIFT ASSIST</text>
+<text x="259.0" y="89.85" font-size="21" text-anchor="middle" fill="#B0C4D1">Saved setting</text>
+<text x="259.0" y="171.65" font-size="49" text-anchor="middle" fill="#B0C4D1">UNAVAILABLE</text>
+<text x="259.0" y="246.3" font-size="18" text-anchor="middle" fill="#B0C4D1">ON     /     OFF</text>
+<g transform="translate(17 290)">
+<rect x="0" y="0" width="484" height="116" rx="8" stroke="#34617A" fill="#06131F"/>
+<rect x="4" y="4" width="476" height="108" rx="8" stroke="#467790" fill="#173B50"/>
+<text x="242.0" y="66.4" font-size="24" text-anchor="middle" fill="#929CA8">TOGGLE SHIFT ASSIST</text>
+<g transform="translate(0 0)">
+
+</g>
+</g>
+</g>
+<text x="1088" y="585" font-size="20" text-anchor="start" fill="#B0C4D1">Runtime Off   ·   toggle disabled</text>
+</svg>

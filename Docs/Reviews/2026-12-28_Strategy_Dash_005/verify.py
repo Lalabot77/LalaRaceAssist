@@ -13,6 +13,7 @@ repo = here.parents[2]
 parent = here.parent / '2026-12-26_Strategy_Dash_004B'
 fuel = here.parent / '2026-12-25_Strategy_Dash_003C'
 core = 'e860ca797724ba321bd2574bf1ca20b50279c7bc'
+core028 = '8e038d22858fe65f8651030e10de4ba11173b980'
 prefix = 'Lala-Strategy Dash '
 variants = ('DEV', 'PREVIEW')
 
@@ -246,7 +247,21 @@ assert find(driver,'Assist.Select.Tap')['TriggerAction'] == 'LalaLaunch.ShiftAss
 assert not find(driver,'Assist.Select.Tap')['IsEnabled']
 assert find(driver,'Assist.State')['Text'] == 'UNAVAILABLE'
 assert find(preview['Shared Driver'],'Assist.State')['Text'] == 'UNAVAILABLE'
-assert 'LalaLaunch.ShiftAssist.Enabled' in str(driver)
+# Check the exact external registration without installing or loading a DLL.
+for name in ('Assist.State', 'Assist.Select.Label', 'Assist.Select.Tap'):
+    for binding in find(driver, name)['Bindings'].values():
+        expression = binding['Formula']['Expression']
+        assert re.findall(r"\$prop\('([^']+)'\)", expression) == ['LalaLaunch.ShiftAssist.Enabled'], name
+registration = subprocess.run(['git', 'show', core028 + ':LalaLaunch.cs'], cwd=repo, capture_output=True)
+if registration.returncode:
+    print('CORE 028 source unavailable. Fetch #1039 for registration checks.')
+else:
+    code = registration.stdout.decode('utf-8-sig')
+    assert 'object BoxedTrue = true;' in code and 'object BoxedFalse = false;' in code
+    assert 'AttachCore("ShiftAssist.Enabled", () => Settings?.ShiftAssistEnabled == true ? BoxedTrue : BoxedFalse)' in code
+    assert 'AddAction("ShiftAssistToggle", (a, b) => ShiftAssistToggle())' in code
+    print('Verified CORE 028 Boolean getter and existing toggle at', core028)
+
 messages = pages['Shared Messages']
 for n in range(1,11):
     nn = f'{n:02}'
