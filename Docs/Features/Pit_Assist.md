@@ -78,6 +78,8 @@ These actions replace any old dashboard bindings that directly called `IRacingEx
 
 ### One-way MAX
 
+**Racing DEV** · Strategy 005 DEV still uses the MAX / ZERO toggle. To evaluate one-way MAX, use the separate action below on a spare control in a private session. Confirm the actual simulator selection before relying on feedback. The existing dashboard does not show the new Fuel Guidance fields.
+
 |Button|SimHub Controls & Events action|
 |---|---|
 |MAX| `LalaLaunch.Pit.FuelControl.SetMax` |

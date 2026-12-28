@@ -1,5 +1,9 @@
 # Pace and Projection
 
+## Racing DEV · Planner lap text
+
+GetProjectionLapSeconds and ResolveDataGovernedBurnAndPaceBasis share ParseProjectionLapSeconds. A single colon means minutes and two seconds digits. Dot and comma fractions are accepted, so `1:26` yields 86 seconds. Explicit multi-colon TimeSpan durations keep their existing interpretation. Invalid or unfinished short entries supply no estimate. Source precedence and the separate 20–900 s planning range are unchanged. [Crossing eligibility](../../Internal/Racing_DEV_030A.md#observation-and-commands) precedes three-sample LIVE readiness.
+
 Validated against commit: HEAD
 Last updated: 2026-06-08
 Branch: work

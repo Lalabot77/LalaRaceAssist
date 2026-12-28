@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+Racing DEV adds no log category or message. Correlate existing Profile/Pace and Profile/Fuel messages with [Debug.Host properties](SimHubParameterInventory.md#racing-dev-host-evidence). A marker alone cannot establish PER LAP progress. A fuel update in memory does not establish disk persistence.
+
 CORE 024D adds no log messages. At the full-tank boundary the controller publishes `FUEL MAX` without a dispatch attempt.
 
 CORE 024B retains the existing target-invalid and blocked-action diagnostics. A missing numeric target cannot produce a fuel send. No new periodic logging. See [combined verification](../../Tools/PitMax024/Integration.md).

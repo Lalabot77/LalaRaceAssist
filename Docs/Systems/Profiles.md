@@ -1,5 +1,7 @@
 # Profiles
 
+**Racing DEV** · Enter an average such as `1:26.000` for the correct track and condition, then leave the field. Blank or incomplete edits keep the last valid average. Use the explicit relearn control to clear learned data. See [average pace](../Subsystems/Profiles/Profiles.md#racing-dev-average-pace).
+
 Profiles are the memory of Lala Race Assist. They hold the car, track, pit, sound, Shift Assist, and related values that make guidance repeatable instead of starting from scratch every session.
 
 The useful habit with Profiles is simple: let the plugin learn, check whether the value looks believable, then lock it only once you are happy it represents the car accurately. Locking too early is one of the easiest ways to make later guidance feel wrong. A bad lap, a messy pit entry, or the wrong setup can all produce values that look precise but should not be trusted yet.

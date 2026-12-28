@@ -1,5 +1,9 @@
 # Race Engineer
 
+## CORE 030A · Isolated Race Plan examples
+
+[Example instructions and assumptions](../Features/Race_Engineer_Guide.md#racing-dev-examples). Each selection creates a fresh EngineerPlan and EngineerSession. Only the example subdirectory derives from the parent plan folder. The nested EngineerView receives no planner, event connection or action registrations. It exposes Race Plan and Driver Rotation. SaveOriginal and Latest operate inside Plans/Examples/A through D, outside the top-level original file search. Closing unloads the copy and returns to the existing view. No Follow, adoption, recovery or profile writes. The connected [host classification](../Internal/Racing_DEV_030A.md#observation-and-commands) still precedes Engineer updates.
+
 ## CORE 029 · Driver observation
 
 This draft preserves the [003F source](https://github.com/Lalabot77/LalaRaceAssist/commit/47ea4d1d772effb01a89716bc4f0808dd46c696f) and [003G tablet contract](https://github.com/Lalabot77/LalaRaceAssist/blob/8ed026227b460c536557825be3195dc8500252b7/Docs/Subsystems/Race_Engineer.md). EngineerContext selects the represented team. EngineerSession projects coherent crossing comparisons, qualified credentials and weather. Missing authority can withdraw fields independently. Use the installed 003G DEV v0.1.1 for passive observation only. The repository package remains on main’s design. See [limits and pairing](../Internal/Connected_Race_029.md).

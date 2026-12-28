@@ -1,5 +1,22 @@
 # Race Engineer
 
+## Racing DEV examples
+
+In SimHub, open **Lala Plugin → Race Engineer → Race Plan**. Choose an example and select **Open Copy**. The banner identifies the offline copy. Your current event, working plan and Follow state remain in the original workspace.
+
+| Example | Stints and drivers | Pace and burn | Tank / reserve / formation | Lane and refuel | Service |
+|---|---|---|---|---|---|
+| A · Okayama Ligier JS P320, 30 min | 1 solo, 21 laps | 87 s, 2.20 L/lap | 51 / 3 / 1.5 L | 24 s, 1.75 L/s | No stop. Solo driver has dual duty. |
+| B · Lime Rock McLaren GT3 EVO | 3 alternating between 2 drivers | 52 s, 1.65 L/lap | 52 / 3 / 1.5 L | 18 s, 2.66 L/s | Fuel first, then fuel plus dry tyres at the second stop, sequential |
+| C · Daytona LMP2, 2 h | 4, two consecutive runs per driver | 99.6 s, 3.19 L/lap | 60 / 2 / 1.5 L | 25 s, 1.79 L/s | Parallel, dry tyres after the second run |
+| D · Daytona GT3, 24 h | 36, four drivers with nine runs each | 107 s, 3.47 L/lap | 79.5 / 3 / 1.5 L | 23 s, 2.66 L/s | Parallel, dry tyres every second run |
+
+These are illustrative schedules. Okayama uses representative recorded pace and saved burn. Daytona uses rounded profile values. Lime Rock pace and burn, tank loads, margins, 28-second tyre changes, start date and rosters are planning assumptions. Check actual event limits. The schedule uses full runs and fixed stop counts. Timed examples run to the first modelled lap at or beyond the nominal duration.
+
+Edit **Planning Inputs** or **Driver Rotation**, then select **Build Forecast**. **Save Original** archives a new version inside that example only. Each **Open Copy** starts fresh. **Load Original** retrieves the latest saved version for the selected example. **Exit Example** drops unsaved edits. These copies cannot follow, adopt or send commands.
+
+To remove saved versions, exit SimHub and move just the unwanted JSON files out of `PluginsData/Common/LalaPlugin/RaceEngineer/Plans/Examples/A` (or B, C or D). Leave the parent Plans files and event records in place. The four built-in choices remain available without any saved files.
+
 **Daytona 24 hours · 2027 team field guide**
 
 Race Engineer helps your crew plan who drives next, monitor the team car, estimate fuel and prepare the next stop. Use the **Lala Race Assist** plugin in SimHub for planning and detailed edits. Keep **Lala-Race Engineer** open alongside it for the live picture and quick touch controls.

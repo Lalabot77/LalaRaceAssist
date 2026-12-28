@@ -1,5 +1,7 @@
 # Property Snapshot Debug Workflow (Internal)
 
+**Racing DEV** · [Connected checklist](Racing_DEV_030A.md#connected-checks). Include Raw Debug for Debug.Host.*, Car/Opp/H2H for RE identity, Fuel/Strategy for all 49 Fuel.Guidance properties and Pit/PitExit for service and feedback. A manual marker bypasses the crossing gate. PER LAP needs runtime START and a new eligible positive completed lap. Disabled debug, an interrupted lap, a rejected crossing or a stopped writer can leave the marker as the only column.
+
 Validated against commit: HEAD
 Last updated: 2026-12-20
 

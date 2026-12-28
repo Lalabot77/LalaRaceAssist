@@ -1,3 +1,7 @@
+## TASK 030A — CORE — Racing DEV Integration and Deployment
+
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW, development use only. [UKSIM installation and rollback](Internal/Racing_DEV_030A.md) supersede the 029 installation below. Release `4c3e1cae` loaded on licensed 9.13.15. Runtime released, no production merge. Keep #1043, #1044, #903 and #1024 open for qualification. Strategy 005 retains its legacy MAX toggle.
+
 ## TASK 029 — CORE — Connected Race Test Preparation and Deployment
 
 Development only under #881, #903, #904 and #1036. [Integration scope, verification and limits](Internal/Connected_Race_029.md). This draft pairs the retained ENGINEER implementation with #1032 and #1039. All production holds remain.

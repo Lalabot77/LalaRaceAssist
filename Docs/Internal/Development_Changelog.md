@@ -1,3 +1,7 @@
+## TASK 030A — CORE — Racing DEV Integration and Deployment (#881, #1043, #1044)
+
+Both user-facing and internal. [Racing DEV](Racing_DEV_030A.md) pairs 029 with 024D, accepts corroborated Live and Record observations, preserves separate command checks, protects valid saved averages, corrects short planner projections and adds four isolated Race Plan examples. Adds 11 host diagnostics and dashboard inventory coverage. UKSIM evaluation only. Existing production holds remain.
+
 ## TASK 029 — CORE — Connected Race Test Preparation and Deployment (#881)
 
 Dashboard-facing and internal. [Temporary candidate](Connected_Race_029.md) preserves ENGINEER 003F behaviour and exposes ten Custom Message label/configuration pairs and the saved Shift Assist switch to Strategy 005. No new actions, dispatch, persistence schema, recovery authority, package or release change.

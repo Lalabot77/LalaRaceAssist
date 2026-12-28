@@ -1,5 +1,7 @@
 # Lala Race Assist Plugin
 
+**Racing DEV evaluation** · [Four offline Race Plan examples](Docs/Features/Race_Engineer_Guide.md#racing-dev-examples) and [connected verification notes](Docs/Internal/Racing_DEV_030A.md) apply to this development branch. Production acceptance remains open.
+
 [Manual pit fuel bindings](Docs/Features/Pit_Assist.md#one-way-max) distinguish the new one-way MAX request from the existing MAX / ZERO toggle. Live acceptance is pending.
 
 [Calibrate fuel in practice](Docs/Features/Fuel_Guidance.md#learn-validate-and-lock). Validate and lock consumption for each track condition and refuel rate for the car. The lock leaves measured fuel added available to Pit Debrief and Session Summary. A qualifying replay fill can update an unlocked rate. Include the grid and green flag when repeating a race in replay.

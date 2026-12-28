@@ -1,5 +1,7 @@
 # Fuel Model
 
+[Racing DEV](../../Internal/Racing_DEV_030A.md#observation-and-commands) accepts verified Live and Record observations with an absent legacy replay flag. Retain driver, freshness, condition, service, sample-quality, lock and persistence gates. An accepted crossing can request PER LAP capture before a clean sample qualifies. Profile burn remains distinct from a fresh measurement.
+
 ## Capacity and measurement
 
 CORE 024B combines [STRATEGY 020A](../../../Tools/Fuel020A/README.md) and [one-way MAX](../Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max). Fuel Model owns the calculation in `ComputeLiveMaxFuelFromSimhub`. All consumers use finite positive base litres. Prefer DriverInfo with an explicit restriction, then GameData MaxFuel, then CarSettings_MaxFUEL. Values in (0, 1] are fractions and values in (1, 100] are percentages. Apply the factor once at full precision. A restriction below the source encoding of 1% keeps its exact value for guidance and cannot authorise MAX.

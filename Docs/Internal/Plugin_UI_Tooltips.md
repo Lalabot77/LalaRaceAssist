@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+Racing DEV · Race Engineer → Race Plan. The Examples picker offers illustrative schedules. Open Copy keeps the current event and working plan intact. Exit Example discards unsaved example edits. Save Original and Load Original refer to the selected example while its banner is visible. [Storage and removal](../Features/Race_Engineer_Guide.md#racing-dev-examples). Dry and wet profile average edits commit on focus loss.
+
 CORE 024D retains the existing MAX controls and wording. [FUEL MAX](../Features/Pit_Assist.md#one-way-max) also covers remaining space indistinguishable from 0.05 L at the input precision.
 
 CORE 024B keeps the existing settings and bindings. A selected but unsupported numeric fuel target displays N/A. An estimated capacity may support degraded guidance while one-way MAX remains blocked.

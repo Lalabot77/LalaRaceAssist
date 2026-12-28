@@ -1,5 +1,23 @@
 # SimHub Parameter Inventory
 
+## Racing DEV host evidence
+
+Eleven read-only `LalaLaunch.Debug.Host.` properties, AttachCore, RawDebug. Missing strings are empty and missing nullable flags remain unknown.
+
+| Suffix | Meaning |
+|---|---|
+| Mode / CallbackMode / ManagerMode | DataCore GameData.ReplayMode, NewData.ReplayMode, stable manager mode, respectively |
+| GameReplay | Callback playback flag |
+| IsReplay / IsGameReplay | Legacy GameData flag and separate game playback veto |
+| IsReplayPlaying | Simulator telemetry playback |
+| Replay | Resolved host replay classification. Inspect Samples separately. |
+| Samples / CommandEligible | Driver sample permission on the observed frame and current command ticket eligibility. Neither proves an accepted sample or a dispatched action. |
+| DetectorLap | Detector's last completed count, initially −1 |
+
+[Qualification and dashboard coverage](Racing_DEV_030A.md#dashboard-and-snapshot-coverage). No new registration for example sessions.
+
+## Retained candidate fields
+
 CORE 029 retains [634 Engineer registrations](https://github.com/Lalabot77/LalaRaceAssist/blob/8ed026227b460c536557825be3195dc8500252b7/Docs/Reviews/2026-12-24_Race_Engineer_003G/Engineer.csv) with [003F validity and units](https://github.com/Lalabot77/LalaRaceAssist/blob/8ed026227b460c536557825be3195dc8500252b7/Docs/Internal/SimHubParameterInventory.md). All RE fields belong to CarOppH2H. Registration alone cannot validate a live subject.
 
 CORE 024D keeps all 49 `Fuel.Guidance.*` names and units. [Measurement agreement](../Subsystems/Strategy/Fuel_Model_Subsystem.md#capacity-and-measurement) includes a nominal 0.02 L difference. Existing FuelStrategy and PitPitExit snapshot groups still apply.

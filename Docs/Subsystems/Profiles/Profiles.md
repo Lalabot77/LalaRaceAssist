@@ -1,5 +1,9 @@
 # Profiles and Personal Bests
 
+## Racing DEV average pace
+
+Dry and wet average editors commit on focus loss. The numeric milliseconds remain authoritative. A blank, incomplete, invalid or out-of-range edit preserves the prior value and timestamp. A changed valid entry (20–900 seconds) marks that condition Manual. The planner also bounds manual saves. Explicit relearning and locks retain their existing meanings. No migration, inferred times or backfill. See [qualification](../../Internal/Racing_DEV_030A.md#verification).
+
 A team observer does not create or automatically select a driver car/track profile. Engineer can read matching stored assumptions without changing the selection.
 
 > Product name: **Profiles**. Technical implementation name: **Profiles and stored PB/profile data**. Contract warning: do not rename SimHub exports/actions, persisted settings, dashboard JSON contracts, profile/preset schema fields, or code contracts from documentation wording alone.

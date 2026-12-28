@@ -1,5 +1,7 @@
 # Project Index
 
+[CORE 030A · Racing DEV installation and verification](Internal/Racing_DEV_030A.md) · [Race Plan examples](Features/Race_Engineer_Guide.md#racing-dev-examples) · [Connected investigation #1045](https://github.com/Lalabot77/LalaRaceAssist/pull/1045)
+
 [CORE 029 · UKSIM development build and race notes](Internal/Connected_Race_029.md) · [Strategy 005](https://github.com/Lalabot77/LalaRaceAssist/pull/1038) · [Engineer 003G](https://github.com/Lalabot77/LalaRaceAssist/pull/1014)
 
 [CORE 024D — Precision Boundary Correction](../Tools/PitMax024/Integration.md#precision-boundaries) · [Measurement agreement](Subsystems/Strategy/Fuel_Model_Subsystem.md#capacity-and-measurement) · [MAX eligibility](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max)
