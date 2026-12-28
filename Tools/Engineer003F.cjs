@@ -46,7 +46,14 @@ for(let [k,v] of Object.entries({'RE.Driving':false,'RE.DriverCarIdx':4,'RE.Clas
  let save=inputs['LalaLaunch.'+k];pin(k,v);eq(exit,'--');pin(k,save)}
 pin('Pit.Box.Active',true);pin('Pit.Box.ElapsedSec',0)
 let box='EngineerStop/Local services/Visit.Box.Value/Text'
-eq(box,'0.0s');pin('Pit.Box.Active',false);eq(box,'--')
+if (s[box].includes('RE.BoxElapsed')) {
+ // 006 gates on the matched Engineer visit. Generic player countdown alone must stay unavailable.
+ eq(box,'—');pin('RE.BoxElapsed',0);eq(box,'0:00.0')
+ pin('Pit.Box.Active',false);pin('RE.BoxElapsed',34.1);eq(box,'0:34.1')
+ pin('RE.BoxElapsed',null);eq(box,'—')
+} else {
+ eq(box,'0.0s');pin('Pit.Box.Active',false);eq(box,'--')
+}
 pin('RE.Valid',true)
 for(let side of ['Ahead','Behind']){
  pin('RE.Ahead.CarIdx',null);pin('RE.Behind.CarIdx',null)

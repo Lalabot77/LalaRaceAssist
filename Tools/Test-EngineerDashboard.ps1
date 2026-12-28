@@ -78,9 +78,13 @@ try {
     $fuel = @(Get-DashboardItems ($dash.Screens | Where-Object Name -eq Fuel).Items)
     if (@($fuel | Where-Object { $_.TriggerAction -eq 'LalaLaunch.RE.OpenFuel' -and $_.Behavior.Settings.ScreenId -eq $routes['Confirm'] }).Count -ne 4) { throw 'Fuel entry routes' }
     $controls = @(Get-DashboardItems ($dash.Screens | Where-Object Name -eq Adjust).Items)
-    foreach ($name in 'Adjust.Less.Tap','Adjust.More.Tap','Adjust.Zero.Tap','Adjust.Max.Tap') {
-        $gate = ($controls | Where-Object Name -eq $name).Bindings.IsEnabled.Formula.Expression
-        if (!$gate -or $gate -notmatch 'RE.FuelAdd' -or $gate -notmatch 'MAX') { throw "Unsafe fuel action $name" }
+    $actions = @{Less='AddDown'; More='AddUp'; Zero='Zero'; Max='Max'}
+    foreach ($key in $actions.Keys) {
+        $item = @($controls | Where-Object Name -eq "Adjust.$key.Tap")
+        $gate = $item[0].Bindings.IsEnabled.Formula.Expression
+        if ($item.Count -ne 1 -or $item[0].TriggerAction -ne "LalaLaunch.RE.$($actions[$key])" -or
+            $gate -notmatch 'RE.PitReady' -or ($key -eq 'Less' -and $gate -notmatch 'RE.CanSubtract') -or
+            ($key -eq 'More' -and $gate -notmatch 'RE.CanAdd')) { throw "Unsafe fuel action $key" }
     }
     foreach ($page in $pages.Values) {
         foreach ($svg in (Get-DashboardItems $page.Screens.Items | Where-Object SVGFile)) {
@@ -125,7 +129,7 @@ try {
         $nodes = @(Get-DashboardItems $screen.Items)
         $auto = $screen.Name -eq 'Automatic pit'
         $overviewPage = $screen.Name -eq 'Overview'
-        if ($screen.Name -in @('Race Plan','Stint','Weather','Track Map','Fuel','Traffic')) {
+        if ($screen.Name -in @('Race Plan','Stint','Weather','Track Map','Fuel','Traffic','Automatic pit')) {
             $instance = @($nodes | Where-Object FileName -eq 'EngineerClock.djson')
             if ($instance.Count -ne 1) { throw "Clock on $($screen.Name)" }
             $clockIds += $instance[0].WidgetUniqueInstanceId
@@ -187,7 +191,12 @@ try {
             if ($backButton.Count -ne 1 -or $backButton[0].Left -ne 905 -or $screen.ForegroundLayerScreenId -ne $chrome[0].ScreenId -or
                 ($screen.Name -eq 'Confirm' -and $backButton[0].TriggerAction -ne 'LalaLaunch.RE.CloseFuel')) { throw "Return on $($screen.Name)" }
         }
-        if (!$screen.IsForegroundLayer -and $screen.Name -notin @('Class','H2H','Traffic')) {
+        if ($auto) {
+            if (@($nodes | Where-Object Name -eq 'Visit.PitExit').Count -ne 1 -or
+                @($nodes | Where-Object Name -eq 'Merge.ExitMarker').Count -ne 1 -or
+                @($nodes | Where-Object { $_.Behavior -or $_.Name -eq 'Traffic.Gallery.Tap' }).Count) {throw 'Automatic merge view'}
+        }
+        elseif (!$screen.IsForegroundLayer -and $screen.Name -notin @('Class','H2H','Traffic')) {
             $widget=@($nodes | Where-Object FileName -eq 'EngineerTraffic.djson')
             if ($widget.Count -ne 1 -or $widget[0].Top -lt 96 -or $widget[0].Left -ne 905) {throw "Traffic panel on $($screen.Name)"}
             $trafficIds+=$widget[0].WidgetUniqueInstanceId
@@ -200,7 +209,7 @@ try {
             if ($item.Behavior -and $ids -notcontains $item.Behavior.Settings.ScreenId) { throw 'Unknown screen' }
         }
     }
-    if (($trafficIds | Sort-Object -Unique).Count -ne 14 -or ($clockIds | Sort-Object -Unique).Count -ne 6) { throw 'Widget instances' }
+    if (($trafficIds | Sort-Object -Unique).Count -ne 13 -or ($clockIds | Sort-Object -Unique).Count -ne 7) { throw 'Widget instances' }
     foreach ($page in $pages.Values) {
         foreach ($item in (Get-DashboardItems $page.Screens.Items)) {
             if ($item.SimulateKey) { throw 'Unexpected key binding' }
