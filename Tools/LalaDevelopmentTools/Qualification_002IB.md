@@ -1,6 +1,6 @@
 # WORKFLOW 002IB — Successive Controller-Managed Replay Qualification
 
-**[002IB5B reliability evidence](Reliability_002IB5B.md) · combined FAIL, 0/3.** The paired setter exercise stopped during handoff. The [002IB5A protection baseline](Recovery_002IB5A.md) remains in force. Hold installed qualification and unattended use. The assembly stays at 0.6.1.0.
+**[002IB5B1 exchange correction](Exchange_002IB5B1.md) · combined FAIL, 0/3.** Development Tools 0.6.2.0 reached the intended second setter fault after correcting the [previous handoff race](Reliability_002IB5B.md). Short and Late stopped near launcher exit. Installed qualification and unattended use remain on hold.
 
 **002IB1 · [offline correction](#002ib1-offline-correction) · [two supervised campaigns FAIL](#002ib1-supervised-campaigns) · recovery PASS · laptop released.**
 

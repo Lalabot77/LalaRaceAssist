@@ -1,6 +1,6 @@
-# WORKFLOW 002IB5B — Local controller
+# WORKFLOW 002IB5B1 — Local controller
 
-**[002IB5B reliability evidence](../Reliability_002IB5B.md) · combined FAIL, 0/3.** The paired setter exercise stopped during handoff. The [002IB5A protection baseline](../Recovery_002IB5A.md) remains in force. Hold installed qualification and unattended use. The assembly stays at 0.6.1.0.
+**[002IB5B1 exchange correction](../Exchange_002IB5B1.md) · combined FAIL, 0/3.** Development Tools 0.6.2.0 reached the intended second setter fault after correcting the [previous handoff race](../Reliability_002IB5B.md). Short and Late stopped near launcher exit. Installed qualification and unattended use remain on hold.
 
 [WindowsExchange.cs.txt](WindowsExchange.cs.txt) is required alongside the controller and by both independent workers. The pulse publisher requires local extended rename support. Open receipt journals allow the worker to append. The guard queries the kernel image even before the user-mode loader has populated the module list. A missing image, wrong session, unexpected window or wrong campaign branch stops admission. [Test-Combined.ps1](Test-Combined.ps1) runs one fixed offline profile. Preserve any failure and stop the series.
 
@@ -36,7 +36,7 @@ Each supplied field must agree with the pinned request. The first status must be
 
 ## Pair handoff
 
-The controller seals the first result and checks all its references before publishing a single `advance.json` bound to that permission. The worker requires its completed nine-event sequence and settled SDK state. The next clean sampling callback stops the first trial and creates a separate disarmed one. A queue boundary retires the first binding and intent before publishing a fresh offer. Idle admission requires a growing sequence on the same manager. A consumed request reappearing fails the exchange.
+The controller seals the first result and checks all its references before publishing a single `advance.json` bound to that permission. The worker requires its completed nine-event sequence and settled SDK state. The next clean sampling callback stops the first trial and creates a separate disarmed one. The sampler moves to a fresh disarmed recording and queues a retirement message carrying A’s exact request. The worker retains A’s own departure tick and return status until validating that boundary. Only then can it publish a fresh offer. Failed exchanges retain bounded private worker exception files alongside existing evidence. Idle admission requires a growing sequence on the same manager. A consumed request reappearing fails the exchange.
 
 While monitoring pulse, host, idle samples and both workers, the controller waits until 15 s after the first native Live, targeting 15–20 s between Live and Replay two. It calls the existing `-AllowSecond` gate once and checks both worker deadlines. Insufficient time, a changed first result or any unconfirmed transition stops progression. A distinct request ID, ordinal 2, gate B, family digest and nonce bind the second permission. SDK entry requires a fresh status identity and the Zandvoort metadata. DataCore and window visibility cannot grant entry or establish a return.
 

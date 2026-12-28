@@ -1,3 +1,7 @@
+## WORKFLOW 002IB5B1 — Recording Exchange State Ownership Correction (#881)
+
+[Offline results and guard timeline](../../Tools/LalaDevelopmentTools/Exchange_002IB5B1.md) · OWNER REVIEW · **combined FAIL, 0/3 clean** at `ad7002d1`. Development Tools 0.6.2.0 binds each permission, departure and return to one recording. Private worker exceptions are retained. Both handoff schedules and the second setter fault passed. Short and Late failed at the guard exit check. No retry, installed operation, production change or merge. Hold idle qualification, unattended use, 002J and 003. 002IB remains unqualified.
+
 ## WORKFLOW 002IB5B — Controller and Guard Reliability Correction (#881)
 
 [Offline results and handoff investigation](../../Tools/LalaDevelopmentTools/Reliability_002IB5B.md) · OWNER REVIEW · **combined FAIL, 0/3 clean** at `4ba765c3`. The controller publishes pulses over active readers, receipt readers allow guard appends, and each guard checks the pinned image during startup. Negative tests require the intended refusal. The first combined run stopped before the second setter injection. A separate in-memory check reproduced a stale binding during handoff. No batch retry, installed runtime or production change. Hold idle qualification and unattended operation. Windows endurance remains open. 002IB remains unqualified. 002J and 003 remain on HOLD.
