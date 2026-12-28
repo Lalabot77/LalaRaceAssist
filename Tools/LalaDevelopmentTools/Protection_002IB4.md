@@ -1,6 +1,6 @@
 # WORKFLOW 002IB4 — Identity-Bound CLI Forwarding Protection
 
-**[002IB5 lifecycle investigation and proposal](Lifecycle_002IB5.md) · OWNER REVIEW.** The first single required operator recovery after both guards exited. The proposed protection changes are unimplemented. The 002IB4 record below stands.
+**[002IB5A autonomous process recovery](Recovery_002IB5A.md) · OWNER REVIEW.** The offline continuation replaces original-only shutdown for controlled campaigns. The historical record below is unchanged.
 
 **Laptop · [supervised results](#supervised-spielberg-runtime) · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · no runtime allocation**
 

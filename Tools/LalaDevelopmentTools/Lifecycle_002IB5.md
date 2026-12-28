@@ -1,5 +1,7 @@
 # WORKFLOW 002IB5 — Complete Process Lifecycle Protection
 
+**[002IB5A autonomous process recovery](Recovery_002IB5A.md) · OWNER REVIEW.** The accepted investigation below is historical. The continuation replaces the provisional four classes and normal-only approach with A–E and separately bounded emergency authority.
+
 **OWNER REVIEW · laptop · existing 002IB4 conversation · offline analysis only · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)**
 
 **Finding.** The two workers correctly identified the authorised child and rejected its continued presence. Both then closed and checked only the original host. That same child started Spielberg after the controller and workers had exited. **Autonomous protection failed.** The independent observer recorded the hazard. An operator stopped playback.

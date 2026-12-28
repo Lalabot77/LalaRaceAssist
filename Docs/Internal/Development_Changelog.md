@@ -1,3 +1,7 @@
+## WORKFLOW 002IB5A — Autonomous Process Lifecycle Protection and Recovery (#881)
+
+[Offline implementation and isolated Windows results](../../Tools/LalaDevelopmentTools/Recovery_002IB5A.md) · OWNER REVIEW. The dedicated controller and both guards retain process responsibility after STOP. A separate six-second recovery window permits last-resort termination of verified campaign targets. Delayed fixture stopped before simulated playback. Release build unchanged, isolated cases demonstrated, combined verification MIXED. Windows file contention and one early host rejection remain open. No installed runtime or unattended authority.
+
 ## WORKFLOW 002IB5 — Complete Process Lifecycle Protection (#881)
 
 [Lifecycle analysis and proposal](../../Tools/LalaDevelopmentTools/Lifecycle_002IB5.md) · OWNER REVIEW. Both workers stopped at original-host exit while the verified launcher survived. The first 002IB4 single required operator fallback. The separate single pass and both recoveries stand. Proposed independent exit checks for all playback-capable processes and explicit emergency takeover remain unimplemented. No code change or new runtime. Paired qualification on HOLD.

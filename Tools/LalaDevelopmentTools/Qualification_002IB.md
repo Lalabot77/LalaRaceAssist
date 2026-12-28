@@ -1,6 +1,6 @@
 # WORKFLOW 002IB — Successive Controller-Managed Replay Qualification
 
-**[002IB5 lifecycle investigation and proposal](Lifecycle_002IB5.md) · OWNER REVIEW.** Paired qualification remains on hold. Before gate B, the proposed checks require proof that the first launcher and all associated playback risks have been resolved.
+**[002IB5A autonomous process recovery](Recovery_002IB5A.md) · OWNER REVIEW.** The Windows pair fixture established two independent slot exits only. Installed paired qualification remains on hold.
 
 **002IB1 · [offline correction](#002ib1-offline-correction) · [two supervised campaigns FAIL](#002ib1-supervised-campaigns) · recovery PASS · laptop released.**
 

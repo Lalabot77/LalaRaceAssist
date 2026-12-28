@@ -1,6 +1,6 @@
 # Lala Development Tools
 
-**[002IB5 lifecycle investigation and proposal](Lifecycle_002IB5.md) · OWNER REVIEW.** The original-host exit reports did not cover the surviving child. No protection change or new runtime allocation.
+**[002IB5A autonomous process recovery](Recovery_002IB5A.md) · OWNER REVIEW.** Controlled campaigns require the new job-bound entry. No installed runtime or unattended authority. Combined verification remains incomplete.
 
 **[002IB4 supervised singles](Protection_002IB4.md#supervised-spielberg-runtime) · first FAIL with late Replay in the surviving launcher, second PASS with automatic return.** Both recovered. No allocation remains. Hold further runtime for protection review.
 

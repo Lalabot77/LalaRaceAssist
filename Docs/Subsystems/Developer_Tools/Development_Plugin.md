@@ -1,6 +1,6 @@
 # Development plugin observation contract
 
-**[002IB5 lifecycle investigation and proposal](../../../Tools/LalaDevelopmentTools/Lifecycle_002IB5.md) · OWNER REVIEW.** The proposed changes concern external process protection only. No SDK, property or production authority change.
+**[002IB5A autonomous process recovery](../../../Tools/LalaDevelopmentTools/Recovery_002IB5A.md) · OWNER REVIEW.** External process recovery only. SDK permissions, exports, property ownership and production authority remain unchanged.
 
 [Lala Development Tools](../../../Tools/LalaDevelopmentTools/README.md) 0.6.1.0 retains the experimental SDK observations added to the [002E frame baseline](../../../Tools/LalaDevelopmentTools/Qualification_002E.md). The separate assembly owns eight delegates. These are internal diagnostics outside production exports, dashboard contracts and LalaLaunch Snapshot groups. No production dependency. The [002H experiment](../../../Tools/LalaDevelopmentTools/Qualification_002H.md) extends the [002G trial](../../../Tools/LalaDevelopmentTools/Qualification_002G.md) to two separately permitted one-shot Live assignments outside the property delegates. Both start disarmed. The [supervised laptop pair](../../../Tools/LalaDevelopmentTools/Qualification_002H.md#two-sdk-returns-in-one-host) showed two native returns to Live and status clearance in the same process. The Replay highlight and DataCore value persisted after both stops. The second recording opened with a new Controls window despite retention of the first.
 
