@@ -870,7 +870,9 @@ Check driver eligibility first for H2H. Compare the windowed dashboard with the 
 1. Move radio responsibility to a working station. If none is available, use official scoring, driver fuel reports and the printed rota. Note the event, time, station role, last successful save and exact warning privately.
 2. Stop further edits. A failed application can leave a newer temporary file beside a valid earlier save. Keep those versions separate.
 
-With SimHub stopped, the maintainer should preserve the whole plugin storage **RaceEngineer** directory, including **Plans**, event JSON, backups and temporary files. Only restore a checked matching backup with the originals protected. Never promote an interrupted temporary save by guesswork. Treat restored history as partial. A saved plan does not recover missing telemetry.
+**004B candidate** · Stop edits and transfer calls to a working station. Record the last confirmed fuel, visits, driver and time separately. Stop SimHub and any other writer. Preserve the whole **RaceEngineer** directory privately, including **Plans**, event JSON, .bak, .tmp, .journal and .lock files. Record the original destination, plugin revision and file hashes. Do this before any repair or downgrade.
+
+A maintainer should compare a protected copy with the original event, entry, operation and [journal rules](../Subsystems/Race_Engineer.md#004b--event-persistence). A moved path will be rejected. Do not replace one file, remove a journal, promote a temporary, resubmit a decision or start an older plugin against these files. Escalate incomplete or conflicting evidence under #1034 without sharing private event files. Leave the event blocked until a complete matching set and any later effects can be independently verified. A complete older copy can still lose transactions. After any authorised restoration, treat coverage as partial, verify the last confirmed report and leave Follow detached. A saved plan cannot recover missing telemetry.
 
 ### Protect the originals
 

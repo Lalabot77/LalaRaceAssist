@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+[004B storage](../Features/Race_Engineer_Guide.md#3--application-or-storage-failure) · Unsaved or Recovery required calls for preserving the full event set. A duplicate cannot renew an earlier decision. No new tooltip, control or setting.
+
 Race Plan → Recovery · [004 candidate](../Reviews/2026-12-26_Race_Engineer_004/README.md). Minus and plus adjust one minute. HHmmZ entry requires checking the displayed date. Edits and material changes to fuel or range clear acknowledgement. Review the refreshed values before confirming again. Earlier service corrections before the recovery anchor cannot advance the current schedule. No operational writer.
 
 [003E read-only publications](../Reviews/2026-12-23_Race_Engineer_003E/Audit.md) · Existing Property Snapshot group CarOppH2H includes the new RE fields. Its UI label and controls are unchanged. No new local-time, edit or confirmation setting.

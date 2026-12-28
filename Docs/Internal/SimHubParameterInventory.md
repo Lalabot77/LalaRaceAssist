@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+004B · RE.Storage reports Recovery required on ambiguous cold evidence and Unsaved on a stopped writer. RE.ConfirmedLap now survives reload when recorded with confirmed progress. Older missing values stay unknown. Property Snapshot list reviewed: yes, existing RE.* → CarOppH2H in ResolvePropertySnapshotGroup covers both. No keys added or removed.
+
 ## 005A · Numeric entry
 
 [Candidate and gates](../Reviews/2026-12-28_Race_Engineer_005A/README.md). Prefix with `LalaLaunch.RE.`. Property Snapshot list reviewed: yes, with all nine additions covered by ResolvePropertySnapshotGroup's existing RE.* → CarOppH2H rule. No new group, logger or settings. Missing permission flags disable editing.
