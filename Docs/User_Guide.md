@@ -1,6 +1,6 @@
 # User Guide
 
-[Engineer 005 · Working fuel and pit reserve](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · Offline candidate. Both exits keep adjustments. Check the report age before relying on an estimate. Override persistence across restarts remains disabled.
+[Engineer 005A · Enter fuel, burn and pit reserve](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · Offline candidate. SET changes the estimate. Confirm a driver report separately. Both exits keep adjustments. Check the report age before relying on an estimate. Override persistence across restarts remains disabled.
 
 [Race Plan after missing coverage](Features/Race_Engineer_Guide.md#after-an-absence) · Review DATA GAP and incomplete driver totals separately from observed service. The candidate requires shared CORE authority before operational use.
 

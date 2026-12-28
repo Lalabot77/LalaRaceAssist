@@ -1,5 +1,18 @@
 # SimHub Parameter Inventory
 
+## 005A · Numeric entry
+
+[Candidate and gates](../Reviews/2026-12-28_Race_Engineer_005A/README.md). Prefix with `LalaLaunch.RE.`. Property Snapshot list reviewed: yes, with all nine additions covered by ResolvePropertySnapshotGroup's existing RE.* → CarOppH2H rule. No new group, logger or settings. Missing permission flags disable editing.
+
+|Publication|Meaning|
+|---|---|
+|PadReady, PadActive|Qualified tablet can start entry subject to mode prerequisites, and active modal mask.|
+|PadIsFuel, PadEntry|Fuel mode flag and replacement text, empty on opening. Both are null without an entry.|
+|PadCanSet, PadHint, PadCorrection|Commit eligibility, reason when unavailable and rejected key awaiting backspace.|
+|PitDuration, ReportDuration|Time to pit and age, MM:SS below one hour and HH:MM:SS otherwise. Existing long formats remain available.|
+
+PadFuel and PadBurn open the respective modes. Pad0 through Pad9, PadPoint and PadBack edit transient text. PadCancel discards it. PadSetFuel and PadSetBurn apply the matching working transaction. During entry TabletCanConfirm is false and the TrafficScale action is inhibited. InheritReserve is labelled RESET RESERVE on Screen 10. All seventeen new triggers are local.
+
 ## 005 · Engineer fuel
 
 [005 candidate](../Reviews/2026-12-26_Race_Engineer_005/README.md). Prefix properties and actions with `LalaLaunch.RE.`. Property Snapshot list reviewed: yes. ResolvePropertySnapshotGroup already assigns every RE.* field to CarOppH2H. No new group or logger.

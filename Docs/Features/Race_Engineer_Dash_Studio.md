@@ -1,5 +1,14 @@
 # Race Engineer in Dash Studio
 
+## 005A · Modal entry
+
+[Native projection review](../Reviews/2026-12-28_Race_Engineer_005A/README.md) · [Property contract](../Internal/SimHubParameterInventory.md#005a--numeric-entry) · [94 Rejoin intersections](../Reviews/2026-12-28_Race_Engineer_005A/Rejoin.csv). This section supersedes the 005 screen counts. Use the paired dashboard and plugin. Keep both screen IDs and the foreground, Traffic.Panel and both CloseFuel routes.
+
+* In Confirm.Content locate Confirm.Litre and Confirm.Burn. Their centre Tap opens the matching mode. The seven earlier quick/reset controls keep their local actions. RESET RESERVE dispatches InheritReserve. Hours appear when needed. The Fuel header retains provenance. Do not fabricate ACTUAL − TARGET.
+* Expand the last Keypad layer. It starts hidden in the editor. Inspect it using the eye in an isolated copy, then restore the Visible binding. Keep Dim and the inactive-action Shield behind Entry and the keys. Every underlying button also requires PadActive false. The widget remains visible. Its scale action is guarded under the session lock. Keep both SET groups at the same position with exclusive mode and enabled bindings. Preserve the linked foreground warning and Rejoin host.
+* Keep Entry.Keypad.svg and Entry.Back.svg in the dashboard svg folder. Use local group coordinates, bundled Roboto, numeric fallbacks only as guards and literal local triggers. Open the Layer to edit captions, sizes and individual touch targets. Keep the JS font sizing independent of calculation. Keep all widget bytes and the existing font notices.
+* Run `python3 -B Tools/Test-Engineer005.py --review` for the archived 005 delta and current 005A masks, bindings and figures. `--render` targets the historical 005 evidence. Inspect all active and inactive controls on a licensed device after reimport. In the CSV, pass means the underlying control follows its own gate when Rejoin is absent. Test the actual mode and layer at each coordinate.
+
 ## 005 · Fuel and Confirm
 
 [Review and projections](../Reviews/2026-12-26_Race_Engineer_005/README.md) · [Bindings](../Internal/SimHubParameterInventory.md#005--engineer-fuel). Keep the original IDs and editor hierarchy. Verify all four entries, seven working controls, confirmation and both exits. The two new intersections under Rejoin are the reserve steps. Check the 76 targets from `python3 -B Tools/Test-Engineer003F.py --csv` on an allocated host. Older sections describe historical packages.

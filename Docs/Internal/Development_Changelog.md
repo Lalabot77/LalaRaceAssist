@@ -1,3 +1,7 @@
+## ENGINEER 005A — Numeric Fuel Entry and Dashboard Refinements (#881 #900 #904 #1030)
+
+User-facing and internal · [Offline review](../Reviews/2026-12-28_Race_Engineer_005A/README.md). Screen 10 now offers direct replacement, including a first manual quantity after establishing burn. SET adopts working values. CONFIRM FUEL records a report. RESET RESERVE clears the override. The modal layer yields to safety presentations. Screens 09–10 use compact clocks and centred predictions. Added nine RE properties and seventeen local actions under existing registration. No shared writes, new logs, WPF settings, deployment or production acceptance.
+
 ## ENGINEER 005 — Local Fuel, Burn and Pit Reserve Management (#900 #904 #881 #1030)
 
 User-facing and internal · [Candidate review](../Reviews/2026-12-26_Race_Engineer_005/README.md). Fuel and rate changes now update estimates immediately. Only CONFIRM FUEL records a report. Both exits retain changes. A local pit fraction feeds reach and recovery advice independently of the plan. New RE actions and fields stay local. Synthetic reserve admission only. No production recovery, shared setting, command, log or release change.

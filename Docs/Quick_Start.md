@@ -1,6 +1,6 @@
 # Quick Start
 
-**Engineer 005 candidate** · Start with [a driver report](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard). Verify the source, adjust working values and press CONFIRM FUEL only for a genuine report. RETURN and WIDGETS keep the edits. Check the reserve after reconnecting.
+**Engineer 005A candidate** · [Tap the centre value](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) on Screen 10. Set burn first if both values are unknown. Verify the source, adjust working values and press CONFIRM FUEL only for a genuine report. RETURN and WIDGETS keep the edits. Check the reserve after reconnecting.
 
 **After an absence** · Keep Follow detached. Verify the current driver, fuel and open work with the team. [Race Plan recovery](Features/Race_Engineer_Guide.md#after-an-absence) is an offline candidate with live Apply disabled.
 

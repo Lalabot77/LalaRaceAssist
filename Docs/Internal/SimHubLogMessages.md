@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+[005A numeric entry](../Reviews/2026-12-28_Race_Engineer_005A/README.md) adds no host messages. Check RE.PadReady, PadActive, PadCanSet and PadHint on the paired display. Entry text is transient.
+
 [005 local fuel](../Reviews/2026-12-26_Race_Engineer_005/README.md) adds no host log messages. Check FuelDirty, ReportAge, ReserveLocal and editor eligibility in the RE property group. A working edit gives no evidence of storage or actual fuel delivery.
 
 [004 recovery](../Reviews/2026-12-26_Race_Engineer_004/README.md) introduces no host log messages. The request and prospective undo are recorded in local event history. Keep event files private.

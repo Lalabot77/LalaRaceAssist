@@ -1,3 +1,7 @@
+## ENGINEER 005A — Numeric Fuel Entry and Dashboard Refinements
+
+DRAFT HOLD · [#1030 evidence](Reviews/2026-12-28_Race_Engineer_005A/README.md) · [Implementation f0c5e9d7](https://github.com/Lalabot77/LalaRaceAssist/commit/f0c5e9d77c85b7fcecd2c491976f66dd45f982ec) follows 72e75f5f. Screen 10 accepts initial manual quantities and rates. SET uses the 005 working transaction. Screen 09 keeps report provenance and hides the unavailable comparison. Isolated Cloud compilation, 1,060 Engineer checks and 182 process checks passed. No native or production acceptance. CORE 026C accepted offline only. Shared authority, Windows, licensed rendering, physical touch and operational recovery remain gated. Earlier entries are historical.
+
 ## ENGINEER 005 — Local Fuel, Burn and Pit Reserve Management
 
 DRAFT HOLD · [#1030 evidence](Reviews/2026-12-26_Race_Engineer_005/README.md) on #1026. Local edits, prospective burn and independent reports on Screens 09–10 and WPF. Isolated markup, 881 Engineer, 61 inherited and 118 new process checks passed. Event reserve restoration only under synthetic admission. CORE 026C, observed burn, Windows, native and operational acceptance remain open.
