@@ -299,6 +299,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                ResetPitPresentation();
                 EndObservation(EngineerFuelResult.Interrupted);
                 InterruptRecovery();
                 InterruptComparisons();
@@ -521,6 +522,7 @@ namespace LaunchPlugin
                 if (_lastObservation?.Fresh == false) Suspend();
                 bool discontinuity = f.Time < Clock || f.Time - Clock > 2;
                 if (discontinuity || lane) _pad = null;
+                if (discontinuity || _gap || lane && _lane != true || f.SessionState < 4) ResetPitPresentation();
                 if (discontinuity && Record.Recovery != null && RecoveryAuthority != null) Suspend();
                 else if (discontinuity) InterruptComparisons();
                 var e = Record;
@@ -543,6 +545,10 @@ namespace LaunchPlugin
                     _lastObservation.Local != f.Local || _lastObservation.Player != f.Player ||
                     _lastObservation.Spectating != f.Spectating || _lastObservation.Driving != f.Driving))
                 {
+                    _uplift = null;
+                    _adjustVisit = false;
+                    _summary = null;
+                    if (_inBox || _boxTime.HasValue) { _boxTime = null; _inBox = false; _boxInterrupted = true; }
                     if (e.Recovery != null) _decision++;
                     _editGeneration++;
                     CloseTablet();
@@ -654,6 +660,7 @@ namespace LaunchPlugin
                             if (points != e.Total || !points.HasValue) { stint.CounterGap = true; stint.Points = null; }
                             stint.LastLap = lap;
                             e.Trips++;
+                            _pitVisit = stint;
                             _entryFrame = f;
                             BeginService(f);
                             _observedEntry = true;
@@ -728,6 +735,7 @@ namespace LaunchPlugin
                         previous.LaneSeconds = Clock - previous.End;
                         previous.RefuelObserved = _canAssume;
                         FinishService(f, previous);
+                        FinishPitPresentation(previous, f);
                         dirty = true;
                     }
                     _observedEntry = false;

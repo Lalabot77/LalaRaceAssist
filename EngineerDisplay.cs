@@ -15,7 +15,7 @@ namespace LaunchPlugin
         // Independent team and traffic data keep their original freshness guard.
         private void WithdrawGuidance(bool visitChanged)
         {
-            _pad = null;
+            _pad = _uplift = null;
             _guidancePending = true;
             _visitPending |= visitChanged;
             _inputs = null;
@@ -54,8 +54,17 @@ namespace LaunchPlugin
         }
         private bool _dismissPit, _wide;
 
-        internal void DismissPit() { lock (Sync) if (_lane == true && Equals(Read("Lane"), true)) _dismissPit = true; }
-        internal void TrafficScale() { lock (Sync) if (_pad == null) _wide = !_wide; }
+        internal void DismissPit()
+        {
+            lock (Sync)
+            {
+                if (_lane == true && Equals(Read("Lane"), true)) _dismissPit = true;
+                _summary = null;
+                _adjustVisit = false;
+                _uplift = null;
+            }
+        }
+        internal void TrafficScale() { lock (Sync) if (_pad == null && _uplift == null) _wide = !_wide; }
         private static readonly string[] SummaryFields =
         {
             "RaceRemainingSec", "RaceRemaining", "StintElapsedSec", "StintLaps", "StintPartial",
@@ -469,8 +478,11 @@ namespace LaunchPlugin
                 _visitPending = false;
                 if (_inputs != null) _guidancePending = false;
                 Overview(view, f, read, traffic, race, rank, rows, EngineerContext.Integer(read(EngineerContext.T + "TrackWetness")));
+                CheckCompound();
                 ChooseMessage(view, f, message);
+                if (!string.IsNullOrEmpty(view["Message"] as string)) _summary = null;
                 _display = view;
+                if (_uplift != null && !UpliftReady) _uplift = null;
                 if (_pad != null && !PadReady) _pad = null;
             }
         }
@@ -610,6 +622,11 @@ namespace LaunchPlugin
             {
                 text = traffic;
                 key = "traffic";
+            }
+            else if (_mismatch != null && Clock - _compoundSince < 5 && !_dismissed.Contains("compound"))
+            {
+                key = "compound";
+                text = "CHECK TYRE COMPOUND";
             }
             else if (pitSoon && !box)
             {

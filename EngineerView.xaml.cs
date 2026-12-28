@@ -309,7 +309,11 @@ namespace LaunchPlugin
                 Services.Content = Op("ServiceAction");
                 Services.Background = Services.Content as string == "CLEAR ALL" ? Brushes.DarkRed : _idle;
                 Add.Content = "FUEL   " + Op("FuelAdd");
-                Tyres.Content = "TYRES   " + Op("Tyres");
+                bool mismatch = _state.Operation("CompoundWarning") != null;
+                Tyres.Content = "TYRES   " + Op("Tyres") + (mismatch ? " · CHECK" : "");
+                Tyres.Background = mismatch ? Brushes.Yellow : _idle;
+                if (mismatch) Tyres.Foreground = Brushes.DarkRed;
+                else Tyres.ClearValue(Control.ForegroundProperty);
                 Tear.Content = "TEAR-OFF   " + (Flag("TearOff") ? "ON" : "OFF");
                 Repair.Content = "REPAIR   " + (Flag("Repair") ? "ON" : "OFF");
                 Repair.IsEnabled = Flag("RepairAvailable") || Flag("Repair");
