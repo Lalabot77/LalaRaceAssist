@@ -1,6 +1,8 @@
-# WORKFLOW 002IB5A — Local controller
+# WORKFLOW 002IB5B — Local controller
 
-**[002IB5A autonomous process recovery](../Recovery_002IB5A.md) · OWNER REVIEW.** Controlled campaigns require creation-time ownership, independent exit checks and a separate emergency recovery period. Isolated tests only. Installed runtime remains on hold.
+**[002IB5B reliability evidence](../Reliability_002IB5B.md) · combined FAIL, 0/3.** The paired setter exercise stopped during handoff. The [002IB5A protection baseline](../Recovery_002IB5A.md) remains in force. Hold installed qualification and unattended use. The assembly stays at 0.6.1.0.
+
+[WindowsExchange.cs.txt](WindowsExchange.cs.txt) is required alongside the controller and by both independent workers. The pulse publisher requires local extended rename support. Open receipt journals allow the worker to append. The guard queries the kernel image even before the user-mode loader has populated the module list. A missing image, wrong session, unexpected window or wrong campaign branch stops admission. [Test-Combined.ps1](Test-Combined.ps1) runs one fixed offline profile. Preserve any failure and stop the series.
 
 **[Supervised 002IB4 singles](../Protection_002IB4.md#supervised-spielberg-runtime) · first FAIL, second PASS, both recovered.** The verified child survived original-host closure and later started Replay itself in the failed campaign. Guard exit alone cannot establish that all playback has stopped. Maintain supervision of any surviving window, use immediate Live fallback and verify every exit before recovery. The [independent witness](../Observation_002IB3.md#boundaries-and-use) has no closure authority. No remaining allocation. Hold further runtime for review.
 

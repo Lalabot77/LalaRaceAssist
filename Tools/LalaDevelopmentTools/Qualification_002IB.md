@@ -1,6 +1,6 @@
 # WORKFLOW 002IB — Successive Controller-Managed Replay Qualification
 
-**[002IB5A autonomous process recovery](Recovery_002IB5A.md) · OWNER REVIEW.** The Windows pair fixture established two independent slot exits only. Installed paired qualification remains on hold.
+**[002IB5B reliability evidence](Reliability_002IB5B.md) · combined FAIL, 0/3.** The paired setter exercise stopped during handoff. The [002IB5A protection baseline](Recovery_002IB5A.md) remains in force. Hold installed qualification and unattended use. The assembly stays at 0.6.1.0.
 
 **002IB1 · [offline correction](#002ib1-offline-correction) · [two supervised campaigns FAIL](#002ib1-supervised-campaigns) · recovery PASS · laptop released.**
 

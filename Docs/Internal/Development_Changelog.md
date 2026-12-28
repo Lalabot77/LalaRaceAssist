@@ -1,3 +1,7 @@
+## WORKFLOW 002IB5B — Controller and Guard Reliability Correction (#881)
+
+[Offline results and handoff investigation](../../Tools/LalaDevelopmentTools/Reliability_002IB5B.md) · OWNER REVIEW · **combined FAIL, 0/3 clean** at `4ba765c3`. The controller publishes pulses over active readers, receipt readers allow guard appends, and each guard checks the pinned image during startup. Negative tests require the intended refusal. The first combined run stopped before the second setter injection. A separate in-memory check reproduced a stale binding during handoff. No batch retry, installed runtime or production change. Hold idle qualification and unattended operation. Windows endurance remains open. 002IB remains unqualified. 002J and 003 remain on HOLD.
+
 ## WORKFLOW 002IB5A — Autonomous Process Lifecycle Protection and Recovery (#881)
 
 [Offline implementation and isolated Windows results](../../Tools/LalaDevelopmentTools/Recovery_002IB5A.md) · OWNER REVIEW. The dedicated controller and both guards retain process responsibility after STOP. A separate six-second recovery window permits last-resort termination of verified campaign targets. Delayed fixture stopped before simulated playback. Release build unchanged, isolated cases demonstrated, combined verification MIXED. Windows file contention and one early host rejection remain open. No installed runtime or unattended authority.

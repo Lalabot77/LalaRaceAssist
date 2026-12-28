@@ -1,6 +1,6 @@
 # Lala Development Tools
 
-**[002IB5A autonomous process recovery](Recovery_002IB5A.md) · OWNER REVIEW.** Controlled campaigns require the new job-bound entry. No installed runtime or unattended authority. Combined verification remains incomplete.
+**[002IB5B reliability evidence](Reliability_002IB5B.md) · combined FAIL, 0/3.** The paired setter exercise stopped during handoff. The [002IB5A protection baseline](Recovery_002IB5A.md) remains in force. Hold installed qualification and unattended use. The assembly stays at 0.6.1.0.
 
 **[002IB4 supervised singles](Protection_002IB4.md#supervised-spielberg-runtime) · first FAIL with late Replay in the surviving launcher, second PASS with automatic return.** Both recovered. No allocation remains. Hold further runtime for protection review.
 

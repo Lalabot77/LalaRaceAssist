@@ -1,6 +1,8 @@
 # WORKFLOW 002IB5A — Autonomous Process Lifecycle Protection and Recovery
 
-**OWNER REVIEW · Laptop · existing WORKFLOW 002IB5 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · offline fixtures only**
+**Historical partial offline evidence · Laptop · existing WORKFLOW 002IB5 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · offline fixtures only**
+
+[002IB5B reliability follow-up](Reliability_002IB5B.md) retains this baseline. Combined qualification failed before the paired setter injection. Installed qualification remains on hold.
 
 **The delayed launcher was stopped without an operator.** In the instrumented Windows reproduction, the original exited at dispatch +2.124 s. The same launcher survived it, then exited at +5.102 s with both guards still responsible. The fixture never reached its delayed window or simulated Replay. The original campaign failure remains a failure. **The combined regression run did not pass. No SimHub or unattended qualification.**
 
