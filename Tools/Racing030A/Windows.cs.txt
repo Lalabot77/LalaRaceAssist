@@ -32,9 +32,14 @@
         EngineerFrame Observe(string mode, bool clear = true, string manager = null)
         {
             EngineerContext.HostEvidence? sdk = null;
-            if (mode != null) sdk = new EngineerContext.HostEvidence {
-                CallbackMode = mode, ManagerMode = manager ?? mode, CallbackReplay = mode == "Replay",
-                CommandClear = clear && mode != "Replay" };
+            if (mode != null)
+            {
+                data.GameReplay = mode == "Replay";
+                data.ReplayMode = mode;
+                adapter.ReplayMode = (ReplayModes)Enum.Parse(typeof(ReplayModes), manager ?? mode);
+                adapter.Status = clear ? null : new object();
+                sdk = ReadHostEvidence(adapter, data);
+            }
             ctx.Update(key => props.TryGetValue(key, out var v) ? v : null, sdk);
             _driverAuthority.Observe(ctx.Current);
             return ctx.Current;
@@ -55,6 +60,7 @@
             if (lapCrossed)
             {
                 laps++;
+                if (cleanFixture) Learn();
                 MaybeWritePropertySnapshotPerLap(f.Time.Value, true, lap);
                 MaybeWritePropertySnapshotPerLap(f.Time.Value, true, lap);
             }
@@ -71,6 +77,10 @@
             Check(_driverAuthority.Samples && !_driverAuthority.CommandGeneration().HasValue, "independent clearance");
             Observe(mode);
             Check(_driverAuthority.CommandGeneration() != ticket, "no revival");
+            data.GamePaused = true;
+            Observe(mode);
+            Check(!_driverAuthority.CommandGeneration().HasValue, "paused callback");
+            data.GamePaused = false;
             Observe(mode, true, "Replay");
             Check(!_driverAuthority.Samples && !_driverAuthority.CommandGeneration().HasValue, "manager veto");
             foreach (var k in new[] { G+"IsReplay", G+"IsGameReplay", T+"IsReplayPlaying", G+"Spectating" })
@@ -102,7 +112,11 @@
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             foreach (string mode in new[] { "Live", "Record", "Replay" })
             {
-                if (mode != "Replay") new Probe().Authority(mode);
+                if (mode != "Replay")
+                {
+                    new Probe().Authority(mode);
+                    new Probe().CleanLaps(mode);
+                }
                 var test = new Probe();
                 test.Configure(mode);
                 test.ProcessFrame(mode, 4, .999, 180, 40, false);
