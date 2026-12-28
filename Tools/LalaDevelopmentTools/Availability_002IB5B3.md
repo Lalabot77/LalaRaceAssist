@@ -1,5 +1,7 @@
 # WORKFLOW 002IB5B3 — Idle Advertisement and File Exchange Availability Correction
 
+[002IB5B4 follow-up](Witness_002IB5B4.md) · the independent witness now preserves attempts and can complete pending metadata on its original pin. Targeted checks passed. Guard startup separately blocked combined qualification. The evidence below records the earlier revision.
+
 **Laptop · existing WORKFLOW 002IB5B2 · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · offline only**
 
 **Idle advertisement correction PASS in targeted Windows fixtures. Combined qualification FAIL, 0/3.** The first batch passed. In the second batch the independent process witness missed required metadata for a long-lived child. The test refused the incomplete evidence. Stop the sequence and keep installed idle qualification on hold.
@@ -65,7 +67,7 @@ The controller recorded 16 bounded rereads across seven synthetic runs. The wron
 
 ### Why run 2 failed
 
-[Protection check 13](Controller/Test-Observation.ps1#L43-L63) compares independent witness data to five isolated Windows process fixtures. The first 1,700 ms sleeper failed the required parent, parent birth, arguments and executable hash checks. Its session and creation time were recorded. The witness classified metadata as `unavailable` and recorded null path, parent, parent birth, arguments and hash.
+[Protection check 13](https://github.com/Lalabot77/LalaRaceAssist/blob/3c43ebccbc1fdddf22bab3a2e8ab4f70de67b52d/Tools/LalaDevelopmentTools/Controller/Test-Observation.ps1#L43-L63) compares independent witness data to five isolated Windows process fixtures. The first 1,700 ms sleeper failed the required parent, parent birth, arguments and executable hash checks. Its session and creation time were recorded. The witness classified metadata as `unavailable` and recorded null path, parent, parent birth, arguments and hash.
 
 |Long sleeper timing in ms|Run 1|Run 2|
 |---|---:|---:|
@@ -77,7 +79,7 @@ The controller recorded 16 bounded rereads across seven synthetic runs. The wron
 
 Times use UTC ticks with 100 ns representation. These are recorded differences, with no claim of 100 ns measurement accuracy. In run 2 the witness published the partial identity **1,550.9814 ms before exit**. The retained handle later signalled, exit time matched the parent fixture's OS timestamp, status was 23 and the job stream ended with zero unmatched processes. Independent inspection found both job events and ordered exits for all five children. The deliberately short child lacked optional metadata in both batches. For the long sleeper the metadata is mandatory. This differs from the earlier missing exit timestamp in [002IB5B2](Exit_002IB5B2.md#first-sequence--guard-correction).
 
-[Save-Process](Controller/Watch-Forwarding.ps1#L112-L145) adds the PID and birth to its seen table before attempting metadata binding. Further sightings of that key return without enriching the record. The recorded null path and unbound metadata establish a missing join. The trace does not identify why the path was absent or which comparison failed. No evidence ties this to idle file exchange. No witness, guard, test expectation or timing changes were made in response.
+[Save-Process](https://github.com/Lalabot77/LalaRaceAssist/blob/3c43ebccbc1fdddf22bab3a2e8ab4f70de67b52d/Tools/LalaDevelopmentTools/Controller/Watch-Forwarding.ps1#L112-L145) adds the PID and birth to its seen table before attempting metadata binding. Further sightings of that key return without enriching the record. The recorded null path and unbound metadata establish a missing join. The trace does not identify why the path was absent or which comparison failed. No evidence ties this to idle file exchange. No witness, guard, test expectation or timing changes were made in response.
 
 Private process trace SHA-256 values are `15461BA3FB38A29352EE6B5761CBBC5D6155A15CF926B51F5292E64FCE36556B` (run 1) and `3689A84A51E11619914C21CD5A9122CFA73A73CA2EA43A7C4307D252B57064D0` (run 2).
 

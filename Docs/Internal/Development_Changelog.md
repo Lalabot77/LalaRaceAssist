@@ -1,3 +1,7 @@
+## WORKFLOW 002IB5B4 — Independent Witness Identity Completion Correction (#881)
+
+[Witness and verification](../../Tools/LalaDevelopmentTools/Witness_002IB5B4.md) · OWNER REVIEW · **targeted PASS, combined FAIL 0/3** at `660b8cd3`. The independent witness retains the first discovery and checks pending metadata on the original handle within existing cutoffs. Development Tools 0.6.2.0 unchanged. All 12 witness checks passed. The first refusal stopped at the primary guard self-probe timeout before dispatch. No retry. Hold installed idle qualification for independent startup and shutdown evidence review. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.
+
 ## WORKFLOW 002IB5B3 — Idle Advertisement and File Exchange Availability Correction (#881)
 
 [Availability and evidence](../../Tools/LalaDevelopmentTools/Availability_002IB5B3.md) · OWNER REVIEW · **targeted PASS, combined FAIL 0/3** at `912e18f5`. The controller permits one bounded reread of a missing or sharing-blocked idle file. All original cutoffs apply. Development Tools 0.6.2.0 unchanged. Run 1 passed all 41 checks. Run 2 failed the independent process identity check. No retry. Hold installed idle qualification for witness review. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.

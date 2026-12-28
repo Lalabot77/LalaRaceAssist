@@ -1,6 +1,6 @@
 # WORKFLOW 002IB — Successive Controller-Managed Replay Qualification
 
-**[002IB5B3 idle advertisement availability](Availability_002IB5B3.md) · targeted PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [exit checks](Exit_002IB5B2.md). The controller permits one bounded reread of a temporarily unavailable idle advertisement. Run 2 lacked required independent process metadata. Hold installed idle qualification. Windows endurance remains open.
+**[002IB5B4 independent witness identity](Witness_002IB5B4.md) · targeted PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [idle correction](Availability_002IB5B3.md). Pending metadata can complete only on the original living process within the initial cutoff. An independent worker startup failure blocked the first refusal. Hold installed idle qualification. Windows endurance remains open.
 
 **002IB1 · [offline correction](#002ib1-offline-correction) · [two supervised campaigns FAIL](#002ib1-supervised-campaigns) · recovery PASS · laptop released.**
 

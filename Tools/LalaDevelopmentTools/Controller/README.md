@@ -1,6 +1,8 @@
-# WORKFLOW 002IB5B3 — Local controller
+# WORKFLOW 002IB5B4 — Local controller
 
-**[002IB5B3 idle advertisement availability](../Availability_002IB5B3.md) · targeted PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [exit checks](../Exit_002IB5B2.md). The controller permits one bounded reread of a temporarily unavailable idle advertisement. Run 2 lacked required independent process metadata. Hold installed idle qualification. Windows endurance remains open.
+**[002IB5B4 independent witness identity](../Witness_002IB5B4.md) · targeted PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [idle correction](../Availability_002IB5B3.md). Pending metadata can complete only on the original living process within the initial cutoff. An independent worker startup failure blocked the first refusal. Hold installed idle qualification. Windows endurance remains open.
+
+Keep [WitnessIdentity.ps1](WitnessIdentity.ps1), [Watch-Forwarding.ps1](Watch-Forwarding.ps1), [WindowsExchange.cs.txt](WindowsExchange.cs.txt) and [Forwarding.ps1](../Forwarding.ps1) together. The witness retains discovery and per-query records. An identity requires consistent metadata in a single observation before the earlier of discovery +1 s or the applicable cap. Incomplete, contradictory and context records cannot prove a launcher identity. Retirement requires separate exit evidence. The archive grants no dispatch or recovery authority. [Test-Observation.ps1](Test-Observation.ps1) includes [Test-Witness.ps1](Test-Witness.ps1).
 
 [Campaign.ps1](Campaign.ps1) uses the original 15 s preparation cutoff supplied by [ProtectedSession.ps1](ProtectedSession.ps1). Keep the holder and controller together. An idle open may be repeated once after 10 ms only for Windows error 2 or 32 with enough time left. Check the original expiry, dispatch margin, campaign and handoff limits before acceptance. Require a complete, fresh, correctly bound generation. Older A data cannot qualify B. No new SDK fields, request retries or dispatch retries. [Test-Idle.ps1](Test-Idle.ps1) exercises this policy and runs last in the combined protection group.
 

@@ -1,5 +1,7 @@
 # WORKFLOW 002IB3 — CLI Forwarding Process Observation
 
+[002IB5B4 follow-up](Witness_002IB5B4.md) · the independent witness now preserves attempts and can complete pending metadata on its original pin. Targeted checks passed. Guard startup separately blocked combined qualification. The evidence below records the earlier revision.
+
 **Laptop · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · internal diagnostics only**
 
 [002IB2](Investigation_002IB2.md) accepted at `e198e22b`. The question is whether the extra processes sampled by both workers match the specific CLI child while the original host remains bound. The two archived failures still lack a census. A new trace cannot recover their missing identities.
