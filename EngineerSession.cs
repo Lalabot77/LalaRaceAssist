@@ -491,7 +491,7 @@ namespace LaunchPlugin
             return a != null && a.Rank == 1 && index < a.Length ? a.GetValue(index) : null;
         }
 
-        internal void Update(EngineerFrame f, string folder, Func<string, object> read, bool lane)
+        internal void Update(EngineerFrame f, string folder, Func<string, object> read, bool lane, bool autoPit = false)
         {
             lock (Sync)
             {
@@ -521,6 +521,8 @@ namespace LaunchPlugin
                 // A silent host can resume with an advancing clock and no stale callback.
                 if (_lastObservation?.Fresh == false) Suspend();
                 bool discontinuity = f.Time < Clock || f.Time - Clock > 2;
+                // Observe disablement even between display samples, including the exit callback.
+                if (!autoPit) _summary = null;
                 if (discontinuity || lane) _pad = null;
                 if (discontinuity || _gap || lane && _lane != true || f.SessionState < 4) ResetPitPresentation();
                 if (discontinuity && Record.Recovery != null && RecoveryAuthority != null) Suspend();
@@ -736,7 +738,7 @@ namespace LaunchPlugin
                         previous.LaneSeconds = Clock - previous.End;
                         previous.RefuelObserved = _canAssume;
                         FinishService(f, previous);
-                        FinishPitPresentation(previous, f, f.Driving == true ||
+                        FinishPitPresentation(previous, f, autoPit, f.Driving == true ||
                             EngineerContext.Flag(Indexed(read, "CarIdxOnPitRoad", idx)) == false);
                         dirty = true;
                     }

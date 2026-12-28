@@ -12535,7 +12535,8 @@ namespace LaunchPlugin
             try
             {
                 if (Settings.EngineerTracking && IsRaceSession(data.NewData.SessionTypeName))
-                    Engineer.Update(pitSubject, _engineerFolder, key => pluginManager.GetPropertyValue(key), _pitObservation.Lane);
+                    Engineer.Update(pitSubject, _engineerFolder, key => pluginManager.GetPropertyValue(key),
+                        _pitObservation.Lane, Settings.EngineerAutoPit);
                 else Engineer.Suspend();
             }
             catch (Exception) { Engineer.Suspend(); }

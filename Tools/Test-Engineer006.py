@@ -10,7 +10,11 @@ import sys
 
 from Engineer005A import ARCHIVE as parent, DOC as previous, MAIN, ROOT, evaluate, walk
 
-archive = ZipFile(ROOT / "Dash Files/Lala-Race Engineer.simhubdash")
+# Preserve the historical illustration inputs when explicitly reproducing the 006 artwork.
+path = "Dash Files/Lala-Race Engineer.simhubdash"
+archive = ZipFile(io.BytesIO(subprocess.check_output(["git", "show",
+    "ddfb34b8085778fb13b5d5a76f7ee1894f0a4f1a:" + path], cwd=ROOT))
+    if "--art" in sys.argv else ROOT / path)
 stop = "Lala-Race Engineer/EngineerStop.djson"
 doc = json.loads(archive.read(MAIN))
 pages = {s["Name"]:s for s in doc["Screens"]}

@@ -174,6 +174,7 @@ def run(out):
             }
             Run();
             OwnerCases.Run();
+            System.IO.File.WriteAllText("pit.json", Newtonsoft.Json.JsonConvert.SerializeObject(PitCases));
             var fields = new Dictionary<string, Func<object>>();
             new EngineerContext().Register(fields.Add);
             new EngineerSession().Register(fields.Add);
@@ -208,6 +209,8 @@ def run(out):
     processes("reserve", "reserve-save", "reserve-read", "reserve-expire", "reserve-reset")
     processes("reserve-advice", "reserve-advice")
     check_bindings(out)
+    subprocess.run([sys.executable, "-B", str(ROOT / "Tools/Test-Engineer006A.py"), str(out / "pit.json")],
+                   check=True)
     if "--compile-view" in sys.argv:
         compile_view(out, env)
 

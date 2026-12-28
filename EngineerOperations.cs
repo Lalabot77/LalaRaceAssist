@@ -138,6 +138,8 @@ namespace LaunchPlugin
                     // The inherited basis can also change between two unconfirmed observations.
                     SetWorkingAnchor(_skewSince.HasValue || !inputs.Normal.HasValue ? null : Estimate(_inputs.Normal));
                 }
+                // Lane edges withdraw the previous input before the first post-exit sample.
+                if (!inputs.AutoPit) _summary = null;
                 if (_inputs != null && _inputs.AutoPit != inputs.AutoPit)
                 {
                     _adjustVisit = false;
@@ -409,6 +411,7 @@ namespace LaunchPlugin
         private static readonly string[] OperationsFields =
         {
             "PitReady", "CanAdd", "CanSubtract", "UpliftReady", "UpliftActive", "UpliftEntry", "UpliftCanSet", "UpliftHint",
+            "UpliftSpaceText", "UpliftFitsText", "UpliftExcess",
             "UpliftLimit", "UnlimitedRepairs", "CompoundWarning", "RepairCount", "Fitted", "Setup", "VisitAdjust", "Phase", "LaneElapsed",
             "BoxElapsed", "ExitSeconds", "TeamFuel", "Mandatory", "Optional", "OptionalWork", "NoRepairs", "Changed",
             "Complete", "PitSummary", "NetAdded", "Receipt", "ActualBox", "ActualLane", "PredictedRank", "ActualRank",
@@ -450,6 +453,7 @@ namespace LaunchPlugin
                 var reserve = burn * EffectiveMargin;
                 switch (field)
                 {
+                    case "UpliftSpaceText": case "UpliftFitsText": case "UpliftExcess":
                     case "PitSpace": case "Achievable": case "Excess": case "FitsText": case "SpaceText":
                     case "RefuelDetail": case "Limiting": case "ExtraFuel":
                     case "TyreServiceSec": case "RefuelSec": case "BoxSec": case "LossSec":

@@ -135,17 +135,27 @@ namespace LaunchPlugin
         private object ServiceValue(string field)
         {
             var space = PitSpace();
-            double? amount = !Ops.Max && Ops.Add == 0 ? 0d :
-                !space.HasValue || Ops.Max ? space : Math.Min(space.Value, Ops.Add);
-            var excess = Ops.Max || !space.HasValue ? 0 : Math.Max(0, Ops.Add - space.Value);
+            if (field == "UpliftSpaceText") return space.HasValue ? Litres(space.Value) : null;
+
+            // A valid editor changes only these preview reads. Timing and plan fields always use Ops.
+            bool preview = field == "UpliftFitsText" || field == "UpliftExcess";
+            int entry = 0;
+            if (preview && (UpliftProblem(out entry) != null || !space.HasValue)) return null;
+            bool maximum = !preview && Ops.Max;
+            double requested = preview ? entry : Ops.Add;
+            double? amount = !maximum && requested == 0 ? 0d :
+                !space.HasValue || maximum ? space : Math.Min(space.Value, requested);
+            var excess = maximum || !space.HasValue ? 0 : Math.Max(0, requested - space.Value);
             string over = excess > 0 ? "   ·   " + (Math.Ceiling(excess * 10) / 10).ToString("0.#", PitCulture) + " L OVER" : "";
             switch (field)
             {
                 case "PitSpace": return space;
+                case "UpliftExcess": return excess;
                 case "Achievable": return amount;
                 case "Excess": return space.HasValue ? (object)excess : null;
                 case "SpaceText": return space.HasValue ? "EST. SPACE " + Litres(space.Value) + " AT PIT ENTRY" + over : "PIT ENTRY SPACE —";
-                case "FitsText": return !space.HasValue ? "EST. ADD —" : Ops.Max ? "EST. ADD " + Litres(space.Value) :
+                case "UpliftFitsText":
+                case "FitsText": return !space.HasValue ? "EST. ADD —" : maximum ? "EST. ADD " + Litres(space.Value) :
                     Litres(amount.Value) + " FITS" + over;
             }
 
@@ -223,11 +233,11 @@ namespace LaunchPlugin
             // Keep the last snapshot identity as a veto across a rapid re-entry.
         }
 
-        private void FinishPitPresentation(EngineerStint visit, EngineerFrame f, bool indexedExit)
+        private void FinishPitPresentation(EngineerStint visit, EngineerFrame f, bool autoPit, bool indexedExit)
         {
             _adjustVisit = false;
             _uplift = null;
-            if (_dismissPit || visit != _pitVisit || !(visit.LaneSeconds > 0)) return;
+            if (!autoPit || _padRejoin || _dismissPit || visit != _pitVisit || !(visit.LaneSeconds > 0)) return;
             if (f.TeamRace == true && f.Driving != true && !indexedExit) return;
             _summary = visit; // CORE 022 can still close this exact row later in the same callback.
             _summaryEnd = Clock + 10;
@@ -254,7 +264,7 @@ namespace LaunchPlugin
             }
         }
 
-        private bool SummaryActive => _summary != null && Clock < _summaryEnd && _lane == false &&
+        private bool SummaryActive => _inputs?.AutoPit == true && _summary != null && Clock < _summaryEnd && _lane == false &&
             !_dismissPit && !_padRejoin && _pad == null && _uplift == null;
         private object PitValue(string field)
         {
