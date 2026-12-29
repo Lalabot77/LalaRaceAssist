@@ -1,5 +1,9 @@
 # Race Engineer
 
+## Temporary sessions
+
+[CORE 030C](../Internal/Racing_DEV_030C.md#functional-parity) accepts explicit zero session IDs for local observation. A fresh unique player entry still needs a valid clock, roster, number and positive participant or team identity. With either ID zero, RE.Event is a local generation label and storage is Temporary. Never open the Engineer event store or resume a previous event from that label. A repeated raw pair can begin a new generation. A menu playback indication permits car and track identification while suspending verified race work. A verified observer can follow the entry without lending driver samples.
+
 ## CORE 030A · Isolated Race Plan examples
 
 [Example instructions and assumptions](../Features/Race_Engineer_Guide.md#racing-dev-examples). Each selection creates a fresh EngineerPlan and EngineerSession. Only the example subdirectory derives from the parent plan folder. The nested EngineerView receives no planner, event connection or action registrations. It exposes Race Plan and Driver Rotation. SaveOriginal and Latest operate inside Plans/Examples/A through D, outside the top-level original file search. Closing unloads the copy and returns to the existing view. No Follow, adoption, recovery or profile writes. The connected [host classification](../Internal/Racing_DEV_030A.md#observation-and-commands) still precedes Engineer updates.

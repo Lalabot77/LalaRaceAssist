@@ -1,5 +1,11 @@
 # Profiles and Personal Bests
 
+## Telemetry selection and learning
+
+[Observed identity](../../Internal/Architecture_Guardrails.md#functional-telemetry-parity) selects an existing car and track without invoking creation. A missing car uses detached defaults. A missing LIVE track can use a working row outside the catalogue. Recheck the same combo when a connected driver qualifies, including after Go to Grid. Explicit zero IDs do not bar qualified connected learning by car and track.
+
+SimHub Replay and simulator playback cannot automatically create or learn into the catalogue. Apply this before changing records, since shutdown or a later user save can serialize the collection. PB, condition statistics, service rates, pit loss, shifts and gear hints follow this rule. Explicit editor commands remain owner actions. No migration or automatic deletion of earlier Lime Rock records.
+
 ## Racing DEV average pace
 
 Dry and wet average editors commit on focus loss. The numeric milliseconds remain authoritative. A blank, incomplete, invalid or out-of-range edit preserves the prior value and timestamp. A changed valid entry (20–900 seconds) marks that condition Manual. The planner also bounds manual saves. Explicit relearning and locks retain their existing meanings. No migration, inferred times or backfill. See [qualification](../../Internal/Racing_DEV_030A.md#verification).
@@ -94,7 +100,7 @@ When a PB update includes real sector values, condition-specific PB sector field
 
 ### 4) Condition locks
 
-The car's **Refuel Rate** lock is independent of condition locks. Learn in practice, compare saved consumption and fill rate against representative runs, then lock each. [Fuel Model](../Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) qualifies at most one opportunity per visit, including replay. A locked finite rate in (0, 10] L/s wins. An unusable locked rate permits first fill. A failed write can populate memory only, so confirm persistence on restart. Locks must never decide how many litres were delivered.
+The car's **Refuel Rate** lock is independent of condition locks. Learn in practice, compare saved consumption and fill rate against representative runs, then lock each. [Fuel Model](../Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) qualifies at most one opportunity per visit, including replay. A locked finite rate in (0, 10] L/s wins. An unusable locked rate permits first fill on a qualified connected visit. A failed write can populate memory only, so confirm persistence on restart. Locks must never decide how many litres were delivered.
 - `DryConditionsLocked` / `WetConditionsLocked` prevent automatic telemetry persistence for that condition.
 - Locks persist immediately on toggle.
 - Pit loss locking uses a separate `PitLaneLossLocked` flag and stores a blocked candidate record when auto-updates are rejected.

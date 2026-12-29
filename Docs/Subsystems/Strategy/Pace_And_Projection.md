@@ -1,5 +1,7 @@
 # Pace and Projection
 
+[Parity requirement](../../Internal/Architecture_Guardrails.md#functional-telemetry-parity) · All three modes use the same validated crossing and condition windows. LIVE pace requires three matching clean laps. A saved estimate can be visible earlier. On a new temporary observation discard seeds, last best, interval evidence, completion watermark and pace readiness.
+
 ## Racing DEV · Planner lap text
 
 GetProjectionLapSeconds and ResolveDataGovernedBurnAndPaceBasis share ParseProjectionLapSeconds. A single colon means minutes and two seconds digits. Dot and comma fractions are accepted, so `1:26` yields 86 seconds. Explicit multi-colon TimeSpan durations keep their existing interpretation. Invalid or unfinished short entries supply no estimate. Source precedence and the separate 20–900 s planning range are unchanged. [Crossing eligibility](../../Internal/Racing_DEV_030A.md#observation-and-commands) precedes three-sample LIVE readiness.

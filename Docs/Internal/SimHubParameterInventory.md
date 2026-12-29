@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+[CORE 030C](Racing_DEV_030C.md) retains all eleven Debug.Host fields. Samples covers in-memory driver evidence. CommandEligible requires independent clearance and two positive session identifiers. Neither flag gates car and track display. RE.Event can contain a temporary generation label. Never store that label as a durable identity.
+
 ## Racing DEV host evidence
 
 Eleven read-only `LalaLaunch.Debug.Host.` properties, AttachCore, RawDebug. Missing strings are empty and missing nullable flags remain unknown.

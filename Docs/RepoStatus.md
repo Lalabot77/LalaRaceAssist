@@ -1,3 +1,7 @@
+## TASK 030C — CORE — Functional Telemetry Parity and Authority Separation
+
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [030C installed on UKSIM](Internal/Racing_DEV_030C.md) at `cde1739`. Offline and licensed disconnected checks passed within scope. UKSIM released. Keep #1043 and #1047 open for connected confirmation. Preserve #1044, #903, #1024 and the nine production holds. No merge or release.
+
 ## TASK 030A — CORE — Racing DEV Integration and Deployment
 
 [Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW, development use only. [UKSIM installation and rollback](Internal/Racing_DEV_030A.md) supersede the 029 installation below. Release `4c3e1cae` loaded on licensed 9.13.15. Runtime released, no production merge. Keep #1043, #1044, #903 and #1024 open for qualification. Strategy 005 retains its legacy MAX toggle.

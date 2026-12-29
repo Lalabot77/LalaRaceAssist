@@ -32,9 +32,9 @@ It exists so the driver is not forced to guess fuel burn from one noisy lap or f
 
 **Reading a stop.** Keep your validated rate locked. Pit Debrief and Session Summary still use the measured tank rise, even for a short top-up or a failed profile save. A complete observation with no rise means zero. If Debrief says `FUEL UNKNOWN`, the race CSV leaves added fuel, total burn and all-laps average empty. Keep driving through pit exit before stopping a recording.
 
-**Repeating a race in replay.** Start on the grid and let the recording run through green before the first completed lap. That lets Fuel Guidance process low lap numbers again. Jumping straight back into racing leaves previously processed laps protected against duplicates. After a seek, return to the track before entering the pits for a fresh measurement. A pause with unchanged telemetry does not create a second learning opportunity. Keep the same profile locks in replay.
+**Repeating a race in replay.** Start on the grid and let the recording run through green before the first completed lap. That lets Fuel Guidance process low lap numbers again. In a continuous positive-ID session a seek alone cannot rearm previously processed laps. A clock reset in a zero-ID session can start a new temporary observation. After a seek, return to the track before entering the pits for a fresh measurement. A pause with unchanged telemetry does not create a second learning opportunity. Keep the same profile locks in replay.
 
-An eligible replay can update an unlocked profile just like a live session. Returning to the car with a different tank level does not qualify. A stop offers at most one rate sample, even if flow resumes after a long pause. A separate visit can qualify within 20 seconds.
+SimHub Replay calculates fuel and pace without automatically updating an unlocked profile. Use connected practice for permanent learning. Returning to the car with a different tank level does not qualify. A stop offers at most one rate sample, even if flow resumes after a long pause. A separate visit can qualify within 20 seconds.
 
 A lock protects a saved assumption. Fuel delivered still matters whether or not the stop teaches a rate. The current Summary can misstate additions, especially on split fills or closely spaced stops. Check the tank change when reviewing those stops.
 

@@ -6,6 +6,17 @@ Each subsystem owns its logic.
 
 Do not blur ownership boundaries.
 
+## Functional telemetry parity
+
+**Permanent owner requirement · CORE 030C**. Given equivalent evidence, Live, Record and SimHub Replay must deliver equivalent identification, profile lookup, in-memory fuel and pace, strategy, dashboard, Race Engineer and snapshot behavior. Review any unexplained divergence as an architectural regression. A missing operational recovery or command grant cannot suppress ordinary observation or calculation.
+
+- Use one frame and the existing subsystem owners. Resolve the host mode and iRacing simulator playback independently. A known car and track can identify a session before the seat is occupied. Never substitute the camera for a verified participant.
+- Require evidence appropriate to each consumer. Bind an entry for Engineer work. Require fresh, matching driving and valid intervals for driver samples. A measured value does not itself qualify for durable learning.
+- Keep temporary session scope local. A zero ID is different from an absent ID. Never synthesize durable identity, restore history or carry a command ticket from a temporary scope.
+- Authorize external effects, permanent learning, persistence, physical commands and operational recovery separately. Allow differences only for unavailable evidence, playback lifecycle, external effects or permanent storage. Document each difference and its test.
+
+For every affected change, exercise matched positive and zero-ID traces across all three modes through the production consumers. Include menu, seat, spectator, playback, stale reconnect, repeated events, profile hit and miss, three qualifying laps, PER LAP, and negative storage and dispatch checks. See the [reference evidence and limits](Racing_DEV_030C.md#verification).
+
 ---
 
 ## Subsystem Ownership Rules

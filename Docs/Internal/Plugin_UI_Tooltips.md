@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+Racing DEV · LIVE car and track can appear at Go to Grid before a driver sample. A temporary session has no restart recovery. SimHub Replay can show calculated values without permanent learning. No new control, binding or tooltip string.
+
 Racing DEV · Race Engineer → Race Plan. The Examples picker offers illustrative schedules. Open Copy keeps the current event and working plan intact. Exit Example discards unsaved example edits. Save Original and Load Original refer to the selected example while its banner is visible. [Storage and removal](../Features/Race_Engineer_Guide.md#racing-dev-examples). Dry and wet profile average edits commit on focus loss.
 
 CORE 024D retains the existing MAX controls and wording. [FUEL MAX](../Features/Pit_Assist.md#one-way-max) also covers remaining space indistinguishable from 0.05 L at the input precision.

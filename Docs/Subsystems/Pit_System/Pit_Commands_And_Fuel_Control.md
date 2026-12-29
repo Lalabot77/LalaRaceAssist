@@ -1,5 +1,7 @@
 # Pit Commands and Fuel/Tyre Control
 
+[CORE 030C](../../Internal/Racing_DEV_030C.md#functional-parity) requires positive SessionID and SubSessionID for physical dispatch. A switch to zero retires an in-flight ticket even if ownership returns before the next stage. Working fuel guidance and stop measurements confer no command or recovery right. Eligible Replay stops can display a measured loss without changing a saved track.
+
 [Racing DEV command admission](../../Internal/Racing_DEV_030A.md#observation-and-commands) adds matching SDK callback and manager evidence to the existing driver and freshness checks. Losing clearance or switching host modes retires outstanding tickets. Eligibility alone never bypasses per-control limits, AUTO provenance, service exclusion or exclusive MAX admission.
 
 Native sends require fresh matching driver identity and explicit live mode at both action and transport. Replay, spectator and uncertain identity cannot dispatch. Loss of driver authority clears automatic controllers. Authority is checked again between transport steps and after the delayed confirmation. A role change can interrupt an in-progress send. Already delivered input cannot be recalled. Local Engineer operations have no command binding.

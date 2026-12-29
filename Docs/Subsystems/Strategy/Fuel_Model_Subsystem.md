@@ -1,5 +1,7 @@
 # Fuel Model
 
+[CORE 030C](../../Internal/Racing_DEV_030C.md#functional-parity) separates sample admission from durable profile updates. The same qualified driver interval in Live, Record or SimHub Replay feeds burn, pace, projections and PER LAP. During simulator playback, an observer interval or a disputed handover, withhold driver samples. A zero-ID restart resets the existing lifecycle even when the raw token repeats. A host playback switch clears the previous model. Continuous Live → Record preserves it.
+
 [Racing DEV](../../Internal/Racing_DEV_030A.md#observation-and-commands) accepts verified Live and Record observations with an absent legacy replay flag. Retain driver, freshness, condition, service, sample-quality, lock and persistence gates. An accepted crossing can request PER LAP capture before a clean sample qualifies. Profile burn remains distinct from a fresh measurement.
 
 ## Capacity and measurement
@@ -49,7 +51,7 @@ LalaLaunch observes the current token, normalized phase, race state, completed l
 
 ## Driver refuel rate learning
 
-[Learn, validate and lock](../../Features/Fuel_Guidance.md#learn-validate-and-lock) consumption by condition and rate by car. Driver learning uses the same permissions for live sessions and replay. Engineer tracking and the camera do not grant authority.
+[Learn, validate and lock](../../Features/Fuel_Guidance.md#learn-validate-and-lock) consumption by condition and rate by car. Service measurement uses the same driver criteria across modes. Only qualified connected service can persist a learned rate. Engineer tracking and the camera do not grant authority.
 
 - `DataUpdate` takes `PitEngine.IsOnPitRoad` immediately before and after its existing update. A moving outside observation followed by moving lane entry with explicit clear stall arms learning. Starting in lane cannot arm it. Within the 20 s cooldown the outside sample must also have a prior outside tick. A fresh approach can override the deadline. Expiry, checkbox changes, box chatter and pauses alone cannot.
 - Require DriverAuthority samples, PitObservation learning permission, a fresh driving identity, current profile, session and car, a finite tank reading within live capacity and session time above 5 s. Invalidate on loss, recovery, profile or authority change, clock or lap regression, gaps over 0.5 s or fuel movement above noise at a frozen timestamp. Reacquire outside.

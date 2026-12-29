@@ -1,5 +1,7 @@
 # TASK 030A — CORE — Racing DEV Integration and Deployment
 
+**Historical installation** · [CORE 030C](Racing_DEV_030C.md) supersedes the running build and its observations about replay learning. Retain this candidate and its CORE 029 rollback.
+
 **28 December 2026 · UKSIM Desktop · existing CORE 030 conversation · OWNER REVIEW** · [#881 runtime released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8167531170) · [Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046)
 
 Racing DEV is installed for owner-led evaluation. Production remains on hold. [CORE 030](https://github.com/Lalabot77/LalaRaceAssist/blob/724a366ec400c859fb02f8f1a9cf774d7f04a4c3/Docs/Internal/Connected_Strategy_030.md) documents the missing crossings. Both recorded races reported zero valid fuel and pace laps. The recordings lack the original SimHub host fields. They establish the simulator inputs. The exact live host decision remains unknown.

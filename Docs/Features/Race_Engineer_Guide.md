@@ -843,7 +843,7 @@ The class window follows the effective order, which can include **League Class**
 
 ### 2 · Interrupted planning or history
 
-**Loading** means wait. **Local** uses this computer. **Replay** keeps event data in memory. **Unsaved** or **Recovery required** means preserve a written record now. Avoid overwriting another event or promising recovery. Tell the team lead.
+**Loading** means wait. **Local** uses this computer. **Replay** keeps event data in memory. **Temporary** means a session ID is zero. Treat the event as local to this observation, with no restart recovery. **Unsaved** or **Recovery required** means preserve a written record now. Avoid overwriting another event or promising recovery. Tell the team lead.
 
 Check the event, last saved revision and whether the forecast is detached. Preserve an editable table with COPY if available. A gap may make following unsafe even if the control is offered. Use LOAD ORIGINAL only for a verified rota. Resume monitoring from fresh observations and mark uncertain intervals explicitly.
 

@@ -1,5 +1,7 @@
 # Profiles
 
+**Racing DEV** · A matching profile can appear before you get into the car. If a record is missing, the plugin can use temporary defaults until you qualify as the connected driver. SimHub Replay can use saved values and calculate fresh ones without automatically changing your profiles. Manual edits still count.
+
 **Racing DEV** · Enter an average such as `1:26.000` for the correct track and condition, then leave the field. Blank or incomplete edits keep the last valid average. Use the explicit relearn control to clear learned data. See [average pace](../Subsystems/Profiles/Profiles.md#racing-dev-average-pace).
 
 Profiles are the memory of Lala Race Assist. They hold the car, track, pit, sound, Shift Assist, and related values that make guidance repeatable instead of starting from scratch every session.

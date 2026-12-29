@@ -1,5 +1,7 @@
 # Pit Assist
 
+**Racing DEV** · Guidance can appear during a temporary session or SimHub Replay. Physical pit commands remain unavailable in either case. A zero session ID cannot establish command ownership.
+
 This page covers the driver-facing pit support in Lala Race Assist Plugin.
 
 ![Pit Entry Assist example](../Images/PitEntryAssist.png)

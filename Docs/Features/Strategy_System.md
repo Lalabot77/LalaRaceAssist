@@ -1,5 +1,7 @@
 # Strategy System
 
+At Go to Grid, LIVE can identify a car and track even when the session IDs are zero. A missing profile can use temporary values. Record and SimHub Replay use the same calculations for equivalent driver telemetry. An unavailable tank or race length can still prevent a plan. MANUAL keeps your selections.
+
 **Racing DEV** · In LIVE, check the source label. A saved average can appear while three fresh matching laps accumulate. A short planner entry such as `1:26` means 86 seconds in runtime projections too. Strategy 005 DEV retains its existing fields and [MAX toggle](Pit_Assist.md#one-way-max).
 
 This page explains the user-facing Strategy workflow in Lala Race Assist Plugin.

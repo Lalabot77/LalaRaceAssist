@@ -1,3 +1,7 @@
+## TASK 030C — CORE — Functional Telemetry Parity and Authority Separation (#1047, #1043, #881)
+
+Both user-facing and internal. [030B evidence and 030C disposition](Racing_DEV_030C.md) restore profile focus and LIVE identity independently of command rights. Temporary zero-ID generations support qualified measurements without recovery or dispatch. Replay uses working values, with automatic profile mutation blocked. Added matched Windows regression and compiled consumer checks. Development evaluation only.
+
 ## TASK 030A — CORE — Racing DEV Integration and Deployment (#881, #1043, #1044)
 
 Both user-facing and internal. [Racing DEV](Racing_DEV_030A.md) pairs 029 with 024D, accepts corroborated Live and Record observations, preserves separate command checks, protects valid saved averages, corrects short planner projections and adds four isolated Race Plan examples. Adds 11 host diagnostics and dashboard inventory coverage. UKSIM evaluation only. Existing production holds remain.

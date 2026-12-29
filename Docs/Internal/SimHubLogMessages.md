@@ -1,6 +1,6 @@
 # SimHub Log Messages
 
-Racing DEV adds no log category or message. Correlate existing Profile/Pace and Profile/Fuel messages with [Debug.Host properties](SimHubParameterInventory.md#racing-dev-host-evidence). A marker alone cannot establish PER LAP progress. A fuel update in memory does not establish disk persistence.
+CORE 030C logs the observed car, track and connectedLearning flag under Profile on combo change. It reports eligibility at selection time. A session transition may repeat the same raw 0:0 token, so use RE.Generation to distinguish temporary observations. Correlate existing Profile/Pace and Profile/Fuel messages with [Debug.Host properties](SimHubParameterInventory.md#racing-dev-host-evidence). A marker alone cannot establish PER LAP progress. A fuel update in memory does not establish disk persistence.
 
 CORE 024D adds no log messages. At the full-tank boundary the controller publishes `FUEL MAX` without a dispatch attempt.
 

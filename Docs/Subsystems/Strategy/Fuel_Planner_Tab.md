@@ -1,8 +1,8 @@
 # Fuel Planner / Strategy Tab
 
-Validated against commit: HEAD
-Last updated: 2026-12-17
-Branch: main
+## Racing DEV observed identity
+
+[CORE 030C](../../Internal/Racing_DEV_030C.md) publishes valid car and track independently of command eligibility and seated status. LIVE selects the existing row or a temporary row for this combo. The latter stays in the LIVE list through LoadProfileData and is never inserted into the owner's profile by Replay. MANUAL keeps the operator's selections. Missing session evidence withdraws the LIVE banner. A binding cannot supply missing capacity, lap validity, duration or a verified race entry.
 
 ## Purpose
 The Fuel Planner (surfaced as the top-level **Strategy** tab in the plugin UI) is the **human-in-the-loop planning interface** that:
