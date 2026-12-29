@@ -1,10 +1,51 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 
 namespace LaunchPlugin
 {
     internal static class FuelProjectionMath
     {
+        internal static double ParsePlannerLapSeconds(string timeString)
+        {
+            if (string.IsNullOrWhiteSpace(timeString)) return 0.0;
+
+            // be tolerant to comma decimals and stray spaces
+            timeString = timeString.Trim().Replace(',', '.');
+
+            try
+            {
+                // sanity: still enforce 0 <= seconds < 60 like before
+                var parts = timeString.Split(':');
+                if (parts.Length != 2) return 0.0;
+
+                if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var secs))
+                    return 0.0;
+                if (secs < 0.0 || secs >= 60.0) return 0.0;
+
+                // accept m:ss, m:ss.f, m:ss.ff, m:ss.fff (and mm: variants)
+                string[] formats =
+                {
+                @"m\:ss\.fff", @"mm\:ss\.fff",
+                @"m\:ss\.ff",  @"mm\:ss\.ff",
+                @"m\:ss\.f",   @"mm\:ss\.f",
+                @"m\:ss",      @"mm\:ss"
+            };
+
+                foreach (var fmt in formats)
+                {
+                    if (TimeSpan.TryParseExact(timeString, fmt, CultureInfo.InvariantCulture, TimeSpanStyles.None, out var ts))
+                        return ts.TotalSeconds;
+                }
+            }
+            catch
+            {
+                // ignore and fall through
+            }
+
+            return 0.0;
+        }
+
         public static double EstimateDriveTimeAfterZero(
             double sessionTime,
             double sessionTimeRemain,

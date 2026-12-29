@@ -1672,15 +1672,12 @@ namespace LaunchPlugin
             if (string.IsNullOrWhiteSpace(input)) return 0;
             string text = input.Trim();
             int colon = text.IndexOf(':');
-            TimeSpan span;
-            if (colon >= 0 && colon == text.LastIndexOf(':'))
-            {
-                if (text.Length == colon + 4) return 0; // unfinished decimal
-                string format = text.Length == colon + 3 ? @"m\:ss" : @"m\:ss\.FFFFFFF";
-                if (!TimeSpan.TryParseExact(text.Replace(',', '.'), format,
-                    System.Globalization.CultureInfo.InvariantCulture, out span)) return 0;
-            }
-            else if (colon < 0 || !TimeSpan.TryParse(text, out span)) return 0;
+            if (colon < 0) return 0;
+            if (colon == text.LastIndexOf(':'))
+                return FuelProjectionMath.ParsePlannerLapSeconds(text);
+
+            // Only explicit longer durations retain the historical TimeSpan grammar.
+            if (!TimeSpan.TryParse(text, out var span)) return 0;
             return span.TotalSeconds > 0 ? span.TotalSeconds : 0;
         }
 

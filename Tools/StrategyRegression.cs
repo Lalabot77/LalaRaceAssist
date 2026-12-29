@@ -324,6 +324,14 @@ internal static class StrategyRegression
         var parser = typeof(LalaLaunch).GetMethod("ParseProjectionLapSeconds",
             BindingFlags.Static | BindingFlags.NonPublic);
         double Seconds(string text) => (double)parser.Invoke(null, new object[] { text });
+        var plan = Plan(12, 2.5);
+        foreach (var mode in new[] { FuelCalcs.PlanningMode.Manual, FuelCalcs.PlanningMode.Live, FuelCalcs.PlanningMode.Manual })
+        {
+            plan.SelectedPlanningMode = mode;
+            foreach (var text in new[] { "1:26", "01:26", " 1:26,5 ", "1:26.05", "1:26.125", "0:59.999", "1:", "1:2", "1:26.", "1:26,",
+                                         "1:60", "-1:26", "1:26.1234", "", null })
+                Check(Seconds(text) == plan.ParseLapTime(text), "runtime matches planner " + mode + " " + text);
+        }
         Check(Seconds("1:26") == 86 && Seconds("01:26") == 86, "planner minutes");
         Check(Seconds("1:26,5") == 86.5 && Seconds("1:26.125") == 86.125, "planner fractions");
         Check(Seconds("00:01:26") == 86 && Seconds("1:02:03.500") == 3723.5, "duration preserved");
