@@ -139,6 +139,31 @@ internal static class StrategyRegression
         Verify("no pace", 19, false, seconds:500, pace:0);
         Verify("dual timer expiry", 1, true, 1, 0, expired:true);
         Verify("lap zero wins", 0, false, 0, 0, expired:true);
+        var owner = new LalaLaunch();
+        Set(owner, "_measuredFuelAvailable", true);
+        var publish = typeof(LalaLaunch).GetMethod("PublishRaceDistance", Private);
+        var fuel = typeof(LalaLaunch).GetMethod("PublishFuelRequirement", Private);
+        void Project(double left, double seconds, double pace, double burn, double onboard,
+            double lapsExpected, int stops, bool valid)
+        {
+            var result = resolve.Invoke(null, new object[]{true,4,false,true,26L,true,86400d,left,0d,seconds,false});
+            publish.Invoke(owner, new object[]{result,pace,200d});
+            fuel.Invoke(owner, new object[]{onboard,burn,33d});
+            Check(Math.Abs(owner.LiveLapsRemainingInRace_Stable-lapsExpected)<1e-9 &&
+                Math.Abs(owner.Pit_TotalNeededToEnd-lapsExpected*burn)<1e-9 &&
+                Math.Abs(owner.Pit_NeedToAdd-Math.Max(0,lapsExpected*burn-onboard))<1e-9 &&
+                owner.PitStopsRequiredByFuel==stops && owner.PitStopsRequiredByPlan==0 &&
+                (bool)typeof(LalaLaunch).GetField("_pitStopsRequiredByFuelValid",Private).GetValue(owner)==valid,
+                "published distance, fuel, deficit and stop ownership");
+        }
+        Project(26,86395,50.6,1.336,31.8,26,1,true);
+        Project(26,-1,0,1.19,31.8,26,0,true);
+        Project(25,86345,50,1,25,25,0,true);
+        Project(19,86000,50.6,1.31733131408691,22.5471439361572,19,1,true);
+        Project(19,86000,50.6,1.31173896789551,22.5426769256592,19,1,true);
+        Project(19,500,50,1,11,10,0,true);
+        Project(0,86000,50,1,11,0,0,false);
+        Project(double.NaN,86000,50,1,11,0,0,false);
         Console.WriteLine("PASS {0} race distance checks", passed-before);
     }
 
@@ -341,6 +366,15 @@ internal static class StrategyRegression
                 if (now<double.Parse(check[col])) continue;
                 if (submitted!=lap)
                 {
+                    var math = typeof(LalaLaunch).Assembly.GetType("LaunchPlugin.FuelProjectionMath",true);
+                    var horizon = math.GetMethod("ResolveRaceDistance",BindingFlags.Static|BindingFlags.NonPublic)
+                        .Invoke(null,new object[]{true,4,false,true,26L,true,86400d,double.Parse(a[5]),0d,86400-now,false});
+                    Call(owner,"PublishRaceDistance",horizon,50.6d,now);
+                    Set(owner, "_measuredFuelAvailable", true);
+                    Call(owner,"PublishFuelRequirement",double.Parse(check[col+1]),double.Parse(check[col+2]),33d);
+                    Check(owner.LiveLapsRemainingInRace_Stable==double.Parse(check[8]),"observed native laps");
+                    Console.WriteLine("line {0} left={1} litres={2:F5} short={3:F5} stops={4}",
+                        lap,owner.LiveLapsRemainingInRace_Stable,owner.Pit_TotalNeededToEnd,owner.Pit_NeedToAdd,owner.PitStopsRequiredByFuel);
                     next=now+.45;
                     Set(owner, "_lapStartFuel", fuel);
                     fuel=double.Parse(check[col+1]);

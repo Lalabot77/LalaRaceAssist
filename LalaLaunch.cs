@@ -5268,7 +5268,6 @@ namespace LaunchPlugin
             bool isRaceRunning = sessionStateNumeric == 4;
             bool isOnTrackCar = SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.IsOnTrackCar", false);
 
-            double projectionSessionTimeRemain = distance.Clock ?? 0;
 
             int trackWetness = ReadTrackWetness(pluginManager);
             TrackWetness = trackWetness;
@@ -5500,10 +5499,13 @@ namespace LaunchPlugin
 
             int strategyRequiredStops = FuelCalculator?.RequiredPitStops ?? 0;
 
+            // Distance and pace remain usable when burn measurement is unavailable.
+            double projectionLapSeconds = GetProjectionLapSeconds(data);
+            double projectionSessionTimeRemain = PublishRaceDistance(distance, projectionLapSeconds, sessionTime);
+            double simLapsRemaining = _lastSimLapsRemaining;
+
             if (fuelPerLapForCalc <= 0)
             {
-                LiveLapsRemainingInRace = 0;
-                LiveLapsRemainingInRace_Stable = 0;
                 DeltaLaps = 0;
                 TargetFuelPerLap = 0;
                 IsPitWindowOpen = false;
@@ -5524,17 +5526,13 @@ namespace LaunchPlugin
                 PitStopsRequiredByPlan = 0;
                 Pit_StopsRequiredToEnd = 0;
 
-                _afterZeroPlannerSeconds = 0.0;
-                _afterZeroLiveEstimateSeconds = 0.0;
-                _afterZeroUsedSeconds = 0.0;
-
                 UpdatePreRaceOutputs(
                     data,
                     _measuredFuelAvailable ? currentFuel : double.NaN,
                     preRaceRequestedAdd,
                     raceSessionDurationSeconds,
                     raceSessionLaps,
-                    stableLapsRemaining: 0.0,
+                    stableLapsRemaining: LiveLapsRemainingInRace_Stable,
                     fallbackFuelPerLap,
                     effectiveMaxTank,
                     maxTankCapacity,
@@ -5577,108 +5575,16 @@ namespace LaunchPlugin
                 Contingency_Laps = 0;
                 Contingency_Source = "none";
                 ResetRuntimeRefuelOutputsInvalid();
-                LiveProjectedDriveTimeAfterZero = 0;
-                LiveProjectedDriveSecondsRemaining = 0;
-
-                _afterZeroSourceUsed = string.Empty;
-                _lastProjectedLapsRemaining = 0.0;
-                _lastSimLapsRemaining = 0.0;
-                _lastProjectionLapSecondsUsed = 0.0;
-
-                Pace_StintAvgLapTimeSec = 0.0;
-                Pace_Last5LapAvgSec = 0.0;
-                Pace_LeaderDeltaToPlayerSec = 0.0;
-                PaceConfidence = 0;
-                PacePredictor = 0.0;
-                PacePredictorSource = "SIMHUB";
-                FuelCalculator?.SetLiveLapPaceEstimate(0, 0);
                 FuelCalculator?.SetLiveConfidenceLevels(Confidence, PaceConfidence, OverallConfidence);
             }
             else
             {
                 LapsRemainingInTank = _measuredFuelAvailable ? currentFuel / fuelPerLapForCalc : 0;
 
-                double projectionLapSeconds = GetProjectionLapSeconds(data);
-                double simLapsRemaining = distance.Laps ?? 0;
-
-                _afterZeroPlannerSeconds = FuelCalculator?.StrategyDriverExtraSecondsAfterZero ?? 0.0;
-                _afterZeroLiveEstimateSeconds = FuelProjectionMath.EstimateDriveTimeAfterZero(
-                    sessionTime,
-                    projectionSessionTimeRemain,
-                    projectionLapSeconds,
-                    _afterZeroPlannerSeconds,
-                    _timerZeroSeen,
-                    _timerZeroSessionTime);
-
-                if (!_timerZeroSeen)
-                {
-                    _afterZeroLiveEstimateSeconds = 0.0;
-                }
-
-                bool liveAfterZeroValid =
-                    _timerZeroSeen &&
-                    !double.IsNaN(_timerZeroSessionTime) &&
-                    sessionTime > _timerZeroSessionTime &&
-                    _afterZeroLiveEstimateSeconds > 0.0;
-                string afterZeroSourceNow = liveAfterZeroValid ? "live" : "planner";
-
-                if (!string.Equals(afterZeroSourceNow, _afterZeroSourceUsed, StringComparison.Ordinal))
-                {
-                    SimHub.Logging.Current.Info(
-                        $"[LalaPlugin:Drive Time Projection] After 0 Source Change from={_afterZeroSourceUsed} to={afterZeroSourceNow} " +
-                        $"live valid={liveAfterZeroValid} timer0 seen={_timerZeroSeen}");
-
-                    _afterZeroSourceUsed = afterZeroSourceNow; // <-- stops the spam
-                }
-
-
-                _afterZeroUsedSeconds = liveAfterZeroValid ? _afterZeroLiveEstimateSeconds : _afterZeroPlannerSeconds;
-
-                LiveProjectedDriveTimeAfterZero = _afterZeroUsedSeconds;
-                if (!distance.UsesClock(projectionLapSeconds, _afterZeroUsedSeconds))
-                {
-                    projectionSessionTimeRemain = 0;
-                    LiveProjectedDriveTimeAfterZero = _afterZeroUsedSeconds = 0;
-                }
-                double projectedLapsRemaining = ComputeProjectedLapsRemaining(simLapsRemaining, projectionLapSeconds, projectionSessionTimeRemain, _afterZeroUsedSeconds);
-                if (!IsFinitePositive(projectedLapsRemaining)) projectedLapsRemaining = 0;
-
-                if (projectedLapsRemaining > 0.0)
-                {
-                    LiveLapsRemainingInRace = projectedLapsRemaining;
-                    LiveLapsRemainingInRace_Stable = LiveLapsRemainingInRace;
-
-                    if (ShouldLogProjection(simLapsRemaining, projectedLapsRemaining))
-                    {
-                        LogProjectionDifference(
-                            simLapsRemaining,
-                            projectedLapsRemaining,
-                            projectionLapSeconds,
-                            LiveProjectedDriveSecondsRemaining,
-                            _afterZeroSourceUsed,
-                            projectionSessionTimeRemain);
-                    }
-                }
-                else
-                {
-                    LiveLapsRemainingInRace = simLapsRemaining;
-                    LiveLapsRemainingInRace_Stable = LiveLapsRemainingInRace;
-                }
-
-                _lastProjectedLapsRemaining = LiveLapsRemainingInRace_Stable;
-                _lastSimLapsRemaining = simLapsRemaining;
-                _lastProjectionLapSecondsUsed = projectionLapSeconds;
-
-                double fuelNeededToEnd = LiveLapsRemainingInRace_Stable * fuelPerLapForCalc;
                 DeltaLaps = LapsRemainingInTank - LiveLapsRemainingInRace_Stable;
 
                 double stableLapsRemaining = LiveLapsRemainingInRace_Stable;
                 double stableFuelPerLap = LiveFuelPerLap_Stable;
-                double litresRequiredToFinish =
-                    (stableLapsRemaining > 0.0 && stableFuelPerLap > 0.0)
-                        ? stableLapsRemaining * stableFuelPerLap
-                        : fuelNeededToEnd;
-
                 // Raw target fuel per lap if we're short on fuel
                 double rawTargetFuelPerLap = (DeltaLaps < 0 && LiveLapsRemainingInRace_Stable > 0)
                     ? currentFuel / LiveLapsRemainingInRace_Stable
@@ -5698,8 +5604,6 @@ namespace LaunchPlugin
                 }
 
                 // Pit math
-                Pit_TotalNeededToEnd = litresRequiredToFinish;
-                Pit_NeedToAdd = Math.Max(0, litresRequiredToFinish - currentFuel);
                 double requestedAddLitres = pitWindowRequestedAdd;
                 requestedAddLitresForSmooth = requestedAddLitres;
                 Pit_TankSpaceAvailable = Math.Max(0, maxTankCapacity - currentFuel);
@@ -5723,21 +5627,7 @@ namespace LaunchPlugin
                     ? (Pit_FuelOnExit / fuelSaveRate) - LiveLapsRemainingInRace_Stable
                     : 0;
 
-                // Pit stop counts based on current fuel and effective tank capacity.
-                double litresShort = Math.Max(0, litresRequiredToFinish - currentFuel);
-                int stopsRequiredByFuel = (effectiveMaxTank > 0)
-                    ? (int)Math.Ceiling(litresShort / effectiveMaxTank)
-                    : 0;
-                _pitStopsRequiredByFuelValid =
-                    _measuredFuelAvailable && currentFuel <= effectiveMaxTank &&
-                    IsFinitePositive(fuelPerLapForCalc) &&
-                    IsFinitePositive(LiveLapsRemainingInRace_Stable) &&
-                    IsFiniteNonNegative(currentFuel) &&
-                    IsFinitePositive(effectiveMaxTank) &&
-                    IsFinitePositive(litresRequiredToFinish);
-                Fuel_PitStopsRequiredByFuelExact = (effectiveMaxTank > 0.0)
-                    ? Math.Max(0.0, litresShort / effectiveMaxTank)
-                    : 0.0;
+                PublishFuelRequirement(currentFuel, fuelPerLapForCalc, effectiveMaxTank);
 
                 // Planner remains authoritative for feasible stop-count outputs.
                 int plannedStops = Math.Max(0, strategyRequiredStops);
@@ -5761,7 +5651,6 @@ namespace LaunchPlugin
                     liveConditionIsWet: _isWetMode,
                     liveMatchSnapshot: preRaceLiveMatchSnapshot);
 
-                PitStopsRequiredByFuel = Math.Max(0, stopsRequiredByFuel);
                 PitStopsRequiredByPlan = plannedStops;
                 Pit_StopsRequiredToEnd = PitStopsRequiredByPlan;
 
@@ -25530,6 +25419,86 @@ namespace LaunchPlugin
             }
 
             return _stableProjectionLapTime;
+        }
+
+        private void PublishFuelRequirement(double currentFuel, double fuelPerLapForCalc, double effectiveMaxTank)
+        {
+            double litresRequiredToFinish = LiveLapsRemainingInRace_Stable * fuelPerLapForCalc;
+            Pit_TotalNeededToEnd = litresRequiredToFinish;
+            // Pit stop counts based on current fuel and effective tank capacity.
+            double litresShort = Math.Max(0, litresRequiredToFinish - currentFuel);
+            int stopsRequiredByFuel = (effectiveMaxTank > 0)
+                ? (int)Math.Ceiling(litresShort / effectiveMaxTank)
+                : 0;
+            _pitStopsRequiredByFuelValid =
+                _measuredFuelAvailable && currentFuel <= effectiveMaxTank &&
+                IsFinitePositive(fuelPerLapForCalc) &&
+                IsFinitePositive(LiveLapsRemainingInRace_Stable) &&
+                IsFiniteNonNegative(currentFuel) &&
+                IsFinitePositive(effectiveMaxTank) &&
+                IsFinitePositive(litresRequiredToFinish);
+            Fuel_PitStopsRequiredByFuelExact = (effectiveMaxTank > 0.0)
+                ? Math.Max(0.0, litresShort / effectiveMaxTank)
+                : 0.0;
+            Pit_NeedToAdd = litresShort;
+            PitStopsRequiredByFuel = Math.Max(0, stopsRequiredByFuel);
+        }
+
+        private double PublishRaceDistance(FuelProjectionMath.RaceDistance distance, double projectionLapSeconds, double sessionTime)
+        {
+            double projectionSessionTimeRemain = distance.Clock ?? 0;
+            double simLapsRemaining = distance.Laps ?? 0;
+            _afterZeroPlannerSeconds = FuelCalculator?.StrategyDriverExtraSecondsAfterZero ?? 0.0;
+            _afterZeroLiveEstimateSeconds = FuelProjectionMath.EstimateDriveTimeAfterZero(
+                sessionTime,
+                projectionSessionTimeRemain,
+                projectionLapSeconds,
+                _afterZeroPlannerSeconds,
+                _timerZeroSeen,
+                _timerZeroSessionTime);
+            if (!_timerZeroSeen)
+            {
+                _afterZeroLiveEstimateSeconds = 0.0;
+            }
+            bool liveAfterZeroValid =
+                _timerZeroSeen &&
+                !double.IsNaN(_timerZeroSessionTime) &&
+                sessionTime > _timerZeroSessionTime &&
+                _afterZeroLiveEstimateSeconds > 0.0;
+            string afterZeroSourceNow = liveAfterZeroValid ? "live" : "planner";
+            if (!string.Equals(afterZeroSourceNow, _afterZeroSourceUsed, StringComparison.Ordinal))
+            {
+                SimHub.Logging.Current.Info(
+                    $"[LalaPlugin:Drive Time Projection] After 0 Source Change from={_afterZeroSourceUsed} to={afterZeroSourceNow} " +
+                    $"live valid={liveAfterZeroValid} timer0 seen={_timerZeroSeen}");
+                _afterZeroSourceUsed = afterZeroSourceNow; // <-- stops the spam
+            }
+            _afterZeroUsedSeconds = liveAfterZeroValid ? _afterZeroLiveEstimateSeconds : _afterZeroPlannerSeconds;
+            LiveProjectedDriveTimeAfterZero = _afterZeroUsedSeconds;
+            bool useClock = distance.UsesClock(projectionLapSeconds, _afterZeroUsedSeconds);
+            if (!useClock)
+            {
+                projectionSessionTimeRemain = 0;
+                LiveProjectedDriveTimeAfterZero = _afterZeroUsedSeconds = 0;
+            }
+            // Expired dual limits cannot fall through to the still-positive lap cap.
+            else if (projectionSessionTimeRemain == 0 && _afterZeroUsedSeconds <= 0)
+                simLapsRemaining = 0;
+            double projectedLapsRemaining = ComputeProjectedLapsRemaining(simLapsRemaining,
+                projectionLapSeconds, projectionSessionTimeRemain, _afterZeroUsedSeconds);
+            if (!IsFinitePositive(projectedLapsRemaining)) projectedLapsRemaining = 0;
+            // Do not smooth across discrete native count transitions or changes of basis.
+            if (!useClock && projectedLapsRemaining != LiveLapsRemainingInRace_Stable)
+                _pendingSmoothingReset = true;
+            LiveLapsRemainingInRace = LiveLapsRemainingInRace_Stable = projectedLapsRemaining;
+            if (projectedLapsRemaining > 0 && ShouldLogProjection(simLapsRemaining, projectedLapsRemaining))
+                LogProjectionDifference(simLapsRemaining, projectedLapsRemaining, projectionLapSeconds,
+                    LiveProjectedDriveSecondsRemaining, _afterZeroSourceUsed, projectionSessionTimeRemain);
+
+            _lastProjectedLapsRemaining = LiveLapsRemainingInRace_Stable;
+            _lastSimLapsRemaining = simLapsRemaining;
+            _lastProjectionLapSecondsUsed = projectionLapSeconds;
+            return projectionSessionTimeRemain;
         }
 
         private double ComputeProjectedLapsRemaining(double simLapsRemaining, double lapSeconds, double sessionTimeRemain, double driveTimeAfterZero)
