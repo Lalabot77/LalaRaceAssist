@@ -6,6 +6,51 @@ namespace LaunchPlugin
 {
     internal static class FuelProjectionMath
     {
+        // Only current-session declarations belong here. The planner may independently
+        // discover a later race while practice or qualifying is still running.
+        internal struct RaceDistance
+        {
+            internal int? Laps;
+            internal double? Clock;
+            internal bool UsesClock(double pace, double extra)
+            {
+                if (!Clock.HasValue) return false;
+                if (!Laps.HasValue) return true;
+                // A declared second limit can shorten, never extend, a lap race.
+                return pace > 0 && !double.IsInfinity(pace) &&
+                    Clock.Value + Math.Max(0, extra) < Laps.Value * pace;
+            }
+        }
+
+        internal static bool ValidLapLimit(long laps) => laps > 0 && laps < 32767;
+
+        internal static RaceDistance ResolveRaceDistance(bool race, int state, bool finished,
+            bool lapLimited, long laps, bool timed, double duration, double nativeRemaining,
+            double normalized, double clock, bool expired)
+        {
+            if (!race || state < 1) return default;
+            if (finished || state >= 6) return new RaceDistance { Laps = 0 };
+            var result = new RaceDistance();
+            if (lapLimited)
+            {
+                if (!ValidLapLimit(laps)) return default;
+                // Ex is leader-relative and includes the current lap. Never subtract
+                // player laps (lapped cars), or use the short counter one lap early.
+                double count = state < 4 ? laps : nativeRemaining;
+                if (double.IsNaN(count) && normalized > 0) count = normalized;
+                if (!(count >= 0 && count <= laps && count == Math.Truncate(count))) return default;
+                result.Laps = (int)count;
+                if (count == 0) return result;
+            }
+            if (timed && duration > 0 && !double.IsInfinity(duration))
+            {
+                double left = state < 4 ? duration : clock;
+                if (left > 0 && left <= duration) result.Clock = left;
+                else if (expired && state >= 4) result.Clock = 0;
+            }
+            return result;
+        }
+
         internal static double ParsePlannerLapSeconds(string timeString)
         {
             if (string.IsNullOrWhiteSpace(timeString)) return 0.0;

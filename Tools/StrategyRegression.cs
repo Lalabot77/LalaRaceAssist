@@ -63,6 +63,7 @@ internal static class StrategyRegression
             CheckWetSources();
             CheckFuelEditor();
             CheckStintPresentation();
+            CheckRaceDistance();
             CheckObservedSession();
             return 0;
         }
@@ -75,6 +76,51 @@ internal static class StrategyRegression
 
     // Exercise the compiled production selector, catalogue, LIVE binding, calculations and
     // JSON writer against redirected storage. No SimHub instance or game command transport.
+    private static void CheckRaceDistance()
+    {
+        int before = passed;
+        var math = typeof(LalaLaunch).Assembly.GetType("LaunchPlugin.FuelProjectionMath", true);
+        var resolve = math.GetMethod("ResolveRaceDistance", BindingFlags.Static | BindingFlags.NonPublic);
+        void Verify(string name, int? count, bool clock, double native = 19, double seconds = 86000,
+            bool race = true, int state = 4, bool done = false, bool byLap = true, long laps = 26,
+            bool timed = true, double duration = 86400, double normal = 0, bool expired = false,
+            double pace = 50, double extra = 20)
+        {
+            var result = resolve.Invoke(null, new object[] { race, state, done, byLap, laps, timed,
+                duration, native, normal, seconds, expired });
+            var type = result.GetType();
+            var remaining = (int?)type.GetField("Laps", Private).GetValue(result);
+            var useClock = (bool)type.GetMethod("UsesClock", Private).Invoke(result, new object[] { pace, extra });
+            Check(remaining == count && useClock == clock, name);
+        }
+        Verify("grid count", 26, false, -1, -1, state:1);
+        Verify("formation", 26, false, 0, 10, state:3);
+        Verify("green sentinel", 26, false, 26, -1);
+        for (int i=26; i>=0; --i) Verify("leader laps " + i, i, false, i);
+        Verify("lap only", 19, false, timed:false);
+        Verify("finish pending for lapped driver", 1, false, 1, state:5);
+        Verify("driver flag", 0, false, done:true);
+        Verify("finish", 0, false, state:6);
+        Verify("normalized positive fallback", 17, false, double.NaN, normal:17);
+        Verify("missing both", null, false, double.NaN);
+        Verify("count conflict", null, false, 27, normal:19);
+        Verify("unlimited", null, false, 32767, laps:32767);
+        Verify("no lap declaration", null, false, laps:0);
+        Verify("nonrace", null, false, race:false);
+        Verify("disconnect", null, false, state:0);
+        Verify("time only", null, true, 32767, 500, byLap:false);
+        Verify("unknown", null, false, byLap:false, timed:false);
+        Verify("no clock", null, false, seconds:-1, byLap:false);
+        Verify("initial zero", null, false, seconds:0, byLap:false);
+        Verify("real zero", null, true, seconds:0, byLap:false, expired:true);
+        Verify("dual time binds", 19, true, seconds:500, duration:600);
+        Verify("dual lap binds", 19, false, seconds:940, duration:1000);
+        Verify("no pace", 19, false, seconds:500, pace:0);
+        Verify("dual timer expiry", 1, true, 1, 0, expired:true);
+        Verify("lap zero wins", 0, false, 0, 0, expired:true);
+        Console.WriteLine("PASS {0} race distance checks", passed-before);
+    }
+
     private static void CheckObservedSession()
     {
         int before = passed;

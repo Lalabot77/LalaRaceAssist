@@ -294,7 +294,8 @@ namespace LaunchPlugin
         internal void Publish(EngineerFrame f, Func<string, object> read, CarSAOutputs traffic,
             OpponentsEngine opponents, string message, string surface, bool race = false, string league = null,
             H2HEngine.H2HOutputs h2h = null, Func<int,string,string> effective = null,
-            H2HEngine.FixedSectorCacheReader cache = null, Func<int,string> tag = null, bool sampleOnly = false)
+            H2HEngine.FixedSectorCacheReader cache = null, Func<int,string> tag = null, bool sampleOnly = false,
+            FuelProjectionMath.RaceDistance distance = default)
         {
             if (!Available || !f.Fresh || f.Generation != _generation) return;
             ClassFeed field = null;
@@ -306,12 +307,13 @@ namespace LaunchPlugin
                     Ahead = opponents.Outputs.Ahead1, Behind = opponents.Outputs.Behind1,
                     Leader = opponents.GetCurrentClassLeader(), Gap = opponents.ClassGap, League = league
                 };
-            Project(f, read, traffic, field, message, surface, race, h2h, effective, cache, tag, sampleOnly);
+            Project(f, read, traffic, field, message, surface, race, h2h, effective, cache, tag, sampleOnly, distance);
         }
 
         internal void Project(EngineerFrame f, Func<string, object> read, CarSAOutputs traffic,
             ClassFeed field, string message, string surface, bool race = false, H2HEngine.H2HOutputs h2h = null,
-            Func<int,string,string> effective = null, H2HEngine.FixedSectorCacheReader cache = null, Func<int,string> tag = null, bool sampleOnly = false)
+            Func<int,string,string> effective = null, H2HEngine.FixedSectorCacheReader cache = null, Func<int,string> tag = null, bool sampleOnly = false,
+            FuelProjectionMath.RaceDistance distance = default)
         {
             lock (Sync)
             {
@@ -320,9 +322,10 @@ namespace LaunchPlugin
                 var view = new Dictionary<string, object>();
                 var e = Record;
                 var stint = e.Current;
-                var time = EngineerContext.Numeric(read(EngineerContext.T + "SessionTimeRemain"));
+                var time = race ? distance.Clock : null;
                 view["RaceRemainingSec"] = time >= 0 && time < 604800 ? time : null;
-                view["RaceRemaining"] = race ? Duration(time) : "--";
+                view["RaceRemaining"] = !race ? "--" : time.HasValue ? Duration(time) :
+                    distance.Laps.HasValue ? distance.Laps.Value + (distance.Laps == 1 ? " LAP" : " LAPS") : "--";
                 view["StintElapsedSec"] = stint?.Elapsed(Clock);
                 view["StintLaps"] = stint?.LastLap - stint?.FirstLap;
                 view["StintPartial"] = stint?.Partial;
