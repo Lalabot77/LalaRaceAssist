@@ -156,11 +156,11 @@ internal static class StrategyRegression
                 (bool)typeof(LalaLaunch).GetField("_pitStopsRequiredByFuelValid",Private).GetValue(owner)==valid,
                 "published distance, fuel, deficit and stop ownership");
         }
-        Project(26,86395,50.6,1.336,31.8,26,1,true);
-        Project(26,-1,0,1.19,31.8,26,0,true);
+        Project(26,86395,50,1.4,32,26,1,true);
+        Project(26,-1,0,1.1,32,26,0,true);
         Project(25,86345,50,1,25,25,0,true);
-        Project(19,86000,50.6,1.31733131408691,22.5471439361572,19,1,true);
-        Project(19,86000,50.6,1.31173896789551,22.5426769256592,19,1,true);
+        Project(19,86000,50,1.3,22.5,19,1,true);
+        Project(19,86000,50,1.25,22.25,19,1,true);
         Project(19,500,50,1,11,10,0,true);
         Project(0,86000,50,1,11,0,0,false);
         Project(double.NaN,86000,50,1,11,0,0,false);
@@ -287,10 +287,21 @@ internal static class StrategyRegression
 
     private static void CheckTiming(string folder)
     {
-        const string car = "McLaren 720S GT3 EVO", key = "limerock 2019 classic-Classic", label = "Lime Rock Park";
+        var meta = File.ReadAllLines(Path.Combine(folder,"Fixture.txt"));
+        string car=meta[0], key=meta[1], label=meta[2];
+        double start=double.Parse(meta[3]), end=double.Parse(meta[4]);
+        int priorAverage=int.Parse(meta[5]);
         const string g="DataCorePlugin.GameData.", t="DataCorePlugin.GameRawData.Telemetry.",
             y="DataCorePlugin.GameRawData.SessionData.", d=y+"DriverInfo.";
         var lines = File.ReadAllLines(Path.Combine(folder,"Checks.csv"));
+        if (lines.Length!=7) throw new InvalidDataException("Expected seven scored lines");
+        double At(int lap,int column) => double.Parse(lines[lap-1].Split(',')[column]);
+        double mean=0, best=double.MaxValue;
+        for(int lap=2;lap<=7;lap++)
+        {
+            mean+=At(lap,1)/6;
+            best=Math.Min(best,At(lap,1));
+        }
         foreach (string mode in new[] { "Replay", "Live", "Record" })
         foreach (bool existing in new[] { false, true })
         {
@@ -340,8 +351,8 @@ internal static class StrategyRegression
             {
                 var a=line.Split(',');
                 double now=double.Parse(a[0]);
-                if (now<253 || row++%6!=0) continue;
-                if (now>610) break;
+                if (now<start || row++%6!=0) continue;
+                if (now>end) break;
                 int lap=int.Parse(a[2]);
                 map[t+"SessionTime"]=now;
                 map[t+"LapCompleted"]=lap;
@@ -394,16 +405,18 @@ internal static class StrategyRegression
             Console.WriteLine("{0} existing={1} matched={2} mean={3:F6} live={4} burn={5:F6} saved={6} pb={7}",
                 mode,existing,count,owner.Pace_StintAvgLapTimeSec,p.LiveLapPaceInfo,owner.LiveFuelPerLap,
                 track.AvgLapTimeDry,track.BestLapMsDry);
-            Check(count==7 && Math.Abs(owner.Pace_StintAvgLapTimeSec-49.7300333)<.0001 &&
-                Math.Abs(owner.LiveFuelPerLap-(mode=="Replay"?1.334079:1.336013))<.0002,"grade");
+            int fuelColumn=mode=="Replay" ? 6 : 3;
+            double burn=(At(2,fuelColumn)-At(7,fuelColumn))/5;
+            Check(count==7 && Math.Abs(owner.Pace_StintAvgLapTimeSec-mean)<.0001 &&
+                Math.Abs(owner.LiveFuelPerLap-burn)<.0002,"grade");
             if (mode=="Replay")
             {
-                Check(File.ReadAllText(path)==original && (existing ? track.AvgLapTimeDry==50613 :
+                Check(File.ReadAllText(path)==original && (existing ? track.AvgLapTimeDry==priorAverage :
                     !(track.AvgLapTimeDry>0)), "replay preserves saved history");
                 vm.SaveProfiles();
                 Check(File.ReadAllText(path)==original, "no latent replay learning");
             }
-            else Check(track.AvgLapTimeDry==49730 && track.BestLapMsDry==48376 &&
+            else Check(track.AvgLapTimeDry==Math.Round(mean*1000) && track.BestLapMsDry==Math.Round(best*1000) &&
                 track.DryLapTimeSampleCount==6 && track.DryFuelSampleCount==5, "connected copy");
         }
     }

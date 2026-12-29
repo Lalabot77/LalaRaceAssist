@@ -83,7 +83,7 @@ internal static class EngineerRegression
             key==t+"LapCurrentLapTime" ? (object)0d : key==t+"CarIdxLastLapTime" ? (object)new[]{49d} : 50d);
         Check(!conflict.ResultLap.HasValue && Sample(51,1,1,50)==50, "wait for conflicting index");
         Check(LapPublication.MatchesSectors(48, new double?[]{8,8,8,8,8,8}) &&
-            !LapPublication.MatchesSectors(48.376, new double?[]{8,8,8,8,8,8.583}) &&
+            !LapPublication.MatchesSectors(48.25, new double?[]{8,8,8,8,8,8.5}) &&
             !LapPublication.MatchesSectors(48, new double?[]{8,8,null,8,8,8}), "sector pairing");
         Console.WriteLine("PASS {0} lap publication checks", checks-before);
     }
@@ -92,6 +92,10 @@ internal static class EngineerRegression
     private static void TimingInputs(string folder)
     {
         const string t = EngineerContext.T;
+        var inv=System.Globalization.CultureInfo.InvariantCulture;
+        double end=double.Parse(System.IO.File.ReadAllLines(System.IO.Path.Combine(folder,"Fixture.txt"))[4],inv);
+        var expected=System.IO.File.ReadAllLines(System.IO.Path.Combine(folder,"Checks.csv"))
+            .Where((line,index)=>index!=3).Select(line=>double.Parse(line.Split(',')[1],inv)).ToArray();
         foreach (string source in new[] {"Native", "SimHub"})
         foreach (int stride in new[] {1, 7, 30, 61})
         {
@@ -106,7 +110,7 @@ internal static class EngineerRegression
                 var a = line.Split(',');
                 double Number(int i) => double.Parse(a[i],System.Globalization.CultureInfo.InvariantCulture);
                 int lap = int.Parse(a[2]);
-                if (lap >= 7 && Number(0) > 610) break;
+                if (lap >= 7 && Number(0) > end) break;
                 values[t+"LapCompleted"] = lap;
                 values[t+"LapCurrentLapTime"] = Number(3);
                 values[t+"LapLastLapTime"] = Number(4);
@@ -126,8 +130,10 @@ internal static class EngineerRegression
             var st = session.Record.Current;
             Console.WriteLine("{0} stride {1} Engineer laps {2} mean {3:F6} last three {4:F6}",
                 source, stride, string.Join(",",st.Pace), st.Average, st.LastThree);
-            Check(st.Pace.Count==6 && Math.Abs(st.Average.Value-49.84498333)<.0001 &&
-                Math.Abs(st.LastThree.Value-48.7072)<.0001 && session.Storage=="Temporary",
+            Check(st.Pace.Count==6 && expected.Length==6 &&
+                st.Pace.Zip(expected,(a,b)=>Math.Abs(a-b)<.0001).All(x=>x) &&
+                Math.Abs(st.Average.Value-expected.Average())<.0001 &&
+                Math.Abs(st.LastThree.Value-expected.Skip(3).Average())<.0001 && session.Storage=="Temporary",
                 "observed one incident, valid first lap, zero ID");
         }
     }
