@@ -1,3 +1,7 @@
+## TASK 030D — CORE — Calculation integrity and regression correction (#1048, #1049, #1044, #1043, #1047, #881)
+
+Both user-facing and internal. [Racing DEV assessment](Racing_DEV_030D.md) records the separation of line measurement from verified player scoring, bounded race forecasts, Engineer duration text, countdown expiry and shared planner syntax. No migration of stored profiles. The development DLL passed offline corrective checks and one disconnected host cycle. Owner driving, supervised replay and inherited verification findings remain open. No dashboard package, command authority or release changes.
+
 ## TASK 030C — CORE — Functional Telemetry Parity and Authority Separation (#1047, #1043, #881)
 
 Both user-facing and internal. [030B evidence and 030C disposition](Racing_DEV_030C.md) restore profile focus and LIVE identity independently of command rights. Temporary zero-ID generations support qualified measurements without recovery or dispatch. Replay uses working values, with automatic profile mutation blocked. Added matched Windows regression and compiled consumer checks. Development evaluation only.

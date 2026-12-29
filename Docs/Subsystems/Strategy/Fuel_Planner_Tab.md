@@ -1,5 +1,9 @@
 # Fuel Planner / Strategy Tab
 
+## Racing DEV · Runtime estimates
+
+[CORE 030D](../../Internal/Racing_DEV_030D.md) aligns both runtime estimator consumers with planner entry. `1:26` means 86 seconds. Use two seconds digits below 60 and optionally one to three decimals with a dot or comma. Empty, partial, invalid or over-precise short text gives no estimate. Existing explicit longer durations retain their runtime syntax. The selected DATA source still owns its burn and pace. A selected time conversion cannot extend the current lap budget. MANUAL race inputs and prescribed stops remain separate from runtime fuel visits.
+
 ## Racing DEV observed identity
 
 [CORE 030C](../../Internal/Racing_DEV_030C.md) publishes valid car and track independently of command eligibility and seated status. LIVE selects the existing row or a temporary row for this combo. The latter stays in the LIVE list through LoadProfileData and is never inserted into the owner's profile by Replay. MANUAL keeps the operator's selections. Missing session evidence withdraws the LIVE banner. A binding cannot supply missing capacity, lap validity, duration or a verified race entry.

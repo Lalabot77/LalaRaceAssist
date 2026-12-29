@@ -1,10 +1,16 @@
 # Pace and Projection
 
+## Racing DEV · Crossing and scoring
+
+[030D evidence](../../Internal/Racing_DEV_030D.md#scoring) · DetectLapCrossing still owns the physical line. Freeze the lap number, fuel, condition, pit, warm-up, incident, profile and sector evidence for grading. The shared player frame checks a reset lap clock against the previous start, completed lap, raw result and any indexed confirmation. A match may arrive on the same callback or within three session seconds. Skipped counters, a changed driver or generation, stale frames and seeks invalidate the join. Do not backfill a missing lap with the previous result. Equal times on successive proven laps are valid.
+
+Grade at most once. LIVE readiness counts three qualifying matching-condition results. A saved estimate can therefore remain through the third crossing until scoring catches up. Only associate the six captured line sectors with a lap when all are positive and the sum agrees within 3.5 ms of its score. Existing inconsistent stored sectors require separate review.
+
 [Parity requirement](../../Internal/Architecture_Guardrails.md#functional-telemetry-parity) · All three modes use the same validated crossing and condition windows. LIVE pace requires three matching clean laps. A saved estimate can be visible earlier. On a new temporary observation discard seeds, last best, interval evidence, completion watermark and pace readiness.
 
 ## Racing DEV · Planner lap text
 
-GetProjectionLapSeconds and ResolveDataGovernedBurnAndPaceBasis share ParseProjectionLapSeconds. A single colon means minutes and two seconds digits. Dot and comma fractions are accepted, so `1:26` yields 86 seconds. Explicit multi-colon TimeSpan durations keep their existing interpretation. Invalid or unfinished short entries supply no estimate. Source precedence and the separate 20–900 s planning range are unchanged. [Crossing eligibility](../../Internal/Racing_DEV_030A.md#observation-and-commands) precedes three-sample LIVE readiness.
+GetProjectionLapSeconds and ResolveDataGovernedBurnAndPaceBasis share ParseProjectionLapSeconds. A single colon means minutes and two seconds digits. `1:26` yields 86 seconds. Both runtime paths and FuelCalcs use FuelProjectionMath.ParsePlannerLapSeconds. The optional fraction accepts one to three digits with dot or comma. Explicit multi-colon TimeSpan durations keep their existing interpretation. Invalid or unfinished short entries supply no estimate. Source precedence and the separate 20–900 s planning range are unchanged. [Crossing eligibility](../../Internal/Racing_DEV_030A.md#observation-and-commands) precedes three-sample LIVE readiness.
 
 Validated against commit: HEAD
 Last updated: 2026-06-08
@@ -88,7 +94,7 @@ Accepted laps update the runtime clean-lap windows.
 Leader-lap timing is maintained separately so the plugin can use it as context without letting it silently replace the player-focused live pace path.
 For timed-race projection, Leader Lap authority means **overall race-leading pace**, not player-class leader pace:
 - identity resolves current overall P1 using the same semantics as finish timing (`CarIdxPosition == 1 && CarIdxClassPosition == 1`, then `CarIdxPosition == 1`, requiring an in-world car),
-- the primary sample is current overall P1 `CarIdxLastLapTime`, validated by absolute plausibility only (`>20s`/`<900s`, finite/positive) with no player-pace comparison floor,
+- use the matched result for a player leading overall and current overall P1 `CarIdxLastLapTime` for other leaders, validated by absolute plausibility only (`>20s`/`<900s`, finite/positive) with no player-pace comparison floor,
 - the rolling window keeps the last 3 valid overall-P1 samples and is not tied to one `CarIdx`, so overall-leader changes do not clear the window by themselves,
 - if the overall-P1 identity/feed is temporarily unavailable after valid samples exist, the previous rolling average may be held through the same completed-player-lap interval for projection continuity,
 - once that bounded hold expires without a valid overall P1 returning, leader authority fails closed,
@@ -120,8 +126,8 @@ The resulting projection lap time feeds the Fuel Model’s timed-race math toget
 - Race-end interpretation should use finish-phase authority exports (`Race.EndPhase*` / `Race.LastLapLikely`) from finish detection ownership; Pace & Projection remains a pace/time projection subsystem and does not own race-finish classification.
 
 Session phase split:
-- SessionState `2/3` (grid/formation) uses session-definition race length authority (`CurrentSessionInfo._SessionTime`) with elapsed `SessionTime` as the timed-race remaining seam.
-- SessionState `4` uses the normal live running timed-race projection seam.
+- Before green use the full current race declaration. Do not subtract the practice or formation clock.
+- From running, use the [active distance basis](Fuel_Model_Subsystem.md#5-race-distance-projection-input). Only a limiting clock needs conversion to laps.
 
 ## Outputs (exports + logs)
 ### Core exports

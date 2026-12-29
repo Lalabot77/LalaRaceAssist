@@ -1,5 +1,11 @@
 # Race Engineer
 
+## Racing DEV · Scored laps and current race
+
+[CORE 030D](../Internal/Racing_DEV_030D.md) captures stint eligibility on the player's completed-lap transition. Require a matched shared score and agreeing indexed time before adding pace. Pending last lap can be blank. A new incident belongs to the next interval. Lane entry, identity loss, gaps or timing reset can discard a pending result. Stint and last-three calculations keep Engineer's surface and incident policy. Other cars still use indexed evidence. A raw class rank alone cannot populate an unverified comparison.
+
+RE.RaceRemaining and the Overview race field show a qualified duration or the current lap budget with LAP or LAPS. RE.RaceRemainingSec is absent on the lap basis. An invalid race basis leaves a placeholder. Session identification, event storage and access to commands are unchanged.
+
 ## Temporary sessions
 
 [CORE 030C](../Internal/Racing_DEV_030C.md#functional-parity) accepts explicit zero session IDs for local observation. A fresh unique player entry still needs a valid clock, roster, number and positive participant or team identity. With either ID zero, RE.Event is a local generation label and storage is Temporary. Never open the Engineer event store or resume a previous event from that label. A repeated raw pair can begin a new generation. A menu playback indication permits car and track identification while suspending verified race work. A verified observer can follow the entry without lending driver samples.

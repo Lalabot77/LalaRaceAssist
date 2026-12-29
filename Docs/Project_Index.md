@@ -1,5 +1,7 @@
 # Project Index
 
+[CORE 030D · Racing DEV scoring, distance, verification and rollback](Internal/Racing_DEV_030D.md) · [Connected acceptance](Internal/Racing_DEV_030D.md#owner-checks)
+
 [CORE 030C · Functional parity, Windows evidence and installed rollback](Internal/Racing_DEV_030C.md) · [Permanent architecture rule](Internal/Architecture_Guardrails.md#functional-telemetry-parity) · [Connected checks](Internal/Racing_DEV_030C.md#connected-checks)
 
 [CORE 030A · Racing DEV installation and verification](Internal/Racing_DEV_030A.md) · [Race Plan examples](Features/Race_Engineer_Guide.md#racing-dev-examples) · [Connected investigation #1045](https://github.com/Lalabot77/LalaRaceAssist/pull/1045)

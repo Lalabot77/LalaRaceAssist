@@ -1,5 +1,7 @@
 # Trace Logging
 
+[CORE 030D](../../Internal/Racing_DEV_030D.md#scoring) · Join lap summaries by session, generation and completed lap. The line fixes the fuel measurement and interval eligibility. Diagnostic publication can follow scoring. A missing score leaves the lap time blank in the trace. A retired pending lap may have no summary. Compare against PER LAP and raw scoring independently. Repeated lap times alone do not identify duplicates.
+
 TASK 010 reviewed main at 57be68e. See the [lifecycle, evidence and proposed completion criteria](../../Internal/Audits/Race_Summaries_010/README.md) for #919.
 
 ## Property Snapshot boundary

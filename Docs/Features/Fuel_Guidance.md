@@ -1,5 +1,11 @@
 # Fuel Model
 
+### Racing DEV · Reading the race distance
+
+A lap race can have a long administrative clock. Use the remaining race laps to check fuel to the finish. If both limits count, a genuinely shorter time limit can reduce the estimate. The number of stops needed for fuel can differ from the stops in your plan. Check fuel on board and the selected consumption rate before interpreting zero stops.
+
+The simulator can score a lap shortly after you cross the line. The live average needs three qualifying laps and can update a little later. An unconfirmed time is left out. Earlier saved estimates can still appear while the live window fills.
+
 ### Reading the fuel figures
 
 Current shows the margin on board. Plan includes the full enabled request, even when it will not fit. WillAdd includes only what fits now. None tells you how much more fuel the crew will deliver during a stop. A minus sign means a shortage. Reserve is included once in the litre margins. Pit lap margins use laps and exclude that tactical reserve.

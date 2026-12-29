@@ -6,6 +6,10 @@
 
 SimHub Replay and simulator playback cannot automatically create or learn into the catalogue. Apply this before changing records, since shutdown or a later user save can serialize the collection. PB, condition statistics, service rates, pit loss, shifts and gear hints follow this rule. Explicit editor commands remain owner actions. No migration or automatic deletion of earlier Lime Rock records.
 
+## Racing DEV scoring
+
+[CORE 030D](../../Internal/Racing_DEV_030D.md#scoring) associates a completed player lap with scoring before a new average or PB update. Freeze the profile at the line. Require learning permission through resolution on that same profile. Accept split evidence only from a coherent line capture with six positive durations agreeing with the score within rounding tolerance. Discard unproved splits. Earlier averages can still seed a plan and an equal PB may leave existing splits untouched. Never infer a repair from the sample count. No existing data is migrated.
+
 ## Racing DEV average pace
 
 Dry and wet average editors commit on focus loss. The numeric milliseconds remain authoritative. A blank, incomplete, invalid or out-of-range edit preserves the prior value and timestamp. A changed valid entry (20–900 seconds) marks that condition Manual. The planner also bounds manual saves. Explicit relearning and locks retain their existing meanings. No migration, inferred times or backfill. See [qualification](../../Internal/Racing_DEV_030A.md#verification).

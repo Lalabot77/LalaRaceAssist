@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+[CORE 030D](Racing_DEV_030D.md#scoring) · A lap diagnostic can follow the physical line. `lap_s=unavailable` identifies a graded interval without a verified score. `[LalaPlugin:Pace] result retired lap=` identifies a pending interval lost at a boundary. Correlate lap, mode, generation and session clock. A shutdown can end observation before either message appears. Negative countdown sentinels at green cannot establish AfterZeroLeaderRunning.
+
 CORE 030C logs the observed car, track and connectedLearning flag under Profile on combo change. It reports eligibility at selection time. A session transition may repeat the same raw 0:0 token, so use RE.Generation to distinguish temporary observations. Correlate existing Profile/Pace and Profile/Fuel messages with [Debug.Host properties](SimHubParameterInventory.md#racing-dev-host-evidence). A marker alone cannot establish PER LAP progress. A fuel update in memory does not establish disk persistence.
 
 CORE 024D adds no log messages. At the full-tank boundary the controller publishes `FUEL MAX` without a dispatch attempt.

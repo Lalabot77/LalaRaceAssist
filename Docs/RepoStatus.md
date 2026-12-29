@@ -1,6 +1,10 @@
+## TASK 030D — CORE — Consolidated Racing DEV Calculation Integrity and Regression Correction
+
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [Installed development build and qualification limits](Internal/Racing_DEV_030D.md). Runtime source `cdaff371`, followed by test and documentation changes only. Disconnected load, idle Quick Run and normal exit verified. UKSIM released. Keep #1043, #1044, #1047, #1048 and #1049 open for connected and supervised replay checks. Preserve #903, #1024 and all nine production holds. No merge or release.
+
 ## TASK 030C — CORE — Functional Telemetry Parity and Authority Separation
 
-[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [030C installed on UKSIM](Internal/Racing_DEV_030C.md) at `cde1739`. Offline and licensed disconnected checks passed within scope. UKSIM released. Keep #1043 and #1047 open for connected confirmation. Preserve #1044, #903, #1024 and the nine production holds. No merge or release.
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [030C previous installation](Internal/Racing_DEV_030C.md) at `cde1739`. Offline and licensed disconnected checks passed within scope. UKSIM released. Keep #1043 and #1047 open for connected confirmation. Preserve #1044, #903, #1024 and the nine production holds. No merge or release.
 
 ## TASK 030A — CORE — Racing DEV Integration and Deployment
 

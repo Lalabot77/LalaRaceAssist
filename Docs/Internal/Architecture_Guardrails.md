@@ -8,6 +8,8 @@ Do not blur ownership boundaries.
 
 ## Functional telemetry parity
 
+[CORE 030D](Racing_DEV_030D.md) distinguishes a physical line from publication of its score. Keep one crossing owner. Preserve interval evidence once at the line and join later scoring by identity and clock continuity before learning. A repeated value can be legitimate. Retire unresolved evidence on loss of continuity. Use the current race limits for all runtime forecasts. An administrative clock cannot extend a lap limit, and a missing clock cannot prove expiry.
+
 **Permanent owner requirement · CORE 030C**. Given equivalent evidence, Live, Record and SimHub Replay must deliver equivalent identification, profile lookup, in-memory fuel and pace, strategy, dashboard, Race Engineer and snapshot behavior. Review any unexplained divergence as an architectural regression. A missing operational recovery or command grant cannot suppress ordinary observation or calculation.
 
 - Use one frame and the existing subsystem owners. Resolve the host mode and iRacing simulator playback independently. A known car and track can identify a session before the seat is occupied. Never substitute the camera for a verified participant.

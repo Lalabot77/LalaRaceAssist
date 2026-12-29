@@ -1,5 +1,7 @@
 # Property Snapshot Debug Workflow (Internal)
 
+[030D owner checks](Racing_DEV_030D.md#owner-checks) · Keep the same groups and all eleven Debug.Host fields. Capture the menu and seated markers before PER LAP. Each accepted line still requests at most one column. That column can precede scoring and can show the previous average. Join it by generation and completed lap to the later pace log and trace before judging attribution. If needed, use a separate safe manual observation after scoring. Keep the rolling buffer and existing limits.
+
 [030C connected checks](Racing_DEV_030C.md#connected-checks) supersede the earlier candidate procedure. Compare mode, simulator playback, RE generation, Samples and DetectorLap on menu and seated markers. Zero IDs must keep CommandEligible false. A new observation re-arms the per-lap duplicate guard. Retain the existing file and size safeguards.
 
 **Racing DEV** · [Connected checklist](Racing_DEV_030A.md#connected-checks). Include Raw Debug for Debug.Host.*, Car/Opp/H2H for RE identity, Fuel/Strategy for all 49 Fuel.Guidance properties and Pit/PitExit for service and feedback. A manual marker bypasses the crossing gate. PER LAP needs runtime START and a new eligible positive completed lap. Disabled debug, an interrupted lap, a rejected crossing or a stopped writer can leave the marker as the only column.

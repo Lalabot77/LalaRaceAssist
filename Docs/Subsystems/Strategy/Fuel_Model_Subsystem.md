@@ -259,16 +259,12 @@ For matched PreRace advice in either format, Strategy supplies the funded lap co
 
 `Fuel.PitStopsRequiredByPlan` feeds `Fuel.Pit.StopsRequiredToEnd`. Crossing between one and two planned visits can change the existing Push, Norm and Save maximum-fill override. `Fuel.PitStopsRequiredByFuel` and race classification keep their runtime inputs.
 
-The Fuel Model consumes the selected runtime projection lap time and combines it with:
-- session time remaining,
-- planner after-zero allowance,
-- live after-zero estimate once timer-zero has actually been observed.
+[CORE 030D](../../Internal/Racing_DEV_030D.md#race-distance) · Check IsRace, then use ReadRaceLimits for the current session’s explicit lap and time declarations. FuelProjectionMath.ResolveRaceDistance qualifies these before publication. The planner can independently detect a later race during practice.
 
-Session-phase authority is intentionally split:
-- SessionState `2/3` (grid/formation): timed-race lookahead uses race definition authority `CurrentSessionInfo._SessionTime` with runtime elapsed `SessionTime` (`remaining = max(0, _SessionTime - SessionTime)`), so baseline fuel-to-end outputs are not driven by near-zero live countdown behavior before green.
-- SessionState `4` (race-running): projection returns to the normal live running path.
-
-If the runtime projection path is invalid, the subsystem can still fall back to sim-provided laps-remaining behavior.
+- Before green use the full declared race. From running use leader-relative SessionLapsRemainEx including the current lap. Use a positive normalized count only when Ex is absent. Respect native zero. Reject fractional, excessive and unbounded counts. Do not subtract the player's completed laps.
+- For timed races convert the valid countdown with selected pace and applicable after-zero allowance. For real dual limits use the clock only if that horizon is shorter than the valid lap budget at that pace. A lap basis has no timed extension. A missing running count on a declared lap race cannot unlock a long administrative timer.
+- Publish distance before burn is available. Reset smoothing on discrete count changes. Use the selected distance for required litres and the positive shortfall against measured fuel. Round the shortfall divided by usable tank capacity up for fuel visits. Check validity before interpreting zero. Prescribed plan visits stay separate.
+- Fuel measurement and PER LAP still occur at the physical line. The existing quality gate grades the frozen fuel interval when its lap can be scored. Late scoring does not start another interval or request another snapshot.
 
 ### 6) Pit math and stint guidance
 Using current fuel, stable burn, projection laps, runtime tank-cap authority, and pit-menu add intent, the subsystem computes:
