@@ -10851,6 +10851,8 @@ namespace LaunchPlugin
             _leaderCheckeredSessionTime = double.NaN;
             _driverCheckeredSessionTime = double.NaN;
             _overallFinishTime = _classFinishTime = double.NaN;
+            _finishTimingToken = _pendingFinishToken = null;
+            _finishTimingSessionType = string.Empty;
             _afterZeroResultLogged = false;
             _overallLeaderHasFinished = false;
             _classLeaderHasFinished = false;
@@ -11478,7 +11480,11 @@ namespace LaunchPlugin
             }
 
             ClearFuelInstructionOutputs();
-            ResetFinishTimingState();
+            // A transient token or type change alone cannot retire a verified finish.
+            // Explicit recovery and a new observation still retire immediately.
+            if (!sessionTransitionReset || _engineer.Current.NewObservation ||
+                !IsRaceSession(_finishTimingSessionType))
+                ResetFinishTimingState();
             ResetSmoothedOutputs();
             _pendingSmoothingReset = true;
             ResetBrakeCaptureState();
@@ -25786,12 +25792,8 @@ namespace LaunchPlugin
                 $"class={Extra(_classFinishTime)} pred={_afterZeroUsedSeconds:F1}s lapsPred={_lastProjectedLapsRemaining:F2}");
         }
 
-        private long _finishTimingSessionId = -1;
         private string _finishTimingSessionType = string.Empty;
-        private bool _finishTimingSessionChangeDeferredInActiveLifecycle;
-        private bool _finishTimingHasPendingSessionIdentity;
-        private long _finishTimingPendingSessionId = -1;
-        private string _finishTimingPendingSessionType = string.Empty;
+        private string _finishTimingToken, _pendingFinishToken;
 
         private void UpdateFinishTiming(
      PluginManager pluginManager,
@@ -25806,103 +25808,77 @@ namespace LaunchPlugin
             int sessionStateNumeric = ReadSessionStateInt(pluginManager);
             bool hasSessionState = sessionStateNumeric > 0;
 
-            // Reset cleanly on true session change, but do not tear down an active post-finish lifecycle
-            // due to transient identity churn in replay/telemetry while SessionState remains post-finish.
-            bool sessionIdentityChanged = sessionId != _finishTimingSessionId || sessionType != _finishTimingSessionType;
-            bool inPostFinishLifecycle = hasSessionState && sessionStateNumeric >= 5;
-            bool activeFinishSnapshot = _raceFinishClassSnapshotActive || _raceFinishPlayerSnapshotActive;
-            bool checkeredFlag = ReadFlagBool(
-                pluginManager,
-                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckeredFlag",
-                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckered"
-            );
-
-            bool shouldDeferSessionReset = sessionIdentityChanged && isRace && inPostFinishLifecycle && activeFinishSnapshot;
-
-            // If transient deferred churn has already reverted to the currently active session identity,
-            // drop the stale pending identity so it cannot be incorrectly applied on a later real change.
-            if (_finishTimingHasPendingSessionIdentity && !sessionIdentityChanged)
-            {
-                _finishTimingHasPendingSessionIdentity = false;
-                _finishTimingPendingSessionId = -1;
-                _finishTimingPendingSessionType = string.Empty;
-                _finishTimingSessionChangeDeferredInActiveLifecycle = false;
-            }
-
-            if (sessionIdentityChanged)
-            {
-                if (shouldDeferSessionReset)
-                {
-                    _finishTimingHasPendingSessionIdentity = true;
-                    _finishTimingPendingSessionId = sessionId;
-                    _finishTimingPendingSessionType = sessionType ?? string.Empty;
-
-                    if (!_finishTimingSessionChangeDeferredInActiveLifecycle)
-                    {
-                        SimHub.Logging.Current.Info($"[LalaPlugin:Finish] session_change deferred in_active_finish_lifecycle state={sessionStateNumeric}");
-                    }
-
-                    _finishTimingSessionChangeDeferredInActiveLifecycle = true;
-                }
-                else
-                {
-                    _finishTimingSessionChangeDeferredInActiveLifecycle = false;
-                    _afterZeroResultLogged = false;
-                    ResetFinishTimingState();
-
-                    if (FuelCalculator != null && FuelCalculator.IsLiveDetectRace)
-                    {
-                        UpdateLiveFuelCalcs(data, pluginManager);
-                    }
-
-                    bool pendingStillMatchesCurrentObservedIdentity =
-                        _finishTimingHasPendingSessionIdentity &&
-                        _finishTimingPendingSessionId == sessionId &&
-                        string.Equals(_finishTimingPendingSessionType ?? string.Empty, sessionType ?? string.Empty, StringComparison.Ordinal);
-
-                    if (pendingStillMatchesCurrentObservedIdentity)
-                    {
-                        _finishTimingSessionId = _finishTimingPendingSessionId;
-                        _finishTimingSessionType = _finishTimingPendingSessionType ?? string.Empty;
-                    }
-                    else
-                    {
-                        _finishTimingSessionId = sessionId;
-                        _finishTimingSessionType = sessionType ?? string.Empty;
-                    }
-
-                    _finishTimingHasPendingSessionIdentity = false;
-                    _finishTimingPendingSessionId = -1;
-                    _finishTimingPendingSessionType = string.Empty;
-                }
-            }
-
+            bool knownPair = sessionId >= 0 && _lastSubSessionId >= 0;
+            bool changed = knownPair && !string.Equals(_finishTimingToken, _currentSessionToken, StringComparison.Ordinal);
             if (!isRace)
             {
-                _nonRaceFinishTickStreak++;
-                if (_nonRaceFinishTickStreak >= 3)
-                {
-                    if (OverallLeaderHasFinished || ClassLeaderHasFinished || LeaderHasFinished || RaceLastLapLikely || RaceEndPhase != 0)
-                    {
-                        SimHub.Logging.Current.Info("[LalaPlugin:Finish] reset trigger=non_race_sustained ticks=3");
-                    }
-
-                    ResetFinishTimingState();
-                }
-
+                _lastCompletedLapForFinish = -1;
                 _prevRunningClock = _prevSessionTimeRemain = double.NaN;
+                if (IsRaceSession(_finishTimingSessionType))
+                {
+                    if (string.IsNullOrWhiteSpace(sessionType) ||
+                        string.Equals(sessionType, "Unknown", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _nonRaceFinishTickStreak = 0;
+                        return;
+                    }
+                    if (++_nonRaceFinishTickStreak < 3) return;
+                }
+                else if (!changed && _finishTimingSessionType == sessionType) return;
+            }
+            _nonRaceFinishTickStreak = 0;
+            bool checkeredFlag = isRace && ReadFlagBool(
+                pluginManager,
+                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckeredFlag",
+                "DataCorePlugin.GameRawData.Telemetry.SessionFlagsDetails.IsCheckered");
+            bool hasFinish = OverallLeaderHasFinished || ClassLeaderHasFinished ||
+                _raceFinishPlayerSnapshotActive || _raceFinishClassSnapshotActive ||
+                !double.IsNaN(_driverCheckeredSessionTime);
+            bool restart = hasSessionState && sessionStateNumeric < 4 && completedLaps == 0 &&
+                (_finishTimingLastSessionState >= 4 || hasFinish);
+
+            // The position snapshot may clear before timing. Hold the verified
+            // result through post-race churn, never apply a vanished pending pair.
+            if (isRace && changed && hasFinish && !restart &&
+                (!hasSessionState || sessionStateNumeric >= 5 ||
+                 (sessionStateNumeric == 4 && (checkeredFlag ||
+                    (completedLaps > 0 && _pendingFinishToken != _currentSessionToken)))))
+            {
+                if (_pendingFinishToken == null)
+                    SimHub.Logging.Current.Info($"[LalaPlugin:Finish] session_change deferred in_active_finish_lifecycle state={sessionStateNumeric}");
+                _pendingFinishToken = _currentSessionToken;
+                _lastCompletedLapForFinish = -1;
+                _prevSessionTimeRemain = double.NaN;
                 return;
             }
-
-            _nonRaceFinishTickStreak = 0;
+            _pendingFinishToken = null;
+            if (changed || restart || !isRace || !IsRaceSession(_finishTimingSessionType))
+            {
+                ResetFinishTimingState();
+                _finishTimingToken = knownPair ? _currentSessionToken : null;
+                _finishTimingSessionType = sessionType ?? string.Empty;
+                if (FuelCalculator != null && FuelCalculator.IsLiveDetectRace)
+                    UpdateLiveFuelCalcs(data, pluginManager);
+            }
+            if (!isRace) return;
 
             bool overallBefore = OverallLeaderHasFinished;
             bool classBefore = ClassLeaderHasFinished;
             bool hasRemain = IsFiniteNonNegative(sessionTimeRemain);
             const string info = "DataCorePlugin.GameRawData.CurrentSessionInfo.";
-            bool isTimedRace = SafeReadBool(pluginManager, info + "IsLimitedTime", false) &&
-                (!SafeReadBool(pluginManager, info + "IsLimitedSessionLaps", false) ||
-                 SafeReadDouble(pluginManager, "DataCorePlugin.GameRawData.Telemetry.SessionLapsRemainEx", 0) > 0);
+            bool isTimedRace = false;
+            if (SafeReadBool(pluginManager, info + "IsLimitedTime", false))
+            {
+                object rawLaps = null;
+                try { rawLaps = pluginManager?.GetPropertyValue(info + "IsLimitedSessionLaps"); }
+                catch (Exception) { /* No format evidence for timer expiry. */ }
+                if (TryCoerceBool(rawLaps, out bool byLaps))
+                {
+                    double left = byLaps ? SafeReadDouble(pluginManager,
+                        "DataCorePlugin.GameRawData.Telemetry.SessionLapsRemainEx", 0) : 0;
+                    isTimedRace = !byLaps || (left > 0 && left < 32767 && left == Math.Truncate(left));
+                }
+            }
             if (sessionStateNumeric < 4 || sessionTime < _prevRunningClock || sessionTime < _timerZeroSessionTime)
             {
                 _timerZeroSeen = false;

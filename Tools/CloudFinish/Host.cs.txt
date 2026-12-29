@@ -75,6 +75,8 @@ namespace LaunchPlugin
         enum MonitorSeverity { Caution }
         object timed=true, lapLimited=false, remainingLaps;
         bool playback;
+        // Tick calls recovery exclusively for automatic session transitions.
+        const bool sessionTransitionReset = true;
         readonly GameData data = new GameData();
         bool multi=false, alias=false;
         int classIdx=0, classFlags=0;

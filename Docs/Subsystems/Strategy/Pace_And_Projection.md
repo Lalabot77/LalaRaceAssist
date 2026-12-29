@@ -1,5 +1,11 @@
 # Pace and Projection
 
+## Racing DEV · Finish evidence
+
+CORE 030E · UpdateFinishTiming owns the first verified driver finish. Arm from an eligible running lap, require a one-lap advance with a checkered flag and advancing valid clock, and reject cooldown, jumps or entry after the leader flag. Preserve independent first overall and class times. Temporary loss of the selected leader cannot move that clock. Only a verified driver finish supplies the final driver diagnostic. No timing change to planned coverage or physical fuel.
+
+A type or token change can run recovery on either side of timing. Defer transient post-finish token changes, re-evaluate the current pair on return to running and clear on a new grid, sustained non-race, explicit reset or new observation. A repeated temporary session key cannot preserve a retired result. Do not infer a timed-only race from a missing lap-limit flag.
+
 ## Racing DEV · Crossing and scoring
 
 [030D evidence](../../Internal/Racing_DEV_030D.md#scoring) · DetectLapCrossing still owns the physical line. Freeze the lap number, fuel, condition, pit, warm-up, incident, profile and sector evidence for grading. The shared player frame checks a reset lap clock against the previous start, completed lap, raw result and any indexed confirmation. A match may arrive on the same callback or within three session seconds. Skipped counters, a changed driver or generation, stale frames and seeks invalidate the join. Do not backfill a missing lap with the previous result. Equal times on successive proven laps are valid.
