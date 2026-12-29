@@ -1191,6 +1191,8 @@ namespace LaunchPlugin
         private double _prevRunningClock = double.NaN;
         private double _leaderCheckeredSessionTime = double.NaN;
         private double _driverCheckeredSessionTime = double.NaN;
+        private double _overallFinishTime = double.NaN;
+        private double _classFinishTime = double.NaN;
         private bool _leaderHasFinished;
         private bool _overallLeaderHasFinished;
         private bool _classLeaderHasFinished;
@@ -10848,6 +10850,8 @@ namespace LaunchPlugin
             _prevRunningClock = double.NaN;
             _leaderCheckeredSessionTime = double.NaN;
             _driverCheckeredSessionTime = double.NaN;
+            _overallFinishTime = _classFinishTime = double.NaN;
+            _afterZeroResultLogged = false;
             _overallLeaderHasFinished = false;
             _classLeaderHasFinished = false;
             _overallLeaderHasFinishedValid = false;
@@ -25763,46 +25767,23 @@ namespace LaunchPlugin
 
         private double ComputeObservedExtraSeconds(double finishSessionTime)
         {
-            if (double.IsNaN(finishSessionTime) || finishSessionTime <= 0.0)
-            {
-                return 0.0;
-            }
+            if (!_timerZeroSeen || !IsFiniteNonNegative(_timerZeroSessionTime) ||
+                !IsFinitePositive(finishSessionTime) || finishSessionTime < _timerZeroSessionTime)
+                return double.NaN;
 
-            if (_timerZeroSeen && !double.IsNaN(_timerZeroSessionTime))
-            {
-                return Math.Max(0.0, finishSessionTime - _timerZeroSessionTime);
-            }
-
-            return 0.0;
+            return finishSessionTime - _timerZeroSessionTime;
         }
 
-        private void MaybeLogAfterZeroResult(double sessionTime, bool sessionEnded)
+        private void MaybeLogAfterZeroResult()
         {
-            if (_afterZeroResultLogged || !sessionEnded)
-            {
-                return;
-            }
-
-            double leaderExtra = double.IsNaN(_leaderCheckeredSessionTime)
-                ? double.NaN
-                : ComputeObservedExtraSeconds(_leaderCheckeredSessionTime);
-            double driverExtra = ComputeObservedExtraSeconds(_driverCheckeredSessionTime);
-
-            if (driverExtra <= 0.0 && sessionTime > 0.0)
-            {
-                driverExtra = ComputeObservedExtraSeconds(sessionTime);
-            }
-
-            string leaderText = double.IsNaN(leaderExtra)
-                ? "n/a"
-                : $"{leaderExtra:F1}s";
-            string driverText = $"{driverExtra:F1}s";
-
-            SimHub.Logging.Current.Info(
-                $"[LalaPlugin:After0Result] driver={driverText} leader={leaderText} " +
-                $"pred={_afterZeroUsedSeconds:F1}s lapsPred={_lastProjectedLapsRemaining:F2}");
+            if (_afterZeroResultLogged || !IsFinitePositive(_driverCheckeredSessionTime)) return;
 
             _afterZeroResultLogged = true;
+            string Extra(double observed) => FormatSecondsWithSuffix(ComputeObservedExtraSeconds(observed));
+            SimHub.Logging.Current.Info(
+                $"[LalaPlugin:After0Result] driver={Extra(_driverCheckeredSessionTime)} " +
+                $"leader={Extra(_leaderCheckeredSessionTime)} overall={Extra(_overallFinishTime)} " +
+                $"class={Extra(_classFinishTime)} pred={_afterZeroUsedSeconds:F1}s lapsPred={_lastProjectedLapsRemaining:F2}");
         }
 
         private long _finishTimingSessionId = -1;
@@ -25915,6 +25896,8 @@ namespace LaunchPlugin
 
             _nonRaceFinishTickStreak = 0;
 
+            bool overallBefore = OverallLeaderHasFinished;
+            bool classBefore = ClassLeaderHasFinished;
             bool hasRemain = IsFiniteNonNegative(sessionTimeRemain);
             const string info = "DataCorePlugin.GameRawData.CurrentSessionInfo.";
             bool isTimedRace = SafeReadBool(pluginManager, info + "IsLimitedTime", false) &&
@@ -26194,6 +26177,12 @@ namespace LaunchPlugin
                 SimHub.Logging.Current.Info("[LalaPlugin:Finish] class_finish trigger=single_class_mirror source=overall");
             }
 
+            double observedTime = IsFinitePositive(sessionTime) ? sessionTime : double.NaN;
+            if (!overallBefore && OverallLeaderHasFinished && double.IsNaN(_overallFinishTime))
+                _overallFinishTime = observedTime;
+            if (!classBefore && ClassLeaderHasFinished && double.IsNaN(_classFinishTime))
+                _classFinishTime = observedTime;
+
             bool derivedLeaderBefore = LeaderHasFinished;
             bool derivedLeaderAfter = isMultiClassSession
                 ? (ClassLeaderHasFinishedValid && ClassLeaderHasFinished)
@@ -26202,60 +26191,47 @@ namespace LaunchPlugin
 
             if (!derivedLeaderBefore && derivedLeaderAfter)
             {
-                _leaderCheckeredSessionTime = sessionTime;
+                _leaderCheckeredSessionTime = isMultiClassSession ? _classFinishTime : _overallFinishTime;
                 SimHub.Logging.Current.Info(
                     $"[LalaPlugin:Finish] leader_finish trigger=derived source={(isMultiClassSession ? "class" : "overall")} " +
                     $"session_state={sessionStateNumeric} timer0_seen={_timerZeroSeen} phase={RaceEndPhaseText}");
             }
 
-            bool lapCompleted =
-                (_lastCompletedLapForFinish >= 0) &&
-                (completedLaps > _lastCompletedLapForFinish);
-
-            _lastCompletedLapForFinish = _driverAuthority.Samples ? completedLaps : -1;
+            int previousLap = _lastCompletedLapForFinish;
+            double priorClock = _prevRunningClock;
+            _lastCompletedLapForFinish = -1;
             _prevSessionTimeRemain = isTimedRace && hasRemain && sessionStateNumeric == 4 ? sessionTimeRemain : double.NaN;
             _prevRunningClock = IsFiniteNonNegative(sessionTime) ? sessionTime : double.NaN;
 
-            bool sessionEnded = hasSessionState && sessionStateNumeric >= 5;
+            // Only an observed racing interval can finish. While waiting for the
+            // player, retain the same lap through the overall or class flag.
+            if (!double.IsNaN(_driverCheckeredSessionTime) || !_driverAuthority.Samples ||
+                sessionId < 0 || _lastSubSessionId < 0 || completedLaps < 0 || double.IsNaN(observedTime) ||
+                (sessionStateNumeric != 4 && sessionStateNumeric != 5)) return;
 
-            if (_driverAuthority.Samples && lapCompleted && checkeredFlag)
-            {
-                _driverCheckeredSessionTime = sessionTime;
+            if ((sessionStateNumeric == 4 && !checkeredFlag) ||
+                (previousLap == completedLaps && sessionTime >= priorClock))
+                _lastCompletedLapForFinish = completedLaps;
 
-                bool leaderCheckeredKnown = !double.IsNaN(_leaderCheckeredSessionTime);
-                double leaderExtra = leaderCheckeredKnown
-                    ? ComputeObservedExtraSeconds(_leaderCheckeredSessionTime)
-                    : double.NaN;
-                double driverExtra = ComputeObservedExtraSeconds(_driverCheckeredSessionTime);
+            if (!checkeredFlag || previousLap < 0 || completedLaps - previousLap != 1 ||
+                !(sessionTime > priorClock)) return;
 
-                string leaderAfterZeroText = leaderCheckeredKnown
-                    ? $"{leaderExtra:F1}s"
-                    : "n/a";
+            _driverCheckeredSessionTime = sessionTime;
+            double driverExtra = ComputeObservedExtraSeconds(sessionTime);
+            double leaderExtra = ComputeObservedExtraSeconds(_leaderCheckeredSessionTime);
+            SimHub.Logging.Current.Info(
+                $"[LalaPlugin:Finish] finish_latch trigger=driver_checkered timer0_s={FormatSecondsOrNA(_timerZeroSessionTime)} " +
+                $"leader_chk_s={FormatSecondsOrNA(_leaderCheckeredSessionTime)} driver_chk_s={FormatSecondsOrNA(_driverCheckeredSessionTime)} " +
+                $"leader_after0_s={FormatSecondsWithSuffix(leaderExtra)} driver_after0_s={FormatSecondsOrNA(driverExtra)} " +
+                $"leader_finished={LeaderHasFinished} class_finished={ClassLeaderHasFinished} overall_finished={OverallLeaderHasFinished} " +
+                $"session_remain_s={FormatSecondsOrNA(sessionTimeRemain)}");
+            MaybeLogAfterZeroResult();
 
-                SimHub.Logging.Current.Info(
-                    $"[LalaPlugin:Finish] finish_latch trigger=driver_checkered timer0_s={FormatSecondsOrNA(_timerZeroSessionTime)} " +
-                    $"leader_chk_s={FormatSecondsOrNA(_leaderCheckeredSessionTime)} driver_chk_s={FormatSecondsOrNA(_driverCheckeredSessionTime)} " +
-                    $"leader_after0_s={leaderAfterZeroText} driver_after0_s={driverExtra:F1} " +
-                    $"leader_finished={LeaderHasFinished} class_finished={ClassLeaderHasFinished} overall_finished={OverallLeaderHasFinished} " +
-                    $"session_remain_s={FormatSecondsOrNA(sessionTimeRemain)}"
-                );
-
-                SessionSummaryRuntime.OnDriverCheckered(
-                    _currentSessionToken,
-                    completedLaps,
-                    data.NewData?.Fuel ?? 0.0,
-                    driverExtra,
-                    null,
-                    _engineer.Current.Replay == true,
-                    sessionTime,
-                    _actualFuel.Open);
-
-                MaybeLogAfterZeroResult(sessionTime, sessionEnded);
-            }
-            else if (sessionEnded)
-            {
-                MaybeLogAfterZeroResult(sessionTime, sessionEnded);
-            }
+            // Existing numeric Summary contract. Only diagnostics can express unavailable.
+            SessionSummaryRuntime.OnDriverCheckered(
+                _currentSessionToken, completedLaps, data.NewData?.Fuel ?? 0.0,
+                double.IsNaN(driverExtra) ? 0.0 : driverExtra, null,
+                _engineer.Current.Replay == true, sessionTime, _actualFuel.Open);
         }
 
         private static string CompactPercent(string value)

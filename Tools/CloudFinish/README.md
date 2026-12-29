@@ -10,6 +10,10 @@ python3 -B Tools/Test-Driver.py
 
 The first runner exercises status handling. The campaign defaults to current files with accepted-main expectations. The independent [#969 runner](../../Docs/Internal/Automated_Regression_Testing.md) uses the current checkout. Keep its six KNOWN #942 probes visible. Record the commands, commit, working tree state, SDK, console output and exit codes separately. Neither runner modifies the production project. No required CI gate is added.
 
+## Racing DEV checks
+
+Run `python3 -B Tools/CloudFinish/run.py --integrity` separately for synthetic temporary and positive keys, host playback, dual limits, same-key starts, late flags and unavailable elapsed time. These additional controls keep the original 39,905 assertion IDs and counts intact. The host models timing callbacks, not the external simulator, full observation retirement or permanent Summary storage.
+
 ## Pinned comparisons
 
 Run the following in this checkout with the named commits available in the local Git object store. Fetch the trusted branches from origin first if needed. The profile selects expectations, never source. An explicit revision selects production and original Engineer sources. The fixtures always come from this checkout.

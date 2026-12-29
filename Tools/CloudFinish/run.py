@@ -174,7 +174,7 @@ if __name__ == "__main__":
     parser.add_argument("--revision", help="trusted Git revision, default working tree")
     parser.add_argument("--parent", help="independent comparison revision for --parity")
     modes = parser.add_mutually_exclusive_group()
-    for name in ("allowance", "clock-only", "summary", "shadow", "engineer", "pure", "parity", "live", "release", "debug-probe"):
+    for name in ("allowance", "clock-only", "summary", "shadow", "engineer", "pure", "parity", "live", "release", "debug-probe", "integrity"):
         modes.add_argument("--"+name, dest="mode", action="store_const", const="--"+name)
     parser.add_argument("--strict", action="store_true", help="require proposed #919 outcomes")
     opts = parser.parse_args()

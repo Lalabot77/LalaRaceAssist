@@ -131,6 +131,11 @@ namespace LaunchPlugin
             if (Array.IndexOf(args,"--pure") >= 0) { Suite("pure",Pure); return failures==0 ? 0 : 1; }
             if (Array.IndexOf(args,"--shadow") >= 0) { Suite("shadow",Shadow); return failures==0 ? 0 : 1; }
             if (Array.IndexOf(args,"--summary") >= 0) { Summary(); return 0; }
+            if (Array.IndexOf(args,"--integrity") >= 0)
+            {
+                Suite("finish integrity", Integrity);
+                return failures == 0 ? 0 : 1;
+            }
             Suite("countdown",Countdown);
             if (Array.IndexOf(args,"--clock-only") < 0)
             {
