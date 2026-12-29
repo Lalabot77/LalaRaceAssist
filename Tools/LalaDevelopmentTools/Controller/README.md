@@ -1,6 +1,8 @@
-# WORKFLOW 002IB5B4 — Local controller
+# WORKFLOW 002IB5B5 — Local controller
 
-**[002IB5B4 independent witness identity](../Witness_002IB5B4.md) · targeted PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [idle correction](../Availability_002IB5B3.md). Pending metadata can complete only on the original living process within the initial cutoff. An independent worker startup failure blocked the first refusal. Hold installed idle qualification. Windows endurance remains open.
+**[002IB5B5 guard startup](../Startup_002IB5B5.md) · startup PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [witness checks](../Witness_002IB5B4.md). Guard handles survive partial startup. Both observers must confirm the same worker exits before release. The bounded stress profile passed. Hold installed idle qualification after a Pending host-window refusal during shutdown. Windows endurance remains open.
+
+[Startup fixtures](Test-Startup.ps1) use disposable Windows processes. Run the Target profile for fault injection and Stress for the fixed 13 attempts before the default [combined profile](Test-Combined.ps1). Retain both creation records, the Arm journal, worker startup records and the holder’s terminal proof with the private campaign evidence. Missing proof preserves the outstanding claim.
 
 Keep [WitnessIdentity.ps1](WitnessIdentity.ps1), [Watch-Forwarding.ps1](Watch-Forwarding.ps1), [WindowsExchange.cs.txt](WindowsExchange.cs.txt) and [Forwarding.ps1](../Forwarding.ps1) together. The witness retains discovery and per-query records. An identity requires consistent metadata in a single observation before the earlier of discovery +1 s or the applicable cap. Incomplete, contradictory and context records cannot prove a launcher identity. Retirement requires separate exit evidence. The archive grants no dispatch or recovery authority. [Test-Observation.ps1](Test-Observation.ps1) includes [Test-Witness.ps1](Test-Witness.ps1).
 

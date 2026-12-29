@@ -1,3 +1,7 @@
+## WORKFLOW 002IB5B5 — Independent Guard Startup Reliability Correction (#881)
+
+[Guard startup and evidence](../../Tools/LalaDevelopmentTools/Startup_002IB5B5.md) · OWNER REVIEW · **startup PASS, combined FAIL 0/3** at `840e369b`. Startup retains each worker’s original handle before peer creation. The keyed self-probe retains the 1,800 ms wait. The controller and holder must agree on worker exits. Stress verified 25 exits across 13 attempts, including four intentional refusals. A separate targeted idle read exhausted the existing reread with sharing error 32. Development Tools 0.6.2.0 is unchanged. Hold installed idle qualification after a Pending host-window refusal during shutdown. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.
+
 ## WORKFLOW 002IB5B4 — Independent Witness Identity Completion Correction (#881)
 
 [Witness and verification](../../Tools/LalaDevelopmentTools/Witness_002IB5B4.md) · OWNER REVIEW · **targeted PASS, combined FAIL 0/3** at `660b8cd3`. The independent witness retains the first discovery and checks pending metadata on the original handle within existing cutoffs. Development Tools 0.6.2.0 unchanged. All 12 witness checks passed. The first refusal stopped at the primary guard self-probe timeout before dispatch. No retry. Hold installed idle qualification for independent startup and shutdown evidence review. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.
