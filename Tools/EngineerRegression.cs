@@ -82,6 +82,23 @@ internal static class EngineerRegression
         Check(session.Storage == "Replay" && !System.IO.Directory.Exists(folder),
             "long replay never creates live history");
 
+        // Same raw 0:0, separate local generations. No recoverable store, even connected.
+        foreach (bool replay in new[] { false, true })
+        {
+            frame.SessionId = frame.SubSessionId = 0;
+            frame.Replay = replay;
+            frame.Generation++;
+            Sample(false);
+            session.Flush();
+            Check(session.Storage == "Temporary" && session.Record.Actual.Count == 0 &&
+                !System.IO.Directory.Exists(folder), "zero session cannot open or inherit history");
+            var previous = session.Record;
+            frame.Generation++;
+            Sample(false);
+            Check(!ReferenceEquals(previous, session.Record), "new zero generation retires old record");
+        }
+        frame.SessionId = frame.SubSessionId = 1;
+
         // Seed an independent synthetic store, then simulate a restart at the same frame.
         var store = new EngineerStore(folder,e.Key);
         store.Save(Newtonsoft.Json.JsonConvert.SerializeObject(e.Snapshot()));
@@ -1381,7 +1398,7 @@ internal static class EngineerRegression
             [t+"PlayerCarIdx"] = 0, [t+"CamCarIdx"] = 0, [d+"DriverCarIdx"] = 0,
             [d+"DriverUserID"] = 1, [y+"WeekendInfo.TeamRacing"] = 1, [g+"Spectating"] = false,
             [g+"IsReplay"] = true, [t+"SessionTime"] = 0, [t+"SessionNum"] = 0,
-            [y+"WeekendInfo.SubSessionID"] = 55, [r+"CarIdx"] = 0, [r+"TeamID"] = 2,
+            [y+"WeekendInfo.SessionID"] = 44, [y+"WeekendInfo.SubSessionID"] = 55, [r+"CarIdx"] = 0, [r+"TeamID"] = 2,
             [r+"CarNumber"] = "01", [r+"UserID"] = 1, [t+"IsOnTrack"] = true, [t+"IsOnTrackCar"] = true
         };
         var ctx = new EngineerContext();

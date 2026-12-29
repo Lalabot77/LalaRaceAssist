@@ -23,6 +23,17 @@ namespace LaunchPlugin
         private static double _validFuelUsedSumLiters;
         private static int? _maxPitStopIndexSeen;
 
+        // A new observation can carry the same raw 0:0 key. Retire the prior trace
+        // without emitting a synthetic finish or writing an invented session ID.
+        internal static void RetireObservation()
+        {
+            lock (Sync)
+            {
+                _greenSeen = false;
+                _activeSessionKey = _activeTraceFile = string.Empty;
+            }
+        }
+
         public static void OnRaceSessionStart(
             string sessionKey,
             string sessionType,

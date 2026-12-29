@@ -36,7 +36,7 @@
                      bool observer = false, bool team = false, bool race = true, bool? service = null)
         {
             var f = new EngineerFrame { Time=sessionTime, SessionState=state, Entry="car",
-                Replay=true, TeamRace=team, Spectating=observer, Local=1, Player=1, Active=observer?2:1,
+                Replay=false, SimulatorPlayback=false, GamePlayback=false, TeamRace=team, Spectating=observer, Local=1, Player=1, Active=observer?2:1,
                 Driving=!observer, Generation=1, Received=System.Diagnostics.Stopwatch.GetTimestamp() };
             _driverAuthority.Observe(f);
             _pitObservation.Update(f,lane,lane,box?0:60);

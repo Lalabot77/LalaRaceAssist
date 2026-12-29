@@ -3384,8 +3384,9 @@ namespace LaunchPlugin
                 return false;
             }
 
-            var stack = ActiveProfile.EnsureShiftStack(_shiftAssistActiveGearStackId);
-            return stack.ShiftLocked[gear - 1];
+            return ActiveProfile.ShiftAssistStacks != null &&
+                ActiveProfile.ShiftAssistStacks.TryGetValue(_shiftAssistActiveGearStackId ?? "Default", out var stack) &&
+                stack?.ShiftLocked?.Length >= gear && stack.ShiftLocked[gear - 1];
         }
 
         private bool IsShiftAssistLearnSavedPulseActive()
@@ -4072,7 +4073,7 @@ namespace LaunchPlugin
                     : (CurrentTrackName ?? string.Empty);
         }
 
-        private void ResetConfidenceForNewCombo(string sessionType)
+        private void ClearFuelSeeds()
         {
             _seedDryFuelPerLap = 0.0;
             _seedDrySampleCount = 0;
@@ -4080,6 +4081,11 @@ namespace LaunchPlugin
             _seedWetSampleCount = 0;
             _seedCarModel = string.Empty;
             _seedTrackKey = string.Empty;
+        }
+
+        private void ResetConfidenceForNewCombo(string sessionType)
+        {
+            ClearFuelSeeds();
             ResetLiveFuelModelForNewSession(sessionType, false);
 
             try
@@ -4997,7 +5003,7 @@ namespace LaunchPlugin
                         _lastValidLapNumber = completedLapsNow;
                         _lastValidLapWasWet = lapConditionWet;
 
-                        if (_lastValidLapMs > 0)
+                        if (_lastValidLapMs > 0 && CanLearnActiveProfile)
                         {
                             bool pbAccepted = ProfilesViewModel.TryUpdatePBByCondition(
                                 CurrentCarModel,
@@ -5165,7 +5171,7 @@ namespace LaunchPlugin
                             wetReady ? _avgWetFuelPerLap : 0, wetReady ? _minWetFuelPerLap : 0,
                             wetReady ? _maxWetFuelPerLap : 0, wetReady ? _validWetLaps : 0);
 
-                        if (ActiveProfile != null)
+                        if (CanLearnActiveProfile)
                         {
                             var trackRecord = ActiveProfile.FindTrack(CurrentTrackKey)
                                 ?? ActiveProfile.ResolveTrackByNameOrKey(CurrentTrackName);
@@ -5224,7 +5230,7 @@ namespace LaunchPlugin
                         }
                     }
 
-                    if (recordPaceForStats && ActiveProfile != null)
+                    if (recordPaceForStats && CanLearnActiveProfile)
                     {
                         var trackRecord = ActiveProfile.FindTrack(CurrentTrackKey)
                             ?? ActiveProfile.ResolveTrackByNameOrKey(CurrentTrackName);
@@ -6119,7 +6125,7 @@ namespace LaunchPlugin
 
         // Save the refuel rate into the active car profile and persist profiles.json.
         // Locked first-fill fail-safe: if locked but existing stored rate is unusable, allow one population save.
-        private RefuelRateSaveOutcome SaveRefuelRateToActiveProfile(double rateLps, out double runtimeRateLps)
+        private RefuelRateSaveOutcome SaveRefuelRateToActiveProfile(double rateLps, out double runtimeRateLps, bool telemetry = true)
         {
             runtimeRateLps = rateLps;
             try
@@ -6141,6 +6147,7 @@ namespace LaunchPlugin
                         // Locked fail-safe first-fill path: permit initial population when no usable stored value exists.
                     }
 
+                    if (telemetry && !_driverAuthority.CanLearnProfile) return RefuelRateSaveOutcome.InMemoryOnly;
                     ActiveProfile.RefuelRate = rateLps;   // property already exists on CarProfile
                     runtimeRateLps = ActiveProfile.RefuelRate;
                     if (ProfilesViewModel?.TrySaveProfiles(ActiveProfile) != true)
@@ -6164,7 +6171,7 @@ namespace LaunchPlugin
         public bool SaveRefuelRateToActiveProfile(double rateLps)
         {
             double ignoredRuntimeRate;
-            return SaveRefuelRateToActiveProfile(rateLps, out ignoredRuntimeRate) == RefuelRateSaveOutcome.Saved;
+            return SaveRefuelRateToActiveProfile(rateLps, out ignoredRuntimeRate, telemetry: false) == RefuelRateSaveOutcome.Saved;
         }
 
         private enum TireChangeTimeSaveOutcome
@@ -6205,6 +6212,7 @@ namespace LaunchPlugin
                         SimHub.Logging.Current.Info($"[LalaPlugin:Tyre Learn] locked first-fill allowed for '{ActiveProfile.ProfileName}' (candidate {seconds:F1}s).");
                     }
 
+                    if (!CanLearnActiveProfile) return TireChangeTimeSaveOutcome.InMemoryOnly;
                     ActiveProfile.TireChangeTime = seconds;
                     runtimeSeconds = ActiveProfile.TireChangeTime;
                     return ProfilesViewModel?.TrySaveProfiles(ActiveProfile) == true
@@ -7398,6 +7406,7 @@ namespace LaunchPlugin
         private bool _pitTyreControlLastIsOnTrackCar;
         private bool _pitTyreControlHasIsOnTrackCarSample;
 
+        private bool _summaryStartPending;
         private string _lastSeenCar = "";
         private string _lastSeenTrack = "";
         private string _lastSnapshotCar = string.Empty;
@@ -7946,7 +7955,7 @@ namespace LaunchPlugin
         private const int ShiftAssistGearZeroHoldMs = 250;
         private const int ShiftAssistLearnSavePulseMs = 250;
         private readonly ShiftAssistEngine _shiftAssistEngine = new ShiftAssistEngine();
-        private readonly ShiftAssistLearningEngine _shiftAssistLearningEngine = new ShiftAssistLearningEngine();
+        private ShiftAssistLearningEngine _shiftAssistLearningEngine = new ShiftAssistLearningEngine();
         private readonly PitCommandEngine _pitCommandEngine = new PitCommandEngine();
         private readonly PitFuelControlEngine _pitFuelControlEngine;
         private readonly PitTyreControlEngine _pitTyreControlEngine;
@@ -10075,6 +10084,12 @@ namespace LaunchPlugin
 
             // Round & persist
             double rounded = Math.Round(loss, 2);
+            if (!CanLearnActiveProfile)
+            {
+                if (rounded > 0 && !double.IsInfinity(rounded))
+                    FuelCalculator?.SetLastPitDriveThroughSeconds(rounded);
+                return false;
+            }
             var trackRecord = ActiveProfile.EnsureTrack(CurrentTrackKey, CurrentTrackName);
 
             bool existingValid = trackRecord.PitLaneLossSeconds.HasValue
@@ -11586,6 +11601,86 @@ namespace LaunchPlugin
 
         #region Core Update Method
 
+        private void RetireObservedSession()
+        {
+            // No outgoing candidate or learned sample belongs to the incoming observation.
+            _profileReadyForLearning = false;
+            _propertySnapshotLastLapCaptured = -1;
+            _lastSeenBestLap = TimeSpan.Zero;
+            _lastSavedLap = -1;
+            _lastPitLossSaved = 0;
+            _lastPitLossSavedAtUtc = DateTime.MinValue;
+            _lastPitLossSource = string.Empty;
+            _activityResolverSessionToken = string.Empty;
+            _refuelEmaProfile = null;
+            _shiftAssistLearningEngine = new ShiftAssistLearningEngine();
+            _lastFuelSessionType = string.Empty;
+            ClearFuelSeeds();
+            SessionSummaryRuntime.RetireObservation();
+            _summaryStartPending = true;
+            ResetPitFuelControlSessionDefaults();
+            ManualRecoveryReset("Session transition");
+        }
+
+        private bool _profileReadyForLearning;
+        private bool CanLearnActiveProfile => _profileReadyForLearning && _driverAuthority.CanLearnProfile &&
+            string.Equals(ActiveProfile?.ProfileName, CurrentCarModel, StringComparison.OrdinalIgnoreCase) &&
+            _lastSeenCar == CurrentCarModel && _lastSeenTrack == CurrentTrackKey;
+
+        // Focus the observed combo before consumers run. Only a qualified connected driver
+        // may promote a lookup (including a pre-grid miss) to a durable catalogue entry.
+        private bool SelectObservedProfile(EngineerFrame frame)
+        {
+            string car = frame.Car, key = frame.TrackKey, label = frame.TrackLabel;
+            if (!frame.IdentityAvailable || ProfilesViewModel == null || string.IsNullOrWhiteSpace(car) ||
+                string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(label)) return false;
+            bool changed = car != _lastSeenCar || key != _lastSeenTrack;
+            if (!changed && (_profileReadyForLearning || !_driverAuthority.CanLearnProfile)) return false;
+
+            bool selected = false;
+            void Select()
+            {
+                if (!ReferenceEquals(frame, _engineer.Current)) return;
+                bool learn = _driverAuthority.CanLearnProfile;
+                var vm = ProfilesViewModel;
+                var profile = vm.GetProfileForCar(car);
+                var track = profile?.ResolveTrackByNameOrKey(key) ?? profile?.ResolveTrackByNameOrKey(label);
+                if (learn && track == null)
+                {
+                    track = vm.EnsureCarTrack(car, key, label);
+                    profile = vm.GetProfileForCar(car);
+                }
+                ActiveProfile = profile ?? vm.CreateWorkingCar(car);
+                if (profile != null) vm.SelectedTrack = track;
+                _lastSeenCar = car;
+                _lastSeenTrack = key;
+                _profileReadyForLearning = learn && profile != null && track != null;
+                selected = true;
+            }
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null || dispatcher.CheckAccess()) Select();
+            else dispatcher.Invoke(Select);
+            if (selected && changed)
+            {
+                ResetSmoothedOutputs();
+                _pendingSmoothingReset = true;
+                ResetPitScreenToAuto("combo-change");
+                SimHub.Logging.Current.Info($"[LalaPlugin:Profile] Selected car='{car}' track='{key}' connectedLearning={_profileReadyForLearning}.");
+            }
+            return selected;
+        }
+
+        private void PublishObservedIdentity(EngineerFrame frame, bool valid, string token, bool newSession,
+            string refreshReason, bool playbackChanged, int sessionState)
+        {
+            if (!valid || frame.Car == null || frame.TrackKey == null || frame.TrackLabel == null)
+                _profileReadyForLearning = false;
+            else if (SelectObservedProfile(frame))
+                _lastSnapshotCar = string.Empty; // also rebind when a temporary track becomes durable
+            PushLiveSnapshotIdentity(frame.Car, frame.TrackLabel, valid, token, newSession,
+                refreshReason, playbackChanged, sessionState);
+        }
+
         private void PushLiveSnapshotIdentity(
             string carName,
             string trackLabel,
@@ -11686,29 +11781,6 @@ namespace LaunchPlugin
             if (LiveCarMaxFuel > 0)
             {
                 FuelCalculator.UpdateLiveDisplay(LiveCarMaxFuel);
-            }
-        }
-
-        private static bool IsReplayActiveForSnapshot(PluginManager pluginManager)
-        {
-            if (pluginManager == null)
-            {
-                return false;
-            }
-
-            try
-            {
-                object replayModeRaw = pluginManager.GetPropertyValue("DataCorePlugin.GameData.ReplayMode");
-                if (IsReplayModeActiveValue(replayModeRaw))
-                {
-                    return true;
-                }
-
-                return TryReadNullableBool(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.Telemetry.IsReplayPlaying")) == true;
-            }
-            catch
-            {
-                return false;
             }
         }
 
@@ -12407,47 +12479,12 @@ namespace LaunchPlugin
                 _shiftAssistAudio?.HardStop();
             }
 
-            // ==== New, Simplified Car & Track Detection ====
-            // This is the function that needs to exist for the car model detection below
-            string FirstNonEmpty(params object[] vals) => vals.Select(v => Convert.ToString(v)).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "";
-            string snapshotCarName = string.Empty;
-            string snapshotTrackLabel = string.Empty;
-            try
-            {
-                string trackKey = Convert.ToString(pluginManager.GetPropertyValue("DataCorePlugin.GameData.TrackCode"));
-                string trackDisplay = FirstNonEmpty(
-                    pluginManager.GetPropertyValue("DataCorePlugin.GameData.TrackNameWithConfig"),
-                    pluginManager.GetPropertyValue("DataCorePlugin.GameData.TrackName")
-                );
-
-                string carModel = FirstNonEmpty(
-                    pluginManager.GetPropertyValue("DataCorePlugin.GameData.CarModel")
-                );
-
-                if (string.Equals(trackKey, "unknown", StringComparison.OrdinalIgnoreCase)) trackKey = string.Empty;
-                if (string.Equals(trackDisplay, "unknown", StringComparison.OrdinalIgnoreCase)) trackDisplay = string.Empty;
-                if (string.Equals(carModel, "unknown", StringComparison.OrdinalIgnoreCase)) carModel = string.Empty;
-
-                snapshotCarName = carModel;
-                snapshotTrackLabel = !string.IsNullOrWhiteSpace(trackDisplay) ? trackDisplay : trackKey;
-
-                if (!string.IsNullOrWhiteSpace(carModel))
-                {
-                    CurrentCarModel = carModel;
-                }
-
-                if (!string.IsNullOrWhiteSpace(trackKey))
-                {
-                    CurrentTrackKey = trackKey;
-                }
-
-                if (!string.IsNullOrWhiteSpace(trackDisplay))
-                {
-                    CurrentTrackName = trackDisplay;
-                }
-
-            }
-            catch (Exception ex) { SimHub.Logging.Current.Warn($"[LalaPlugin:Profile] Simplified Car/Track probe failed: {ex.Message}"); }
+            var pitSubject = _engineer.Current;
+            string snapshotCarName = pitSubject.Car ?? string.Empty;
+            string snapshotTrackLabel = pitSubject.TrackLabel ?? string.Empty;
+            CurrentCarModel = snapshotCarName;
+            CurrentTrackKey = pitSubject.TrackKey ?? string.Empty;
+            CurrentTrackName = snapshotTrackLabel;
 
             if (_msgCxCooldownTimer.IsRunning && _msgCxCooldownTimer.ElapsedMilliseconds > DashPulseMs)
             {
@@ -12542,11 +12579,12 @@ namespace LaunchPlugin
                 }
             }
 
-            long currentSessionId = Convert.ToInt64(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.SessionData.WeekendInfo.SessionID") ?? -1);
-            long currentSubSessionId = Convert.ToInt64(pluginManager.GetPropertyValue("DataCorePlugin.GameRawData.SessionData.WeekendInfo.SubSessionID") ?? -1);
+            long currentSessionId = pitSubject.SessionId ?? -1;
+            long currentSubSessionId = pitSubject.SubSessionId ?? -1;
             string currentSessionToken = $"{currentSessionId}:{currentSubSessionId}";
             bool hasUsableSessionToken = currentSessionId >= 0 && currentSubSessionId >= 0;
-            bool sessionTokenChanged = hasUsableSessionToken && !string.Equals(currentSessionToken, _lastSessionToken, StringComparison.Ordinal);
+            bool sessionTokenChanged = hasUsableSessionToken && (pitSubject.NewObservation ||
+                !string.Equals(currentSessionToken, _lastSessionToken, StringComparison.Ordinal));
             if (sessionTokenChanged)
             {
                 string oldToken = string.IsNullOrWhiteSpace(_lastSessionToken) ? "none" : _lastSessionToken;
@@ -12561,29 +12599,21 @@ namespace LaunchPlugin
                     $"lastDirect={_pit?.LastDirectTravelTime:F2} " +
                     $"oldToken={oldToken} newToken={currentSessionToken}");
 
-                // If we exited lane and the session ended before S/F, finalize once with PitLite’s one-shot.
-                if (_pitLite != null && _pitLite.ConsumeCandidate(out var scLoss, out var scSrc))
-                {
-                    Pit_OnValidPitStopTimeLossCalculated(scLoss, scSrc);
-                    // nothing else: ConsumeCandidate cleared the latch, sink de-dupe will ignore repeats
-                }
-
                 _lastSessionId = currentSessionId;
                 _lastSubSessionId = currentSubSessionId;
                 _lastSessionToken = currentSessionToken;
-                _opponentsEngine?.Reset();
-                ResetPitFuelControlSessionDefaults();
-                ManualRecoveryReset("Session transition");
+                RetireObservedSession();
                 QueueFuelRuntimeHealthCheck("session token change");
 
                 SimHub.Logging.Current.Info($"[LalaPlugin:Profile] Session start snapshot: Car='{CurrentCarModel}'  Track='{CurrentTrackName}'");
             }
 
             int snapshotSessionState = ReadSessionStateInt(pluginManager);
-            bool replayActive = IsReplayActiveForSnapshot(pluginManager);
+            // Host switches already start a new observation. Follow simulator transitions in every mode.
+            bool replayActive = pitSubject.SimulatorPlayback == true || pitSubject.GamePlayback == true;
             bool snapshotSessionValid = data.GameRunning && data.NewData != null
                                        && snapshotSessionState > 0;
-            bool replayTransition = _hasSnapshotReplayState && replayActive != _lastSnapshotReplayActive;
+            bool replayTransition = !sessionTokenChanged && _hasSnapshotReplayState && replayActive != _lastSnapshotReplayActive;
             _lastSnapshotReplayActive = replayActive;
             _hasSnapshotReplayState = true;
             string normalizedSnapshotSessionType = NormalizeSessionTypeName(data.NewData?.SessionTypeName ?? string.Empty);
@@ -12591,15 +12621,9 @@ namespace LaunchPlugin
                                       && !string.IsNullOrEmpty(_lastFuelSessionType)
                                       && !string.Equals(normalizedSnapshotSessionType, _lastFuelSessionType, StringComparison.OrdinalIgnoreCase);
             string sessionTypeRefreshReason = sessionTypeChanged ? "session-type" : string.Empty;
-            if (_driverAuthority.Controls) PushLiveSnapshotIdentity(
-                snapshotCarName,
-                snapshotTrackLabel,
-                snapshotSessionValid,
-                currentSessionToken,
-                sessionTokenChanged && hasUsableSessionToken,
-                sessionTypeRefreshReason,
-                replayTransition,
-                snapshotSessionState);
+            snapshotSessionValid &= pitSubject.IdentityAvailable;
+            PublishObservedIdentity(pitSubject, snapshotSessionValid, currentSessionToken, sessionTokenChanged,
+                sessionTypeRefreshReason, replayTransition, snapshotSessionState);
 
             UpdateLiveSurfaceSummary(pluginManager);
             if (!_msgV1InfoLogged && _msgV1Engine != null && IsVerboseDebugLoggingOn)
@@ -12616,7 +12640,6 @@ namespace LaunchPlugin
             }
 
             // --- Pit System Monitoring (needs tick granularity for phase detection) ---
-            var pitSubject = _engineer.Current;
             bool[] indexedLaneFlags = pitSubject.TeamRace == true
                 ? SafeReadBoolArray(pluginManager, "DataCorePlugin.GameRawData.Telemetry.CarIdxOnPitRoad") : null;
             bool? teamLane = pitSubject.Bound && indexedLaneFlags != null && pitSubject.Player < indexedLaneFlags.Length
@@ -12633,7 +12656,8 @@ namespace LaunchPlugin
             int completedLaps = Convert.ToInt32(data.NewData?.CompletedLaps ?? 0);
             double currentFuel = data.NewData?.Fuel ?? 0.0;
             bool flowContinuous = ObserveFuelFrame(pitSubject, sessionTokenChanged || sessionTypeChanged,
-                hasUsableSessionToken && !string.IsNullOrEmpty(normalizedSnapshotSessionType) &&
+                hasUsableSessionToken && snapshotSessionValid && !string.IsNullOrEmpty(normalizedSnapshotSessionType) &&
+                !string.IsNullOrWhiteSpace(snapshotCarName) && !string.IsNullOrWhiteSpace(snapshotTrackLabel) &&
                 _driverAuthority.Samples && _pitObservation.Learn && !replayTransition,
                 IsRaceSession(normalizedSnapshotSessionType), snapshotSessionState, completedLaps,
                 sessionTime, currentFuel, _pitObservation.Lane);
@@ -13435,7 +13459,8 @@ namespace LaunchPlugin
             UpdateRefuelLearning(pitSubject, wasInLane, inLane, TryReadNullableBool(stallSignal),
                 _pit.CurrentPitPhase == PitPhase.InBox, service, speedKph,
                 hasUsableSessionToken && !sessionTokenChanged && !sessionTypeChanged && !replayTransition &&
-                snapshotSessionValid && onPitSurface,
+                snapshotSessionValid && onPitSurface &&
+                string.Equals(ActiveProfile?.ProfileName, snapshotCarName, StringComparison.OrdinalIgnoreCase),
                 completedLaps, sessionTime, currentFuel, LiveCarMaxFuel);
 
             // Save exactly once at the S/F that ended the OUT-LAP
@@ -13540,83 +13565,6 @@ namespace LaunchPlugin
                     FuelCalculator?.SetPersonalBestSeconds(selectedPbSeconds);
                 }
 
-                // =========================================================================
-                // ======================= MODIFIED BLOCK START ============================
-                // This new logic performs the auto-selection ONLY ONCE per session change.
-                // =========================================================================
-
-                // Check if the currently detected car/track is different from the one we last auto-selected.
-                // ---- THIS IS THE FINAL, CORRECTED LOGIC ----
-                string trackIdentity =
-                    (!string.IsNullOrWhiteSpace(CurrentTrackKey) && !CurrentTrackKey.Equals("unknown", StringComparison.OrdinalIgnoreCase))
-                        ? CurrentTrackKey
-                        : CurrentTrackName;
-                bool hasCar = !string.IsNullOrEmpty(CurrentCarModel) && CurrentCarModel != "Unknown";
-                bool hasTrack = !string.IsNullOrWhiteSpace(trackIdentity);
-
-                if (_driverAuthority.Controls && snapshotSessionValid
-                    && !string.IsNullOrWhiteSpace(snapshotCarName)
-                    && !string.IsNullOrWhiteSpace(snapshotTrackLabel)
-                    && hasCar
-                    && hasTrack
-                    && (CurrentCarModel != _lastSeenCar || trackIdentity != _lastSeenTrack))
-                {
-                    // It's a new combo, so we'll perform the auto-selection.
-                    SimHub.Logging.Current.Info($"[LalaPlugin:Profile] New live combo detected. Auto-selecting profile for Car='{CurrentCarModel}', Track='{trackIdentity}'.");
-
-                    // Store this combo's KEY so we don't trigger again for the same session.
-                    _lastSeenCar = CurrentCarModel;
-                    _lastSeenTrack = trackIdentity; // track key preferred, fall back to display name
-                    ResetSmoothedOutputs();
-                    _pendingSmoothingReset = true;
-                    ResetPitScreenToAuto("combo-change");
-
-                    // Dispatch UI updates to the main thread.
-                    System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        if (!_driverAuthority.Controls || _engineer.Current.Generation != pitSubject.Generation) return;
-                        var profileToLoad = ProfilesViewModel.GetProfileForCar(CurrentCarModel) ?? ProfilesViewModel.EnsureCar(CurrentCarModel);
-                        this.ActiveProfile = profileToLoad;
-
-                        // Ensure the track exists via the Profiles VM (this triggers UI refresh + selection)
-                        if (!string.IsNullOrWhiteSpace(CurrentTrackKey))
-                        {
-                            if (IsVerboseDebugLoggingOn)
-                            {
-                                SimHub.Logging.Current.Info($"[LalaPlugin:Profiles] Ensure car and track: car='{CurrentCarModel}', trackKey='{CurrentTrackKey}'");
-                            }
-
-                            ProfilesViewModel.EnsureCarTrack(CurrentCarModel, CurrentTrackKey);
-                        }
-                        else
-                        {
-                            if (IsVerboseDebugLoggingOn)
-                            {
-                                SimHub.Logging.Current.Info($"[LalaPlugin:Profile] EnsureCarTrack fallback -> car='{CurrentCarModel}', trackName='{trackIdentity}'");
-                            }
-                            ProfilesViewModel.EnsureCarTrack(CurrentCarModel, trackIdentity);
-                        }
-
-                        string trackNameForSnapshot = !string.IsNullOrWhiteSpace(CurrentTrackName)
-                            ? CurrentTrackName
-                            : trackIdentity;
-                        var selectedSnapshotTrack = FuelCalculator?.SelectedTrackStats;
-                        bool selectedTrackMatches = selectedSnapshotTrack != null
-                            && ((!string.IsNullOrWhiteSpace(CurrentTrackKey)
-                                 && string.Equals(selectedSnapshotTrack.Key, CurrentTrackKey, StringComparison.OrdinalIgnoreCase))
-                                || string.Equals(selectedSnapshotTrack.DisplayName, trackNameForSnapshot, StringComparison.OrdinalIgnoreCase));
-                        bool snapshotIdentityMatches = FuelCalculator != null
-                            && FuelCalculator.IsLiveSessionActive
-                            && string.Equals(FuelCalculator.LiveCarName, CurrentCarModel, StringComparison.OrdinalIgnoreCase)
-                            && string.Equals(FuelCalculator.LiveTrackName, trackNameForSnapshot, StringComparison.OrdinalIgnoreCase);
-                        if (!snapshotIdentityMatches || !selectedTrackMatches)
-                        {
-                            FuelCalculator?.SetLiveSession(CurrentCarModel, trackNameForSnapshot);
-                        }
-                    });
-
-                }
-
                 UpdateOpponentsAndPitExit(data, pluginManager, completedLaps, currentSessionTypeForConfidence);
             }
 
@@ -13639,12 +13587,13 @@ namespace LaunchPlugin
                 ExecuteLaunchTimers(pluginManager, ref data);
             }
 
-            // Session summary: handle startup already-in-race case.
-            // The session-change block below won't fire on first tick because _lastFuelSessionType is empty.
-            if (hasUsableSessionToken && string.IsNullOrEmpty(_lastFuelSessionType) &&
+            // A race can start in the menu before the driver's first qualified frame.
+            if (!sessionTypeChanged && hasUsableSessionToken &&
+                (string.IsNullOrEmpty(_lastFuelSessionType) || _summaryStartPending) &&
                 IsRaceSession(normalizedSnapshotSessionType))
             {
-                if (_driverAuthority.Controls) SessionSummaryRuntime.OnRaceSessionStart(
+                _summaryStartPending = !_driverAuthority.Controls;
+                if (!_summaryStartPending) SessionSummaryRuntime.OnRaceSessionStart(
                     _currentSessionToken,
                     normalizedSnapshotSessionType,
                     CurrentCarModel,
@@ -13652,7 +13601,7 @@ namespace LaunchPlugin
                     CurrentTrackName,
                     FuelCalculator?.SelectedPreset?.Name ?? string.Empty,
                     FuelCalculator,
-                    Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.IsReplay") ?? false),
+                    pitSubject.Replay == true,
                     data.NewData?.Fuel ?? 0.0,
                     sessionTime);
             }
@@ -13680,7 +13629,8 @@ namespace LaunchPlugin
                 if (IsRaceSession(normalizedSnapshotSessionType))
                 {
                     // NOTE: snapshot currently latched at Race session entry; will move to true green latch later
-                    if (_driverAuthority.Controls) SessionSummaryRuntime.OnRaceSessionStart(
+                    _summaryStartPending = !_driverAuthority.Controls;
+                    if (!_summaryStartPending) SessionSummaryRuntime.OnRaceSessionStart(
                         _currentSessionToken,
                         normalizedSnapshotSessionType,
                         CurrentCarModel,
@@ -13688,7 +13638,7 @@ namespace LaunchPlugin
                         CurrentTrackName,
                         FuelCalculator?.SelectedPreset?.Name ?? string.Empty,
                         FuelCalculator,
-                        Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.IsReplay") ?? false),
+                        pitSubject.Replay == true,
                         data.NewData?.Fuel ?? 0.0,
                         sessionTime);
                 }
@@ -14112,7 +14062,7 @@ namespace LaunchPlugin
 
             int maxForwardGears = ResolveShiftAssistMaxForwardGears(pluginManager);
             LearnShiftAssistMaxForwardGearsHint(maxForwardGears);
-            EnsureTelemetryShiftStackOptionSurfaced(pluginManager);
+            if (CanLearnActiveProfile) EnsureTelemetryShiftStackOptionSurfaced(pluginManager);
 
             if (string.IsNullOrWhiteSpace(_shiftAssistActiveGearStackId))
             {
@@ -14159,7 +14109,7 @@ namespace LaunchPlugin
                 }
             }
 
-            if (_shiftAssistLastLearningTick != null && _shiftAssistLastLearningTick.ShouldApplyLearnedRpm && ActiveProfile != null)
+            if (_shiftAssistLastLearningTick != null && _shiftAssistLastLearningTick.ShouldApplyLearnedRpm && CanLearnActiveProfile)
             {
                 int learnedGear = _shiftAssistLastLearningTick.ApplyGear;
                 int learnedRpm = _shiftAssistLastLearningTick.ApplyRpm;
@@ -14466,7 +14416,7 @@ namespace LaunchPlugin
 
         private void LearnShiftAssistMaxForwardGearsHint(int maxForwardGears)
         {
-            if (!_driverAuthority.Samples || maxForwardGears <= 0 || ActiveProfile == null)
+            if (!CanLearnActiveProfile || maxForwardGears <= 0)
             {
                 return;
             }
@@ -26250,7 +26200,7 @@ namespace LaunchPlugin
                     data.NewData?.Fuel ?? 0.0,
                     driverExtra,
                     null,
-                    Convert.ToBoolean(pluginManager.GetPropertyValue("DataCorePlugin.GameData.IsReplay") ?? false),
+                    _engineer.Current.Replay == true,
                     sessionTime,
                     _actualFuel.Open);
 

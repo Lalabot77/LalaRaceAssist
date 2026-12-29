@@ -366,21 +366,28 @@ namespace LaunchPlugin
             else
             {
                 // No record found. Create a new one.
-                var templateTrack = GetPlannerTemplateTrack(canonicalKey);
-                var newRecord = new TrackStats
-                {
-                    Key = canonicalKey,
-                    DisplayName = trackDisplay,
-                    DryConditionMultipliers = ConditionMultipliers.CreateDefaultDry(),
-                    WetConditionMultipliers = ConditionMultipliers.CreateDefaultWet()
-                };
-                if (!HasLegacyTrackPlannerSettings || templateTrack != null)
-                {
-                    ApplyPlannerDefaultsToTrack(newRecord, templateTrack);
-                }
+                var newRecord = CreateWorkingTrack(canonicalKey, trackDisplay);
                 TrackStats[canonicalKey] = newRecord;
                 return newRecord;
             }
+        }
+
+        internal TrackStats CreateWorkingTrack(string trackKey, string trackDisplay)
+        {
+            var canonicalKey = CanonicalizeTrackKey(trackKey);
+            var templateTrack = GetPlannerTemplateTrack(canonicalKey);
+            var newRecord = new TrackStats
+            {
+                Key = canonicalKey,
+                DisplayName = trackDisplay,
+                DryConditionMultipliers = ConditionMultipliers.CreateDefaultDry(),
+                WetConditionMultipliers = ConditionMultipliers.CreateDefaultWet()
+            };
+            if (!HasLegacyTrackPlannerSettings || templateTrack != null)
+            {
+                ApplyPlannerDefaultsToTrack(newRecord, templateTrack);
+            }
+            return newRecord;
         }
 
         public bool EnsureTrackPlannerSettings(TrackStats track)

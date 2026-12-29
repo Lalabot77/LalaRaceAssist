@@ -36,6 +36,7 @@
             var matchingPace = _conditionPace.Window(false);
             _conditionPace.Accept(false, 87);
             // FUEL
+            if (!_driverAuthority.CanLearnProfile) return;
             // DRY
                                     }
             Check(persistedFuelStats == (laps >= 2), "dry persistence gate");
@@ -43,9 +44,10 @@
             }
         }
 
-        void CleanLaps(string mode)
+        void CleanLaps(string mode, bool zero)
         {
             Configure(mode);
+            if (zero) Lime();
             cleanFixture = true;
             double time = 100;
             for (int i=0; i<3; ++i)
@@ -61,6 +63,13 @@
                 Check(laps==i+1 && captures==laps && _conditionPace.Fresh==laps, "fresh pace and snapshot");
                 Check(HasFreshBurn(false,false,_freshDrySamplesInWindow) && _validDryLaps==laps &&
                     Math.Abs(LiveFuelPerLap-2.2)<1e-6, "live burn window");
+                Check(!_driverAuthority.CommandGeneration().HasValue == (zero || mode=="Replay"), "command separation");
+                if (mode=="Replay")
+                {
+                    Check(trackRecord.AvgLapTimeDry==86000 && trackRecord.DryLapTimeSampleCount==0 &&
+                        trackRecord.DryFuelSampleCount==0 && ProfilesViewModel.Attempts==0, "read-only replay");
+                    continue;
+                }
                 Check(trackRecord.AvgLapTimeDry==(i==0?86000:87000) && ProfilesViewModel.Attempts==i &&
                     Math.Abs(trackRecord.AvgFuelPerLapDry-(i==0?0:2.2))<1e-6, "profile update and save requests");
             }

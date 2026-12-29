@@ -6,6 +6,9 @@ namespace LaunchPlugin
 {
     partial class Probe
     {
+        // The finish-only fixture represents a connected driver.
+        readonly EngineerContext _engineer = new EngineerContext();
+
         // No outstanding service in these finish-only controls.
         readonly PitFuelStub _actualFuel = new PitFuelStub();
         sealed class PitFuelStub { public bool Open => false; }

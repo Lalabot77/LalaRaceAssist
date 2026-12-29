@@ -268,8 +268,8 @@ namespace LaunchPlugin
             Record = new EngineerEvent { Key = key };
             _store = null;
             _loading = null;
-            Storage = "Replay";
-            if (f.Replay == false && !string.IsNullOrWhiteSpace(folder))
+            Storage = f.Transient ? "Temporary" : "Replay";
+            if (!f.Transient && f.Replay == false && !string.IsNullOrWhiteSpace(folder))
             {
                 var store = new EngineerStore(folder, key);
                 _store = store;

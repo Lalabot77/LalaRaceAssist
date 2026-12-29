@@ -134,6 +134,7 @@ namespace LaunchPlugin
             var v = PluginManager;
             v[T+"PlayerCarIdx"] = v[D+"DriverCarIdx"] = v[Row+"CarIdx"] = 0;
             v[Y+"WeekendInfo.TeamRacing"] = team;
+            v[Y+"WeekendInfo.SessionID"] = 31;
             v[Y+"WeekendInfo.SubSessionID"] = 32;
             v[T+"SessionNum"] = 1;
             v[T+"SessionState"] = 4;
@@ -397,7 +398,7 @@ namespace LaunchPlugin
                 Check(p.trace == prefix + Open + "#clear" + Submit, "new press allowed");
             }
 
-            foreach (string change in new[] { "offline", "session", "driver", "spectator",
+            foreach (string change in new[] { "offline", "session", "zero", "driver", "spectator",
                      "simulator", "host replay", "unknown", "unknown spectator", "team frozen", "solo frozen" })
             {
                 bool frozen = change.EndsWith("frozen");
@@ -415,12 +416,15 @@ namespace LaunchPlugin
                     if (change == "unknown") v[G+"ReplayMode"] = v[G+"IsReplay"] = null;
                     if (change == "driver") v[Row+"UserID"] = 8;
                     if (change == "session") v[T+"SessionNum"] = 2;
+                    if (change == "zero") v[Y+"WeekendInfo.SessionID"] = v[Y+"WeekendInfo.SubSessionID"] = 0;
                     p.Observe(frozen ? 10 : 10.1, change == "offline");
                     if (change != "session") Check(!p.Ticket.HasValue, "veto " + change);
                     Clock.Ms++;
                     v[T+"IsReplayPlaying"] = v[G+"Spectating"] = v[G+"IsReplay"] = false;
                     v[G+"ReplayMode"] = "Live";
                     v[Row+"UserID"] = 7;
+                    v[Y+"WeekendInfo.SessionID"] = 31;
+                    v[Y+"WeekendInfo.SubSessionID"] = 32;
                     p.Observe(frozen ? 12.001 : 10.101);
                     Check(p.Ticket.HasValue && p.Ticket != p.first, "epoch after " + change);
                 };

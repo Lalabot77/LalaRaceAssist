@@ -22,6 +22,7 @@
             props[T+"SessionState"] = 4;
             props[T+"SessionTime"] = 100d;
             props[Y+"WeekendInfo.TeamRacing"] = 0;
+            props[Y+"WeekendInfo.SessionID"] = 33;
             props[Y+"WeekendInfo.SubSessionID"] = 42;
             props[T+"PlayerCarIdx"] = props[D+"DriverCarIdx"] = props[D+"Drivers01.CarIdx"] = 9;
             props[D+"DriverUserID"] = props[D+"Drivers01.UserID"] = 1;
@@ -107,6 +108,96 @@
             Check(!Observe(mode).Replay.HasValue && !_driverAuthority.Samples, "unknown mode");
         }
 
+        void Lime()
+        {
+            props[Y+"WeekendInfo.SessionID"] = props[Y+"WeekendInfo.SubSessionID"] = 0;
+            props[T+"SessionNum"] = 0;
+            props[G+"CarModel"] = "McLaren 720S GT3 EVO";
+            props[G+"TrackCode"] = "limerock 2019 classic";
+            props[T+"PlayerCarIdx"] = props[D+"DriverCarIdx"] = props[D+"Drivers01.CarIdx"] = 0;
+        }
+
+        void Boundaries(string mode)
+        {
+            Configure(mode);
+            Lime();
+            props[T+"SessionState"] = 1;
+            props[T+"IsOnTrack"] = props[T+"IsOnTrackCar"] = false;
+            props[T+"IsReplayPlaying"] = true;
+            var menu = Observe(mode);
+            Check(menu.IdentityAvailable && !menu.Bound && menu.NewObservation && !_driverAuthority.Samples, "menu");
+            props[T+"SessionTime"] = 101;
+            props[T+"IsReplayPlaying"] = false;
+            props[T+"IsOnTrack"] = props[T+"IsOnTrackCar"] = true;
+            var seated = Observe(mode);
+            Check(seated.Fresh && seated.Generation==menu.Generation && _driverAuthority.Samples &&
+                !_driverAuthority.CommandGeneration().HasValue, "seat in same observation");
+            props[T+"SessionState"] = 4;
+            props[G+"Spectating"] = true;
+            Check(Observe(mode).IdentityAvailable && !_driverAuthority.Samples && !_driverAuthority.CanLearnProfile, "observer");
+            props[G+"Spectating"] = false;
+            props[D+"Drivers02.CarIdx"] = 0;
+            Check(!Observe(mode).Bound && !_driverAuthority.Samples, "conflicting roster");
+            props.Remove(D+"Drivers02.CarIdx");
+            props[T+"SessionTime"] = .067;
+            var reset = Observe(mode);
+            Check(reset.NewObservation && reset.Generation>seated.Generation && reset.Event!=seated.Event, "same token rewind");
+            props[G+"TrackCode"] = "other";
+            Check(Observe(mode).NewObservation, "unrelated zero track");
+            props[T+"SessionNum"] = 1;
+            Check(Observe(mode).NewObservation, "phase");
+            props[T+"SessionState"] = 1;
+            Check(Observe(mode).NewObservation, "later to grid");
+            ctx.Update(null);
+            _driverAuthority.Observe(ctx.Current);
+            Check(!_driverAuthority.Samples && Observe(mode).NewObservation, "disconnect and reconnect");
+            long stamp = System.Diagnostics.Stopwatch.GetTimestamp();
+            ctx.Timestamp = () => stamp;
+            Observe(mode);
+            stamp += 3 * System.Diagnostics.Stopwatch.Frequency;
+            props[T+"SessionTime"] = .09;
+            Check(Observe(mode).NewObservation, "silent interval");
+            props[T+"IsReplayPlaying"] = null;
+            Check(!Observe(mode).Fresh && !_driverAuthority.Samples, "unknown simulator playback");
+            props[T+"IsReplayPlaying"] = false;
+            props[Y+"WeekendInfo.SubSessionID"] = null;
+            Check(!Observe(mode).Bound && !_driverAuthority.CanLearnProfile, "missing ID is not zero");
+            props[Y+"WeekendInfo.SubSessionID"] = 0;
+            Check(Observe(mode).NewObservation, "broken source");
+            props[G+"ReplayMode"] = mode=="Replay"?"Live":"Replay";
+            Check(Observe((string)props[G+"ReplayMode"]).NewObservation, "same-token host switch");
+            props[G+"ReplayMode"] = mode;
+            Check(!Observe(mode,true,mode=="Live"?"Replay":"Live").IdentityAvailable, "host conflict");
+        }
+
+        // Private 030B columns, without identity or driver names. The SDK and roster are modelled.
+        void LimeRecording(string mode, string file)
+        {
+            Configure(mode);
+            Lime();
+            int frames=0, seats=0, starts=0;
+            foreach (string line in File.ReadLines(file))
+            {
+                var a=line.Split('\t');
+                props[T+"SessionTime"] = double.Parse(a[2]);
+                props[T+"SessionNum"] = a[3];
+                props[T+"SessionState"] = a[4];
+                props[T+"IsReplayPlaying"] = a[5];
+                props[T+"IsOnTrack"] = a[6];
+                props[T+"IsOnTrackCar"] = a[7];
+                props[T+"PlayerCarIdx"] = a[8];
+                props[T+"CamCarIdx"] = a[9];
+                var f = Observe(mode);
+                Check(f.IdentityAvailable && f.Transient && !_driverAuthority.CommandGeneration().HasValue, "zero identity");
+                Check(_driverAuthority.Samples == (a[5]=="False" && a[6]=="True" && a[7]=="True"), "seat evidence");
+                if (f.NewObservation) starts++;
+                if (_driverAuthority.Samples) seats++;
+                frames++;
+            }
+            Check(frames==15457 && seats==369 && starts==2, "retained Lime recording");
+            Console.WriteLine($"{mode} Lime Rock {frames} frames, {seats} seated, {starts} observations");
+        }
+
         static void Main(string[] files)
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -115,8 +206,10 @@
                 if (mode != "Replay")
                 {
                     new Probe().Authority(mode);
-                    new Probe().CleanLaps(mode);
                 }
+                new Probe().CleanLaps(mode, false);
+                new Probe().CleanLaps(mode, true);
+                new Probe().Boundaries(mode);
                 var test = new Probe();
                 test.Configure(mode);
                 test.ProcessFrame(mode, 4, .999, 180, 40, false);
@@ -126,6 +219,11 @@
                 if (mode == "Replay") Check(!test._driverAuthority.CommandGeneration().HasValue, "host veto");
                 foreach (string file in files)
                 {
+                    if (file.EndsWith(".tsv"))
+                    {
+                        new Probe().LimeRecording(mode, file);
+                        continue;
+                    }
                     int edges = 0, frames = 0;
                     foreach (var window in File.ReadLines(file).Select(x => x.Split(',')).GroupBy(a => a[0]))
                     {

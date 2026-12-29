@@ -60,7 +60,7 @@ namespace LaunchPlugin
         };
 
         static EngineerFrame Driver() => new EngineerFrame {
-            Generation = 1, Local = 10, Active = 10, Entry = "car", Received = Ticks,
+            Generation = 1, SessionId = 11, SubSessionId = 12, Local = 10, Active = 10, Entry = "car", Received = Ticks,
             TeamRace = false, Driving = true, Replay = false, Spectating = false, SimulatorPlayback = false, CommandHostVerified = true
         };
 

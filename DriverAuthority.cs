@@ -9,6 +9,14 @@ namespace LaunchPlugin
         private EngineerFrame _frame = new EngineerFrame();
         internal bool Samples { get; private set; }
         internal bool Controls { get; private set; }
+        internal bool CanLearnProfile
+        {
+            get
+            {
+                lock (_sync) return Samples && _frame.Fresh && _frame.Replay == false &&
+                    _frame.SimulatorPlayback == false && _frame.GamePlayback == false;
+            }
+        }
         internal bool CanConfigure { get { lock (_sync) return Controls || _frame.Status == "Offline"; } }
         internal bool Revoked { get; private set; }
 
@@ -19,12 +27,10 @@ namespace LaunchPlugin
 
         private void ObserveLocked(EngineerFrame frame)
         {
-            bool solo = frame.TeamRace == false && frame.Spectating != true;
+            // Read-only identity does not need a seat. Never infer a driver from solo playback.
             bool owner = frame.Fresh && frame.Local > 0 && frame.Local == frame.Active && frame.Spectating == false;
-            // Preserve replay learning. A connected observation must also bind the driver.
-            bool connected = frame.Replay == false;
-            bool controls = frame.Replay.HasValue && !frame.ObservationBlocked && (owner || (solo && !connected));
-            bool samples = controls && ((!connected && solo) || frame.Driving == true);
+            bool controls = frame.Replay.HasValue && !frame.ObservationBlocked && owner;
+            bool samples = controls && frame.Driving == true;
             bool changed = _generation != frame.Generation;
             Revoked = (Controls && (!controls || changed)) || (Samples && !samples);
             // Silence can expire the outgoing frame without any intervening observation
@@ -63,7 +69,7 @@ namespace LaunchPlugin
             lock (_sync)
             {
                 var f = _frame;
-                if (!Controls || !f.CommandHostVerified || f.Replay != false || f.SimulatorPlayback != false ||
+                if (!(f.SessionId > 0 && f.SubSessionId > 0) || !Controls || !f.CommandHostVerified || f.Replay != false || f.SimulatorPlayback != false ||
                     !f.Fresh || f.Spectating != false ||
                     !(f.Local > 0 && f.Active == f.Local)) return null;
                 return _authorityEpoch;

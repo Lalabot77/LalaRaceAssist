@@ -11,8 +11,12 @@ namespace LaunchPlugin
         internal int? Team, Local, Active, Player, Camera, DriverIndex;
         internal bool? TeamRace, Replay, SimulatorPlayback, Driving, Spectating;
         internal string HostMode, CallbackMode, ManagerMode;
+        internal string Car, TrackKey, TrackLabel;
         internal bool? LegacyReplay, GamePlayback, CallbackReplay;
-        internal bool CommandHostVerified, ObservationBlocked;
+        internal bool CommandHostVerified, ObservationBlocked, IdentityAvailable;
+        internal int? SessionId, SubSessionId;
+        internal bool Transient => SessionId == 0 || SubSessionId == 0;
+        internal bool NewObservation;
         internal int Generation;
         internal double? Time;
         internal long Received;
@@ -44,7 +48,8 @@ namespace LaunchPlugin
 
         private string _event, _entry;
         private double? _last;
-        private long _advanced;
+        private long _advanced, _received;
+        private bool? _replay;
         internal Func<long> Timestamp = Stopwatch.GetTimestamp;
         private int? _lastRank;
         private int _generation;
@@ -73,6 +78,12 @@ namespace LaunchPlugin
             var n = Integer(value);
             return n == 1 ? true : n == 0 ? false : (bool?)null;
         }
+        private static string Label(object value)
+        {
+            var name = Convert.ToString(value)?.Trim();
+            return string.IsNullOrEmpty(name) || name.Equals("unknown", StringComparison.OrdinalIgnoreCase) ? null : name;
+        }
+
         private static int? Slot(object value)
         {
             var n = Integer(value);
@@ -105,12 +116,19 @@ namespace LaunchPlugin
                 // A missing SimHub source must never interrupt driver updates.
                 f = new EngineerFrame { Status = "Source error", Received = f.Received };
             }
+            // A broken source cannot join two anonymous observations.
+            if (f.Event == null && (Current.Transient || f.Transient)) _event = null;
             f.Generation = _generation;
             Current = f;
         }
 
         private string Resolve(EngineerFrame f, Func<string, object> read, HostEvidence? host)
         {
+            // Use the same normalized identity for scope, profile focus and LIVE presentation.
+            f.Car = Label(read(G + "CarModel"));
+            f.TrackKey = Label(read(G + "TrackCode"));
+            f.TrackLabel = Label(read(G + "TrackNameWithConfig")) ?? Label(read(G + "TrackName")) ?? f.TrackKey;
+            f.TrackKey = f.TrackKey ?? f.TrackLabel;
             f.Player = Slot(read(T + "PlayerCarIdx"));
             f.Camera = Slot(read(T + "CamCarIdx"));
             f.DriverIndex = Slot(read(D + "DriverCarIdx"));
@@ -137,11 +155,13 @@ namespace LaunchPlugin
             {
                 f.Replay = true;
                 // Never treat a transition or contrary live/legacy signal as a usable replay.
-                f.ObservationBlocked = !sdkMatches || !playback;
+                f.IdentityAvailable = sdkMatches && playback;
+                f.ObservationBlocked = !f.IdentityAvailable || f.SimulatorPlayback != false || f.GamePlayback != false;
             }
             else if (connected && sdkMatches && (legacy == null || f.LegacyReplay == false))
             {
                 f.Replay = false;
+                f.IdentityAvailable = true;
                 // IsGameReplay is a separate veto, never a substitute for the host mode.
                 f.ObservationBlocked = f.SimulatorPlayback != false || f.GamePlayback != false;
                 f.CommandHostVerified = !f.ObservationBlocked && host?.CommandClear == true;
@@ -149,24 +169,43 @@ namespace LaunchPlugin
             else f.ObservationBlocked = true;
             f.SessionState = Integer(read(T + "SessionState"));
             f.Time = Numeric(read(T + "SessionTime"));
-            var sub = Integer(read(Y + "WeekendInfo.SubSessionID"));
+            f.SessionId = Integer(read(Y + "WeekendInfo.SessionID"));
+            f.SubSessionId = Integer(read(Y + "WeekendInfo.SubSessionID"));
             var session = Integer(read(T + "SessionNum"));
-            if (!(sub > 0 && session >= 0 && f.Time >= 0 && f.TeamRace.HasValue && f.Replay.HasValue))
-                return "Missing session";
+            if (!(f.SessionId >= 0 && f.SubSessionId >= 0 && session >= 0 && f.Time >= 0 &&
+                f.TeamRace.HasValue && f.IdentityAvailable)) return "Missing session";
 
-            if (f.ObservationBlocked) return "Playback or unverified host";
-            f.Event = (f.Replay.Value ? "replay-" : "live-") + sub + "-" + session + (f.TeamRace.Value ? "-team" : "-solo");
-            if (_event != f.Event || f.Time < _last || f.Time - _last > 5)
+            // A zero ID is real data, but offers no durable ownership. Use the existing
+            // generation to delimit one continuous observation, including a pre-grid menu.
+            string scope = (f.Replay.Value ? "replay-" : "live-") + f.SubSessionId + "-" + session +
+                (f.TeamRace.Value ? "-team" : "-solo");
+            bool discontinuity = f.Time < _last || f.Time - _last > 5 ||
+                (Current.SessionId.HasValue && Current.SessionId != f.SessionId);
+            if (f.Transient)
+            {
+                scope += "|" + f.SessionId + "|" + f.Player + "|" + f.Local + "|" + f.Car + "|" + f.TrackKey;
+                discontinuity |= f.Received - _received >= 2 * Stopwatch.Frequency ||
+                    (_advanced != 0 && f.Time != _last && f.Received - _advanced >= 2 * Stopwatch.Frequency) ||
+                    (Current.SessionState >= 4 && f.SessionState < 4);
+            }
+            _received = f.Received;
+            f.NewObservation = _replay != f.Replay ||
+                (f.Transient && (_event != scope || discontinuity)) ||
+                (f.Replay == true && _event == null);
+            _replay = f.Replay;
+            if (_event != scope || discontinuity)
             {
                 _advanced = 0;
                 _generation++;
                 _entry = null;
                 _lastRank = null;
-                _event = f.Event;
+                _event = scope;
             }
-            if (f.Time != _last || _advanced == 0 || _entry == null) _advanced = f.Received;
+            f.Event = f.Transient ? "temporary-" + _generation : scope;
+            if (f.Time != _last || _advanced == 0) _advanced = f.Received;
             f.Received = _advanced;
             _last = f.Time;
+            if (f.ObservationBlocked) return "Playback or unverified host";
             if (!f.Player.HasValue || (f.DriverIndex.HasValue && f.Player != f.DriverIndex))
                 return "Unconfirmed player";
             if (f.Player == Integer(read(D + "PaceCarIdx"))) return "Pace car";

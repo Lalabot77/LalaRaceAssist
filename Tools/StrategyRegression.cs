@@ -63,6 +63,7 @@ internal static class StrategyRegression
             CheckWetSources();
             CheckFuelEditor();
             CheckStintPresentation();
+            CheckObservedSession();
             return 0;
         }
         catch (Exception ex)
@@ -70,6 +71,126 @@ internal static class StrategyRegression
             Console.Error.WriteLine(ex);
             return 1;
         }
+    }
+
+    // Exercise the compiled production selector, catalogue, LIVE binding, calculations and
+    // JSON writer against redirected storage. No SimHub instance or game command transport.
+    private static void CheckObservedSession()
+    {
+        int before = passed;
+        const string car = "McLaren 720S GT3 EVO", key = "limerock 2019 classic", label = "Lime Rock Park";
+        string expected = null;
+        foreach (string mode in new[] { "Replay", "Live", "Record" })
+        {
+            var root = RedirectStorage();
+            var owner = new LalaLaunch { CurrentCarModel = car };
+            Set(owner, "<Settings>k__BackingField", new LaunchPluginSettings());
+            Set(owner, "<CurrentTrackKey>k__BackingField", key);
+            Set(owner, "<CurrentTrackName>k__BackingField", label);
+            var ctor = typeof(ProfilesManagerViewModel).GetConstructors()[0];
+            var args = new object[ctor.GetParameters().Length];
+            args[2] = new Func<string>(() => car);
+            args[3] = new Func<string>(() => key);
+            var vm = (ProfilesManagerViewModel)ctor.Invoke(args);
+            Set(owner, "<ProfilesViewModel>k__BackingField", vm);
+            vm.LoadProfiles();
+            var p = new FuelCalcs(owner);
+            Set(owner, "<FuelCalculator>k__BackingField", p);
+            p.SelectedPlanningMode = FuelCalcs.PlanningMode.Live;
+            var path = Path.Combine(root, "LalaPlugin", "CarProfiles.json");
+            var ctx = typeof(LalaLaunch).GetField("_engineer", Private).GetValue(owner);
+            var authority = typeof(LalaLaunch).GetField("_driverAuthority", Private).GetValue(owner);
+            object Call(object target, string name, params object[] values) =>
+                target.GetType().GetMethod(name, Private).Invoke(target, values);
+            void Observe(string host, bool seated)
+            {
+                const string g="DataCorePlugin.GameData.", t="DataCorePlugin.GameRawData.Telemetry.",
+                    y="DataCorePlugin.GameRawData.SessionData.", d=y+"DriverInfo.";
+                var map = new System.Collections.Generic.Dictionary<string, object> {
+                    [g+"ReplayMode"]=host, [g+"Spectating"]=false, [g+"IsGameReplay"]=false,
+                    [g+"CarModel"]=car, [g+"TrackCode"]=key, [g+"TrackNameWithConfig"]=label, [t+"IsReplayPlaying"]=!seated,
+                    [t+"SessionState"]=seated?4:1, [t+"SessionTime"]=seated?2:1, [t+"SessionNum"]=0,
+                    [y+"WeekendInfo.SessionID"]=0, [y+"WeekendInfo.SubSessionID"]=0, [y+"WeekendInfo.TeamRacing"]=0,
+                    [t+"PlayerCarIdx"]=0, [d+"DriverCarIdx"]=0, [d+"DriverUserID"]=1,
+                    [d+"Drivers01.CarIdx"]=0, [d+"Drivers01.UserID"]=1, [d+"Drivers01.CarNumber"]="7",
+                    [t+"IsOnTrack"]=seated, [t+"IsOnTrackCar"]=seated
+                };
+                Call(ctx, "Update", new Func<string,object>(k => map.TryGetValue(k,out var v)?v:null), null);
+                var frame = ctx.GetType().GetField("Current",Private).GetValue(ctx);
+                Call(authority, "Observe", frame);
+                Check(Call(authority,"CommandGeneration")==null, "no operational authority");
+                Call(owner,"PublishObservedIdentity",frame,true,"0:0",false,"",false,seated?4:1);
+                Check(p.IsLiveSessionActive && p.LiveCarName==car && p.LiveTrackName==label &&
+                    owner.ActiveProfile.ProfileName==car && p.SelectedCarProfile==owner.ActiveProfile &&
+                    p.SelectedTrackStats?.Key==key, $"compiled identity {host} {seated} {p.IsLiveSessionActive} {p.LiveCarName} {p.LiveTrackName} {owner.ActiveProfile?.ProfileName} {p.SelectedCarProfile?.ProfileName} {p.SelectedTrackStats?.Key}");
+            }
+            var original = File.ReadAllText(path);
+            Observe(mode,false);
+            Check(vm.GetProfileForCar(car)==null && File.ReadAllText(path)==original, "temporary missing car");
+            var matched = vm.EnsureCar(car);
+            matched.RefuelRate = 2.75;
+            vm.SaveProfiles();
+            original = File.ReadAllText(path);
+            Set(owner, "_lastSeenCar", "");
+            Observe(mode,false);
+            Check(owner.ActiveProfile==matched && matched.FindTrack(key)==null && File.ReadAllText(path)==original,
+                "existing car, pre-grid lookup");
+            Observe(mode,true);
+            Check((matched.FindTrack(key)==null)==(mode=="Replay"), "track creation "+mode);
+            Check((File.ReadAllText(path)==original)==(mode=="Replay"), "track persistence "+mode);
+            var track = vm.EnsureCarTrack(car,key,label);
+            vm.SaveProfiles();
+            original = File.ReadAllText(path);
+            Set(owner, "_lastSeenCar", "");
+            Set(owner, "_profileReadyForLearning", false);
+            Observe(mode,true);
+            Check(p.SelectedTrackStats==track && vm.SelectedTrack==track, "existing track lookup");
+            p.UpdateLiveDetectedRaceDefinition("Race",true,20,false,null);
+            // No host raw capacity in this process. The existing explicit preset is the only permitted alternative.
+            Set(p, "_appliedPreset", new RacePreset { Type=RacePresetType.LapLimited, RaceLaps=20, LegacyMaxFuelLitres=110 });
+            p.SelectedRaceBasisMode=FuelCalcs.RaceBasisMode.LapLimited;
+            p.UpdateLiveDisplay(110);
+            p.SelectedPlanningSourceMode = FuelCalcs.PlanningSourceMode.LiveSnapshot;
+            p.SetLiveSurfaceSummary(false, "Dry");
+            Set(owner, "<LiveFuelPerLap_StableSource>k__BackingField", "Live");
+            p.SetLiveFuelPerLap(2.2);
+            p.SetLiveFuelWindowStats(2.2,2,2.4,3,0,0,0,0);
+            p.SetLiveLapPaceEstimate(87,2,false);
+            Check(!p.IsLiveLapPaceAvailable, "wait two laps");
+            p.SetLiveLapPaceEstimate(87,3,false);
+            Check(p.IsLiveLapPaceAvailable && p.LiveLapPaceInfo=="1:27.000", "three-lap pace");
+            p.UseLiveLapPace();
+            p.RaceLaps=20;
+            p.CalculateStrategy();
+            string actual = p.LiveLapPaceInfo+"|"+p.FuelPerLap+"|"+p.TotalFuelNeeded+"|"+p.RequiredPitStops;
+            if (expected==null) expected=actual;
+            Check(actual==expected && p.TotalFuelNeeded>0, "strategy outputs "+mode+" "+actual+" "+p.ValidationMessage);
+            if (mode=="Replay")
+            {
+                Call(owner,"SaveTireChangeTimeToActiveProfile",33d,0d);
+                Call(owner,"LearnShiftAssistMaxForwardGearsHint",7);
+                Check(!((bool)Call(owner,"TrySavePitLaneLoss",21d,"test")), "pit protection");
+                Check(File.ReadAllText(path)==original, "no automatic file mutation");
+                vm.SaveProfiles();
+                Check(File.ReadAllText(path)==original, "no latent in-memory mutation");
+            }
+            Set(owner,"_propertySnapshotLastLapCaptured",3);
+            Set(owner,"_lastCompletedFuelLap",3);
+            Set(owner,"_seedDryFuelPerLap",2.2d);
+            Set(owner,"_lastSeenBestLap",TimeSpan.FromSeconds(87));
+            Call(owner,"RetireObservedSession");
+            object Get(string name) => typeof(LalaLaunch).GetField(name,Private).GetValue(owner);
+            Check((int)Get("_propertySnapshotLastLapCaptured")==-1 && (int)Get("_lastCompletedFuelLap")==-1 &&
+                (double)Get("_seedDryFuelPerLap")==0 && (TimeSpan)Get("_lastSeenBestLap")==TimeSpan.Zero &&
+                !p.IsLiveLapPaceAvailable, "no stale detector, capture or pace after zero reset");
+            p.SelectedPlanningMode=FuelCalcs.PlanningMode.Manual;
+            var manual = p.SelectedTrackStats;
+            p.SetLiveSession("Other","Other");
+            Check(p.SelectedTrackStats==manual && p.LiveCarName=="Other","manual independent");
+            p.SetLiveSession("","");
+            Check(!p.IsLiveSessionActive, "clear at disconnect");
+        }
+        Console.WriteLine("PASS {0} compiled observation and persistence checks, {1}",passed-before,expected);
     }
 
     private static void CheckStintPresentation()
