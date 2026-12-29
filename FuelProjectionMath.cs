@@ -44,9 +44,11 @@ namespace LaunchPlugin
             }
             if (timed && duration > 0 && !double.IsInfinity(duration))
             {
-                double left = state < 4 ? duration : clock;
-                if (left > 0 && left <= duration) result.Clock = left;
-                else if (expired && state >= 4) result.Clock = 0;
+                // After the overall flag the simulator can replace the expired
+                // timer with a positive post-race clock, even before we finish.
+                if (state < 4) result.Clock = duration;
+                else if (expired) result.Clock = 0;
+                else if (state == 4 && clock > 0 && clock <= duration) result.Clock = clock;
             }
             return result;
         }

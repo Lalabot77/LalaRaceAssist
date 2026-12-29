@@ -139,6 +139,20 @@ internal static class StrategyRegression
         Verify("no pace", 19, false, seconds:500, pace:0);
         Verify("dual timer expiry", 1, true, 1, 0, expired:true);
         Verify("lap zero wins", 0, false, 0, 0, expired:true);
+        double? RaceClock(int state, bool expired, bool byLap, double left, bool finished = false)
+        {
+            var horizon = resolve.Invoke(null, new object[] {true, state, finished, byLap, 12L,
+                true, 900d, 2d, 0d, left, expired});
+            return (double?)horizon.GetType().GetField("Clock", Private).GetValue(horizon);
+        }
+        Check(RaceClock(4, false, false, 70) == 70, "real running clock");
+        Check(RaceClock(5, true, false, 70) == 0, "post-flag countdown cannot extend timed race");
+        Check(RaceClock(5, true, true, 70) == 0, "expired dual limit rejects post-flag clock");
+        Check(RaceClock(5, false, false, 70) == null, "unknown zero origin at post-flag join");
+        Check(RaceClock(5, false, true, 70) == null, "lap flag with another countdown");
+        Check(RaceClock(4, true, false, 70) == 0, "verified expiry takes precedence");
+        Check(RaceClock(5, true, false, 70, true) == null, "no timer after driver finish");
+        Check(RaceClock(3, false, false, 70) == 900, "grid still uses declaration");
         var owner = new LalaLaunch();
         Set(owner, "_measuredFuelAvailable", true);
         var publish = typeof(LalaLaunch).GetMethod("PublishRaceDistance", Private);
