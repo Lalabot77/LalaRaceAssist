@@ -1,3 +1,7 @@
+## TASK 030E — CORE — Iterative Racing DEV Qualification and Correction
+
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [Verification, disposition and owner checks](Internal/Racing_DEV_030E.md). Runtime source `4f72e9b2`. Disconnected startup and two separately supervised single-pass hosts completed. The first stopped early. The second reached the planned cutoff. All processes retired and protected files matched after reconciliation. The immediate rollback is 030D. UKSIM released. Keep #1043, #1044, #1047, #1048, #1049 and the finish acceptance gates open. Preserve #903, #1024 and all nine production holds. No merge or release.
+
 ## TASK 030D — CORE — Consolidated Racing DEV Calculation Integrity and Regression Correction
 
 [Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [Installed development build and qualification limits](Internal/Racing_DEV_030D.md). Runtime source `cdaff371`, followed by test and documentation changes only. Disconnected load, idle Quick Run and normal exit verified. UKSIM released. Keep #1043, #1044, #1047, #1048 and #1049 open for connected and supervised replay checks. Preserve #903, #1024 and all nine production holds. No merge or release.

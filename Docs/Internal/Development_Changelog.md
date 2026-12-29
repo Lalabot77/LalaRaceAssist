@@ -1,3 +1,7 @@
+## TASK 030E — CORE — Iterative Racing DEV Qualification and Correction (#886, #887, #1049, #881)
+
+Both user-facing and internal. [Racing DEV verification](Racing_DEV_030E.md) records first driver finish retention, separate leader reporting, session retirement and countdown validity after the flag. The existing finish matrix now passes. Rechecked matching, scoring and persistence on disposable inputs. Class comparisons still require positive roster IDs. No changes to owner profiles, dashboards, prescribed service or operational authority. Development only.
+
 ## TASK 030D — CORE — Calculation integrity and regression correction (#1048, #1049, #1044, #1043, #1047, #881)
 
 Both user-facing and internal. [Racing DEV assessment](Racing_DEV_030D.md) records the separation of line measurement from verified player scoring, bounded race forecasts, Engineer duration text, countdown expiry and shared planner syntax. No migration of stored profiles. The development DLL passed offline corrective checks and one disconnected host cycle. Owner driving, supervised replay and inherited verification findings remain open. No dashboard package, command authority or release changes.
