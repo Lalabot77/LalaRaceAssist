@@ -156,7 +156,9 @@ namespace LaunchPlugin
         private int? _lap, _driver;
         private double? _skewSince;
         private bool? _lane;
-        private int? _eligibleCrossing;
+        private int? _eligibleCrossing, _awaitingResult;
+        private int _resultEpoch;
+        private double? _lastResult;
         private bool _excludeLap, _gap, _greenSeen, _awaitingFirstLine, _observedEntry;
         private EngineerFrame _lastObservation, _entryFrame, _fuelOwner;
         private EngineerStint _visit;
@@ -241,6 +243,8 @@ namespace LaunchPlugin
                 _guidancePending = _visitPending = false;
                 _greenSeen = _awaitingFirstLine = false;
                 _gap = true;
+                _eligibleCrossing = _awaitingResult = null;
+                _lastResult = null;
                 Progress = Clock = null;
                 // A disconnect need not deliver another Update to retire the live schedule.
                 Detach();
@@ -427,6 +431,13 @@ namespace LaunchPlugin
                     }
                 }
                 bool dirty = _gap || points != e.Total;
+                if (discontinuity || _gap || lane || _driver != f.Active || _resultEpoch != f.TimingEpoch || lap != _lap)
+                {
+                    _eligibleCrossing = _awaitingResult = null;
+                    _lastResult = null;
+                    _resultEpoch = f.TimingEpoch;
+                }
+                if (discontinuity) _excludeLap = true;
                 bool changed = f.Active > 0 && _driver != f.Active;
                 if (!(f.Active > 0)) _excludeLap = true;
                 if (changed)
@@ -535,14 +546,23 @@ namespace LaunchPlugin
                     stint.LastLap = lap;
                     if (lap != _lap)
                     {
-                        if (!_excludeLap && !_gap && lap == _lap + 1 && last > 20 && last < 900)
-                        {
-                            stint.Pace.Add(last.Value);
-                            _eligibleCrossing = lap;
-                        }
-                        else _eligibleCrossing = null;
+                        // Capture eligibility now. Incidents on the next lap do not
+                        // change the disposition of an already completed one.
+                        if (!_excludeLap && !_gap && lap == _lap + 1) _awaitingResult = lap;
                         if (_lap.HasValue && lap != _lap + 1) stint.Partial = true;
                         _excludeLap = invalid || !lap.HasValue;
+                        dirty = true;
+                    }
+                }
+                if (!lane && lap.HasValue && f.ResultLap == lap && f.ResultSeconds > 20 &&
+                    f.ResultSeconds < 900 && last.HasValue && Math.Abs(last.Value - f.ResultSeconds.Value) <= 0.0005)
+                {
+                    _lastResult = f.ResultSeconds;
+                    if (_awaitingResult == lap && stint != null)
+                    {
+                        _awaitingResult = null;
+                        stint.Pace.Add(_lastResult.Value);
+                        _eligibleCrossing = lap;
                         dirty = true;
                     }
                 }

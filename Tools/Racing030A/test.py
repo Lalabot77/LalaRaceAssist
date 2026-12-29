@@ -19,6 +19,7 @@ def cut(start, end):
 
 
 source = cut("private enum RefuelRateSaveOutcome", "public bool SaveRefuelRateToActiveProfile(")
+source += "object _pendingLap; double _lastLapTimeSec;"
 source += cut("private bool _fuelRaceProgressed", "private enum TyreLearnState")
 source += cut("private int _lapDetectorLastCompleted =", "private DateTime _lapDetectorLastLogUtc")
 source += cut("private bool IsSessionRunningForLapDetector(", "private bool ShouldLogLapDetector(")

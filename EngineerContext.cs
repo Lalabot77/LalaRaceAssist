@@ -18,6 +18,9 @@ namespace LaunchPlugin
         internal bool Transient => SessionId == 0 || SubSessionId == 0;
         internal bool NewObservation;
         internal int Generation;
+        internal int TimingEpoch;
+        internal int? ResultLap;
+        internal double? ResultSeconds;
         internal double? Time;
         internal long Received;
         internal int? Rank, LastRank;
@@ -53,6 +56,7 @@ namespace LaunchPlugin
         internal Func<long> Timestamp = Stopwatch.GetTimestamp;
         private int? _lastRank;
         private int _generation;
+        private readonly LapPublication _results = new LapPublication();
         internal volatile EngineerFrame Current = new EngineerFrame();
 
         internal static int? Integer(object value)
@@ -119,6 +123,10 @@ namespace LaunchPlugin
             // A broken source cannot join two anonymous observations.
             if (f.Event == null && (Current.Transient || f.Transient)) _event = null;
             f.Generation = _generation;
+            // Result evidence is optional. A missing timing source must never change
+            // frame identity, host classification or driver/command permissions.
+            try { _results.Observe(f, read); }
+            catch (Exception) { _results.Clear(); }
             Current = f;
         }
 
@@ -272,4 +280,107 @@ namespace LaunchPlugin
             attach("RE.FrameAgeSec", () => Current.Received == 0 ? -1 : Current.Age);
         }
     }
+
+    // Correlates simulator publications only. It cannot admit a crossing, grant
+    // eligibility or cause a write. Consumers still own their physical lap edges.
+    internal sealed class LapPublication
+    {
+        private EngineerFrame _prior;
+        private int _epoch;
+        private int? _originLap, _completed;
+        private double _origin, _line;
+        private double? _published;
+        internal const double Window = 3.0;
+
+        internal static bool MatchesSectors(double seconds, double?[] values)
+        {
+            if (values == null || values.Length != 6) return false;
+            double sum = 0;
+            foreach (var value in values)
+            {
+                if (!(value > 0)) return false;
+                sum += value.Value;
+            }
+            // Six individually rounded milliseconds and the rounded lap.
+            return Math.Abs(sum - seconds) <= 0.0035;
+        }
+
+        internal void Clear()
+        {
+            if (_prior != null) ++_epoch;
+            _prior = null;
+            _originLap = _completed = null;
+            _published = null;
+        }
+
+        internal void Observe(EngineerFrame frame, Func<string, object> read)
+        {
+            if (!frame.Fresh || !frame.Time.HasValue || !(frame.Active > 0) ||
+                frame.ObservationBlocked || frame.SimulatorPlayback == true || read == null)
+            {
+                Clear();
+                return;
+            }
+            const string t = EngineerContext.T;
+            int? lap = EngineerContext.Integer(read(t + "LapCompleted"));
+            double? elapsed = EngineerContext.Numeric(read(t + "LapCurrentLapTime"));
+            if (!(lap >= 0) || !(elapsed >= 0)) { Clear(); return; }
+            double now = frame.Time.Value;
+            if (_prior != null && (_prior.Generation != frame.Generation || _prior.Entry != frame.Entry ||
+                _prior.Player != frame.Player || _prior.Active != frame.Active || _prior.Local != frame.Local ||
+                _prior.Replay != frame.Replay || _prior.Event != frame.Event ||
+                (_prior.SessionState >= 4 && frame.SessionState < 4) ||
+                now < _prior.Time || now - _prior.Time > 2 ||
+                frame.Received - _prior.Received >= 2 * Stopwatch.Frequency ||
+                lap < _completed || lap > _completed + 1))
+                Clear();
+            _prior = frame;
+            frame.TimingEpoch = _epoch;
+            if (_completed != lap)
+            {
+                _completed = lap;
+                _line = now;
+                _published = null;
+            }
+
+            // The old lap clock keeps running across the line until scoring updates.
+            // Two consecutive start origins establish the time independently of
+            // whether the last-lap field changed (equal consecutive laps are valid).
+            double origin = now - elapsed.Value;
+            if (!_published.HasValue && _originLap == lap - 1 && now - _line <= Window &&
+                elapsed <= Window && Math.Abs(origin - _line) <= 2.1)
+            {
+                double? last = EngineerContext.Numeric(read(t + "LapLastLapTime"));
+                if (last > 0 && last < 900 && Math.Abs(origin - _origin - last.Value) <= 0.0005)
+                {
+                    // Player-indexed channels can lag their scalar counterparts.
+                    // An explicit disagreement must settle inside the same window.
+                    object Indexed(string key)
+                    {
+                        var array = read(t + key) as Array;
+                        return array != null && array.Rank == 1 && frame.Player >= 0 && frame.Player < array.Length
+                            ? array.GetValue(frame.Player.Value) : null;
+                    }
+                    var count = EngineerContext.Integer(Indexed("CarIdxLapCompleted"));
+                    var indexed = EngineerContext.Numeric(Indexed("CarIdxLastLapTime"));
+                    if ((!count.HasValue || count == lap) &&
+                        (!indexed.HasValue || Math.Abs(indexed.Value - last.Value) <= 0.0005))
+                        _published = last;
+                }
+            }
+            if (_published.HasValue)
+            {
+                frame.ResultLap = lap;
+                frame.ResultSeconds = _published;
+            }
+            // Never overwrite the previous origin with an unreset clock during
+            // the scoring window. Late or missing results simply expire.
+            if (elapsed > Window && now - _line > Window)
+            {
+                _origin = origin;
+                _originLap = lap;
+            }
+        }
+    }
+
 }

@@ -116,12 +116,16 @@ namespace LaunchPlugin
         private readonly Dictionary<string,EngineerNotice> _notices = new Dictionary<string,EngineerNotice>();
         private bool? _lapWet;
         private bool _mixedWeather;
+        private double?[] _lineSectors;
+        private bool _lineWet;
+        private int _lineUser, _referenceLap;
 
         private void InterruptComparisons()
         {
             _air.Observe(0, null);
             _road.Observe(0, null);
             _line = null;
+            _lineSectors = null;
             _front.Reset();
             _rear.Reset();
             _sectors.Clear();
@@ -177,11 +181,23 @@ namespace LaunchPlugin
             current.TryGetValue(player, out var team);
             if (AtLine(f))
             {
-                if (_eligibleCrossing == _lineLap && team?.Full == true && !_mixedWeather && wet.HasValue &&
-                    Record.Current?.Pace.Count > 0)
-                    _references.Offer(f.Active.Value, wet.Value, Record.Current.Pace.Last(), own.Name, team.Completed);
+                _lineSectors = team?.Full == true && !_mixedWeather && wet.HasValue
+                    ? (double?[])team.Completed.Clone() : null;
+                _lineWet = wet == true;
+                _lineUser = f.Active.Value;
+                _referenceLap = _lineLap;
                 _lapWet = wet;
                 _mixedWeather = !wet.HasValue;
+            }
+
+            if (_lineSectors != null && (_lineUser != f.Active || _referenceLap != _lap))
+                _lineSectors = null;
+            if (_lineSectors != null && _eligibleCrossing == _referenceLap && _lastResult.HasValue)
+            {
+                var sectors = LapPublication.MatchesSectors(_lastResult.Value, _lineSectors)
+                    ? _lineSectors : new double?[6];
+                _references.Offer(_lineUser, _lineWet, _lastResult.Value, own.Name, sectors);
+                _lineSectors = null;
             }
 
             string category = Convert.ToString(read(EngineerContext.Y + "WeekendInfo.Category")).Trim().ToLowerInvariant();
@@ -227,7 +243,7 @@ namespace LaunchPlugin
                 var value = EngineerContext.Numeric(Indexed(read, "CarIdxLastLapTime", idx));
                 return value > 20 && value < 900 ? value : null;
             }
-            double? last = Last(player);
+            double? last = Last(player).HasValue ? _lastResult : null;
             bool observer = f.TeamRace == true && f.Driving == false && f.Local != f.Active &&
                 (f.Spectating == true || (f.Local > 0 && f.Local != f.Active));
             if (observer)

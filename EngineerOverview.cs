@@ -82,7 +82,7 @@ namespace LaunchPlugin
             var stint = Record.Current;
             v[prefix + "Stint"] = stint == null ? "--" : (Record.FromStart ? "STINT " : "OBS. STINT ") +
                 (Record.Actual.Count + 1).ToString("00", CultureInfo.InvariantCulture);
-            var last = EngineerContext.Numeric(Indexed(read, "CarIdxLastLapTime", f.Player.Value));
+            var last = _lastResult;
             v[prefix + "Last"] = RacingTime(last);
             if (stint?.Best > 0 && _eligibleCrossing == _lap && _eligibleCrossing.HasValue &&
                 stint.Pace.Last() == last) v[prefix + "Delta"] = last - stint.Best;

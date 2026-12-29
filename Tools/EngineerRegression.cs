@@ -21,12 +21,115 @@ internal static class EngineerRegression
         };
         try
         {
+            PublicationCases();
+            if (args.Length > 2 && !string.IsNullOrWhiteSpace(args[2])) TimingInputs(args[2]);
             Run();
             EngineerBindings.Check();
             if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1])) EngineerRecording.Check(args[1]);
             return 0;
         }
         catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
+    }
+
+    private static void PublicationCases()
+    {
+        int before = checks;
+        const string t = EngineerContext.T;
+        var clock = new LapPublication();
+        double? Sample(double time, int lap, double? current, double? last, int driver = 1,
+            int generation = 1, bool playback = false, bool offline = false)
+        {
+            var f = new EngineerFrame { Time=time, Entry=offline ? null : "team", Active=driver,
+                Generation=generation, Player=0, SimulatorPlayback=playback,
+                Received=System.Diagnostics.Stopwatch.GetTimestamp() };
+            clock.Observe(f, key => key==t+"LapCompleted" ? (object)lap :
+                key==t+"LapCurrentLapTime" ? current : last);
+            return f.ResultLap == lap ? f.ResultSeconds : null;
+        }
+        void Seed()
+        {
+            clock.Clear();
+            for (int i=1; i<50; ++i) Sample(i, 0, i, 0);
+        }
+        foreach (double delay in new[] {0, .02, .967, 1, 1.25, 2.5})
+        {
+            Seed();
+            for (double d=0; d<delay; d+=.5)
+                Check(!Sample(50+d,1,50+d,49).HasValue, "old result at physical line");
+            Check(Sample(50+delay,1,delay,50)==50, "first result " + delay);
+            for (int i=54; i<100; ++i) Sample(i,1,i-50,50);
+            Check(!Sample(100,2,50,50).HasValue, "identical old value");
+            Check(Sample(101,2,1,50)==50, "identical new value");
+        }
+        foreach (double? bad in new double?[] { null, -1, 0, 49.999, double.NaN, double.PositiveInfinity })
+        {
+            Seed();
+            Check(!Sample(50,1,0,bad).HasValue, "invalid or stale result");
+        }
+        Seed();
+        for (int i=0; i<=4; ++i) Check(!Sample(50+i,1,i,i==4 ? 50 : 0).HasValue, "timeout");
+        for (int i=0; i<8; ++i)
+        {
+            Seed();
+            Sample(50,1,50,49);
+            Sample(i==3 ? 41 : i==4 ? 55 : 50.1,1,i==5 ? (double?)null : 50.1,49,
+                i==0 ? 2 : 1, i==1 ? 2 : 1, i==2, i==6);
+            Check(!Sample(51,i==7 ? 2 : 1,1,50).HasValue,"retired result " + i);
+        }
+        Seed();
+        var conflict = new EngineerFrame { Time=50, Entry="team", Active=1, Generation=1, Player=0,
+            Received=System.Diagnostics.Stopwatch.GetTimestamp() };
+        clock.Observe(conflict, key => key==t+"LapCompleted" ? (object)1 :
+            key==t+"LapCurrentLapTime" ? (object)0d : key==t+"CarIdxLastLapTime" ? (object)new[]{49d} : 50d);
+        Check(!conflict.ResultLap.HasValue && Sample(51,1,1,50)==50, "wait for conflicting index");
+        Check(LapPublication.MatchesSectors(48, new double?[]{8,8,8,8,8,8}) &&
+            !LapPublication.MatchesSectors(48.376, new double?[]{8,8,8,8,8,8.583}) &&
+            !LapPublication.MatchesSectors(48, new double?[]{8,8,null,8,8,8}), "sector pairing");
+        Console.WriteLine("PASS {0} lap publication checks", checks-before);
+    }
+
+    // Optional private inputs. Columns are listed in Racing_DEV_030D.md.
+    private static void TimingInputs(string folder)
+    {
+        const string t = EngineerContext.T;
+        foreach (string source in new[] {"Native", "SimHub"})
+        foreach (int stride in new[] {1, 7, 30, 61})
+        {
+            var session = new EngineerSession();
+            var clock = new LapPublication();
+            int row = 0;
+            var values = new Dictionary<string,object>();
+            object Read(string key) => values.TryGetValue(key, out var value) ? value : null;
+            foreach (string line in System.IO.File.ReadLines(System.IO.Path.Combine(folder, source+".csv")))
+            {
+                if (row++ % stride != 0) continue;
+                var a = line.Split(',');
+                double Number(int i) => double.Parse(a[i],System.Globalization.CultureInfo.InvariantCulture);
+                int lap = int.Parse(a[2]);
+                if (lap >= 7 && Number(0) > 610) break;
+                values[t+"LapCompleted"] = lap;
+                values[t+"LapCurrentLapTime"] = Number(3);
+                values[t+"LapLastLapTime"] = Number(4);
+                values[t+"CarIdxLapCompleted"] = new[] {lap};
+                values[t+"CarIdxLap"] = new[] {int.Parse(a[12])};
+                values[t+"CarIdxLastLapTime"] = new[] {Number(4)};
+                values[t+"CarIdxTrackSurface"] = new[] {int.Parse(a[7])};
+                values[t+"PlayerCarTeamIncidentCount"] = int.Parse(a[6]);
+                values[t+"CarIdxLapDistPct"] = new[] {Number(10)};
+                var f = new EngineerFrame { Event="temporary", Entry="entry", Active=1, Local=1,
+                    Player=0, Driver="Test", TeamRace=false, SessionId=0, SubSessionId=0,
+                    Time=Number(0), SessionState=int.Parse(a[11]), Replay=source=="SimHub", Driving=true,
+                    Received=System.Diagnostics.Stopwatch.GetTimestamp() };
+                clock.Observe(f, Read);
+                session.Update(f, null, Read, bool.Parse(a[8]));
+            }
+            var st = session.Record.Current;
+            Console.WriteLine("{0} stride {1} Engineer laps {2} mean {3:F6} last three {4:F6}",
+                source, stride, string.Join(",",st.Pace), st.Average, st.LastThree);
+            Check(st.Pace.Count==6 && Math.Abs(st.Average.Value-49.84498333)<.0001 &&
+                Math.Abs(st.LastThree.Value-48.7072)<.0001 && session.Storage=="Temporary",
+                "observed one incident, valid first lap, zero ID");
+        }
     }
 
     // One synthetic sample per event second. This exercises state transitions, not host endurance.
@@ -66,6 +169,9 @@ internal static class EngineerRegression
             if (offset == 480 || (offset == 2304 && second < 2400)) points++;
             values[t+"PlayerCarTeamIncidentCount"] = points;
             laps[0] = second / 96;
+            // Pre-qualified input for this direct consumer fixture.
+            frame.ResultLap = laps[0];
+            frame.ResultSeconds = 96;
             fraction[0] = (second % 96) / 96.0;
             Sample(offset >= 2304);
             if (offset == 2304 || offset == 0) Sample(offset >= 2304);
@@ -1243,7 +1349,7 @@ internal static class EngineerRegression
             order.Ahead.UserID=rival;
             order.Ahead.GapToPlayerSec=5.0-lap*.5;
             var f = new EngineerFrame { Entry="20-0", Event="observed", TeamRace=true, Team=20, Number="0",
-                Driver="A"+active, Active=active, Player=0, Rank=2, Time=n+1, Replay=true, SessionState=grid?3:4,
+                Driver="A"+active, Active=active, Player=0, Rank=2, Time=n+1, ResultLap=lap, ResultSeconds=90, Replay=true, SessionState=grid?3:4,
                 Received=System.Diagnostics.Stopwatch.GetTimestamp(), Spectating=true, Driving=false, Camera=n%2, Local=99 };
             for(int i=0;i<2;i++)
             {
@@ -1556,7 +1662,9 @@ internal static class EngineerRegression
         {
             values[t+"CarIdxLapCompleted"] = new[] { lap };
             var f = Tick();
-            if (live) { f.Replay = false; f.Event = "test"; }
+            f.ResultLap = lap;
+                f.ResultSeconds = 90;
+                if (live) { f.Replay = false; f.Event = "test"; }
             session.Update(f, folder, ReadFrame, lane);
             if (live && session.Storage == "Loading")
             {

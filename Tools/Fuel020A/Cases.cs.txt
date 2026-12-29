@@ -53,7 +53,7 @@ class Probe
     DateTime _lastValidLiveMaxFuelUtc;
     const double LiveMaxFuelFallbackWindowSeconds=30,LiveMaxFuelJitterThreshold=.1;
     void LogLiveMaxFuelHealth(double v,string reason){}
-    class Frame {public bool Fresh=true,ObserverFuelUnavailable=false,Driving=true,Spectating=false,Samples=true;public Frame Current=>this;}
+    class Frame {public bool Fresh=true,ObserverFuelUnavailable=false,Driving=true,Spectating=false,Samples=true;public Frame Current=>this; public double? ResultSeconds;}
     Frame _driverAuthority=new Frame(),_engineer=new Frame(),_fuelFrame=new Frame();
     Dictionary<string,Func<object>> props=new Dictionary<string,Func<object>>();
     void AttachCore(string key,Func<object> read)=>props.Add(key,read);

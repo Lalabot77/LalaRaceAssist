@@ -242,7 +242,7 @@ namespace LaunchPlugin
         {
             return string.Join(",",
                 ToCsvValue(lap.LapNumber),
-                ToCsvValue(lap.LapTime.TotalSeconds),
+                ToCsvValue(lap.LapTime > TimeSpan.Zero ? lap.LapTime.TotalSeconds : (double?)null),
                 ToCsvValue(lap.FuelRemaining),
                 ToCsvValue(lap.StableFuelPerLap),
                 ToCsvValue(lap.FuelConfidence),

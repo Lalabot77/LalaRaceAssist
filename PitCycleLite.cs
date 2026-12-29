@@ -11,7 +11,7 @@ namespace LaunchPlugin
     ///
     /// RACE-PROOF LATCHING:
     ///  - Set per-lap flags on OnPitRoad edges during the current lap.
-    ///  - When LastLapTime changes (previous lap just finished), use those flags
+    ///  - At a completed lap, hold those flags until scoring publishes
     ///    to classify that lap and latch the time.
     ///
     /// TIMERS (from PitEngine):
@@ -32,12 +32,12 @@ namespace LaunchPlugin
         // Rolling state
         private bool _wasInLane = false;
 
-        // Per-lap flags (cleared when LastLapTime updates)
+        // Per-lap flags (cleared on the completed-lap edge)
         private bool _entrySeenThisLap = false;
         private bool _exitSeenThisLap = false;
         
-        // We key latching off LastLapTime changes
-        private double _lastLapCached = 0.0;
+        private int _observedLap = -1;
+        private bool _pendingEntry, _pendingExit, _awaitingTime;
 
         // Cycle state
         private bool _armed = false;
@@ -88,7 +88,8 @@ namespace LaunchPlugin
             _totalLossSec = 0.0;
             _totalLossSource = "direct";
             _wasInLane = false;
-            _lastLapCached = 0.0;
+            _observedLap = -1;
+            _pendingEntry = _pendingExit = _awaitingTime = false;
         }
 
         /// <summary>
@@ -126,8 +127,8 @@ namespace LaunchPlugin
         ///   2) you've computed the baseline (AvgLapSec) you display on the dash.
         /// </summary>
         /// <param name="isInPitLane">OnPitRoad boolean this tick.</param>
-        /// <param name="completedLaps">Unused (kept for call-site compatibility).</param>
-        /// <param name="lastLapSec">SimHub/iRacing LastLapTime.TotalSeconds.</param>
+        /// <param name="completedLaps">Physical completed-lap counter.</param>
+        /// <param name="lastLapSec">Correlated result for this counter, otherwise zero.</param>
         /// <param name="avgLapSec">Baseline lap time used on the dash (0 if unknown).</param>
         /// <param name="isInPitStall">True when car is in pit stall.</param>
         /// <param name="speedKph">Current speed in kph.</param>
@@ -181,19 +182,29 @@ namespace LaunchPlugin
                             : _entrySeenThisLap ? LapKind.InLap
                             : LapKind.Normal;
 
-            // ---- 2) LastLapTime changed => the previous lap just finished: latch now ----
-            bool lastLapUpdated = (lastLapSec > 0.0) && (lastLapSec != _lastLapCached);
-            if (lastLapUpdated)
+            // Do not use a value change as proof of publication. A missing result
+            // expires on the next lap without donating its flags to that lap.
+            if (completedLaps != _observedLap)
             {
+                _awaitingTime = _observedLap >= 0 && completedLaps == _observedLap + 1;
+                _observedLap = completedLaps;
+                _pendingEntry = _entrySeenThisLap;
+                _pendingExit = _exitSeenThisLap;
+                _entrySeenThisLap = _exitSeenThisLap = false;
+                CurrentLapType = LapKind.Normal;
+            }
+            if (_awaitingTime && lastLapSec > 0)
+            {
+                _awaitingTime = false;
                 // Prefer OutLap over InLap if both happened in the same lap (drive-through)
-                if (_exitSeenThisLap && OutLapSec <= 0.0)
+                if (_pendingExit && OutLapSec <= 0.0)
                 {
                     OutLapSec = lastLapSec;
                     LastLapType = LapKind.OutLap;
                     // ---- S/F of OUT-LAP: one-shot latch for save ----
                 
                 }
-                else if (_entrySeenThisLap && InLapSec <= 0.0)
+                else if (_pendingEntry && InLapSec <= 0.0)
                 {
                     InLapSec = lastLapSec;
                     LastLapType = LapKind.InLap;
@@ -251,12 +262,6 @@ namespace LaunchPlugin
                     }
                 }
 
-                // New lap begins: clear per-lap flags and reset current-lap type
-                _entrySeenThisLap = false;
-                _exitSeenThisLap = false;
-                CurrentLapType = LapKind.Normal;
-
-                _lastLapCached = lastLapSec;
             }
 
             // ---- 3) Housekeeping for next frame ----
@@ -273,9 +278,6 @@ namespace LaunchPlugin
             else
                 DeltaOutSec = 0.0;
 
-            // Initialize cache on first valid value
-            if (_lastLapCached <= 0.0 && lastLapSec > 0.0)
-                _lastLapCached = lastLapSec;
         }
     }
 }

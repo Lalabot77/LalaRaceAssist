@@ -743,6 +743,14 @@ namespace LaunchPlugin
             ClearCheckpointTruthDiagnostics();
         }
 
+        internal bool TryGetLineSectors(int carIdx, double line, out FixedSectorCacheSnapshot snapshot)
+        {
+            if (!TryGetFixedSectorCacheSnapshot(carIdx, out snapshot)) return false;
+            var entry = _fixedSectorCacheByCar[carIdx];
+            return entry.LastBoundaryIndex == 0 && entry.LastBoundaryTimeSec <= line &&
+                line - entry.LastBoundaryTimeSec <= 1;
+        }
+
         public bool TryGetFixedSectorCacheSnapshot(int carIdx, out FixedSectorCacheSnapshot snapshot)
         {
             snapshot = default(FixedSectorCacheSnapshot);

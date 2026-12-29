@@ -64,7 +64,9 @@ internal static class StrategyRegression
             CheckFuelEditor();
             CheckStintPresentation();
             CheckRaceDistance();
+            CheckPitTiming();
             CheckObservedSession();
+            if (args.Length == 3 && args[1] == "--timing") CheckTiming(args[2]);
             return 0;
         }
         catch (Exception ex)
@@ -76,6 +78,25 @@ internal static class StrategyRegression
 
     // Exercise the compiled production selector, catalogue, LIVE binding, calculations and
     // JSON writer against redirected storage. No SimHub instance or game command transport.
+    private static void CheckPitTiming()
+    {
+        var cycle = new PitCycleLite(null);
+        cycle.Update(false, 1, 0, 80, false, 60);
+        cycle.Update(true, 1, 0, 80, false, 60);
+        cycle.Update(true, 2, 0, 80, false, 60);
+        Check(cycle.InLapSec==0, "wait for pit lap");
+        cycle.Update(false, 2, 90, 80, false, 60);
+        Check(cycle.InLapSec==90 && cycle.OutLapSec==0, "delayed pit lap with next exit");
+        cycle.Update(false, 3, 90, 80, false, 60);
+        Check(cycle.OutLapSec==90, "identical out lap");
+        cycle.ResetCycle();
+        cycle.Update(false, 4, 0, 80, false, 60);
+        cycle.Update(true, 4, 0, 80, false, 60);
+        cycle.Update(true, 5, 0, 80, false, 60);
+        cycle.Update(true, 6, 88, 80, false, 60);
+        Check(cycle.InLapSec==0, "missing result cannot inherit entry");
+    }
+
     private static void CheckRaceDistance()
     {
         int before = passed;
@@ -237,6 +258,120 @@ internal static class StrategyRegression
             Check(!p.IsLiveSessionActive, "clear at disconnect");
         }
         Console.WriteLine("PASS {0} compiled observation and persistence checks, {1}",passed-before,expected);
+    }
+
+    private static void CheckTiming(string folder)
+    {
+        const string car = "McLaren 720S GT3 EVO", key = "limerock 2019 classic-Classic", label = "Lime Rock Park";
+        const string g="DataCorePlugin.GameData.", t="DataCorePlugin.GameRawData.Telemetry.",
+            y="DataCorePlugin.GameRawData.SessionData.", d=y+"DriverInfo.";
+        var lines = File.ReadAllLines(Path.Combine(folder,"Checks.csv"));
+        foreach (string mode in new[] { "Replay", "Live", "Record" })
+        foreach (bool existing in new[] { false, true })
+        {
+            var root = RedirectStorage();
+            var owner = new LalaLaunch { CurrentCarModel = car };
+            Set(owner, "<Settings>k__BackingField", new LaunchPluginSettings());
+            Set(owner, "<CurrentTrackKey>k__BackingField", key);
+            Set(owner, "<CurrentTrackName>k__BackingField", label);
+            var ctor = typeof(ProfilesManagerViewModel).GetConstructors()[0];
+            var args = new object[ctor.GetParameters().Length];
+            args[2] = new Func<string>(() => car);
+            args[3] = new Func<string>(() => key);
+            var vm = (ProfilesManagerViewModel)ctor.Invoke(args);
+            Set(owner, "<ProfilesViewModel>k__BackingField", vm);
+
+            var path = Path.Combine(root, "LalaPlugin", "CarProfiles.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            if (existing) File.Copy(Path.Combine(folder,"connected","plugin","CarProfiles.json"), path);
+            vm.LoadProfiles();
+            if (!existing)
+            {
+                vm.EnsureCarTrack(car,key,label);
+                vm.SaveProfiles();
+            }
+            string original = File.ReadAllText(path);
+            var p = new FuelCalcs(owner);
+            Set(owner, "<FuelCalculator>k__BackingField", p);
+            p.SelectedPlanningMode = FuelCalcs.PlanningMode.Live;
+            var ctx = typeof(LalaLaunch).GetField("_engineer", Private).GetValue(owner);
+            var authority = typeof(LalaLaunch).GetField("_driverAuthority", Private).GetValue(owner);
+            object Call(object target, string name, params object[] values) =>
+                target.GetType().GetMethod(name, Private).Invoke(target, values);
+
+            var map = new System.Collections.Generic.Dictionary<string, object> {
+                [g+"ReplayMode"]=mode, [g+"Spectating"]=false, [g+"IsGameReplay"]=false,
+                [g+"CarModel"]=car, [g+"TrackCode"]=key, [g+"TrackNameWithConfig"]=label, [t+"IsReplayPlaying"]=false,
+                [t+"SessionState"]=4, [t+"SessionNum"]=0,
+                [y+"WeekendInfo.SessionID"]=0, [y+"WeekendInfo.SubSessionID"]=0, [y+"WeekendInfo.TeamRacing"]=0,
+                [t+"PlayerCarIdx"]=0, [d+"DriverCarIdx"]=0, [d+"DriverUserID"]=1,
+                [d+"Drivers01.CarIdx"]=0, [d+"Drivers01.UserID"]=1, [d+"Drivers01.CarNumber"]="7",
+                [t+"IsOnTrack"]=true, [t+"IsOnTrackCar"]=true
+            };
+            Func<string,object> read = k => map.TryGetValue(k,out var v)?v:null;
+            int count=0, submitted=0, row=0;
+            double fuel=33, next=0;
+            foreach (var line in File.ReadLines(Path.Combine(folder,mode=="Replay" ? "SimHub.csv" : "Native.csv")))
+            {
+                var a=line.Split(',');
+                double now=double.Parse(a[0]);
+                if (now<253 || row++%6!=0) continue;
+                if (now>610) break;
+                int lap=int.Parse(a[2]);
+                map[t+"SessionTime"]=now;
+                map[t+"LapCompleted"]=lap;
+                map[t+"LapCurrentLapTime"]=double.Parse(a[3]);
+                map[t+"LapLastLapTime"]=double.Parse(a[4]);
+                Call(ctx, "Update", read, null);
+                var f = ctx.GetType().GetField("Current",Private).GetValue(ctx);
+                Call(authority, "Observe", f);
+                if (row==1)
+                {
+                    Call(owner,"PublishObservedIdentity",f,true,"0:0",false,"",false,4);
+                    Set(owner, "_lapReferenceEngine", Activator.CreateInstance(
+                        typeof(LalaLaunch).Assembly.GetType("LaunchPlugin.LapReferenceEngine",true),true));
+                    p.UpdateLiveDetectedRaceDefinition("Race",true,26,false,null);
+                    p.SelectedPlanningSourceMode=FuelCalcs.PlanningSourceMode.LiveSnapshot;
+                    p.SetLiveSurfaceSummary(false,"Dry");
+                    Check(p.SelectedTrackStats != null && owner.ActiveProfile.ProfileName==car, "observed profile");
+                }
+                if (lap<1 || now<next) continue;
+                var check=lines[lap-1].Split(',');
+                int col=mode=="Replay" ? 5 : 2;
+                if (now<double.Parse(check[col])) continue;
+                if (submitted!=lap)
+                {
+                    next=now+.45;
+                    Set(owner, "_lapStartFuel", fuel);
+                    fuel=double.Parse(check[col+1]);
+                    Call(owner,"CapturePendingLap",lap,now,86000d,fuel,33d,0d,false,true,label);
+                    submitted=lap;
+                }
+                var result=Call(owner,"ResolvePendingLap",now,lap);
+                if (result==null) continue;
+                ++count;
+                var sec=(double)result.GetType().GetField("Seconds",Private).GetValue(result);
+                Check(Math.Abs(sec-double.Parse(check[1]))<.0001 && count==lap, "line attribution "+lap);
+                Check(Call(owner,"ResolvePendingLap",now,lap)==null, "single result");
+                Check(p.IsLiveLapPaceAvailable==(lap>=4), "three accepted laps "+lap);
+                Check(Call(authority,"CommandGeneration")==null,"no command generation");
+            }
+            var track=vm.GetProfileForCar(car).FindTrack(key);
+            Console.WriteLine("{0} existing={1} matched={2} mean={3:F6} live={4} burn={5:F6} saved={6} pb={7}",
+                mode,existing,count,owner.Pace_StintAvgLapTimeSec,p.LiveLapPaceInfo,owner.LiveFuelPerLap,
+                track.AvgLapTimeDry,track.BestLapMsDry);
+            Check(count==7 && Math.Abs(owner.Pace_StintAvgLapTimeSec-49.7300333)<.0001 &&
+                Math.Abs(owner.LiveFuelPerLap-(mode=="Replay"?1.334079:1.336013))<.0002,"grade");
+            if (mode=="Replay")
+            {
+                Check(File.ReadAllText(path)==original && (existing ? track.AvgLapTimeDry==50613 :
+                    !(track.AvgLapTimeDry>0)), "replay preserves saved history");
+                vm.SaveProfiles();
+                Check(File.ReadAllText(path)==original, "no latent replay learning");
+            }
+            else Check(track.AvgLapTimeDry==49730 && track.BestLapMsDry==48376 &&
+                track.DryLapTimeSampleCount==6 && track.DryFuelSampleCount==5, "connected copy");
+        }
     }
 
     private static void CheckStintPresentation()
@@ -565,13 +700,13 @@ internal static class StrategyRegression
 
         var type = typeof(LalaLaunch).GetNestedType("ConditionPace", BindingFlags.NonPublic);
         object windows = Activator.CreateInstance(type, true);
-        Action<bool, double> accept = (wet, sec) => type.GetMethod("Accept", Private).Invoke(windows, new object[] { wet, sec });
+        Action<bool, double> accept = (wet, sec) => type.GetMethod("Accept", Private).Invoke(windows, new object[] { wet, sec, true });
         Func<int> fresh = () => (int)type.GetField("Fresh", Private).GetValue(windows);
         Func<bool, System.Collections.Generic.List<double>> laps = wet =>
             (System.Collections.Generic.List<double>)type.GetMethod("Window", Private).Invoke(windows, new object[] { wet });
         Func<bool, double> baseline = wet => (double)type.GetMethod("Baseline", Private).Invoke(windows, new object[] { wet });
         Func<bool, bool, double, string> reject = (known, wet, delta) => (string)type.GetMethod("Rejection", Private)
-            .Invoke(windows, new object[] { known, wet, delta });
+            .Invoke(windows, new object[] { known, wet, delta, null });
         Func<bool, int> persist = locked => (int)type.GetMethod("ProfileMilliseconds", Private)
             .Invoke(windows, new object[] { true, locked });
         var eligible = typeof(LalaLaunch).GetMethod("HasFreshBurn", BindingFlags.Static | BindingFlags.NonPublic);
