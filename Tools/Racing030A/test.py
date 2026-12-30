@@ -24,7 +24,10 @@ source += cut("private bool _fuelRaceProgressed", "private enum TyreLearnState")
 source += cut("private int _lapDetectorLastCompleted =", "private DateTime _lapDetectorLastLogUtc")
 source += cut("private bool IsSessionRunningForLapDetector(", "private bool ShouldLogLapDetector(")
 source += cut("private void MaybeWritePropertySnapshotPerLap(", "private void StopSnapshotAutomationOnFailure(")
-assert "if (lapCrossed)" in src and src.count("MaybeWritePropertySnapshotPerLap(sessionTime,") == 1
+assert "if (lapCrossed)" in src and src.count("MaybeWritePropertySnapshotPerLap(sessionTime,") == 2
+assert src.count("MaybeWritePropertySnapshotPerLap(sessionTime, lapCrossed, completedLapsNow);") == 1
+assert src.count("MaybeWritePropertySnapshotPerLap(sessionTime, true, completedLaps);") == 1
+assert src.index("_driverCheckeredSessionTime = sessionTime;") < src.index("MaybeWritePropertySnapshotPerLap(sessionTime, true,") < src.index("SessionSummaryRuntime.OnDriverCheckered(")
 cases = (root / "Tools/Lifecycle021/Cases.cs.txt").read_text().split("double Deadline =>")[0]
 source += cut("private static EngineerContext.HostEvidence ReadHostEvidence", "public void DataUpdate(")
 source += cut("private sealed class ConditionPace", "private TimeSpan _lastSeenBestLap")

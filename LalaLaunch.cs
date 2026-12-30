@@ -26280,6 +26280,9 @@ namespace LaunchPlugin
                 $"session_remain_s={FormatSecondsOrNA(sessionTimeRemain)}");
             MaybeLogAfterZeroResult();
 
+            // Reuse this verdict. A state-five driver line need not enter the running
+            // fuel model. The existing per-lap writer also deduplicates state four.
+            MaybeWritePropertySnapshotPerLap(sessionTime, true, completedLaps);
             var finishFrame = _engineer.Current;
             double? score = finishFrame.ResultLap == completedLaps ? finishFrame.ResultSeconds : null;
             SessionSummaryRuntime.OnDriverCheckered(

@@ -90,12 +90,18 @@ namespace LaunchPlugin
             Writer.OnFuelAdded("1:1",4);
             p.winner=13;
             p.Tick(1238,0,11,5);
+#if TERMINAL
+            if (p.terminalSnapshots != 0) throw new Exception("leader ended driver capture");
+#endif
             p.data.Fuel=2;
             p.Tick(1244.2,0,12,5,true);
             Trace("1:1",12);
             p.Tick(1356,0,13,6,true);
             Console.WriteLine("first race notifications: "+string.Join(", ",Calls));
 
+#if TERMINAL
+            if (p.terminalSnapshots != 1) throw new Exception("missing or duplicate driver line");
+#endif
             plan.LastLapsLappedExpected=0;
             p.car=plan.Car="car2:1"; p.track=plan.Track="track2:1";
             p.rolling=true;

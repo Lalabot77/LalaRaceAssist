@@ -85,6 +85,12 @@ namespace LaunchPlugin
         int _summaryPitStopIndex = 0;
 #if TERMINAL
         static bool HasMeasuredFuel(PluginManager manager, double fuel) => IsFiniteNonNegative(fuel);
+        int terminalSnapshots;
+        void MaybeWritePropertySnapshotPerLap(double time, bool crossed, int lap)
+        {
+            if (!crossed || lap <= 0) throw new Exception("invalid terminal snapshot");
+            terminalSnapshots++;
+        }
 #endif
         string car, track, CurrentTrackName="track";
         bool go,rolling;
