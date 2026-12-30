@@ -49,7 +49,8 @@ public sealed class CampaignSpace : IDisposable
     static extern bool QueryFullProcessImageName(SafeProcessHandle process, uint flags, StringBuilder path, ref int length);
     [DllImport(Kernel, SetLastError=true)]
     static extern bool TerminateProcess(SafeProcessHandle process, uint exit);
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out int owner);
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr window);
+    [DllImport("user32.dll", SetLastError=true)] static extern uint GetWindowThreadProcessId(IntPtr window, out int owner);
     [DllImport("user32.dll", SetLastError=true)] static extern bool PostMessage(IntPtr window, uint msg, IntPtr w, IntPtr l);
 
     // Root includes infrastructure. Leaves 0, 1 and 2 include only the host,
@@ -76,7 +77,7 @@ public sealed class CampaignSpace : IDisposable
             int error=Marshal.GetLastWin32Error();
             if (jobs[i].IsInvalid || (create && error==183)) throw new Win32Exception(error);
         }
-        shared=create ? MemoryMappedFile.CreateNew(RootName+"state",96) : MemoryMappedFile.OpenExisting(RootName+"state");
+        shared=create ? MemoryMappedFile.CreateNew(RootName+"state",104) : MemoryMappedFile.OpenExisting(RootName+"state");
         state=shared.CreateViewAccessor();
         dispatch=new Mutex(false,RootName+"dispatch");
         clock=new Mutex(false,RootName+"clock");
@@ -206,14 +207,44 @@ public sealed class CampaignSpace : IDisposable
         }
         return false;
     }
+    // Bytes 80..103 store one successfully posted HWND per immutable job
+    // branch. Only the action mutex can read or commit it. A post is never
+    // exit proof. Losing the writer before commit grants no exception.
+    public string LastWindow { get; private set; }
+    string WindowConflict(int branch) {
+        Refuse(branch);
+        return "window changed";
+    }
+    bool WindowMatches(IntPtr window, int pid, bool posted) {
+        int owner;
+        uint thread=GetWindowThreadProcessId(window,out owner);
+        int error=thread==0 ? Marshal.GetLastWin32Error() : 0;
+        LastWindow+=" check="+Now+","+window.ToInt64()+","+thread+","+owner+","+error;
+        if (thread!=0) return owner==pid;
+        // Only a previously accepted WM_CLOSE for this exact window can
+        // account for its disappearance. Any ambiguous failure stays unsafe.
+        return posted && error==1400 && !IsWindow(window);
+    }
     public string Request(Process p, int branch, long birth, string image, bool force) {
+        LastWindow=null;
         if (!Lock(action,0)) return "busy";
         try {
             if (!Stopped || StopTick<=0 || p.HasExited) return "inactive";
             p.Refresh();
-            IntPtr window=force ? IntPtr.Zero : p.MainWindowHandle;
-            int owner;
-            if (!force && (window==IntPtr.Zero || GetWindowThreadProcessId(window,out owner)==0 || owner!=p.Id)) return "window unavailable";
+            if (branch<0 || branch>2 || p.Id!=Id(branch) || birth!=Birth(branch)) return "identity lost";
+            int slot=80+8*branch;
+            long posted=state.ReadInt64(slot);
+            IntPtr window=IntPtr.Zero;
+            if (!force || posted!=0) {
+                window=p.MainWindowHandle;
+                LastWindow="branch="+branch+" pid="+p.Id+" birth="+birth+" prior="+posted+" current="+window.ToInt64();
+                if (posted!=0) {
+                    if (window!=IntPtr.Zero && window.ToInt64()!=posted) return WindowConflict(branch);
+                    window=new IntPtr(posted);
+                }
+                if (window==IntPtr.Zero) return "window unavailable";
+                if (!WindowMatches(window,p.Id,posted!=0)) return WindowConflict(branch);
+            }
             if (SimulatorPresent()) {
                 Refuse(0); Refuse(1); Refuse(2);
                 return "simulator";
@@ -222,8 +253,14 @@ public sealed class CampaignSpace : IDisposable
             if (!Bound(p,branch,birth,image)) return "identity lost";
             long elapsed=Now-StopTick;
             if (elapsed<0 || elapsed>=6*Stopwatch.Frequency) return "expired";
-            if (!force && (GetWindowThreadProcessId(window,out owner)==0 || owner!=p.Id)) return "window changed";
-            if (!force) return PostMessage(window,0x10,IntPtr.Zero,IntPtr.Zero) ? "posted" : "post refused";
+            if (window!=IntPtr.Zero && !WindowMatches(window,p.Id,posted!=0)) return WindowConflict(branch);
+            if (!force) {
+                if (posted!=0) return "close pending";
+                if (Now-StopTick>=3*Stopwatch.Frequency) return "grace";
+                if (!PostMessage(window,0x10,IntPtr.Zero,IntPtr.Zero)) return "post refused";
+                state.Write(slot,window.ToInt64());
+                return "posted";
+            }
             if (elapsed<3*Stopwatch.Frequency) return "grace";
             if (state.ReadInt32(12+4*branch)!=0) return "already requested";
             failed.Set();

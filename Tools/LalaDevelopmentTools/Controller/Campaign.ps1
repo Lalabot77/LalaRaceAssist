@@ -235,7 +235,7 @@ function Assert-Idle($C,[long]$Until=[long]::MaxValue,[string]$Previous) {
     $o=Read-Idle $C $Until
     $now=Get-Tick
     if ($o.hostId -ne $C.hostId -or $o.hostStart -ne $C.started -or $o.instance -cne $C.instance -or
-        $o.version -cne '0.6.2.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
+        $o.version -cne '0.6.3.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
         $o.offer -cnotmatch '\A[a-f0-9]{32}\z' -or [IO.File]::Exists("$($C.home)/$($o.offer).rejected.json")) {
         throw 'Inactive offer'
     }
@@ -584,13 +584,13 @@ function Connect-Observer($C) {
     $settings=Get-Content -Raw "$install/PluginsData/Common/LalaPlugin/GlobalSettings.json"|ConvertFrom-Json
     if ($settings.EnablePropertySnapshot -ne $false -or $settings.PropertySnapshotRollingActive -ne $false) { throw 'Snapshot must be off' }
     $dll="$install/LalaDevelopmentTools.dll"
-    $candidate="$PSScriptRoot/../bin/002IB5B1/Release/LalaDevelopmentTools.dll"
+    $candidate="$PSScriptRoot/../bin/002IB5B6/Release/LalaDevelopmentTools.dll"
     if ((Get-FileHash $exe).Hash -ne 'B43112A9C31DD578A65D60F03EA73DB538C9460B4F2B26A4E035D99CE546EC14' -or
         (Get-FileHash "$install/LaunchPlugin.dll").Hash -ne '4D78AF546CE9D03B699B848D5754FBC57978367715FE47DEF36155FD66E04FAD' -or
         (Get-FileHash $dll).Hash -ne (Get-FileHash $candidate).Hash) { throw 'Installed binary mismatch' }
     $lines=Get-Content -LiteralPath $log
     $startup=@($lines -cmatch 'Starting SimHub v9\.13\.11 ')
-    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.6\.2\.0 id=[a-f0-9]{32} samples=0$')
+    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.6\.3\.0 id=[a-f0-9]{32} samples=0$')
     if ($startup.Count -ne 1 -or !$match.Count -or $lines -match 'Replay mode : Replay|Replay restarted|Property snapshot\b|Final Exit|\] ERROR -' -or
         $match[-1] -cnotmatch ' id=([a-f0-9]{32}) samples=0$') { throw 'Host log preflight' }
     $C.instance=$Matches[1]
@@ -1028,7 +1028,7 @@ function Confirm-Export($C) {
     $tail=$utf8.GetString($raw,[int]$C.guard.Offset,$raw.Length-[int]$C.guard.Offset)
     $instance=$C.instance
     if ($tail -match '\[LalaDevTools\] (?!Ended)|\] ERROR -|Replay restarted|Property snapshot\b|Starting SimHub v' -or
-        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.6\.2\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
+        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.6\.3\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
     $total=[int]$Matches[1]
     $modes=[regex]::Matches($tail,'(?m)^\[([^\]]+)\] INFO - Replay mode : (Replay|Live)\r?$')
     $cycles=if ($C.first) { $C.first; $C } else { $C }

@@ -3,7 +3,7 @@
 param([switch]$FailedCampaign,[switch]$Assisted,[guid]$CampaignId)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Campaign.ps1"
-$archive="$PSScriptRoot/../bin/002IB5B1/Offline"
+$archive="$PSScriptRoot/../bin/002IB5B6/Offline"
 $source=if ($CampaignId) {
     Get-Item -LiteralPath "$archive/$CampaignId/runs/$CampaignId/timed.sha256"
 } else {

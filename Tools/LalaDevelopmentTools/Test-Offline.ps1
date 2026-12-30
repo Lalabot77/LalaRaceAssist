@@ -111,8 +111,10 @@ $obs += $src[2].Substring($src[2].IndexOf('namespace Lala.Development'))
 $common = "using System.Globalization; using System.Collections.Generic; using System.IO; using System.Text; using System.Linq; using SimHub; "
 if ($ControllerFixture) {
     $exchange = Get-Content -Raw "$PSScriptRoot/TrialExchange.cs"
+    $publisher = Get-Content -Raw "$PSScriptRoot/IdlePublisher.cs"
+    $publisherBody = $publisher.IndexOf('namespace Lala.Development')
     $imports = $exchange.Substring(0,$exchange.IndexOf('namespace Lala.Development'))
-    $combined = $common + $imports + $src[1] + $obs + $double + $src[3].Substring($src[3].IndexOf('namespace Lala.Development')) + $exchange.Substring($imports.Length)
+    $combined = $common + $imports + $publisher.Substring(0,$publisherBody) + $src[1] + $obs + $double + $src[3].Substring($src[3].IndexOf('namespace Lala.Development')) + $exchange.Substring($imports.Length) + $publisher.Substring($publisherBody)
     if ($Handoff) {
         # Only the isolated clock exercise uses a synthetic monotonic tick.
         $source=$combined.Replace('Stopwatch.GetTimestamp()', 'HandoffFixture.Now')
@@ -428,7 +430,7 @@ $baseline = [datetime]::UtcNow
 $paired = New-PairState $baseline
 $campaign = New-Campaign 2
 foreach ($message in $lines) {
-    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExchangeAborted|ExchangeFault|ExportFault) v=0\.6\.2\.0 id=[0-9a-f]{32} samples=\d+$') {
+    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExchangeAborted|ExchangeFault|ExportFault) v=0\.6\.3\.0 id=[0-9a-f]{32} samples=\d+$') {
         throw 'Unexpected payload'
     }
     $line = '[2026-12-25 12:00:00,000] INFO - ' + $message + [Environment]::NewLine

@@ -9,7 +9,7 @@ function Test-SessionBoundary($Folder,$Name,$Campaign) {
     [IO.File]::WriteAllText("$Folder/LaunchPlugin.dll",'fake')
     $session=Get-Content -Raw "$PSScriptRoot/ProtectedSession.ps1"
     $session=$session.Replace('SimHubWPF',$Name).Replace('4D78AF546CE9D03B699B848D5754FBC57978367715FE47DEF36155FD66E04FAD',(Get-FileHash "$Folder/LaunchPlugin.dll").Hash)
-    $session=$session.Replace('$install/LalaDevelopmentTools.dll','$install/LaunchPlugin.dll').Replace('$PSScriptRoot/../bin/002IB5B1/Release/LalaDevelopmentTools.dll','$install/LaunchPlugin.dll')
+    $session=$session.Replace('$install/LalaDevelopmentTools.dll','$install/LaunchPlugin.dll').Replace('$PSScriptRoot/../bin/002IB5B6/Release/LalaDevelopmentTools.dll','$install/LaunchPlugin.dll')
     $session=$session.Replace("'-SpaceKey',","'-Fixture','-SpaceKey',")
     [IO.File]::WriteAllText("$dir/ProtectedSession.ps1",$session)
     $body=(Get-Content -Raw "$PSScriptRoot/Campaign.ps1").Replace('SimHubWPF',$Name)

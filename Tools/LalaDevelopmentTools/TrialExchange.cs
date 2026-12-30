@@ -272,7 +272,7 @@ namespace Lala.Development
 
         private static bool Equal(byte[] a, byte[] b) => Convert.ToBase64String(a) == Convert.ToBase64String(b);
 
-        private static void Write<T>(string path, T value, bool replace = false)
+        private static void Write<T>(string path, T value)
         {
             var bytes = Encode(value);
             Local(Path.GetDirectoryName(path));
@@ -282,8 +282,7 @@ namespace Lala.Development
                 file.Write(bytes, 0, bytes.Length);
                 file.Flush(true);
             }
-            if (replace && File.Exists(path)) File.Replace(temp, path, null);
-            else File.Move(temp, path);
+            File.Move(temp, path);
         }
 
         private void Enqueue(Receipt item)
@@ -596,7 +595,8 @@ namespace Lala.Development
                                     issuedOffer = Stopwatch.GetTimestamp();
                                     idle.expires = prior == null ? issuedOffer + 120 * Hz : firstClearance + 35 * Hz;
                                 }
-                                Write(Path.Combine(home, "idle.json"), idle, true);
+                                Local(home);
+                                IdlePublisher.Publish(Path.Combine(home, "idle.json"), Encode(idle));
                             }
                         }
                     }

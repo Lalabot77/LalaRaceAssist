@@ -30,7 +30,8 @@ function Invoke-Check($Script,[string[]]$Options=@()) {
         ($Script -eq 'Controller/Test-Exit' -and $pass -ne 18) -or
         ($Script -eq 'Controller/Test-Observation' -and $pass -ne 12) -or
         ($Script -eq 'Controller/Test-Idle' -and $pass -ne 6) -or
-        ($Script -eq 'Controller/Test-Startup' -and $pass -ne 3)) {
+        ($Script -eq 'Controller/Test-Startup' -and $pass -ne 3) -or
+        ($Script -eq 'Controller/Test-Concurrent' -and $pass -ne 1)) {
         throw "Incomplete $label $Script"
     }
     if ($Script -eq 'Controller/Test-Campaign' -and '-KeepEvidence' -in $Options) {
@@ -86,8 +87,10 @@ if ($Lane) {
             if ($Archive) { Invoke-Check Controller/Test-PollTrace @('-Archive',$Archive) }
             Invoke-Check Controller/Test-Observation
             Invoke-Check Controller/Test-Lifecycle
-            Invoke-Check Controller/Test-Idle
+            Invoke-Check Controller/Test-Idle @('-Profile','Combined')
             Invoke-Check Controller/Test-Startup @('-Profile','Combined')
+            Invoke-Check Controller/Test-Concurrent @('-Case','Gone')
+            Invoke-Check Controller/Test-Concurrent @('-Case','Foreign')
         }
     }
     "PASS $Lane $($state.index) checks"
@@ -101,7 +104,7 @@ $head=git -C $tools rev-parse HEAD
 if ($LASTEXITCODE -or !$head -or (git -C $tools status --porcelain)) { throw 'Require clean committed candidate' }
 $py=(Get-Command $Python -CommandType Application|Select-Object -First 1).Source
 $inputs=@(Get-ChildItem -File "$tools/*","$tools/Controller/*","$tools/../Snapshot/*" -Include '*.ps1','*.cs','*.cs.txt','*.json','*.py')
-$inputs+=Get-Item "$tools/bin/002IB5B1/Release/LalaDevelopmentTools.dll"
+$inputs+=Get-Item "$tools/bin/002IB5B6/Release/LalaDevelopmentTools.dll"
 $hashes=$inputs|Get-FileHash
 $hashes|Export-Csv "$Directory/inputs.csv" -NoTypeInformation
 $start=[datetime]::UtcNow

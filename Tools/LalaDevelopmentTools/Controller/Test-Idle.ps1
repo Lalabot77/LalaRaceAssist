@@ -1,8 +1,77 @@
 #requires -Version 7.4
 # Private advertisements and fixture processes only. No installed host or dispatch.
+param([ValidateSet('Target','Stress','Combined')][string]$Profile='Target')
 $ErrorActionPreference='Stop'
+$source=Get-Content "$PSScriptRoot/../IdlePublisher.cs" -Raw
+Add-Type -TypeDefinition ($source + @'
+namespace IdleTests {
+using System.Threading;
+using System.Threading.Tasks;
+public static class IdleOverlap {
+    public static int[] Measure(string dir, int total, bool legacy, long[] timings) {
+        string path=Path.Combine(dir,"idle.json");
+        Action<int> publish=i=>{
+            byte[] bytes=Encoding.UTF8.GetBytes("{\"sequence\":"+i+",\"end\":true}");
+            if (!legacy) { Lala.Development.IdlePublisher.Publish(path,bytes); return; }
+            string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+            using (var f=File.Open(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+                f.Write(bytes,0,bytes.Length); f.Flush(true);
+            }
+            if (File.Exists(path)) File.Replace(temp,path,null);
+            else File.Move(temp,path);
+        };
+        publish(1);
+        var ready=new CountdownEvent(2);
+        var stop=new CancellationTokenSource();
+        int[] reads=new int[10];
+        Func<int,Task> start=offset=>Task.Run(()=>{
+            int last=0, consecutive=0;
+            while (!stop.IsCancellationRequested) {
+                int seen;
+                try {
+                    using (var f=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))
+                    using (var r=new StreamReader(f)) {
+                        var wire=r.ReadToEnd();
+                        seen=int.Parse(wire.Split(':')[1].Split(',')[0]);
+                        if (seen<last || wire!="{\"sequence\":"+seen+",\"end\":true}") throw new InvalidDataException("Torn idle");
+                    }
+                } catch(IOException ex) when (ex.HResult==unchecked((int)0x80070002) || ex.HResult==unchecked((int)0x80070020)) {
+                    if ((ex.HResult & 65535)==32) consecutive++; else consecutive=0;
+                    reads[offset+4]=Math.Max(reads[offset+4],consecutive);
+                    reads[offset+((ex.HResult & 65535)==2 ? 1 : 2)]++;
+                    continue;
+                }
+                consecutive=0;
+                if (++reads[offset]==1) ready.Signal();
+                if (seen>last) reads[offset+3]++;
+                last=seen;
+            }
+        });
+        Task a=start(0), b=start(5);
+        try {
+            if (!ready.Wait(3000)) throw new Exception("Missing readers");
+            for(int i=2;i<=total;i++) {
+                long startTick=System.Diagnostics.Stopwatch.GetTimestamp();
+                publish(i);
+                timings[i-2]=System.Diagnostics.Stopwatch.GetTimestamp()-startTick;
+            }
+        } finally {
+            stop.Cancel();
+            if(!Task.WaitAll(new[]{a,b},3000)) throw new Exception("Missing stop");
+        }
+        if(reads[3]<2 || reads[8]<2) throw new Exception("No overlap");
+        return reads;
+    }
+}
+}
+public static class IdleHarness {
+    public static void Publish(string path,string wire) {
+        Lala.Development.IdlePublisher.Publish(path,System.Text.Encoding.UTF8.GetBytes(wire));
+    }
+}
+'@) -Language CSharp -CompilerOptions '/langversion:7.3'
 . "$PSScriptRoot/Campaign.ps1"
-$root=Join-Path ([IO.Path]::GetTempPath()) ('Lala-IB5B3-idle-'+[guid]::NewGuid())
+$root=Join-Path ([IO.Path]::GetTempPath()) ('Lala-IB5B6-idle-'+[guid]::NewGuid())
 [void][IO.Directory]::CreateDirectory($root)
 "Private idle evidence $root"
 $plan=Read-Campaign (Get-Content "$PSScriptRoot/single.json" -Raw)
@@ -19,13 +88,10 @@ $script:adjust=0L
 function Get-Tick { if ($script:fixed) { return $script:fixed }; [Diagnostics.Stopwatch]::GetTimestamp()+$script:adjust }
 function New-Advertisement {
     [ordered]@{expires=(Get-Tick)+120*$frequency;frequency=$frequency;hostId=$PID;hostStart=$c.started
-        instance=$c.instance;offer='b'*32;sequence=4;tick=Get-Tick;utc=[datetime]::UtcNow.Ticks;version='0.6.2.0'}
+        instance=$c.instance;offer='b'*32;sequence=4;tick=Get-Tick;utc=[datetime]::UtcNow.Ticks;version='0.6.3.0'}
 }
 function Publish-IdleFixture([string]$Wire) {
-    $temp="$path.$([guid]::NewGuid()).tmp"
-    [IO.File]::WriteAllText($temp,$Wire)
-    if ([IO.File]::Exists($path)) { [IO.File]::Replace($temp,$path,[NullString]::Value) }
-    else { [IO.File]::Move($temp,$path) }
+    [IdleHarness]::Publish($path,$Wire)
 }
 
 # Move the publication to a known side of an actual failed open. Limit the
@@ -110,7 +176,8 @@ foreach ($test in 'Late','Slow','NoRoom','Expired','PreArm','Dispatch','Withdraw
             Publish-IdleFixture $probe.publish
             $f=[IO.File]::Open($path,'Open','ReadWrite','None')
             try { Expect-IdleStop $x 2 'IOException' } finally { $f.Dispose() }
-            if ($x.idleReads.last.first.hresult -ne -2147024864) { throw 'Wrong lock refusal' }
+            $final=Read-Record "$root/Locked.stop"|ConvertFrom-Json
+            if ($x.idleReads.last.first.hresult -ne -2147024864 -or $final.detail.hresult -ne -2147024864) { throw 'Wrong lock refusal' }
         }
     }
 }
@@ -185,67 +252,24 @@ if ($probe.reads -ne 2 -or $abort.idleRead.first.hresult -ne -2147024894 -or $ab
     $result.invocations -or (Test-Path "$($x.slot)/request.json") -or !(Test-Path "$root/outstanding.json")) { throw 'Missing STOP evidence' }
 'PASS persistent absence retains first and final evidence, skipped result and outstanding claim without permission'
 
-# Local NTFS publication experiment. Match the exchange's create, flush and replace
-# sequence and read/delete sharing. Both readers continuously open the single name.
-Add-Type -Language CSharp -CompilerOptions /langversion:7.3 -TypeDefinition @'
-using System;
-using System.IO;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-
-public static class IdleOverlap {
-    public static int[] Measure(string dir, int total) {
-        string path=Path.Combine(dir,"idle.json");
-        Action<int> publish=i=>{
-            byte[] bytes=Encoding.UTF8.GetBytes("{\"sequence\":"+i+",\"end\":true}");
-            string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
-            using (var f=File.Open(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
-                f.Write(bytes,0,bytes.Length); f.Flush(true);
-            }
-            if (File.Exists(path)) File.Replace(temp,path,null);
-            else File.Move(temp,path);
-        };
-        publish(1);
-        var ready=new CountdownEvent(2);
-        var stop=new CancellationTokenSource();
-        int[] reads=new int[8];
-        Func<int,Task> start=offset=>Task.Run(()=>{
-            int last=0;
-            while (!stop.IsCancellationRequested) {
-                int seen;
-                try {
-                    using (var f=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))
-                    using (var r=new StreamReader(f)) {
-                        var wire=r.ReadToEnd();
-                        seen=int.Parse(wire.Split(':')[1].Split(',')[0]);
-                        if (seen<last || wire!="{\"sequence\":"+seen+",\"end\":true}") throw new InvalidDataException("Torn idle");
-                    }
-                } catch(IOException ex) when (ex.HResult==unchecked((int)0x80070002) || ex.HResult==unchecked((int)0x80070020)) {
-                    reads[offset+((ex.HResult & 65535)==2 ? 1 : 2)]++;
-                    continue;
-                }
-                if (++reads[offset]==1) ready.Signal();
-                if (seen>last) reads[offset+3]++;
-                last=seen;
-            }
-        });
-        Task a=start(0), b=start(4);
-        try {
-            if (!ready.Wait(3000)) throw new Exception("Missing readers");
-            for(int i=2;i<=total;i++) publish(i);
-        } finally {
-            stop.Cancel();
-            if(!Task.WaitAll(new[]{a,b},3000)) throw new Exception("Missing stop");
-        }
-        if(reads[3]<2 || reads[7]<2) throw new Exception("No overlap");
-        return reads;
-    }
+# Exactly two readers per wave, counting every failed open. No retry in
+# either publisher. The old comparison uses the pre-correction replacement.
+function Test-Publication($Name,$Count,[bool]$Legacy) {
+    $dir="$root/$Name"
+    [void][IO.Directory]::CreateDirectory($dir)
+    $elapsed=[long[]]::new($Count)
+    $reads=[IdleTests.IdleOverlap]::Measure($dir,($Count+1),$Legacy,$elapsed)
+    $wire=@{legacy=$Legacy;readers=$reads;frequency=$frequency;publishTicks=$elapsed}
+    Write-Record "$root/$Name.json" (ConvertTo-Wire $wire) -Limit 32768
+    if (!$Legacy -and ($reads[1] -or $reads[2] -or $reads[6] -or $reads[7])) { throw "Unavailable corrected advertisement $reads" }
+    if ((Read-Record "$dir/idle.json"|ConvertFrom-Json).sequence -ne $Count+1 -or
+        @(Get-ChildItem $dir -Filter '*.tmp').Count) { throw 'Incomplete publication' }
+    if ($Legacy -and [math]::Max($reads[4],$reads[9]) -lt 2) { throw 'Consecutive sharing fault not reproduced' }
+    "PASS $Name $Count publications, complete / missing / shared / distinct / max consecutive sharing errors $reads"
 }
-'@
-
-$overlap="$root/overlap"
-[void][IO.Directory]::CreateDirectory($overlap)
-$counts=[IdleOverlap]::Measure($overlap,201)
-$counts|ConvertTo-Json|Set-Content "$root/overlap.json"
-"PASS 200 sibling replacements, complete reads / missing / sharing / distinct by reader $counts"
+try { [IdleHarness]::Publish("$root/request.json",'{}'); throw 'Overwrite scope lost' }
+catch { if ($_.Exception.GetBaseException().Message -ne 'Unexpected advertisement' -or
+    (Test-Path "$root/request.json")) { throw } }
+if ($Profile -eq 'Target') { Test-Publication Legacy 200 $true }
+$waves=if ($Profile -eq 'Stress') { 3 } else { 1 }
+for ($w=1;$w -le $waves;$w++) { Test-Publication "Atomic$w" 200 $false }

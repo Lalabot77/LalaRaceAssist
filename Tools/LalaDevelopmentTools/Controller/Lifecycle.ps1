@@ -175,6 +175,9 @@ function Invoke-ProtectedClose($Life,$Reason) {
                 try {
                     if (!(Test-ProtectionIdentity $Life $branch)) { throw 'identity contradiction' }
                     $result=$s.Request($p,$branch,$s.Birth($branch),$Life.plan.Path,$force)
+                    if ($s.LastWindow -and $Life.seen[$key] -ne $result) {
+                        Add-ProtectionEvent $Life $branch "window $result $($s.LastWindow)"
+                    }
                     if ($result -in 'identity lost','simulator','window changed') { throw $result }
                     if ($result -notin 'window unavailable','busy','inactive','grace') { $Life.actions[$key]=$result }
                     if ($Life.seen[$key] -ne $result) {
