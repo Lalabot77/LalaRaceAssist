@@ -1,0 +1,49 @@
+// Compile without ENGINEER_FIXTURE in an isolated Linux profile.
+using System;
+using System.IO;
+using System.Linq;
+using LaunchPlugin;
+
+internal static class Station
+{
+    public static void Main()
+    {
+        string here = Directory.GetCurrentDirectory();
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (local != Path.Combine(here, "profile")) throw new Exception("Refuse installed profile");
+        const string key = "live-1-1-team/77-77";
+        string root = Path.Combine(local, "LalaRaceAssist", "EngineerContinuity");
+        string original = Path.Combine(here, "original");
+        var store = new EngineerStore(original, key);
+        void Block(Action act)
+        {
+            try { act(); }
+            catch (IOException) { return; }
+            catch (UnauthorizedAccessException) { return; }
+            catch (InvalidDataException) { return; }
+            throw new Exception("Unexpected ownership");
+        }
+        Block(() => store.Read(key));
+        var doc = store.Read(key, firstUse:true);
+        doc.Proposal = new EngineerOperation(store);
+        doc.Transaction = doc.Proposal.Id;
+        if (!store.Write(doc,null,null,null,null,"Save",null)) throw new Exception("initial");
+        var head = Directory.GetFiles(root,"*.head").Single();
+        byte[] before = File.ReadAllBytes(head);
+        foreach (var suffix in new[] { ".lock", "" })
+            using (var peer = new FileStream(head+suffix,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+                Block(() => store.Read(key,true));
+        string moved = original + "-moved";
+        Directory.Move(original,moved);
+        Block(() => new EngineerStore(moved,key).Read(key,true));
+        Block(() => store.Read(key,true));
+        Directory.Move(original,original+"-empty");
+        Directory.Move(moved,original);
+        Directory.CreateDirectory(head+".next");
+        Block(() => store.Read(key,true));
+        Directory.Delete(head+".next");
+        if (!File.ReadAllBytes(head).SequenceEqual(before) || store.Read(key).Transaction!=doc.Transaction)
+            throw new Exception("damaged");
+        Console.WriteLine("PASS production path, competing owner, denied read, rename, original missing, cold read");
+    }
+}

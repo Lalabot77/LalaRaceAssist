@@ -1,0 +1,111 @@
+    if (operation=="inspect")
+    {
+        // No pre-green evidence. Simulate another application lifetime.
+        EngineerStore.SyntheticStart=false;
+        epoch=89;
+        Arm();
+        Restart(Now+4);
+        check(session.Available && session.Storage=="Recovery required" && session.FollowKey==null &&
+            session.HistoryStatus.StartsWith("History read-only") && session.Record.Recovery==null &&
+            session.Record.Actual.Count==0 && session.Record.Operations.Quantity==null &&
+            session.Record.Trips==0 && session.InspectRecovery()==null,"isolated live return");
+        measured=0;
+        Tick(Now+5);
+        check(Equals(session.Operation("Fuel"),0d) && session.Record.Drivers.Count==1,"fresh independent zero");
+        Guid old004=Guid.Parse(cut);
+        var flags004=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+        foreach(int mask in new[]{0,1,2,3})
+        foreach(bool ack in new[]{false,true})
+        foreach(int minute in new[]{35,36})
+        {
+            var probe004=new RecoveryPreview(reader,null,null) {
+                Source=new EngineerCheckpoint{Key=storageKey},
+                Pit=new DateTime(2027,1,31,4,minute,0,DateTimeKind.Utc)
+            };
+            if((mask&1)!=0) typeof(RecoveryPreview).GetField("Request",flags004).SetValue(probe004,old004);
+            if((mask&2)!=0) typeof(EngineerOperation).GetField("Id",flags004).SetValue(probe004.Proposal,old004);
+            check(!session.RequestRecovery(probe004,ack),"held challenge");
+        }
+        session.Act("Select");
+        session.Flush();
+        session.Shutdown();
+        check(session.FollowKey==null,"still detached");
+        Probe.Check(0,0,0,0);
+        Console.WriteLine("HELD "+session.HistoryStatus);
+        return;
+    }
+    if (operation=="grid")
+    {
+        EngineerStore.SyntheticStart=false;
+        Restart(0);
+        Tick(1);
+        session.Flush();
+        check(session.HistoryStatus=="Continuity verified" && Receipts()==1,"grid permits first use");
+        var stale004=new EngineerStore(folder,storageKey);
+        var snap004=stale004.Read(storageKey);
+        check(session.Act("Select"),"advance owner");
+        session.Flush();
+        snap004.Proposal=new EngineerOperation(stale004);
+        snap004.Transaction=snap004.Proposal.Id;
+        Reject(()=>stale004.Write(snap004,null,null,null,null,"Save",null),"stale writer");
+        race=Event+"-other";
+        generation++;
+        Tick(0);
+        session.Flush();
+        Tick(1);
+        session.Flush();
+        race=Event;
+        generation++;
+        Tick(3);
+        session.Flush();
+        Tick(3);
+        session.Flush();
+        check(session.Record.Key==storageKey && session.Record.Operations.Max &&
+            session.FollowKey==null && session.Storage=="Local","A B A");
+        return;
+    }
+    if (operation=="six")
+    {
+        EngineerStore.SyntheticStart=false;
+        plan.Count=30;
+        Restart(0);
+        Tick(1);
+        session.PlanFolder=Path.Combine(folder,"originals");
+        session.SaveOriginal(plan);
+        var archive004=Directory.GetFiles(session.PlanFolder,"*.json").Single();
+        var original004=File.ReadAllBytes(archive004);
+        session.SetPlan(plan,true,true);
+        session.Flush();
+        for(int i=3;i<=Last;i+=2) Tick(i,false,false);
+        session.Shutdown();
+        int later004=Last+21600;
+        epoch=91;
+        Restart(later004);
+        var gap004=session.Record.Recovery.Gaps.Single();
+        check(gap004.Until-gap004.From==21600 && session.Record.Trips==0 &&
+            session.Record.Drivers.Count==1 && session.Record.Actual.Count==0 &&
+            session.FollowKey==null && session.Record.Current.TimingGap,"six hours detached");
+        var resume004=session.InspectRecovery();
+        check(resume004.Block==null && resume004.Following.HasValue && resume004.Warning!=null &&
+            !session.RequestRecovery(resume004,false) && session.RequestRecovery(resume004,true),"explicit resume");
+        session.Flush();
+        check(!session.RequestRecovery(resume004,true) && session.RequestRecovery(session.InspectRecovery(null,true),true),"undo");
+        session.Flush();
+        check(session.FollowKey==null && session.RequestRecovery(session.InspectRecovery(),true),"renew");
+        session.Flush();
+        local=driver;
+        int locked004=session.LockedRuns;
+        var enter004=Tick(later004+1,true);
+        session.ObserveService(enter004,true,EngineerFuelResult.Unknown,null);
+        session.Flush();
+        var leave004=Tick(later004+2);
+        session.ObserveService(leave004,false,EngineerFuelResult.Completed,24);
+        session.ObserveService(leave004,false,EngineerFuelResult.Completed,24);
+        Tick(later004+3);
+        session.Shutdown();
+        var final004=reader.Read(storageKey);
+        check(final004.Recovery.Audit.Count==3 && final004.Recovery.Gaps.Count==1 &&
+            session.LockedRuns==locked004+1 && final004.Actual.Single().ActualFuelAdded==24 &&
+            original004.SequenceEqual(File.ReadAllBytes(archive004)),"one service and original");
+        return;
+    }
