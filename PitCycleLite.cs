@@ -197,18 +197,18 @@ namespace LaunchPlugin
                 _entrySeenThisLap = _exitSeenThisLap = false;
                 CurrentLapType = LapKind.Normal;
             }
-            if (_armed && _awaitingTime && lastLapSec > 0 && lastLapSec < 900)
+            if (_awaitingTime && lastLapSec > 0 && lastLapSec < 900)
             {
                 _awaitingTime = false;
                 // Prefer OutLap over InLap if both happened in the same lap (drive-through)
-                if (_pendingExit && OutLapSec <= 0.0)
+                if (_armed && _pendingExit && OutLapSec <= 0.0)
                 {
                     OutLapSec = lastLapSec;
                     LastLapType = LapKind.OutLap;
                     // ---- S/F of OUT-LAP: one-shot latch for save ----
                 
                 }
-                else if (_pendingEntry && InLapSec <= 0.0)
+                else if (_armed && _pendingEntry && InLapSec <= 0.0)
                 {
                     InLapSec = lastLapSec;
                     LastLapType = LapKind.InLap;
@@ -222,7 +222,7 @@ namespace LaunchPlugin
 
                 // Only the matched out-lap can complete this pair. A later ordinary lap
                 // must never republish it, even when its baseline has changed.
-                bool completedPair = _pendingExit && InLapSec > 0 && OutLapSec > 0 &&
+                bool completedPair = _armed && _pendingExit && InLapSec > 0 && OutLapSec > 0 &&
                     PitEngine.ValidTravel(TimePitLaneSec, TimePitBoxSec);
                 if (_pendingExit) _armed = false;
                 if (avgLapSec >= TimeSpan.MaxValue.TotalSeconds) avgLapSec = 0;

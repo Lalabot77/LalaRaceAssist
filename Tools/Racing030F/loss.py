@@ -38,6 +38,7 @@ namespace LaunchPlugin {
             }
             Trip(1); Take(true); Take(false);
             for(int i=4;i<12;i++){ Frame(i,false,99); Take(false); }
+            if (cycle.LastLapType != PitCycleLite.LapKind.Normal) throw new Exception("stale out-lap");
             Trip(12); cycle.ResetCycle(); Take(false);
             Frame(14,true); cycle.ResetCycle(); Frame(15,false,100); Take(false);
             Trip(15); Frame(17,true); Take(false);
