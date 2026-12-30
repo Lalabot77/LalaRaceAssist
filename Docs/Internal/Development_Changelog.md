@@ -1,3 +1,7 @@
+## WORKFLOW 004C — Local Evidence Collection and REVIEW (#881)
+
+Development only. Added owner-selected closed-file imports, explicit evidence links, contradiction review, manual revisions and portable v2 results alongside v1 support. No calculation, property, release or live runtime change. [Test Director](../../Tools/TestDirector/README.md) · [Illustrated review](../Reviews/2026-12-30_Test_Director_004C/README.md)
+
 ## WORKFLOW 004B — Standalone Test Cards and Session Report (#881)
 
 Internal development tool only. [Standalone HTML](../../Tools/TestDirector/README.md) adds offline cards, synthetic comparisons, an editor, resumable sessions and reports. [Browser evidence](../Reviews/2026-12-30_Test_Director_004B/README.md). Local MARK only. No SimHub, replay, dashboard, Snapshot, profile or release behaviour change.

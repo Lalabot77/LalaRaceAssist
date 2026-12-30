@@ -1,0 +1,7 @@
+SimHubProperty,InternalSource,Value,GroupType,ChangedVsPrevious
+Debug.EventMarkerPressed,Debug.EventMarkerPressed,true,RawDebug,1
+Debug.PropertySnapshot.RollingModeText,Debug.PropertySnapshot.RollingModeText,PER LAP,RawDebug,0
+Fuel.LiveFuelPerLap_Stable,Fuel.LiveFuelPerLap_Stable,2.55,FuelStrategy,1
+RE.Ahead.PaceDeltaSec,RE.Ahead.PaceDeltaSec,0.31,CarOppH2H,NA
+RE.StintLaps,RE.StintLaps,12,CarOppH2H,NA
+RaceFinish.Active,RaceFinish.Active,,CarOppH2H,NA

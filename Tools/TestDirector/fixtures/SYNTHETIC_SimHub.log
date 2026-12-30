@@ -1,0 +1,4 @@
+[2026-12-30 14:00:07,000] INFO - Synthetic fixture
+[2026-12-30 14:00:07,990] INFO - [LalaPlugin:Debug] Event Marker press registered (count=7).
+[2026-12-30 14:00:07,991] INFO - [LalaPlugin:Dash] Event marker action fired (pressed latched).
+[2026-12-30 14:00:07,995] INFO - [LalaPlugin:Debug] Event Marker press registered (count=8).

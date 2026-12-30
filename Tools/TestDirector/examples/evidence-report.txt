@@ -1,0 +1,150 @@
+LALA  /  TEST DIRECTOR     DIRECT
+Offline review only. OBSERVED describes file content. INFERRED links and manual judgements are interpretations. SYNTHETIC data cannot qualify production. UNAVAILABLE indicates absent or unusable support. MARK is local only.
+
+Strategy exercise · McLaren 720S GT3 Evo / Lime Rock Classic
+Session d45651829cb8c3f465d56343ba1a8c05 · Ended · 9800 active ms
+Card Strategy (strategy v1)
+Fuel, stint planning, pit service and race distance.
+
+ORIGINAL POINT OUTCOMES · See EVIDENCE REVIEW for subsequent judgements
+
+PASS  /  Fuel burn [fuel]
+Check the fuel burn
+Initial: Dry stint · three clean laps. Use the synthetic fuel sample on the right.
+Expected: The stable burn should be within 0.05 L/lap of 2.60 L/lap.
+Fuel.LiveFuelPerLap_Stable = 2.6 ± 0.05 L/lap · age ≤ 5 s
+  A1 · PASS · synthetic automatic · Actual: 2.55 L/lap · ACK: 0 ms
+
+PASS  /  Stint plan [stint]
+Review the remaining stints
+Initial: Synthetic plan · current stint in progress, two more stints scheduled.
+Expected: The plan shows two future stints and lists the current stint separately.
+Manual assessment
+  A2 · PASS · manual · Actual: Two future stints shown separately · ACK: 3500 ms
+
+FAIL  /  Pit service [service]
+Compare the service timer
+Initial: Synthetic stop · the supplied 21.4 s sample is deliberately outside the expected range.
+Expected: The in-box timer reads 20.0 s ± 0.5 s at this checkpoint.
+Pit.Box.ElapsedSec = 20 ± 0.5 s · age ≤ 3 s
+  A3 · FAIL · synthetic automatic · Actual: 21.4 s · ACK: —
+  A4 · FAIL · synthetic automatic · Actual: 21.4 s · ACK: —
+
+INCONCLUSIVE  /  Race distance [distance]
+Verify the final lap count
+Initial: Synthetic 30-lap event · final classification missing. Try submitting the blank sample.
+Expected: Look for 30 completed laps. Record inconclusive if the classification is missing.
+synthetic.completedLaps = 30 ± 0 laps · age ≤ 5 s
+  A5 · INCONCLUSIVE · manual · Actual: Evidence insufficient · ACK: —
+
+TIMELINE  /  UTC · ACTIVE MS · POINT / ATTEMPT
+2026-12-30T13:00:04.500Z  +0  fuel / A1 · START
+2026-12-30T13:00:04.500Z  +0  fuel / A1 · ACK
+2026-12-30T13:00:08.000Z  +3500  fuel / A1 · SAMPLE · Synthetic · Fuel.LiveFuelPerLap_Stable = missing L/lap · age 0 ms · valid · MISSING
+2026-12-30T13:00:08.000Z  +3500  fuel / A1 · SAMPLE · Synthetic · Fuel.LiveFuelPerLap_Stable = 2.55 L/lap · age 6000 ms · valid · STALE
+2026-12-30T13:00:08.000Z  +3500  fuel / A1 · SAMPLE · Synthetic · Fuel.LiveFuelPerLap_Stable = 2.55 L/lap · age 0 ms · invalid · INVALID
+2026-12-30T13:00:08.000Z  +3500  fuel / A1 · SAMPLE · Synthetic · Fuel.LiveFuelPerLap_Stable = 2.55 L/lap · age 0 ms · valid · PASS
+2026-12-30T13:00:08.000Z  +3500  stint / A2 · ACK
+2026-12-30T13:00:08.000Z  +3500  stint / A2 · MARK · Local annotation only
+2026-12-30T13:00:08.000Z  +3500  stint / A2 · ASSESS · Manual · Two future stints shown separately · PASS
+2026-12-30T13:00:08.000Z  +3500  stint / A2 · NEXT
+2026-12-30T13:00:11.000Z  +6500  service / A3 · SAMPLE · Synthetic · Pit.Box.ElapsedSec = 21.4 s · age 0 ms · valid · FAIL
+2026-12-30T13:00:11.000Z  +6500  service / A3 · NOTE · Sample exceeds the upper bound by 0.9 s. · Evidence: fixture/service-01
+2026-12-30T13:00:11.000Z  +6500  service / A3 · REPEAT · FAIL → attempt 4
+2026-12-30T13:00:13.000Z  +8500  service / A4 · HOLD
+2026-12-30T13:00:16.500Z  +8500  service / A4 · RESUME
+2026-12-30T13:00:17.800Z  +9800  service / A4 · SAVE · Session export requested
+2026-12-30T13:01:31.000Z  +9800  service / A4 · OPEN · Session file reopened
+2026-12-30T13:03:31.000Z  +9800  service / A4 · RESUME
+2026-12-30T13:03:31.000Z  +9800  service / A4 · SAMPLE · Synthetic · Pit.Box.ElapsedSec = 20 s · age 1000 ms · valid · OUTSIDE ATTEMPT
+2026-12-30T13:03:31.000Z  +9800  service / A4 · SAMPLE · Synthetic · Pit.Box.ElapsedSec = 21.4 s · age 0 ms · valid · FAIL
+2026-12-30T13:03:31.000Z  +9800  service / A4 · NEXT
+2026-12-30T13:03:31.000Z  +9800  distance / A5 · SAMPLE · Synthetic · synthetic.completedLaps = missing laps · age 0 ms · valid · MISSING
+2026-12-30T13:03:31.000Z  +9800  distance / A5 · ASSESS · Manual · Evidence insufficient · INCONCLUSIVE
+2026-12-30T13:03:31.000Z  +9800  distance / A5 · NEXT
+2026-12-30T13:03:34.500Z  +9800  distance / A5 · SAVE · Session export requested
+2026-12-30T13:03:34.500Z  +9800  distance / A5 · SAVE · Session export requested
+2026-12-30T14:00:01.000Z  +9800  distance / A5 · OPEN · Session file reopened
+2026-12-30T14:00:01.000Z  +9800  IMPORT · SYNTHETIC_references.json · lala.references/1 · SYNTHETIC · 13 records · 9 linked
+2026-12-30T14:00:01.000Z  +9800  IMPORT · SYNTHETIC_MonitorSystem_Events.csv · MonitorSystem · SYNTHETIC · 3 records · 0 linked
+2026-12-30T14:00:01.000Z  +9800  IMPORT · SYNTHETIC_PropertySnapshot_2026-12-30_13-00-08-000_Sess883.50.csv · Snapshot · SYNTHETIC · 6 records · 0 linked
+2026-12-30T14:00:01.000Z  +9800  IMPORT · SYNTHETIC_PropertySnapshot_Rolling.csv · Rolling Snapshot · SYNTHETIC · 15 records · 0 linked
+2026-12-30T14:00:01.000Z  +9800  IMPORT · SYNTHETIC_SessionTrace_GT_Classic_20261230_130004.csv · SessionTrace · SYNTHETIC · 3 records · 0 linked
+2026-12-30T14:00:01.000Z  +9800  IMPORT · SYNTHETIC_SimHub.log · SimHub log · SYNTHETIC · 3 records · 0 linked
+2026-12-30T14:00:04.500Z  +9800  fuel / A1 · ASSOCIATE · E33.1 · manual · Synthetic session checked against fixture · Unlinked → fuel / A1
+2026-12-30T14:00:04.500Z  +9800  stint / A2 · ASSOCIATE · E33.1 · manual · Owner verified fixture identity and local MARK context · fuel / A1 → stint / A2
+2026-12-30T14:00:04.500Z  +9800  ASSOCIATE · E33.1 · manual · Owner verified fixture identity and local MARK context · stint / A2 → Unlinked
+2026-12-30T14:00:04.500Z  +9800  stint / A2 · ASSOCIATE · E33.1 · manual · Owner verified fixture identity and local MARK context · Unlinked → stint / A2
+2026-12-30T14:00:04.500Z  +9800  stint / A2 · ASSOCIATE · E30.4 · manual · Owner matched session and Engineer reference · Unlinked → stint / A2
+2026-12-30T14:00:08.000Z  +9800  service / A3 · REVISE · Manual review · E28.6, E28.7 · Two accounts disagree on service. Check original frames before retesting. · FAIL → INCONCLUSIVE
+2026-12-30T14:00:08.000Z  +9800  service / A3 · NOTE · Request a settled view of service and a complete final lap.
+2026-12-30T14:00:15.000Z  +9800  distance / A5 · SAVE · Session export requested
+
+EVIDENCE REVIEW
+Offline review only. OBSERVED describes file content. INFERRED links and manual judgements are interpretations. SYNTHETIC data cannot qualify production. UNAVAILABLE indicates absent or unusable support. MARK is local only.
+A1 · fuel · LINKED · original PASS · current PASS · E28.1, E28.12
+A2 · stint · LINKED · original PASS · current PASS · E28.2, E28.3, E28.4, E30.4, E33.1
+A3 · service · CONTRADICTORY · original FAIL · current INCONCLUSIVE · E28.6, E28.7
+A4 · service · LINKED · original FAIL · current FAIL · E28.8
+A5 · distance · UNAVAILABLE · original INCONCLUSIVE · current INCONCLUSIVE ·
+
+#28 SYNTHETIC_references.json · lala.references/1 · SYNTHETIC · imported 2026-12-30T14:00:01.000Z · SHA-256 087a8a03c211d2970da10d35e9d7da04ff041adb536fd44e4dc4066406b4d660
+Scope {"session":"d45651829cb8c3f465d56343ba1a8c05","card":"strategy","revision":1,"simulator":"practice-17","generation":"segment-1","alignedUtc":true} · Parsed
+E28.1 · record 1 · SYNTHETIC · valid · Dashboard reference · 2026-12-30T13:00:08.000Z · sim 883.5 s · lap 27 · 2026-12-30T13:00:08.000Z · Strategy · stable burn = 2.55 L/lap · fixture/strategy-view-A · Ledger #6 · SAMPLE · +3500 ms · EXACT · fuel / A1 · Ledger #6 · SAMPLE · +3500 ms
+E28.2 · record 2 · SYNTHETIC · valid · Dashboard reference · 2026-12-30T13:00:08.000Z · sim 883.6 s · lap 27 · 2026-12-30T13:00:08.000Z · Engineer · stint display = 12 laps · fixture/engineer-view-A · Ledger #8 · MARK · +3500 ms · EXACT · stint / A2 · Ledger #8 · MARK · +3500 ms
+E28.3 · record 3 · SYNTHETIC · valid · Physical input · 2026-12-30T13:00:08.000Z · sim 883.6 s · lap 27 · 2026-12-30T13:00:08.000Z · Wheel switch = Closed · fixture/input-04 · Ledger #8 · MARK · +3500 ms · EXACT · stint / A2 · Ledger #8 · MARK · +3500 ms
+E28.4 · record 4 · SYNTHETIC · valid · Native event · No UTC · sim 883.6 s · lap 27 · Telemetry bookmark = Tag 7 · fixture/native-07 · Same indexed generation, lap and simulator time · INFERRED · stint / A2 · Same indexed generation, lap and simulator time
+E28.5 · record 5 · UNAVAILABLE · missing · Simulator acknowledgement · 2026-12-30T13:00:11.000Z · 2026-12-30T13:00:11.000Z · Service request = No independent receipt · fixture/ack-gap · Unavailable · missing · Unlinked
+E28.6 · record 6 · SYNTHETIC · valid · CONTRADICTORY · Physical outcome · 2026-12-30T13:00:11.000Z · sim 886.5 s · lap 28 · 2026-12-30T13:00:11.000Z · Pit service = Serviced · fixture/pit-camera-A · Ledger #11 · SAMPLE · +6500 ms · EXACT · service / A3 · Ledger #11 · SAMPLE · +6500 ms
+E28.7 · record 7 · SYNTHETIC · valid · CONTRADICTORY · Physical outcome · 2026-12-30T13:00:11.000Z · sim 886.5 s · lap 28 · 2026-12-30T13:00:11.000Z · Pit service = Unserviced · fixture/pit-camera-B · Ledger #11 · SAMPLE · +6500 ms · EXACT · service / A3 · Ledger #11 · SAMPLE · +6500 ms
+E28.8 · record 8 · SYNTHETIC · valid · Physical outcome · 2026-12-30T13:03:31.000Z · sim 1086.5 s · lap 29 · 2026-12-30T13:03:31.000Z · Second visit = Unserviced · fixture/pit-camera-C · Ledger #20 · SAMPLE · +9800 ms · EXACT · service / A4 · Ledger #20 · SAMPLE · +9800 ms
+E28.9 · record 9 · UNAVAILABLE · missing · Recording reference · 2026-12-30T13:03:31.000Z · lap 30 · 2026-12-30T13:03:31.000Z · Final crossing = No lap 30 row · fixture/trace-gap · Unavailable · missing · Unlinked
+E28.10 · record 10 · UNAVAILABLE · stale · Dashboard reference · 2026-12-30T13:03:31.000Z · lap 30 · 2026-12-30T13:03:31.000Z · Engineer · final lap = Pending · fixture/late-view · Unavailable · stale · Unlinked
+E28.11 · record 11 · SYNTHETIC · valid · Diagnostic reference · 2026-12-30T13:00:11.000Z · 2026-12-30T13:00:11.000Z · Clock disagreement = Investigate · fixture/mismatched-clock · Clock or event identity mismatch · Unlinked
+E28.12 · record 12 · SYNTHETIC · valid · Recording reference · 2026-12-30T13:00:04.700Z · 2026-12-30T13:00:04.700Z · Native recording = Index entry 104 · fixture/family-01 · Aligned UTC · 200 ms from #1 · INFERRED · fuel / A1 · Aligned UTC · 200 ms from #1
+E28.13 · record 13 · SYNTHETIC · valid · Dashboard reference · No UTC · Strategy · classification = Provisional · fixture/strategy-view-B · Declared card and point · EXACT · distance · point only · Declared card and point
+
+#29 SYNTHETIC_MonitorSystem_Events.csv · MonitorSystem · SYNTHETIC · imported 2026-12-30T14:00:01.000Z · SHA-256 43336897868fb5ef7de92292bd1eb1ed690715e905594efd70cdc95deb813d44
+Scope null · Parsed
+E29.1 · row 2 · SYNTHETIC · valid · Monitor event · 2026-12-30T13:00:04.800Z · sim 880.3 s · 2026-12-30T13:00:04.8000000Z · CAUTION · Fuel = CHECK FUEL DATA · SessionType=Race · SessionState=4 · MonitorEnum=3 · MonitorSeverityText=CAUTION · MonitorText=CHECK FUEL DATA · MonitorState=ON · Category=Fuel · Reason=fixture · CurrentFuelLitres=28.700 · OnPitRoad=0 · InPitStall=0 · PlayerCarIdx=1 · ExtraDetail=Synthetic, sample A · Session unverified · manual only · Unlinked
+E29.2 · row 3 · SYNTHETIC · valid · Monitor event · 2026-12-30T13:00:08.100Z · sim 883.6 s · 2026-12-30T13:00:08.1000000Z · RECOVERED · Fuel = FUEL DATA RECOVERED · SessionType=Race · SessionState=4 · MonitorEnum=6 · MonitorSeverityText=RECOVERED · MonitorText=FUEL DATA RECOVERED · MonitorState=ON · Category=Fuel · Reason=fixture · CurrentFuelLitres=28.550 · OnPitRoad=0 · InPitStall=0 · PlayerCarIdx=1 · ExtraDetail=Synthetic "recovery" · Session unverified · manual only · Unlinked
+E29.3 · row 4 · SYNTHETIC · valid · Monitor event · 2026-12-30T13:00:11.300Z · sim 886.8 s · 2026-12-30T13:00:11.3000000Z · WATCH · Pit = SYNTHETIC STALL · SessionType=Race · SessionState=4 · MonitorEnum=2 · MonitorSeverityText=WATCH · MonitorText=SYNTHETIC STALL · MonitorState=ON · Category=Pit · Reason=fixture · CurrentFuelLitres=28.550 · OnPitRoad=1 · InPitStall=1 · PlayerCarIdx=1 · ExtraDetail=Stall indication only · Session unverified · manual only · Unlinked
+
+#30 SYNTHETIC_PropertySnapshot_2026-12-30_13-00-08-000_Sess883.50.csv · Snapshot · SYNTHETIC · imported 2026-12-30T14:00:01.000Z · SHA-256 854ef0e8fb646e980fe8822de83ee9c898f02d5c49e759698b0fa8c44f875873
+Scope null · Parsed
+E30.1 · row 2 · SYNTHETIC · valid · Snapshot value · 2026-12-30T13:00:08.000Z · sim 883.5 s · 2026-12-30_13-00-08-000 · Debug.EventMarkerPressed = true · Source Debug.EventMarkerPressed · group RawDebug · changed 1 · Session unverified · manual only · Unlinked
+E30.2 · row 3 · SYNTHETIC · valid · Snapshot value · 2026-12-30T13:00:08.000Z · sim 883.5 s · 2026-12-30_13-00-08-000 · Debug.PropertySnapshot.RollingModeText = PER LAP · Source Debug.PropertySnapshot.RollingModeText · group RawDebug · changed 0 · Session unverified · manual only · Unlinked
+E30.3 · row 4 · SYNTHETIC · valid · Snapshot value · 2026-12-30T13:00:08.000Z · sim 883.5 s · 2026-12-30_13-00-08-000 · Fuel.LiveFuelPerLap_Stable = 2.55 · Source Fuel.LiveFuelPerLap_Stable · group FuelStrategy · changed 1 · Session unverified · manual only · Unlinked
+E30.4 · row 5 · SYNTHETIC · valid · Snapshot value · 2026-12-30T13:00:08.000Z · sim 883.5 s · 2026-12-30_13-00-08-000 · RE.Ahead.PaceDeltaSec = 0.31 · Source RE.Ahead.PaceDeltaSec · group CarOppH2H · changed NA · Session unverified · manual only · MANUAL · stint / A2 · Owner matched session and Engineer reference
+E30.5 · row 6 · SYNTHETIC · valid · Snapshot value · 2026-12-30T13:00:08.000Z · sim 883.5 s · 2026-12-30_13-00-08-000 · RE.StintLaps = 12 · Source RE.StintLaps · group CarOppH2H · changed NA · Session unverified · manual only · Unlinked
+E30.6 · row 7 · UNAVAILABLE · missing · Snapshot value · 2026-12-30T13:00:08.000Z · sim 883.5 s · 2026-12-30_13-00-08-000 · RaceFinish.Active = — · Source RaceFinish.Active · group CarOppH2H · changed NA · Unavailable · missing · Unlinked
+
+#31 SYNTHETIC_PropertySnapshot_Rolling.csv · Rolling Snapshot · SYNTHETIC · imported 2026-12-30T14:00:01.000Z · SHA-256 e15f0bd8facd0162358e5522dcd9af6d56123d30f938bcf248e6edb785eeaa7e
+Scope null · Parsed
+E31.1 · row 2 col 2 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:04.500Z · 2026-12-30_13-00-04-500 · Debug.EventMarkerPressed = false · Session unverified · manual only · Unlinked
+E31.2 · row 2 col 3 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:08.000Z · 2026-12-30_13-00-08-000 · Debug.EventMarkerPressed = true · Session unverified · manual only · Unlinked
+E31.3 · row 2 col 4 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:11.000Z · 2026-12-30_13-00-11-000 · Debug.EventMarkerPressed = true · Session unverified · manual only · Unlinked
+E31.4 · row 3 col 2 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:04.500Z · 2026-12-30_13-00-04-500 · Fuel.LiveFuelPerLap_Stable = 2.55 · Session unverified · manual only · Unlinked
+E31.5 · row 3 col 3 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:08.000Z · 2026-12-30_13-00-08-000 · Fuel.LiveFuelPerLap_Stable = 2.55 · Session unverified · manual only · Unlinked
+E31.6 · row 3 col 4 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:11.000Z · 2026-12-30_13-00-11-000 · Fuel.LiveFuelPerLap_Stable = 2.55 · Session unverified · manual only · Unlinked
+E31.7 · row 4 col 2 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:04.500Z · 2026-12-30_13-00-04-500 · Pit.Box.ElapsedSec = 0 · Session unverified · manual only · Unlinked
+E31.8 · row 4 col 3 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:08.000Z · 2026-12-30_13-00-08-000 · Pit.Box.ElapsedSec = 0 · Session unverified · manual only · Unlinked
+E31.9 · row 4 col 4 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:11.000Z · 2026-12-30_13-00-11-000 · Pit.Box.ElapsedSec = 21.4 · Session unverified · manual only · Unlinked
+E31.10 · row 5 col 2 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:04.500Z · 2026-12-30_13-00-04-500 · RE.StintLaps = 12 · Session unverified · manual only · Unlinked
+E31.11 · row 5 col 3 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:08.000Z · 2026-12-30_13-00-08-000 · RE.StintLaps = 12 · Session unverified · manual only · Unlinked
+E31.12 · row 5 col 4 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:11.000Z · 2026-12-30_13-00-11-000 · RE.StintLaps = 12 · Session unverified · manual only · Unlinked
+E31.13 · row 6 col 2 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:04.500Z · 2026-12-30_13-00-04-500 · RaceFinish.Active = false · Session unverified · manual only · Unlinked
+E31.14 · row 6 col 3 · SYNTHETIC · valid · Rolling value · 2026-12-30T13:00:08.000Z · 2026-12-30_13-00-08-000 · RaceFinish.Active = false · Session unverified · manual only · Unlinked
+E31.15 · row 6 col 4 · UNAVAILABLE · missing · Rolling value · 2026-12-30T13:00:11.000Z · 2026-12-30_13-00-11-000 · RaceFinish.Active = — · Unavailable · missing · Unlinked
+
+#32 SYNTHETIC_SessionTrace_GT_Classic_20261230_130004.csv · SessionTrace · SYNTHETIC · imported 2026-12-30T14:00:01.000Z · SHA-256 3c36221a0107975d20738fb8d3320beebc9c45f4305a994d12cdcc43806c772e
+Scope null · Parsed
+E32.1 · row 2 · SYNTHETIC · valid · Lap trace · No UTC · lap 27 · Lap 27 = 55.412 s · FuelRemaining=28.55 · StableFuelPerLap=2.55 · FuelConfidence=0.92 · LapsRemainingEstimate=3 · PitStopIndex=1 · PitStopPhase=None · AfterZeroUsageSeconds=0 · Session unverified · manual only · Unlinked
+E32.2 · row 3 · SYNTHETIC · valid · Lap trace · No UTC · lap 28 · Lap 28 = 82.102 s · FuelRemaining=37.35 · StableFuelPerLap=2.55 · FuelConfidence=0.92 · LapsRemainingEstimate=2 · PitStopIndex=2 · PitStopPhase=ExitingPits · AfterZeroUsageSeconds=0 · Session unverified · manual only · Unlinked
+E32.3 · row 4 · SYNTHETIC · valid · Lap trace · No UTC · lap 29 · Lap 29 = 65.21 s · FuelRemaining=34.8 · StableFuelPerLap=2.55 · FuelConfidence=0.92 · LapsRemainingEstimate=1 · PitStopIndex=2 · PitStopPhase=ExitingPits · AfterZeroUsageSeconds=0 · Session unverified · manual only · Unlinked
+
+#33 SYNTHETIC_SimHub.log · SimHub log · SYNTHETIC · imported 2026-12-30T14:00:01.000Z · SHA-256 8df99a8e79ae0200e393ad9411c89abd4ac11673809d41b257d8a54ee6b649f8
+Scope null · Local log clock, zone unknown. Only counted receipts and Dash corroboration retained.
+E33.1 · line 2 · SYNTHETIC · valid · Plugin receipt · 2026-12-30 14:00:07,990 local · 2026-12-30 14:00:07,990 · EventMarker = Event Marker press registered (count=7). · Session unverified · manual only · MANUAL · stint / A2 · Owner verified fixture identity and local MARK context
+E33.2 · line 3 · SYNTHETIC · valid · Dash corroboration · 2026-12-30 14:00:07,991 local · 2026-12-30 14:00:07,991 · Latch log = Event marker action fired (pressed latched). · Session unverified · manual only · Unlinked
+E33.3 · line 4 · SYNTHETIC · valid · Plugin receipt · 2026-12-30 14:00:07,995 local · 2026-12-30 14:00:07,995 · EventMarker = Event Marker press registered (count=8). · Session unverified · manual only · Unlinked
