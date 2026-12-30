@@ -173,7 +173,6 @@ namespace LaunchPlugin
                 // Latch timers immediately from PitEngine
                 double tPit = _pit?.TimeOnPitRoad.TotalSeconds ?? 0.0;
                 double tStop = _pit?.PitStopElapsedSec ?? 0.0;
-                if (!PitEngine.ValidTravel(tPit, tStop)) _armed = false;
                 TimePitLaneSec = tPit;
                 TimePitBoxSec = tStop;
                 DirectSec = Math.Max(0.0, tPit - tStop);
@@ -223,8 +222,9 @@ namespace LaunchPlugin
 
                 // Only the matched out-lap can complete this pair. A later ordinary lap
                 // must never republish it, even when its baseline has changed.
-                bool completedPair = _pendingExit && InLapSec > 0 && OutLapSec > 0;
-                if (completedPair) _armed = false;
+                bool completedPair = _pendingExit && InLapSec > 0 && OutLapSec > 0 &&
+                    PitEngine.ValidTravel(TimePitLaneSec, TimePitBoxSec);
+                if (_pendingExit) _armed = false;
                 if (avgLapSec >= TimeSpan.MaxValue.TotalSeconds) avgLapSec = 0;
                 if (completedPair && avgLapSec > 0.0)
                 {
