@@ -130,6 +130,8 @@ Accepted main a0c7a370 defines production behaviour. Current below means the [00
 
 ### 10 · Update Fuel and Burn
 
+**004F** · Check the plugin header before relying on persistence. With a history warning, record reports separately. An edit on this screen cannot prove that a report was saved. Current measured zero stays distinct from unavailable fuel.
+
 **Design.** Latest target uses ±1 L quantity and ±0.05 L/lap burn to two decimals. Reserve changes by five percentage points over 0–30% of one lap, with equivalent litres. Live Engineer edits persist through RETURN and WIDGETS. Only CONFIRM FUEL records amount, progress and report time. Show target pit lap, laps and time to pit.
 
 **005A candidate.** Tap a centre value to open [fuel](../Reviews/2026-12-28_Race_Engineer_005A/10-fuel.png) or [burn](../Reviews/2026-12-28_Race_Engineer_005A/10-burn.png). Enter a replacement to one or two decimal places respectively. Set burn first if both are unknown. CANCEL discards typing. SET adopts a working value. CONFIRM FUEL separately records a report. RESET RESERVE restores inheritance. Movement settles at the previous rate. Both exits keep the edits. An override follows the event in memory. Restart and store admission remain synthetic only.
@@ -215,5 +217,20 @@ Use the [screen-by-screen register](../Reviews/2026-12-26_Race_Engineer_003H/Mat
 Retain the [003G verification record](../Reviews/2026-12-24_Race_Engineer_003G/Audit.md) for historical compilation, offline suites, inherited findings, 31 unchanged payloads and native limits. The [003H checklist](../Reviews/2026-12-26_Race_Engineer_003H/Acceptance.md) distinguishes outstanding tests from that evidence. No transfer of runtime acceptance to a design target.
 
 ## Decision and evidence
+
+### 004F · Read the plugin header before the illustrated recovery panel
+
+```mermaid
+flowchart TD
+    A[Confirm live event and entry] --> B{History status}
+    B -->|Verified| C[Review last coverage and DATA GAP]
+    C --> D{Recovery available in qualification?}
+    D -->|Yes| E[Check pit, following stint and fuel before explicit Resume From Now]
+    D -->|No| F[Stay detached]
+    B -->|Read-only or unsaved| G[Stop edits and preserve both sets]
+    G --> H[Use qualified live readings and separate crew records]
+```
+
+[Warning meanings and controlled restoration](../Features/Race_Engineer_Guide.md#check-history-before-using-the-plan). The earlier panel shows a synthetic verified return. No tablet control releases a hold. The printable edition predates this check.
 
 **004 addendum** · [Plugin-only fixed-schedule recovery](../Reviews/2026-12-26_Race_Engineer_004/README.md) supersedes the proposal in the 003H PDF. [Illustrated panel](../Reviews/2026-12-26_Race_Engineer_004/Recovery.svg) · [Verification](../Reviews/2026-12-26_Race_Engineer_004/Verification.md). The synthetic candidate retains partial coverage, fixed later deadlines and separate Service Review. [004A](../Reviews/2026-12-26_Race_Engineer_004/004A.md) renews confirmation when operational advice changes. Live recovery is disabled pending CORE 026. Screen 01 gains no controls. No automatic replacement, optimisation, simulator commands, settings changes or changes to Strategy, Follow or shared learning. Preserve [ENGINEER 002E](../Reviews/2026-12-19_Race_Engineer_002/002E-G-Resume.md) and [003G gates](../Reviews/2026-12-26_Race_Engineer_003H/Acceptance.md). A future native allocation is separate. Preserve #956, #968 and #1014 as independent draft holds and #985 as historical evidence.

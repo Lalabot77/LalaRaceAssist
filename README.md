@@ -1,6 +1,6 @@
 # Lala Race Assist Plugin
 
-Race Engineer 004B candidate · If storage shows **Unsaved** or **Recovery required**, stop edits and [preserve the whole event directory](Docs/Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Operational recovery remains disabled.
+Race Engineer 004F candidate · On **History read-only** or **Unsaved**, stop edits and [preserve event history and independent evidence separately](Docs/Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Operational recovery remains disabled.
 
 [ENGINEER 005B · Fuel confirmation](Docs/Reviews/2026-12-28_Race_Engineer_005B/README.md) · [Operator steps](Docs/Features/Race_Engineer_Guide.md#confirm-fuel-by-touch). Match the DLL and tablet. Edits affect estimates immediately. Confirm reports separately. Offline draft #1030 on HOLD.
 

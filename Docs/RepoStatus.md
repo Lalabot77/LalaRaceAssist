@@ -1,3 +1,7 @@
+## ENGINEER 004F — Restoration Continuity Protection
+
+[#1059](https://github.com/Lalabot77/LalaRaceAssist/pull/1059) DRAFT HOLD on #1040 b46a727b · [Cloud results](Reviews/2026-12-30_Race_Engineer_004F/README.md) · #1034 OPEN. Independent evidence blocks the complete event-only rollback before detached Return. Without positive continuity, preserve history and monitor only separately qualified live data. Both-domain restoration can still escape detection. No host recovery or durable reserve enablement. [Windows checks](Reviews/2026-12-30_Race_Engineer_004F/Windows.md), actual CORE integration and owner review remain separate. Burst completion P95 of 324 ms exceeds the provisional 100 ms target. No production or Daytona acceptance.
+
 ## ENGINEER 004C — Legacy Persistence Reconciliation Integrity
 
 DRAFT HOLD · [Legacy pair evidence](../Tools/Engineer004B/Legacy.md) on #1040 from 0f6f1fa2. The Cloud writer protected all 47 conflicting pairs in two processes. All 20 compatible controls passed. Keep #1034 open pending integrated Windows qualification, including native interruption, sharing, endurance and CORE authority. No operational recovery or production acceptance.

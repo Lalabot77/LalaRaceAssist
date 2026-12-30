@@ -1,6 +1,6 @@
 # User Guide
 
-Race Engineer 004B candidate · If storage shows **Unsaved** or **Recovery required**, stop edits and [preserve the whole event directory](Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Operational recovery remains disabled.
+Race Engineer 004F candidate · On **History read-only** or **Unsaved**, stop edits and [preserve event history and independent evidence separately](Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Operational recovery remains disabled.
 
 [Engineer 005B · Enter fuel, burn and pit reserve](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) · Offline candidate. SET changes the estimate. Confirm a driver report separately when the button is amber or cyan. Both exits keep adjustments. Check the report age before relying on an estimate. Override persistence across restarts remains disabled.
 

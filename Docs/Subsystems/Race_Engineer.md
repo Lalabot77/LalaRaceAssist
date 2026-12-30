@@ -1,5 +1,39 @@
 # Race Engineer
 
+## 004F · Restoration continuity
+
+[Decision and Cloud evidence](../Reviews/2026-12-30_Race_Engineer_004F/README.md) · [Incident procedure](../Features/Race_Engineer_Guide.md#3--application-or-storage-failure) · #1034 open. This candidate adds a prerequisite to every 004B/004C operation below, including local recording without a provider. It supersedes earlier guidance on adoption, fallback, restore and downgrade. Protected operation remains disabled in the plugin.
+
+### Independent evidence and ownership
+
+EngineerStore acquires the independent per-key lease, then the event lease, both exclusive, for each read and transaction. Inert locks and directories convey no evidence. The production root is `%LOCALAPPDATA%\LalaRaceAssist\EngineerContinuity`, outside RaceEngineer. The file named by the same SHA-256 event/entry stem ends in `.head`. Keep this root outside event restores and off redirected, shared or aliased paths. One designated local Windows profile and station must own the event. No distributed ownership or detection of another disconnected station is possible.
+
+A versioned, checksummed record retains one state. It binds the hashed machine name and profile root, digest of the canonical event/entry plus full event path, enrolment GUID, previous record digest, number of P records, journal byte count and chain, primary and backup digests, latest P and outcome. P already binds the kind, operation, subject, epoch, acknowledgement, predecessor, result, plan lineage and revisions. The full journal remains mandatory and authoritative for spent IDs. Neither chain authenticates deliberate rewriting. No service, user names, plaintext paths or second ID ledger. Treat even digests as private.
+
+### Opening and migration decisions
+
+|Evidence under ownership|Action before any Return, ordinary save, rotation, repair or admission|
+|---|---|
+|Both absent|Allow initial creation only with an independently observed fresh, bound live entry at open, host replay and simulator playback both false, session state 1–3, known player, active user, matching team or solo identity and number. The first transaction establishes lineage before admission. An empty folder, timestamp, operator click or mid-race join cannot qualify.|
+|Matching final state|Replay and validate the whole chain, snapshots, semantic history and exact head. Resume observation detached. Protected history still requires current independent authority.|
+|Unmarked schema 1 without a head|Hold by default. The internal migration seam accepts only an independently retained current fingerprint covering the exact destination and both byte digests, with no journal or temporary. Validate 004C first and establish a sequence-zero Legacy head under ownership. No host enrolment command. A fingerprint calculated from the suspect copy alone is insufficient.|
+|Prior journal or marked history without a head|Quarantine. There is no automatic upgrade from #1040. Require independent proof of the latest complete transaction set, station and destination and a separately reviewed migration for journalled data.|
+|Missing event with surviving head, shorter local evidence or maintainer report|Historical restoration detected. Retain all generations.|
+|Missing, unreadable, damaged, foreign or staged proof|Continuity unavailable. Resolve access and ownership separately. Never regenerate from local history.|
+|Divergence, unsupported suffix, orphan temporary or ambiguous ordering|Reconciliation required. No speculation, promotion or automatic retry.|
+
+An empty event opened without qualifying pre-green evidence stays read-only for that session generation. It can monitor fresh independent observations in an empty in-memory record. It cannot load suspect values, write history, attach Follow, save historical notes or offer recovery. On warm uncertainty the writer stops, detaches and reports unsaved. Later queued work cannot clear that failure. Already observed data and volatile edits are not proof of durability. Inspect again on a new open. A reported restoration is fenced with the independent `.head.hold` marker while writers are stopped. See the incident procedure for review and release.
+
+### Transaction and interruption decisions
+
+1. EngineerSession orders all work. Suppress superseded stores before preparation. Compare the whole verified journal, snapshots, absence of temporary or hold, and exact previous independent bytes on reacquisition.
+2. Flush the exclusive snapshot temporary, then append and flush P. Recheck the complete evidence. Advance the independent head to P at sequence +1. Each advance uses exclusive `.head.next`, disk flush, byte verification, previous-head comparison, first Move or atomic Replace and readback. Never promote leftover staging.
+3. Revalidate current store, generation and applicable authority, owner and materiality after that wait. An explicit refusal spends the ID. Flush R, witness R at the same sequence, then remove only the refused temporary. A crash before cleanup remains fenced.
+4. One irreversible permission covers one identical prepared protected snapshot, including reserve. Consume once outside telemetry synchronization. Verify installation, flush C and verify locally. Advance the matching independent P to C, recheck and only then report success. Dispose the ticket on exit. Withdrawal grants no retry or new permission.
+5. Local P ahead of the head, a pending admission with old bytes, a torn line, an unexplained tail, R ahead of confirmation or an uncertain install blocks. F describes failure and leaves independent P unresolved. Only an exact witnessed P with its installed result, predecessor, history, revisions and no orphan can finish. Replay permits only that P, P/F, P/C or P/F/C at the tip. Append C if missing and complete the independent outcome if required. No repeated effect, replacement or Follow. A complete C with matching head is read without repair.
+
+Full comparisons and growing journal costs remain. Rolling back **both** domains identically, cloning the profile or losing both before a qualifying start can defeat local detection. Preserve independent current records outside any common restore. Process cuts cannot prove storage-controller durability.
+
 ## 004C · Legacy reconciliation
 
 [Reproduction and compatibility cases](../../Tools/Engineer004B/Legacy.md) · [Operator response](../Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Apply these predecessor rules with the [004B journal protocol](#004b--event-persistence) below. They apply both on cold read, before adopting a legacy pair or completing a provable receipt, and when checking the next proposed snapshot before preparation.
@@ -19,7 +53,7 @@ For an unmarked schema 1 pair, compare the backup to the proposed primary in eve
 
 EngineerSession still owns the event, choices, history, editors and ordered queue. EngineerStore owns physical serialization at the existing hashed event and entry path. Under the session monitor capture the proposal, initiating frame, subject, authority provider, interval, revisions and coherent snapshot. Copy mutable stints and operation state. Plans, service decisions, substitutions, checkpoints, rows and audit entries referenced by a queued snapshot use replacement semantics. The writer serializes once and validates the exact bytes. The acknowledgement digest binds the preview, including the original proposal time and progress, advisory, selected deadline and decision revisions. The snapshot digest binds the actual audit action and all history.
 
-Ordinary production history retains its existing local eligibility without a recovery provider. No such save can carry a checkpoint or protected reserve. In qualification, one synthetic admission covers each entire protected snapshot, including an override, zero or reset. No separate reserve permission. No production provider is installed. The separate CORE integration must carry its original observation and current callback under the [pinned 026C contract](https://github.com/Lalabot77/LalaRaceAssist/blob/9b01f499c47beaa23513a01b53ba2fa77067e71d/Docs/Subsystems/Recovery_Authority.md#calling-contract). A synthetic epoch cannot establish CORE identity or freshness.
+Ordinary production history also requires 004F continuity, even without a recovery provider. No such save can carry a checkpoint or protected reserve. In qualification, one synthetic admission covers each entire protected snapshot, including an override, zero or reset. No separate reserve permission. No production provider is installed. The separate CORE integration must carry its original observation and current callback under the [pinned 026C contract](https://github.com/Lalabot77/LalaRaceAssist/blob/9b01f499c47beaa23513a01b53ba2fa77067e71d/Docs/Subsystems/Recovery_Authority.md#calling-contract). A synthetic epoch cannot establish CORE identity or freshness.
 
 The session monitor covers final owner validation and entry to admission in Engineer-to-CORE order. Recheck subject, callback, local suspension, provider, epoch, store, current checkpoint, revision, operations, visits, reserve and applicable 004A decision. Rejection comes before irreversible admission. Deliver once against the identical prepared object and dispose the reservation even on error. Withdrawal afterwards leaves only that operation eligible to finish. File access, identity comparisons, flush, replacement, waits and disposal run outside telemetry synchronization. No UI dispatch or new telemetry timer. Shutdown closes queue admission and waits outside the monitor. Completion for another store cannot update this one. A late decision or successor leaves conflicting live edits untouched and requires reopening. Only a still-current, explicitly acknowledged synthetic Apply can publish its fixed schedule. Loading never follows.
 
@@ -31,16 +65,16 @@ Each UTF-8 line ends in LF. A Base64 SHA-256 chain covers the previous digest, L
 
 |Evidence|Decision|
 |---|---|
-|No event, backup, temporary or transaction evidence|Genuine initial creation can use Move. A lock file alone has no history.|
-|Valid legacy schema 1|Check event, fuel pairs, history, checkpoint checksum and backup consistency. Adopt on the next eligible save. A legacy percentage implies protection. A reset predating the marker can be unknowable. Conflicting prior evidence blocks adoption.|
+|No event, backup, temporary or transaction evidence|Only verified 004F first use can use Move. A lock file alone has no history.|
+|Valid legacy schema 1|Check event, fuel pairs, history, checkpoint checksum and backup consistency. Require independent 004F enrolment first. A legacy percentage implies protection. A reset predating the marker can be unknowable. Conflicting prior evidence blocks adoption.|
 |Flushed temporary, then flushed P|Prepared and potentially admitted. P alone proves neither admission nor commitment. All IDs in the chain remain spent.|
 |R|Positive refusal. Flush before removing only the matching temporary. An interrupted cleanup still requires review.|
 |F or pending P with prior primary, orphan, missing expected primary or inconsistent backup|Preserve and block. F records a failed delivery or verification. Never infer non-admission from the absence of a receipt.|
-|Exact new primary, matching predecessor backup, complete pending P or F and no temporary|Check operation, lineage and history. Append the missing C only. No second admission, replacement or Follow.|
+|Exact new primary, matching predecessor backup, complete pending P or F and no temporary|Check operation, lineage and history. Require 004F pending proof and complete only the missing receipts. No second admission, replacement or Follow.|
 |C|Verified committed. Recheck the full primary and backup pair, markers and chain. Recognize the result on read. Duplicate submissions are refused, even if a prior audit row matches.|
 |Truncated or corrupt chain, lost journal for marked bytes, rollback of one file, copied destination, temporary-only or backup-only receipt|Recovery required. No fallback, promotion, retry or rotation.|
 
-Flush the preparation and each journal record to disk. Verify the exact primary, predecessor backup, temporary absence and journal after physical replacement and again after the final receipt. A failure at the receipt boundary can leave a provable installed result, or torn evidence requiring intervention. Protect the whole directory before downgrade. An older binary can destroy the journal relationship. Restoring an entire coherent older set at the same destination can evade local detection. External evidence is necessary. Process testing cannot establish storage-controller or power-loss durability.
+Flush the preparation and each journal record to disk. Verify the exact primary, predecessor backup, temporary absence and journal after physical replacement and again after the final receipt. A failure at the receipt boundary can leave a provable installed result, or torn evidence requiring intervention. Protect both storage roots and all plans before downgrade. An older binary can destroy the journal relationship. Restoring both independent and local evidence together can evade detection. External evidence is necessary. Process testing cannot establish storage-controller or power-loss durability.
 
 Explicit retirement increments the revision. The successor must match the verified retired ID and revision, have a new identity and higher original revision, and qualify under 004A. Follow stays detached during this transition. Ordinary saves cannot change that lineage, revive a retirement or silently discard audit, gaps, sealed fuel outcomes or substitutions. Keep archived Plans independent of working forecasts. No Strategy continuation or optimisation under #929.
 

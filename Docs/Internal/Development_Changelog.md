@@ -1,3 +1,9 @@
+## ENGINEER 004F — Restoration Continuity Protection (#1034 #1059 #900 #899 #901 #881)
+
+User-facing · The plugin header distinguishes verified continuity, recovery availability, historical restoration, missing evidence, reconciliation and unsaved changes. [Stop edits and preserve both stores](../Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Ordinary first recording requires a qualified pre-green opening. Held history stays detached while independent live monitoring can continue.
+
+Internal · [Independent pending and final records](../Subsystems/Race_Engineer.md#004f--restoration-continuity) fence cold repair, Return and all ordered writes. No automatic legacy adoption. Added restoration, interruption, migration and [matched cost controls](../Reviews/2026-12-30_Race_Engineer_004F/README.md). Keep #1034 open for native qualification and separate integration. No shared authority or dashboard payload change.
+
 ## ENGINEER 004C — Legacy Persistence Reconciliation Integrity (#1034 #1040 #900 #881)
 
 User-facing and internal · [EngineerStore reconciliation](../Subsystems/Race_Engineer.md#004c--legacy-reconciliation) protects confirmed fuel, local reserve and service evidence before backup rotation. Ambiguous legacy pairs stay at Recovery required. Measured anchors, working edits, compatible older reports and later operator corrections retain their separate semantics. [Regression evidence](../../Tools/Engineer004B/Legacy.md). No new schema, export, setting, host message, authority or calculation change.
