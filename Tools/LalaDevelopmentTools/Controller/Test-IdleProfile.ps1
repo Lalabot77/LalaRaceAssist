@@ -118,6 +118,26 @@ foreach ($fault in 'Late','Interrupted','Lost','Rewrite','Near') {
     }
 }
 'PASS observation gap, lost sequence, rewrite, five seconds at deadline minus one tick, expiry at equality'
+# A real root-only, no-window pwsh child belongs to neither launcher slot.
+# A second empty Job must also reject the same process at the root check.
+Initialize-WindowsExchange
+$foreign=[CampaignSpace]::new([guid]::NewGuid().ToString(),$true,$false)
+$power=(Get-Process -Id $PID).Path
+$probe=$space.Start(-1,$power,'-NoProfile -NonInteractive -Command "Start-Sleep -Seconds 3"',$root,[long]::MaxValue)
+$birth=$probe.StartTime.ToUniversalTime().Ticks
+if (!$space.Contains(-1,$probe) -or $foreign.Contains(-1,$probe)) { throw 'Fixture root binding' }
+foreach ($expected in 'root','slot-1','slot-2') {
+    $watch=@{session=$probe.SessionId;space=$client;hz=$frequency;run=$c.run;worker='primary'
+        journal=[Collections.Generic.List[object]]::new()}
+    if ($expected -eq 'root') { $watch.space=$foreign }
+    $phase=if ($expected -eq 'slot-2') { 'SecondStart' } else { 'FirstStart' }
+    $decision=Update-ForwardGuard $watch @{Path=$power;Profile='pair'} @($probe) $phase (Get-Tick) (Get-Tick) 1
+    $event=$watch.journal[0]
+    if ($decision -cne 'outside-job' -or $event.jobMismatch -cne $expected -or $event.censusId -ne $probe.Id -or
+        $event.censusBirth -ne $birth -or $watch.slot -or $probe.HasExited) { throw "Wrong Job refusal $expected" }
+}
+if (!$probe.WaitForExit(6000) -or $probe.ExitCode -or !$probe.WaitForExit(0) -or $space.Counts(-1)[1]) { throw 'Probe exit' }
+'PASS root and both launcher Job mismatches remain immediate refusals with exact diagnostics'
 [void]$space.Stop($true)
 Expect-IdleFault { Assert-Idle $c } 'Idle observation withdrawn or expired'
 if (!$client.Failed -or !$client.Drained() -or !(Test-Path "$root/outstanding.json")) { throw 'STOP lost' }

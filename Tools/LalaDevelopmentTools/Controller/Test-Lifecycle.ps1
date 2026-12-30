@@ -56,6 +56,21 @@ if ($Child) {
             $intent=ConvertTo-Wire ([ordered]@{binding=$c.permission;digest=Get-Digest $request;tick=Get-Tick})
             Write-Record "$($c.slot)/request.json" $request
             Write-Record "$($c.slot)/start-intent.json" $intent
+            if ($f.case -eq 'BlockedHost') {
+                # This fixture needs sustained forwarding through the ceiling.
+                # Require a real clear census from each worker after intent.
+                # Wait only in the fixture controller, before the one dispatch.
+                $cutoff=[math]::Min([long]$c.permission.entryUntil,(Get-Tick)+$frequency)
+                Write-Record "$dir/check-intent" "$($c.id)"
+                foreach ($role in 'primary','reserve') {
+                    while (![IO.File]::Exists("$dir/$role.clear")) {
+                        if ($s.Stopped -or (Get-Tick) -ge $cutoff) { throw "No clear precondition $role" }
+                        Start-Sleep -Milliseconds 5
+                    }
+                    if ((Read-Record "$dir/$role.clear") -cne $c.id) { throw 'Wrong fixture precondition' }
+                }
+                if ((Get-Tick) -ge $cutoff) { throw 'Late fixture precondition' }
+            }
             if ($f.case -eq 'Expired') {
                 try { $s.Begin((Get-Tick)); throw 'Accepted expired execution' }
                 catch { if ($_.Exception.Message -notmatch 'Dispatch closed') { throw } }
@@ -134,6 +149,18 @@ foreach ($case in $Cases) {
     $worker=Get-Content -Raw "$PSScriptRoot/../PairGuard.ps1"
     $worker=$worker.Replace("Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'SimHub'",'$PSScriptRoot')
     $worker=$worker.Replace('Logs\SimHub.txt','SimHub.txt').Replace('SimHubWPF',$name)
+    if ($case -eq 'BlockedHost') {
+        $marker=@'
+        if ($predicate -eq 'clear' -and $state.Phase -eq 'FirstStart' -and !$acknowledgedIntent -and
+            [IO.File]::Exists("$Evidence/check-intent")) {
+            $acknowledgedIntent=Read-ForwardFile "$Evidence/check-intent"
+            [IO.File]::WriteAllText("$Evidence/$Worker.clear.tmp",$acknowledgedIntent)
+            [IO.File]::Move("$Evidence/$Worker.clear.tmp","$Evidence/$Worker.clear")
+        }
+'@
+        $anchor='        if ($stream.Position -eq $stream.Length) { Start-Sleep -Milliseconds 100 }'
+        $worker=$worker.Replace($anchor,$marker+[Environment]::NewLine+$anchor)
+    }
     if ($case -eq 'Peer') {
         $worker=$worker.Replace('        $target.Refresh()', '        if ($Worker -eq "reserve" -and [IO.File]::Exists("$Evidence/depart")) { [Environment]::Exit(37) }'+[Environment]::NewLine+'        $target.Refresh()')
     }
@@ -283,7 +310,11 @@ foreach ($case in $Cases) {
         if ($other -and ($other.HasExited -or $s.Contains(-1,$other))) { throw 'Unrelated process harmed' }
         if ($expected -ne 'E' -and ($s.Counts(1)[1] -or !$original.HasExited)) { throw 'Surviving target' }
         if ($case -in 'Denied','Wrong','Tree','Simulator' -and !$s.Counts(1)[1]) { throw 'Missing unresolved process' }
-        if ($case -eq 'BlockedHost' -and $original.ExitCode -ne 0xE005A) { throw 'Blocked original did not escalate' }
+        if ($case -eq 'BlockedHost' -and ($original.ExitCode -ne 0xE005A -or
+            !(Select-String -LiteralPath "$folder/host.events" -Pattern '^close ') -or
+            'posted' -notin $outcomes.actions.'0/False' -or 'termination requested' -notin $outcomes.actions.'0/True')) {
+            throw 'Blocked original missing post, close callback or escalation'
+        }
         if ($case -eq 'Delayed' -and (Get-Content "$folder/child.events" -Raw) -match 'Replay|window') { throw 'Late activity' }
         if (!(Test-Path "$folder/outstanding.json")) { throw 'Claim lost' }
         "PASS $case $expected $($v.reason) elapsed=$([math]::Round(($v.checked-$v.stop)/$frequency,3))s"

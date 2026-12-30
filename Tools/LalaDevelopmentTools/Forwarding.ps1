@@ -19,8 +19,11 @@ function Get-ProcessMismatch($Extra,$Watch,$Plan,$Ordinal) {
     }
     $Watch.image='matched'
     if ($Extra.MainWindowHandle.ToInt64()) { return 'unexpected-window' }
-    if ($Watch.space -and (!$Watch.space.Contains(-1,$Extra) -or !$Watch.space.Contains($Ordinal,$Extra))) {
-        return 'outside-job'
+    # Preserve first-negative rejection. Never query the slot after a
+    # failed root check or replace the original verdict with a later census.
+    if ($Watch.space) {
+        if (!$Watch.space.Contains(-1,$Extra)) { $Watch.jobMismatch='root'; return 'outside-job' }
+        if (!$Watch.space.Contains($Ordinal,$Extra)) { $Watch.jobMismatch="slot-$Ordinal"; return 'outside-job' }
     }
 }
 
@@ -311,6 +314,7 @@ function Update-ForwardGuard($Watch,$Plan,$Others,$Phase,$Clock,$End,$Second) {
     $Watch.signal='not checked'
     $Watch.fresh='not run'
     $Watch.imageError=$null
+    $Watch.jobMismatch=$null
     $Watch.censusId=$Watch.censusBirth=$null
     $failure=$null
     try { $decision=Invoke-ForwardPoll $Watch $Plan $Others $Phase $Clock $End $Second }
@@ -328,7 +332,7 @@ function Update-ForwardGuard($Watch,$Plan,$Others,$Phase,$Clock,$End,$Second) {
             observed=$Others.Count;censusId=$Watch.censusId;censusBirth=$Watch.censusBirth
             first=$a.since;dispatch=$a.dispatch;deadline=$deadline;hz=$Watch.hz
             tick=[Diagnostics.Stopwatch]::GetTimestamp();exit=$a.exit;signal=$Watch.signal;image=$Watch.image
-            fresh=$Watch.fresh;imageError=$Watch.imageError;failure=$failure;decision=$decision
+            fresh=$Watch.fresh;imageError=$Watch.imageError;jobMismatch=$Watch.jobMismatch;failure=$failure;decision=$decision
         })
     }
     $decision
