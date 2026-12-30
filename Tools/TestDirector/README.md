@@ -1,4 +1,4 @@
-# WORKFLOW 004B — Standalone Test Cards and Session Report
+# WORKFLOW 004C — Local Evidence Collection and REVIEW
 
 **Owner evaluation · 30 December 2026 · independent offline tool · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)**
 
@@ -6,7 +6,17 @@ Download [Test-Director.html](Test-Director.html) and double-click the saved fil
 
 Use this version away from live driving. It supports synthetic exercises and local review only. No plugin, dashboard, simulator, speech, wheel or network connection exists. The PC and any tablet have independent files.
 
-## First five minutes
+## Review an example in five minutes
+
+1. Choose **Open JSON** and select [evidence-results.json](examples/evidence-results.json). In REVIEW expect 43 synthetic records from six files, 11 linked and two conflicting. Read the original point totals and the separate judgement for each attempt.
+2. Choose **Browse records** and filter **Contradictory**. Compare the two pit-service accounts for A3. Its original FAIL remains visible alongside the revised INCONCLUSIVE. A4 remains FAIL. A5 has no final crossing support.
+3. For a fresh exercise, open [results.json](examples/results.json). Choose **Import evidence**, select [SYNTHETIC_references.json](fixtures/SYNTHETIC_references.json) and **Read files**. Import the four CSV files and log from [fixtures](fixtures/) next. Leave Synthetic checked and the UTC confirmation clear. Expect nine initial links. The CSV and local log records stay unassigned.
+4. Search for `count=7`. Assign the plugin receipt to A2 with a reason, correct it or remove it, then link it again. Separately link the one-shot `RE.Ahead.PaceDeltaSec` value to A2. Compare the receipt, Dash echo, captured property and local MARK.
+5. Choose **Revise assessment · A3**. Confirm a PASS is blocked by the conflict. Record INCONCLUSIVE with a reason. Add a discrepancy note and export **Text report** and **JSON results**. Reopen the JSON and check both attempts and their history against the [sample report](examples/evidence-report.txt).
+
+For actual files, save a checkpoint first. Import only closed sources you can identify. The exports include selected data and filenames. Keep them private. See [formats, clocks and evidence limits](Evidence.md) and the [illustrated review](../../Docs/Reviews/2026-12-30_Test_Director_004C/README.md).
+
+## Run the original campaigns
 
 1. Select **Strategy**, optionally edit **Session details**, then **Start test**. A point tab previews its definition without changing the sequence. The active tab identifies the current point.
 2. **Acknowledge & begin**. Leave 2.62 L/lap and age 0, then **Submit sample**. Expect an automatic synthetic PASS and the next point. For a negative test try age 6 or check Invalid sample first. Neither should score. Enter a fresh value with age 0 to continue.
@@ -18,6 +28,10 @@ Use this version away from live driving. It supports synthetic exercises and loc
 **Ready-made files.** [Example library](examples/library.json) · [Interrupted Strategy run](examples/interrupted.json) · [Completed report](examples/report.txt) · [Reopenable results](examples/results.json). The interrupted run begins its second pit-service attempt with 3.3 s of its 60 s allowance used. The completed example intentionally retains two failed service attempts for one failed point. The clock and evidence in these examples are synthetic.
 
 ## Owner evaluation checklist
+
+- [ ] Follow the evidence exercise above. Confirm the expected value, observed record, link method, source row and owner judgement are distinguishable on the intended display.
+- [ ] Reimport the same file. Check the rejection and unchanged record count. Find the stale and missing rows. Confirm no imported record awarded a PASS.
+- [ ] Open the interrupted example. Enter REVIEW, import the Monitor CSV with verified UTC for this synthetic exercise, then save, reopen and resume. Check that an ambiguous match stays unassigned and closed time did not count.
 
 - [ ] Read the current instruction, point, attempt, acceptance check and timer from the intended side-monitor position. Resize the window and check large touch targets. Scroll for notes or longer text.
 - [ ] Try all three built-in campaigns. **Race Engineer** covers traffic, competitor pace, stint laps and a pit event. **Dashboard** uses this local display for visual, hold, navigation and touch judgements.
@@ -36,6 +50,6 @@ Use this version away from live driving. It supports synthetic exercises and loc
 
 ## Review and continuation
 
-[File formats](Formats.md) · [Illustrated review](../../Docs/Reviews/2026-12-30_Test_Director_004B/README.md) · [Accepted 004A design](https://github.com/Lalabot77/LalaRaceAssist/blob/cbfc2d4c2e5790e0d0c59e8a7e3c3e7df8850fa3/Docs/Internal/Test_Director_004A.md).
+[File formats](Formats.md) · [004B campaign review](https://github.com/Lalabot77/LalaRaceAssist/blob/702b6fc6290d13f10d447b80b57ee6319625335d/Docs/Reviews/2026-12-30_Test_Director_004B/README.md) · [Accepted 004A design](https://github.com/Lalabot77/LalaRaceAssist/blob/cbfc2d4c2e5790e0d0c59e8a7e3c3e7df8850fa3/Docs/Internal/Test_Director_004A.md).
 
-WORKFLOW owns this separate tool. Keep it out of LaunchPlugin, development plugin loading, dashboards and release assets. There is no dependency on the replay campaign. After owner review, propose **004C** for read-only local evidence collection and deeper REVIEW. Preserve raw timestamps, distinguish plugin receipt from a local mark and fail closed on lost evidence. **004D** covers Windows controls, optional speech and display. **004E** covers SimHub integration qualification. **004F** covers connected owner acceptance. Each needs separate authority.
+WORKFLOW owns this separate tool. Keep it out of LaunchPlugin, development plugin loading, dashboards and release assets. There is no dependency on the replay campaign. Retain the [004B rollback](https://github.com/Lalabot77/LalaRaceAssist/pull/1063). **004D** covers Windows controls, optional speech and display. **004E** covers SimHub integration qualification. **004F** covers connected owner acceptance. Each needs separate authority.

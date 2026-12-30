@@ -1,6 +1,8 @@
 # Test Director 004B data formats
 
-All files are UTF-8 JSON except the plain text report. Use the [working library](examples/library.json) as an authoring template. **Open JSON** accepts all three schemas. **Import library** in the editor accepts only a library. Definitions are data. Text is displayed literally. There is no expression evaluator, command field, script hook or simulator action path.
+004C preserves these v1 definitions. See [local evidence](Evidence.md) for the additional readers, version 2 sessions and results.
+
+The v1 files are UTF-8 JSON except the plain text report. Use the [working library](examples/library.json) as an authoring template. **Open JSON** accepts all three schemas. **Import library** in the editor accepts only a library. Definitions are data. Text is displayed literally. There is no expression evaluator, command field, script hook or simulator action path.
 
 ## Libraries and campaigns
 

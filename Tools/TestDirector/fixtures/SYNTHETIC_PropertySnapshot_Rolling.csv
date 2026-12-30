@@ -1,0 +1,6 @@
+SimHubProperty,2026-12-30_13-00-04-500,2026-12-30_13-00-08-000,2026-12-30_13-00-11-000
+Debug.EventMarkerPressed,false,true,true
+Fuel.LiveFuelPerLap_Stable,2.55,2.55,2.55
+Pit.Box.ElapsedSec,0,0,21.4
+RE.StintLaps,12,12,12
+RaceFinish.Active,false,false,

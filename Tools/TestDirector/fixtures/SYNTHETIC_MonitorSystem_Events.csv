@@ -1,0 +1,4 @@
+Utc,SessionTimeSec,SessionType,SessionState,MonitorEnum,MonitorSeverityText,MonitorText,MonitorState,Category,Reason,CurrentFuelLitres,OnPitRoad,InPitStall,PlayerCarIdx,ExtraDetail
+2026-12-30T13:00:04.8000000Z,880.300,Race,4,3,CAUTION,CHECK FUEL DATA,ON,Fuel,fixture,28.700,0,0,1,"Synthetic, sample A"
+2026-12-30T13:00:08.1000000Z,883.600,Race,4,6,RECOVERED,FUEL DATA RECOVERED,ON,Fuel,fixture,28.550,0,0,1,"Synthetic ""recovery"""
+2026-12-30T13:00:11.3000000Z,886.800,Race,4,2,WATCH,SYNTHETIC STALL,ON,Pit,fixture,28.550,1,1,1,Stall indication only

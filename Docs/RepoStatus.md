@@ -1,6 +1,10 @@
+## WORKFLOW 004C — Local Evidence Collection and REVIEW (#881)
+
+**OWNER REVIEW** · Independent continuation of [accepted #1063](https://github.com/Lalabot77/LalaRaceAssist/pull/1063). Offline synthetic verification only. No installation, replay allocation or production change. [Test Director](../Tools/TestDirector/README.md) · [Illustrated review](Reviews/2026-12-30_Test_Director_004C/README.md)
+
 ## WORKFLOW 004B — Standalone Test Cards and Session Report
 
-**OWNER REVIEW** · [Development-only companion](../Tools/TestDirector/README.md) · [Offline Chromium verification](Reviews/2026-12-30_Test_Director_004B/README.md) under #881. Synthetic and manual assessments only. No SimHub or physical device verification. No change to production or replay status.
+**ACCEPTED CHECKPOINT** · [Development-only companion](../Tools/TestDirector/README.md) · [Offline Chromium verification](Reviews/2026-12-30_Test_Director_004B/README.md) under #881. Synthetic and manual assessments only. No SimHub or physical device verification. No change to production or replay status.
 
 ## TASK 018E — CORE — Runtime Termination Reliability
 
