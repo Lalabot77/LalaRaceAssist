@@ -1,0 +1,92 @@
+// Synthetic transport experiment only. No plugin registration or callback.
+using System;
+using System.Diagnostics;
+using System.Threading;
+using Newtonsoft.Json;
+using F = LaunchPlugin.FuelProjectionMath;
+
+class Probe
+{
+    static string slot;
+    static int checks;
+    static void Check(bool pass)
+    {
+        if (!pass) throw new Exception("probe failed at " + (checks + 1));
+        checks++;
+    }
+
+    static void Projection()
+    {
+        F.RaceDistance Read(double ex, double normalized = double.NaN, double clock = 85742,
+            int state = 4, bool expired = false, bool finished = false) =>
+            F.ResolveRaceDistance(true, state, finished, true, 26, true, 86400, ex, normalized, clock, expired);
+        Check(Read(25, state: 2).Laps == 26 && Read(25, state: 3).Laps == 26);
+        Check(Read(26).Laps == 26 && Read(19).Laps == 19);
+        Check(!Read(19).UsesClock(50, 0) && Read(19, clock: 500).UsesClock(50, 0));
+        Check(Read(19, clock: 500).Laps == 19 && !Read(19, clock: 500).UsesClock(25, 0));
+        Check(Read(double.NaN, 17).Laps == 17 && Read(19, 24).Laps == 19);
+        Check(Read(0).Laps == 0 && Read(0).Clock == null);
+        Check(Read(19.1, 19).Laps == null && Read(27, 19).Laps == null);
+        Check(Read(double.NaN).Clock == null && Read(19, clock: -1).Laps == 19);
+        Check(Read(2, clock: 300, state: 5, expired: true).Clock == 0);
+        Check(Read(2, clock: 300, state: 5).Clock == null && Read(2, state: 5).Laps == 2);
+        Check(Read(2, finished: true).Laps == 0 && Read(2, state: 6).Laps == 0);
+        Check(F.ProjectLapsRemaining(50, 1000, 30, 19, out double seconds) == 20.6 && seconds == 1030);
+        Console.WriteLine("Pinned projection controls: " + checks);
+    }
+
+    static string Wire(int n) => JsonConvert.SerializeObject(new {
+        v = 1, epoch = "synthetic", revision = n, phase = "running", format = "dual",
+        limitLaps = 26, durationSec = 1200, remainingLaps = n % 27, remainingSec = n % 1201,
+        timeBasis = "race", lapSource = "nativeEx"
+    });
+
+    static void Main()
+    {
+        Projection();
+        const int count = 10000;
+        var wires = new string[count + 1];
+        Wire(1);
+        var watch = Stopwatch.StartNew();
+        long start = GC.GetAllocatedBytesForCurrentThread();
+        for (int n = 1; n <= count; n++) wires[n] = Wire(n);
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+        watch.Stop();
+        Console.WriteLine("Illustrative JSON, {0} chars, {1} B/serialization, {2:F1} ms for {3}",
+            wires[count].Length, bytes / count, watch.Elapsed.TotalMilliseconds, count);
+
+        // A guaranteed interleaving, then actual overlapping readers on one published reference.
+        Volatile.Write(ref slot, wires[1]);
+        string top = Volatile.Read(ref slot);
+        Volatile.Write(ref slot, wires[2]);
+        Check(top != Volatile.Read(ref slot));
+        Volatile.Write(ref slot, "");
+        const int readers = 4;
+        var threads = new Thread[readers];
+        var sync = new Barrier(readers + 1);
+        int bad = 0;
+        for (int i = 0; i < readers; i++)
+        {
+            threads[i] = new Thread(() => {
+                for (int n = 1; n <= count; n++)
+                {
+                    sync.SignalAndWait();
+                    var one = Volatile.Read(ref slot);
+                    if (one != wires[n] && one != (n == 1 ? "" : wires[n-1]))
+                        Interlocked.Increment(ref bad);
+                    sync.SignalAndWait();
+                }
+            });
+            threads[i].Start();
+        }
+        for (int n = 1; n <= count; n++)
+        {
+            sync.SignalAndWait();
+            Volatile.Write(ref slot, wires[n]);
+            sync.SignalAndWait();
+        }
+        foreach (var thread in threads) thread.Join();
+        Check(bad == 0 && Volatile.Read(ref slot) == wires[count]);
+        Console.WriteLine("Split read reproduced. {0} single reads, {1} torn or out of order.", count * readers, bad);
+    }
+}
