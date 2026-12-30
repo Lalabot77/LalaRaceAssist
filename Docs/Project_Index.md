@@ -1,5 +1,7 @@
 # Project Index
 
+[DASH 005C — Race Header Integrity](Reviews/2026-12-30_Strategy_Dash_005C/README.md) · [Authority and CORE dependency](Reviews/2026-12-30_Strategy_Dash_005C/Authority.md) · [Offline illustrations](Reviews/2026-12-30_Strategy_Dash_005C/Owner-review.pdf) · #904
+
 [DASH 005 — Configuration and Utilities](Reviews/2026-12-28_Strategy_Dash_005/README.md) · [005B native results and retained exports](Reviews/2026-12-28_Strategy_Dash_005/Completion.md) · [005A history](Reviews/2026-12-28_Strategy_Dash_005/Native.md) · #904
 
 [DASH 004B — Pit Detail and AutoPit Implementation](Reviews/2026-12-26_Strategy_Dash_004B/README.md) · [Native review](Reviews/2026-12-26_Strategy_Dash_004B/Owner-review.pdf) · v0.4.0 DEV and action-free PREVIEW installed
