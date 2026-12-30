@@ -10,6 +10,7 @@ $phases='Received','Armed','RecordingConfirmed','Advancing','Queued','Admitted',
 $utf8=[Text.UTF8Encoding]::new($false,$true)
 . "$PSScriptRoot/../PairState.ps1"
 . "$PSScriptRoot/../Forwarding.ps1"
+if (Test-Path "$PSScriptRoot/IdleProfile.ps1") { . "$PSScriptRoot/IdleProfile.ps1" }
 
 function Get-Tick { [Diagnostics.Stopwatch]::GetTimestamp() }
 function ConvertTo-Wire($Value) { ConvertTo-Json -InputObject $Value -Depth 12 -Compress -WarningAction Stop }
@@ -81,7 +82,7 @@ function Read-Campaign([string]$Text) {
     $doc=[Text.Json.JsonDocument]::Parse($Text,[Text.Json.JsonDocumentOptions]::new())
     try {
         $kind=$doc.RootElement.GetProperty('profile').GetString()
-        if ($kind -cnotin 'single','pair') { throw 'Unknown profile' }
+        if ($kind -cnotin 'single','pair','idle') { throw 'Unknown profile' }
         $spec=[Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText("$PSScriptRoot/$kind.json"),[Text.Json.JsonDocumentOptions]::new())
         try { Assert-Shape $doc.RootElement $spec.RootElement } finally { $spec.Dispose() }
         $Text|ConvertFrom-Json
@@ -89,6 +90,7 @@ function Read-Campaign([string]$Text) {
 }
 
 function Get-Families($Plan) {
+    if ($Plan.profile -ceq 'idle') { return @{items=@();digest=Get-Digest '[]'} }
     $items=@(for ($i=0;$i -lt $Plan.recordings.Count;$i++) { Get-Recording $Plan $i })
     @{items=$items;digest=Get-Digest (ConvertTo-Wire @($items.digest))}
 }
@@ -127,7 +129,12 @@ function Get-Recording($Plan,$IndexNumber=0) {
     @{ files=$files; digest=Get-Digest (ConvertTo-Wire $files); expected=$record }
 }
 
+function Assert-ReplayAllowed($C) {
+    if ($C.plan.profile -eq 'idle' -or ($C.space -and $C.space.IdleOnly)) { throw 'Idle replay inhibited' }
+}
+
 function New-Permission($C) {
+    Assert-ReplayAllowed $C
     $ordinal=if ($C.first) { 2 } else { 1 }
     $r=$C.plan.recordings[$ordinal-1]
     $offer=$C.offer
@@ -187,6 +194,7 @@ function Read-Idle($C,[long]$Until) {
         $sample.first=@{type=$cause.GetType().FullName;hresult=$cause.HResult;tick=Get-Tick}
         # Only ERROR_FILE_NOT_FOUND or ERROR_SHARING_VIOLATION. A missing
         # directory, denied access, invalid bytes or content remain terminal.
+        if ($C.plan.profile -ceq 'idle') { throw }
         if ($cause.HResult -notin -2147024894,-2147024864) { throw }
         Assert-IdleWindow $C $Until ([long]($frequency/100))
         Start-Sleep -Milliseconds 10
@@ -199,19 +207,22 @@ function Read-Idle($C,[long]$Until) {
     }
     $sample.opened=Get-Tick
     Assert-IdleWindow $C $Until
-    # Require exactly the SDK's ten typed fields. In particular, do not
+    # Require the exact typed SDK shape for this profile. In particular, do not
     # collapse duplicate keys or allow PowerShell string/number coercion.
     $doc=[Text.Json.JsonDocument]::Parse([string]$raw)
     try {
         $data=[ordered]@{}
         foreach ($field in $doc.RootElement.EnumerateObject()) {
             if ($data.Contains($field.Name)) { throw 'Duplicate idle field' }
-            if ($field.Name -cin 'instance','offer','version') { $data[$field.Name]=$field.Value.GetString() }
+            if ($field.Name -ceq 'idleCampaign' -and $C.plan.profile -ceq 'idle') { $data.idleCampaign=$field.Value.GetString() }
+            elseif ($field.Name -cin 'instance','offer','version') { $data[$field.Name]=$field.Value.GetString() }
             elseif ($field.Name -cin 'hostId','hostStart','frequency','expires','sequence','tick','utc') {
                 $data[$field.Name]=$field.Value.GetInt64()
             } else { throw 'Unexpected idle field' }
         }
-        if ($data.Count -ne 10) { throw 'Incomplete idle advertisement' }
+        if ($C.plan.profile -ceq 'idle') {
+            if ($data.Count -ne 11 -or $data.idleCampaign -cne $C.plan.campaignId) { throw 'Idle profile mismatch' }
+        } elseif ($data.Count -ne 10) { throw 'Incomplete idle advertisement' }
         [pscustomobject]$data
     } finally { $doc.Dispose() }
 }
@@ -225,7 +236,9 @@ function Assert-Idle($C,[long]$Until=[long]::MaxValue,[string]$Previous) {
     }
     if ($C.guard) {
         $Until=[math]::Min($Until,[long]$C.guard.Origin+[long]$C.guard.Seconds*$frequency)
-        if (!$C.sealed) {
+        if ($C.plan.profile -ceq 'idle') {
+            $Until=[math]::Min($Until,[long]$C.guard.Origin+15*$frequency)
+        } elseif (!$C.sealed) {
             $gate=if ($C.ordinal -eq 2) { [long]$C.secondGate } else { [long]$C.guard.Origin }
             $Until=[math]::Min($Until,$gate+11*$frequency)
         }
@@ -235,7 +248,7 @@ function Assert-Idle($C,[long]$Until=[long]::MaxValue,[string]$Previous) {
     $o=Read-Idle $C $Until
     $now=Get-Tick
     if ($o.hostId -ne $C.hostId -or $o.hostStart -ne $C.started -or $o.instance -cne $C.instance -or
-        $o.version -cne '0.6.3.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
+        $o.version -cne '0.7.0.0' -or $o.sequence -lt 2 -or $o.frequency -ne $frequency -or
         $o.offer -cnotmatch '\A[a-f0-9]{32}\z' -or [IO.File]::Exists("$($C.home)/$($o.offer).rejected.json")) {
         throw 'Inactive offer'
     }
@@ -473,6 +486,7 @@ function Test-Transport($C) {
 }
 
 function Start-ReplayLauncher($C) {
+    Assert-ReplayAllowed $C
     if (!$C.space -or $C.space.Stopped -or $C.permission.expected.file -cne (Get-ForwardArguments $C.ordinal).Split(' ')[2]) {
         throw 'Unowned or withdrawn dispatch'
     }
@@ -493,6 +507,7 @@ function Assert-Witness($C) {
 }
 
 function Invoke-StartOnce($C) {
+    Assert-ReplayAllowed $C
     if ($C.dispatch -or $C.events.Count -ne 2 -or $C.ordinal -ne $C.permission.ordinal -or $C.plan.profile -cne $C.permission.profile) { throw 'Start refused' }
     if ($C.first) {
         Assert-FirstResult $C
@@ -584,16 +599,19 @@ function Connect-Observer($C) {
     $settings=Get-Content -Raw "$install/PluginsData/Common/LalaPlugin/GlobalSettings.json"|ConvertFrom-Json
     if ($settings.EnablePropertySnapshot -ne $false -or $settings.PropertySnapshotRollingActive -ne $false) { throw 'Snapshot must be off' }
     $dll="$install/LalaDevelopmentTools.dll"
-    $candidate="$PSScriptRoot/../bin/002IB5B6/Release/LalaDevelopmentTools.dll"
+    $candidate="$PSScriptRoot/../bin/002IB6A/Release/LalaDevelopmentTools.dll"
     if ((Get-FileHash $exe).Hash -ne 'B43112A9C31DD578A65D60F03EA73DB538C9460B4F2B26A4E035D99CE546EC14' -or
         (Get-FileHash "$install/LaunchPlugin.dll").Hash -ne '4D78AF546CE9D03B699B848D5754FBC57978367715FE47DEF36155FD66E04FAD' -or
         (Get-FileHash $dll).Hash -ne (Get-FileHash $candidate).Hash) { throw 'Installed binary mismatch' }
     $lines=Get-Content -LiteralPath $log
     $startup=@($lines -cmatch 'Starting SimHub v9\.13\.11 ')
-    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.6\.3\.0 id=[a-f0-9]{32} samples=0$')
+    $match=@($lines -cmatch '\[LalaDevTools\] Started v=0\.7\.0\.0 id=[a-f0-9]{32} samples=0$')
     if ($startup.Count -ne 1 -or !$match.Count -or $lines -match 'Replay mode : Replay|Replay restarted|Property snapshot\b|Final Exit|\] ERROR -' -or
         $match[-1] -cnotmatch ' id=([a-f0-9]{32}) samples=0$') { throw 'Host log preflight' }
     $C.instance=$Matches[1]
+    if ($C.plan.profile -ceq 'idle' -and ($match.Count -ne 1 -or $lines -match 'Replay mode : (?!Live)|Recording started')) {
+        throw 'Non-idle startup'
+    }
     $C.home="$root/instances/$($C.instance)"
     $C.header=(Read-Record "$root/Evidence/$($C.instance).pending").Trim().Split(',')
     if ($C.header.Count -ne 35 -or $C.header[-1] -cne 'Reader') { throw 'Pending header mismatch' }
@@ -622,6 +640,7 @@ function Set-Result($C,$Verdict) {
 }
 
 function Open-SecondGate($C) {
+    Assert-ReplayAllowed $C
     & "$PSScriptRoot/../PairGuard.ps1" -Evidence "$($C.run)/guards" -AllowSecond | Out-Null
 }
 
@@ -643,6 +662,7 @@ function Assert-Between($C) {
 }
 
 function Start-SecondSlot($C) {
+    Assert-ReplayAllowed $C
     if ($C.plan.profile -cne 'pair' -or $C.first -or $C.ordinal -ne 1 -or !$C.sealed -or
         $C.transport -ne 'PASS' -or !(Test-Transport $C)) { throw 'First result required' }
     Assert-Seal $C.slot
@@ -722,6 +742,7 @@ function Start-SecondSlot($C) {
 }
 
 function Send-Permission($C) {
+    Assert-ReplayAllowed $C
     if ($C.permission -or $C.dispatch -or $C.sealed -or ($C.ordinal -eq 2 -and !$C.first)) { throw 'Permission already issued or out of order' }
     $C.category='CommandDispatch'
     $C.permission=New-Permission $C
@@ -737,7 +758,9 @@ function Send-Permission($C) {
 }
 
 function Invoke-Sequence($C) {
-    if ($C.plan.profile -ceq 'pair') {
+    if ($C.plan.profile -ceq 'idle') {
+        if (!$C.space.IdleOnly -or $C.plan.recordings.Count) { throw 'Idle profile not locked' }
+    } elseif ($C.plan.profile -ceq 'pair') {
         if ($C.plan.recordings.Count -ne 2 -or !$C.secondRecording -or
             $C.secondRecording.digest -ceq $C.recording.digest) { throw 'Missing pair inventory' }
     } elseif ($C.plan.profile -cne 'single' -or $C.plan.recordings.Count -ne 1) { throw 'Unknown sequence' }
@@ -762,6 +785,7 @@ function Invoke-Sequence($C) {
     Assert-Idle $C
     Read-Native $C
     Add-Decision $C GuardsReady $C.guard
+    if ($C.plan.profile -ceq 'idle') { Invoke-IdleAssessment $C; return }
     Send-Permission $C
     while ($true) {
         Update-Pulse $C
@@ -903,6 +927,7 @@ function Confirm-Shutdown($C) {
     if (!$C.workers.primary.exited -or !$C.workers.reserve.exited) { throw 'Worker exit unverified' }
     if ($C.failure) { return } # Abort is a protection outcome, independent of process exit.
     if (!$C.workers.primary.complete -or !$C.workers.reserve.complete) { throw 'Guard did not complete successfully' }
+    if ($C.plan.profile -ceq 'idle') { Confirm-IdleClosure $C; return }
     if ($C.first) {
         $a=@(Get-Content "$($C.run)/guards/primary.events")
         $b=@(Get-Content "$($C.run)/guards/reserve.events")
@@ -1021,15 +1046,16 @@ function Complete-Failure($C,$Message,$Record=$null) {
 function Confirm-Export($C) {
     $C.category='IncompleteEvidence'
     Read-Native $C
-    Read-Exchange $C
+    if ($C.plan.profile -cne 'idle') { Read-Exchange $C }
     $session="$($C.run)/native/SimHub.txt"
     [IO.File]::Copy($log,$session)
     $raw=[IO.File]::ReadAllBytes($session)
     $tail=$utf8.GetString($raw,[int]$C.guard.Offset,$raw.Length-[int]$C.guard.Offset)
     $instance=$C.instance
     if ($tail -match '\[LalaDevTools\] (?!Ended)|\] ERROR -|Replay restarted|Property snapshot\b|Starting SimHub v' -or
-        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.6\.3\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
+        $tail -notmatch "(?s)\[LalaDevTools\] Ended v=0\.7\.0\.0 id=$instance samples=(\d+).*Final Exit") { throw 'Missing or conflicting lifecycle' }
     $total=[int]$Matches[1]
+    if ($C.plan.profile -ceq 'idle') { Confirm-IdleExport $C $total ($utf8.GetString($raw)); return }
     $modes=[regex]::Matches($tail,'(?m)^\[([^\]]+)\] INFO - Replay mode : (Replay|Live)\r?$')
     $cycles=if ($C.first) { $C.first; $C } else { $C }
     if ($modes.Count -ne 2*$C.plan.recordings.Count) { throw 'Native transition count' }
@@ -1082,8 +1108,15 @@ function New-Run($Plan,$HostId,$Ownership=$null) {
     $run="$root/runs/$($Plan.campaignId)"
     Assert-Local $run
     if ([IO.Directory]::Exists($run)) { throw 'Existing campaign' }
-    $id=[guid]::NewGuid().ToString()
-    $slot="$run/01-$id"
+    $id=$slot=$null
+    $ordinal=0
+    $folders=@("$run/native","$run/recovery","$run/observer")
+    if ($Plan.profile -cne 'idle') {
+        $ordinal=1
+        $id=[guid]::NewGuid().ToString()
+        $slot="$run/01-$id"
+        $folders+="$slot/observations","$slot/acknowledgements"
+    }
     [void][IO.Directory]::CreateDirectory($run)
     $claim=ConvertTo-Wire @{campaignId=$Plan.campaignId;requestId=$id;pid=$PID;hostId=$HostId;utc=[datetime]::UtcNow.Ticks}
     Write-Record "$run/claim.json" $claim
@@ -1093,10 +1126,10 @@ function New-Run($Plan,$HostId,$Ownership=$null) {
         Write-Record "$run/reservation.json" $Ownership.claim
         Write-Record "$run/ownership.json" (ConvertTo-Wire $Ownership)
     } else { Write-Record "$root/outstanding.json" $claim }
-    foreach ($folder in "$slot/observations","$slot/acknowledgements","$run/native","$run/recovery","$run/observer") {
+    foreach ($folder in $folders) {
         [void][IO.Directory]::CreateDirectory($folder)
     }
-    @{plan=$Plan;ordinal=1;run=$run;slot=$slot;id=$id;hostId=$HostId;number=0;events=@();samples=@();progress=@();cleared=0
+    @{plan=$Plan;ordinal=$ordinal;run=$run;slot=$slot;id=$id;hostId=$HostId;number=0;events=@();samples=@();progress=@();cleared=0
         prepareUntil=$Ownership.prepareUntil;idleReads=@{rereads=0};workers=@{};exports=@();collectionErrors=@();nativeTail=@();retirement=@()
         native=@{primary=@();reserve=@()};verdicts=@{};category='HostSafety';transport='SKIPPED';assertions='UNKNOWN'
         exit='UNKNOWN';evidence='UNKNOWN';pulse=0;sealed=$false}
@@ -1124,7 +1157,7 @@ function Stop-FailedRun($C,$Message,$Record=$null) {
         [void]$C.target.CloseMainWindow()
         [void]$C.target.WaitForExit(10000)
     }
-    if (!$C.sealed) {
+    if (!$C.sealed -and $C.plan.profile -cne 'idle') {
         $verdict=if (!$C.dispatch) { 'SKIPPED' } elseif ($C.category -eq 'TestAssertion') { 'FAIL' } else { 'UNKNOWN' }
         Set-Result $C $verdict
     }
@@ -1147,6 +1180,10 @@ function Save-Summary($C) {
         firstResultHash=$(if ($C.first) { $C.first.resultHash } else { $C.resultHash })
         campaignSeconds=$(if ($C.guard) { ((Get-Tick)-[long]$C.guard.Origin)/$frequency })
         orderedResults=@(if ($C.first) { "01-$($C.first.id)/result.json" }; "0$($C.ordinal)-$($C.id)/result.json");manualIntervention='UNKNOWN';replayControls='UNKNOWN'}
+    if ($C.plan.profile -ceq 'idle') {
+        $summary.orderedResults=@()
+        $summary.idle=$C.idleProofs
+    }
     if ($C.replay) {
         $summary.entryMargin=($C.permission.entryUntil-$C.replay)/$frequency
         if ($C.native.primary.Count -eq 2) { $summary.liveMargin=25-($C.native.primary[1].received-$C.replay)/$frequency }

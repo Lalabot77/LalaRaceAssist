@@ -24,7 +24,7 @@ function Update-ProtectionCensus($Life) {
     foreach ($branch in 0,1,2) {
         $counts=$s.Counts($branch)
         $Life.totals[$branch]=$counts
-        if ($counts[0] -gt 1 -or ($branch -eq 2 -and $Life.plan.Profile -ne 'pair')) {
+        if (($branch -gt 0 -and $Life.plan.Profile -eq 'idle') -or $counts[0] -gt 1 -or ($branch -eq 2 -and $Life.plan.Profile -ne 'pair')) {
             if ($counts[0] -gt 0) { $Life.fault="unexpected descendant or slot $branch" }
         }
         if (!$counts[1]) { continue }

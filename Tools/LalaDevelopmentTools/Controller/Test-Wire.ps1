@@ -8,12 +8,12 @@ if ($Pair) {
 $p=New-Permission $ctx
 $env:IARequest=ConvertTo-Wire $p
 $env:IAIntent=ConvertTo-Wire ([ordered]@{binding=$p;digest=Get-Digest $env:IARequest;tick=Get-Tick})
-$env:IAPath=(Resolve-Path "$PSScriptRoot/../bin/002IB5B6/Release/LalaDevelopmentTools.dll").Path
+$env:IAPath=(Resolve-Path "$PSScriptRoot/../bin/002IB6A/Release/LalaDevelopmentTools.dll").Path
 $check=@'
 $ErrorActionPreference="Stop"
 $a=[Reflection.Assembly]::LoadFile($env:IAPath)
 $e=$a.GetType("Lala.Development.TrialExchange",$true)
-if ($a.GetName().Version.ToString() -ne '0.6.3.0' -or [Environment]::Is64BitProcess) { throw 'Wrong fixture DLL' }
+if ($a.GetName().Version.ToString() -ne '0.7.0.0' -or [Environment]::Is64BitProcess) { throw 'Wrong fixture DLL' }
 $root=Join-Path ([IO.Path]::GetTempPath()) ('Lala-IB5B6-wire-'+[guid]::NewGuid())
 [void][IO.Directory]::CreateDirectory($root)
 $path=[IO.Path]::Combine([string]$root,'idle.json')

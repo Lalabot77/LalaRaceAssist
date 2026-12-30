@@ -77,7 +77,7 @@ public sealed class CampaignSpace : IDisposable
             int error=Marshal.GetLastWin32Error();
             if (jobs[i].IsInvalid || (create && error==183)) throw new Win32Exception(error);
         }
-        shared=create ? MemoryMappedFile.CreateNew(RootName+"state",104) : MemoryMappedFile.OpenExisting(RootName+"state");
+        shared=create ? MemoryMappedFile.CreateNew(RootName+"state",108) : MemoryMappedFile.OpenExisting(RootName+"state");
         state=shared.CreateViewAccessor();
         dispatch=new Mutex(false,RootName+"dispatch");
         clock=new Mutex(false,RootName+"clock");
@@ -85,6 +85,11 @@ public sealed class CampaignSpace : IDisposable
         stop=new EventWaitHandle(false,EventResetMode.ManualReset,RootName+"stop");
         failed=new EventWaitHandle(false,EventResetMode.ManualReset,RootName+"failure");
         if (create && (Stopped || Failed || StopTick!=0)) throw new InvalidOperationException("Reused campaign");
+    }
+    public bool IdleOnly { get { return state.ReadInt32(104)!=0; } }
+    public void SelectIdle() {
+        if (!creator || Counts(-1)[0]!=0 || Stopped) throw new InvalidOperationException("Profile fixed");
+        state.Write(104,1);
     }
     public bool Stopped { get { return stop.WaitOne(0); } }
     public bool Failed { get { return failed.WaitOne(0); } }
@@ -104,6 +109,7 @@ public sealed class CampaignSpace : IDisposable
         } finally { clock.ReleaseMutex(); }
     }
     public void Begin(long until) {
+        if (IdleOnly) throw new InvalidOperationException("Idle dispatch inhibited");
         if (!Lock(dispatch,0)) throw new InvalidOperationException("Dispatch busy");
         if (Stopped || Now>=until) {
             dispatch.ReleaseMutex();
@@ -151,6 +157,7 @@ public sealed class CampaignSpace : IDisposable
     // The outside holder creates both roots. A launcher inherits the controller
     // root and is placed in its own previously empty child job at creation.
     public Process Start(int branch, string path, string args, string cwd, long until) {
+        if (branch>0 && IdleOnly) throw new InvalidOperationException("Idle launcher inhibited");
         if (branch < -1 || branch>2 || creator!=(branch<=0) || !Path.IsPathFullyQualified(path) ||
             (branch>=0 && Counts(branch)[0]!=0)) throw new InvalidOperationException("Invalid or consumed process slot");
         if (!creator && !Contains(-1,Process.GetCurrentProcess())) throw new InvalidOperationException("Controller escaped");

@@ -13,11 +13,12 @@ namespace Lala.Development
         public int Writes => game.Writes;
         public void FailSetter() { game.ThrowWrite = true; }
 
-        public Fixture(string root)
+        public Fixture(string root, bool idleOnly = false)
         {
             log = Path.Combine(root, "SimHub.txt");
             game = new GameManager();
             manager = new PluginManager { GameManager = game };
+            if (idleOnly) manager.CoreMode = "Live";
             plugin = new LalaDevelopmentTools { EvidenceDirectory = Path.Combine(root, "Evidence"), PluginManager = manager };
             plugin.Init(manager);
             Instance = SimHub.Logging.Current.Last().Split(' ')[3].Substring(3);

@@ -1,5 +1,5 @@
 # PowerShell 7, fresh process. No host assemblies, SDK calls, or guard workers. Synthetic exports use a fresh temp folder.
-param([switch]$ControllerFixture,[switch]$Handoff)
+param([switch]$ControllerFixture,[switch]$Handoff,[switch]$IdleSource)
 $ErrorActionPreference = 'Stop'
 $guard = Join-Path $PSScriptRoot '../Snapshot'
 . "$guard/Campaign.ps1"
@@ -115,6 +115,9 @@ if ($ControllerFixture) {
     $publisherBody = $publisher.IndexOf('namespace Lala.Development')
     $imports = $exchange.Substring(0,$exchange.IndexOf('namespace Lala.Development'))
     $combined = $common + $imports + $publisher.Substring(0,$publisherBody) + $src[1] + $obs + $double + $src[3].Substring($src[3].IndexOf('namespace Lala.Development')) + $exchange.Substring($imports.Length) + $publisher.Substring($publisherBody)
+    if ($IdleSource) {
+        return $combined + (Get-Content -Raw "$PSScriptRoot/Controller/Fixture.cs.txt")
+    }
     if ($Handoff) {
         # Only the isolated clock exercise uses a synthetic monotonic tick.
         $source=$combined.Replace('Stopwatch.GetTimestamp()', 'HandoffFixture.Now')
@@ -430,7 +433,7 @@ $baseline = [datetime]::UtcNow
 $paired = New-PairState $baseline
 $campaign = New-Campaign 2
 foreach ($message in $lines) {
-    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExchangeAborted|ExchangeFault|ExportFault) v=0\.6\.3\.0 id=[0-9a-f]{32} samples=\d+$') {
+    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExchangeAborted|ExchangeFault|ExportFault) v=0\.7\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
         throw 'Unexpected payload'
     }
     $line = '[2026-12-25 12:00:00,000] INFO - ' + $message + [Environment]::NewLine

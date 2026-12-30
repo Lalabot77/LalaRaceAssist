@@ -88,7 +88,7 @@ $script:adjust=0L
 function Get-Tick { if ($script:fixed) { return $script:fixed }; [Diagnostics.Stopwatch]::GetTimestamp()+$script:adjust }
 function New-Advertisement {
     [ordered]@{expires=(Get-Tick)+120*$frequency;frequency=$frequency;hostId=$PID;hostStart=$c.started
-        instance=$c.instance;offer='b'*32;sequence=4;tick=Get-Tick;utc=[datetime]::UtcNow.Ticks;version='0.6.3.0'}
+        instance=$c.instance;offer='b'*32;sequence=4;tick=Get-Tick;utc=[datetime]::UtcNow.Ticks;version='0.7.0.0'}
 }
 function Publish-IdleFixture([string]$Wire) {
     [IdleHarness]::Publish($path,$Wire)

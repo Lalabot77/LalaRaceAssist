@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "campaignId": "86572802-1205-4cb9-8a9e-c231a4360f88",
+  "name": "Idle compatibility",
+  "profile": "idle",
+  "output": "runs",
+  "supervised": true,
+  "snapshot": false,
+  "onFailure": "stop",
+  "retryCount": 0,
+  "recovery": "restoreAndVerifyOriginalRestart",
+  "evidence": [
+    "native",
+    "bothGuards",
+    "witness",
+    "sdk",
+    "endExport",
+    "recovery"
+  ],
+  "limitsSeconds": {
+    "campaign": 90,
+    "gateToIdle": 15,
+    "observation": 5
+  },
+  "recordings": []
+}

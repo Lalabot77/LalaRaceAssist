@@ -283,7 +283,7 @@ foreach ($iteration in 1..6) {
 if ($LossOnly) { return }
 if ($KeepEvidence) {
     "Retained campaign $($ctx.plan.campaignId)"
-    $destination="$PSScriptRoot/../bin/002IB5B6/Offline/$($ctx.plan.campaignId)"
+    $destination="$PSScriptRoot/../bin/002IB6A/Offline/$($ctx.plan.campaignId)"
     [void][IO.Directory]::CreateDirectory($destination)
     foreach ($part in 'runs','instances','Evidence','death-1','death-2','death-3','death-4','death-5','death-6') {
         if (($DelayedReplay -or $Pair -or $SkipLoss) -and $part -like 'death-*') { continue }

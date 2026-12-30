@@ -3,11 +3,13 @@
 . "$PSScriptRoot/Campaign.ps1"
 . "$PSScriptRoot/Lifecycle.ps1"
 
-function New-ProtectedHost([string]$Configuration,[switch]$AllocatedAndSupervised) {
+function New-ProtectedHost([string]$Configuration,[switch]$AllocatedAndSupervised,[switch]$IdleOnly) {
     $ErrorActionPreference='Stop'
     Assert-PrivateRoot
     $original=Read-Record $Configuration 32768
     $plan=Read-Campaign $original
+    if ($IdleOnly -and !(Test-Path "$PSScriptRoot/IdleProfile.ps1")) { throw 'Idle support missing' }
+    if (($plan.profile -ceq 'idle') -ne [bool]$IdleOnly -or (Test-Path Env:LALA_IDLE_CAMPAIGN)) { throw 'Profile intent mismatch' }
     $id=$plan.campaignId
     $baseline=Read-Record "$root/$id.preflight.json"|ConvertFrom-Json
     if (!$AllocatedAndSupervised -or $baseline.campaignId -cne $id -or
@@ -17,17 +19,22 @@ function New-ProtectedHost([string]$Configuration,[switch]$AllocatedAndSupervise
         (Get-Process SimHubWPF,iRacingSim* -ErrorAction SilentlyContinue) -or
         (Get-FileHash $exe).Hash -cne $forwardImage -or
         (Get-FileHash "$install/LaunchPlugin.dll").Hash -cne '4D78AF546CE9D03B699B848D5754FBC57978367715FE47DEF36155FD66E04FAD' -or
-        (Get-FileHash "$install/LalaDevelopmentTools.dll").Hash -cne (Get-FileHash "$PSScriptRoot/../bin/002IB5B6/Release/LalaDevelopmentTools.dll").Hash) {
+        (Get-FileHash "$install/LalaDevelopmentTools.dll").Hash -cne (Get-FileHash "$PSScriptRoot/../bin/002IB6A/Release/LalaDevelopmentTools.dll").Hash) {
         throw 'Closed protected setup required'
     }
     $key=[guid]::NewGuid().ToString()
     $s=[CampaignSpace]::new($key,$true,$false)
     $folder="$root/ownership/$id"
     [void](New-Item -ItemType Directory -Path $folder)
-    $claim=ConvertTo-Wire @{campaign=$id;holder=$PID;key=$key;utc=[datetime]::UtcNow.Ticks}
+    if ($IdleOnly) { $s.SelectIdle() }
+    $claim=ConvertTo-Wire @{campaign=$id;holder=$PID;holderBorn=[Diagnostics.Process]::GetCurrentProcess().StartTime.ToUniversalTime().Ticks;key=$key;utc=[datetime]::UtcNow.Ticks}
     Write-Record "$root/outstanding.json" $claim
     Write-Record "$folder/reservation.json" $claim
-    $p=$s.Start(0,$exe,'',$install,[long]::MaxValue)
+    # Only the original child inherits this inhibit. No machine/user settings.
+    try {
+        if ($IdleOnly) { $env:LALA_IDLE_CAMPAIGN=$id }
+        $p=$s.Start(0,$exe,'',$install,[long]::MaxValue)
+    } finally { if ($IdleOnly) { $env:LALA_IDLE_CAMPAIGN=$null } }
     if (!$s.Bound($p,0,$p.StartTime.ToUniversalTime().Ticks,$exe)) { throw 'Unresolved startup. Retain claim.' }
     @{space=$s;target=$p;folder=$folder;claim=$claim;configuration=(Get-Item $Configuration).FullName
       profile=$plan.profile;id=$id;key=$key;holder=$PID}
@@ -57,7 +64,7 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
     $id=$Session.id
     $folder=$Session.folder
     $original=$Session.target
-    if (!$LicensedLiveAndFallbackReady -or $Session.holder -ne $PID -or $Session.consumed -or $s.Stopped -or
+    if (($Session.profile -ceq 'idle') -ne $s.IdleOnly -or !$LicensedLiveAndFallbackReady -or $Session.holder -ne $PID -or $Session.consumed -or $s.Stopped -or
         $Session.claim -cne (Read-Record "$root/outstanding.json") -or
         !$s.Bound($original,0,$s.Birth(0),$exe) -or [CampaignSpace]::SimulatorPresent()) { throw 'Protected session not ready' }
     $Session.consumed=$true
@@ -66,12 +73,14 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
     $fallbackPlan=@{HostId=$original.Id;Started=$s.Birth(0);Path=$exe;Profile=$Session.profile}
     $fallback=New-ProtectionState $s $fallbackPlan $original $folder holder
     $fallback.run=$run
+    $retained=@{}
     $controller=$observer=$null
     $failure=$null
     $secondary=@()
     $pins=@{}
     try {
         $argsText='-NoProfile -File "{0}\Invoke-Campaign.ps1" -Configuration "{1}" -HostId {2} -AllocatedAndSupervised -LicensedLiveAndFallbackReady' -f $PSScriptRoot,$Session.configuration,$original.Id
+        if ($s.IdleOnly) { $argsText+=' -IdleOnly' }
         $controller=$s.Start(-1,(Get-Process -Id $PID).Path,$argsText,$folder,[long]::MaxValue)
         $fallbackPlan.Controller=$controller.Id
         $fallbackPlan.Created=$controller.StartTime.ToUniversalTime().Ticks
@@ -81,6 +90,14 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
             '-Directory',('"{0}"' -f $observation),'-Controller',$controller.Id,'-Born',$controller.StartTime.ToUniversalTime().Ticks,
             '-HostId',$original.Id,'-HostStart',$s.Birth(0),'-Campaign',$id,'-SpaceKey',$Session.key,'-Holder',$PID,'-Seconds',$seconds)
         $observer=Start-Process -FilePath (Get-Process -Id $PID).Path -WindowStyle Hidden -PassThru -ArgumentList $arguments -RedirectStandardError "$folder/witness.err"
+        if ($s.IdleOnly) {
+            $infra=@{controller=$controller;witness=$observer;original=$original}
+            $retained=@{}
+            foreach ($part in $infra.Keys) {
+                $child=$infra[$part]
+                $retained[$part]=@{id=$child.Id;born=$child.StartTime.ToUniversalTime().Ticks;child=$child;handle=$child.SafeHandle}
+            }
+        }
         $end=(Get-Tick)+12*$frequency
         while (!(Test-Path "$observation/witness.ready")) {
             if ($controller.HasExited -or $observer.HasExited -or (Get-Tick) -ge $end) { throw 'Witness not ready' }
@@ -152,7 +169,8 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
         controllerExit=if ($controller -and $controller.HasExited) { $controller.ExitCode }
         utc=[datetime]::UtcNow.Ticks;class='E';claim='retained';restoration='pending'}
     $report.exits=@{}
-    foreach ($role in 'primary','reserve') {
+    if ($s.IdleOnly) { $pins+=$retained }
+    foreach ($role in @('primary','reserve')+@($retained.Keys | Where-Object { $_ })) {
         $bound=$pins[$role]
         $exit=@{id=$bound.id;born=$bound.born;error=$bound.error;observed=Get-Tick}
         $report.exits[$role]=$exit
@@ -181,6 +199,13 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
                     throw 'Incomplete protection'
                 }
                 $report.workers[$role]=Get-Digest $wire
+            }
+            if ($s.IdleOnly) {
+                foreach ($part in 'controller','witness','original') {
+                    $proof=$report.exits[$part]
+                    if (!$proof.signalled -or !$proof.exitUtc -or $proof.error) { throw 'Outside retirement unverified' }
+                }
+                Confirm-IdleWitness $id $report
             }
             $report.class=if ($s.Forced) { 'C' } elseif ($failure -or $s.Failed -or $controller.ExitCode -ne 2 -or $observer.ExitCode) { 'B' } else { 'A' }
         } catch { $secondary+=Get-ForwardFault $_ }

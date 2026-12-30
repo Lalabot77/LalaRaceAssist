@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory,ParameterSetName='Arm')][int]$HostId,
     [Parameter(Mandatory)][string]$Evidence,
-    [Parameter(ParameterSetName='Arm')][ValidateSet('single','pair')][string]$ControllerProfile,
+    [Parameter(ParameterSetName='Arm')][ValidateSet('single','pair','idle')][string]$ControllerProfile,
     [Parameter(ParameterSetName='Arm')][hashtable]$Startup,
     [Parameter(Mandatory,ParameterSetName='Gate')][switch]$AllowSecond,
     [Parameter(Mandatory,ParameterSetName='Monitor')][ValidateSet('primary','reserve')][string]$Worker
@@ -40,7 +40,13 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
         Origin="$origin"; UtcTicks="$($utc.Ticks)"; Seconds=120}
     if ($ControllerProfile) {
         $plan.Profile=$ControllerProfile
-        if ($ControllerProfile -eq 'single') { $plan.Seconds=90 }
+        if ($ControllerProfile -in 'single','idle') { $plan.Seconds=90 }
+        if ($ControllerProfile -eq 'idle') {
+            if (!$Startup.space.IdleOnly -or !$Startup.offer.idleCampaign) { throw 'Idle inhibit missing' }
+            $plan.Instance=$Startup.instance
+            $plan.Offer=$Startup.offer.offer
+            $plan.Expires=$Startup.offer.expires
+        }
         $plan.Controller=$PID
         $plan.Created=(Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks
         $plan.LogStart=(Get-Item $log).CreationTimeUtc.Ticks
@@ -132,8 +138,8 @@ try {
     $boot.born=[Diagnostics.Process]::GetCurrentProcess().StartTime.ToUniversalTime().Ticks
     $controlled=$null -ne $plan.Profile
     $profileName=if ($controlled) { $plan.Profile } else { 'pair' }
-    $limit=if ($profileName -ceq 'single') { 90 } else { 120 }
-    if ($plan.Path -ne $exe -or $plan.Seconds -ne $limit -or $profileName -cnotin 'single','pair') { throw 'Unexpected plan' }
+    $limit=if ($profileName -cin 'single','idle') { 90 } else { 120 }
+    if ($plan.Path -ne $exe -or $plan.Seconds -ne $limit -or $profileName -cnotin 'single','pair','idle') { throw 'Unexpected plan' }
     $target=Get-Process -Id $plan.HostId
     if (Test-PairBinding $target $plan) { throw 'Wrong host' }
     $origin=[long]$plan.Origin
@@ -147,6 +153,7 @@ try {
     throw
 }
 if ($AllowSecond) {
+    if ($profileName -ceq 'idle') { throw 'Idle replay inhibited' }
     # This is a guard boundary only. It does not arm the SDK or start a replay.
     if (!$target.Responding -or (Get-Process iRacingSim* -ErrorAction SilentlyContinue)) { throw 'Unsafe host' }
     Test-PairJournals @(Get-Content "$Evidence/primary.events") @(Get-Content "$Evidence/reserve.events")
@@ -208,6 +215,11 @@ try {
             . "$PSScriptRoot/Controller/Lifecycle.ps1"
             $space=[CampaignSpace]::new($plan.Space,$false,$false)
             $life=New-ProtectionState $space $plan $target $Evidence $Worker
+            if ($space.IdleOnly -ne ($profileName -ceq 'idle')) { throw 'Profile intent mismatch' }
+            if ($space.IdleOnly) {
+                . "$PSScriptRoot/Controller/Campaign.ps1"
+                $assessment=New-IdleObserver $run $plan $target $space $Worker
+            }
             if (!$space.Contains(-1,[Diagnostics.Process]::GetCurrentProcess())) { throw 'Worker outside campaign' }
             $witness=Get-Process -Id $plan.Witness
             if ($witness.StartTime.ToUniversalTime().Ticks -ne $plan.WitnessBorn -or $space.Contains(-1,$witness)) { throw 'Witness binding' }
@@ -341,12 +353,20 @@ try {
             Add-Content "$Evidence/$Worker.events" $state.Journal[$i]
             Add-Content "$Evidence/$Worker.receipts" "$($now.ToString('o')),$elapsed,$($state.Journal[$i])"
         }
+        if (!$stop -and $profileName -ceq 'idle') {
+            if ($state.Pending -or $stream.Position -ne $stream.Length) { $reason='incomplete native observation'; break }
+            if (Update-IdleObserver $assessment) {
+                $state.SettledAt=([Diagnostics.Stopwatch]::GetTimestamp()-$origin)/$hz
+                $stop='campaign complete'
+            }
+        }
         if ($stop -eq 'campaign complete' -and $stream.Position -ne $stream.Length) { continue }
         if ($controlled -and $stop -eq 'campaign complete') {
             # Separate receipt times mean the two settling intervals rarely end
             # together. Neither worker may mistake its peer's close for a crash.
             [IO.File]::WriteAllText("$Evidence/$Worker.settled","$elapsed")
             $handoff=[math]::Min([double]$limit,$state.SettledAt+1)
+            if ($profileName -ceq 'idle') { $handoff=[math]::Min($handoff,15.0) }
             while (![IO.File]::Exists("$Evidence/$peer.settled")) {
                 if ($controller.HasExited -or $peerProcess.HasExited -or [IO.File]::Exists("$run/abort") -or
                     ([Diagnostics.Stopwatch]::GetTimestamp()-$origin)/$hz -ge $handoff) {
@@ -354,12 +374,23 @@ try {
                 }
                 Start-Sleep -Milliseconds 15
             }
-            if ($stop -eq 'campaign complete' -and $stream.Position -ne $stream.Length) {
+            if (!$stop -and $profileName -ceq 'idle') {
+            if ($state.Pending -or $stream.Position -ne $stream.Length) { $reason='incomplete native observation'; break }
+            if (Update-IdleObserver $assessment) {
+                $state.SettledAt=([Diagnostics.Stopwatch]::GetTimestamp()-$origin)/$hz
+                $stop='campaign complete'
+            }
+        }
+        if ($stop -eq 'campaign complete' -and $stream.Position -ne $stream.Length) {
                 $tail=Get-PairChunk $stream $buffer
                 $elapsed=([Diagnostics.Stopwatch]::GetTimestamp()-$origin)/$hz
                 $stop=Update-PairGuard $state $tail $elapsed ([datetime]::UtcNow) $true $second
                 if (!$stop -or $stream.Position -ne $stream.Length) { $stop='unexpected late activity' }
             }
+        }
+        if ($profileName -ceq 'idle' -and $stop -eq 'campaign complete' -and
+            ([Diagnostics.Stopwatch]::GetTimestamp()-$origin -ge 15*$hz -or $witness.HasExited -or $controller.HasExited)) {
+            $stop='idle completion lost'
         }
         if ($stop) { $reason=$stop; break }
         if ($opening) {
@@ -380,6 +411,14 @@ try {
             $life.slot=$watch.slot
             $terminal=Invoke-ProtectedClose $life $reason
             $safe=$terminal.confirmed
+            # Keep this worker and its console stable during the peer's
+            # independent root census. Both decisions precede this barrier.
+            if ($profileName -ceq 'idle' -and $safe -and $peerProcess) {
+                while (![IO.File]::Exists("$Evidence/$peer.lifecycle") -and !$peerProcess.HasExited -and
+                    [Diagnostics.Stopwatch]::GetTimestamp() -lt $terminal.deadline) {
+                    Start-Sleep -Milliseconds 10
+                }
+            }
             if ($terminal.class -ne 'A' -and $reason -eq 'campaign complete') { $reason="shutdown $($terminal.class)" }
         } elseif (!$controlled -or !$useProtection) {
             $reason=Invoke-PairClose $target $plan $Worker $reason $closureTicks

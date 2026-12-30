@@ -1,8 +1,9 @@
 #requires -Version 7.4
-# One supervised handoff. Only the fixed single and ordered pair profiles are executable.
+# One supervised handoff. Idle requires matching explicit intent at both entry points.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Configuration,
+    [switch]$IdleOnly,
     [Parameter(Mandatory,ParameterSetName='Prepare')][switch]$Prepare,
     [Parameter(Mandatory,ParameterSetName='Prepare')][string]$Protection,
     [Parameter(Mandatory,ParameterSetName='Run')][int]$HostId,
@@ -20,6 +21,8 @@ $ErrorActionPreference='Stop'
 $original=Read-Record $Configuration 32768
 $plan=Read-Campaign $original
 if ($plan.campaignId -in '86572802-1205-4cb9-8a9e-c231a4360f88','3dff2a30-493d-410d-89bb-1b36f0d7ca29') { throw 'Require fresh campaign ID' }
+$idle=$plan.profile -ceq 'idle'
+if ($PSCmdlet.ParameterSetName -in 'Prepare','Run' -and $idle -ne [bool]$IdleOnly) { throw 'Profile intent mismatch' }
 $id=$plan.campaignId
 $run="$root/runs/$id"
 $ticket="$root/$id.preflight.json"
@@ -107,6 +110,11 @@ if ($Reconciled -or $OriginalRestartVerified) {
             !$proof.confirmed -or !$proof.drained -or $proof.worker -cne $role -or $proof.stop -ne $terminal.stop -or
             $proof.checked -ge $proof.deadline) { throw 'Recovery proof missing' }
     }
+    if ($idle) {
+        Assert-IdleRetirement $id $terminal $claim
+        if ($report.profile -cne 'idle' -or $report.ordinal -or $report.requestId -or $report.dispatch -or $report.launcher -or $report.orderedResults.Count -or
+            $report.transport -cne 'SKIPPED' -or $report.plugin.phases.Count) { throw 'Unexpected idle activity' }
+    }
     $check=@{campaignId=$id;baseline=$before.manifest;terminal=(Get-FileHash "$root/ownership/$id/terminal.json").Hash;utc=[datetime]::UtcNow.Ticks;inventory=$before.inventory}
     if ($Reconciled) {
         Write-Record "$run/recovery/before-restart.json" (ConvertTo-Wire $check)
@@ -140,7 +148,7 @@ if ($Reconciled -or $OriginalRestartVerified) {
     $report.recovery='PASS'
     $report.hostSafety='SAFE'
     $report.release='READY'
-    $report.overall=if ($report.protection -eq 'A' -and !$report.firstFailure -and !$report.shutdownFailure -and $report.transport -eq 'PASS' -and
+    $report.overall=if ($report.protection -eq 'A' -and !$report.firstFailure -and !$report.shutdownFailure -and ($report.transport -eq 'PASS' -or ($idle -and $report.idle.primary -and $report.idle.reserve)) -and
         $report.assertions -eq 'PASS' -and $report.exit -eq 'PASS' -and $report.evidence -eq 'PASS' -and
         $Intervention -eq 'None' -and $Controls -ne 'Obstructed') { 'PASS' } else { 'FAIL' }
     Write-Record "$run/final.json" (ConvertTo-Wire $report) -Limit 32768
@@ -162,7 +170,7 @@ while (![IO.File]::Exists("$folder/ready.json")) {
 }
 $owner=Read-Record "$folder/ready.json"|ConvertFrom-Json
 $space=[CampaignSpace]::new($owner.key,$false,$true)
-if ($owner.controller -ne $PID -or $owner.created -ne (Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks -or
+if ($space.IdleOnly -ne $idle -or $owner.controller -ne $PID -or $owner.created -ne (Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks -or
     $owner.campaign -cne $id -or $owner.hostId -ne $HostId -or $space.Stopped -or
     !$space.Contains(-1,[Diagnostics.Process]::GetCurrentProcess()) -or
     !$space.Bound((Get-Process -Id $HostId),0,$owner.started,$exe)) { throw 'Ownership unavailable' }
@@ -177,7 +185,7 @@ try {
     $c.baseline=$before.utc
     Connect-Observer $c
     $families=Get-Families $plan
-    $c.recording=$families.items[0]
+    if (!$idle) { $c.recording=$families.items[0] }
     if ($plan.profile -eq 'pair') { $c.secondRecording=$families.items[1] }
     if ($families.digest -cne $before.family) { throw 'Family changed' }
     Write-Record "$run/recordings.json" (ConvertTo-Wire $families)

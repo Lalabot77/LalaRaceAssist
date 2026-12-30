@@ -1,7 +1,7 @@
 # WORKFLOW 002H only. Inputs are native host records, monotonic time and operator intent.
-function New-PairState([datetime]$ArmUtc, [ValidateSet('single','pair')]$Profile='pair') {
-    $limit=if ($Profile -eq 'single') { 90.0 } else { 120.0 }
-    @{ Limit=$limit; Profile=$Profile; Arm=$ArmUtc; Phase='FirstStart'; Due=15.0; Pending=''; Last=$ArmUtc; Second=$null
+function New-PairState([datetime]$ArmUtc, [ValidateSet('single','pair','idle')]$Profile='pair') {
+    $limit=if ($Profile -in 'single','idle') { 90.0 } else { 120.0 }
+    @{ Limit=$limit; Profile=$Profile; Arm=$ArmUtc; Phase=$(if ($Profile -eq 'idle') { 'Idle' } else { 'FirstStart' }); Due=15.0; Pending=''; Last=$ArmUtc; Second=$null
        Journal=[Collections.Generic.List[string]]::new(); SettledAt=$null }
 }
 
@@ -38,6 +38,9 @@ function Update-PairGuard($State, [string]$Chunk, [double]$Elapsed, [datetime]$N
         if ($line -match 'Replay restarted') { return 'unexpected wrap' }
         if ($line -match 'OutOfMemoryException|DataUpdate.*exception|Property snapshot\b|rolling automation|finish_latch|Starting SimHub v|Initializing LaunchPlugin.LalaLaunch plugin|Final Exit|\] ERROR -') {
             return 'unexpected activity'
+        }
+        if ($State.Phase -eq 'Idle' -and $line -match 'Replay mode|Recording started|\[LalaDevTools\]') {
+            return 'unexpected idle activity'
         }
         if ($line -notmatch 'Replay mode') { continue }
         if ($line -cnotmatch '^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3})\] INFO - Replay mode : (Replay|Live)$') {
@@ -82,6 +85,7 @@ function Update-PairGuard($State, [string]$Chunk, [double]$Elapsed, [datetime]$N
         }
         $State.Journal.Add("$kind|$($stamp.ToString('o'))")
     }
+    if ($State.Phase -eq 'Idle' -and $null -ne $State.SettledAt -and !$State.Pending) { return 'campaign complete' }
     if ($State.Phase -eq 'Settling' -and $Elapsed -ge $State.SettledAt) {
         if ($State.Pending.Length) { return 'incomplete final record' }
         return 'campaign complete'

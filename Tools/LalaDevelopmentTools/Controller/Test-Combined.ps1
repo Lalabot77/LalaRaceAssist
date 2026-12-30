@@ -12,7 +12,7 @@ function Invoke-Check($Script,[string[]]$Options=@()) {
     # Recovery also starts a fresh process and hashes fixture trees. Never wait
     # inside a controller, guard, witness or running fixture.
     if ($Script -in 'Controller/Test-Campaign','Controller/Test-Recovery','Controller/Test-Lifecycle','Controller/Test-ForwardWorkers',
-        'Controller/Test-Startup','Controller/Test-Concurrent') {
+        'Controller/Test-Startup','Controller/Test-Concurrent','Controller/Test-IdleSession') {
         if (!$slots.WaitOne(180000)) { throw "Offline fixture capacity unavailable for $Script" }
         try { Invoke-Suite $Script $Options }
         finally { [void]$slots.Release() }
@@ -43,6 +43,8 @@ function Invoke-Suite($Script,[string[]]$Options) {
         ($Script -eq 'Controller/Test-Observation' -and $pass -ne 12) -or
         ($Script -eq 'Controller/Test-Idle' -and $pass -ne 6) -or
         ($Script -eq 'Controller/Test-Startup' -and $pass -ne 3) -or
+        ($Script -eq 'Controller/Test-IdleProfile' -and $pass -ne 6) -or
+        ($Script -eq 'Controller/Test-IdleSession' -and $pass -ne $(if ('Normal' -in $Options) { 3 } else { 1 })) -or
         ($Script -eq 'Controller/Test-Concurrent' -and $pass -ne 1)) {
         throw "Incomplete $label $Script"
     }
@@ -73,6 +75,9 @@ if ($Lane) {
                 }
                 Invoke-Check Controller/Test-Campaign ($argsList+'-DelayedContext')
             }
+            foreach ($case in 'Normal','Controller','Peer') {
+                Invoke-Check Controller/Test-IdleSession @('-Case',$case)
+            }
         }
         Refusals {
             foreach ($fault in 'Consumed','Wrong','Missing','Setter') {
@@ -83,6 +88,9 @@ if ($Lane) {
             }
             foreach ($case in 'Exact','Late','Missing','Wrong','Long','Multiple','Controller','Peer') {
                 Invoke-Check Controller/Test-ForwardWorkers @('-Case',$case)
+            }
+            foreach ($case in 'Command','Simulator','Blocked') {
+                Invoke-Check Controller/Test-IdleSession @('-Case',$case)
             }
         }
         Protection {
@@ -104,6 +112,7 @@ if ($Lane) {
             Invoke-Check Controller/Test-Startup @('-Profile','Combined')
             Invoke-Check Controller/Test-Concurrent @('-Case','Gone')
             Invoke-Check Controller/Test-Concurrent @('-Case','Foreign')
+            Invoke-Check Controller/Test-IdleProfile
         }
     }
     $slots.Dispose()
@@ -118,7 +127,7 @@ $head=git -C $tools rev-parse HEAD
 if ($LASTEXITCODE -or !$head -or (git -C $tools status --porcelain)) { throw 'Require clean committed candidate' }
 $py=(Get-Command $Python -CommandType Application|Select-Object -First 1).Source
 $inputs=@(Get-ChildItem -File "$tools/*","$tools/Controller/*","$tools/../Snapshot/*" -Include '*.ps1','*.cs','*.cs.txt','*.json','*.py')
-$inputs+=Get-Item "$tools/bin/002IB5B6/Release/LalaDevelopmentTools.dll"
+$inputs+=Get-Item "$tools/bin/002IB6A/Release/LalaDevelopmentTools.dll"
 $hashes=$inputs|Get-FileHash
 $hashes|Export-Csv "$Directory/inputs.csv" -NoTypeInformation
 $start=[datetime]::UtcNow

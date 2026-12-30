@@ -72,6 +72,7 @@ namespace Lala.Development
     internal sealed class IdleOffer
     {
         [DataMember] public string instance, offer, version;
+        [DataMember(EmitDefaultValue = false)] public string idleCampaign;
         [DataMember] public long expires, frequency, hostId, hostStart, sequence, tick, utc;
     }
 
@@ -189,6 +190,8 @@ namespace Lala.Development
         private readonly Thread worker;
         private volatile LiveTrial trial;
         private readonly IdleOffer idle;
+        // Latched before the worker starts. No command file can select a mode.
+        private readonly bool idleOnly;
         private readonly Guid id;
         private readonly long origin;
         private readonly string root, home;
@@ -223,6 +226,14 @@ namespace Lala.Development
                 idle = new IdleOffer { instance = id.ToString("N"), offer = Guid.NewGuid().ToString("N"),
                     version = Observation.Version, frequency = Hz, hostId = host.Id,
                     hostStart = host.StartTime.ToUniversalTime().Ticks };
+            string assessment = Environment.GetEnvironmentVariable("LALA_IDLE_CAMPAIGN");
+            if (assessment != null)
+            {
+                Guid campaign = Guid.ParseExact(assessment, "D");
+                if (campaign == Guid.Empty || campaign.ToString() != assessment) throw new InvalidDataException();
+                idleOnly = true;
+                idle.idleCampaign = assessment;
+            }
             request = Path.Combine(home, "inbox", idle.offer + ".request.json");
             claimed = Path.ChangeExtension(Path.ChangeExtension(request, null), ".claimed.json");
             active = trial = new LiveTrial(pending, origin, false) { Exchange = this };
@@ -313,6 +324,12 @@ namespace Lala.Development
                 return;
             }
             previous = row.Tick;
+            if (idleOnly)
+            {
+                if (!clean || (row.DataCore != null && row.DataCore != "Live")) Fail();
+                else QueueSample(row);
+                return;
+            }
             // Only a sealed-result handoff can request this boundary. Switch on
             // the sampling thread, then let the worker retire the old binding
             // in FIFO order before advertising a new, still disarmed nonce.
@@ -346,7 +363,7 @@ namespace Lala.Development
         {
             long now = Stopwatch.GetTimestamp(), seen = Interlocked.Read(ref intent);
             var permission = source.Request;
-            return ReferenceEquals(source, trial) && permission != null && !failed && Volatile.Read(ref stopped) == 0 && seen > 0 && seen <= first &&
+            return !idleOnly && ReferenceEquals(source, trial) && permission != null && !failed && Volatile.Read(ref stopped) == 0 && seen > 0 && seen <= first &&
                 now < permission.invokeUntil && now - Interlocked.Read(ref lastCheck) < Hz / 4;
         }
 
@@ -443,6 +460,7 @@ namespace Lala.Development
 
         private void Claim()
         {
+            if (idleOnly) throw new InvalidOperationException("Idle cannot claim");
             File.Move(request, claimed);
             var bytes = Read(claimed);
             var p = claiming = Decode<Permission>(bytes);
@@ -550,7 +568,7 @@ namespace Lala.Development
                     classification = classification, stage = Clip(stage, 40),
                     type = Clip(error.GetType().FullName, 96), hresult = error.HResult,
                     message = Clip(error.Message, 240), stack = Clip(error.StackTrace, 480),
-                    instance = id.ToString("N"), offer = idle.offer, campaign = Clip(p?.campaignId, 36),
+                    instance = id.ToString("N"), offer = idle.offer, campaign = Clip(idle.idleCampaign ?? p?.campaignId, 36),
                     ordinal = p?.ordinal ?? 0, requestId = Clip(p?.requestId, 36),
                     activeOrdinal = active.Ordinal, activeRequest = bound?.requestId,
                     retiringRequest = boundary != 0 && prior == null ? bound?.requestId : null,
@@ -601,6 +619,12 @@ namespace Lala.Development
                         }
                     }
                     item = null;
+                    if (idleOnly)
+                    {
+                        stage = "idle-inbox";
+                        if (Directory.GetFileSystemEntries(Path.GetDirectoryName(request)).Length != 0)
+                            throw new InvalidDataException("Unexpected idle command");
+                    }
                     if (Volatile.Read(ref stopped) != 0) continue;
                     stage = "handoff";
                     if (prior != null && (File.Exists(priorRequest) || File.Exists(Path.Combine(run, "abort"))))
@@ -616,7 +640,7 @@ namespace Lala.Development
                         stage = "idle";
                         long now = Stopwatch.GetTimestamp();
                         if (now >= idle.expires || now - idle.tick >= Hz) throw new TimeoutException();
-                        if (File.Exists(request)) { stage = "claim"; Claim(); }
+                        if (!idleOnly && File.Exists(request)) { stage = "claim"; Claim(); }
                     }
                     else if (prior == null && Stopwatch.GetTimestamp() - origin >= 120 * Hz) throw new TimeoutException();
                 }

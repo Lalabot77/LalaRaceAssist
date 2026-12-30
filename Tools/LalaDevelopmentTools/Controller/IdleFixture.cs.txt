@@ -1,0 +1,56 @@
+
+namespace Lala.Development
+{
+    // Disposable Framework x86 window. Its watchdog can only close itself.
+    internal static class IdleFixture
+    {
+        [STAThread]
+        private static int Main(string[] args)
+        {
+            string root = AppDomain.CurrentDomain.BaseDirectory;
+            try
+            {
+                string campaign = Environment.GetEnvironmentVariable("LALA_IDLE_CAMPAIGN");
+                if (args.Length != 0 || campaign != File.ReadAllText(Path.Combine(root, "expected"))) return 10;
+                File.WriteAllText(Path.Combine(root, "SimHub.txt"),
+                    "Starting SimHub v9.13.11 synthetic\r\nInitializing LaunchPlugin.LalaLaunch plugin\r\n");
+                var sdk = new Fixture(root, true);
+                using (var form = new System.Windows.Forms.Form())
+                using (var timer = new System.Windows.Forms.Timer { Interval = 100 })
+                {
+                    form.Text = "Offline fixture";
+                    form.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+                    form.Location = new System.Drawing.Point(-10000, -10000);
+                    var clock = Stopwatch.StartNew();
+                    form.FormClosing += (sender, e) => {
+                        if (File.Exists(Path.Combine(root, "block")) && clock.Elapsed.TotalSeconds < 38) {
+                            File.WriteAllText(Path.Combine(root, "blocked"), sdk.Writes.ToString());
+                            e.Cancel = true;
+                        }
+                    };
+                    timer.Tick += (sender, e) => {
+                        string marker = Path.Combine(root, "simulator");
+                        if (File.Exists(marker) && DateTime.UtcNow - File.GetLastWriteTimeUtc(marker) > TimeSpan.FromSeconds(2)) {
+                            File.WriteAllText(Path.Combine(root, "self-close"), "synthetic release");
+                            form.Close();
+                        }
+                        if (clock.Elapsed.TotalSeconds > 38) {
+                            File.WriteAllText(Path.Combine(root, "watchdog"), "expired");
+                            form.Close();
+                        }
+                    };
+                    timer.Start();
+                    System.Windows.Forms.Application.Run(form);
+                }
+                sdk.End();
+                File.WriteAllText(Path.Combine(root, "writes"), sdk.Writes.ToString());
+                return sdk.Writes;
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(Path.Combine(root, "fixture.error"), ex.ToString());
+                return 11;
+            }
+        }
+    }
+}
