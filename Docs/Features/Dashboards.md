@@ -283,7 +283,7 @@ Keep the role narrow:
 - it does not change H2H logic,
 - it remains a display surface for plugin-owned H2H outputs.
 
-For broader H2H concepts, also see [H2H System](H2H_System.md).
+For custom H2H displays, check the side’s `Valid` flag and require a finite `LiveGapSec` before converting seconds to a time or showing a numeric gap. Keep a measured zero visible. [H2H guidance](H2H_System.md#reading-a-missing-comparison) explains missing comparisons. Existing dashboard packages still need native rendering checks for unavailable values.
 
 ![Primary Dash pit pop-up](../Images/PrimaryDash/Head2HeadOverlay.png)
 

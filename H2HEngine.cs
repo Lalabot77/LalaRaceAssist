@@ -22,6 +22,9 @@ namespace LaunchPlugin
         private readonly FamilyRuntime _raceRuntime = new FamilyRuntime();
         private readonly FamilyRuntime _trackRuntime = new FamilyRuntime();
 
+        private double _lastSessionTimeSec = double.NaN;
+        private int _playerCarIdx = -1;
+
         public delegate bool FixedSectorCacheReader(int carIdx, out CarSAEngine.FixedSectorCacheSnapshot snapshot);
 
         public H2HEngine()
@@ -33,6 +36,8 @@ namespace LaunchPlugin
 
         public void Reset()
         {
+            _lastSessionTimeSec = double.NaN;
+            _playerCarIdx = -1;
             Outputs.Reset();
             _raceRuntime.Reset();
             _trackRuntime.Reset();
@@ -56,6 +61,13 @@ namespace LaunchPlugin
             TargetSelector trackAheadSelector,
             TargetSelector trackBehindSelector)
         {
+            if (playerCarIdx != _playerCarIdx || sessionTimeSec < _lastSessionTimeSec || !IsFinite(sessionTimeSec))
+            {
+                Reset();
+            }
+            _lastSessionTimeSec = sessionTimeSec;
+            _playerCarIdx = playerCarIdx;
+
             UpdateFamily(Outputs.Race, _raceRuntime, sessionTimeSec, playerCarIdx, carIdxLapDistPct, carIdxLap, playerBestLapSec, playerLastLapSec,
                 playerPositionInClass, classSessionBestLapSec, bestLapTimeSecByIdx, lastLapTimeSecByIdx, classPositionByIdx, fixedSectorCacheReader, raceAheadSelector, raceBehindSelector);
 
@@ -146,48 +158,56 @@ namespace LaunchPlugin
                 return;
             }
 
-            bool hasSelector = !string.IsNullOrWhiteSpace(selector.IdentityKey) || selector.CarIdx >= 0;
-            if (!hasSelector || (playerCarIdx >= 0 && selector.CarIdx == playerCarIdx))
+            // A default struct has CarIdx 0. Only the owner can select a car or hold its identity.
+            if (selector.Selection == TargetSelection.None || string.IsNullOrWhiteSpace(selector.IdentityKey)
+                || string.IsNullOrWhiteSpace(selector.CarNumber) || string.IsNullOrWhiteSpace(selector.ClassColor)
+                || playerCarIdx < 0 || selector.CarIdx == playerCarIdx || !playerRuntime.HasUsableContext
+                || (selector.Selection == TargetSelection.Held && selector.CarIdx != -1))
             {
                 output.ResetTarget();
                 runtime.Reset();
                 return;
             }
 
-            bool identityChanged = !string.Equals(output.IdentityKey ?? string.Empty, selector.IdentityKey ?? string.Empty, StringComparison.Ordinal);
-            bool carIdxChanged = output.CarIdx != selector.CarIdx;
-            if (identityChanged || carIdxChanged)
+            if (selector.Selection == TargetSelection.Held)
             {
-                runtime.ResetContext(selector.CarIdx);
+                output.ResetTarget();
+                runtime.Reset();
+                output.SetIdentity(selector);
+                return;
             }
 
-            output.IdentityKey = selector.IdentityKey ?? string.Empty;
-            output.Name = selector.Name ?? string.Empty;
-            output.CarNumber = selector.CarNumber ?? string.Empty;
-            output.ClassColor = selector.ClassColor ?? string.Empty;
-            output.UserID = selector.UserID;
+            if (output.CarIdx != selector.CarIdx || output.UserID != selector.UserID
+                || !string.Equals(output.IdentityKey, selector.IdentityKey, StringComparison.Ordinal))
+            {
+                runtime.Reset();
+            }
+
+            if (selector.Selection != TargetSelection.Live
+                || !UpdateRuntime(runtime, selector.CarIdx, sessionTimeSec, carIdxLapDistPct, carIdxLap))
+            {
+                output.ResetTarget();
+                runtime.Reset();
+                return;
+            }
+
+            output.SetIdentity(selector);
             output.CarIdx = selector.CarIdx;
-
-            int selectorPosClass = selector.PositionInClass;
-            int resolvedPosClass = ReadClassPosition(classPositionByIdx, selector.CarIdx);
-            output.PositionInClass = selectorPosClass > 0 ? selectorPosClass : resolvedPosClass;
-
-            bool hasTargetContext = UpdateRuntime(runtime, selector.CarIdx, sessionTimeSec, carIdxLapDistPct, carIdxLap);
-            bool hasPlayerContext = playerRuntime != null && playerRuntime.HasUsableContext;
-            bool hasUsableTimingContext = hasTargetContext && hasPlayerContext;
+            output.PositionInClass = selector.PositionInClass > 0
+                ? selector.PositionInClass : ReadClassPosition(classPositionByIdx, selector.CarIdx);
 
             output.BestLapSec = ReadLapTime(bestLapTimeSecByIdx, selector.CarIdx);
             output.LastLapSec = ReadLapTime(lastLapTimeSecByIdx, selector.CarIdx);
             runtime.BestLapReferenceSec = output.BestLapSec;
             runtime.LastLapReferenceSec = output.LastLapSec;
             output.LastLapDeltaToBestSec = ComputeLastLapDeltaToBest(output.LastLapSec, output.BestLapSec);
-            output.LiveDeltaToBestSec = hasTargetContext ? ComputeLiveDeltaToBest(runtime, sessionTimeSec, output.BestLapSec) : 0.0;
+            output.LiveDeltaToBestSec = ComputeLiveDeltaToBest(runtime, sessionTimeSec, output.BestLapSec);
             output.LastLapColor = ComputeLastLapColor(output.LastLapSec, output.BestLapSec, classSessionBestLapSec);
             output.LastLapDeltaToPlayerSec = ComputeLastLapDeltaToPlayer(output.LastLapSec, playerOutput != null ? playerOutput.LastLapSec : 0.0);
-            output.LiveGapSec = ResolveLiveGapSec(playerRuntime, runtime, selector, hasUsableTimingContext);
-            output.ActiveSegment = hasTargetContext ? runtime.ActiveSegment : 0;
-            output.LapRef = hasTargetContext ? runtime.LapRef : 0;
-            output.Valid = hasUsableTimingContext;
+            output.LiveGapSec = ResolveLiveGapSec(playerRuntime, runtime, selector);
+            output.ActiveSegment = runtime.ActiveSegment;
+            output.LapRef = runtime.LapRef;
+            output.Valid = true;
 
             UpdateSegmentOutputs(output, playerCarIdx, selector.CarIdx, fixedSectorCacheReader);
         }
@@ -259,7 +279,7 @@ namespace LaunchPlugin
 
             double lapPct = carIdxLapDistPct[carIdx];
             int lapRef = carIdxLap[carIdx];
-            if (!IsValidLapPct(lapPct))
+            if (!IsValidLapPct(lapPct) || lapRef < 0 || !IsFinite(sessionTimeSec))
             {
                 runtime.ResetContext(carIdx);
                 return false;
@@ -341,18 +361,13 @@ namespace LaunchPlugin
             return delta;
         }
 
-        private static double ResolveLiveGapSec(ParticipantRuntime playerRuntime, ParticipantRuntime targetRuntime, TargetSelector selector, bool hasUsableTimingContext)
+        private static double ResolveLiveGapSec(ParticipantRuntime playerRuntime, ParticipantRuntime targetRuntime, TargetSelector selector)
         {
-            if (!hasUsableTimingContext)
-            {
-                return 0.0;
-            }
-
             if (selector.RequiresLiveGapSecOverride)
             {
                 return selector.HasLiveGapSecOverride && IsFinite(selector.LiveGapSecOverride)
                     ? Math.Abs(selector.LiveGapSecOverride)
-                    : 0.0;
+                    : double.NaN;
             }
 
             return ComputeLiveGapSec(playerRuntime, targetRuntime);
@@ -362,7 +377,7 @@ namespace LaunchPlugin
         {
             if (playerRuntime == null || targetRuntime == null || !playerRuntime.HasUsableContext || !targetRuntime.HasUsableContext)
             {
-                return 0.0;
+                return double.NaN;
             }
 
             double lapScaleSec = IsValidLapTime(playerRuntime.BestLapReferenceSec)
@@ -379,7 +394,7 @@ namespace LaunchPlugin
             double totalDelta = (lapDelta + pctDelta) * lapScaleSec;
             if (!IsFinite(totalDelta))
             {
-                return 0.0;
+                return double.NaN;
             }
 
             return Math.Abs(totalDelta);
@@ -612,7 +627,7 @@ namespace LaunchPlugin
             private readonly int[] _segmentState = new int[SegmentCount];
 
             public bool Valid { get; set; }
-            public int CarIdx { get; set; }
+            public int CarIdx { get; set; } = -1;
             public string IdentityKey { get; set; } = string.Empty;
             public string Name { get; set; } = string.Empty;
             public string CarNumber { get; set; } = string.Empty;
@@ -625,7 +640,7 @@ namespace LaunchPlugin
             public double LiveDeltaToBestSec { get; set; }
             public string LastLapColor { get; set; } = LastLapColorNormal;
             public double LastLapDeltaToPlayerSec { get; set; }
-            public double LiveGapSec { get; set; }
+            public double LiveGapSec { get; set; } = double.NaN;
             public int ActiveSegment { get; set; }
             public int LapRef { get; set; }
 
@@ -666,10 +681,19 @@ namespace LaunchPlugin
                 LiveDeltaToBestSec = 0.0;
                 LastLapColor = LastLapColorNormal;
                 LastLapDeltaToPlayerSec = 0.0;
-                LiveGapSec = 0.0;
+                LiveGapSec = double.NaN;
                 ActiveSegment = 0;
                 LapRef = 0;
                 ResetSegments();
+            }
+
+            internal void SetIdentity(TargetSelector selector)
+            {
+                IdentityKey = selector.IdentityKey;
+                Name = selector.Name ?? string.Empty;
+                CarNumber = selector.CarNumber;
+                ClassColor = selector.ClassColor;
+                UserID = selector.UserID;
             }
 
             public void ResetTarget()
@@ -687,8 +711,11 @@ namespace LaunchPlugin
             }
         }
 
+        public enum TargetSelection { None, Live, Held }
+
         public struct TargetSelector
         {
+            public TargetSelection Selection;
             public int CarIdx;
             public string IdentityKey;
             public string Name;

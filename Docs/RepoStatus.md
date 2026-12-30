@@ -1,3 +1,7 @@
+## CORE 031A — H2H Target Selection and Withdrawal Integrity
+
+**OWNER REVIEW / HOLD** · #1050 · [Offline checks](../Tools/H2H031A/README.md) on accepted main `a0c7a370` and a disposable Racing DEV #1046 overlay at `33c99a8b`. Retain the accepted CORE 031 evidence draft #1052. Windows build, native telemetry and dashboard rendering remain open.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

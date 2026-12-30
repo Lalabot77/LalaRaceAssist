@@ -1,3 +1,7 @@
+## CORE 031A — H2H Target Selection and Withdrawal Integrity (#1050)
+
+Both user-facing and internal. Require explicit Race and Track selection, preserve real index zero, withdraw unsupported rows and publish unavailable gaps as `NaN`. Race consumes the index supplied by Opponents. Existing properties and snapshot routing remain in place. [Regression evidence and dashboard gates](../../Tools/H2H031A/README.md).
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
