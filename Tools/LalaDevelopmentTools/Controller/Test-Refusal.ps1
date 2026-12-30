@@ -1,4 +1,48 @@
 # Assertions on the recorded STOP, never on console text or setter counts alone.
+# The controller can see a newly published observation in the same pass
+# that already checked for event 3. Only prove that specific ordering from
+# the original append-only slot and the SDK rejection of that exact sample.
+function Test-IncompletePositionStop($C,$Proof,$Kind) {
+    $v=$Proof.observation
+    $e=$Proof.event
+    if ($Kind -notin 'NoMetadata','NoFrame' -or $C.failure.message -cne 'Recording or advancement mismatch' -or
+        $C.failure.category -cne 'TransportUncertainty' -or !$C.transition -or $C.progress.Count -or
+        $C.deliveryTick -or $C.cleared -or !$C.statusSeen -or $C.ordinal -ne 1 -or
+        ($C.events.phase -join ',') -cne 'Received,Armed' -or !$C.samples.Count -or
+        $v.number -ne $C.samples.Count+1 -or $v.sequence -ne $C.samples[-1].sequence+1 -or
+        $v.tick -lt $C.samples[-1].tick -or $v.tick-$C.samples[-1].tick -ge $frequency -or
+        $v.tick -gt $C.failure.tick -or $v.tick -ge $C.permission.entryUntil -or
+        $e.number -ne 3 -or $e.phase -cne 'Rejected' -or $e.outcome -cne 'Rejected' -or
+        $e.reason -cne 'RefusedEntry' -or $e.sequence -ne $v.sequence -or $e.tick -lt $v.tick -or
+        $e.digest -cne $C.digest -or $v.digest -cne $C.digest -or
+        (ConvertTo-Wire $e.binding) -cne $C.wire -or (ConvertTo-Wire $v.binding) -cne $C.wire) { return $false }
+    $name='sample-{0:D3}.json' -f $v.number
+    $seen=Read-Record "$($C.slot)/observations/$name"|ConvertFrom-Json
+    if ((ConvertTo-Wire $seen) -cne (ConvertTo-Wire $v) -or
+        [IO.File]::Exists("$($C.slot)/acknowledgements/event-003.json")) { return $false }
+    $expected=$C.permission.expected
+    $field=if ($Kind -eq 'NoMetadata') { 'HasMetadata' } else { 'HasFrame' }
+    $partial=0
+    foreach ($sample in @($C.samples)+$v) {
+        if ($sample.sequence -lt $C.transition.sequence) { continue }
+        $row=$sample.csv|ConvertFrom-Csv -Header $C.header
+        $partial++
+        if ($row.$field -cne 'False' -or $row.HasStatus -cne 'True' -or $row.Faults -or
+            $row.ManagerMode -cne 'Replay' -or $row.ModeAfter -cne 'Replay' -or
+            $row.File -cne "$($expected.file).json" -or $row.TotalRecords -cne [string]$expected.records -or
+            $row.RangeMax -cne [string]$expected.records -or $row.RangeMin -cne '0' -or
+            $row.UseTimestamps -cne 'True' -or $row.HasTimestamps -cne 'True' -or
+            $row.Speed -cne '1' -or $row.IsPaused -cne 'False' -or $row.Position -cnotmatch '^[0-9]+$' -or
+            ($Kind -eq 'NoMetadata' -and ($row.Car -or $row.Reader -or $row.Track -or $row.Description)) -or
+            ($Kind -eq 'NoFrame' -and ($row.HasMetadata -cne 'True' -or $row.Reader -cne 'IRacing' -or
+                $row.Car -cne $expected.car -or $row.Track -cne $expected.track -or $row.Description -cne $expected.description))) {
+            return $false
+        }
+    }
+    return $partial -ge 2 -and $row.StatusIdentity -ceq 'Same' -and $C.lastPosition -le 65 -and
+        [int]$row.Position -gt 65 -and [int]$row.Position -le $expected.records
+}
+
 function Assert-RefusalEvidence($C,$Summary,$Proof,$Kind) {
     $why=$C.failure.message
     if ($Summary.overall -cne 'FAIL' -or $Summary.exit -cne 'PASS' -or $Summary.shutdownFailure -or
@@ -79,6 +123,7 @@ function Assert-RefusalEvidence($C,$Summary,$Proof,$Kind) {
             $Proof.event.binding.requestId -cne $C.id) { throw "Missing $expected evidence ($why)" }
     } else {
         $field=@{NoFrame='HasFrame';NoMetadata='HasMetadata';NoStatus='HasStatus'}[$Kind]
+        if ($why -ceq 'Recording or advancement mismatch' -and (Test-IncompletePositionStop $C $Proof $Kind)) { return }
         if (!$field -or $row.$field -cne 'False' -or $row.ManagerMode -cne 'Replay' -or
             ($why -cne 'Missing playback acknowledgement' -and
                 ($why -cnotin 'Exchange rejected or unavailable','Invalid event-003.json' -or
