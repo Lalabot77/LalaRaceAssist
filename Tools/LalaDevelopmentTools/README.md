@@ -1,16 +1,18 @@
 # Lala Development Tools
 
-**[002IB5B5 guard startup](Startup_002IB5B5.md) · startup PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [witness checks](Witness_002IB5B4.md). Guard handles survive partial startup. Both observers must confirm the same worker exits before release. The bounded stress profile passed. Hold installed idle qualification after a Pending host-window refusal during shutdown. Windows endurance remains open.
+**[002IB5B6 concurrent shutdown and file availability](Reliability_002IB5B6.md) · OWNER REVIEW · offline PASS 3/3.** Development Tools 0.6.3.0 replaces only the idle advertisement using a flushed sibling and an atomic Windows rename. Both guards require proof of a successful WM_CLOSE post before treating a vanished HWND as expected and still prove exit independently. Keep the controller, guards, witness, holder and DLL together. Retain the [002IB5B5 evidence](Startup_002IB5B5.md). Ready for separately authorised installed idle checks. Windows endurance remains open.
 
 **[002IB4 supervised singles](Protection_002IB4.md#supervised-spielberg-runtime) · first FAIL with late Replay in the surviving launcher, second PASS with automatic return.** Both recovered. No allocation remains. Hold further runtime for protection review.
 
-**Internal development only · [WORKFLOW 002IB4](Protection_002IB4.md) · [previous supervised single](Qualification_002IA.md#002ia1-supervised-spielberg-qualification).** Version 0.6.2.0 supports the pinned single and the fixed Spielberg then Zandvoort pair. The separate DLL starts disarmed. Each recording requires its own controller permission. Only the controller dispatches the CLI. Retain the [manual pair](Qualification_002H.md) and 0.5.1.0 evidence separately.
+**Internal development only · [WORKFLOW 002IB4](Protection_002IB4.md) · [previous supervised single](Qualification_002IA.md#002ia1-supervised-spielberg-qualification).** Version 0.6.3.0 supports the pinned single and the fixed Spielberg then Zandvoort pair. The separate DLL starts disarmed. Each recording requires its own controller permission. Only the controller dispatches the CLI. Retain the [manual pair](Qualification_002H.md) and 0.5.1.0 evidence separately.
 
 Background in the preserved studies [002](https://github.com/Lalabot77/LalaRaceAssist/blob/287364c9425024614d4f991dee89ef38d09bca34/Docs/Internal/Audits/Replay_Workflow_002/README.md) · [002A](https://github.com/Lalabot77/LalaRaceAssist/blob/824ac5ceadbe69e63869432978dd5434b538dd7b/Docs/Internal/Audits/Replay_Workflow_002/Control_002A.md) · [002B](https://github.com/Lalabot77/LalaRaceAssist/blob/cef59313edf50845681442f9f516149206d404a8/Docs/Internal/Audits/Replay_Workflow_002/Installed_002B.md) · [002C](https://github.com/Lalabot77/LalaRaceAssist/blob/2d42a68839d16b876ffcc86edd7478b02e6527f7/Docs/Internal/Audits/Replay_Workflow_002/Design_002C.md). 002F authorises experimental public SDK reads without transport writes. See the [observation contract](../../Docs/Subsystems/Developer_Tools/Development_Plugin.md) and [UKSIM evidence](../../Docs/Reviews/2026-12-25_Workflow_002D/README.md).
 
 [WORKFLOW 002I](Controller_002I.md) records the accepted architecture. The [first controller](Qualification_002IA.md#supervised-spielberg-runtime) aborted on −1 before the original host logged Replay. The [002IA1 offline correction](Qualification_002IA.md#002ia1-offline-correction) treats the code as diagnostic and requires positive native and advancing SDK evidence inside the original start window. The supervised correction passed with the same exit code. The [002IB supervised pair](Qualification_002IB.md#supervised-pair-attempt) stopped on incomplete Spielberg entry before any SDK assignment. Recovery passed. Allocation consumed. The [002IB1 offline correction](Qualification_002IB.md#002ib1-offline-correction) waits for missing context within the original clocks. Both [002IB1 campaigns](Qualification_002IB.md#002ib1-supervised-campaigns) stopped before Replay on a competing-process report. Further runtime requires fresh authority.
 
 ## Build and verify offline
+
+For 002IB5B6, use the [fixed qualification profile](Reliability_002IB5B6.md#combined-qualification). The individual commands below cover component development. They cannot establish a consecutive series. Keep outputs separate from earlier releases.
 
 From the repository root on Windows with Visual Studio MSBuild, .NET Framework 4.8 targeting pack and the verified local SimHub installation, run in PowerShell 7.
 
@@ -19,7 +21,7 @@ $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer
 $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
 if (!$msbuild) { throw 'Visual Studio MSBuild required' }
 $dir = 'Tools\LalaDevelopmentTools'
-& $msbuild "$dir\LalaDevelopmentTools.csproj" /t:Rebuild /p:Configuration=Release /p:OutputPath=bin\002IB5B1\Release\ /p:IntermediateOutputPath=obj\002IB5B1\Release\
+& $msbuild "$dir\LalaDevelopmentTools.csproj" /t:Rebuild /p:Configuration=Release /p:OutputPath=bin\002IB5B6\Release\ /p:IntermediateOutputPath=obj\002IB5B6\Release\
 if ($LASTEXITCODE) { throw 'Build failed' }
 pwsh -NoProfile -File "$dir\Test-Offline.ps1" -ControllerFixture -Handoff
 if ($LASTEXITCODE) { throw 'Handoff checks failed' }
@@ -59,15 +61,15 @@ pwsh -NoProfile -File "$dir\Controller\Test-Campaign.ps1" -DelayedReplay -Delaye
 if ($LASTEXITCODE) { throw 'Delayed single failed' }
 pwsh -NoProfile -File "$dir\Controller\Test-Campaign.ps1" -Pair -DelayedContext -KeepEvidence
 if ($LASTEXITCODE) { throw 'Delayed pair failed' }
-Get-ChildItem "$dir\bin\002IB5B1\Release"
-Get-FileHash "$dir\bin\002IB5B1\Release\LalaDevelopmentTools.dll" -Algorithm SHA256
+Get-ChildItem "$dir\bin\002IB5B6\Release"
+Get-FileHash "$dir\bin\002IB5B6\Release\LalaDevelopmentTools.dll" -Algorithm SHA256
 ```
 
 The classic library builds as x86 for this 32-bit host, C# 7.3, with independent bin and obj folders. Recheck host bitness and references on upgrades. Set the MSBuild property `SimHubInstallPath` or environment variable `SIMHUB_INSTALL_PATH` for a non-default installation. The default is SimHub under Program Files (x86).
 
-* Assembly and file version **0.6.2.0** come from `Observation.Version`. The type is `Lala.Development.LalaDevelopmentTools`.
+* Assembly and file version **0.6.3.0** come from `Observation.Version`. The type is `Lala.Development.LalaDevelopmentTools`.
 * Framework references are System.Runtime.Serialization, WindowsBase, PresentationFramework, System, System.Core and mscorlib 4.0.0.0. Host references on 9.13.11 are SimHub.Plugins, GameReaderCommon and SimHub.Logging 1.0.0.0 plus log4net 2.0.15.0 for the logger return type. All four host references have Copy Local disabled.
-* Only `bin/002IB5B1/Release/LalaDevelopmentTools.dll` is eligible for authorised temporary installation. Never copy SDK libraries or include this directory, its DLL or qualification evidence in production packages. The production solution and explicit source list exclude the tool. There is no project reference in either direction or change to the [release checklist](../../Docs/Internal/Release_Checklist.md).
+* Only `bin/002IB5B6/Release/LalaDevelopmentTools.dll` is eligible for authorised temporary installation. Never copy SDK libraries or include this directory, its DLL or qualification evidence in production packages. The production solution and explicit source list exclude the tool. There is no project reference in either direction or change to the [release checklist](../../Docs/Internal/Release_Checklist.md).
 * The [offline fixture](Test-Offline.ps1) compiles shared logic with the test-only 002H adapter against in-memory doubles. It checks lifecycle, failures, sample timing, replacement, stale and retained data, private CSV recovery and actual default and successive parser logic. It neither loads the host nor starts guard workers. Use a fresh process to avoid type reuse.
 
 ## Temporary qualification and recovery

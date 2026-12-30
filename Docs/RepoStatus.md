@@ -1,3 +1,7 @@
+## L WORKFLOW 002IB5B6 — Concurrent Shutdown and File Availability Reliability (#881)
+
+[Offline evidence and CORE referrals](../Tools/LalaDevelopmentTools/Reliability_002IB5B6.md) · OWNER REVIEW · **offline PASS 3/3** at `daaee6a6`. Development Tools 0.6.3.0 publishes idle.json by atomic rename. A verified prior WM_CLOSE post to the original HWND can account for disappearance during shutdown. Window conflicts still latch. Each guard publishes its initial journal before readiness and verifies retirement independently. No additional file retries or deadline changes. Ready for separately authorised installed idle checks. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.
+
 ## WORKFLOW 002IB5B5 — Independent Guard Startup Reliability Correction (#881)
 
 [Guard startup and evidence](../Tools/LalaDevelopmentTools/Startup_002IB5B5.md) · OWNER REVIEW · **startup PASS, combined FAIL 0/3** at `840e369b`. Startup retains each worker’s original handle before peer creation. The keyed self-probe retains the 1,800 ms wait. The controller and holder must agree on worker exits. Stress verified 25 exits across 13 attempts, including four intentional refusals. A separate targeted idle read exhausted the existing reread with sharing error 32. Development Tools 0.6.2.0 is unchanged. Hold installed idle qualification after a Pending host-window refusal during shutdown. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.

@@ -1,6 +1,6 @@
 # WORKFLOW 002IB — Successive Controller-Managed Replay Qualification
 
-**[002IB5B5 guard startup](Startup_002IB5B5.md) · startup PASS, combined FAIL 0/3.** Development Tools 0.6.2.0 retains the [witness checks](Witness_002IB5B4.md). Guard handles survive partial startup. Both observers must confirm the same worker exits before release. The bounded stress profile passed. Hold installed idle qualification after a Pending host-window refusal during shutdown. Windows endurance remains open.
+**[002IB5B6 concurrent shutdown and file availability](Reliability_002IB5B6.md) · OWNER REVIEW · offline PASS 3/3.** Development Tools 0.6.3.0 replaces only the idle advertisement using a flushed sibling and an atomic Windows rename. Both guards require proof of a successful WM_CLOSE post before treating a vanished HWND as expected and still prove exit independently. Keep the controller, guards, witness, holder and DLL together. Retain the [002IB5B5 evidence](Startup_002IB5B5.md). Ready for separately authorised installed idle checks. Windows endurance remains open.
 
 **002IB1 · [offline correction](#002ib1-offline-correction) · [two supervised campaigns FAIL](#002ib1-supervised-campaigns) · recovery PASS · laptop released.**
 
