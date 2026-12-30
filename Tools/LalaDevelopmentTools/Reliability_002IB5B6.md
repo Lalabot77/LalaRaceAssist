@@ -1,5 +1,7 @@
 # L WORKFLOW 002IB5B6 — Concurrent Shutdown and File Availability Reliability
 
+**Follow-up · [002IB6A permission-free idle](Idle_002IB6A.md).** The historical findings below apply to the original 0.6.3.0 candidate. The new offline profile still requires an independent restoration restart. Installed compatibility remains unverified.
+
 Laptop · Existing WORKFLOW conversation · OWNER REVIEW · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
 **Offline qualification passed 3/3.** Windows endurance remains open. The original installed idle recommendation is superseded by the [002IB6 preflight](Installed_Idle_002IB6.md). The accepted profiles require replay permission. No installed session, replay, unattended operation, production change or merge. 002IB is unqualified pending acceptance. 002J and 003 remain on hold.

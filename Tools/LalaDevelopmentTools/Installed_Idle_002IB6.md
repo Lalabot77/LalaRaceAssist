@@ -1,5 +1,7 @@
 # L WORKFLOW 002IB6 — Installed Idle SimHub Compatibility
 
+**Follow-up · [002IB6A permission-free idle](Idle_002IB6A.md).** The historical findings below apply to the original 0.6.3.0 candidate. The new offline profile still requires an independent restoration restart. Installed compatibility remains unverified.
+
 **BLOCKED before deployment · PARTIAL offline evidence only · OWNER REVIEW**
 
 Laptop · Existing WORKFLOW conversation · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [replay coverage #902](https://github.com/Lalabot77/LalaRaceAssist/issues/902)

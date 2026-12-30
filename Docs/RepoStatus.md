@@ -1,3 +1,7 @@
+## L WORKFLOW 002IB6A — Permission-Free Idle Qualification Profile (#881)
+
+[002IB6A permission-free idle](../Tools/LalaDevelopmentTools/Idle_002IB6A.md) · OWNER REVIEW · offline PASS 3/3 at `4c0954d8`. Development Tools 0.7.0.0 adds independent five-second idle assessment and complete retirement without recording authority. Replay profiles and the original-only restart gate remain. No installed runtime consumed. Separate authority needed for installed idle and restoration restart. Keep 0.6.3.0 as rollback. Windows endurance OPEN. 002IB unqualified, 002IB7 and 002IB8 pending, 002J and 003 on HOLD.
+
 ## L WORKFLOW 002IB6 — Installed Idle SimHub Compatibility (#881)
 
 [Installed idle preflight](../Tools/LalaDevelopmentTools/Installed_Idle_002IB6.md) · BLOCKED · offline evidence only. Accepted 002IB5B6 source `daaee6a6` and DLL 0.6.3.0 match. The holder invokes a replay controller with no idle-only handoff. Both guards require native transitions and final reconciliation requires a subsequent original-host restart. No deployment, launch, recording activity or safety claim. Offline inventory lock released. Request separately scoped offline correction before owner coordination. 002IB7 is not ready. Windows endurance open. 002IB unqualified. 002J and 003 on hold.
