@@ -8,10 +8,10 @@ $power=(Get-Process -Id $PID).Path
 $tools=(Get-Item "$PSScriptRoot/..").FullName
 
 function Invoke-Check($Script,[string[]]$Options=@()) {
-    # Three lanes remain independent. Limit simultaneous synthetic campaign
-    # suites to two before launching their outer test processes. Never wait
+    # Limit heavyweight synthetic campaign and recovery suites to two.
+    # Recovery also starts a fresh process and hashes fixture trees. Never wait
     # inside a controller, guard, witness or running fixture.
-    if ($Script -in 'Controller/Test-Campaign','Controller/Test-Lifecycle','Controller/Test-ForwardWorkers',
+    if ($Script -in 'Controller/Test-Campaign','Controller/Test-Recovery','Controller/Test-Lifecycle','Controller/Test-ForwardWorkers',
         'Controller/Test-Startup','Controller/Test-Concurrent') {
         if (!$slots.WaitOne(180000)) { throw "Offline fixture capacity unavailable for $Script" }
         try { Invoke-Suite $Script $Options }

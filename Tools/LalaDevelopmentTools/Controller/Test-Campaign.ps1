@@ -175,6 +175,11 @@ if (!$LossOnly) {
         Save-FailureEvidence $ctx
         $summary=Save-Summary $ctx
         $first=if ($ctx.first) { $ctx.first } else { $ctx }
+        # Before testing any B fault the original recording must already
+        # have a successful seal. Keep the actual A failure visible.
+        if (!$first.sealed -or !$first.resultHash) {
+            throw "Failed before $Fault fixture reached handoff. First recording stopped with $reason"
+        }
         $firstHash=(Get-FileHash "$($first.slot)/result.json").Hash
         Assert-Seal $first.slot
         $expectedStarts=if ($Fault -eq 'Consumed') { 1 } else { 2 }
@@ -213,9 +218,17 @@ if (!$LossOnly) {
     if ((Get-EvidenceDigest $ctx.run) -cne (Read-Record "$($ctx.run)/timed.sha256")) { throw 'Incomplete manifest' }
     if ($fixture.Writes -ne $ctx.plan.recordings.Count -or $summary.overall -ne 'UNKNOWN' -or $summary.transport -ne 'PASS') { throw 'Integrated path' }
     $expectedCode=if ($DelayedReplay -or $Pair) { -1 } else { 0 }
+    if ($DelayedReplay -or $Pair) {
+        # Preserve independent 784 ms exit and 1022 ms native stimulus
+        # clocks. An observed reversal never earns delayed-exit credit.
+        $exitMs=1000*($ctx.launch.observed-$ctx.dispatch.tick)/$frequency
+        $replayMs=1000*($ctx.replay-$ctx.dispatch.tick)/$frequency
+        if (!$ctx.launch.observed -or !$ctx.replay -or $ctx.launch.observed -ge $ctx.replay) {
+            throw "Delayed stimulus out of order. Exit observed at $exitMs ms, Replay at $replayMs ms"
+        }
+    }
     if ($ctx.starts -ne $ctx.plan.recordings.Count -or $summary.launcher.exitCode -ne $expectedCode -or
-        $summary.delivery -ne 'CONFIRMED' -or !$summary.workers.primary.complete -or !$summary.workers.reserve.complete -or
-        ($DelayedReplay -and $ctx.launch.observed -ge $ctx.replay)) { throw 'Delivery acknowledgement' }
+        $summary.delivery -ne 'CONFIRMED' -or !$summary.workers.primary.complete -or !$summary.workers.reserve.complete) { throw 'Delivery acknowledgement' }
     if ($DelayedContext) {
         foreach ($cycle in @($ctx.first,$ctx)) {
             if (!$cycle) { continue }
@@ -233,7 +246,7 @@ if (!$LossOnly) {
     if ($Pair) {
         Assert-FirstResult $ctx
         if ($summary.orderedResults.Count -ne 2 -or $ctx.intermediateSeconds -lt 15 -or $ctx.intermediateSeconds -gt 20 -or
-            $ctx.id -eq $ctx.first.id -or $ctx.launch.observed -ge $ctx.replay -or $ctx.first.events.Count -ne 9 -or
+            $ctx.id -eq $ctx.first.id -or $ctx.first.events.Count -ne 9 -or
             $ctx.events.Count -ne 9 -or $ctx.first.permission.gate -ne 'A' -or $ctx.permission.gate -ne 'B') { throw 'Pair did not qualify' }
         "PASS independent permissions and seals, second exit -1, intermediate $($ctx.intermediateSeconds) s"
     }
