@@ -6,6 +6,12 @@
 
 ## Machine register
 
+Check [current identities and assignments](Programme_Consolidation_012/Programme_Status.md) and the latest [#881 checkpoint](https://github.com/Lalabot77/LalaRaceAssist/issues/881) before reserving a host. Use the [branch and integration procedure](Programme_Consolidation_012/Integration/Governance.md). Distinguish production, DEV, installed desktop, installed laptop and independent tools. Record UNKNOWN or OWNER REPORTED where applicable. Keep one exclusive runtime allocation per host.
+
+Follow [dashboard retention](../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md#development-dashboard-retention). UKSIM retains one versioned Strategy DEV and one Engineer DEV. Laptop may retain additional versioned test copies. Preserve production packages and private recovery artifacts. At closeout report branch and worktree dispositions separately.
+
+### Historical machine evidence
+
 The [programme tracker](https://github.com/Lalabot77/LalaRaceAssist/issues/881) records the CORE 020A production deployment and supersedes the pre-integration laptop identity below. CORE 017 was reconciled against accepted main #1005 (`1f0b8d54`). See [CORE 016C](../RepoStatus.md#task-016c--core--persistence-production-integration) for persistence integration. Earlier Windows evidence from #999 retains its original build identities. Refresh the accepted baseline after merges. Update only changed fields at handoff, including active worktree branch/commit and installed DLL source, version and hash. Check local status before reuse. Unknown means unverified, never idle by implication. Keep paths private.
 
 |Host and role|Worktrees last reported|Installed plugin and SimHub|Environment, inventory and limits|
@@ -76,7 +82,7 @@ Read [AGENTS](../../AGENTS.md), [Project Index](../Project_Index.md), [engineeri
 | [Launch](../Subsystems/Standing_Start_Assist/Launch_Mode.md), [Shift](../Subsystems/Shift_Assist/Shift_Assist.md), [Rejoin](../Subsystems/Rejoin_Assist/Rejoin_Assist.md) | State, capture, cues and hazards. Separate live logic from WPF review and saved trace readers. |
 | Root XAML and code-behind, Resources, Tools, Docs | Views and bindings, embedded defaults, standalone checks and documentation. Start with product and feature pages for visible workflows. Use [parameter inventory](SimHubParameterInventory.md), [log inventory](SimHubLogMessages.md) and [tooltips](Plugin_UI_Tooltips.md) for integration. |
 
-Before edits report owner, dependencies, consumers, recent changes, invariants, risks, boundaries, behaviour impact, documentation and verification plan. Preserve update cadence, public names, action semantics, JSON compatibility, locks and ownership. No new dependencies, framework changes or global WPF overrides. Review `ResolvePropertySnapshotGroup` for any changed export. Use a clean dedicated branch from freshly fetched origin/main. Isolate unexplained changes. Follow standing authority in contract §1a, including separate approval for production merges and destructive operations.
+Before edits report owner, dependencies, consumers, recent changes, invariants, risks, boundaries, behaviour impact, documentation and verification plan. Preserve update cadence, public names, action semantics, JSON compatibility, locks and ownership. No new dependencies, framework changes or global WPF overrides. Review `ResolvePropertySnapshotGroup` for any changed export. Verify the approved starting revision and target under contract §1a. Use a clean dedicated topic worktree. Isolate unexplained changes. Follow standing authority in contract §1a, including separate approval for production merges and destructive operations.
 
 ## B. Baseline and history
 
@@ -99,7 +105,7 @@ Before edits report owner, dependencies, consumers, recent changes, invariants, 
 
 Use Windows PowerShell or PowerShell 7, Git, Visual Studio with .NET desktop development, the .NET Framework 4.8 developer pack, SimHub and Codex desktop. Check permissions, trusted source and free space. Do not bypass execution policy or modify unrelated host settings.
 
-**1. Obtain a clean main.** For a new clone run `git clone https://github.com/Lalabot77/LalaRaceAssist.git` and `Set-Location LalaRaceAssist`. For an existing clone start at its root. Verify origin and inspect all local changes first. Preserve local commits and stop on divergence.
+**1. Verify the production reference.** This procedure checks production only. Use a separate clone if main is occupied. Do not switch a working candidate checkout. For a new clone run `git clone https://github.com/Lalabot77/LalaRaceAssist.git` and `Set-Location LalaRaceAssist`. For an existing clone start at its root. Verify origin and inspect all local changes first. Preserve local commits and stop on divergence.
 
 ```powershell
 git remote -v
@@ -119,7 +125,7 @@ if ($LASTEXITCODE) { throw 'Accepted baseline missing' }
 
 Record the SHA. To recover the exact publication revision even after subsequent development, run `git log -1 --diff-filter=A --format=%H origin/main -- Docs/Internal/Laptop_Development_Handover.md` in a full clone. The pre-closeout main was `7840587549320a3abaca7dea97f4a935354f2456`.
 
-For implementation create a fresh task branch, for example `git switch -c codex/strategy-stint-investigation origin/main`. The read-only setup task needs no source edits.
+Read-only setup needs no implementation branch. Until activation use origin/main for new topics. After activation verify origin/codex/881-racing-dev against the approved #881 checkpoint and use that exact commit for a new shared plugin topic PR to DEV. Existing approved candidates and independent WORKFLOW keep their designated lines. Use accepted main for production emergencies. Never implement directly on a shared branch.
 
 **2. Resolve dependencies.** Locate SimHubWPF.exe using the actual shortcut target or running process path. Substitute its folder below. The desktop used `C:\Program Files (x86)\SimHub`, checkout `C:\Projects\Github\LalaLaunchPlugin` and VS 2022 Community. Neither those paths nor the monitor arrangement is portable.
 

@@ -1,4 +1,38 @@
-# Programme status · 21 December 2026
+# Programme status · 30 December 2026
+
+**CORE 034A — Racing DEV Governance Transition and Programme Restart · OWNER REVIEW** · [Register](Integration/README.md) · [#881 decisions](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Draft #1060](https://github.com/Lalabot77/LalaRaceAssist/pull/1060)
+
+Nine decisions approved. **Activation pending.** Until matching publication and owner activation on #881, keep the origin/main rule for new work and the pause on new shared implementation. Continue expressly assigned exceptions. The latest [activation and checkpoint](Integration/Governance.md) on #881 governs subsequent changes. CORE owns integration through Lala Dev Control Centre. All production holds continue. No Daytona readiness.
+
+## Task allocation
+
+Reconcile current and next numbers against #881 at commissioning and closeout. [Exact PRs](Integration/pulls.csv) · [Issue actions](Integration/issues.csv) · [Five phases and resource assignments](Integration/Plan.md) · [034B–D preparations](Integration/Administration.md) · [Host guidance](../Laptop_Development_Handover.md)
+
+|Workstream|Current and assigned work|Next independent|
+|---|---|---|
+|CORE|034A governance publication pending. 034B–D prepared only. 030G commissioned separately, return pending. 030H follows. 033A–C P1. First practical DEV correction 023A. Preserve 031A/B, conservative 032, 026J and profile gates.|035|
+|STRATEGY|019M evidence held. 020A present on DEV. Prioritise 020B service investigation and independent representative learning review. Preserve #972, #1013 and Algarve.|021|
+|ENGINEER|004F offline accepted. 004F1 START FROM NOW approved dependent continuation awaiting allocation, then 004G and priority 008. Preserve 006A. 007 requirements and design may continue independently.|009|
+|DASH|#1015 separate. Preserve #1018 → #1038 → #1053. 004 shelved, 006 cosmetics deferred. 005D depends on 032. 007 H2H depends on 031A. Prioritise control availability and navigation.|Check #881 before any number beyond 007|
+|WORKFLOW|002IB6A OWNER REVIEW, offline 3/3 after blocked 002IB6. Installed idle unqualified. [004A Test Director](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8225404118) OWNER REVIEW, investigation only. 003 HOLD. 004B proposed only. 005 feasibility unallocated.|003 HOLD remains next per laptop. 004A separately assigned. Confirm before allocating 005.|
+
+### Verified GitHub references at 034A review
+
+|Remote branch|Verified commit|Use and dependency|
+|---|---|---|
+|main|a0c7a37041b4a420c2621bf3f466c76e8a8524d4|Accepted production via #1019|
+|codex/881-racing-dev|4247f5dd0df6403021310b763936a77961b9931b|030F approved initial candidate, offline. #1046 rolling comparison only. DO NOT MERGE.|
+|codex/1034-engineer-004f-continuity|449c25b30650a6831080045dd0b2b8689c117703|#1059 based on #1040. Approved 004F1 exception.|
+|codex/900-engineer-006-local-pit|4b98f31c60d56201ab4f4ac262fe29a0eeb5ca1f|#1041 on #1030, separate until 008|
+|codex/881-workflow-002d-development-plugin|d40dc244a55991d714696dc890d72d88df25d59d|#1021 retained tooling parent|
+|codex/881-workflow-002h-laptop|1c7709a125fc56498c494b0bdd541edfdb7cb52f|002IB6A laptop checkpoint, dependent PR only after technical acceptance|
+|codex/881-workflow-004a-test-director|cbfc2d4c2e5790e0d0c59e8a7e3c3e7df8850fa3|[Draft #1061](https://github.com/Lalabot77/LalaRaceAssist/pull/1061) · 004A from accepted main, retain independent analysis|
+
+[002IB6A evidence](https://github.com/Lalabot77/LalaRaceAssist/blob/1c7709a125fc56498c494b0bdd541edfdb7cb52f/Tools/LalaDevelopmentTools/Idle_002IB6A.md) advanced the laptop four commits from 88f33aff to 50 ahead of #1021. Preserve all seven attempts and prior rollback. [004A investigation](https://github.com/Lalabot77/LalaRaceAssist/blob/cbfc2d4c2e5790e0d0c59e8a7e3c3e7df8850fa3/Docs/Internal/Test_Director_004A.md) published during review. Preserve its independent index, changelog and allocation entries during future reconciliation. The [004A return](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8225608545) treats 005 as unallocated. The [laptop return](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8225617291) retains 003 as next. Keep 003 held and 004A distinct. Confirm numbering with WORKFLOW before new commissioning. Use the [register](Integration/README.md#five-minute-review) for separate installed and Development Tools identities. #1060 continues 109df7ab4afbbf833ba70956a0d69844da914ab3. Its current publication SHA is recorded on #881.
+
+## Historical decisions through 21 December 2026
+
+The records below preserve acceptance and rollback history. Earlier task numbers, holds, host reservations and proposed merge orders describe their original checkpoints. Use the allocation table above and the [current plan](Integration/Plan.md) for commissioning.
 
 **CORE 018E/F · Runtime Termination Reliability** · [CLOSED after #1011](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7915677304) under [#901](https://github.com/Lalabot77/LalaRaceAssist/issues/901#issuecomment-7913510376). [Procedure and timing](../../../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. UKSIM released. Preserve the two successful 019G orders, the invalid R01 → R03 attempt, the 7,200-second ceiling and all nine holds.
 
@@ -20,7 +54,7 @@ The accepted tree matches reviewed head [036397a](https://github.com/Lalabot77/L
 
 [The laptop report](https://github.com/Lalabot77/LalaRaceAssist/pull/989#issuecomment-7867948971), [desktop evidence](https://github.com/Lalabot77/LalaRaceAssist/pull/990#issuecomment-7867950052) and [Strategy research](https://github.com/Lalabot77/LalaRaceAssist/pull/991#issuecomment-7867951204) are preserved in #999. All three PRs closed as consolidated without separate merges. Keep their branches, intermediate commits and discussions. The [TASK 015A handoff](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-7867945045) records the new baseline.
 
-**Strategy development is on HOLD.** Tasks 017 and 018 are development complete. The research and regression tools from #991 are preserved in #999. The approved integration order is #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. No further Strategy implementation or production merges are authorised. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
+**Strategy development is on HOLD.** Tasks 017 and 018 are development complete. The research and regression tools from #991 are preserved in #999. The historical integration order was #965 → #967 → #971 → #994 → #995 → #996, followed by reconciliation of #972. No further Strategy implementation or production merges are authorised. [Task 018 desktop gates](21_Strategy_Desktop_015.md) remain open.
 
 **CORE 014 / 015 campaign history.** The owner formally closed CORE 014 and approved it for archiving. [#989 at abbbe9c](https://github.com/Lalabot77/LalaRaceAssist/blob/abbbe9c18200f3cd6ff16b0c1b6e164b6c863c80/Docs/Internal/CORE_Task_014_Laptop_Verification.md) is the final laptop evidence. Desktop R05 replaces the original assignment. Use the [CORE 013 desktop comparison](https://github.com/Lalabot77/LalaRaceAssist/blob/c6ce101b8b59029a4e1cb7d7241139ebb538be59/Docs/Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md#vertical-traffic-bar-comparison) for vertical traffic under #904.
 
@@ -40,7 +74,7 @@ The accepted tree matches reviewed head [036397a](https://github.com/Lalabot77/L
 
 **Daytona release gate.** Retain the [full event checklist](07_Daytona_Readiness_Register.md). Require connected team changes, spectator and reconnect proof, real flags and service, no incorrect learning or command authority, tablet and crew rehearsal, separate G/H endurance evidence and owner sign-off on the final approved build. The solo 24-hour definition supplied 81:47 of playback. Keep native timing, voice-confirmed fuel and printed rotation available.
 
-## Task allocation
+## Historical allocation at #1019
 
 Update on allocation and closeout against [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881). Use the workstream prefix and numbered title from [contract §1d](../CODEX_CONTRACT.txt). A draft does not reserve a number or lift a hold.
 

@@ -1,3 +1,11 @@
+## CORE 034A — Racing DEV Governance Transition and Programme Restart
+
+Internal only · Aligned entry instructions, [activation and checkpoint procedure](Programme_Consolidation_012/Integration/Governance.md), task template, subsystem ownership, host retention, dashboard review, reporting and [five-phase restart](Programme_Consolidation_012/Integration/Plan.md). Prepared 034B–D without administrative execution. No runtime, export or packaging change.
+
+## CORE 034 — Repository Consolidation, Integration Governance and Programme Recovery
+
+Internal only · [#881 integration register](Programme_Consolidation_012/Integration/README.md), candidate and issue dispositions, read-only checks, proposed governance and qualification sequence. Reconciled allocations while retaining prior records. No runtime, package, export or user-facing changes.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
