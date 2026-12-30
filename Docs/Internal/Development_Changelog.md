@@ -1,3 +1,7 @@
+## WORKFLOW 004A — Test Director Architecture and Minimum Useful Version Investigation (#881)
+
+Internal only. [Investigation](Test_Director_004A.md) assesses local cards, existing MARK and PER LAP evidence, input and speech options, review limits and staged qualification. No implementation, runtime allocation or production behaviour change.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
