@@ -1,0 +1,204 @@
+76d146e5
+pre-gate 0/0 built-in, raw, custom reached sink. PASS checks=1
+547a0f95
+solo positive bound=True controls=True ticket=True
+solo 0/0 bound=False controls=True ticket=False
+solo 0/sub bound=True controls=True ticket=True
+solo id/0 bound=False controls=True ticket=False
+solo missing-id bound=True controls=True ticket=True
+solo missing-sub bound=False controls=True ticket=False
+solo Live-null bound=False controls=True ticket=False
+solo Record-null bound=False controls=True ticket=False
+team positive bound=True controls=True ticket=True
+team 0/0 bound=False controls=False ticket=False
+team 0/sub bound=True controls=True ticket=True
+team id/0 bound=False controls=False ticket=False
+team missing-id bound=True controls=True ticket=True
+team missing-sub bound=False controls=False ticket=False
+team Live-null bound=False controls=False ticket=False
+team Record-null bound=False controls=False ticket=False
+PASS checks=16
+a0c7a370
+solo positive bound=True controls=True ticket=True
+solo 0/0 bound=False controls=True ticket=False
+solo 0/sub bound=True controls=True ticket=True
+solo id/0 bound=False controls=True ticket=False
+solo missing-id bound=True controls=True ticket=True
+solo missing-sub bound=False controls=True ticket=False
+solo Live-null bound=False controls=True ticket=False
+solo Record-null bound=False controls=True ticket=False
+team positive bound=True controls=True ticket=True
+team 0/0 bound=False controls=False ticket=False
+team 0/sub bound=True controls=True ticket=True
+team id/0 bound=False controls=False ticket=False
+team missing-id bound=True controls=True ticket=True
+team missing-sub bound=False controls=False ticket=False
+team Live-null bound=False controls=False ticket=False
+team Record-null bound=False controls=False ticket=False
+zero MAN direct MAN/STBY/idle sink=[] feedback=[]
+zero AUTO AUTO/STBY/idle sink=[] feedback=[AUTO REFUEL STBY]
+zero direct AUTO/PUSH/idle sink=[] feedback=[AUTO REFUEL STBY]
+zero direct AUTO/NORM/idle sink=[] feedback=[AUTO REFUEL STBY]
+zero direct AUTO/SAVE/idle sink=[] feedback=[AUTO REFUEL STBY]
+park AUTO/STBY/idle sink=[] feedback=[FUEL SRC STBY]
+zero cycle AUTO/STBY/idle sink=[] feedback=[FUEL SRC STBY]
+zero OFF request AUTO/STBY/idle sink=[] feedback=[FUEL SRC STBY]
+zero services and tyre AUTO AUTO/STBY/idle sink=[] feedback=[TYRE CHANGE AUTO]
+positive services MAN/STBY/idle sink=[#clear,#cleartires,#fuel +1,#fuel -1,#fuel +10,#fuel -10,#fuel 0.01,#fuel +150,#fuel 0.01,#!fuel,#!t,#!fr,#!autofuel,#!ws,fixture,#t tc 0,#t tc 2,#cleartires] feedback=[PIT CMD CONFIRM FAIL]
+OFF direct OFF/STBY/idle sink=[] feedback=[]
+OFF enable request OFF/STBY/idle sink=[#fuel] feedback=[FUEL MAN STBY]
+before arming MAN/PUSH/idle sink=[#fuel 8] feedback=[REFUEL SET PUSH 8L]
+arm AUTO/PUSH/armed sink=[#fuel 8] feedback=[AUTO REFUEL SET PUSH 8L]
+after arming AUTO/NORM/armed sink=[#fuel 6] feedback=[AUTO REFUEL SET NORM 6L]
+cycle AUTO/PUSH/armed sink=[#fuel 8] feedback=[AUTO REFUEL SET PUSH 8L]
+unchanged AUTO/PUSH/armed sink=[] feedback=[AUTO REFUEL SET PUSH 8L]
+new lap AUTO/PUSH/armed sink=[#fuel 9] feedback=[AUTO FUEL 9L]
+cancel by DATA AUTO/STBY/idle sink=[] feedback=[FUEL DATA PLAN]
+disable request before mirror MAN/STBY/idle sink=[#-fuel] feedback=[REFUEL OFF]
+simulator takeover MAN/STBY/idle sink=[#fuel 6] feedback=[AUTO CANCELLED]
+full legacy flip MAN/STBY/idle sink=[#fuel 0.01] feedback=[REFUEL SET ZERO]
+silent recovery reused epoch=True
+PASS checks=48
+cc3d5190
+solo positive bound=True controls=True ticket=True
+solo 0/0 bound=False controls=True ticket=False
+solo 0/sub bound=True controls=True ticket=True
+solo id/0 bound=False controls=True ticket=False
+solo missing-id bound=True controls=True ticket=True
+solo missing-sub bound=False controls=True ticket=False
+solo Live-null bound=False controls=True ticket=False
+solo Record-null bound=False controls=True ticket=False
+team positive bound=True controls=True ticket=True
+team 0/0 bound=False controls=False ticket=False
+team 0/sub bound=True controls=True ticket=True
+team id/0 bound=False controls=False ticket=False
+team missing-id bound=True controls=True ticket=True
+team missing-sub bound=False controls=False ticket=False
+team Live-null bound=False controls=False ticket=False
+team Record-null bound=False controls=False ticket=False
+PASS checks=16
+ff5b0a0b
+solo positive bound=True controls=True ticket=True
+solo 0/0 bound=False controls=True ticket=False
+solo 0/sub bound=True controls=True ticket=True
+solo id/0 bound=False controls=True ticket=False
+solo missing-id bound=True controls=True ticket=True
+solo missing-sub bound=False controls=True ticket=False
+solo Live-null bound=False controls=True ticket=False
+solo Record-null bound=False controls=True ticket=False
+team positive bound=True controls=True ticket=True
+team 0/0 bound=False controls=False ticket=False
+team 0/sub bound=True controls=True ticket=True
+team id/0 bound=False controls=False ticket=False
+team missing-id bound=True controls=True ticket=True
+team missing-sub bound=False controls=False ticket=False
+team Live-null bound=False controls=False ticket=False
+team Record-null bound=False controls=False ticket=False
+PASS checks=16
+34305ec7
+solo positive bound=True controls=True ticket=True
+solo 0/0 bound=False controls=False ticket=False
+solo 0/sub bound=True controls=True ticket=True
+solo id/0 bound=False controls=False ticket=False
+solo missing-id bound=True controls=True ticket=True
+solo missing-sub bound=False controls=False ticket=False
+solo Live-null bound=True controls=True ticket=True
+solo Record-null bound=True controls=True ticket=True
+team positive bound=True controls=True ticket=True
+team 0/0 bound=False controls=False ticket=False
+team 0/sub bound=True controls=True ticket=True
+team id/0 bound=False controls=False ticket=False
+team missing-id bound=True controls=True ticket=True
+team missing-sub bound=False controls=False ticket=False
+team Live-null bound=True controls=True ticket=True
+team Record-null bound=True controls=True ticket=True
+PASS checks=16
+33c99a8b
+solo positive bound=True controls=True ticket=True
+solo 0/0 bound=True controls=True ticket=False
+solo 0/sub bound=True controls=True ticket=False
+solo id/0 bound=True controls=True ticket=False
+solo missing-id bound=False controls=False ticket=False
+solo missing-sub bound=False controls=False ticket=False
+solo Live-null bound=True controls=True ticket=True
+solo Record-null bound=True controls=True ticket=True
+team positive bound=True controls=True ticket=True
+team 0/0 bound=True controls=True ticket=False
+team 0/sub bound=True controls=True ticket=False
+team id/0 bound=True controls=True ticket=False
+team missing-id bound=False controls=False ticket=False
+team missing-sub bound=False controls=False ticket=False
+team Live-null bound=True controls=True ticket=True
+team Record-null bound=True controls=True ticket=True
+zero MAN direct MAN/STBY/idle sink=[] feedback=[]
+zero AUTO AUTO/STBY/idle sink=[] feedback=[AUTO REFUEL STBY]
+zero direct AUTO/PUSH/idle sink=[] feedback=[AUTO REFUEL STBY]
+zero direct AUTO/NORM/idle sink=[] feedback=[AUTO REFUEL STBY]
+zero direct AUTO/SAVE/idle sink=[] feedback=[AUTO REFUEL STBY]
+park AUTO/STBY/idle sink=[] feedback=[FUEL SRC STBY]
+zero cycle AUTO/STBY/idle sink=[] feedback=[FUEL SRC STBY]
+zero OFF request AUTO/STBY/idle sink=[] feedback=[FUEL SRC STBY]
+zero services and tyre AUTO AUTO/STBY/idle sink=[] feedback=[TYRE CHANGE AUTO]
+positive services MAN/STBY/idle sink=[#clear,#cleartires,#fuel +1,#fuel -1,#fuel +10,#fuel -10,#fuel 0.01,#fuel +150,#fuel 0.01,#!fuel,#!t,#!fr,#!autofuel,#!ws,fixture,#t tc 0,#t tc 2,#cleartires] feedback=[PIT CMD CONFIRM FAIL]
+OFF direct OFF/STBY/idle sink=[] feedback=[]
+OFF enable request OFF/STBY/idle sink=[#fuel] feedback=[FUEL MAN STBY]
+before arming MAN/PUSH/idle sink=[#fuel 8] feedback=[REFUEL SET PUSH 8L]
+arm AUTO/PUSH/armed sink=[#fuel 8] feedback=[AUTO REFUEL SET PUSH 8L]
+after arming AUTO/NORM/armed sink=[#fuel 6] feedback=[AUTO REFUEL SET NORM 6L]
+cycle AUTO/PUSH/armed sink=[#fuel 8] feedback=[AUTO REFUEL SET PUSH 8L]
+unchanged AUTO/PUSH/armed sink=[] feedback=[AUTO REFUEL SET PUSH 8L]
+new lap AUTO/PUSH/armed sink=[#fuel 9] feedback=[AUTO FUEL 9L]
+cancel by DATA AUTO/STBY/idle sink=[] feedback=[FUEL DATA PLAN]
+disable request before mirror MAN/STBY/idle sink=[#-fuel] feedback=[REFUEL OFF]
+simulator takeover MAN/STBY/idle sink=[#fuel 6] feedback=[AUTO CANCELLED]
+full legacy flip MAN/STBY/idle sink=[#fuel 0.01] feedback=[REFUEL SET ZERO]
+silent recovery reused epoch=False
+matching garage identity MAN/STBY/idle sink=[#fuel +1] feedback=[REFUEL ADD 1L]
+team temporary AUTO/SAVE/idle sink=[] feedback=[AUTO REFUEL STBY]
+promoted MAN/STBY/idle sink=[] feedback=[]
+team positive AUTO/SAVE/armed sink=[#fuel 4] feedback=[AUTO REFUEL SET SAVE 4L]
+relief MAN/STBY/idle sink=[] feedback=[]
+same driver returns MAN/STBY/idle sink=[] feedback=[]
+before disconnect AUTO/NORM/armed sink=[#fuel 6] feedback=[AUTO REFUEL SET NORM 6L]
+offline DATA and reconnect MAN/STBY/idle sink=[] feedback=[FUEL DATA PLAN]
+before session change AUTO/PUSH/armed sink=[#fuel 8] feedback=[AUTO REFUEL SET PUSH 8L]
+retirement DataCorePlugin.GameRawData.SessionData.WeekendInfo.SessionID MAN/STBY/idle sink=[] feedback=[]
+before session change AUTO/PUSH/armed sink=[#fuel 8] feedback=[AUTO REFUEL SET PUSH 8L]
+retirement DataCorePlugin.GameRawData.SessionData.WeekendInfo.SubSessionID MAN/STBY/idle sink=[] feedback=[]
+before session change AUTO/PUSH/armed sink=[#fuel 8] feedback=[AUTO REFUEL SET PUSH 8L]
+retirement DataCorePlugin.GameRawData.Telemetry.SessionNum MAN/STBY/idle sink=[] feedback=[]
+before clearance loss AUTO/NORM/armed sink=[#fuel 6] feedback=[AUTO REFUEL SET NORM 6L]
+lost clearance during AUTO AUTO/NORM/armed sink=[] feedback=[AUTO REFUEL SET NORM 6L]
+clearance returns alone AUTO/NORM/armed sink=[] feedback=[AUTO REFUEL SET NORM 6L]
+next distinct crossing AUTO/NORM/armed sink=[#fuel 7] feedback=[AUTO FUEL 7L]
+expiry during preparation MAN/STBY/idle sink=[] feedback=[]
+before stale mirror AUTO/PUSH/armed sink=[#fuel 8] feedback=[AUTO REFUEL SET PUSH 8L]
+expired mirror MAN/STBY/idle sink=[] feedback=[AUTO REFUEL CANCELLED BY MFD]
+suppressed MAN/STBY/idle sink=[] feedback=[]
+unarmed unknown AUTO/NORM/idle sink=[] feedback=[AUTO REFUEL STBY]
+genuine zero AUTO/NORM/armed sink=[#fuel 0] feedback=[AUTO REFUEL SET NORM 0L]
+armed unknown AUTO/NORM/armed sink=[] feedback=[AUTO REFUEL SET NORM 0L]
+MFD takeover MAN/STBY/idle sink=[] feedback=[AUTO REFUEL CANCELLED BY MFD]
+temporary one-way MAX MAN/STBY/idle sink=[] feedback=[]
+pit approach MAX MAN/STBY/idle sink=[#fuel +500] feedback=[MAX REQUEST SENT]
+box and active service MAX veto, legacy add MAN/STBY/idle sink=[#fuel +1] feedback=[REFUEL ADD 1L]
+nominal full boundary MAN/STBY/idle sink=[] feedback=[FUEL MAX]
+clear headroom MAN/STBY/idle sink=[#fuel +500] feedback=[MAX REQUEST SENT]
+missing restriction MAN/STBY/idle sink=[] feedback=[MAX REQUEST SENT]
+AUTO MAX blocked AUTO/STBY/idle sink=[] feedback=[AUTO REFUEL STBY]
+MAX excludes ZERO and numeric MAN/STBY/idle sink=[#fuel +500] feedback=[PIT CMD SEND FAIL]
+numeric excludes MAX MAN/NORM/idle sink=[#fuel 6] feedback=[PIT CMD SEND FAIL]
+concurrent ZERO excludes MAX MAN/STBY/idle sink=[#fuel 0.01] feedback=[PIT CMD SEND FAIL]
+concurrent MAX excludes add MAN/STBY/idle sink=[#fuel +500] feedback=[PIT CMD SEND FAIL]
+nominal agreement MAN/STBY/idle sink=[#fuel +500] feedback=[MAX REQUEST SENT]
+disagreement MAN/STBY/idle sink=[] feedback=[MAX REQUEST SENT]
+nominal 1 percent MAN/STBY/idle sink=[#fuel +500] feedback=[MAX REQUEST SENT]
+less than 1 percent MAN/STBY/idle sink=[] feedback=[MAX REQUEST SENT]
+multi-stop override MAN/SAVE/idle sink=[#fuel +500] feedback=[REFUEL SAVE 12L >MAX]
+PASS checks=122
+Lala-Strategy Dash/DashOptions.djson Pit.FuelControl.CycleData=1
+Lala-Strategy Dash/FuelBurnDisplay.djson Pit.FuelRemove1=1
+Lala-Strategy Dash/Lala-Strategy Dash.djson MsgCx=2 Pit.ClearAll=2 Pit.FuelAdd1=3 Pit.FuelControl.CycleData=3 Pit.FuelControl.ModeCycle=4 Pit.FuelControl.SetNorm=2 Pit.FuelControl.SetPush=2 Pit.FuelControl.SetSave=2 Pit.FuelControl.SourceCycle=5 Pit.FuelRemove1=3 Pit.FuelSetMax=3 Pit.ToggleFastRepair=3 Pit.ToggleFuel=1 Pit.TyreControl.ModeCycle=4
+Lala-Strategy Dash/pitpopup.djson Pit.ClearAll=1 Pit.FuelAdd1=1 Pit.FuelRemove1=1 Pit.ToggleFastRepair=1 Pit.ToggleFuel=1 Pit.ToggleTiresAll=1
+Lala-Strategy 005 DEV\Lala-Strategy 005 DEV.djson CustomMessage01=1 CustomMessage02=1 CustomMessage03=1 CustomMessage04=1 CustomMessage05=1 CustomMessage06=1 CustomMessage07=1 CustomMessage08=1 CustomMessage09=1 CustomMessage10=1 MsgCx=1 Pit.ClearAll=3 Pit.FuelAdd1=5 Pit.FuelControl.CycleData=27 Pit.FuelControl.ModeCycle=27 Pit.FuelControl.SetNorm=2 Pit.FuelControl.SetPush=2 Pit.FuelControl.SetSave=2 Pit.FuelControl.SourceCycle=27 Pit.FuelRemove1=5 Pit.FuelSetMax=5 Pit.FuelSetZero=5 Pit.ToggleFastRepair=3 Pit.ToggleFuel=5 Pit.TyreControl.ModeCycle=25
+005 DEV guarded button formulas 78 including IsEnabled 56 enabled by mode [false,0,"Live","Record","Replay",null] [56,56,0,0,0,0]
