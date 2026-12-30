@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Lala • Test Director</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#080e16;--panel:#111d2d;--line:#293b54;--dim:#b3c5dd;--blue:#68ccff;--gold:#ffcc70;--green:#65e5a3;--red:#ff969d}
+body{margin:0;background:var(--bg);color:#f2f6ff;font:16px/1.42 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{margin:auto;max-width:1240px;padding:clamp(12px,2vw,26px)}
+header,.line,.row,nav,footer,.actions,.modes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.line{justify-content:space-between}
+header{margin-bottom:15px}
+strong{font-size:22px}
+b,.blue,.mode.active{color:var(--blue)}
+small,label,.tag,.eyebrow{font:bold 13px/1.4 ui-monospace,monospace;letter-spacing:1px;color:#9eb4d0}
+.tag{color:var(--gold);border:1px solid #775829;padding:6px 10px;border-radius:5px}
+button,select,input,textarea{font:inherit;color:inherit;border:1px solid #354d6a;border-radius:7px;min-height:44px;padding:9px 12px;max-width:100%}
+input,select,textarea{background:#0a1523;min-width:0;width:100%;font:500 16px/1.4 system-ui;letter-spacing:0;color:#f2f6ff}
+textarea{resize:vertical;min-height:68px}
+label{display:block}
+label :is(input,textarea,select){display:block;margin-top:5px}
+label:has([type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--blue);margin:0}
+button{font-weight:700;background:#20334a;cursor:pointer;touch-action:manipulation}
+button:hover:enabled{border-color:#88d8ff;background:#294461}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #ffcf80;outline-offset:2px}
+button.primary{background:var(--blue);color:#08111e;border-color:var(--blue)}
+button.primary:hover:enabled{background:#a6e5ff}
+button.active{background:#193d58;border-color:#67c9ff}
+.quiet,.modes button{background:transparent}
+.modes{gap:0}
+.modes button{font:700 14px monospace;letter-spacing:1px;border-radius:0;padding-inline:16px}
+.modes button:first-child{border-radius:7px 0 0 7px}
+.modes button:last-child{border-radius:0 7px 7px 0}
+.modes button+button{margin-left:-1px}
+.toolbar{border-top:1px solid var(--line);padding:14px 0;font-size:14px}
+.toolbar select{width:min(200px,45vw);font-weight:700}
+#state{color:var(--blue);text-transform:uppercase}
+nav,footer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+nav button{font-size:15px;text-align:left;padding:9px 13px}
+nav button span{float:right}
+section,.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:15px}
+article,dialog{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:clamp(15px,1.9vw,26px);min-width:0}
+section>article:first-child{border-top:4px solid #4ebfff}
+h1{font-size:clamp(28px,3vw,44px);line-height:1.1;margin:16px 0}
+h2,h3{margin:0 0 10px;line-height:1.25}
+p{color:#c2d1e5;margin:7px 0 15px}
+.actions>*{flex:1 1 auto}
+.actions button,footer button{min-height:52px}
+footer:has(>button:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)}
+.actions{margin-top:14px}
+.full{width:100%}
+#mark,.INCONCLUSIVE,.amber{color:var(--gold)}
+.PASS{color:var(--green)}
+.FAIL,.danger,#error{color:var(--red)}
+.obs>div{padding:10px 0;border-bottom:1px solid #30415a;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.obs span{color:var(--dim)}
+.obs strong{font-size:17px;text-align:right;min-width:0}
+.muted,.hint{font-size:14px;color:var(--dim)}
+.hint{margin:12px 0 0}
+.ledger,.block{margin-top:14px}
+.ledger{padding:14px 20px}
+.events{font:14px/1.6 monospace;color:#c0cfe4;max-height:180px;overflow:auto;margin-top:8px}
+.events>div{padding:4px 0;border-bottom:1px solid #243448}
+.events time{color:#91abc8}
+#notice{color:var(--gold);margin:0 0 10px}
+#notice:empty,#error:empty{display:none}
+#toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);padding:10px 18px;background:#172d46;border:1px solid var(--blue);border-radius:8px;pointer-events:none;max-width:90vw}
+[hidden]{display:none!important}
+dialog{width:min(1060px,96vw);max-width:none;max-height:94dvh;color:inherit}
+dialog::backdrop{background:#020910cc}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid>.wide{grid-column:1/-1}
+.editor{display:grid;grid-template-columns:minmax(200px,1fr) 2.3fr;gap:20px}
+.list button{text-align:left;width:100%;margin:0 0 6px}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+.flex{flex:1;min-width:110px}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.summary>div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:13px}
+.summary strong{display:block;font-size:28px}
+.review{padding:17px 21px;margin:10px 0}
+.review p{margin-bottom:6px;white-space:pre-wrap}
+.strip{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-top:12px}
+.segment{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--blue);background:#0c1725}
+@media(max-height:820px) and (min-width:761px){
+ main{padding-block:12px} header{margin-bottom:10px} .toolbar{padding:9px 0}
+ article{padding:14px 18px} h1{margin:10px 0} .obs>div{padding:7px 0}
+ nav,footer{margin:9px 0} .actions{margin-top:10px} .ledger{margin-top:10px}
+}
+@media(max-width:960px){
+ .toolbar button,.toolbar select{padding-inline:9px;font-size:14px}
+ .modes button{padding-inline:10px} .actions button{font-size:14px;padding-inline:8px}
+ .obs>div{flex-wrap:wrap;gap:4px} section{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+}
+@media(max-width:760px){
+ section,.split,.editor{grid-template-columns:1fr} nav,footer,.summary{grid-template-columns:1fr 1fr}
+ .toolbar select{width:100%} .tag{font-size:11px} header strong{font-size:19px}
+ .grid{grid-template-columns:1fr} .modes{width:100%} .modes button{flex:1}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <strong><b>/// LALA</b> &nbsp; TEST DIRECTOR</strong>
+ <div class="modes" aria-label="Mode">
+  <button class="mode" id="direct">DIRECT</button><button class="mode" id="observe">OBSERVE</button><button class="mode" id="review">REVIEW</button>
+ </div>
+ <span class="tag">OFFLINE · NO LIVE LINK</span>
+</header>
+<div class="line toolbar">
+ <div class="row"><select id="campaign" aria-label="Test card"></select><button id="edit">Library &amp; editor</button></div>
+ <div class="row"><button id="fresh" class="quiet">New session</button><button id="load">Open JSON</button><button id="save">Save session</button></div>
+</div>
+<div id="notice" role="alert"></div>
+<div class="line"><small id="context"></small><small id="state"></small></div>
+<div id="content"></div>
+<div id="log"></div>
+<p class="muted">MARK records a local annotation only. No SimHub receipt, Snapshot, telemetry or simulator response. Save a session file before closing.</p>
+</main>
+<input hidden type="file" accept=".json,application/json" id="file">
+<dialog id="dialog" aria-labelledby="heading"></dialog>
+<div id="toast" role="status" hidden></div>
+<script id="examples" type="application/json">
+{
+  "schema": "lala.library/1",
+  "cards": [
+    {
+      "id": "strategy", "revision": 1, "title": "Strategy",
+      "description": "Fuel, stint planning, pit service and race distance.",
+      "points": [
+        {
+          "id": "fuel", "title": "Fuel burn", "enabled": true,
+          "instruction": "Check the fuel burn",
+          "initial": "Dry stint · three clean laps. Use the synthetic fuel sample on the right.",
+          "expected": "The stable burn should be within 0.05 L/lap of 2.60 L/lap.",
+          "ack": true, "limitSec": 0,
+          "condition": {"key": "Fuel.LiveFuelPerLap_Stable", "unit": "L/lap", "target": 2.6, "tolerance": 0.05, "sample": 2.62, "maxAgeSec": 5}
+        },
+        {
+          "id": "stint", "title": "Stint plan", "enabled": true,
+          "instruction": "Review the remaining stints",
+          "initial": "Synthetic plan · current stint in progress, two more stints scheduled.",
+          "expected": "The plan shows two future stints and lists the current stint separately.",
+          "ack": true, "limitSec": 0, "condition": null
+        },
+        {
+          "id": "service", "title": "Pit service", "enabled": true,
+          "instruction": "Compare the service timer",
+          "initial": "Synthetic stop · the supplied 21.4 s sample is deliberately outside the expected range.",
+          "expected": "The in-box timer reads 20.0 s ± 0.5 s at this checkpoint.",
+          "ack": false, "limitSec": 60,
+          "condition": {"key": "Pit.Box.ElapsedSec", "unit": "s", "target": 20, "tolerance": 0.5, "sample": 21.4, "maxAgeSec": 3}
+        },
+        {
+          "id": "distance", "title": "Race distance", "enabled": true,
+          "instruction": "Verify the final lap count",
+          "initial": "Synthetic 30-lap event · final classification missing. Try submitting the blank sample.",
+          "expected": "Look for 30 completed laps. Record inconclusive if the classification is missing.",
+          "ack": false, "limitSec": 0,
+          "condition": {"key": "synthetic.completedLaps", "unit": "laps", "target": 30, "tolerance": 0, "sample": null, "maxAgeSec": 5}
+        }
+      ]
+    },
+    {
+      "id": "engineer", "revision": 1, "title": "Race Engineer",
+      "description": "Traffic, competitor pace, current stint and pit events.",
+      "points": [
+        {
+          "id": "traffic", "title": "Traffic", "enabled": true,
+          "instruction": "Check the car ahead",
+          "initial": "Synthetic track order · car 12 ahead by 0.8 s, car 54 behind by 1.4 s.",
+          "expected": "The nearest car ahead is 12. The car behind is listed separately.",
+          "ack": true, "limitSec": 0, "condition": null
+        },
+        {
+          "id": "pace", "title": "Competitor", "enabled": true,
+          "instruction": "Check the rival pace delta",
+          "initial": "Synthetic comparison · the rival is slower. Try a stale sample first.",
+          "expected": "A positive 0.30 s/lap delta is shown within 0.05 s/lap.",
+          "ack": false, "limitSec": 0,
+          "condition": {"key": "RE.Ahead.PaceDeltaSec", "unit": "s/lap", "target": 0.3, "tolerance": 0.05, "sample": 0.31, "maxAgeSec": 4}
+        },
+        {
+          "id": "laps", "title": "Stint", "enabled": true,
+          "instruction": "Check the stint counter",
+          "initial": "Synthetic stint · 12 completed laps. Hold, resume and submit a fresh sample.",
+          "expected": "The stint counter reads exactly 12 laps.",
+          "ack": true, "limitSec": 90,
+          "condition": {"key": "RE.StintLaps", "unit": "laps", "target": 12, "tolerance": 0, "sample": 12, "maxAgeSec": 5}
+        },
+        {
+          "id": "pit", "title": "Pit event", "enabled": true,
+          "instruction": "Check the recorded stop",
+          "initial": "Synthetic timeline · lane entry, service, lane exit. Repeat to record a second assessment.",
+          "expected": "One stop is listed. Lane entry and exit are separate events.",
+          "ack": false, "limitSec": 0, "condition": null
+        }
+      ]
+    },
+    {
+      "id": "dashboard", "revision": 1, "title": "Dashboard",
+      "description": "Visual checks using this offline display as a synthetic fixture.",
+      "points": [
+        {"id":"contrast","title":"Readability","enabled":true,"instruction":"Read the current instruction","initial":"Landscape display · view from the intended seating position.","expected":"The title, point number and instruction are legible at a glance.","ack":true,"limitSec":0,"condition":null},
+        {"id":"state","title":"Display state","enabled":true,"instruction":"Check the held state","initial":"Press HOLD, inspect the status, then press RESUME.","expected":"The hold is clearly labelled and the timer stops. Resume restores the controls.","ack":false,"limitSec":0,"condition":null},
+        {"id":"navigation","title":"Navigation","enabled":true,"instruction":"Check the point tabs","initial":"Save the session here. Open that JSON again and resume.","expected":"The third point stays selected. The first two results are preserved.","ack":false,"limitSec":0,"condition":null},
+        {"id":"touch","title":"Touch targets","enabled":true,"instruction":"Confirm the controls","initial":"Use MARK once and inspect the local ledger.","expected":"A single local annotation appears without changing the active point.","ack":true,"limitSec":0,"condition":null}
+      ]
+    }
+  ]
+}
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const copy = obj => JSON.parse(JSON.stringify(obj));
+const uuid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join('');
+const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const pad = n => String(n).padStart(2,'0');
+const duration = ms => pad(Math.floor(ms/60000))+':'+pad(Math.floor(ms/1000)%60);
+const verdicts = ['PASS','FAIL','INCONCLUSIVE'];
+const librarySchema='lala.library/1', sessionSchema='lala.session/1', resultSchema='lala.results/1';
+const demand = (ok,msg='Invalid session history') => { if(!ok) throw new Error(msg); };
+const numeric = n => typeof n==='number' && Number.isFinite(n) && Math.abs(n)<=1e9;
+const integer = (n,min,max) => Number.isSafeInteger(n) && n>=min && n<=max;
+const string = (s,max=1000,empty=false) => typeof s==='string' && s.length<=max && (empty||s.trim().length>0);
+const validId = id => typeof id==='string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(id);
+function fields(obj,names){
+ const keys=names?names.split(' '):[];
+ demand(obj && Object.getPrototypeOf(obj)===Object.prototype && Object.keys(obj).length===keys.length &&
+  keys.every(k=>Object.hasOwn(obj,k)), 'Expected only these fields: '+names);
+}
+function uniqueIds(list,max){
+ demand(Array.isArray(list)&&list.length>0&&list.length<=max,'Expected 1–'+max+' entries');
+ const seen=new Set();
+ for(const item of list){
+  demand(validId(item?.id)&&!seen.has(item.id),'Missing, duplicate or invalid ID: '+item?.id);
+  seen.add(item.id);
+ }
+}
+function validateCard(card){
+ fields(card,'id revision title description points');
+ demand(validId(card.id)&&integer(card.revision,1,999999)&&string(card.title,80)&&string(card.description,500,true),'Check the card title, revision and description');
+ uniqueIds(card.points,100);
+ for(const p of card.points){
+  fields(p,'id title enabled instruction initial expected ack limitSec condition');
+  demand(string(p.title,60)&&string(p.instruction,500)&&string(p.initial)&&string(p.expected)&&
+   typeof p.ack==='boolean'&&typeof p.enabled==='boolean'&&integer(p.limitSec,0,86400),'Check point '+p.id+' for missing text or an invalid time limit');
+  const c=p.condition;
+  if(c!==null){
+   fields(c,'key unit target tolerance sample maxAgeSec');
+   demand(string(c.key,100)&&string(c.unit,24)&&numeric(c.target)&&numeric(c.tolerance)&&c.tolerance>=0&&
+    (c.sample===null||numeric(c.sample))&&integer(c.maxAgeSec,1,3600),'Invalid synthetic condition on '+p.id);
+  }
+ }
+ demand(card.points.some(p=>p.enabled),'Enable at least one point');
+}
+function validateLibrary(lib){
+ fields(lib,'schema cards');
+ demand(lib.schema===librarySchema,'Unsupported library version');
+ uniqueIds(lib.cards,40);
+ lib.cards.forEach(validateCard);
+ return lib;
+}
+// JSON.parse alone silently keeps the last duplicate member.
+function parseFile(text){
+ const data=JSON.parse(text), stack=[];
+ for(const [token] of text.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}\[\]]/g)){
+  if(token==='{'||token==='[') stack.push(new Set());
+  else if(token==='}'||token===']') stack.pop();
+  else if(token.endsWith(':')){
+   const key=JSON.parse(token.slice(0,-1));
+   demand(!stack.at(-1).has(key),'Duplicate JSON key: '+key);
+   stack.at(-1).add(key);
+  }
+  demand(stack.length<20,'JSON is too deeply nested');
+ }
+ return data;
+}
+// A portable record contains the frozen card and the events. State is rebuilt on import.
+const enabled = s => s.mode==='DIRECT'?s.card.points.filter(p=>p.enabled):[];
+const point = s => enabled(s)[s.index];
+const current = s => s.attempts.at(-1);
+const attemptsFor = (s,id) => s.attempts.filter(a=>a.point===id);
+function newRun(id,mode,card,metadata){
+ validateCard(card);
+ fields(metadata,'vehicle circuit label');
+ demand(validId(id)&&['DIRECT','OBSERVE'].includes(mode)&&Object.values(metadata).every(x=>string(x,120,true)),'Invalid session details');
+ return {id,mode,card:copy(card),metadata,events:[],attempts:[],index:0,held:false,ended:false,elapsed:0};
+}
+function openAttempt(s,ms){
+ const p=point(s);
+ s.attempts.push({id:s.attempts.length+1,point:p.id,start:ms,ackAt:null,expected:p.expected,
+  assessment:null,actual:'',result:null,finished:null});
+ s.floor=ms;
+}
+function decide(a,ms,result,assessment,actual){
+ Object.assign(a,{finished:ms,result,assessment,actual});
+}
+function advance(s,ms){
+ if(s.index+1===enabled(s).length) s.ended=true;
+ else {s.index++; openAttempt(s,ms);}
+}
+function expiry(s){
+ const a=current(s),p=point(s);
+ if(!a||a.result||!p.limitSec||(p.ack&&a.ackAt===null)) return Infinity;
+ return (a.ackAt??a.start)+p.limitSec*1000;
+}
+function same(a,b){
+ if(a===b) return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b)) return false;
+ return Object.keys(a).length===Object.keys(b).length && Object.keys(a).every(k=>Object.hasOwn(b,k)&&same(a[k],b[k]));
+}
+// Only a submitted, in-scope synthetic sample can resolve an automatic check.
+function evaluate(c,d,windowMs){
+ fields(d,'key unit value ageMs quality source');
+ demand(d.key===c.key && d.unit===c.unit && d.source==='synthetic' && (d.value===null||numeric(d.value)) &&
+  integer(d.ageMs,0,1e12)&&['valid','invalid'].includes(d.quality),'Invalid synthetic input');
+ if(d.quality!=='valid') return 'INVALID';
+ if(d.value===null) return 'MISSING';
+ if(d.ageMs>c.maxAgeSec*1000) return 'STALE';
+ if(d.ageMs>windowMs) return 'OUTSIDE ATTEMPT';
+ // Compare decimal inputs in a shared integer scale, including tolerance boundaries.
+ const parts=[d.value,c.target,c.tolerance].map(n=>{
+  const [mantissa,exp='0']=String(n).split('e');
+  return [BigInt(mantissa.replace('.','')),Number(exp)-(mantissa.split('.')[1]?.length||0)];
+ });
+ const power=Math.min(...parts.map(p=>p[1]));
+ const [v,t,r]=parts.map(([n,e])=>n*10n**BigInt(e-power));
+ return v>=t-r&&v<=t+r?'PASS':'FAIL';
+}
+function apply(s,type,data,ms,utc){
+ const a=current(s), p=point(s), deadline=expiry(s);
+ const active=!s.held&&!s.ended, pending=active&&a&&!a.result;
+ const ready=pending&&(!p.ack||a.ackAt!==null);
+ demand(integer(ms,s.elapsed,Number.MAX_SAFE_INTEGER)&&(!s.held&&!s.ended||ms===s.elapsed));
+ demand(!!s.events.length===(type!=='START') && (ms<deadline||type==='TIMEOUT'));
+ const e={seq:s.events.length+1,session:s.id,point:p?.id??null,attempt:a?.id??null,utc,ms,type,data,outcome:''};
+ if(!['NOTE','SAMPLE','ASSESS','OBSERVATION'].includes(type)) fields(data,'');
+ switch(type){
+  case 'START':
+   demand(ms===0);
+   if(p) {openAttempt(s,0); e.attempt=1;}
+   break;
+  case 'ACK':
+   demand(pending&&p.ack&&a.ackAt===null);
+   a.ackAt=ms; s.floor=ms; break;
+  case 'SAMPLE': {
+   demand(ready&&p.condition);
+   e.outcome=evaluate(p.condition,data,ms-s.floor);
+   if(verdicts.includes(e.outcome)){
+    decide(a,ms,e.outcome,'synthetic automatic',data.value+' '+data.unit);
+    if(e.outcome==='PASS') advance(s,ms);
+   }
+   break;
+  }
+  case 'ASSESS':
+   fields(data,'result actual');
+   demand(pending&&verdicts.includes(data.result)&&string(data.actual,1000,true));
+   demand(data.result==='INCONCLUSIVE'||(ready&&!p.condition&&data.actual.trim()),'Enter the actual observation first');
+   e.outcome=data.result;
+   decide(a,ms,data.result,'manual',data.actual.trim()||'Evidence insufficient');
+   break;
+  case 'TIMEOUT':
+   demand(ready&&ms===deadline);
+   decide(a,ms,'INCONCLUSIVE','time limit','Time limit reached');
+   e.outcome=a.result; break;
+  case 'NEXT': demand(active&&a?.result); advance(s,ms); break;
+  case 'REPEAT':
+   demand(active&&a);
+   if(!a.result) decide(a,ms,'INCONCLUSIVE','manual','Repeated before assessment');
+   e.outcome=a.result+' → attempt '+(a.id+1);
+   openAttempt(s,ms); break;
+  case 'HOLD': demand(active); s.held=true; break;
+  case 'RESUME': demand(s.held&&!s.ended); s.held=false; s.floor=ms; break;
+  case 'SAVE': case 'OPEN':
+   if(type==='OPEN')demand(s.held||s.ended);
+   if(!s.ended) s.held=true;
+   break;
+  case 'MARK': demand(!s.ended); e.outcome='Local annotation only'; break;
+  case 'OBSERVATION':
+   fields(data,'key value source');
+   demand(active&&s.mode==='OBSERVE'&&string(data.key,100)&&string(data.value,200)&&data.source==='synthetic');
+   break;
+  case 'NOTE': {
+   fields(data,'note reference attempt');
+   demand(string(data.note,1000,true)&&string(data.reference,500,true)&&(data.note.trim()||data.reference.trim()),'Enter a note or evidence reference');
+   demand(data.attempt===null||integer(data.attempt,1,s.attempts.length));
+   e.attempt=data.attempt; e.point=s.attempts[data.attempt-1]?.point??null; break;
+  }
+  case 'END': demand(!s.ended); s.ended=true; s.held=false; break;
+  default: throw new Error('Unknown session action');
+ }
+ s.elapsed=ms; s.events.push(e);
+ return e;
+}
+function summary(s){
+ if(s.mode==='OBSERVE')return [];
+ return s.card.points.map(p=>{
+  const history=attemptsFor(s,p.id);
+  return {point:p.id,title:p.title,expected:p.expected,condition:p.condition,
+   status:!p.enabled?'DISABLED':history.at(-1)?.result||'OUTSTANDING',attempts:history};
+ });
+}
+const limits='Standalone offline exercise. Observations are synthetic or manual. MARK is a local annotation only. No simulator, plugin or dashboard qualification.';
+function portable(s,schema=sessionSchema){
+ return {schema,limits,id:s.id,mode:s.mode,metadata:s.metadata,card:s.card,events:s.events,
+  state:{elapsedMs:s.elapsed,held:s.held,ended:s.ended,position:point(s)?.id??null},results:summary(s)};
+}
+function restore(obj){
+ demand([sessionSchema,resultSchema].includes(obj.schema)&&Array.isArray(obj.events)&&obj.events.length>0&&obj.events.length<=50000,'Unsupported session or result file');
+ const s=newRun(obj.id,obj.mode,obj.card,obj.metadata);
+ for(const e of obj.events){
+  demand(string(e.utc,30)&&new Date(e.utc).toISOString()===e.utc);
+  demand(same(e,apply(s,e.type,e.data,e.ms,e.utc)),'Event is inconsistent at row '+e.seq);
+ }
+ demand((s.held||s.ended)&&same(portable(s,obj.schema),obj),'Session results or position disagree with history');
+ return s;
+}
+function describe(e){
+ const d=e.data;
+ switch(e.type){
+  case 'SAMPLE': return 'Synthetic · '+d.key+' = '+(d.value??'missing')+' '+d.unit+' · age '+d.ageMs+' ms · '+d.quality;
+  case 'OBSERVATION': return 'Synthetic · '+d.key+' = '+d.value;
+  case 'ASSESS': return 'Manual · '+(d.actual.trim()||'Evidence insufficient');
+  case 'NOTE': return [d.note,d.reference&&'Evidence: '+d.reference].filter(Boolean).join(' · ');
+  case 'OPEN': return 'Session file reopened';
+  case 'SAVE': return 'Session export requested';
+  default: return '';
+ }
+}
+function eventText(e){
+ return [e.point&&e.point+' / A'+e.attempt,e.type,describe(e),e.outcome].filter(Boolean).join(' · ');
+}
+function rule(p){
+ const c=p.condition;
+ return c?c.key+' = '+c.target+' ± '+c.tolerance+' '+c.unit+' · age ≤ '+c.maxAgeSec+' s':'Manual assessment';
+}
+function report(s){
+ const out=['LALA  /  TEST DIRECTOR     '+s.mode, limits, '',
+  s.metadata.label+' · '+s.metadata.vehicle+' / '+s.metadata.circuit,
+  'Session '+s.id+' · '+(s.ended?'Ended':s.held?'Held':'Running')+' · '+s.elapsed+' active ms',
+  'Card '+s.card.title+' ('+s.card.id+' v'+s.card.revision+')',s.card.description,''];
+ for(const row of summary(s)){
+  const p=s.card.points.find(p=>p.id===row.point);
+  out.push(row.status+'  /  '+row.title+' ['+row.point+']',p.instruction,'Initial: '+p.initial,'Expected: '+row.expected,rule(p));
+  for(const a of row.attempts) out.push('  A'+a.id+' · '+(a.result||'OUTSTANDING')+' · '+(a.assessment||'unassessed')+
+    ' · Actual: '+(a.actual||'—')+' · ACK: '+(a.ackAt===null?'—':a.ackAt+' ms'));
+  out.push('');
+ }
+ out.push('TIMELINE  /  UTC · ACTIVE MS · POINT / ATTEMPT');
+ for(const e of s.events) out.push(e.utc+'  +'+e.ms+'  '+eventText(e));
+ return out.join('\n');
+}
+
+let library=validateLibrary(JSON.parse($('examples').textContent)),selected=0,run=null,view='DIRECT';
+let metadata={vehicle:'McLaren 720S GT3 Evo',circuit:'Lime Rock Classic',label:'Synthetic practice'};
+let anchor=0,dirty=false,toastTimer,libraryDirty=false;
+const cardNow=()=>run?.card||library.cards[selected];
+const on=(id,fn)=>{if($(id)) $(id).onclick=fn;};
+const disabled=flag=>flag?'disabled':'';
+function toast(message){
+ $('toast').hidden=false; $('toast').textContent=message;
+ clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').hidden=true,3200);
+}
+function warn(message=''){ $('notice').textContent=message; }
+function download(name,content){
+ const text=typeof content==='string';
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([text?content:JSON.stringify(content,null,2)],{type:text?'text/plain':'application/json'}));
+ a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function elapsed(){
+ return run.elapsed+(run.held||run.ended?0:Math.max(0,Math.floor(performance.now()-anchor)));
+}
+function log(type,data={},ms=elapsed()){
+ if(ms>=expiry(run)&&type!=='TIMEOUT'){
+  log('TIMEOUT',{},expiry(run));
+  if(['ASSESS','SAMPLE'].includes(type)){draw();throw new Error('Time limit reached');}
+ }
+ const e=apply(run,type,data,ms,new Date().toISOString());
+ anchor=performance.now(); dirty=true;
+ return e;
+}
+function checkTimeout(){
+ if(!run||run.held||run.ended||elapsed()<expiry(run)) return false;
+ log('TIMEOUT',{},expiry(run)); pendingNote(); draw(); toast('Time limit reached · inconclusive'); return true;
+}
+function pendingNote(){
+ if(!$('note')||!($('note').value.trim()||$('ref').value.trim()))return;
+ const attempt=$('attach')?Number($('attach').value)||null:current(run)?.id??null;
+ log('NOTE',{note:$('note').value,reference:$('ref').value,attempt});
+ $('note').value='';$('ref').value='';
+}
+function action(type,data={}){
+ if(checkTimeout()) return;
+ warn();
+ try{
+  if(type!=='MARK')pendingNote();
+  const e=log(type,data);
+  if(type==='SAMPLE'){
+   if(e.outcome==='PASS') toast('Synthetic PASS · '+e.point);
+   if(!verdicts.includes(e.outcome)){
+    renderLog();warn(e.outcome+' · sample excluded. Submit new evidence or record INCONCLUSIVE.');return;
+   }
+  }
+  if(type==='MARK') {renderLog();toast('Local MARK recorded');return;}
+  if(run.ended) view='REVIEW';
+  draw();
+ }catch(err){warn(err.message);}
+}
+function clock(){
+ if(!run||checkTimeout())return;
+ const ms=elapsed(),due=expiry(run);
+ if($('clock')) $('clock').textContent=duration(ms);
+ if($('due')) $('due').textContent=Number.isFinite(due)?Math.ceil((due-ms)/1000)+' s left':'';
+}
+function start(mode){
+ if(run)return;
+ run=newRun(uuid(),mode,library.cards[selected],copy(metadata)); view=mode;
+ log('START',{},0); draw();
+}
+function exportRun(schema){
+ checkTimeout();
+ pendingNote();
+ log('SAVE');
+ const name='TD-'+run.id.slice(0,8)+'-'+run.events.length;
+ if(schema==='text') download(name+'-report.txt',report(run));
+ else {download(name+(schema===sessionSchema?'-session':'-results')+'.json',portable(run,schema));dirty=false;}
+ draw();
+ toast((run.ended?'':'Held · ')+(schema==='text'?'Text report':'Portable JSON')+' download requested');
+}
+function option(v,t,yes){return `<option value="${esc(v)}" ${yes?'selected':''}>${esc(t)}</option>`;}
+function confirmReplace(){
+ return !run||confirm('Replace the open session? Save a portable JSON file first to keep any changes.');
+}
+function newSession(){
+ if(!confirmReplace())return;
+ run=null;dirty=false;view='DIRECT';warn();draw();
+}
+function choose(mode){
+ if(mode===view)return;
+ if(run){checkTimeout();pendingNote();}
+ if(!run){view=mode;draw();return;}
+ if(mode==='REVIEW'){
+  if(!run.held&&!run.ended) log('HOLD');
+  view=mode;
+ }else if(!run.ended&&mode===run.mode)view=mode;
+ else return;
+ draw();
+}
+function controls(s){
+ const a=s&&current(s),locked=!s||s.held,obs=view==='OBSERVE';
+ return `<footer>
+ <button id="mark" ${disabled(!s)}>◆ MARK</button>
+ <button id="hold" ${disabled(!s)}>${s?.held?'▶︎ RESUME':'II HOLD'}</button>
+ ${obs?'':`<button id="repeat" ${disabled(locked)}>↻ REPEAT</button>
+ <button class="primary" id="next" ${disabled(locked||!a?.result)}>${s&&s.index===enabled(s).length-1?'FINISH':'NEXT'} →</button>`}
+ ${obs?'<button class="danger" id="end">END TEST</button>':''}
+ </footer>`;
+}
+function observation(k,v){return `<div><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`;}
+function directPanel(){
+ const s=run, card=cardNow(),list=card.points.filter(p=>p.enabled),i=s?.index??0,p=list[i],c=p.condition;
+ const a=s&&current(s),done=a?.result,ack=p.ack&&a?.ackAt==null;
+ const last=s?.events.findLast(e=>e.type==='SAMPLE'&&e.attempt===a.id);
+ const resumed=s?.events.some(e=>e.attempt===a.id&&e.type==='RESUME');
+ const tabs=list.map((t,j)=>{
+  const status=s&&attemptsFor(s,t.id).at(-1)?.result;
+  return `<button data-preview="${j}" class="${i===j?'active':''}" title="View point details">
+    ${status?`<span class="${status}">${{PASS:'✓',FAIL:'✕',INCONCLUSIVE:'?'}[status]}</span>`:''}${pad(j+1)} · ${esc(t.title)}</button>`;
+ }).join('');
+ const blocked=!s||s.held||ack||done;
+ let task='';
+ if(!s) task=`<div class="actions"><button id="start" class="primary">Start test →</button><button id="setup">Session details</button></div>`;
+ else if(s.held) task='<div class="segment amber">On hold · Resume to continue this attempt.</div>';
+ else if(done) task=`<div class="segment"><strong class="${done}">${done}</strong> · ${esc(a.assessment)}<br>${esc(a.actual)}</div>`;
+ else {
+  if(ack)task='<button class="primary full" id="ack">Acknowledge &amp; begin</button>';
+  else if(!c)task=`<label>ACTUAL OBSERVATION<input id="actual" maxlength="1000" placeholder="Describe what you observed"></label>`;
+  task+=`<div class="actions">${!c?`<button class="PASS" id="pass" ${disabled(ack)}>PASS</button><button id="fail" class="FAIL" ${disabled(ack)}>FAIL</button>`:''}
+    <button id="inconclusive" class="INCONCLUSIVE">INCONCLUSIVE</button></div>`;
+ }
+ return `<nav aria-label="Test point details">${tabs}</nav>
+ <section>
+ <article>
+  <div class="line"><small>TEST POINT ${pad(i+1)} / ${pad(list.length)}</small>
+   <small>${s?'ATTEMPT '+attemptsFor(s,p.id).length:'PREVIEW'} <span class="amber" id="due"></span></small></div>
+  <h1>${esc(p.instruction)}</h1>
+  <p>${esc(p.initial)}</p>
+  <small>ACCEPTANCE CHECK</small><p>${esc(p.expected)}</p>
+  ${task}
+ </article>
+ <article>
+  <div class="line"><small>OBSERVATIONS</small><small class="${c?'blue':'amber'}">${c?'SYNTHETIC · AUTO':'MANUAL'}</small></div>
+  ${c?`<p class="hint">${esc(c.key)}</p>
+   <div class="obs">${observation('Target',c.target+' ± '+c.tolerance+' '+c.unit)}
+    ${observation('Maximum age',c.maxAgeSec+' s')}</div>
+   <div class="grid block">
+    <label>VALUE · ${esc(c.unit)}<input id="value" type="number" step="any" value="${resumed?'':c.sample??''}" placeholder="Missing" ${disabled(blocked)}></label>
+    <label>AGE · SECONDS<input type="number" min="0" step="0.001" value="0" id="age" ${disabled(blocked)}></label>
+   </div>
+   <div class="strip"><label class="flex"><input id="invalid" type="checkbox" ${disabled(blocked)}>Invalid sample</label>
+   <button id="sample" ${disabled(blocked)} class="${blocked?'':'primary'}">Submit sample →</button></div>
+   <p class="hint ${last?'amber':''}">${last?esc(describe(last))+' · '+last.outcome:!s?'A valid match advances automatically.':ack?'Acknowledge before submitting a sample.':'Enter a synthetic reading. Blank values count as missing.'}</p>`:
+   `<div class="obs">${observation('Assessment','Driver confirmed')+observation('Acknowledgement',!p.ack?'Optional':ack?'Required':'Recorded')+observation('Time limit',p.limitSec?p.limitSec+' s':'None')+observation('Evidence','Local only')}</div>
+   <p class="hint">Record what you see. Choose INCONCLUSIVE when the evidence is insufficient.</p>`}
+ </article>
+ </section>${controls(s)}`;
+}
+function observePanel(){
+ return `<section class="block"><article><small>PASSIVE · OFFLINE</small><h1>Observation log</h1>
+ <p>Private notes, local markers and synthetic readings only. No live monitoring or test prompts.</p>
+ ${!run?'<div class="actions"><button class="primary" id="start">Start observation</button><button id="setup">Session details</button></div>':
+ `<div class="grid"><label>PARAMETER<input id="key" maxlength="100"></label><label>VALUE &amp; UNIT<input id="reading" maxlength="200"></label></div>
+ <button class="block" id="observeValue" ${disabled(run.held)}>Log synthetic observation</button>`}</article>
+ <article><small>SESSION DETAILS</small><div class="obs">${observation('Label',metadata.label)+observation('Vehicle',metadata.vehicle)+observation('Circuit',metadata.circuit)+observation('Live source','None')}</div></article></section>
+ ${run?controls(run):''}`;
+}
+function reviewPanel(){
+ const rows=summary(run);
+ const notes=new Map();
+ for(const e of run.events){
+  if(e.type!=='NOTE')continue;
+  if(!notes.has(e.attempt))notes.set(e.attempt,[]);
+  notes.get(e.attempt).push(describe(e));
+ }
+ const annotations=id=>(notes.get(id)||[]).map(n=>`<p class="segment muted">${esc(n)}</p>`).join('');
+ return `<div class="line block"><h2>Session review</h2>
+ <div class="row">${run.ended?'':'<button id="back">Return to session</button>'}
+ <button id="text">Text report</button><button id="json" class="primary">JSON results</button></div></div>
+ <p class="muted">${esc(run.metadata.label)} · ${esc(run.card.title)} v${run.card.revision} · ${run.id}<br>${limits}</p>
+ ${annotations(null)}
+ ${rows.length?`<div class="summary">${[...verdicts,'OUTSTANDING'].map(v=>`<div><small>${v}</small><strong class="${v}">${rows.filter(r=>r.status===v).length}</strong></div>`).join('')}</div>`:'<p>Passive session · no test points scored.</p>'}
+ ${rows.map(r=>`<article class="review"><div class="line"><strong>${esc(r.title)}</strong><b class="${r.status}">${r.status}</b></div>
+ <p>Expected · ${esc(r.expected)}</p><small>${esc(rule(r))}</small>
+ ${r.attempts.map(a=>`<p><b>A${a.id}</b> · ${esc(a.assessment||'Unassessed')} · <span class="${a.result}">${a.result||'OUTSTANDING'}</span> · ${esc(a.actual||'No result')}</p>${annotations(a.id)}`).join('')}
+ </article>`).join('')}`;
+}
+function renderLog(){
+ if(!run){$('log').innerHTML='';return;}
+ const items=run.events.slice().reverse();
+ $('events').innerHTML=items.map(e=>`<div><time>${e.utc.slice(11,23)} · +${e.ms} ms</time> &nbsp; ${esc(eventText(e))}</div>`).join('');
+ $('events').scrollTop=0;
+}
+function ledger(){
+ if(!run)return '';
+ const options=run.attempts.map(a=>option(a.id,'A'+a.id+' · '+a.point,!run.ended&&a===current(run))).join('');
+ return `<article class="ledger">
+  <div class="line"><small>EVENT LOG · UTC / ACTIVE TIME</small>
+   ${run.ended||view==='OBSERVE'?'':'<button class="danger quiet" id="end">END TEST</button>'}</div>
+  <div class="events" id="events" tabindex="0"></div>
+  <div class="strip">
+   ${view==='REVIEW'?`<select class="flex" aria-label="Attach note to" id="attach"><option value="">Session</option>${options}</select>`:''}
+   <label class="flex">NOTE / DISCREPANCY<input id="note" maxlength="1000"></label>
+   <label class="flex">EVIDENCE REFERENCE<input id="ref" maxlength="500" placeholder="File or reference ID"></label>
+   <button id="annotate">Add note</button>
+  </div></article>`;
+}
+function draw(){
+ warn();
+ const card=cardNow(),s=run;
+ $('campaign').innerHTML=s?option(0,card.title,true):library.cards.map((c,i)=>option(i,c.title,i===selected)).join('');
+ $('campaign').disabled=!!s; $('save').disabled=!s; $('edit').disabled=!!s&&!s.ended;
+ $('fresh').disabled=!s;
+ for(const mode of ['DIRECT','OBSERVE','REVIEW']){
+  const el=$(mode.toLowerCase());
+  el.classList.toggle('active',view===mode);
+  el.disabled=mode==='REVIEW'?!s:!!s&&(s.ended||mode!==s.mode);
+ }
+ $('context').textContent=[metadata.vehicle,metadata.circuit,card.title+' · v'+card.revision].filter(Boolean).join('  /  ').toUpperCase();
+ const progress=s?.mode==='DIRECT'?summary(s).filter(r=>verdicts.includes(r.status)).length+' / '+enabled(s).length+' COMPLETE · ':'';
+ $('state').innerHTML=s?`${s.ended?'ENDED':s.held?'ON HOLD':s.mode} · ${progress}<span id="clock"></span>`:'READY · '+view;
+ $('content').innerHTML=(view==='REVIEW'?reviewPanel():view==='DIRECT'?directPanel():observePanel())+ledger();
+ renderLog();clock();bindControls();
+}
+function bindControls(){
+ on('start',()=>start(view)); on('setup',setup);
+ on('back',()=>choose(run.mode));
+ on('mark',()=>action('MARK'));
+ on('ack',()=>action('ACK'));
+ on('repeat',()=>action('REPEAT'));
+ on('hold',()=>action(run.held?'RESUME':'HOLD'));
+ on('next',()=>action('NEXT'));
+ on('end',()=>{if(confirm('End this session? Unfinished points will remain outstanding.')) action('END');});
+ on('observeValue',()=>action('OBSERVATION',{key:$('key').value,value:$('reading').value,source:'synthetic'}));
+ on('annotate',()=>{
+  const attempt=$('attach')?Number($('attach').value)||null:current(run)?.id??null;
+  const data={note:$('note').value,reference:$('ref').value,attempt};
+  try{if(checkTimeout())return;log('NOTE',data);warn();if(view==='REVIEW')draw();else renderLog();$('note').value='';$('ref').value='';}
+  catch(err){warn(err.message);}
+ });
+ for(const result of verdicts)on(result.toLowerCase(),()=>action('ASSESS',{result,actual:$('actual')?.value||''}));
+ on('sample',()=>{
+  const c=point(run).condition;
+  const age=$('age').valueAsNumber;
+  const value=$('value').value===''?null:$('value').valueAsNumber;
+  if(!numeric(age)||age<0||$('value').validity.badInput)return warn('Enter a valid sample and a non-negative age.');
+  action('SAMPLE',{key:c.key,unit:c.unit,ageMs:Math.ceil(age*1000),value,quality:$('invalid').checked?'invalid':'valid',source:'synthetic'});
+ });
+ on('text',()=>exportRun('text'));on('json',()=>exportRun(resultSchema));
+ for(const btn of document.querySelectorAll('[data-preview]'))btn.onclick=()=>{
+  const p=cardNow().points.filter(p=>p.enabled)[Number(btn.dataset.preview)];
+  modal(p.title,`<h2>${esc(p.instruction)}</h2><p>${esc(p.initial)}</p><small>ACCEPTANCE CHECK</small><p>${esc(p.expected)}</p>
+  <p>${esc(rule(p))} · ${p.limitSec?p.limitSec+' s':'No time limit'}</p>
+  <small>Preview only · sequence unchanged</small>`);
+ };
+}
+
+function modal(title,body){
+ $('dialog').innerHTML=`<div class="line"><h2 id="heading">${esc(title)}</h2><button class="quiet" id="close">Close</button></div><hr>${body}<p role="alert" id="error"></p>`;
+ on('close',()=>$('dialog').close());
+ if(!$('dialog').open)$('dialog').showModal();
+}
+function field(id,title,v,kind='text',max=1000){
+ const attr=`id="${id}" maxlength="${max}"`;
+ return `<label>${title}${kind==='area'?`<textarea ${attr}>${esc(v)}</textarea>`:
+ `<input type="${kind}" ${kind==='number'?'step="any"':''} ${attr} value="${esc(v??'')}">`}</label>`;
+}
+function check(id,title,v){return `<label><input id="${id}" type="checkbox" ${v?'checked':''}>${title}</label>`;}
+function setup(){
+ modal('Session details',`<div class="grid">${field('vehicle','VEHICLE',metadata.vehicle,'text',120)}
+ ${field('circuit','CIRCUIT',metadata.circuit,'text',120)}${field('label','SESSION LABEL',metadata.label,'text',120)}
+ </div><div class="actions"><button id="apply" class="primary">Apply details</button></div>`);
+ on('apply',()=>{
+  for(const key of Object.keys(metadata))metadata[key]=$(key).value;
+  $('dialog').close(); draw();
+ });
+}
+function blankPoint(){
+ return {id:uuid(),title:'New point',enabled:true,instruction:'',initial:'',expected:'',ack:true,limitSec:0,condition:null};
+}
+let draft,ci,pi,edited;
+function editor(){
+ draft=copy(library);ci=selected;pi=0;edited=false;paintEditor();
+}
+function closeEditor(){
+ if(!edited||confirm('Discard changes to this library?'))$('dialog').close();
+}
+function paintEditor(){
+ const c=draft.cards[ci],p=c.points[pi],q=p.condition;
+ modal('Test-card library',`
+ <div class="line"><select aria-label="Edit card" id="cardList" class="flex">${draft.cards.map((x,i)=>option(i,x.title,i===ci)).join('')}</select>
+ <button id="newCard">+ New card</button><button id="importLib">Import library</button><button id="defaults">Examples</button>
+ </div><hr>
+ <div class="editor"><div>
+ ${field('cardTitle','CARD TITLE',c.title,'text',80)}
+ ${field('description','DESCRIPTION',c.description,'area',500)}
+ <p class="hint">ID · ${esc(c.id)} / v${c.revision}</p>
+ <hr><div class="list">${c.points.map((x,i)=>`<button data-point="${i}" class="${pi===i?'active':''}">${pad(i+1)} · ${esc(x.title)}${x.enabled?'':' (off)'}</button>`).join('')}</div>
+ <button id="addPoint" class="full">+ Add point</button></div>
+ <div><div class="line"><small>POINT ${pad(pi+1)} / ${pad(c.points.length)}</small>
+ <div class="row">
+ <button id="up" aria-label="Move up" ${disabled(pi===0)}>↑</button>
+ <button id="down" aria-label="Move down" ${disabled(pi===c.points.length-1)}>↓</button>
+ <button id="duplicate">Duplicate</button><button class="danger" id="remove" ${disabled(c.points.length===1)}>Remove</button></div></div>
+ <div class="grid block">${field('pointTitle','TITLE',p.title,'text',60)}
+ ${field('limit','TIME LIMIT · SECONDS (0 = OFF)',p.limitSec,'number')}
+ <div class="wide">${field('instruction','DRIVER INSTRUCTION',p.instruction,'area',500)}</div>
+ ${field('initial','INITIAL CONDITIONS',p.initial,'area')}
+ ${field('expected','EXPECTED OUTCOME',p.expected,'area')}
+ <div class="row wide">${check('enabled','ENABLED',p.enabled)}${check('ackRequired','ACK REQUIRED',p.ack)}${check('automatic','SYNTHETIC AUTO',q)}</div>
+ </div>
+ <div id="condition" class="grid" ${q?'':'hidden'}>
+ ${field('parameter','PARAMETER',q?.key??'synthetic.value','text',100)}
+ ${field('unit','UNIT',q?.unit??'units','text',24)}
+ ${field('target','TARGET',q?.target??0,'number')}
+ ${field('tolerance','± TOLERANCE',q?.tolerance??0,'number')}
+ ${field('sampleValue','EXAMPLE VALUE (OPTIONAL)',q?.sample,'number')}
+ ${field('maxAge','MAXIMUM AGE · SECONDS',q?.maxAgeSec??5,'number')}
+ </div><p class="hint">Point ID · ${esc(p.id)}</p></div></div>
+ <hr><div class="line"><span class="muted">Apply keeps changes in this tab. Export a file to keep them after closing.</span>
+ <div class="row"><button id="commit">Apply library</button><button id="exportLib" class="primary">Save library JSON</button></div></div>`);
+ const dlg=$('dialog');
+ dlg.oninput=e=>{if(e.target.id!=='cardList')edited=true;};
+ dlg.oncancel=e=>{e.preventDefault();closeEditor();};
+ on('close',closeEditor);
+ $('automatic').onchange=()=>$('condition').hidden=!$('automatic').checked;
+ function read(){
+  c.title=$('cardTitle').value;c.description=$('description').value;
+  Object.assign(p,{title:$('pointTitle').value,instruction:$('instruction').value,initial:$('initial').value,
+   expected:$('expected').value,limitSec:$('limit').valueAsNumber,enabled:$('enabled').checked,ack:$('ackRequired').checked,
+   condition:$('automatic').checked?{key:$('parameter').value,unit:$('unit').value,target:$('target').valueAsNumber,
+    tolerance:$('tolerance').valueAsNumber,sample:$('sampleValue').value===''&&!$('sampleValue').validity.badInput?null:$('sampleValue').valueAsNumber,
+    maxAgeSec:$('maxAge').valueAsNumber}:null});
+ }
+ function change(fn,edit=true){
+  read();fn();if(edit)edited=true;paintEditor();
+ }
+ $('cardList').onchange=()=>change(()=>{ci=Number($('cardList').value);pi=0;},false);
+ dlg.querySelectorAll('[data-point]').forEach(el=>el.onclick=()=>change(()=>pi=Number(el.dataset.point),false));
+ on('newCard',()=>change(()=>{
+  ci=draft.cards.push({id:uuid(),title:'New campaign',description:'',revision:1,points:[blankPoint()]})-1;pi=0;
+ }));
+ on('addPoint',()=>change(()=>pi=c.points.push(blankPoint())-1));
+ on('remove',()=>change(()=>{c.points.splice(pi,1);pi=Math.min(pi,c.points.length-1);}));
+ on('duplicate',()=>change(()=>c.points.splice(++pi,0,{...p,id:uuid(),title:p.title.slice(0,54)+' copy'})));
+ for(const [id,delta] of [['up',-1],['down',1]])on(id,()=>change(()=>{
+  c.points.splice(pi,1);pi+=delta;c.points.splice(pi,0,p);
+ }));
+ on('defaults',()=>{
+  if(confirm('Replace this draft with the three example cards?')){
+   draft=JSON.parse($('examples').textContent);ci=pi=0;edited=true;paintEditor();
+  }
+ });
+ on('importLib',()=>{
+  if(edited&&!confirm('Discard these edits and choose a library?'))return;
+  dlg.close();openPicker(true);
+ });
+ function saveLib(file){
+  try{
+   read();validateLibrary(draft);
+   const next=copy(draft);
+   for(const item of next.cards){
+    const old=library.cards.find(o=>o.id===item.id);
+    if(old&&!same(item,old))item.revision=old.revision+1;
+   }
+   validateLibrary(next);
+   if(file)download('Test-Director-library.json',next);
+   libraryDirty=!file&&(libraryDirty||!same(next,library));
+   library=next;selected=ci;dlg.close();draw();
+   toast(file?'Library download requested':'Library applied in this tab');
+  }catch(e){$('error').textContent=e.message;}
+ }
+ on('commit',()=>saveLib(false));on('exportLib',()=>saveLib(true));
+}
+$('dialog').onclose=()=>{$('dialog').oninput=null;$('dialog').oncancel=null;};
+let libraryOnly=false;
+function openPicker(only){libraryOnly=only;$('file').value='';$('file').click();}
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return;
+ try{
+  demand(file.size<=32*1024*1024,'Choose a JSON file under 32 MiB');
+  const data=parseFile(await file.text());
+  if(data?.schema===librarySchema){
+   validateLibrary(data);
+   if(libraryDirty&&!confirm('Replace the unsaved library in this tab?'))return;
+   if(!libraryOnly&&!confirmReplace())return;
+   library=data;libraryDirty=false;selected=0;
+   if(!libraryOnly){run=null;view='DIRECT';dirty=false;}
+   warn();draw();if(libraryOnly)editor();toast('Library loaded');
+  }else{
+   demand(!libraryOnly,'Choose a library JSON file');
+   const restored=restore(data);
+   if(!confirmReplace())return;
+   run=restored;metadata=copy(run.metadata);log('OPEN');dirty=false;
+   view=run.ended||data.schema===resultSchema?'REVIEW':run.mode;
+   warn();draw();toast(run.ended?'Review loaded':'Session restored on hold');
+  }
+ }catch(err){warn('File rejected · '+err.message);}
+};
+$('campaign').onchange=()=>{selected=Number($('campaign').value);warn();draw();};
+for(const mode of ['DIRECT','OBSERVE','REVIEW'])on(mode.toLowerCase(),()=>choose(mode));
+on('fresh',newSession);on('load',()=>openPicker(false));on('save',()=>exportRun(sessionSchema));on('edit',editor);
+window.addEventListener('beforeunload',e=>{
+ if(dirty||libraryDirty||($('dialog').open&&edited)){e.preventDefault();e.returnValue='';}
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&run&&!run.held&&!run.ended){checkTimeout();pendingNote();log('HOLD');draw();}
+});
+draw();
+setInterval(clock,200);
+</script>
+</body>
+</html>

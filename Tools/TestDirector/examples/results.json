@@ -1,0 +1,558 @@
+{
+  "schema": "lala.results/1",
+  "limits": "Standalone offline exercise. Observations are synthetic or manual. MARK is a local annotation only. No simulator, plugin or dashboard qualification.",
+  "id": "d45651829cb8c3f465d56343ba1a8c05",
+  "mode": "DIRECT",
+  "metadata": {
+    "vehicle": "McLaren 720S GT3 Evo",
+    "circuit": "Lime Rock Classic",
+    "label": "Strategy exercise"
+  },
+  "card": {
+    "id": "strategy",
+    "revision": 1,
+    "title": "Strategy",
+    "description": "Fuel, stint planning, pit service and race distance.",
+    "points": [
+      {
+        "id": "fuel",
+        "title": "Fuel burn",
+        "enabled": true,
+        "instruction": "Check the fuel burn",
+        "initial": "Dry stint · three clean laps. Use the synthetic fuel sample on the right.",
+        "expected": "The stable burn should be within 0.05 L/lap of 2.60 L/lap.",
+        "ack": true,
+        "limitSec": 0,
+        "condition": {
+          "key": "Fuel.LiveFuelPerLap_Stable",
+          "unit": "L/lap",
+          "target": 2.6,
+          "tolerance": 0.05,
+          "sample": 2.62,
+          "maxAgeSec": 5
+        }
+      },
+      {
+        "id": "stint",
+        "title": "Stint plan",
+        "enabled": true,
+        "instruction": "Review the remaining stints",
+        "initial": "Synthetic plan · current stint in progress, two more stints scheduled.",
+        "expected": "The plan shows two future stints and lists the current stint separately.",
+        "ack": true,
+        "limitSec": 0,
+        "condition": null
+      },
+      {
+        "id": "service",
+        "title": "Pit service",
+        "enabled": true,
+        "instruction": "Compare the service timer",
+        "initial": "Synthetic stop · the supplied 21.4 s sample is deliberately outside the expected range.",
+        "expected": "The in-box timer reads 20.0 s ± 0.5 s at this checkpoint.",
+        "ack": false,
+        "limitSec": 60,
+        "condition": {
+          "key": "Pit.Box.ElapsedSec",
+          "unit": "s",
+          "target": 20,
+          "tolerance": 0.5,
+          "sample": 21.4,
+          "maxAgeSec": 3
+        }
+      },
+      {
+        "id": "distance",
+        "title": "Race distance",
+        "enabled": true,
+        "instruction": "Verify the final lap count",
+        "initial": "Synthetic 30-lap event · final classification missing. Try submitting the blank sample.",
+        "expected": "Look for 30 completed laps. Record inconclusive if the classification is missing.",
+        "ack": false,
+        "limitSec": 0,
+        "condition": {
+          "key": "synthetic.completedLaps",
+          "unit": "laps",
+          "target": 30,
+          "tolerance": 0,
+          "sample": null,
+          "maxAgeSec": 5
+        }
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "fuel",
+      "attempt": 1,
+      "utc": "2026-12-30T13:00:04.500Z",
+      "ms": 0,
+      "type": "START",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 2,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "fuel",
+      "attempt": 1,
+      "utc": "2026-12-30T13:00:04.500Z",
+      "ms": 0,
+      "type": "ACK",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 3,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "fuel",
+      "attempt": 1,
+      "utc": "2026-12-30T13:00:08.000Z",
+      "ms": 3500,
+      "type": "SAMPLE",
+      "data": {
+        "key": "Fuel.LiveFuelPerLap_Stable",
+        "unit": "L/lap",
+        "ageMs": 0,
+        "value": null,
+        "quality": "valid",
+        "source": "synthetic"
+      },
+      "outcome": "MISSING"
+    },
+    {
+      "seq": 4,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "fuel",
+      "attempt": 1,
+      "utc": "2026-12-30T13:00:08.000Z",
+      "ms": 3500,
+      "type": "SAMPLE",
+      "data": {
+        "key": "Fuel.LiveFuelPerLap_Stable",
+        "unit": "L/lap",
+        "ageMs": 6000,
+        "value": 2.55,
+        "quality": "valid",
+        "source": "synthetic"
+      },
+      "outcome": "STALE"
+    },
+    {
+      "seq": 5,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "fuel",
+      "attempt": 1,
+      "utc": "2026-12-30T13:00:08.000Z",
+      "ms": 3500,
+      "type": "SAMPLE",
+      "data": {
+        "key": "Fuel.LiveFuelPerLap_Stable",
+        "unit": "L/lap",
+        "ageMs": 0,
+        "value": 2.55,
+        "quality": "invalid",
+        "source": "synthetic"
+      },
+      "outcome": "INVALID"
+    },
+    {
+      "seq": 6,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "fuel",
+      "attempt": 1,
+      "utc": "2026-12-30T13:00:08.000Z",
+      "ms": 3500,
+      "type": "SAMPLE",
+      "data": {
+        "key": "Fuel.LiveFuelPerLap_Stable",
+        "unit": "L/lap",
+        "ageMs": 0,
+        "value": 2.55,
+        "quality": "valid",
+        "source": "synthetic"
+      },
+      "outcome": "PASS"
+    },
+    {
+      "seq": 7,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "stint",
+      "attempt": 2,
+      "utc": "2026-12-30T13:00:08.000Z",
+      "ms": 3500,
+      "type": "ACK",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 8,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "stint",
+      "attempt": 2,
+      "utc": "2026-12-30T13:00:08.000Z",
+      "ms": 3500,
+      "type": "MARK",
+      "data": {},
+      "outcome": "Local annotation only"
+    },
+    {
+      "seq": 9,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "stint",
+      "attempt": 2,
+      "utc": "2026-12-30T13:00:08.000Z",
+      "ms": 3500,
+      "type": "ASSESS",
+      "data": {
+        "result": "PASS",
+        "actual": "Two future stints shown separately"
+      },
+      "outcome": "PASS"
+    },
+    {
+      "seq": 10,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "stint",
+      "attempt": 2,
+      "utc": "2026-12-30T13:00:08.000Z",
+      "ms": 3500,
+      "type": "NEXT",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 11,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 3,
+      "utc": "2026-12-30T13:00:11.000Z",
+      "ms": 6500,
+      "type": "SAMPLE",
+      "data": {
+        "key": "Pit.Box.ElapsedSec",
+        "unit": "s",
+        "ageMs": 0,
+        "value": 21.4,
+        "quality": "valid",
+        "source": "synthetic"
+      },
+      "outcome": "FAIL"
+    },
+    {
+      "seq": 12,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 3,
+      "utc": "2026-12-30T13:00:11.000Z",
+      "ms": 6500,
+      "type": "NOTE",
+      "data": {
+        "note": "Sample exceeds the upper bound by 0.9 s.",
+        "reference": "fixture/service-01",
+        "attempt": 3
+      },
+      "outcome": ""
+    },
+    {
+      "seq": 13,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 3,
+      "utc": "2026-12-30T13:00:11.000Z",
+      "ms": 6500,
+      "type": "REPEAT",
+      "data": {},
+      "outcome": "FAIL → attempt 4"
+    },
+    {
+      "seq": 14,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 4,
+      "utc": "2026-12-30T13:00:13.000Z",
+      "ms": 8500,
+      "type": "HOLD",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 15,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 4,
+      "utc": "2026-12-30T13:00:16.500Z",
+      "ms": 8500,
+      "type": "RESUME",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 16,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 4,
+      "utc": "2026-12-30T13:00:17.800Z",
+      "ms": 9800,
+      "type": "SAVE",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 17,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 4,
+      "utc": "2026-12-30T13:01:31.000Z",
+      "ms": 9800,
+      "type": "OPEN",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 18,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 4,
+      "utc": "2026-12-30T13:03:31.000Z",
+      "ms": 9800,
+      "type": "RESUME",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 19,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 4,
+      "utc": "2026-12-30T13:03:31.000Z",
+      "ms": 9800,
+      "type": "SAMPLE",
+      "data": {
+        "key": "Pit.Box.ElapsedSec",
+        "unit": "s",
+        "ageMs": 1000,
+        "value": 20,
+        "quality": "valid",
+        "source": "synthetic"
+      },
+      "outcome": "OUTSIDE ATTEMPT"
+    },
+    {
+      "seq": 20,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 4,
+      "utc": "2026-12-30T13:03:31.000Z",
+      "ms": 9800,
+      "type": "SAMPLE",
+      "data": {
+        "key": "Pit.Box.ElapsedSec",
+        "unit": "s",
+        "ageMs": 0,
+        "value": 21.4,
+        "quality": "valid",
+        "source": "synthetic"
+      },
+      "outcome": "FAIL"
+    },
+    {
+      "seq": 21,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "service",
+      "attempt": 4,
+      "utc": "2026-12-30T13:03:31.000Z",
+      "ms": 9800,
+      "type": "NEXT",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 22,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "distance",
+      "attempt": 5,
+      "utc": "2026-12-30T13:03:31.000Z",
+      "ms": 9800,
+      "type": "SAMPLE",
+      "data": {
+        "key": "synthetic.completedLaps",
+        "unit": "laps",
+        "ageMs": 0,
+        "value": null,
+        "quality": "valid",
+        "source": "synthetic"
+      },
+      "outcome": "MISSING"
+    },
+    {
+      "seq": 23,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "distance",
+      "attempt": 5,
+      "utc": "2026-12-30T13:03:31.000Z",
+      "ms": 9800,
+      "type": "ASSESS",
+      "data": {
+        "result": "INCONCLUSIVE",
+        "actual": ""
+      },
+      "outcome": "INCONCLUSIVE"
+    },
+    {
+      "seq": 24,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "distance",
+      "attempt": 5,
+      "utc": "2026-12-30T13:03:31.000Z",
+      "ms": 9800,
+      "type": "NEXT",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 25,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "distance",
+      "attempt": 5,
+      "utc": "2026-12-30T13:03:34.500Z",
+      "ms": 9800,
+      "type": "SAVE",
+      "data": {},
+      "outcome": ""
+    },
+    {
+      "seq": 26,
+      "session": "d45651829cb8c3f465d56343ba1a8c05",
+      "point": "distance",
+      "attempt": 5,
+      "utc": "2026-12-30T13:03:34.500Z",
+      "ms": 9800,
+      "type": "SAVE",
+      "data": {},
+      "outcome": ""
+    }
+  ],
+  "state": {
+    "elapsedMs": 9800,
+    "held": false,
+    "ended": true,
+    "position": "distance"
+  },
+  "results": [
+    {
+      "point": "fuel",
+      "title": "Fuel burn",
+      "expected": "The stable burn should be within 0.05 L/lap of 2.60 L/lap.",
+      "condition": {
+        "key": "Fuel.LiveFuelPerLap_Stable",
+        "unit": "L/lap",
+        "target": 2.6,
+        "tolerance": 0.05,
+        "sample": 2.62,
+        "maxAgeSec": 5
+      },
+      "status": "PASS",
+      "attempts": [
+        {
+          "id": 1,
+          "point": "fuel",
+          "start": 0,
+          "ackAt": 0,
+          "expected": "The stable burn should be within 0.05 L/lap of 2.60 L/lap.",
+          "assessment": "synthetic automatic",
+          "actual": "2.55 L/lap",
+          "result": "PASS",
+          "finished": 3500
+        }
+      ]
+    },
+    {
+      "point": "stint",
+      "title": "Stint plan",
+      "expected": "The plan shows two future stints and lists the current stint separately.",
+      "condition": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "id": 2,
+          "point": "stint",
+          "start": 3500,
+          "ackAt": 3500,
+          "expected": "The plan shows two future stints and lists the current stint separately.",
+          "assessment": "manual",
+          "actual": "Two future stints shown separately",
+          "result": "PASS",
+          "finished": 3500
+        }
+      ]
+    },
+    {
+      "point": "service",
+      "title": "Pit service",
+      "expected": "The in-box timer reads 20.0 s ± 0.5 s at this checkpoint.",
+      "condition": {
+        "key": "Pit.Box.ElapsedSec",
+        "unit": "s",
+        "target": 20,
+        "tolerance": 0.5,
+        "sample": 21.4,
+        "maxAgeSec": 3
+      },
+      "status": "FAIL",
+      "attempts": [
+        {
+          "id": 3,
+          "point": "service",
+          "start": 3500,
+          "ackAt": null,
+          "expected": "The in-box timer reads 20.0 s ± 0.5 s at this checkpoint.",
+          "assessment": "synthetic automatic",
+          "actual": "21.4 s",
+          "result": "FAIL",
+          "finished": 6500
+        },
+        {
+          "id": 4,
+          "point": "service",
+          "start": 6500,
+          "ackAt": null,
+          "expected": "The in-box timer reads 20.0 s ± 0.5 s at this checkpoint.",
+          "assessment": "synthetic automatic",
+          "actual": "21.4 s",
+          "result": "FAIL",
+          "finished": 9800
+        }
+      ]
+    },
+    {
+      "point": "distance",
+      "title": "Race distance",
+      "expected": "Look for 30 completed laps. Record inconclusive if the classification is missing.",
+      "condition": {
+        "key": "synthetic.completedLaps",
+        "unit": "laps",
+        "target": 30,
+        "tolerance": 0,
+        "sample": null,
+        "maxAgeSec": 5
+      },
+      "status": "INCONCLUSIVE",
+      "attempts": [
+        {
+          "id": 5,
+          "point": "distance",
+          "start": 9800,
+          "ackAt": null,
+          "expected": "Look for 30 completed laps. Record inconclusive if the classification is missing.",
+          "assessment": "manual",
+          "actual": "Evidence insufficient",
+          "result": "INCONCLUSIVE",
+          "finished": 9800
+        }
+      ]
+    }
+  ]
+}

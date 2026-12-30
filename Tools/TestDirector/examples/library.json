@@ -1,0 +1,88 @@
+{
+  "schema": "lala.library/1",
+  "cards": [
+    {
+      "id": "strategy", "revision": 1, "title": "Strategy",
+      "description": "Fuel, stint planning, pit service and race distance.",
+      "points": [
+        {
+          "id": "fuel", "title": "Fuel burn", "enabled": true,
+          "instruction": "Check the fuel burn",
+          "initial": "Dry stint · three clean laps. Use the synthetic fuel sample on the right.",
+          "expected": "The stable burn should be within 0.05 L/lap of 2.60 L/lap.",
+          "ack": true, "limitSec": 0,
+          "condition": {"key": "Fuel.LiveFuelPerLap_Stable", "unit": "L/lap", "target": 2.6, "tolerance": 0.05, "sample": 2.62, "maxAgeSec": 5}
+        },
+        {
+          "id": "stint", "title": "Stint plan", "enabled": true,
+          "instruction": "Review the remaining stints",
+          "initial": "Synthetic plan · current stint in progress, two more stints scheduled.",
+          "expected": "The plan shows two future stints and lists the current stint separately.",
+          "ack": true, "limitSec": 0, "condition": null
+        },
+        {
+          "id": "service", "title": "Pit service", "enabled": true,
+          "instruction": "Compare the service timer",
+          "initial": "Synthetic stop · the supplied 21.4 s sample is deliberately outside the expected range.",
+          "expected": "The in-box timer reads 20.0 s ± 0.5 s at this checkpoint.",
+          "ack": false, "limitSec": 60,
+          "condition": {"key": "Pit.Box.ElapsedSec", "unit": "s", "target": 20, "tolerance": 0.5, "sample": 21.4, "maxAgeSec": 3}
+        },
+        {
+          "id": "distance", "title": "Race distance", "enabled": true,
+          "instruction": "Verify the final lap count",
+          "initial": "Synthetic 30-lap event · final classification missing. Try submitting the blank sample.",
+          "expected": "Look for 30 completed laps. Record inconclusive if the classification is missing.",
+          "ack": false, "limitSec": 0,
+          "condition": {"key": "synthetic.completedLaps", "unit": "laps", "target": 30, "tolerance": 0, "sample": null, "maxAgeSec": 5}
+        }
+      ]
+    },
+    {
+      "id": "engineer", "revision": 1, "title": "Race Engineer",
+      "description": "Traffic, competitor pace, current stint and pit events.",
+      "points": [
+        {
+          "id": "traffic", "title": "Traffic", "enabled": true,
+          "instruction": "Check the car ahead",
+          "initial": "Synthetic track order · car 12 ahead by 0.8 s, car 54 behind by 1.4 s.",
+          "expected": "The nearest car ahead is 12. The car behind is listed separately.",
+          "ack": true, "limitSec": 0, "condition": null
+        },
+        {
+          "id": "pace", "title": "Competitor", "enabled": true,
+          "instruction": "Check the rival pace delta",
+          "initial": "Synthetic comparison · the rival is slower. Try a stale sample first.",
+          "expected": "A positive 0.30 s/lap delta is shown within 0.05 s/lap.",
+          "ack": false, "limitSec": 0,
+          "condition": {"key": "RE.Ahead.PaceDeltaSec", "unit": "s/lap", "target": 0.3, "tolerance": 0.05, "sample": 0.31, "maxAgeSec": 4}
+        },
+        {
+          "id": "laps", "title": "Stint", "enabled": true,
+          "instruction": "Check the stint counter",
+          "initial": "Synthetic stint · 12 completed laps. Hold, resume and submit a fresh sample.",
+          "expected": "The stint counter reads exactly 12 laps.",
+          "ack": true, "limitSec": 90,
+          "condition": {"key": "RE.StintLaps", "unit": "laps", "target": 12, "tolerance": 0, "sample": 12, "maxAgeSec": 5}
+        },
+        {
+          "id": "pit", "title": "Pit event", "enabled": true,
+          "instruction": "Check the recorded stop",
+          "initial": "Synthetic timeline · lane entry, service, lane exit. Repeat to record a second assessment.",
+          "expected": "One stop is listed. Lane entry and exit are separate events.",
+          "ack": false, "limitSec": 0, "condition": null
+        }
+      ]
+    },
+    {
+      "id": "dashboard", "revision": 1, "title": "Dashboard",
+      "description": "Visual checks using this offline display as a synthetic fixture.",
+      "points": [
+        {"id":"contrast","title":"Readability","enabled":true,"instruction":"Read the current instruction","initial":"Landscape display · view from the intended seating position.","expected":"The title, point number and instruction are legible at a glance.","ack":true,"limitSec":0,"condition":null},
+        {"id":"state","title":"Display state","enabled":true,"instruction":"Check the held state","initial":"Press HOLD, inspect the status, then press RESUME.","expected":"The hold is clearly labelled and the timer stops. Resume restores the controls.","ack":false,"limitSec":0,"condition":null},
+        {"id":"navigation","title":"Navigation","enabled":true,"instruction":"Check the point tabs","initial":"Save the session here. Open that JSON again and resume.","expected":"The third point stays selected. The first two results are preserved.","ack":false,"limitSec":0,"condition":null},
+        {"id":"touch","title":"Touch targets","enabled":true,"instruction":"Confirm the controls","initial":"Use MARK once and inspect the local ledger.","expected":"A single local annotation appears without changing the active point.","ack":true,"limitSec":0,"condition":null}
+      ]
+    }
+  ]
+}
