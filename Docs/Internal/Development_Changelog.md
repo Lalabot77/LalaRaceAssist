@@ -1,3 +1,7 @@
+## ENGINEER 004E — Historical Restoration and Journal Scaling Architecture Review (#1034 #881)
+
+Internal only. [Review and qualification](../Reviews/2026-12-30_Race_Engineer_004E/Qualification.md) and a disposable Cloud probe reproduce the strict failure, isolate ID and acknowledgement controls and count journal comparisons. No product, dashboard, storage format or runtime change.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.

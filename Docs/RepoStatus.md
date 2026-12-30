@@ -1,3 +1,7 @@
+## ENGINEER 004E — Historical Restoration and Journal Scaling Architecture Review
+
+OWNER REVIEW · [Offline findings](Reviews/2026-12-30_Race_Engineer_004E/README.md) on held #1040 and #1051. Complete restoration defeated local duplicate protection in a deliberate Cloud challenge. A detached Return can precede review. [Journal sizing](Reviews/2026-12-30_Race_Engineer_004E/Scaling.md) supports retaining full verification at the modeled volume. Keep #1034 open. No production change, shared authority, operational recovery or Daytona acceptance.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.
