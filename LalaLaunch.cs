@@ -12418,6 +12418,15 @@ namespace LaunchPlugin
         private string _engineerFolder;
         private readonly EngineerContext _engineer = new EngineerContext();
 
+        private void InterruptPitMeasurement()
+        {
+            _pit?.InterruptMeasurement();
+            _pitLite?.ResetCycle();
+            _pitDebrief?.DiscardPendingVisit();
+            _pitDebriefWasInBox = false;
+            _pitExitEntrySeenLast = _pitExitExitSeenLast = false;
+        }
+
         private static EngineerContext.HostEvidence ReadHostEvidence(PluginManager manager, GameData data)
         {
             if (data.NewData == null || !data.GameRunning) return default;
@@ -12458,7 +12467,7 @@ namespace LaunchPlugin
                 _pitFuelControlEngine?.ResetToOffStby();
                 _pitTyreControlEngine?.ResetToOff();
                 _pitCommandEngine.ResetFeedbackState();
-                _pitLite?.ResetCycle();
+                InterruptPitMeasurement();
                 _tyreLearnState = TyreLearnState.Idle;
                 ResetTyreLearnTimingSamples();
                 _lastCompletedLapForFinish = -1;
@@ -12658,6 +12667,9 @@ namespace LaunchPlugin
                 InvalidateGuidance("STALE");
                 _pendingSmoothingReset = true;
             }
+            // Reuse CORE 021's continuity and outside re-arm. Cancel timing before
+            // PitEngine can interpret a broken lane observation as a completed exit.
+            if (!flowContinuous) InterruptPitMeasurement();
             bool wasInLane = _pit.IsOnPitRoad;
             _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
@@ -12721,7 +12733,7 @@ namespace LaunchPlugin
                 catch { /* keep avgUsed as 0.0 if anything goes wrong */ }
             }
 
-            if (!_driverAuthority.Samples || !_pitObservation.Learn) _pitLite?.ResetCycle();
+            if (!flowContinuous) _pitLite?.ResetCycle();
             else _pitLite?.Update(inLane, completedLaps, lastLapSec, avgUsed, isInPitStall, speedKph);
 
             bool pitEntryEdge = false;

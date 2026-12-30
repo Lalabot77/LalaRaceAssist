@@ -96,6 +96,13 @@ namespace LaunchPlugin
             return age > 0.0 && !double.IsNaN(age) && !double.IsInfinity(age) ? age : 0.0;
         }
 
+        internal void DiscardPendingVisit()
+        {
+            if (!_collecting || Valid) return;
+            _collecting = false;
+            ClearDebriefValues();
+        }
+
         public void ResetAll()
         {
             _collecting = false;
