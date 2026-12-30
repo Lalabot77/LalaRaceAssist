@@ -2,7 +2,7 @@
 
 Laptop · Existing WORKFLOW conversation · OWNER REVIEW · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)
 
-**Offline qualification passed 3/3.** Windows endurance remains open. Ready for separately authorised installed idle checks. No installed session, replay, unattended operation, production change or merge. 002IB is unqualified pending acceptance. 002J and 003 remain on hold.
+**Offline qualification passed 3/3.** Windows endurance remains open. The original installed idle recommendation is superseded by the [002IB6 preflight](Installed_Idle_002IB6.md). The accepted profiles require replay permission. No installed session, replay, unattended operation, production change or merge. 002IB is unqualified pending acceptance. 002J and 003 remain on hold.
 
 |Checkpoint|Git identity|
 |---|---|

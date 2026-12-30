@@ -1,3 +1,7 @@
+## L WORKFLOW 002IB6 — Installed Idle SimHub Compatibility (#881)
+
+[Installed idle preflight](../../Tools/LalaDevelopmentTools/Installed_Idle_002IB6.md) · BLOCKED · offline evidence only. Accepted 002IB5B6 source `daaee6a6` and DLL 0.6.3.0 match. The holder invokes a replay controller with no idle-only handoff. Both guards require native transitions and final reconciliation requires a subsequent original-host restart. No deployment, launch, recording activity or safety claim. Offline inventory lock released. Request separately scoped offline correction before owner coordination. 002IB7 is not ready. Windows endurance open. 002IB unqualified. 002J and 003 on hold.
+
 ## L WORKFLOW 002IB5B6 — Concurrent Shutdown and File Availability Reliability (#881)
 
 [Offline evidence and CORE referrals](../../Tools/LalaDevelopmentTools/Reliability_002IB5B6.md) · OWNER REVIEW · **offline PASS 3/3** at `daaee6a6`. Development Tools 0.6.3.0 publishes idle.json by atomic rename. A verified prior WM_CLOSE post to the original HWND can account for disappearance during shutdown. Window conflicts still latch. Each guard publishes its initial journal before readiness and verifies retirement independently. No additional file retries or deadline changes. Ready for separately authorised installed idle checks. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.

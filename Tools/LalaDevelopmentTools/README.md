@@ -1,6 +1,6 @@
 # Lala Development Tools
 
-**[002IB5B6 concurrent shutdown and file availability](Reliability_002IB5B6.md) · OWNER REVIEW · offline PASS 3/3.** Development Tools 0.6.3.0 replaces only the idle advertisement using a flushed sibling and an atomic Windows rename. Both guards require proof of a successful WM_CLOSE post before treating a vanished HWND as expected and still prove exit independently. Keep the controller, guards, witness, holder and DLL together. Retain the [002IB5B5 evidence](Startup_002IB5B5.md). Ready for separately authorised installed idle checks. Windows endurance remains open.
+**[002IB5B6 concurrent shutdown and file availability](Reliability_002IB5B6.md) · OWNER REVIEW · offline PASS 3/3.** Development Tools 0.6.3.0 replaces only the idle advertisement using a flushed sibling and an atomic Windows rename. Both guards require proof of a successful WM_CLOSE post before treating a vanished HWND as expected and still prove exit independently. Keep the controller, guards, witness, holder and DLL together. Retain the [002IB5B5 evidence](Startup_002IB5B5.md). [002IB6 installed idle assessment](Installed_Idle_002IB6.md) blocked before deployment. The qualified controller issues a recording permission immediately after guard readiness. Windows endurance remains open.
 
 **[002IB4 supervised singles](Protection_002IB4.md#supervised-spielberg-runtime) · first FAIL with late Replay in the surviving launcher, second PASS with automatic return.** Both recovered. No allocation remains. Hold further runtime for protection review.
 
