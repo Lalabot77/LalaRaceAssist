@@ -98,7 +98,9 @@ Authoritative write seam:
 PB metadata (source + timestamp) is stored separately for dry and wet laps. The **active condition** (dry vs wet) is driven by live wet-mode detection (tyre compound), so PB capture always aligns to the current surface mode.
 PB write gating treats `0`/non-positive cleared PB values as unavailable (same as `null`) so first valid relearn lap after a clear can persist.
 When periodic best-lap polling cannot validate the event against the current accepted lap, condition-only PB readback falls back to current live wet mode (instead of stale accepted-lap wet latch) so downstream PB seconds stay aligned with actual active surface mode.
-When a PB update includes real sector values, condition-specific PB sector fields are persisted alongside the lap time. Missing sectors remain null and are never synthesized.
+[Racing DEV 030F](../../Internal/Racing_DEV_030F.md) retires the old fixed sectors for that condition when the PB changes. Only the same validated crossing can supply a replacement set. Require six positive splits and a matching total after rounding (within 3 ms for integer milliseconds). A better time alone stays valid with no splits. Equal results leave the existing PB untouched. Strategy displays the selected PB and cannot write its rounded or fallback display value back to the profile.
+
+Loading preserves historical fields and provenance. A partial or inconsistent set cannot supply a complete sector indicator or LapRef comparison. Arithmetic agreement alone cannot prove the origin of an old file. No historical repair runs on load.
 
 ---
 

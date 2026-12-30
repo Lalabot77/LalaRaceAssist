@@ -1,5 +1,7 @@
 # Pace and Projection
 
+[CORE 030F](../../Internal/Racing_DEV_030F.md) consumes the existing driver finish once for PER LAP capture and terminal trace settlement. This adds no running fuel interval, pace sample or new finish detector. Profile PB replacements keep only coherent same-line sectors for the appropriate condition. Projection, timer, incident eligibility and command policy are unchanged.
+
 ## Racing DEV · Finish evidence
 
 CORE 030E · UpdateFinishTiming owns the first verified driver finish. Arm from an eligible running lap, require a one-lap advance with a checkered flag and advancing valid clock, and reject cooldown, jumps or entry after the leader flag. Preserve independent first overall and class times. Temporary loss of the selected leader cannot move that clock. Only a verified driver finish supplies the final driver diagnostic. No timing change to planned coverage or physical fuel.

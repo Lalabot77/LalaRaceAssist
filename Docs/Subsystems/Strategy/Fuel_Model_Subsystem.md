@@ -37,6 +37,8 @@ Use the existing driver, fuel-frame and observer gates. The measured zero surviv
 * Publish once after InBox on LeavingBox with explicit stall clearance, or at continuous lane exit. Ignore repeated edges until a new approach. A drive-through or missed box alone yields no service. A complete, flat repair or cancelled stop yields zero. An interrupted observation withdraws evidence and cannot complete on reconnect.
 * LalaLaunch passes the same nullable value to Pit Debrief and Session Summary before UpdateFinishTiming. Pending gauge values and legacy flow duration cannot complete a quantity. No request, rate, learning result, lock, cooldown or save outcome enters the measurement.
 
+[CORE 030F](../../Internal/Racing_DEV_030F.md) uses the measured green level plus completed additions less the measured driver-finish level. Both levels use the existing host fuel check. A seated formation level, setup quantity, forecast or service request cannot replace either measurement. A genuine zero is valid. Missing evidence or negative consumption leaves the derived fuel fields blank. Independent valid-lap samples remain available.
+
 [Regression and host evidence](../../../Tools/ActualFuel022/README.md) · [Summary v2](../Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 ## Fuel lifecycle

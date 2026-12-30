@@ -1,3 +1,7 @@
+## TASK 030F — CORE — Racing DEV Accounting, Learning and Finish Integrity
+
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [Offline evidence, reconciliation and native plan](Internal/Racing_DEV_030F.md). Source `9bea2885`. The candidate separates completed box visits from pit loss, captures measured race boundaries, retires unsupported PB splits and carries the verified driver finish into PER LAP and the scored trace. CORE 030E remains installed. Native acceptance, the dashboard fixture mismatch and the inherited DEBUG finding remain open. All production holds remain in force.
+
 ## TASK 030E — CORE — Iterative Racing DEV Qualification and Correction
 
 [Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [Verification, disposition and owner checks](Internal/Racing_DEV_030E.md). Runtime source `4f72e9b2`. Disconnected startup and two separately supervised single-pass hosts completed. The first stopped early. The second reached the planned cutoff. All processes retired and protected files matched after reconciliation. The immediate rollback is 030D. UKSIM released. Keep #1043, #1044, #1047, #1048, #1049 and the finish acceptance gates open. Preserve #903, #1024 and all nine production holds. No merge or release.

@@ -140,34 +140,17 @@ If exit occurs without valid entry, the cycle is invalidated.
 - **In-lap**: lap ending at pit entry.
 - **Out-lap**: lap starting at pit exit.
 
-Both laps must complete cleanly to compute DTL (delta time loss).
-If either lap is invalid (incident, missing data), DTL path is aborted.
+[Racing DEV 030F](../../Internal/Racing_DEV_030F.md) requires matched results for the entry and exit laps of the same armed visit. Equal times are valid. A missing score cannot borrow the next ordinary lap. A new entry discards a pending pair. CORE 021 observation loss cancels live timers and pending measurement. A retained completed debrief remains independent.
 
 ---
 
 ### 5) Pit loss computation
 
-#### A) DTL-based loss (preferred)
-If valid baseline pace exists and both laps are valid:
+Require a positive lane duration, a non-negative box duration and lane minus box in the existing 0–300 second interval. The interval bounds travel, allowing long stationary repairs. Valid times can remain visible without qualifying for learning.
 
-DTL = (InLap + OutLap) − (2 × BaselineLap)
+With positive baseline pace use `in-lap + out-lap − 2 × baseline lap − box time` when positive. Otherwise use `lane time − box time` for an otherwise supported pair. A missing or interrupted timer cannot authorise either calculation. Existing profile validation and locks still apply.
 
-This reflects **net race time lost** due to pitting.
-
-#### B) Direct lane loss (fallback)
-If baseline or laps are unavailable:
-
-DirectLoss = LaneTime − BoxTime
-
-
-This represents raw pit lane traversal time.
-
-Selection rules:
-- Prefer DTL when available.
-- Fallback to direct lane loss otherwise.
-- Never publish negative or zero losses.
-
-Canonical behaviour is documented in logs and fuel spec.
+The pair retires on its scored out-lap. Consuming the candidate or changing pace on a later ordinary lap cannot publish it again. [Actual box visits](../Developer_Tools/Trace_Logging.md#pit-stop-index-semantics) use independent physical evidence. A drive-through can yield valid travel timing while adding no box visit.
 
 ---
 
@@ -276,7 +259,7 @@ Reset semantics are centralised in:
 
 - **Invalid out-lap**
   - DTL path aborted.
-  - Direct lane loss used if sane.
+  - Missing matched out-lap evidence withholds this pair. Keep the completed physical count independent.
 
 - **Replay sessions**
   - Pit signals may be delayed or reordered.

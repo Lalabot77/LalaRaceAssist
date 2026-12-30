@@ -1,3 +1,7 @@
+## TASK 030F — CORE — Racing DEV Accounting, Learning and Finish Integrity
+
+[Offline Racing DEV continuation](Racing_DEV_030F.md) for #1046, #919, #886 and #1048. Require uninterrupted pit timing and retire each published in/out pair. Count completed physical boxes independently. Capture actual fuel and time at witnessed green and driver finish. Isolate traces and preserve v2 unavailable fields. Clear stale condition-specific sectors on PB replacement. Use the existing driver verdict for final PER LAP capture and delayed trace settlement. Added synthetic regressions. Installation and owner data remain unchanged.
+
 ## TASK 030E — CORE — Iterative Racing DEV Qualification and Correction (#886, #887, #1049, #881)
 
 Both user-facing and internal. [Racing DEV verification](Racing_DEV_030E.md) records first driver finish retention, separate leader reporting, session retirement and countdown validity after the flag. The existing finish matrix now passes. Rechecked matching, scoring and persistence on disposable inputs. Class comparisons still require positive roster IDs. No changes to owner profiles, dashboards, prescribed service or operational authority. Development only.

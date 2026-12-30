@@ -1,5 +1,7 @@
 # Project Index
 
+[CORE 030F · Racing DEV accounting, learning and finish integrity](Internal/Racing_DEV_030F.md) · [Native acceptance plan](Internal/Racing_DEV_030F.md#native-acceptance-plan)
+
 [CORE 030E · Racing DEV finish timing, verification and remaining gates](Internal/Racing_DEV_030E.md) · [Owner checks](Internal/Racing_DEV_030E.md#installation-and-owner-checks)
 
 [CORE 030D · Racing DEV scoring, distance, verification and rollback](Internal/Racing_DEV_030D.md) · [Connected acceptance](Internal/Racing_DEV_030D.md#owner-checks)

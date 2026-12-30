@@ -1,5 +1,7 @@
 # Property Snapshot Debug Workflow (Internal)
 
+[CORE 030F](Racing_DEV_030F.md) · The verified driver finish can call the existing PER LAP writer after leader finish. Its completed-lap guard handles overlap with a running crossing. A marker can still show a prior score until matching succeeds. No new fields or controls. Compare Raw Debug, Fuel/Strategy, Car/Opp/H2H, Pit/PitExit and Engineer evidence against the settled trace and Summary v2.
+
 [030D owner checks](Racing_DEV_030D.md#owner-checks) · Keep the same groups and all eleven Debug.Host fields. Capture the menu and seated markers before PER LAP. Each accepted line still requests at most one column. That column can precede scoring and can show the previous average. Join it by generation and completed lap to the later pace log and trace before judging attribution. If needed, use a separate safe manual observation after scoring. Keep the rolling buffer and existing limits.
 
 [030C connected checks](Racing_DEV_030C.md#connected-checks) supersede the earlier candidate procedure. Compare mode, simulator playback, RE generation, Samples and DetectorLap on menu and seated markers. Zero IDs must keep CommandEligible false. A new observation re-arms the per-lap duplicate guard. Retain the existing file and size safeguards.
