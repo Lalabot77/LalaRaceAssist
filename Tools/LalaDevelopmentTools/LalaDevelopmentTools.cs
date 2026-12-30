@@ -13,7 +13,7 @@ namespace Lala.Development
 {
     [PluginName("Lala Development Tools")]
     [PluginAuthor("Lala")]
-    [PluginDescription("Development only. Replay diagnostics and two separately armed Live trials.")]
+    [PluginDescription("Development only. Replay diagnostics and one controller-authorised Live trial.")]
     public sealed class LalaDevelopmentTools : IDataPlugin
     {
         public PluginManager PluginManager { get; set; }
@@ -115,6 +115,8 @@ namespace Lala.Development
             Detach();
             try { session?.Finish(); }
             catch (Exception) { Log(Observation.Event.ExportFault, last.Sequence); }
+            var retirement = session?.Trial.Retirement;
+            if (retirement.HasValue) Log(retirement.Value, last.Sequence);
             Log(Observation.Event.Ended, last.Sequence);
         }
 

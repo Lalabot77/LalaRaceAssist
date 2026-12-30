@@ -64,8 +64,8 @@ Assert-Step (New-TestPrefix 2) 18 "finish_latch`n" 'unexpected activity'
 Assert-Step (New-TestPrefix 2) 18 "Final Exit`n" 'unexpected activity'
 Assert-Step (New-TestPrefix 0) 1 ('x'*65537) 'unterminated log record'
 $s=New-TestPrefix 0
-foreach($key in 'Started','InitFault','SampleFault','CleanupFault','ExportFault','Ended') {
-    Assert-Step $s 1 "[2026-12-26 11:55:01,000] INFO - [LalaDevTools] $key v=0.4.0.0 id=0123456789abcdef0123456789abcdef samples=380`n"
+foreach($key in 'Started','InitFault','SampleFault','CleanupFault','ExchangeAborted','ExchangeFault','ExportFault','Ended') {
+    Assert-Step $s 1 "[2026-12-26 11:55:01,000] INFO - [LalaDevTools] $key v=0.6.0.0 id=0123456789abcdef0123456789abcdef samples=380`n"
 }
 if ($s.Journal.Count) { throw 'development collision' }
 $record=Get-FakeRecord Replay 5
@@ -114,3 +114,26 @@ foreach ($role in 'primary','reserve') {
     if ($p.Calls -ne 1 -or $p.Waits[0] -ne 10000) { throw 'failure close' }
 }
 'PASS process exit and replacement, original process normal closure, reserve delay and emergency closure using doubles'
+
+$one=New-PairState $origin single
+Assert-Step $one 5.1 (Get-FakeRecord Replay 5)
+Assert-Step $one 15.1 (Get-FakeRecord Live 15)
+Assert-Step $one 20.09
+Assert-Step $one 20.1 '' 'campaign complete'
+Assert-Step $one 90 '' 'absolute deadline'
+Assert-Step (New-PairState $origin single) 15 '' 'timeout FirstStart'
+$early=New-PairState $origin single
+Assert-Step $early 1.1 (Get-FakeRecord Replay 1)
+Assert-Step $early 26 '' 'timeout FirstRun'
+Assert-Step $one 18 (Get-FakeRecord Replay 17.9) 'unexpected Replay in Settling'
+Assert-Step $one 18 '' 'invalid second gate' 17
+'PASS opt-in single, start and playback deadlines, 90-second cap, no second gate and five-second settle'
+
+$p=New-TestTarget
+$p|Add-Member ScriptMethod CloseMainWindow { $this.Calls++; return $false } -Force
+[void](Invoke-PairClose $p $plan primary 'blocked')
+if ($p.HasExited -or $p.Calls -ne 2 -or ($p.Waits -join ',') -ne '10000,10000') { throw 'Blocked close' }
+$p=New-TestTarget
+$p|Add-Member ScriptMethod Refresh { $this.HasExited=$true } -Force
+if ((Invoke-PairClose $p $plan primary 'controller exited') -ne 'controller exited' -or $p.Calls) { throw 'Simultaneous closure' }
+'PASS blocked shutdown remains open and concurrent peer exit preserves failure reason'

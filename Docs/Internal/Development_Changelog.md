@@ -1,3 +1,111 @@
+## L WORKFLOW 002IB6B — Installed Idle SimHub Compatibility and Candidate Registration (#881)
+
+[002IB6B installed idle](../../Tools/LalaDevelopmentTools/Installed_Idle_002IB6B.md) · OWNER REVIEW · supervised permission-free idle PASS, class A at 0.7.0.0. Both independent five-second proofs passed. Original-only restart and restoration verified with the documented operator checks. Claim retired and laptop released. [Draft #1062](https://github.com/Lalabot77/LalaRaceAssist/pull/1062) remains dependent on #1021. No replay or production change. Windows endurance remains open.
+
+## L WORKFLOW 002IB6A — Permission-Free Idle Qualification Profile (#881)
+
+[002IB6A permission-free idle](../../Tools/LalaDevelopmentTools/Idle_002IB6A.md) · OWNER REVIEW · offline PASS 3/3 at `4c0954d8`. Development Tools 0.7.0.0 adds independent five-second idle assessment and complete retirement without recording authority. Replay profiles and the original-only restart gate remain. No installed runtime consumed. Separate authority needed for installed idle and restoration restart. Keep 0.6.3.0 as rollback. Windows endurance OPEN. 002IB unqualified, 002IB7 and 002IB8 pending, 002J and 003 on HOLD.
+
+## L WORKFLOW 002IB6 — Installed Idle SimHub Compatibility (#881)
+
+[Installed idle preflight](../../Tools/LalaDevelopmentTools/Installed_Idle_002IB6.md) · BLOCKED · offline evidence only. Accepted 002IB5B6 source `daaee6a6` and DLL 0.6.3.0 match. The holder invokes a replay controller with no idle-only handoff. Both guards require native transitions and final reconciliation requires a subsequent original-host restart. No deployment, launch, recording activity or safety claim. Offline inventory lock released. Request separately scoped offline correction before owner coordination. 002IB7 is not ready. Windows endurance open. 002IB unqualified. 002J and 003 on hold.
+
+## L WORKFLOW 002IB5B6 — Concurrent Shutdown and File Availability Reliability (#881)
+
+[Offline evidence and CORE referrals](../../Tools/LalaDevelopmentTools/Reliability_002IB5B6.md) · OWNER REVIEW · **offline PASS 3/3** at `daaee6a6`. Development Tools 0.6.3.0 publishes idle.json by atomic rename. A verified prior WM_CLOSE post to the original HWND can account for disappearance during shutdown. Window conflicts still latch. Each guard publishes its initial journal before readiness and verifies retirement independently. No additional file retries or deadline changes. Ready for separately authorised installed idle checks. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.
+
+## WORKFLOW 002IB5B5 — Independent Guard Startup Reliability Correction (#881)
+
+[Guard startup and evidence](../../Tools/LalaDevelopmentTools/Startup_002IB5B5.md) · OWNER REVIEW · **startup PASS, combined FAIL 0/3** at `840e369b`. Startup retains each worker’s original handle before peer creation. The keyed self-probe retains the 1,800 ms wait. The controller and holder must agree on worker exits. Stress verified 25 exits across 13 attempts, including four intentional refusals. A separate targeted idle read exhausted the existing reread with sharing error 32. Development Tools 0.6.2.0 is unchanged. Hold installed idle qualification after a Pending host-window refusal during shutdown. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.
+
+## WORKFLOW 002IB5B4 — Independent Witness Identity Completion Correction (#881)
+
+[Witness and verification](../../Tools/LalaDevelopmentTools/Witness_002IB5B4.md) · OWNER REVIEW · **targeted PASS, combined FAIL 0/3** at `660b8cd3`. The independent witness retains the first discovery and checks pending metadata on the original handle within existing cutoffs. Development Tools 0.6.2.0 unchanged. All 12 witness checks passed. The first refusal stopped at the primary guard self-probe timeout before dispatch. No retry. Hold installed idle qualification for independent startup and shutdown evidence review. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.
+
+## WORKFLOW 002IB5B3 — Idle Advertisement and File Exchange Availability Correction (#881)
+
+[Availability and evidence](../../Tools/LalaDevelopmentTools/Availability_002IB5B3.md) · OWNER REVIEW · **targeted PASS, combined FAIL 0/3** at `912e18f5`. The controller permits one bounded reread of a missing or sharing-blocked idle file. All original cutoffs apply. Development Tools 0.6.2.0 unchanged. Run 1 passed all 41 checks. Run 2 failed the independent process identity check. No retry. Hold installed idle qualification for witness review. Windows endurance remains open. No installed activity or merge. 002IB remains unqualified. 002J and 003 on hold.
+
+## WORKFLOW 002IB5B2 — Process Exit Verification Correction (#881)
+
+[Exit checks and verification](../../Tools/LalaDevelopmentTools/Exit_002IB5B2.md) · OWNER REVIEW · **process checks PASS, combined FAIL 0/3** at `f3303bd5`. Each guard verifies its own pinned process and fresh census before retiring a stale launcher observation. The controller and holder require both workers' exit records. Bounded private faults retained. Development Tools 0.6.2.0 unchanged. An initial idle file read failed before permission. Hold installed qualification. No installed activity or merge. 002IB remains unqualified. Windows endurance open. 002J and 003 on hold.
+
+## WORKFLOW 002IB5B1 — Recording Exchange State Ownership Correction (#881)
+
+[Offline results and guard timeline](../../Tools/LalaDevelopmentTools/Exchange_002IB5B1.md) · OWNER REVIEW · **combined FAIL, 0/3 clean** at `ad7002d1`. Development Tools 0.6.2.0 binds each permission, departure and return to one recording. Private worker exceptions are retained. Both handoff schedules and the second setter fault passed. Short and Late failed at the guard exit check. No retry, installed operation, production change or merge. Hold idle qualification, unattended use, 002J and 003. 002IB remains unqualified.
+
+## WORKFLOW 002IB5B — Controller and Guard Reliability Correction (#881)
+
+[Offline results and handoff investigation](../../Tools/LalaDevelopmentTools/Reliability_002IB5B.md) · OWNER REVIEW · **combined FAIL, 0/3 clean** at `4ba765c3`. The controller publishes pulses over active readers, receipt readers allow guard appends, and each guard checks the pinned image during startup. Negative tests require the intended refusal. The first combined run stopped before the second setter injection. A separate in-memory check reproduced a stale binding during handoff. No batch retry, installed runtime or production change. Hold idle qualification and unattended operation. Windows endurance remains open. 002IB remains unqualified. 002J and 003 remain on HOLD.
+
+## WORKFLOW 002IB5A — Autonomous Process Lifecycle Protection and Recovery (#881)
+
+[Offline implementation and isolated Windows results](../../Tools/LalaDevelopmentTools/Recovery_002IB5A.md) · OWNER REVIEW. The dedicated controller and both guards retain process responsibility after STOP. A separate six-second recovery window permits last-resort termination of verified campaign targets. Delayed fixture stopped before simulated playback. Release build unchanged, isolated cases demonstrated, combined verification MIXED. Windows file contention and one early host rejection remain open. No installed runtime or unattended authority.
+
+## WORKFLOW 002IB5 — Complete Process Lifecycle Protection (#881)
+
+[Lifecycle analysis and proposal](../../Tools/LalaDevelopmentTools/Lifecycle_002IB5.md) · OWNER REVIEW. Both workers stopped at original-host exit while the verified launcher survived. The first 002IB4 single required operator fallback. The separate single pass and both recoveries stand. Proposed independent exit checks for all playback-capable processes and explicit emergency takeover remain unimplemented. No code change or new runtime. Paired qualification on HOLD.
+
+## WORKFLOW 002IB4 — Identity-Bound CLI Forwarding Protection (#881)
+
+[Independent worker verification and supervised results](../../Tools/LalaDevelopmentTools/Protection_002IB4.md#supervised-spielberg-runtime) · OWNER REVIEW. Controller publishes one atomic identity receipt per dispatch. Both workers must independently bind the child to extend presence beyond one second, capped at dispatch +2 s. Internal only, unchanged v0.6.1.0. At `5fbb847d` both workers identified the exact launcher. First single FAIL, child survived protective closure and opened Replay. Separately authorised single PASS, automatic return after 9.862 s. Both recoveries PASS. Laptop released. Surviving child and Windows file access remain open. Pair on HOLD.
+
+## WORKFLOW 002IB3 — CLI Forwarding Process Observation (#881)
+
+[Optional process witness and worker traces](../../Tools/LalaDevelopmentTools/Observation_002IB3.md) · OWNER REVIEW · offline PASS. At `0fbcb319` both workers rejected the authorised launcher after 1.09 s of consecutive presence. Measured child lifetime 1.262 s. Diagnostic objective met for this run. Prior identities unresolved. Playback FAIL before Replay, recovery PASS, [laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8104035565). Internal only. No admission change. Successive replay unqualified.
+
+## WORKFLOW 002IB2 — CLI Process Identity and Forwarding Lifecycle Investigation (#881)
+
+[Offline investigation](../../Tools/LalaDevelopmentTools/Investigation_002IB2.md) · OWNER REVIEW. Both 002IB1 stops reached the independent extra-process check before Replay. Archived observations cannot identify the competing process or distinguish count from elapsed presence. Keep the guards unchanged. Separate approval required for observation. Windows file access remains open. No implementation or runtime change. 002IB unqualified, 002J and 003 on HOLD.
+
+## WORKFLOW 002IB1 — Supervised runtime disposition (#881)
+
+[Two separately authorised attempts failed](../../Tools/LalaDevelopmentTools/Qualification_002IB.md#002ib1-supervised-campaigns) at `29999fdb`. Both workers reported a competing process after each Spielberg dispatch. No Replay, setter or second start observed. Corrected admission remains unverified. No observed Windows access failure. Both independent original G restarts and recoveries passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8103225620). Hold for offline launcher investigation. Evidence only.
+
+## WORKFLOW 002IB1 — Replay Transition Admission Correction (#881)
+
+[Offline verification](../../Tools/LalaDevelopmentTools/Qualification_002IB.md#002ib1-verification) at `0dc81024`, Development Tools 0.6.1.0. Compatible missing SDK context waits within the original entry and playback clocks on either slot. Contradictions stop immediately. Rejected observations and guard receipts survive separately. Single and paired synthetic verification passed, including delayed context. Intermittent Windows access failures remain a reliability risk. Original guards, production and Snapshot unchanged. Offline checkpoint before supervised allocation.
+
+## WORKFLOW 002IB — Supervised pair stopped at first entry (#881)
+
+[Qualification FAIL](../../Tools/LalaDevelopmentTools/Qualification_002IB.md#supervised-pair-attempt) at `7367128d` (0.6.0.0). Both guards saw Replay after the single Spielberg start. The SDK manager reported Replay without a frame or status. The plugin rejected entry before any SDK invocation. No Live, second start, intervention or retry. Both guards confirmed normal exit. Independent original G restart and recovery PASS, [laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8101190608). Allocation consumed. Hold successive qualification. Evidence only.
+
+## WORKFLOW 002IB — Successive Controller-Managed Replay Qualification (#881)
+
+002IA and 002IA1 accepted and closed within single scope at `8402ea09`. [002IB](../../Tools/LalaDevelopmentTools/Qualification_002IB.md) extends only the separate development controller and exchange. Version 0.6.0.0 permits the ordered pair after independent clearance, first-result sealing and a fresh second gate, offer and permission. Single profile retained. No production or guard changes.
+
+## WORKFLOW 002IA1 — Supervised Spielberg qualification (#881)
+
+[Runtime and protected recovery PASS](../../Tools/LalaDevelopmentTools/Qualification_002IA.md#002ia1-supervised-spielberg-qualification) at `381592f6`. One CLI dispatch, launcher −1, confirmed 1× progression, one SDK assignment and native Live after 10.161 s. Both guards completed. No intervention. Controls remained accessible and DataCore retained Replay after manager clearance. Original G restart passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8100055455). Allocation consumed. Hold 002IB. Evidence only.
+
+## WORKFLOW 002IA1 — CLI Dispatch Acknowledgement and Failure Reporting Correction (#881)
+
+[Laptop offline verification passed](../../Tools/LalaDevelopmentTools/Qualification_002IA.md#002ia1-offline-correction). The controller records launcher status and requires matching native Replay and advancing SDK evidence before the original deadline. Failure reports keep both worker outcomes, first failure, late observations and recovery separate. Development Tools 0.5.1.0 distinguishes abort, exchange failure and export errors. The prior supervised run remains failed. Fresh authority required for one Spielberg pass. No allocation taken, production change or 002IB execution.
+
+## WORKFLOW 002IA — Supervised Spielberg runtime (#881)
+
+[Runtime failed, recovery passed](../../Tools/LalaDevelopmentTools/Qualification_002IA.md#supervised-spielberg-runtime) at `bf97f95c`. One CLI dispatch consumed the allocation. The controller aborted on launcher exit −1. The host logged Replay 219 ms after the failure timestamp. No SDK invocation or transport confirmation. Both guards confirmed normal exit. Original G restart and reconciliation passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8099217004). Hold 002IB. No production change.
+
+## WORKFLOW 002IA — Closed-host qualification stop (#881)
+
+The [authorised candidate](../../Tools/LalaDevelopmentTools/Qualification_002IA.md#closed-host-preflight) stopped before deployment on an existing double-dot filename. The laptop was reconciled and released without dispatch. The follow-up checks individual path components and handles a transient idle read conflict. No change to the DLL, guard budgets or start and stop counts. Supervised runtime remains unverified.
+
+## WORKFLOW 002IA — Local Controller Implementation and Single-Replay Qualification (#881)
+
+Offline only. The [PowerShell controller](../../Tools/LalaDevelopmentTools/Controller/README.md) binds a single Spielberg permission to Development Tools 0.5.0.0. It requires two independent guard journals and SDK clearance. Retain 0.4 and its completed manual pair separately. CLI forwarding, installed timing, original restart and recovery remain unverified for IA. Exclusive allocation and current supervision required. No production or Snapshot change.
+
+## WORKFLOW 002I — External Controller and Command Dispatch (#881)
+
+Internal design only. Following technical acceptance of 002H at `5121dcd9`, the [controller proposal](../../Tools/LalaDevelopmentTools/Controller_002I.md) separates CLI initiation, conditional SDK permission, independent transport evidence and guard deadlines. One proposed implementation with separate supervised single and pair reviews. No executable change, installation, allocation or unattended approval.
+
+## WORKFLOW 002H — Command Centre Runtime Allocation (#881)
+
+Internal evidence only. [Two successive SDK Live returns](../../Tools/LalaDevelopmentTools/Qualification_002H.md#workflow-002h--command-centre-runtime-allocation) in one supervised laptop process took 10.219 and 10.159 seconds from native Replay. Retained Controls did not block the second recording. The 31.935-second interval exceeded target but met the 35-second cap. Both guards confirmed normal exit. Original G restart and protected recovery passed. [Laptop released](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8095018081). No retry, production change or UKSIM verification.
+
+## WORKFLOW 002H — Laptop Recovery and Continuation (#881)
+
+Internal verification only. The [laptop rebuild and simulation](../../Tools/LalaDevelopmentTools/Qualification_002H.md#workflow-002h--laptop-recovery-and-continuation) matched the 0.4.0.0 candidate and verified the two-worker sequence offline. The installed G candidate is unchanged. No laptop runtime allocation. Command Centre guard approval pending.
+
 ## WORKFLOW 002H — Post-Termination Lifecycle and Repeatability (#881)
 
 [0.4.0.0](../../Tools/LalaDevelopmentTools/Qualification_002H.md) separates two one-shot SDK Live permissions and adds an isolated two-worker proposal for supervised testing with Snapshot off. Offline build and fixtures passed. Command Centre guard review pending. No UKSIM allocation, production or Snapshot changes.

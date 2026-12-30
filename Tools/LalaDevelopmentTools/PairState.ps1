@@ -1,6 +1,7 @@
 # WORKFLOW 002H only. Inputs are native host records, monotonic time and operator intent.
-function New-PairState([datetime]$ArmUtc) {
-    @{ Arm=$ArmUtc; Phase='FirstStart'; Due=15.0; Pending=''; Last=$ArmUtc; Second=$null
+function New-PairState([datetime]$ArmUtc, [ValidateSet('single','pair','idle')]$Profile='pair') {
+    $limit=if ($Profile -in 'single','idle') { 90.0 } else { 120.0 }
+    @{ Limit=$limit; Profile=$Profile; Arm=$ArmUtc; Phase=$(if ($Profile -eq 'idle') { 'Idle' } else { 'FirstStart' }); Due=15.0; Pending=''; Last=$ArmUtc; Second=$null
        Journal=[Collections.Generic.List[string]]::new(); SettledAt=$null }
 }
 
@@ -13,7 +14,7 @@ function Test-PairBinding($Target, $Plan) {
 function Update-PairGuard($State, [string]$Chunk, [double]$Elapsed, [datetime]$NowUtc,
         [bool]$Healthy, $SecondAt=$null) {
     if (!$Healthy) { return 'monitor lost' }
-    if ($Elapsed -ge 120) { return 'absolute deadline' }
+    if ($Elapsed -ge $State.Limit) { return 'absolute deadline' }
     if ($Elapsed -lt 0 -or [math]::Abs(($NowUtc-$State.Arm).TotalSeconds-$Elapsed) -gt 1) { return 'clock changed' }
     if ($Elapsed -ge $State.Due) { return "timeout $($State.Phase)" }
 
@@ -38,6 +39,9 @@ function Update-PairGuard($State, [string]$Chunk, [double]$Elapsed, [datetime]$N
         if ($line -match 'OutOfMemoryException|DataUpdate.*exception|Property snapshot\b|rolling automation|finish_latch|Starting SimHub v|Initializing LaunchPlugin.LalaLaunch plugin|Final Exit|\] ERROR -') {
             return 'unexpected activity'
         }
+        if ($State.Phase -eq 'Idle' -and $line -match 'Replay mode|Recording started|\[LalaDevTools\]') {
+            return 'unexpected idle activity'
+        }
         if ($line -notmatch 'Replay mode') { continue }
         if ($line -cnotmatch '^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3})\] INFO - Replay mode : (Replay|Live)$') {
             return 'invalid mode record'
@@ -57,6 +61,12 @@ function Update-PairGuard($State, [string]$Chunk, [double]$Elapsed, [datetime]$N
                 $State.Due=[math]::Min(40.0,$at+25.0)
             }
             'FirstRun/Live' {
+                if ($State.Profile -eq 'single') {
+                    $State.Phase='Settling'
+                    $State.SettledAt=$Elapsed+5.0
+                    $State.Due=$State.Limit
+                    break
+                }
                 $State.Phase='Between'
                 $State.LiveAt=$at
                 $State.Due=$at+35.0
@@ -75,6 +85,7 @@ function Update-PairGuard($State, [string]$Chunk, [double]$Elapsed, [datetime]$N
         }
         $State.Journal.Add("$kind|$($stamp.ToString('o'))")
     }
+    if ($State.Phase -eq 'Idle' -and $null -ne $State.SettledAt -and !$State.Pending) { return 'campaign complete' }
     if ($State.Phase -eq 'Settling' -and $Elapsed -ge $State.SettledAt) {
         if ($State.Pending.Length) { return 'incomplete final record' }
         return 'campaign complete'
@@ -93,11 +104,17 @@ function Get-PairChunk($Stream,$Buffer) {
     [Text.Encoding]::UTF8.GetString($Buffer,0,$count)
 }
 
-function Invoke-PairClose($Target,$Plan,$Worker,$Reason) {
+function Invoke-PairClose($Target,$Plan,$Worker,$Reason,$ClosureTicks=$null) {
     if ($Worker -eq 'reserve' -and $Reason -eq 'campaign complete') { [void]$Target.WaitForExit(12000) }
     for ($i=0;$i -lt 2 -and !$Target.HasExited;$i++) {
         $Target.Refresh()
-        if (Test-PairBinding $Target $Plan) { return 'host changed' }
+        # The other worker can complete the close between the loop test and Refresh.
+        if ($Target.HasExited) { return $Reason }
+        if (Test-PairBinding $Target $Plan) {
+            if ($Target.HasExited) { return $Reason }
+            return 'host changed'
+        }
+        if ($null -ne $ClosureTicks) { $ClosureTicks[$i]=[Diagnostics.Stopwatch]::GetTimestamp() }
         [void]$Target.CloseMainWindow()
         [void]$Target.WaitForExit(10000)
     }

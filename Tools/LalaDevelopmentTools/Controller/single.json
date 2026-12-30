@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "campaignId": "86572802-1205-4cb9-8a9e-c231a4360f88",
+  "name": "Spielberg GP",
+  "profile": "single",
+  "game": "IRacing",
+  "recordingManifest": "qualified-002h",
+  "output": "runs",
+  "supervised": true,
+  "snapshot": false,
+  "onFailure": "stop",
+  "retryCount": 0,
+  "recovery": "restoreAndVerifyOriginalRestart",
+  "evidence": [
+    "native",
+    "bothGuards",
+    "requests",
+    "sdk",
+    "endExport",
+    "recovery"
+  ],
+  "limitsSeconds": {
+    "campaign": 90,
+    "gateToReplay": 15,
+    "replayToLive": 25,
+    "gateToLive": 40,
+    "intermediateTarget": [
+      15,
+      20
+    ],
+    "intermediateMax": 35,
+    "ownerFallback": 15,
+    "settle": 5
+  },
+  "recordings": [
+    {
+      "file": "20260616_133857.telemetry",
+      "car": "McLaren 720S GT3 EVO",
+      "track": "spielberg gp",
+      "description": "Pit Entries",
+      "records": 9460,
+      "durationSeconds": 158.2704278,
+      "playback": {
+        "timestamps": true,
+        "speed": 1,
+        "range": "full",
+        "progress": "strict"
+      },
+      "termination": {
+        "operation": "returnLiveOnce",
+        "targetSeconds": 10
+      }
+    }
+  ]
+}

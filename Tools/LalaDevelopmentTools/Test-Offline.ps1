@@ -1,4 +1,5 @@
 # PowerShell 7, fresh process. No host assemblies, SDK calls, or guard workers. Synthetic exports use a fresh temp folder.
+param([switch]$ControllerFixture,[switch]$Handoff,[switch]$IdleSource)
 $ErrorActionPreference = 'Stop'
 $guard = Join-Path $PSScriptRoot '../Snapshot'
 . "$guard/Campaign.ps1"
@@ -29,7 +30,7 @@ namespace System.Windows {
 }
 namespace Lala.Development {
     internal static class TestClock {
-        internal static long Now;
+        internal static long Now = 0;
         internal static long Frequency => System.Diagnostics.Stopwatch.Frequency;
         internal static long GetTimestamp() => Now;
     }
@@ -85,7 +86,8 @@ namespace SimHub.Plugins {
         public Dictionary<string,Delegate> Props = new Dictionary<string,Delegate>();
         public int Limit = 8;
         public GameManager GameManager;
-        public object GetPropertyValue(string name) => "Replay";
+        public string CoreMode = "Replay";
+        public object GetPropertyValue(string name) => CoreMode;
         public bool CleanupFault;
         public void DetachDelegate(string key, Type plugin) {
             Props.Remove(key);
@@ -106,6 +108,32 @@ $files = 'Observation.cs','LalaDevelopmentTools.cs','TransportProbe.cs','LiveTri
 $src = $files | ForEach-Object { Get-Content -Raw -LiteralPath $_ }
 $obs = $src[0].Substring($src[0].IndexOf('namespace Lala.Development'))
 $obs += $src[2].Substring($src[2].IndexOf('namespace Lala.Development'))
+$common = "using System.Globalization; using System.Collections.Generic; using System.IO; using System.Text; using System.Linq; using SimHub; "
+if ($ControllerFixture) {
+    $exchange = Get-Content -Raw "$PSScriptRoot/TrialExchange.cs"
+    $publisher = Get-Content -Raw "$PSScriptRoot/IdlePublisher.cs"
+    $publisherBody = $publisher.IndexOf('namespace Lala.Development')
+    $imports = $exchange.Substring(0,$exchange.IndexOf('namespace Lala.Development'))
+    $combined = $common + $imports + $publisher.Substring(0,$publisherBody) + $src[1] + $obs + $double + $src[3].Substring($src[3].IndexOf('namespace Lala.Development')) + $exchange.Substring($imports.Length) + $publisher.Substring($publisherBody)
+    if ($IdleSource) {
+        return $combined + (Get-Content -Raw "$PSScriptRoot/Controller/Fixture.cs.txt")
+    }
+    if ($Handoff) {
+        # Only the isolated clock exercise uses a synthetic monotonic tick.
+        $source=$combined.Replace('Stopwatch.GetTimestamp()', 'HandoffFixture.Now')
+        Add-Type -TypeDefinition ($source + (Get-Content -Raw "$PSScriptRoot/Controller/HandoffFixture.cs.txt")) -CompilerOptions '/nowarn:0105'
+        $location=Join-Path ([IO.Path]::GetTempPath()) ("Lala-IB5B1-handoff-"+[guid]::NewGuid())
+        "Private handoff evidence $location"
+        [Lala.Development.HandoffFixture]::Verify($location)
+        'PASS both handoff orders at expiry -1/0/+1 tick, delayed retirement, independent departure and return state'
+        'PASS stale and late admission, wrong or duplicate retirement, abort, stale pulse, premature Replay and retained diagnostics'
+        return
+    }
+    Add-Type -TypeDefinition ($combined + (Get-Content -Raw "$PSScriptRoot/Controller/Fixture.cs.txt")) -CompilerOptions '/nowarn:0105'
+    return
+}
+$legacy = Get-Content -Raw "$PSScriptRoot/LegacyFixture.cs.txt"
+$obs = $obs.Replace('TrialExchange','TrialPair') + $legacy.Substring($legacy.IndexOf('namespace Lala.Development')).Replace('Stopwatch.', 'TestClock.')
 $obs += $src[3].Substring($src[3].IndexOf('namespace Lala.Development')).Replace('Stopwatch.', 'TestClock.')
 $fixture = @"
 public static class Checks {
@@ -405,7 +433,7 @@ $baseline = [datetime]::UtcNow
 $paired = New-PairState $baseline
 $campaign = New-Campaign 2
 foreach ($message in $lines) {
-    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExportFault) v=0\.4\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
+    if ($message -cnotmatch '^\[LalaDevTools\] (Started|InitFault|SampleFault|Ended|CleanupFault|ExchangeAborted|ExchangeFault|ExportFault) v=0\.7\.0\.0 id=[0-9a-f]{32} samples=\d+$') {
         throw 'Unexpected payload'
     }
     $line = '[2026-12-25 12:00:00,000] INFO - ' + $message + [Environment]::NewLine

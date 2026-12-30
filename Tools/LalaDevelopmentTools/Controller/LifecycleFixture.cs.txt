@@ -1,0 +1,39 @@
+// Isolated disposable Windows fixture. Never reads or launches SimHub.
+using System;
+using System.IO;
+using System.Threading;
+using System.Diagnostics;
+using System.Windows.Forms;
+class Fixture {
+    [STAThread] static void Main(string[] args) {
+        string folder=AppDomain.CurrentDomain.BaseDirectory;
+        string role=args.Length==0 ? "host" : args[0]=="-startreplay" ? "child" : "descendant";
+        string mode=File.ReadAllText(Path.Combine(folder,role+".mode"));
+        var timer=Stopwatch.StartNew();
+        Action<string> mark=ev=>File.AppendAllText(Path.Combine(folder,role+".events"),ev+" "+Stopwatch.GetTimestamp()+Environment.NewLine);
+        mark("birth");
+        if (mode=="short") { Thread.Sleep(810); return; }
+        if (mode=="tree") {
+            Process.Start(new ProcessStartInfo(Application.ExecutablePath,"helper"){UseShellExecute=false});
+        }
+        if (mode=="none" || mode=="tree") { Thread.Sleep(11500); return; }
+        if (mode=="delayed") Thread.Sleep(13352);
+        if (mode=="late") Thread.Sleep(2550);
+        var form=new Form { ShowInTaskbar=true, Opacity=0, ShowIcon=false, Width=48, Height=48, Text="Isolated lifecycle fixture" };
+        form.Shown+=(s,e)=>mark("window");
+        form.FormClosing+=(s,e)=>{ mark("close"); e.Cancel=mode=="blocked"; };
+        var pulse=new System.Windows.Forms.Timer { Interval=20 };
+        bool replay=false,live=false;
+        pulse.Tick+=(s,e)=>{
+            var ms=timer.ElapsedMilliseconds;
+            if (mode=="delayed") {
+                if (!replay && ms>=21380) { replay=true; mark("Replay"); }
+                if (!live && ms>=40778) { live=true; mark("Live"); }
+                if (ms>=47208) Application.ExitThread();
+            } else if (ms>=(mode=="pair" ? 43000 : 20000) || (mode=="early" && ms>=2349)) Application.ExitThread();
+        };
+        pulse.Start();
+        Application.Run(form);
+        mark("exit");
+    }
+}
