@@ -1,0 +1,39 @@
+    if (operation == "Scale")
+    {
+        int limit=int.Parse(cut), baseline=Receipts();
+        Arm();
+        Meter.Enabled=true;
+        var watch=Stopwatch.StartNew();
+        double priorMs=0;
+        int i=0;
+        Meter.Capacity(folder);
+        for (i=1; i<=limit; i++)
+        {
+            if (i%10==0) Tick(i/10+1);
+            if (!session.Confirm(session.EditToken,45+i%2,3.2)) throw new Exception("report "+i);
+            session.Flush();
+            if (session.Storage!="Local") throw new Exception(session.Storage+" "+i);
+            if (i%512==0 || i==limit)
+            {
+                double ms=watch.Elapsed.TotalMilliseconds;
+                Meter.Save(folder);
+                Meter.Capacity(folder);
+                Probe.Check(i,i,i,i);
+                var cold=Probe.Stamp();
+                var read=new EngineerStore(folder,storageKey).Read(storageKey);
+                double cost=Probe.Ms(cold);
+                check(read.Operations.Quantity==45+i%2 && read.Transaction==Probe.Id && Receipts()==i+baseline,"scale reconciliation");
+                long length=new FileInfo(PathOf()+".journal").Length;
+                Console.WriteLine("SCALE {0} {1:F2} {2:F2} {3} {4:F3} {5} {6:F3}",i,ms,ms-priorMs,length,cost,Meter.High,Meter.Oldest);
+                Console.Out.Flush();
+                priorMs=ms;
+                // Evaluate sustained scaling after 16 equal blocks. Do not trim the journal.
+                if (i>=8192 && ms/i*86400 > 3600000) break;
+            }
+        }
+        long shutdown=Probe.Stamp();
+        session.Shutdown();
+        Console.WriteLine("DONE {0} shutdown {1:F4} outstanding {2} releases {3}",Probe.Admissions,Probe.Ms(shutdown),Meter.Depth,Probe.Releases);
+        check(Meter.Depth==0 && Probe.Admissions==Probe.Releases,"drained");
+        return;
+    }

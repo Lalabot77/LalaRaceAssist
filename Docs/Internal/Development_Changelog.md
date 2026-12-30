@@ -1,3 +1,7 @@
+## TASK 004D — ENGINEER — Integrated Windows Persistence Qualification (#1034 #1040 #881)
+
+Internal only · [Windows review](../Reviews/2026-12-30_Race_Engineer_004D/README.md). Corrected null phase dispatch in the offline fixtures, included process controls in the Windows launcher and recorded child identity checks, NTFS interruption, contention, restart and accelerated event evidence. Complete coherent rollback remains a failing regression. No change to persistence, exports, UI, configuration or production eligibility.
+
 ## ENGINEER 004C — Legacy Persistence Reconciliation Integrity (#1034 #1040 #900 #881)
 
 User-facing and internal · [EngineerStore reconciliation](../Subsystems/Race_Engineer.md#004c--legacy-reconciliation) protects confirmed fuel, local reserve and service evidence before backup rotation. Ambiguous legacy pairs stay at Recovery required. Measured anchors, working edits, compatible older reports and later operator corrections retain their separate semantics. [Regression evidence](../../Tools/Engineer004B/Legacy.md). No new schema, export, setting, host message, authority or calculation change.

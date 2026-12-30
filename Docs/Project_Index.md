@@ -1,5 +1,7 @@
 # Project Index
 
+[ENGINEER 004D — Integrated Windows Persistence Qualification](Reviews/2026-12-30_Race_Engineer_004D/README.md) · [Scaling and restart times](Reviews/2026-12-30_Race_Engineer_004D/Performance.md) · #1034 open. Isolated Windows evidence only.
+
 [ENGINEER 004C — Legacy Persistence Reconciliation Integrity](../Tools/Engineer004B/Legacy.md) · [Predecessor rules](Subsystems/Race_Engineer.md#004c--legacy-reconciliation) · [Windows gates](../Tools/Engineer004B/Windows.md) · #1040 DRAFT HOLD.
 
 [ENGINEER 004B — Recovery Persistence Integrity](../Tools/Engineer004B/README.md) · [Event journal](Subsystems/Race_Engineer.md#004b--event-persistence) · [Storage incident procedure](Features/Race_Engineer_Guide.md#3--application-or-storage-failure) · #1034 HOLD.

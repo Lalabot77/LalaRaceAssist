@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 import json
 import runpy
+import shutil
 import subprocess
 import tempfile
 
@@ -56,7 +57,7 @@ def project(out, baseline=False):
              if point == 'published' else anchor + ' Probe.Hit("replaced");')
 
 
-def exercise(out, exe, quick):
+def exercise(out, exe, quick, stop_child=None):
     def command(folder, *args):
         return [*exe, str(folder), 'storage/' + '/'.join(args)]
 
@@ -82,9 +83,14 @@ def exercise(out, exe, quick):
                 if kind == "Apply" and cut == "replace":
                     run(folder, "busy", cut)
             finally:
-                if child.poll() is None:
+                if stop_child:
+                    assert stop_child(child, exe[0])
+                elif child.poll() is None:
                     child.kill()
                 child.wait(timeout=10)
+        if stop_child:
+            original = shutil.copytree(folder, out / "originals" / folder.name)
+            (original / "marker").write_text(" ".join(marker))
         pos = CUTS.index(cut)
         counts = [int(i) for i in marker[2:]]
         assert counts == [int(pos >= n) for n in (6, 6, 7, 8)], (kind, cut, counts)

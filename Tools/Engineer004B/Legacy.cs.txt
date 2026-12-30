@@ -1,5 +1,5 @@
 // Each pass runs in a new process with fresh sessions, providers and stores.
-if (phase.StartsWith("legacy/"))
+if (phase?.StartsWith("legacy/") == true)
 {
     const string eventKey = Event + "/77-77";
     bool first = phase == "legacy/first";

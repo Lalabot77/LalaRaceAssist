@@ -168,6 +168,9 @@ def exercise(out, exe, baseline=False):
                 if not f.name.endswith(".lock")}
 
     initial = {name: evidence(name) for name, *_ in rows}
+    if (out / "Qualification.csproj").exists():
+        import shutil
+        shutil.copytree(root, out / "originals" / "legacy-pairs")
     for phase in ("first", "again"):
         output = run(root, "legacy/" + phase)
         observed = {result[1]: result[2:] for line in output.splitlines()

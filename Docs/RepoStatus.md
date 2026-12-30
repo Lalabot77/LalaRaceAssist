@@ -1,3 +1,7 @@
+## ENGINEER 004D — Integrated Windows Persistence Qualification
+
+OWNER REVIEW · [UKSIM results](Reviews/2026-12-30_Race_Engineer_004D/README.md) on #1040 at b46a727b. The 96 native races preserved unresolved evidence or allowed a proven receipt. All 67 legacy pairs matched twice. Complete pre-Apply restoration plus deliberate ID reconstruction defeated local duplicate protection. [Journal verification cost](Reviews/2026-12-30_Race_Engineer_004D/Performance.md) grew over 18,432 confirmations. #1034 stays open. No production edits, shared provider, runtime, release or operational acceptance. Keep #1041 and Racing DEV separate.
+
 ## ENGINEER 004C — Legacy Persistence Reconciliation Integrity
 
 DRAFT HOLD · [Legacy pair evidence](../Tools/Engineer004B/Legacy.md) on #1040 from 0f6f1fa2. The Cloud writer protected all 47 conflicting pairs in two processes. All 20 compatible controls passed. Keep #1034 open pending integrated Windows qualification, including native interruption, sharing, endurance and CORE authority. No operational recovery or production acceptance.

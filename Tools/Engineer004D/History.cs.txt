@@ -1,0 +1,157 @@
+    if (operation=="Opportunity")
+    {
+        // Measure only the existing synthetic gate and its bound ticket.
+        var frame004=Tick(2);
+        long[] samples=new long[86400];
+        var watch=Stopwatch.StartNew();
+        for(int i=0;i<samples.Length;i++)
+        {
+            var proposal004=new EngineerWrite(Guid.NewGuid(),frame004,epoch,reader.Destination,"synthetic","Save");
+            long start=Probe.Stamp();
+            IEngineerAdmission ticket;
+            lock(session.Sync) ticket=Gate(proposal004,frame004);
+            using(ticket)
+                if(ticket==null || !ticket.TryTake(proposal004) || ticket.TryTake(proposal004))
+                    throw new Exception("ticket reuse");
+            samples[i]=Probe.Stamp()-start;
+        }
+        Console.WriteLine("GATE 86400 {0:F4} ms",watch.Elapsed.TotalMilliseconds);
+        File.WriteAllLines(Path.Combine(folder,"gate.txt"),samples.Select(t=>t.ToString()));
+        return;
+    }
+    if (operation=="Burst")
+    {
+        session.Admit=null;
+        Arm();
+        Meter.Enabled=true;
+        int baseline=Receipts();
+        for(int window=0;window<12;window++)
+        {
+            Tick(window+2);
+            lock(session.Sync)
+            {
+                for(int i=0;i<32;i++)
+                    check(session.Act(i%2==0?"Select":"Clear"),"queued selection");
+            }
+            long start=Probe.Stamp();
+            if(window==11) session.Shutdown(); else session.Flush();
+            Console.WriteLine("BURST {0} {1:F4} {2} {3:F4}",window,Probe.Ms(start),Meter.High,Meter.Oldest);
+            Meter.Save(folder);
+        }
+        Probe.Check(0,0,384,384);
+        check(Meter.Depth==0 && Receipts()==baseline+384 && !reader.Read(storageKey).Operations.Max,"drain burst");
+        return;
+    }
+    if (operation=="History")
+    {
+        int stints=int.Parse(cut), hz=60;
+        bool gaps=args.Length==3;
+        plan.Count=40;
+        plan.Pace=110;
+        local=driver;
+        Tick(1);
+        session.Flush();
+        check(session.Storage=="Local","history start");
+        int baseline=Receipts(), edits=0, corrections=0, reports=0, callbacks=0;
+        void WaitWriter()
+        {
+            var start=Probe.Stamp();
+            while(Meter.Depth>0)
+            {
+                if(Probe.Ms(start)>10000) throw new TimeoutException();
+                System.Threading.Thread.Sleep(1);
+            }
+        }
+        var watch=Stopwatch.StartNew();
+        Arm();
+        Meter.Enabled=true;
+        session.SetPlan(plan,true,true);
+        WaitWriter();
+        check(session.Record.Recovery!=null && session.FollowKey!=null,"protected history");
+        Console.WriteLine("TICKS {0} baseline {1}",Stopwatch.Frequency,baseline);
+        var samples=new int[2400*hz];
+        for(int stint=0;stint<stints;stint++)
+        {
+            int used=0;
+            Meter.Capacity(folder);
+            for(int s=1;s<=2400;s++)
+            {
+                int time=stint*2400+s;
+                if(gaps && (stint==12 || stint==25) && s==410)
+                {
+                    session.Suspend();
+                    WaitWriter();
+                    epoch++;
+                    s+=30;
+                    time+=30;
+                }
+                bool lane=s>=2310 && s<2400;
+                if(s==2355) { driver=3-driver; local=driver; }
+                if(s==1733 && stint%3==0) points004D++;
+                for(int sub=0;sub<hz;sub++)
+                {
+                    double fraction=sub/(double)hz;
+                    distance=stint*21+Math.Min(21,(s+fraction)/110);
+                    long start=Probe.Stamp();
+                    var f=Tick(time+fraction,lane,sub==0);
+                    samples[used++]=(int)(Probe.Stamp()-start);
+                    callbacks++;
+                    if(sub!=0) continue;
+                    if(s==2310) session.ObserveService(f,true,EngineerFuelResult.Unknown,null);
+                    if(s==2325 && stint%3!=1) session.ObserveService(f,false,EngineerFuelResult.Completed,stint%3==0?63:0);
+                    if(s==2400) session.ObserveService(f,false,EngineerFuelResult.Completed,0);
+                    if(s==240 && session.EditFuel(session.EditToken,64,3.2)) edits++;
+                    if(s==241 && session.ConfirmFuel(session.EditToken)) reports++;
+                    if(s==1350 && session.Confirm(session.EditToken,32,3.2)) reports++;
+                    if(s==4 && stint>0 && session.FollowKey!=null && session.Record.Actual.Last().Decision!=null)
+                    {
+                        var visit004=session.Record.Actual.Last();
+                        if(stint%4==1)
+                        {
+                            session.Reconcile(visit004,session.ForecastRevision,"Partial","Partial","Unknown",12);
+                            WaitWriter();
+                            corrections++;
+                        }
+                        session.Reconcile(visit004,session.ForecastRevision,"Deviation","Partial","Unknown",12);
+                        corrections++;
+                    }
+                    if(gaps && s==450 && (stint==12 || stint==25))
+                    {
+                        check(session.FollowKey==null,"no auto Follow");
+                        var proposal004=session.InspectRecovery();
+                        check(proposal004!=null && session.RequestRecovery(proposal004,true),"explicit resume "+proposal004?.Block);
+                    }
+                }
+                // Headroom between synthetic seconds, with actual intra-second queue overlap.
+                WaitWriter();
+                if(session.Storage!="Local") throw new Exception("history "+time+" "+session.Storage+" "+session.RecoveryMessage);
+            }
+            var cold=Probe.Stamp();
+            var seen=new EngineerStore(folder,storageKey).Read(storageKey);
+            double cost=Probe.Ms(cold);
+            int receipts004=Receipts()-baseline;
+            Meter.Save(folder);
+            Console.WriteLine("EVENT {0} {1} {2} {3} {4} {5} {6} {7} {8} {9} {10} {11} {12} {13:F4} {14:F4} {15:F3} {16} {17} {18} {19} {20}",
+                stint+1,callbacks,Probe.Attempts,Probe.Admissions,Probe.Replaced,receipts004,seen.Actual.Count,seen.Drivers.Count,
+                seen.Recovery.Gaps.Count,seen.Recovery.Audit.Count,new FileInfo(PathOf()).Length,new FileInfo(PathOf()+".journal").Length,
+                Meter.High,Meter.Oldest,cost,watch.Elapsed.TotalSeconds,edits,reports,corrections,seen.Trips,seen.Current.LastLap);
+            Console.Out.Flush();
+            check(receipts004==Probe.Replaced && seen.Actual.Count==stint+1 && seen.Drivers.Count==stint+2,"cold counts");
+            using(var stream=new BinaryWriter(File.Open(Path.Combine(folder,"ticks-"+(stint+1)),FileMode.CreateNew)))
+                for(int i=0;i<used;i++) stream.Write(samples[i]);
+        }
+        long shutdown=Probe.Stamp();
+        session.Shutdown();
+        double elapsed=Probe.Ms(shutdown);
+        Meter.Save(folder);
+        var final004=reader.Read(storageKey);
+        int count=Receipts()-baseline;
+        Console.WriteLine("END {0} {1} {2} {3} {4} {5} {6} {7:F4} {8:F3}",Probe.Attempts,Probe.Admissions,Probe.AttemptsIO,
+            Probe.Replaced,count,Probe.Releases,Meter.Depth,elapsed,watch.Elapsed.TotalSeconds);
+        Probe.Check(count,count,count,count);
+        check(Meter.Depth==0 && session.Storage=="Local" && final004.Transaction==Probe.Id && edits==stints &&
+            reports==stints*2 && final004.Recovery.Gaps.Count==(!gaps?0:stints>25?2:stints>12?1:0) &&
+            final004.Recovery.Audit.Count==final004.Recovery.Gaps.Count && final004.Actual.Count==stints &&
+            final004.Drivers.Count==stints+1,"complete history");
+        return;
+    }
