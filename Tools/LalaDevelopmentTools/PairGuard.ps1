@@ -83,6 +83,9 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
             if (!$launch.born -or $pin.IsInvalid -or $pin.IsClosed) { throw "Worker pin unavailable $name" }
             Write-GuardStartup $Evidence "$name.creation" $launch
         }
+        # The controlled journal starts with a binding sample. Require the
+        # same two subsequent monitoring passes as before to acknowledge.
+        $requiredRows=if ($ControllerProfile) { 3 } else { 2 }
         for ($i=0; $i -lt 65; $i++) {
             Start-Sleep -Milliseconds 100
             if ($children[0].HasExited -or $children[1].HasExited -or $target.HasExited) { throw 'Guard startup failed. Do not play.' }
@@ -93,7 +96,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Arm') {
             $ok=0
             foreach($name in 'primary','reserve') {
                 if ((Test-Path "$Evidence/$name.ready") -and (Test-Path "$Evidence/$name.csv") -and
-                    @(Get-Content "$Evidence/$name.csv").Count -ge 2 -and !(Test-Path "$Evidence/$name.result") -and
+                    @(Get-Content "$Evidence/$name.csv").Count -ge $requiredRows -and !(Test-Path "$Evidence/$name.result") -and
                     !(Get-Item "$Evidence/$name.err").Length) {
                         if (!$armLog.workers[$name].observed) {
                             $armLog.workers[$name].observed=[Diagnostics.Stopwatch]::GetTimestamp()
@@ -229,6 +232,14 @@ try {
     if ($controlled) { $ready+=" $((Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks) $origin $profileName" }
     $boot.publishing=[Diagnostics.Stopwatch]::GetTimestamp()
     [IO.File]::WriteAllText("$Evidence/$Worker.ready.tmp",$ready)
+    if ($controlled) {
+        # No peer may see ready before the journal exists. Never recreate
+        # or overwrite an existing journal to satisfy the first peer check.
+        $sample="$([datetime]::UtcNow.ToString('o')),$($target.PrivateMemorySize64),$($target.WorkingSet64)"
+        [IO.File]::WriteAllText("$Evidence/$Worker.csv.tmp",$sample+[Environment]::NewLine)
+        [IO.File]::Move("$Evidence/$Worker.csv.tmp","$Evidence/$Worker.csv")
+        $boot.journal=[Diagnostics.Stopwatch]::GetTimestamp()
+    }
     [IO.File]::Move("$Evidence/$Worker.ready.tmp","$Evidence/$Worker.ready")
     $boot.ready=[Diagnostics.Stopwatch]::GetTimestamp()
     $extraSince=0

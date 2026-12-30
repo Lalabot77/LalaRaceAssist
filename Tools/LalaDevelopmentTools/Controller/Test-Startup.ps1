@@ -14,6 +14,25 @@ function Set-StartupFault($Case,$Path) {
     $before=$arm+$lib
     switch ($Case) {
         Normal { return }
+        Ordering {
+            # Freeze both in the old ready-before-first-poll gap. Neither
+            # can append a monitoring sample until the peer has inspected it.
+            $arm=$arm.Replace('    $extraSince=0',@'
+    $until=[Diagnostics.Stopwatch]::GetTimestamp()+2*$hz
+    while (![IO.File]::Exists("$Evidence/$peer.ready")) {
+        if ([Diagnostics.Stopwatch]::GetTimestamp() -ge $until) { throw 'Missing ready peer' }
+        [Threading.Thread]::Sleep(5)
+    }
+    if ([IO.File]::ReadAllLines("$Evidence/$peer.csv").Length -ne 1) { throw 'Missing initial peer sample' }
+    $boot.inspected=[Diagnostics.Stopwatch]::GetTimestamp()
+    [IO.File]::WriteAllText("$Evidence/$Worker.checked",'ok')
+    while (![IO.File]::Exists("$Evidence/$peer.checked")) {
+        if ([Diagnostics.Stopwatch]::GetTimestamp() -ge $until) { throw 'Missing inspection' }
+        [Threading.Thread]::Sleep(5)
+    }
+    $extraSince=0
+'@)
+        }
         Partial {
             $arm=$arm.Replace('            $child=Start-Process',@'
             if ($name -eq 'reserve') { throw 'fixture reserve creation refused' }
@@ -87,7 +106,7 @@ function Invoke-StartupCase($Case,$Path) {
     $why=if ($failure) { $failure.Exception.Message } else { 'fixture retirement after acknowledgement' }
     Complete-Failure $c $why $failure 3>$null
     $summary=Save-Summary $c
-    $ok=$Case -in 'Normal','Discovery','Cim','Image','Hash','Near'
+    $ok=$Case -in 'Normal','Ordering','Discovery','Cim','Image','Hash','Near'
     $count=if ($Case -eq 'Partial') { 1 } else { 2 }
     if ($ok -ne [bool]$c.guardStart.acknowledged -or $ok -eq [bool]$failure -or
         !$summary.outstanding -or $summary.dispatch -or $summary.firstFailure.message -cne $why -or
@@ -112,6 +131,9 @@ function Invoke-StartupCase($Case,$Path) {
         $b=Read-Record "$dir/$role.startup.json" 16384|ConvertFrom-Json
         $boots[$role]=$b
         if (!$b.safe -or $b.pid -ne $status.pid -or $b.born -ne $status.born) { throw 'Trace mismatch' }
+        if ($ok -and (!$b.journal -or $b.journal -gt $b.ready -or
+            [IO.File]::ReadAllLines("$dir/$role.csv").Length -lt 3 -or
+            ($Case -eq 'Ordering' -and $b.inspected -le $b.ready))) { throw "Invalid $role heartbeat order" }
         if ($ok -and (!$b.ready -or !$b.signalled -or !$b.self.imageHash -or $b.self.parent -ne $PID -or
             $b.self.parentBorn -ne $c.started -or $b.ready -gt $c.guardStart.acknowledged -or
             $status.exitCode -or $status.stderrBytes -or $b.fault)) { throw "Invalid $role success" }
@@ -191,7 +213,7 @@ $base=Join-Path ([IO.Path]::GetTempPath()) ('Lala-IB5B5-start-'+[guid]::NewGuid(
 # Each string is one wave. '+' means concurrently scheduled fresh
 # controllers. Warm keeps a controller process for two fresh worker pairs.
 $waves=switch ($Profile) {
-    Target { 'Normal','Discovery','Cim','Image','Hash','Near','Late','Primary','Reserve','Both','Partial','Publish','Peer','Lost' }
+    Target { 'Normal','Ordering','Discovery','Cim','Image','Hash','Near','Late','Primary','Reserve','Both','Partial','Publish','Peer','Lost' }
     Stress { 'Normal','Normal','Normal','Warm','Normal+Normal','Normal+Normal','Primary','Reserve','Partial','Publish' }
     Combined { 'Normal','Partial','Primary' }
 }

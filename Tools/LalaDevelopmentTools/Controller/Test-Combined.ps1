@@ -8,6 +8,18 @@ $power=(Get-Process -Id $PID).Path
 $tools=(Get-Item "$PSScriptRoot/..").FullName
 
 function Invoke-Check($Script,[string[]]$Options=@()) {
+    # Three lanes remain independent. Limit simultaneous synthetic campaign
+    # suites to two before launching their outer test processes. Never wait
+    # inside a controller, guard, witness or running fixture.
+    if ($Script -in 'Controller/Test-Campaign','Controller/Test-Lifecycle','Controller/Test-ForwardWorkers',
+        'Controller/Test-Startup','Controller/Test-Concurrent') {
+        if (!$slots.WaitOne(180000)) { throw "Offline fixture capacity unavailable for $Script" }
+        try { Invoke-Suite $Script $Options }
+        finally { [void]$slots.Release() }
+    } else { Invoke-Suite $Script $Options }
+}
+
+function Invoke-Suite($Script,[string[]]$Options) {
     $state.index++
     $label="$Lane-$($state.index)"
     $output="$Directory/$label.txt"
@@ -43,6 +55,7 @@ function Invoke-Check($Script,[string[]]$Options=@()) {
 
 if ($Lane) {
     $state=@{index=0}
+    $slots=[Threading.Semaphore]::new(2,2,"Local\$(Split-Path $Directory -Leaf)-offline")
     switch ($Lane) {
         Controller {
             foreach ($mode in 'single','pair') {
@@ -93,6 +106,7 @@ if ($Lane) {
             Invoke-Check Controller/Test-Concurrent @('-Case','Foreign')
         }
     }
+    $slots.Dispose()
     "PASS $Lane $($state.index) checks"
     return
 }
