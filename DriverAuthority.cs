@@ -9,6 +9,14 @@ namespace LaunchPlugin
         private EngineerFrame _frame = new EngineerFrame();
         internal bool Samples { get; private set; }
         internal bool Controls { get; private set; }
+        internal bool CanLearnProfile
+        {
+            get
+            {
+                lock (_sync) return Samples && _frame.Fresh && _frame.Replay == false &&
+                    _frame.SimulatorPlayback == false && _frame.GamePlayback == false;
+            }
+        }
         internal bool CanConfigure { get { lock (_sync) return Controls || _frame.Status == "Offline"; } }
         internal bool Revoked { get; private set; }
 
@@ -19,13 +27,18 @@ namespace LaunchPlugin
 
         private void ObserveLocked(EngineerFrame frame)
         {
-            bool solo = frame.TeamRace == false && frame.Spectating != true;
+            // Read-only identity does not need a seat. Never infer a driver from solo playback.
             bool owner = frame.Fresh && frame.Local > 0 && frame.Local == frame.Active && frame.Spectating == false;
-            bool controls = solo || owner;
-            bool samples = solo || (owner && frame.Driving == true);
+            bool controls = frame.Replay.HasValue && !frame.ObservationBlocked && owner;
+            bool samples = controls && frame.Driving == true;
             bool changed = _generation != frame.Generation;
             Revoked = (Controls && (!controls || changed)) || (Samples && !samples);
-            if (changed || Revoked || _frame.Active != frame.Active || _frame.Local != frame.Local ||
+            // Silence can expire the outgoing frame without any intervening observation
+            // or command check. Never let an in-flight ticket bridge that gap.
+            bool recovered = _frame.Bound && !_frame.Fresh && frame.Fresh;
+            if (changed || Revoked || recovered || _frame.Spectating != frame.Spectating ||
+                _frame.Active != frame.Active || _frame.Local != frame.Local ||
+                _frame.CommandHostVerified != frame.CommandHostVerified || _frame.HostMode != frame.HostMode ||
                 _frame.Replay != frame.Replay || _frame.Bound != frame.Bound ||
                 _frame.SimulatorPlayback != frame.SimulatorPlayback || _frame.Player != frame.Player)
                 _authorityEpoch++;
@@ -56,7 +69,8 @@ namespace LaunchPlugin
             lock (_sync)
             {
                 var f = _frame;
-                if (f.Replay != false || f.SimulatorPlayback == true || !f.Fresh || f.Spectating != false ||
+                if (!(f.SessionId > 0 && f.SubSessionId > 0) || !Controls || !f.CommandHostVerified || f.Replay != false || f.SimulatorPlayback != false ||
+                    !f.Fresh || f.Spectating != false ||
                     !(f.Local > 0 && f.Active == f.Local)) return null;
                 return _authorityEpoch;
             }

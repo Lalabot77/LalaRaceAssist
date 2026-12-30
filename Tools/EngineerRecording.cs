@@ -31,6 +31,8 @@ internal static class EngineerRecording
             }
             var v = new Dictionary<string, object>
             {
+                // These older extracts did not include the parent ID or game veto. Model stable inputs.
+                [y+"WeekendInfo.SessionID"] = 1, [g+"IsGameReplay"] = false,
                 [t+"PlayerCarIdx"] = slot, [y+"WeekendInfo.SubSessionID"] = a[3],
                 [y+"WeekendInfo.TeamRacing"] = a[4], [d+"DriverCarIdx"] = a[5], [d+"DriverUserID"] = a[6],
                 [r+"UserID"] = a[7], [r+"TeamID"] = a[8], [r+"CarNumber"] = a[9], [r+"CarIdx"] = slot,

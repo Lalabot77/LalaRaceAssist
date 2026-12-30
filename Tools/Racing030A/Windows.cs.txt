@@ -1,0 +1,255 @@
+        readonly EngineerContext ctx = new EngineerContext();
+        readonly System.Collections.Generic.Dictionary<string, object> props =
+            new System.Collections.Generic.Dictionary<string, object>();
+        const string G = EngineerContext.G, T = EngineerContext.T, Y = EngineerContext.Y, D = Y + "DriverInfo.";
+        bool SoftDebugEnabled = true, _propertySnapshotRollingActiveRuntime = true;
+        int _propertySnapshotLastLapCaptured = -1, captures;
+        readonly CaptureSettings Settings = new CaptureSettings();
+        class CaptureSettings { public bool EnablePropertySnapshot = true, PropertySnapshotRollingCombinedCsv = true; }
+        int NormalizePropertySnapshotRollingMode() => 2;
+        void StopSnapshotAutomationOnFailure(Exception e) { throw e; }
+        void WritePropertySnapshotCsv(double time, bool includeOneShot, bool includeRolling, string captureReason, bool detailedLogs)
+        {
+            Check(!includeOneShot && includeRolling && captureReason == "auto-perlap", "per-lap capture request");
+            captures++;
+        }
+
+        void Configure(string mode)
+        {
+            props[G+"ReplayMode"] = mode;
+            props[T+"IsReplayPlaying"] = props[G+"IsGameReplay"] = props[G+"Spectating"] = false;
+            props[T+"SessionNum"] = 2;
+            props[T+"SessionState"] = 4;
+            props[T+"SessionTime"] = 100d;
+            props[Y+"WeekendInfo.TeamRacing"] = 0;
+            props[Y+"WeekendInfo.SessionID"] = 33;
+            props[Y+"WeekendInfo.SubSessionID"] = 42;
+            props[T+"PlayerCarIdx"] = props[D+"DriverCarIdx"] = props[D+"Drivers01.CarIdx"] = 9;
+            props[D+"DriverUserID"] = props[D+"Drivers01.UserID"] = 1;
+            props[D+"Drivers01.CarNumber"] = "7";
+            props[T+"IsOnTrack"] = props[T+"IsOnTrackCar"] = true;
+        }
+
+        EngineerFrame Observe(string mode, bool clear = true, string manager = null)
+        {
+            EngineerContext.HostEvidence? sdk = null;
+            if (mode != null)
+            {
+                data.GameReplay = mode == "Replay";
+                data.ReplayMode = mode;
+                adapter.ReplayMode = (ReplayModes)Enum.Parse(typeof(ReplayModes), manager ?? mode);
+                adapter.Status = clear ? null : new object();
+                sdk = ReadHostEvidence(adapter, data);
+            }
+            ctx.Update(key => props.TryGetValue(key, out var v) ? v : null, sdk);
+            _driverAuthority.Observe(ctx.Current);
+            return ctx.Current;
+        }
+
+        void ProcessFrame(string mode, int lap, double pct, double speed, double fuel, bool lane)
+        {
+            var f = Observe(mode);
+            _pitObservation.Update(f, lane, null, speed);
+            phaseToken = f.SessionState.Value.ToString();
+            ObserveFuelFrame(f, false, _driverAuthority.Samples && _pitObservation.Learn, true,
+                f.SessionState.Value, lap, f.Time.Value, fuel, lane);
+            data.CompletedLaps = lap;
+            data.SpeedKmh = speed;
+            double curPct = pct, lastPct = _lastLapDistPct;
+            // CROSSING
+            _lastLapDistPct = curPct;
+            if (lapCrossed)
+            {
+                laps++;
+                if (cleanFixture) Learn();
+                MaybeWritePropertySnapshotPerLap(f.Time.Value, true, lap);
+                MaybeWritePropertySnapshotPerLap(f.Time.Value, true, lap);
+            }
+        }
+
+        void Authority(string mode)
+        {
+            Configure(mode);
+            Observe(null);
+            Check(!_driverAuthority.CommandGeneration().HasValue, "no text-only command grant");
+            Observe(mode);
+            int ticket = _driverAuthority.CommandGeneration().Value;
+            Observe(mode, false);
+            Check(_driverAuthority.Samples && !_driverAuthority.CommandGeneration().HasValue, "independent clearance");
+            Observe(mode);
+            Check(_driverAuthority.CommandGeneration() != ticket, "no revival");
+            data.GamePaused = true;
+            Observe(mode);
+            Check(!_driverAuthority.CommandGeneration().HasValue, "paused callback");
+            data.GamePaused = false;
+            Observe(mode, true, "Replay");
+            Check(!_driverAuthority.Samples && !_driverAuthority.CommandGeneration().HasValue, "manager veto");
+            foreach (var k in new[] { G+"IsReplay", G+"IsGameReplay", T+"IsReplayPlaying", G+"Spectating" })
+            {
+                props[k] = true;
+                Observe(mode);
+                Check(!_driverAuthority.Samples && !_driverAuthority.CommandGeneration().HasValue, k);
+                props[k] = false;
+            }
+            props[G+"IsReplay"] = null;
+            props[G+"IsGameReplay"] = null;
+            Observe(mode);
+            Check(!_driverAuthority.Samples && !_driverAuthority.CommandGeneration().HasValue, "unknown game playback");
+            props[G+"IsGameReplay"] = false;
+            props[T+"IsReplayPlaying"] = null;
+            Observe(mode);
+            Check(!_driverAuthority.Samples && !_driverAuthority.CommandGeneration().HasValue, "unknown simulator");
+            props[T+"IsReplayPlaying"] = false;
+            props[D+"Drivers01.UserID"] = 2;
+            Observe(mode);
+            Check(!_driverAuthority.Samples && !_driverAuthority.CommandGeneration().HasValue, "wrong driver");
+            props[D+"Drivers01.UserID"] = 1;
+            props[G+"ReplayMode"] = "invalid";
+            Check(!Observe(mode).Replay.HasValue && !_driverAuthority.Samples, "unknown mode");
+        }
+
+        void Lime()
+        {
+            props[Y+"WeekendInfo.SessionID"] = props[Y+"WeekendInfo.SubSessionID"] = 0;
+            props[T+"SessionNum"] = 0;
+            props[G+"CarModel"] = "McLaren 720S GT3 EVO";
+            props[G+"TrackCode"] = "limerock 2019 classic";
+            props[T+"PlayerCarIdx"] = props[D+"DriverCarIdx"] = props[D+"Drivers01.CarIdx"] = 0;
+        }
+
+        void Boundaries(string mode)
+        {
+            Configure(mode);
+            Lime();
+            props[T+"SessionState"] = 1;
+            props[T+"IsOnTrack"] = props[T+"IsOnTrackCar"] = false;
+            props[T+"IsReplayPlaying"] = true;
+            var menu = Observe(mode);
+            Check(menu.IdentityAvailable && !menu.Bound && menu.NewObservation && !_driverAuthority.Samples, "menu");
+            props[T+"SessionTime"] = 101;
+            props[T+"IsReplayPlaying"] = false;
+            props[T+"IsOnTrack"] = props[T+"IsOnTrackCar"] = true;
+            var seated = Observe(mode);
+            Check(seated.Fresh && seated.Generation==menu.Generation && _driverAuthority.Samples &&
+                !_driverAuthority.CommandGeneration().HasValue, "seat in same observation");
+            props[T+"SessionState"] = 4;
+            props[G+"Spectating"] = true;
+            Check(Observe(mode).IdentityAvailable && !_driverAuthority.Samples && !_driverAuthority.CanLearnProfile, "observer");
+            props[G+"Spectating"] = false;
+            props[D+"Drivers02.CarIdx"] = 0;
+            Check(!Observe(mode).Bound && !_driverAuthority.Samples, "conflicting roster");
+            props.Remove(D+"Drivers02.CarIdx");
+            props[T+"SessionTime"] = .067;
+            var reset = Observe(mode);
+            Check(reset.NewObservation && reset.Generation>seated.Generation && reset.Event!=seated.Event, "same token rewind");
+            props[G+"TrackCode"] = "other";
+            Check(Observe(mode).NewObservation, "unrelated zero track");
+            props[T+"SessionNum"] = 1;
+            Check(Observe(mode).NewObservation, "phase");
+            props[T+"SessionState"] = 1;
+            Check(Observe(mode).NewObservation, "later to grid");
+            ctx.Update(null);
+            _driverAuthority.Observe(ctx.Current);
+            Check(!_driverAuthority.Samples && Observe(mode).NewObservation, "disconnect and reconnect");
+            long stamp = System.Diagnostics.Stopwatch.GetTimestamp();
+            ctx.Timestamp = () => stamp;
+            Observe(mode);
+            stamp += 3 * System.Diagnostics.Stopwatch.Frequency;
+            props[T+"SessionTime"] = .09;
+            Check(Observe(mode).NewObservation, "silent interval");
+            props[T+"IsReplayPlaying"] = null;
+            Check(!Observe(mode).Fresh && !_driverAuthority.Samples, "unknown simulator playback");
+            props[T+"IsReplayPlaying"] = false;
+            props[Y+"WeekendInfo.SubSessionID"] = null;
+            Check(!Observe(mode).Bound && !_driverAuthority.CanLearnProfile, "missing ID is not zero");
+            props[Y+"WeekendInfo.SubSessionID"] = 0;
+            Check(Observe(mode).NewObservation, "broken source");
+            props[G+"ReplayMode"] = mode=="Replay"?"Live":"Replay";
+            Check(Observe((string)props[G+"ReplayMode"]).NewObservation, "same-token host switch");
+            props[G+"ReplayMode"] = mode;
+            Check(!Observe(mode,true,mode=="Live"?"Replay":"Live").IdentityAvailable, "host conflict");
+        }
+
+        // Private 030B columns, without identity or driver names. The SDK and roster are modelled.
+        void LimeRecording(string mode, string file)
+        {
+            Configure(mode);
+            Lime();
+            int frames=0, seats=0, starts=0;
+            foreach (string line in File.ReadLines(file))
+            {
+                var a=line.Split('\t');
+                props[T+"SessionTime"] = double.Parse(a[2]);
+                props[T+"SessionNum"] = a[3];
+                props[T+"SessionState"] = a[4];
+                props[T+"IsReplayPlaying"] = a[5];
+                props[T+"IsOnTrack"] = a[6];
+                props[T+"IsOnTrackCar"] = a[7];
+                props[T+"PlayerCarIdx"] = a[8];
+                props[T+"CamCarIdx"] = a[9];
+                var f = Observe(mode);
+                Check(f.IdentityAvailable && f.Transient && !_driverAuthority.CommandGeneration().HasValue, "zero identity");
+                Check(_driverAuthority.Samples == (a[5]=="False" && a[6]=="True" && a[7]=="True"), "seat evidence");
+                if (f.NewObservation) starts++;
+                if (_driverAuthority.Samples) seats++;
+                frames++;
+            }
+            Check(frames==15457 && seats==369 && starts==2, "retained Lime recording");
+            Console.WriteLine($"{mode} Lime Rock {frames} frames, {seats} seated, {starts} observations");
+        }
+
+        static void Main(string[] files)
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            foreach (string mode in new[] { "Live", "Record", "Replay" })
+            {
+                if (mode != "Replay")
+                {
+                    new Probe().Authority(mode);
+                }
+                new Probe().CleanLaps(mode, false);
+                new Probe().CleanLaps(mode, true);
+                new Probe().Boundaries(mode);
+                var test = new Probe();
+                test.Configure(mode);
+                test.ProcessFrame(mode, 4, .999, 180, 40, false);
+                test.props[T+"SessionTime"] = 100.02;
+                test.ProcessFrame(mode, 5, .001, 180, 40, false);
+                Check(test.laps == 1 && test.captures == 1, "single crossing and snapshot " + mode);
+                if (mode == "Replay") Check(!test._driverAuthority.CommandGeneration().HasValue, "host veto");
+                foreach (string file in files)
+                {
+                    if (file.EndsWith(".tsv"))
+                    {
+                        new Probe().LimeRecording(mode, file);
+                        continue;
+                    }
+                    int edges = 0, frames = 0;
+                    foreach (var window in File.ReadLines(file).Select(x => x.Split(',')).GroupBy(a => a[0]))
+                    {
+                        var p = new Probe();
+                        p.Configure(mode);
+                        foreach (var a in window)
+                        {
+                            p.props[T+"SessionTime"] = double.Parse(a[2]);
+                            p.props[T+"SessionNum"] = a[3];
+                            p.props[T+"SessionState"] = a[4];
+                            p.props[T+"IsReplayPlaying"] = a[9];
+                            p.props[T+"PlayerCarIdx"] = p.props[D+"DriverCarIdx"] = p.props[D+"Drivers01.CarIdx"] = a[11];
+                            p.props[T+"IsOnTrack"] = a[12];
+                            p.props[T+"IsOnTrackCar"] = a[13];
+                            p.props[D+"Drivers01.UserID"] = a[14];
+                            p.props[Y+"WeekendInfo.TeamRacing"] = a[15];
+                            p.ProcessFrame(mode, int.Parse(a[5]), double.Parse(a[6]), double.Parse(a[7]),
+                                double.Parse(a[8]), a[10] == "1");
+                            frames++;
+                        }
+                        Check(p.laps == 1 && p.captures == 1, mode + " edge " + window.Key);
+                        edges++;
+                    }
+                    Check(edges > 0, "nonempty window");
+                    Console.WriteLine($"{mode} {frames} frames, {edges} crossings and capture requests");
+                }
+            }
+            Console.WriteLine("PASS observation, command and per-lap gates: " + checks);
+        }

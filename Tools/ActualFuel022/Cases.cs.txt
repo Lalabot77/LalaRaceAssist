@@ -56,8 +56,12 @@ namespace LaunchPlugin
             S.OnDriverCheckered(Key, 5, 0, 0, null, true, 101);
         }
 
-        static void Start(string name) =>
+        static void Start(string name)
+        {
+            // Same token, independent races. A duplicate start alone must not reopen a finish.
+            S.Interrupt();
             S.OnRaceSessionStart(Key, "Race", "car", "track", "name", name, null, true, 10, 0);
+        }
 
         void Recording(string file)
         {

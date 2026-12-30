@@ -130,8 +130,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate-root", type=Path, help="also check a trusted #971 or later worktree")
     args = parser.parse_args()
-    print("Legacy controls", ROOT, flush=True)
-    run(ROOT, False)
+    candidate = "CaptureGreen(" in (ROOT / "SessionSummaryRuntime.cs").read_text(encoding="utf-8-sig")
+    print("Candidate controls" if candidate else "Legacy controls", ROOT, flush=True)
+    run(ROOT, candidate)
     if args.candidate_root:
         root = args.candidate_root.resolve()
         print("Candidate controls", root, flush=True)

@@ -67,7 +67,9 @@ internal static class EngineerViewRegression
             Set(model,"Normal",3.15);Set(model,"Push",3.25);Set(model,"Save",3.09);Set(model,"Pit",.93);
             Set(model,"Capacity",80d);Set(model,"Margin",.1);Set(model,"Pace",96d);
             Set(model,"TyreSeconds",24d);Set(model,"LaneLoss",29d);
-            Set(model,"Service",new Func<double,double,double?>((x,y)=>Math.Max(x/2,y)+1));
+            Set(model,"Regulation",LaunchPlugin.PitServiceRegulation.ImsaSimultaneous);
+            Set(model,"Service",new Func<double,double,LaunchPlugin.PitServiceTimeResult>((x,y)=>
+                LaunchPlugin.PitServiceTimeModel.Calculate(LaunchPlugin.PitServiceRegulation.ImsaSimultaneous,x,2,y,1,100)));
             Call(session,"SetInputs",model);
             var traffic=Activator.CreateInstance(dll.GetType("LaunchPlugin.CarSAOutputs"),5,5);
             void Property(object target,string field,object value) => target.GetType().GetProperty(field).SetValue(target,value);
@@ -94,6 +96,14 @@ internal static class EngineerViewRegression
             {
                 case 7:
                     publish.Invoke(session, new object[] { frame, read, traffic, null, null, null, true });
+                    break;
+                case 14:
+                    publish.Invoke(session, new object[] { frame, read, traffic, null, null, null, true,
+                        Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing, null });
+                    break;
+                case 13:
+                    publish.Invoke(session, new object[] { frame, read, traffic, null, null, null, true,
+                        Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing });
                     break;
                 case 9:
                     publish.Invoke(session, new object[] { frame, read, traffic, null, null, null, true, Type.Missing, Type.Missing });
@@ -131,6 +141,35 @@ internal static class EngineerViewRegression
             Set(session,"PlanFolder",Path.Combine(args[2],"ExamplePlans"));
             Tap(control,"SavePlan");
             Render(control,1050,Path.Combine(args[2],"RacePlan.png"));
+            var pick=(ComboBox)control.FindName("ExampleChoice");
+            var host=(ContentControl)control.FindName("ExampleHost");
+            var real=Call(session,"Latest");
+            var original=((DataGrid)control.FindName("Schedule")).ItemsSource;
+            var priorEvent=Read(session,"Record");
+            if(real==null || pick.Items.Count!=4 || pick.SelectedIndex!=0) throw new Exception("example picker");
+            for(int i=0;i<4;i++)
+            {
+                pick.SelectedIndex=i;
+                Tap(control,"OpenExample");
+                var copy=(UserControl)host.Content;
+                if(copy==null || ((DataGrid)copy.FindName("Schedule")).Items.Count!=new[]{1,3,4,36}[i] ||
+                    ((FrameworkElement)copy.FindName("FollowControls")).Visibility!=Visibility.Collapsed)
+                    throw new Exception("isolated example "+i);
+                Render(control,900,Path.Combine(args[2],"Example"+i+".png"));
+                string pace=(90+i).ToString();
+                ((TextBox)copy.FindName("PlanPace")).Text=pace;
+                Tap(copy,"BuildSchedule"); Tap(copy,"SavePlan"); Tap(copy,"CloseExample");
+                Tap(control,"OpenExample");
+                copy=(UserControl)host.Content;
+                if(((TextBox)copy.FindName("PlanPace")).Text==pace) throw new Exception("mutated factory");
+                Tap(copy,"LoadOriginal");
+                if(((TextBox)copy.FindName("PlanPace")).Text!=pace) throw new Exception("example reload");
+                Tap(copy,"CloseExample");
+                if(host.Content!=null || original!=((DataGrid)control.FindName("Schedule")).ItemsSource ||
+                    priorEvent!=Read(session,"Record") ||
+                    (double)real.GetType().GetField("Pace",all).GetValue(Call(session,"Latest"))!=96.8)
+                    throw new Exception("owner plan or event changed");
+            }
             Tap(control,"FuelTab");
             var trials = (Expander)control.FindName("Trials");
             trials.IsExpanded=true;
@@ -232,11 +271,11 @@ internal static class EngineerViewRegression
             Set(record,"FromStart",true);
             Set(frame,"Received",Stopwatch.GetTimestamp());
             Call(session,"SetPlan",Read(session,"Forecast"),false,true);
-            if((int)Read(session,"LockedRuns")!=5)throw new Exception("actual lock");
+            if((int)Read(session,"LockedRuns")!=1)throw new Exception("actual lock");
             var future=Call(session,"Preview",true,"Normal",null,101d,null,3,null,null,null);
             Call(session,"Apply",future);
             var list=(System.Collections.IList)Read(session,"Runs");
-            if((double)list[4].GetType().GetField("Pace").GetValue(list[4])==101d ||
+            if((double)list[0].GetType().GetField("Pace").GetValue(list[0])==101d ||
                 (double)list[5].GetType().GetField("Pace").GetValue(list[5])!=101d)throw new Exception("live trial scope");
             Tap(control,"FuelTab");
             trials.IsExpanded=true;
@@ -251,16 +290,69 @@ internal static class EngineerViewRegression
             trials.IsExpanded=false;
             Tap(control,"PlanTab");
             control.UpdateLayout();
-            ((ScrollViewer)control.Content).ScrollToBottom();
+            ((ScrollViewer)control.FindName("Workspace")).ScrollToBottom();
             Render(control,1050,Path.Combine(args[2],"Forecast.png"));
-            ((ScrollViewer)control.Content).ScrollToTop();
+            ((ScrollViewer)control.FindName("Workspace")).ScrollToTop();
+            var decision = Make("EngineerServiceDecision");
+            Set(decision,"Run",1);
+            Set(decision,"Request","MAX / DRY");
+            Set(decision,"Basis","Observer · box unverified");
+            Set(decision,"Choice","Pending");
+            Set(decision,"Fuel","Unknown");
+            Set(decision,"Tyres","Unknown");
+            Set(decision,"Revision",Read(session,"ForecastRevision"));
+            Set(actual[3],"Decision",decision);
+            Set(control,"_reviewRevision",-1);
+            Set(frame,"Received",Stopwatch.GetTimestamp());
+            Call(control,"Refresh");
+            ((Expander)control.FindName("ServiceReview")).IsExpanded=true;
+            void Choose(string name,string item) => ((ComboBox)control.FindName(name)).SelectedItem=item;
+            Choose("ServiceChoice","Observer assumption");
+            Tap(control,"SaveService");
+            if((int)Read(session,"LockedRuns")!=2 ||
+                !((TextBlock)control.FindName("ServiceDetail")).Text.Contains("Observer assumption"))
+                throw new Exception("witnessed normal visit " + ((TextBlock)control.FindName("ServiceWarning")).Text);
+            Choose("ServiceChoice","Partial");
+            Choose("ServiceFuel","Partial");
+            Enter("ServiceLitres","12");
+            Tap(control,"SaveService");
+            if((int)Read(session,"LockedRuns")!=1 || !((TextBlock)control.FindName("ServiceDetail")).Text.Contains("12 L"))
+                throw new Exception("WPF partial correction");
+            Render(control,1050,Path.Combine(args[2],"Service.png"));
+            var grid=(DataGrid)control.FindName("Schedule");
+            var drift=(TextBlock)control.FindName("DriftLabel");
+            Set(frame,"Received",Stopwatch.GetTimestamp()-3*Stopwatch.Frequency);
+            Call(control,"Refresh");
+            if(grid.Items.Count!=0 || !drift.Text.Contains("expired") || Read(session,"FollowKey")==null)
+                throw new Exception("silent Follow withdrawal");
+            try { Call(control,"ScheduleText"); throw new Exception("expired schedule exported"); }
+            catch(TargetInvocationException ex) when(ex.InnerException is InvalidDataException) { }
             Call(session,"Suspend");
+            Call(control,"Refresh");
+            if(grid.Items.Count==0 || !drift.Text.Contains("stopped") || Read(session,"FollowKey")!=null ||
+                !((string)Call(control,"ScheduleText")).Contains("Planned"))
+                throw new Exception("offline schedule after suspension");
             Tap(control,"FuelTab");
             if (!trials.IsEnabled || ((StackPanel)control.FindName("LiveControls")).IsEnabled)
                 throw new Exception("offline trial and live controls isolation");
             trials.IsExpanded=true;
             Render(control,900,Path.Combine(args[2],"Offline.png"));
             if (((TextBlock)control.FindName("Feedback")).Text.Length != 0) throw new Exception("stale confirmation");
+            var result = (TextBlock)control.FindName("TrialResult");
+            Call(control,"LoadPlan",null,null);
+            if(result.Text.Contains("Applied") || result.Text.Contains("Final tank 39"))
+                throw new Exception("old applied result survived reload");
+            Tap(control,"TrialPreview");
+            if(!result.Text.Contains("Final tank 39"))throw new Exception("offline preview");
+            Call(control,"LoadPlan",null,null);
+            if(result.Text.Contains("Final tank 39"))throw new Exception("old preview survived reload");
+            var revision = (int)Read(session,"ForecastRevision");
+            Tap(control,"TrialApply");
+            if((int)Read(session,"ForecastRevision") != revision)throw new Exception("old trial applied");
+            Tap(control,"TrialPreview");
+            Tap(control,"TrialApply");
+            if(!result.Text.StartsWith("Applied") || (int)Read(session,"ForecastRevision") != revision+1)
+                throw new Exception("fresh trial after reload");
             Console.WriteLine("PASS compiled WPF local bidirectional edits and navigation");
             return 0;
         }

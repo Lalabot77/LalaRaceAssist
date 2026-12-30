@@ -100,6 +100,11 @@ def inventory(root=ROOT):
     methods = {'AttachH2HFamilyExports': families,
                'AttachLapRefSideExports': arguments('AttachLapRefSideExports'),
                'AttachLapRefCompareExports': arguments('AttachLapRefCompareExports')}
+    if 'AttachCustomMessageExports();' in source:
+        stems = re.findall(r'string prefix = \$"([^"]+)\{slotNumber:00\}";', source)
+        methods['AttachCustomMessageExports'] = [
+            f'{stem}{i+1:02}' for stem in stems
+            for i in range(limit('LalaLaunch.cs', 'CustomPitMessageSlotCount'))]
 
     # Task 005 expansions keyed by enclosing method instead of source line numbers.
     project = ET.parse(root / 'LaunchPlugin.csproj')
@@ -125,6 +130,17 @@ def inventory(root=ROOT):
             kind = 'action' if mode == 'AddAction' else 'property'
             env = dict(variables, prefix=methods.get(method, []),
                        segmentLabel=segments.get('H2H' if 'H2H' in method else 'LapRef', []))
+            if method == 'AttachFuelGuidance':
+                # Local AttachBasis and AttachRow register different shapes per basis.
+                roots = re.findall(r'const string root = "(Fuel\.Guidance\.)";', code)
+                bases = arguments('AttachBasis')
+                if expr in ('prefix + "Laps"', 'key + "Rate"', 'key + "Status"'):
+                    bases = [b for b in bases if b == 'Plan']
+                elif expr in ('key + "CurrentStatus"', 'key + "WillAddStatus"'):
+                    bases = [b for b in bases if b == 'Runtime']
+                prefixes = [stem + b + '.' for stem in roots for b in bases]
+                env.update(root=roots, prefix=prefixes,
+                           key=[p + m + '.' for p in prefixes for m in arguments('AttachRow')])
             if expr == 'prefix + ".ActiveSegment"' and method == 'AttachLapRefSideExports':
                 env['prefix'] = re.findall(r'AttachLapRefSideExports\("([^"]+)",[^\n]+, true\)', source)
             if expr == '"RE." + key' and method == 'RegisterField':

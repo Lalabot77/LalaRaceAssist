@@ -1416,7 +1416,12 @@ namespace LaunchPlugin
     // Resolve the SelectedTrack string to the actual TrackStats object (try key first, then display name)
     private TrackStats ResolveSelectedTrackStats()
     {
-        return _selectedCarProfile?.ResolveTrackByNameOrKey(_selectedTrack);
+        var stored = _selectedCarProfile?.ResolveTrackByNameOrKey(_selectedTrack);
+        if (stored != null || SelectedPlanningMode != PlanningMode.Live) return stored;
+        // A temporary LIVE row belongs to this combo's list, never to the stored dictionary.
+        return AvailableTrackStats?.FirstOrDefault(t =>
+            string.Equals(t.Key, _selectedTrack, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(t.DisplayName, _selectedTrack, StringComparison.OrdinalIgnoreCase));
     }
 
     public string SelectedTrack
@@ -3357,8 +3362,8 @@ namespace LaunchPlugin
         if (wet ? track.WetConditionsLocked : track.DryConditionsLocked) return;
         if (IsEstimatedLapTimeManual)
         {
-            var ms = track.LapTimeStringToMilliseconds(EstimatedLapTime);
-            if (ms > 0)
+            var ms = track.LapTimeStringToMilliseconds(EstimatedLapTime?.Replace(',', '.'));
+            if (ms >= 20000 && ms <= 900000)
             {
                 if (wet) { track.AvgLapTimeWet = ms; track.MarkAvgLapUpdatedWet("Planner save"); }
                 else { track.AvgLapTimeDry = ms; track.MarkAvgLapUpdatedDry("Planner save"); }
@@ -3454,15 +3459,9 @@ namespace LaunchPlugin
             trackRecord.PitLaneLossLearningMode = "manual";
         }
 
-        if (IsPersonalBestAvailable && _loadedBestLapTimeSeconds > 0)
-        {
-            int pbMs = (int)(_loadedBestLapTimeSeconds * 1000);
-            if (saveWet)
-                trackRecord.BestLapMsWet = pbMs;
-            else
-                trackRecord.BestLapMsDry = pbMs;
-        }
-
+        // The PB shown by Strategy is a read-only projection. Re-saving it here
+        // could copy a different condition or truncate a verified millisecond.
+        // The profile PB writer owns score, provenance and sector replacement.
         var trackCondition = trackRecord.GetConditionMultipliers(saveWet);
         trackCondition.FormationLapBurnLiters = this.FormationLapFuelLiters;
         if (saveWet)
@@ -4827,6 +4826,8 @@ namespace LaunchPlugin
         // Resolve detected identity independently of the planner's current selection.
         var carProfile = AvailableCarProfiles.FirstOrDefault(
             p => p.ProfileName.Equals(carName, StringComparison.OrdinalIgnoreCase));
+        if (carProfile == null && string.Equals(_plugin.ActiveProfile?.ProfileName, normalizedCar, StringComparison.OrdinalIgnoreCase))
+            carProfile = _plugin.ActiveProfile;
 
         TrackStats ts =
             carProfile?.FindTrack(_plugin.CurrentTrackKey) ??
@@ -4851,6 +4852,13 @@ namespace LaunchPlugin
                 {
                     AvailableTrackStats.Add(t);
                 }
+            }
+            if (ts == null && carProfile != null && hasTrack)
+            {
+                // Keep the LIVE planner usable on a profile miss without modifying the catalogue.
+                ts = carProfile.CreateWorkingTrack(preliminaryTrackKey, normalizedTrack);
+                carProfile.EnsureTrackPlannerSettings(ts);
+                AvailableTrackStats.Add(ts);
             }
             OnPropertyChanged(nameof(AvailableTrackStats));
         }
@@ -4884,7 +4892,7 @@ namespace LaunchPlugin
         {
             try
             {
-                if (ts != null && !ReferenceEquals(this.SelectedTrackStats, ts))
+                if (!ReferenceEquals(this.SelectedTrackStats, ts))
                 {
                     this.SelectedTrackStats = ts;
                 }
@@ -6219,46 +6227,7 @@ namespace LaunchPlugin
         };
     }
 
-    public double ParseLapTime(string timeString)
-    {
-        if (string.IsNullOrWhiteSpace(timeString)) return 0.0;
-
-        // be tolerant to comma decimals and stray spaces
-        timeString = timeString.Trim().Replace(',', '.');
-
-        try
-        {
-            // sanity: still enforce 0 <= seconds < 60 like before
-            var parts = timeString.Split(':');
-            if (parts.Length != 2) return 0.0;
-
-            if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var secs))
-                return 0.0;
-            if (secs < 0.0 || secs >= 60.0) return 0.0;
-
-            // accept m:ss, m:ss.f, m:ss.ff, m:ss.fff (and mm: variants)
-            string[] formats =
-            {
-            @"m\:ss\.fff", @"mm\:ss\.fff",
-            @"m\:ss\.ff",  @"mm\:ss\.ff",
-            @"m\:ss\.f",   @"mm\:ss\.f",
-            @"m\:ss",      @"mm\:ss"
-        };
-
-            foreach (var fmt in formats)
-            {
-                if (TimeSpan.TryParseExact(timeString, fmt, CultureInfo.InvariantCulture, TimeSpanStyles.None, out var ts))
-                    return ts.TotalSeconds;
-            }
-        }
-        catch
-        {
-            // ignore and fall through
-        }
-
-        return 0.0;
-    }
-
+    public double ParseLapTime(string timeString) => FuelProjectionMath.ParsePlannerLapSeconds(timeString);
 
     public bool IsLiveDetectRace
     {

@@ -1,5 +1,25 @@
 # Pace and Projection
 
+[CORE 030F](../../Internal/Racing_DEV_030F.md) consumes the existing driver finish once for PER LAP capture and terminal trace settlement. This adds no running fuel interval, pace sample or new finish detector. Profile PB replacements keep only coherent same-line sectors for the appropriate condition. Projection, timer, incident eligibility and command policy are unchanged.
+
+## Racing DEV · Finish evidence
+
+CORE 030E · UpdateFinishTiming owns the first verified driver finish. Arm from an eligible running lap, require a one-lap advance with a checkered flag and advancing valid clock, and reject cooldown, jumps or entry after the leader flag. Preserve independent first overall and class times. Temporary loss of the selected leader cannot move that clock. Only a verified driver finish supplies the final driver diagnostic. No timing change to planned coverage or physical fuel.
+
+A type or token change can run recovery on either side of timing. Defer transient post-finish token changes, re-evaluate the current pair on return to running and clear on a new grid, sustained non-race, explicit reset or new observation. A repeated temporary session key cannot preserve a retired result. Do not infer a timed-only race from a missing lap-limit flag.
+
+## Racing DEV · Crossing and scoring
+
+[030D evidence](../../Internal/Racing_DEV_030D.md#scoring) · DetectLapCrossing still owns the physical line. Freeze the lap number, fuel, condition, pit, warm-up, incident, profile and sector evidence for grading. The shared player frame checks a reset lap clock against the previous start, completed lap, raw result and any indexed confirmation. A match may arrive on the same callback or within three session seconds. Skipped counters, a changed driver or generation, stale frames and seeks invalidate the join. Do not backfill a missing lap with the previous result. Equal times on successive proven laps are valid.
+
+Grade at most once. LIVE readiness counts three qualifying matching-condition results. A saved estimate can therefore remain through the third crossing until scoring catches up. Only associate the six captured line sectors with a lap when all are positive and the sum agrees within 3.5 ms of its score. Existing inconsistent stored sectors require separate review.
+
+[Parity requirement](../../Internal/Architecture_Guardrails.md#functional-telemetry-parity) · All three modes use the same validated crossing and condition windows. LIVE pace requires three matching clean laps. A saved estimate can be visible earlier. On a new temporary observation discard seeds, last best, interval evidence, completion watermark and pace readiness.
+
+## Racing DEV · Planner lap text
+
+GetProjectionLapSeconds and ResolveDataGovernedBurnAndPaceBasis share ParseProjectionLapSeconds. A single colon means minutes and two seconds digits. `1:26` yields 86 seconds. Both runtime paths and FuelCalcs use FuelProjectionMath.ParsePlannerLapSeconds. The optional fraction accepts one to three digits with dot or comma. Explicit multi-colon TimeSpan durations keep their existing interpretation. Invalid or unfinished short entries supply no estimate. Source precedence and the separate 20–900 s planning range are unchanged. [Crossing eligibility](../../Internal/Racing_DEV_030A.md#observation-and-commands) precedes three-sample LIVE readiness.
+
 Validated against commit: HEAD
 Last updated: 2026-06-08
 Branch: work
@@ -82,7 +102,7 @@ Accepted laps update the runtime clean-lap windows.
 Leader-lap timing is maintained separately so the plugin can use it as context without letting it silently replace the player-focused live pace path.
 For timed-race projection, Leader Lap authority means **overall race-leading pace**, not player-class leader pace:
 - identity resolves current overall P1 using the same semantics as finish timing (`CarIdxPosition == 1 && CarIdxClassPosition == 1`, then `CarIdxPosition == 1`, requiring an in-world car),
-- the primary sample is current overall P1 `CarIdxLastLapTime`, validated by absolute plausibility only (`>20s`/`<900s`, finite/positive) with no player-pace comparison floor,
+- use the matched result for a player leading overall and current overall P1 `CarIdxLastLapTime` for other leaders, validated by absolute plausibility only (`>20s`/`<900s`, finite/positive) with no player-pace comparison floor,
 - the rolling window keeps the last 3 valid overall-P1 samples and is not tied to one `CarIdx`, so overall-leader changes do not clear the window by themselves,
 - if the overall-P1 identity/feed is temporarily unavailable after valid samples exist, the previous rolling average may be held through the same completed-player-lap interval for projection continuity,
 - once that bounded hold expires without a valid overall P1 returning, leader authority fails closed,
@@ -101,7 +121,7 @@ The exact chosen source is published and logged so downstream behavior stays exp
 
 ### 4) Stable projection selection
 The subsystem selects a runtime projection lap time and then stabilizes it so dashes and fuel math do not oscillate constantly.
-The exported source label reflects whether the runtime is using live pace, profile-backed pace, session PB, or a deeper fallback path.
+[STRATEGY 020A guidance](DASH_003_Fuel_Contract.md) uses fresh matching-condition pace at the existing confidence gate. Condition changes retire live authority. For wet profile fallback use learned wet seconds first, otherwise dry seconds × the track WetPaceMultiplier divided by 100 (default 115). Never apply WetFuelMultiplier here. Dry uses dry pace. No estimate is persisted. LIVE retains the eligible planner and telemetry fallbacks. SAVED requires profile pace for time conversion. Direct remaining laps need no conversion.
 
 ### 5) Timed-race projection support
 
@@ -114,8 +134,8 @@ The resulting projection lap time feeds the Fuel Model’s timed-race math toget
 - Race-end interpretation should use finish-phase authority exports (`Race.EndPhase*` / `Race.LastLapLikely`) from finish detection ownership; Pace & Projection remains a pace/time projection subsystem and does not own race-finish classification.
 
 Session phase split:
-- SessionState `2/3` (grid/formation) uses session-definition race length authority (`CurrentSessionInfo._SessionTime`) with elapsed `SessionTime` as the timed-race remaining seam.
-- SessionState `4` uses the normal live running timed-race projection seam.
+- Before green use the full current race declaration. Do not subtract the practice or formation clock.
+- From running, use the [active distance basis](Fuel_Model_Subsystem.md#5-race-distance-projection-input). Only a limiting clock needs conversion to laps.
 
 ## Outputs (exports + logs)
 ### Core exports
@@ -132,24 +152,22 @@ The stable-source export is owned by `GetProjectionLapSeconds(...)` and is popul
 
 | Raw token | Assigned where | Condition that produces it | Suggested driver-facing label |
 | --- | --- | --- | --- |
-| `pace.stint` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) | Pace confidence is at/above switch threshold and `Pace_StintAvgLapTimeSec > 0`; live candidate resolves to stint average. | `LIVE STINT` |
-| `pace.last5` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) | Pace confidence is at/above switch threshold, stint average is unavailable/non-positive, and `Pace_Last5LapAvgSec > 0`; live candidate resolves to last-5 average. | `LIVE AVG5` |
+| `pace.stint` | GetProjectionLapSeconds | Trusted matching-condition mean with fresh acceptance | LIVE STINT |
+| `profile.wetDerived` | GetProfileAvgLapSeconds | Dry profile converted once with wet pace factor | DRY × WET PACE |
 | `profile.avg` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) | Live-pace candidate is not eligible and `GetProfileAvgLapSeconds() > 0`. | `PROFILE` |
 | `fuelcalc.estimated` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) | Live and profile candidates are unavailable, and `FuelCalculator.EstimatedLapTime` parses to a positive duration. | `PLANNER EST` |
 | `telemetry.lastlap` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) | Estimator was not available/valid, and telemetry last-lap time is positive. | `LAST LAP` |
-| `fallback.none` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) + reset path | No valid live/profile/estimator candidate exists and there is no prior stable value to hold; also set on reset/initialization. | `NO DATA` |
+| `fallback.none` | `LalaLaunch.cs` (`GetProjectionLapSeconds`) + reset path | No valid live/profile/estimator candidate exists; also set on reset/initialization. | `NO DATA` |
 
-Hold behavior notes (still from code, not extra tokens):
-- If current candidate is invalid (`<=0`) but previous stable value exists, stable value and its previous source token are held.
-- If current candidate is valid but inside stable deadband, stable value is held and source token can remain previous stable source.
-- Therefore dash consumers should treat the token as the provenance of the *currently published stable value*, not strictly “this tick’s fresh candidate”.
+A missing candidate clears the stable pace. The existing rounding and deadband can hold only within the same source and condition. The live stream used by other displays and persistence is unchanged.
 
 ### Dash-facing source text companion export
 - `Fuel.ProjectionLapTime_StableSource` remains the canonical diagnostic provenance token.
 - `Fuel.ProjectionLapTime_StableSourceText` is a plugin-owned presentation helper for dashboards.
 - Mapping contract:
   - `pace.stint` → `LIVE STINT`
-  - `pace.last5` → `LIVE AVG5`
+  - Legacy `pace.last5` → `LIVE AVG5`
+  - `profile.wetDerived` → `DRY × WET PACE`
   - `profile.avg` → `PROFILE`
   - `fuelcalc.estimated` → `PLANNER EST`
   - `telemetry.lastlap` → `LAST LAP`

@@ -1,5 +1,33 @@
 # Fuel Model
 
+[CORE 030C](../../Internal/Racing_DEV_030C.md#functional-parity) separates sample admission from durable profile updates. The same qualified driver interval in Live, Record or SimHub Replay feeds burn, pace, projections and PER LAP. During simulator playback, an observer interval or a disputed handover, withhold driver samples. A zero-ID restart resets the existing lifecycle even when the raw token repeats. A host playback switch clears the previous model. Continuous Live → Record preserves it.
+
+[Racing DEV](../../Internal/Racing_DEV_030A.md#observation-and-commands) accepts verified Live and Record observations with an absent legacy replay flag. Retain driver, freshness, condition, service, sample-quality, lock and persistence gates. An accepted crossing can request PER LAP capture before a clean sample qualifies. Profile burn remains distinct from a fresh measurement.
+
+## Capacity and measurement
+
+CORE 024B combines [STRATEGY 020A](../../../Tools/Fuel020A/README.md) and [one-way MAX](../Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max). Fuel Model owns the calculation in `ComputeLiveMaxFuelFromSimhub`. All consumers use finite positive base litres. Prefer DriverInfo with an explicit restriction, then GameData MaxFuel, then CarSettings_MaxFUEL. Values in (0, 1] are fractions and values in (1, 100] are percentages. Apply the factor once at full precision. A restriction below the source encoding of 1% keeps its exact value for guidance and cannot authorise MAX.
+
+[CORE 024D](../../../Tools/PitMax024/Integration.md#precision-boundaries) compares the minimum against `0.01f` only for a boxed Single. All other numeric inputs use the Double limit. A Double equal to the widened Single boundary is below the Double limit. No inference from displayed digits and no upward clamp.
+
+Without a usable factor, only a supported GameData base can supply a fresh unrestricted estimate. The existing LIVE token identifies the current feed. Its internal assumption flag degrades capacity-dependent WillAdd margins. The 30 s hold includes the boundary. Once it expires runtime guidance can use a finite positive configured override. Neither path grants a press permission. The display jitter filter and rounded Fuel.MaxTank never determine MAX headroom.
+
+A poll requires finite nonnegative NewData.Fuel and GameData.Fuel, agreement on empty versus nonempty and agreement within the existing 0.02 L fuel noise tolerance. MAX independently reads raw FuelLevel and checks GameData.Fuel when present. Missing and contradictory measurements cannot become an empty tank. Preserve a measured over-capacity value for Current and intent, but invalidate space and achievable margins. A genuine zero remains valid even with setup fuel available.
+
+For agreement only, allow the sum of half a representable step per reading at its source precision. Include subtraction uncertainty near empty. Never widen by as much as the threshold itself. Compare zero separately first. This leaves measured quantities, accounting and all other fuel noise checks unchanged.
+
+The poll invalidates the old revision before recalculation and commits the new immutable guidance before the fuel controller processes the crossing. Expired identity withdraws the old revision before a matching refresh. DATA changing during calculation also cancels publication. [Combined checks](../../../Tools/PitMax024/Integration.md).
+
+## Tactical fuel guidance
+
+[Property contract for DASH 003](DASH_003_Fuel_Contract.md) · [Regression evidence](../../../Tools/Fuel020A/README.md).
+
+The fuel poll publishes a revision after calculating both bases. Current uses measured fuel. WillAdd applies the enabled amount clipped to current space. Plan adds the enabled request before clipping, even above capacity. These are not estimates of remaining service delivery. Retain the original lap units for Pit deltas, including PUSH at valid zero fuel. The existing EMA initializes from the corrected raw sample.
+
+Runtime rates use matching condition windows and supported stable normal. SAVED guidance uses the corresponding profile mean and independent maximum and minimum. A nonfinite, nonpositive or wrong-side extremum cannot represent PUSH above or SAVE below normal. Derive just that side at 102% or 97% and identify the origin. Never rewrite the profile. The pre-green profile guard remains separate. The command engine retains its own pair and guard policy. Changes in common upstream operands can affect downstream numeric targets.
+
+Use the existing driver, fuel-frame and observer gates. The measured zero survives preparation. Without evidence, only explicitly identified setup preview is eligible. Read capacity even before burn is available. Use the capacity policy above. Retain an over-cap measurement and withdraw feasibility. A complete calculation replaces the previous revision. Do not use previous simulator laps or a stale projection as new evidence.
+
 ## Actual fuel added
 
 [PitFuelMeasurement](../../../PitFuelMeasurement.cs) owns a physical change in tank level for one continuous driver visit. PitObservation and PitEngine supply the lane, phase and stall evidence. CORE 021 checks continuity before PitEngine runs. A valid moving outside seed can arm the next moving entry, including the first seed of a new epoch. A seed never completes a service.
@@ -8,6 +36,8 @@
 * Require finite levels within live capacity. Withhold the quantity for a missing in-lane stall signal during measurement, a step over 2 L, a fall over 0.1 L per sample or a drop from positive to zero. The step limit protects against spikes. Sparse sampling can make even a real fill unavailable. A partial fill counts at its observed value.
 * Publish once after InBox on LeavingBox with explicit stall clearance, or at continuous lane exit. Ignore repeated edges until a new approach. A drive-through or missed box alone yields no service. A complete, flat repair or cancelled stop yields zero. An interrupted observation withdraws evidence and cannot complete on reconnect.
 * LalaLaunch passes the same nullable value to Pit Debrief and Session Summary before UpdateFinishTiming. Pending gauge values and legacy flow duration cannot complete a quantity. No request, rate, learning result, lock, cooldown or save outcome enters the measurement.
+
+[CORE 030F](../../Internal/Racing_DEV_030F.md) uses the measured green level plus completed additions less the measured driver-finish level. Both levels use the existing host fuel check. A seated formation level, setup quantity, forecast or service request cannot replace either measurement. A genuine zero is valid. Missing evidence or negative consumption leaves the derived fuel fields blank. Independent valid-lap samples remain available.
 
 [Regression and host evidence](../../../Tools/ActualFuel022/README.md) · [Summary v2](../Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
@@ -23,7 +53,7 @@ LalaLaunch observes the current token, normalized phase, race state, completed l
 
 ## Driver refuel rate learning
 
-[Learn, validate and lock](../../Features/Fuel_Guidance.md#learn-validate-and-lock) consumption by condition and rate by car. Driver learning uses the same permissions for live sessions and replay. Engineer tracking and the camera do not grant authority.
+[Learn, validate and lock](../../Features/Fuel_Guidance.md#learn-validate-and-lock) consumption by condition and rate by car. Service measurement uses the same driver criteria across modes. Only qualified connected service can persist a learned rate. Engineer tracking and the camera do not grant authority.
 
 - `DataUpdate` takes `PitEngine.IsOnPitRoad` immediately before and after its existing update. A moving outside observation followed by moving lane entry with explicit clear stall arms learning. Starting in lane cannot arm it. Within the 20 s cooldown the outside sample must also have a prior outside tick. A fresh approach can override the deadline. Expiry, checkbox changes, box chatter and pauses alone cannot.
 - Require DriverAuthority samples, PitObservation learning permission, a fresh driving identity, current profile, session and car, a finite tank reading within live capacity and session time above 5 s. Invalidate on loss, recovery, profile or authority change, clock or lap regression, gaps over 0.5 s or fuel movement above noise at a frozen timestamp. Reacquire outside.
@@ -152,7 +182,7 @@ Strategy planner calculations have their own invalidation behavior: while Live D
 - `Fuel.Burn.Analysis.*` is an additive dashboard-analysis observer fed only by the existing accepted-fuel-lap insertion seam.
 - Analysis samples are one combined chronological fresh accepted-lap stream across wet and dry; seeded profile/race-start model values are intentionally excluded.
 - Independently resettable backing groups preserve action semantics: Avg3/Avg5/Avg10 rolling list (also `AvgSampleCount`), current-stint sum/count (also `StintSampleCount`), session-average sum/count (also `SessionSampleCount` and compatibility alias `SampleCount`), max-observed value, and min-observed value. `LastLap` updates on every accepted fuel lap and has no manual reset action.
-- `RemainingLapsMin` is the conservative `current fuel litres / MaxObserved` bound; `RemainingLapsMax` is the optimistic `current fuel litres / MinObserved` bound. They reuse the existing runtime fuel cache and publish `0.0` when current fuel or the matching observed burn is invalid, non-finite, empty, or non-positive.
+- `RemainingLapsMin` is the conservative `current fuel litres / MaxObserved` bound; `RemainingLapsMax` is the optimistic `current fuel litres / MinObserved` bound. They use the current driver-authorised tank sample and publish `0.0` when current fuel or the matching observed burn is invalid, non-finite, empty, or non-positive.
 - One dedicated burn-analysis lock protects accepted-sample recording, scoped resets, lifecycle reset, and property reads so aggregate pairs and remaining-laps bound reads cannot be observed mid-update or mid-reset.
 - `CurrentStint` resets on the existing confirmed pit-exit edge. Temporary telemetry gaps retain the last accepted analysis state, matching the broader Fuel Model lifecycle behavior.
 
@@ -216,7 +246,7 @@ Fallback promotion guardrail:
 - Fallback must never become or remain stable authority when a valid profile candidate exists, or when trusted live confidence is reached.
 - If current stable source is fallback and a valid Profile/Live candidate appears, stable value and source are replaced together immediately (no deadband hold against authority replacement).
 
-A deadband holds the previous stable value when the new candidate is only trivially different, while source and confidence labels can still update.
+Only the same condition and source may hold a value inside the 0.03 L/lap deadband. Live requires matching fresh samples and confidence. Eligible profile and then actual simulator burn follow. Positive low values survive. Without support, publish zero with Held for historical context or None without history. Neither can establish endurance. The numerical floor is removed.
 
 ### 4) Confidence growth
 Fuel confidence rises as accepted live samples accumulate and becomes weaker when:
@@ -231,16 +261,12 @@ For matched PreRace advice in either format, Strategy supplies the funded lap co
 
 `Fuel.PitStopsRequiredByPlan` feeds `Fuel.Pit.StopsRequiredToEnd`. Crossing between one and two planned visits can change the existing Push, Norm and Save maximum-fill override. `Fuel.PitStopsRequiredByFuel` and race classification keep their runtime inputs.
 
-The Fuel Model consumes the selected runtime projection lap time and combines it with:
-- session time remaining,
-- planner after-zero allowance,
-- live after-zero estimate once timer-zero has actually been observed.
+[CORE 030D](../../Internal/Racing_DEV_030D.md#race-distance) · Check IsRace, then use ReadRaceLimits for the current session’s explicit lap and time declarations. FuelProjectionMath.ResolveRaceDistance qualifies these before publication. The planner can independently detect a later race during practice.
 
-Session-phase authority is intentionally split:
-- SessionState `2/3` (grid/formation): timed-race lookahead uses race definition authority `CurrentSessionInfo._SessionTime` with runtime elapsed `SessionTime` (`remaining = max(0, _SessionTime - SessionTime)`), so baseline fuel-to-end outputs are not driven by near-zero live countdown behavior before green.
-- SessionState `4` (race-running): projection returns to the normal live running path.
-
-If the runtime projection path is invalid, the subsystem can still fall back to sim-provided laps-remaining behavior.
+- Before green use the full declared race. From running use leader-relative SessionLapsRemainEx including the current lap. Use a positive normalized count only when Ex is absent. Respect native zero. Reject fractional, excessive and unbounded counts. Do not subtract the player's completed laps.
+- For timed races convert the valid countdown with selected pace and applicable after-zero allowance. For real dual limits use the clock only if that horizon is shorter than the valid lap budget at that pace. A lap basis has no timed extension. CORE 030E preserves a verified timer zero while waiting for the player. A positive post-race countdown in state 5 cannot add racing distance or replace a missing origin. Keep the existing after-zero allowance and finish rules. A missing running count on a declared lap race cannot unlock a long administrative timer.
+- Publish distance before burn is available. Reset smoothing on discrete count changes. Use the selected distance for required litres and the positive shortfall against measured fuel. Round the shortfall divided by usable tank capacity up for fuel visits. Check validity before interpreting zero. Prescribed plan visits stay separate.
+- Fuel measurement and PER LAP still occur at the physical line. The existing quality gate grades the frozen fuel interval when its lap can be scored. Late scoring does not start another interval or request another snapshot.
 
 ### 6) Pit math and stint guidance
 Using current fuel, stable burn, projection laps, runtime tank-cap authority, and pit-menu add intent, the subsystem computes:
@@ -324,7 +350,7 @@ Contingency-aware tactical contract:
 - Export cleanup caution: do not remove/rename exports until both checks are complete: dashboard JSON usage audit and internal C# reference/consumer audit.
 - `Fuel.RequiredBurnToEnd*` provides driver-facing burn-to-end guidance while protecting active contingency reserve.
 - Active contingency authority is planner-first, then profile track fallback, then default fallback.
-- `Fuel.Delta.LitresCurrent/Plan/WillAdd` and Push/Save variants protect active contingency on the **required-to-finish side only**. `LitresPlan/PlanPush/PlanSave` remain after-stop/after-planned-add deltas (name unchanged), and their burn/lap basis is now DATA-aware (`DATA LIVE` uses live/stable basis; `DATA PLAN` uses planner/profile basis only, never LIVE/SIM authority). `Fuel.Delta.AfterStop.Selected` is plugin-owned selected after-stop delta (`SOURCE PUSH/SAVE/NORM/STBY` => `PlanPush/PlanSave/Plan/Plan`, STBY advisory NORM).
+- `Fuel.Delta.LitresCurrent/Plan/WillAdd` and Push/Save variants protect active contingency on the **required-to-finish side only**. `LitresPlan/PlanPush/PlanSave` remain after-stop/after-planned-add deltas (name unchanged), and their burn/lap basis is now DATA-aware (`DATA LIVE` uses live/stable basis; `DATA PLAN` uses condition profile normal, then explicitly degraded SIM when available). `Fuel.Delta.AfterStop.Selected` is plugin-owned selected after-stop delta (`SOURCE PUSH/SAVE/NORM/STBY` => `PlanPush/PlanSave/Plan/Plan`, STBY advisory NORM).
 - race-end phase classification is finish-detection owned; dash-side stability behavior near finish should consume `Race.EndPhase` / `Race.EndPhaseText` / `Race.EndPhaseConfidence` and `Race.LastLapLikely` rather than player-scoped flag inference.
 - `Fuel.Pit.WillAdd` remains pure clamp mirror (`min(requestedAdd, tankSpaceAvailable)`) and does not add contingency directly.
 - `Fuel.Refuel.*` is the canonical runtime next-stop refuel guidance family:

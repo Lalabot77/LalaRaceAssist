@@ -19,6 +19,8 @@ Use Shift Assist when you want:
 
 The plugin remains the source of truth for the targets it stores, learns, and publishes. Dashboards can display the cues, but they do not own the Shift Assist logic.
 
+The **Enable Shift Assist** checkbox is a global setting. It can stay checked while the engine is idle. Dashboard authors can read [saved enablement and runtime state](../Subsystems/Shift_Assist/Shift_Assist.md#saved-enablement-and-runtime-state) separately.
+
 ## What you see and hear
 
 Shift Assist can provide three practical cue types:

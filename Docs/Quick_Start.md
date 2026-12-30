@@ -1,5 +1,9 @@
 # Quick Start
 
+**Racing DEV** · At Go to Grid, check the detected car, track and profile in **Strategy → LIVE**. Fresh fuel use and pace need driving evidence. A simulator playback flag can be present in the menu. [Connected checks](Internal/Racing_DEV_030C.md#connected-checks).
+
+**Racing DEV only** · Open **Lala Plugin → Race Engineer → Race Plan → Examples → Open Copy** to try an [offline schedule](Features/Race_Engineer_Guide.md#racing-dev-examples). Exit Example returns to your workspace.
+
 This install-first path gets Lala Race Assist running, verifies the plugin and dashboards, and points you to the v1.1 documentation structure.
 
 ## 1. Install the plugin
@@ -27,6 +31,8 @@ Dashboards present plugin-owned outputs. They do not own strategy math, fuel lea
 ## 4. Bind core controls
 
 Bind the controls you expect to use while driving, including dashboard controls, pit commands, Strategy controls, Standing Start Assist controls, Shift Assist controls, and message acknowledgement.
+
+For a one-way MAX button, look for `LalaLaunch.Pit.FuelControl.SetMax` in SimHub Controls & Events. If unavailable, leave the button unbound. The older `Pit.FuelSetMax` alternates with ZERO. [Check the conditions](Features/Pit_Assist.md#one-way-max).
 
 For current installs, use the plugin-owned pit/custom command actions documented in the Bindings UI and Pit System docs. Older `iRacingExtraProperties` pit/custom command actions should not be used for the v1.1 plugin-owned workflow. If you are upgrading existing dashboards, Stream Deck pages, button boxes, or wheel bindings, review them for old action IDs before assuming the new plugin flow is in control.
 

@@ -74,9 +74,15 @@
             <Setter Property="Padding" Value="7,5"/>
         </Style>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <Grid>
+    <ScrollViewer x:Name="Workspace" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="16">
-            <DockPanel Background="#063541" LastChildFill="True">
+            <WrapPanel x:Name="ExampleBanner" Visibility="Collapsed" Background="#063541">
+                <Button x:Name="CloseExample" Content="EXIT EXAMPLE" ToolTip="Discard unsaved edits and return to your unchanged workspace."/>
+                <TextBlock x:Name="ExampleTitle" Foreground="#FFC462" VerticalAlignment="Center" FontWeight="Bold"/>
+                <TextBlock Text="Illustrative inputs · Offline copy · Saves stay with this example." VerticalAlignment="Center"/>
+            </WrapPanel>
+            <DockPanel x:Name="EventHeader" Background="#063541" LastChildFill="True">
                 <TextBlock DockPanel.Dock="Right" x:Name="Clock" Style="{StaticResource Number}" Margin="12,8"/>
                 <TextBlock x:Name="Identity" Style="{StaticResource Number}" Margin="12,8"/>
             </DockPanel>
@@ -166,14 +172,48 @@
             </StackPanel>
             <Border Style="{StaticResource Panel}" x:Name="Plan" Visibility="Collapsed">
                 <StackPanel>
-                    <WrapPanel>
+                    <WrapPanel x:Name="ExamplePicker">
+                        <TextBlock Style="{StaticResource Label}" Text="EXAMPLES" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="ExampleChoice" Width="356" SelectedIndex="0" ToolTip="Choose an illustrative offline schedule."/>
+                        <Button x:Name="OpenExample" Content="OPEN COPY" Click="OpenExampleClick" ToolTip="Edit a fresh example while keeping your event and working plan intact."/>
+                    </WrapPanel>
+                    <WrapPanel x:Name="FollowControls">
                         <Button Content="FOLLOW FROM START" Tag="Follow" Click="SetFollow" ToolTip="Anchor future starts to observed pit boundaries. Requires complete coverage."/>
                         <Button Content="DETACH" Click="SetFollow" ToolTip="Return to the offline schedule."/>
                         <TextBlock x:Name="DriftLabel" VerticalAlignment="Center"/>
                     </WrapPanel>
+                    <Expander x:Name="ServiceReview" Foreground="#39D9F5" Visibility="Collapsed" Header="SERVICE REVIEW    /    Follow">
+                        <StackPanel>
+                            <WrapPanel>
+                                <ComboBox x:Name="ServiceVisit" Width="190" SelectionChanged="SelectService" ToolTip="Completed visits with a planned stop, latest first."/>
+                                <TextBlock x:Name="ServiceEvidence" VerticalAlignment="Center"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="ServiceDetail" Foreground="#39D9F5"/>
+                            <WrapPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="DECISION"/>
+                                    <ComboBox x:Name="ServiceChoice" Width="200" ToolTip="Confirmed requires all planned work. Deviation accepts a different service and advances. Observer assumption attests a witnessed normal box visit."/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="MANUAL FUEL"/>
+                                    <ComboBox x:Name="ServiceFuel" Width="135"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="ADDED L (OPTIONAL)"/>
+                                    <TextBox x:Name="ServiceLitres" Width="135"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="NEW TYRES"/>
+                                    <ComboBox x:Name="ServiceTyres" Width="116"/>
+                                </StackPanel>
+                                <Button x:Name="SaveService" VerticalAlignment="Bottom" Click="ReconcileService" Content="APPLY DECISION" ToolTip="Change this visit's forecast decision only. Correcting an earlier visit stops Follow."/>
+                            </WrapPanel>
+                            <TextBlock x:Name="ServiceWarning" Foreground="#FFC462"/>
+                        </StackPanel>
+                    </Expander>
                     <Expander x:Name="PlanInputs" IsExpanded="False" ToolTip="Expand to choose LIVE or MANUAL inputs, or edit local pace, tank, service and tyre assumptions." Foreground="#39D9F5" Header="PLANNING INPUTS    /    Strategy snapshot and local assumptions">
                         <StackPanel>
-                    <WrapPanel>
+                    <WrapPanel x:Name="ImportControls">
                         <TextBlock Style="{StaticResource Label}" Text="STRATEGY SNAPSHOT"/>
                         <Button Content="LIVE" Click="ImportBasis" Tag="LIVE"/>
                         <Button Content="MANUAL" Click="ImportBasis" Tag="MANUAL"/>
@@ -198,7 +238,7 @@
                     <WrapPanel>
                         <Button x:Name="BuildSchedule" Content="BUILD FORECAST" Click="BuildPlan"/>
                         <Button x:Name="SavePlan" Content="SAVE ORIGINAL" Click="SavePlanClick" ToolTip="Archive the built schedule as a new original version."/>
-                        <Button Content="LOAD ORIGINAL" Click="LoadPlan" ToolTip="Replace the working schedule with the last saved version."/>
+                        <Button x:Name="LoadOriginal" Content="LOAD ORIGINAL" Click="LoadPlan" ToolTip="Replace the working schedule with the last saved version."/>
                         <Button Content="COPY" Click="CopySchedule"/>
                         <Button Content="PRINT…" Click="PrintSchedule"/>
                     </WrapPanel>
@@ -272,7 +312,7 @@
                             <DataGridTextColumn Header="Coverage" Width="95" Binding="{Binding Coverage}"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock x:Name="StintDetail"/>
+                    <TextBlock x:Name="StintDetail" TextWrapping="Wrap"/>
                     <WrapPanel>
                         <TextBox x:Name="Note" Width="420" MaxLength="500" ToolTip="Private engineer note for selected stint. Replay is memory only."/>
                         <Button Content="SAVE NOTE" Click="WriteNote"/>
@@ -313,4 +353,6 @@
             </Border>
         </StackPanel>
     </ScrollViewer>
+    <ContentControl x:Name="ExampleHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
+    </Grid>
 </UserControl>

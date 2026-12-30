@@ -69,47 +69,47 @@ namespace LaunchPlugin
             Fault = 0;
         }
 
-        public void ModeCycle()
+        public void ModeCycle(Func<string, string, string, bool> send = null)
         {
             switch (Mode)
             {
                 case PitTyreControlMode.Off:
-                    SetDry();
+                    SetDry(send);
                     break;
                 case PitTyreControlMode.Dry:
-                    SetWet();
+                    SetWet(send);
                     break;
                 case PitTyreControlMode.Wet:
                     SetAuto();
                     break;
                 default:
-                    SetOff();
+                    SetOff(send);
                     break;
             }
         }
 
-        public void SetOff()
+        public void SetOff(Func<string, string, string, bool> send = null)
         {
             Mode = PitTyreControlMode.Off;
             _autoPendingInitialEvaluation = false;
             _autoLastDesiredWet = null;
-            SendModeCommand("Pit.TyreControl.SetOff", "#cleartires", "TYRE CHANGE OFF", "driver-action", PitTyreControlMode.Off);
+            SendModeCommand("Pit.TyreControl.SetOff", "#cleartires", "TYRE CHANGE OFF", "driver-action", PitTyreControlMode.Off, send);
         }
 
-        public void SetDry()
+        public void SetDry(Func<string, string, string, bool> send = null)
         {
             Mode = PitTyreControlMode.Dry;
             _autoPendingInitialEvaluation = false;
             _autoLastDesiredWet = null;
-            SendModeCommand("Pit.TyreControl.SetDry", "#t tc 0", "TYRE CHANGE DRY", "driver-action", PitTyreControlMode.Dry);
+            SendModeCommand("Pit.TyreControl.SetDry", "#t tc 0", "TYRE CHANGE DRY", "driver-action", PitTyreControlMode.Dry, send);
         }
 
-        public void SetWet()
+        public void SetWet(Func<string, string, string, bool> send = null)
         {
             Mode = PitTyreControlMode.Wet;
             _autoPendingInitialEvaluation = false;
             _autoLastDesiredWet = null;
-            SendModeCommand("Pit.TyreControl.SetWet", "#t tc 2", "TYRE CHANGE WET", "driver-action", PitTyreControlMode.Wet);
+            SendModeCommand("Pit.TyreControl.SetWet", "#t tc 2", "TYRE CHANGE WET", "driver-action", PitTyreControlMode.Wet, send);
         }
 
         public void SetAuto()
@@ -233,9 +233,10 @@ namespace LaunchPlugin
             return false;
         }
 
-        private void SendModeCommand(string actionName, string command, string feedbackText, string reason, PitTyreControlMode modeForLog)
+        private void SendModeCommand(string actionName, string command, string feedbackText, string reason, PitTyreControlMode modeForLog,
+            Func<string, string, string, bool> send = null)
         {
-            bool sent = _rawCommandSender?.Invoke(actionName, command, feedbackText) ?? false;
+            bool sent = (send ?? _rawCommandSender)?.Invoke(actionName, command, feedbackText) ?? false;
             _logger?.Invoke($"[LalaPlugin:PitTyreControl] mode={ModeToText(modeForLog)} reason={reason} command='{command}' sent={sent}");
             if (sent)
             {

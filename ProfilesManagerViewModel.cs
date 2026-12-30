@@ -163,23 +163,9 @@ namespace LaunchPlugin
 
             var pbText = isWetEffective ? ts.BestLapTimeWetText : ts.BestLapTimeDryText;
             SimHub.Logging.Current.Info($"[LalaPlugin:Pace] PB Updated ({(isWetEffective ? "wet" : "dry")}): {carName} @ '{ts.DisplayName}' -> {pbText}");
-            if (saved && sectorMs != null)
+            if (saved && ts.HasCompleteBestLapSectorDataForCondition(isWetEffective))
             {
-                bool hasAnySector = false;
-                int limit = Math.Min(6, sectorMs.Length);
-                for (int i = 0; i < limit; i++)
-                {
-                    if (sectorMs[i].HasValue && sectorMs[i].Value > 0)
-                    {
-                        hasAnySector = true;
-                        break;
-                    }
-                }
-
-                if (hasAnySector)
-                {
-                    SimHub.Logging.Current.Info($"[LalaPlugin:LapRef] Profile PB sectors persisted ({(isWetEffective ? "wet" : "dry")}) for {carName} @ '{ts.DisplayName}'.");
-                }
+                SimHub.Logging.Current.Info($"[LalaPlugin:LapRef] Profile PB sectors persisted ({(isWetEffective ? "wet" : "dry")}) for {carName} @ '{ts.DisplayName}'.");
             }
             return true;
         }
@@ -223,6 +209,50 @@ namespace LaunchPlugin
             }
         }
 
+        // Shares the connected defaults without registering or saving a replay-only car.
+        internal CarProfile CreateWorkingCar(string carProfileName)
+        {
+            const string defaultProfileName = "Default Settings";
+            var defaultProfile = CarProfiles.FirstOrDefault(p => p.ProfileName.Equals(defaultProfileName, StringComparison.OrdinalIgnoreCase));
+
+            var car = new CarProfile { ProfileName = carProfileName };
+
+            if (defaultProfile != null)
+            {
+                // Manually copy all properties from the default profile to the new one
+                car.TargetLaunchRPM = defaultProfile.TargetLaunchRPM;
+                car.OptimalRPMTolerance = defaultProfile.OptimalRPMTolerance;
+                car.TargetLaunchThrottle = defaultProfile.TargetLaunchThrottle;
+                car.OptimalThrottleTolerance = defaultProfile.OptimalThrottleTolerance;
+                car.TargetBitePoint = defaultProfile.TargetBitePoint;
+                car.BitePointTolerance = defaultProfile.BitePointTolerance;
+                car.BogDownFactorPercent = defaultProfile.BogDownFactorPercent;
+                car.AntiStallThreshold = defaultProfile.AntiStallThreshold;
+                car.PreRaceMode = defaultProfile.PreRaceMode;
+                car.TireChangeTime = defaultProfile.TireChangeTime;
+                car.TireChangeTimeLocked = defaultProfile.TireChangeTimeLocked;
+                car.RefuelRate = defaultProfile.RefuelRate;
+                car.NecRefuelRatePercent = defaultProfile.NecRefuelRatePercent;
+                car.RefuelRateLocked = defaultProfile.RefuelRateLocked;
+                car.BaseTankLitres = defaultProfile.BaseTankLitres;
+                car.DryConditionMultipliers = defaultProfile.DryConditionMultipliers?.Clone() ?? ConditionMultipliers.CreateDefaultDry();
+                car.WetConditionMultipliers = defaultProfile.WetConditionMultipliers?.Clone() ?? ConditionMultipliers.CreateDefaultWet();
+                car.RejoinWarningLingerTime = defaultProfile.RejoinWarningLingerTime;
+                car.RejoinWarningMinSpeed = defaultProfile.RejoinWarningMinSpeed;
+                car.SpinYawRateThreshold = defaultProfile.SpinYawRateThreshold;
+                car.TrafficApproachWarnSeconds = defaultProfile.TrafficApproachWarnSeconds;
+                car.PitEntryDecelMps2 = defaultProfile.PitEntryDecelMps2;
+                car.PitEntryBufferM = defaultProfile.PitEntryBufferM;
+                car.ShiftAssistShiftLightMode = defaultProfile.ShiftAssistShiftLightMode;
+                CloneShiftStacks(defaultProfile, car);
+                CopyTrackPlannerSettings(defaultProfile, car);
+            }
+
+            // Ensure the newly created car profile has a default track record
+            car.EnsureTrack("Default", "Default");
+            return car;
+        }
+
         public CarProfile EnsureCar(string carProfileName)
         {
             var car = GetProfileForCar(carProfileName);
@@ -237,44 +267,7 @@ namespace LaunchPlugin
             }
             if (car == null)
             {
-                const string defaultProfileName = "Default Settings";
-                var defaultProfile = CarProfiles.FirstOrDefault(p => p.ProfileName.Equals(defaultProfileName, StringComparison.OrdinalIgnoreCase));
-
-                car = new CarProfile { ProfileName = carProfileName };
-
-                if (defaultProfile != null)
-                {
-                    // Manually copy all properties from the default profile to the new one
-                    car.TargetLaunchRPM = defaultProfile.TargetLaunchRPM;
-                    car.OptimalRPMTolerance = defaultProfile.OptimalRPMTolerance;
-                    car.TargetLaunchThrottle = defaultProfile.TargetLaunchThrottle;
-                    car.OptimalThrottleTolerance = defaultProfile.OptimalThrottleTolerance;
-                    car.TargetBitePoint = defaultProfile.TargetBitePoint;
-                    car.BitePointTolerance = defaultProfile.BitePointTolerance;
-                    car.BogDownFactorPercent = defaultProfile.BogDownFactorPercent;
-                    car.AntiStallThreshold = defaultProfile.AntiStallThreshold;
-                    car.PreRaceMode = defaultProfile.PreRaceMode;
-                    car.TireChangeTime = defaultProfile.TireChangeTime;
-                    car.TireChangeTimeLocked = defaultProfile.TireChangeTimeLocked;
-                    car.RefuelRate = defaultProfile.RefuelRate;
-                    car.NecRefuelRatePercent = defaultProfile.NecRefuelRatePercent;
-                    car.RefuelRateLocked = defaultProfile.RefuelRateLocked;
-                    car.BaseTankLitres = defaultProfile.BaseTankLitres;
-                    car.DryConditionMultipliers = defaultProfile.DryConditionMultipliers?.Clone() ?? ConditionMultipliers.CreateDefaultDry();
-                    car.WetConditionMultipliers = defaultProfile.WetConditionMultipliers?.Clone() ?? ConditionMultipliers.CreateDefaultWet();
-                    car.RejoinWarningLingerTime = defaultProfile.RejoinWarningLingerTime;
-                    car.RejoinWarningMinSpeed = defaultProfile.RejoinWarningMinSpeed;
-                    car.SpinYawRateThreshold = defaultProfile.SpinYawRateThreshold;
-                    car.TrafficApproachWarnSeconds = defaultProfile.TrafficApproachWarnSeconds;
-                    car.PitEntryDecelMps2 = defaultProfile.PitEntryDecelMps2;
-                    car.PitEntryBufferM = defaultProfile.PitEntryBufferM;
-                    car.ShiftAssistShiftLightMode = defaultProfile.ShiftAssistShiftLightMode;
-                    CloneShiftStacks(defaultProfile, car);
-                    CopyTrackPlannerSettings(defaultProfile, car);
-                }
-
-                // Ensure the newly created car profile has a default track record
-                car.EnsureTrack("Default", "Default");
+                car = CreateWorkingCar(carProfileName);
                 SimHub.Logging.Current.Debug($"[LalaPlugin:Profile] EnsureCar('{carProfileName}') -> CREATED new profile.");
                 var disp = System.Windows.Application.Current?.Dispatcher;
                 if (disp == null || disp.CheckAccess())
@@ -308,8 +301,6 @@ namespace LaunchPlugin
             // This is crucial because the UI now relies on them.
             ts.BestLapTimeDryText = ts.MillisecondsToLapTimeString(ts.BestLapMsDry);
             ts.BestLapTimeWetText = ts.MillisecondsToLapTimeString(ts.BestLapMsWet);
-            ts.AvgLapTimeDryText = ts.MillisecondsToLapTimeString(ts.AvgLapTimeDry);
-            ts.AvgLapTimeWetText = ts.MillisecondsToLapTimeString(ts.AvgLapTimeWet);
             ts.PitLaneLossSecondsText = ts.PitLaneLossSeconds?.ToString(System.Globalization.CultureInfo.InvariantCulture);
             ts.RefreshFuelPerLapDisplayTextFromStorage();
             ts.AvgDryTrackTempText = ts.AvgDryTrackTemp?.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -1560,9 +1551,8 @@ namespace LaunchPlugin
         {
             string live = _getCurrentGearStackId?.Invoke();
             string preferred = !string.IsNullOrWhiteSpace(live) ? live.Trim() : "Default";
-            EnsureShiftStackForSelectedProfile(preferred);
+            // Merely focusing a profile must not create a stack from another car.
             _selectedShiftStackId = preferred;
-            _setCurrentGearStackId?.Invoke(preferred);
             LoadShiftStackBuffer(preferred);
         }
 
@@ -1574,9 +1564,10 @@ namespace LaunchPlugin
                 _shiftStackEditLocked[i] = false;
             }
 
-            if (SelectedProfile != null)
+            if (SelectedProfile?.ShiftAssistStacks != null &&
+                SelectedProfile.ShiftAssistStacks.TryGetValue(stackId, out var stack) &&
+                stack?.ShiftRPM != null && stack.ShiftLocked != null)
             {
-                var stack = SelectedProfile.EnsureShiftStack(stackId);
                 int count = Math.Min(ShiftAssistMaxStoredGears, Math.Min(stack.ShiftRPM.Length, stack.ShiftLocked.Length));
                 for (int i = 0; i < count; i++)
                 {

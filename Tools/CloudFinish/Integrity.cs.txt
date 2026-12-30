@@ -1,0 +1,76 @@
+using System;
+using System.Linq;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        // Separate from the pinned historical assertion counts. No private data.
+        static void Integrity()
+        {
+            foreach (bool replay in new[] { false, true })
+            foreach (bool temporary in new[] { false, true })
+            foreach (bool dual in new[] { false, true })
+            {
+                int id = temporary ? 0 : 7;
+                string key = id + ":" + id;
+                var p = NewRace();
+                p.playback = replay;
+                p.lapLimited = dual;
+                p.remainingLaps = dual ? 3 : 32767;
+                void Tick(double t, double left, int lap, int state, bool flag) =>
+                    p.Tick(t, left, lap, state, flag, id, "Race", key);
+                Tick(10, -1, 0, 4, false);
+                p.Expect("start sentinel", 1);
+                Tick(90, 1, 2, 4, false);
+                Tick(91, 0, 2, 4, false);
+                p.Expect("timer", 2, 91);
+                Tick(98, 0, 2, 5, true);
+                Check(Calls.Count == 0 && !Messages.Any(x => x.Contains("After0Result]")),
+                    "leader has no driver result");
+                Tick(100, 0, 3, 5, true);
+                Tick(160, 0, 4, 5, true);
+                Tick(220, 0, 5, 6, true);
+                Check(Calls.Count == 1 && p._driverCheckeredSessionTime == 100,
+                    "only first driver finish");
+                Check(Messages.Count(x => x.Contains("After0Result] driver=9.0s")) == 1,
+                    "one measured diagnostic");
+                Tick(1, 80, 0, 2, false);
+                Tick(80, 1, 1, 4, false);
+                Tick(81, 0, 2, 5, true);
+                Check(Calls.Count == 2 && p._driverCheckeredSessionTime == 81,
+                    "new start at same key");
+            }
+
+            var retired = NewRace();
+            retired.Tick(10, 1, 1, 4, false, 0, "Race", "0:0");
+            retired.Tick(11, 0, 2, 5, true, 0, "Race", "0:0");
+            retired._engineer.Current.NewObservation = true;
+            retired.RecoveryTimingReset();
+            Check(double.IsNaN(retired._driverCheckeredSessionTime) && !retired._timerZeroSeen &&
+                !retired.OverallLeaderHasFinished, "retire temporary result even if the ID repeats");
+            retired.Tick(20, 1, 2, 4, false, 0, "Race", "0:0");
+            retired.Tick(21, 0, 3, 5, true, 0, "Race", "0:0");
+            Check(Calls.Count == 2 && retired._driverCheckeredSessionTime == 21,
+                "next temporary observation owns a distinct result");
+
+            var q = NewRace();
+            q.lapLimited = true;
+            q.remainingLaps = 0;
+            q.Tick(20, 1, 3);
+            q.Tick(21, 0, 4);
+            q.Expect("lap bound cannot establish timer zero", 1);
+            q = NewRace();
+            q.Tick(30, 1, 1);
+            q.Tick(31, 0, 2, 5, true);
+            q.Tick(35, 0, 2, 5, true);
+            Check(Calls.Count == 1 && Messages.Any(x => x.Contains("After0Result] driver=0.0s")),
+                "measured zero remains distinct from unknown");
+            q = NewRace();
+            q.Tick(40, -1, 3);
+            q.Tick(44, -1, 4, 5, true);
+            Check(Calls.Count == 1 && Messages.Any(x => x.Contains("After0Result] driver=n/a")),
+                "no origin means unavailable");
+        }
+    }
+}

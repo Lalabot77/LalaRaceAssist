@@ -1,5 +1,7 @@
 # User Guide
 
+**Racing DEV** · [Try the four editable schedules](Features/Race_Engineer_Guide.md#racing-dev-examples), [check average pace](Systems/Profiles.md) or [identify the correct MAX binding](Features/Pit_Assist.md#one-way-max). Connected qualification remains open.
+
 Engineering a team car? Use the [illustrated Race Engineer guide](Features/Race_Engineer_Guide.md) for the plugin and dashboard, from roster setup to [engineer handover](Features/Race_Engineer_Guide.md#hand-over-the-shift). Find [What If under Engineer Strategy](Features/Race_Engineer_Guide.md#what-if), [spectator fuel reporting](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard) and the [printable edition](Features/Race_Engineer_Guide.pdf).
 
 Lala Race Assist is a SimHub plugin for iRacing that helps a driver prepare for a session, drive with better situational awareness, manage race strategy, execute pit stops, and review what happened afterward. It is not meant to replace driving judgment. It is meant to put the most useful information in the right place at the right moment, then keep enough memory between sessions that you do not have to rebuild the same decisions every race weekend.
@@ -104,7 +106,7 @@ A good first session is a calm practice run. Drive several clean laps, enter pit
 
 ## 5. Profiles
 
-Use practice to [learn and validate fuel consumption and refuel rate](Features/Fuel_Guidance.md#learn-validate-and-lock). Lock each track condition and the car rate once checked. The rate predicts time. Pit Debrief and Session Summary measure the actual rise independently. A verified no-fill is zero. If the service observation breaks, the [race CSV](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) leaves added fuel and dependent totals empty. Eligible replay service can also update an unlocked rate. A locked car without a usable rate can accept its first valid rate once.
+Use practice to [learn and validate fuel consumption and refuel rate](Features/Fuel_Guidance.md#learn-validate-and-lock). Lock each track condition and the car rate once checked. The rate predicts time. Pit Debrief and Session Summary measure the actual rise independently. A verified no-fill is zero. If the service observation breaks, the [race CSV](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) leaves added fuel and dependent totals empty. Replay service can show a working rate without updating the saved car. A qualified connected driver can populate a missing locked rate once. [Racing DEV connected checks](Internal/Racing_DEV_030C.md#connected-checks) cover temporary sessions.
 
 When replaying the same race, include the grid and start. A mid-race rewind alone keeps the previous lap count for duplicate protection. A lost driver signal interrupts the current measurement. Wait for another complete lap or a fresh pit approach before judging the figures.
 
@@ -213,6 +215,8 @@ Pit timing is about understanding how much time a stop costs and why. The plugin
 This distinction is important. A slow pit entry is different from missing the box. Waiting for repairs is different from losing time through poor stopping. A fuel-only stop should not be judged like a four-tyre stop. When reviewing pit timing, look for the part of the stop that actually caused the delta.
 
 ### Pit commands
+
+In MAN, with fuel already selected, [one-way MAX](Features/Pit_Assist.md#one-way-max) requests as much as permitted on every eligible press. Use it before reaching the stall. If free space cannot be confirmed above 0.05 L, MAX makes no request. Check the MFD after sending. ZERO remains a separate action and MAX / ZERO still alternates.
 
 Pit commands allow the plugin or dashboard bindings to help set fuel, tyres, and related service choices. They are powerful because a correct command at the right time reduces cockpit workload. They are also worth testing because service rules, button bindings, and old local setups can cause confusion if you assume they are correct without verification.
 

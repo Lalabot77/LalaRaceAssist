@@ -1,5 +1,15 @@
 # Plugin UI Tooltips
 
+Racing DEV · LIVE car and track can appear at Go to Grid before a driver sample. A temporary session has no restart recovery. SimHub Replay can show calculated values without permanent learning. No new control, binding or tooltip string.
+
+Racing DEV · Race Engineer → Race Plan. The Examples picker offers illustrative schedules. Open Copy keeps the current event and working plan intact. Exit Example discards unsaved example edits. Save Original and Load Original refer to the selected example while its banner is visible. [Storage and removal](../Features/Race_Engineer_Guide.md#racing-dev-examples). Dry and wet profile average edits commit on focus loss.
+
+CORE 024D retains the existing MAX controls and wording. [FUEL MAX](../Features/Pit_Assist.md#one-way-max) also covers remaining space indistinguishable from 0.05 L at the input precision.
+
+CORE 024B keeps the existing settings and bindings. A selected but unsupported numeric fuel target displays N/A. An estimated capacity may support degraded guidance while one-way MAX remains blocked.
+
+CORE 024A adds a Controls & Events action only. [One-way MAX](../Features/Pit_Assist.md#one-way-max) has no new plugin control or tooltip. Existing Fuel 0 and toggle labels retain their meanings.
+
 Replay restarts preserve profile locks. [Fuel lifecycle](../Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) requires no new control or tooltip.
 
 Expand Planning Inputs to edit assumptions. Strategy → What If remains available offline. Race Plan snapshots the available Strategy basis. Build updates the working schedule. Save Original adds a version. Follow locks observed rows. What If accepts optional future overrides and requires Preview before Apply. Toggle Services clears the local plan or restores maximum fuel, the remembered compound and tear-off. Fast repair stays off on restore.
@@ -27,6 +37,7 @@ Fuel per Lap keeps its override tooltip. The [validation message](../Subsystems/
 - L40: Close without copying.
 
 ## DashesTabView.xaml
+- Pit Commands and Custom Messages retain the existing labels and bindings. The [interrupted press guidance](../Features/Pit_Assist.md#runtime-caveat) applies across bindings. No retry setting or new tooltip.
 - The plugin top-level tabs now run `OVERVIEW`, `STRATEGY`, `PROFILES`, `LAUNCH SYSTEM`, `BINDINGS`, `SETTINGS`. The Bindings tab uses expander groups for General / Dash Controls, Launch, Pit Commands, and Custom Messages.
 - `Bindings` contains only the common dash bindings for `Acknowledge` (`LalaLaunch.MsgCx`), `Toggle Pit Screen Popup`, `Plugin Quick Reset` (`LalaLaunch.PrimaryDashMode`), `Toggle Strategy Dash Mode` (`LalaLaunch.StrategyDash.ModeToggle`), `Cycle Declutter Mode`, `Toggle Dark Mode`, plus `League Class Toggle` (existing plugin action `LalaLaunch.LeagueClass.ToggleEnabled`).
 - `Toggle Strategy Dash Mode` tooltip says the binding toggles the Strategy Dash between Advanced and Simple and that current state is exported as `LalaLaunch.StrategyDash.AdvancedMode` (`true` = Advanced, `false` = Simple).
@@ -251,7 +262,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
 
 ## Shift Assist controls
 - `ProfilesManagerView.xaml` L251: `SHIFT` tab header for per-profile shift controls.
-- `ProfilesManagerView.xaml` L257: `Enable Shift Assist` toggle exists without a tooltip string.
+- `ProfilesManagerView.xaml` · `Enable Shift Assist` has no tooltip. Its checked value is available as `LalaLaunch.ShiftAssist.Enabled` even when the engine is idle.
 - `ProfilesManagerView.xaml` L274-L280: `Shift Light` toggle and duration tooltip clarify canonical `ShiftAssist.ShiftLight` latch/export semantics.
 - `ProfilesManagerView.xaml` L320-L356: `Shift Light Mode` label/selector tooltip says audio is controlled separately by Shift Sound / Urgent sound.
 - `ProfilesManagerView.xaml` L373: `Shift Sound` toggle exists without a tooltip string.
@@ -274,6 +285,7 @@ Lap-limited output guidance for existing controls. **Add** accounts for residual
   - the obsolete direct-transport note has been removed from the Pit Commands binding UI,
   - no `Pit command transport` combo/tooltip is exposed; pit/custom commands use fixed plugin-owned direct window-message transport.
 - `DashesTabView.xaml` now includes a collapsed `Custom Messages` expander in the Bindings tab with 10 rows; each row has a `Label` textbox tooltip (friendly feedback name), `Message` textbox tooltip (message text to send), and a binding row for `LalaLaunch.CustomMessage01..10`.
+  - Pit/PitExit snapshots include the [label and configured flag](SimHubParameterInventory.md#custom-message-buttons) for each slot. The flag reflects nonblank Message input. Both editor tooltips are unchanged.
 - `GlobalSettingsView.xaml` `Mute Shift Assist sound in replay` tooltip says replay sessions suppress only Shift Assist audio while lights, learning, and other Shift Assist logic continue normally.
 - `GlobalSettingsView.xaml` `Shift Assist Debug CSV` tooltip explains per-tick diagnostic CSV logging.
 - `GlobalSettingsView.xaml` `Shift Assist Debug Max Hz` textbox tooltip documents valid range (1..60 Hz).

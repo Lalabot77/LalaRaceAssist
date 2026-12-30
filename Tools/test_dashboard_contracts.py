@@ -66,6 +66,33 @@ class Contracts(unittest.TestCase):
         self.assertIn('RE.Preview', self.names['action'])
         self.assertEqual('PitPitExit', self.names['property']['PitExit.Ahead.GapSec']['group'])
 
+    def test_racing_guidance_and_diagnostics(self):
+        props = self.names['property']
+        guidance = {key for key in props if key.startswith('Fuel.Guidance.')}
+        self.assertEqual(49, len(guidance))
+        self.assertTrue(all(props[key]['group'] == 'FuelStrategy' for key in guidance))
+        self.assertIn('Fuel.Guidance.Plan.Norm.Rate', guidance)
+        self.assertIn('Fuel.Guidance.Runtime.Save.WillAddStatus', guidance)
+        self.assertNotIn('Fuel.Guidance.Runtime.Push.Rate', guidance)
+        self.assertNotIn('Fuel.Guidance.Plan.Norm.CurrentStatus', guidance)
+        self.assertIn('Pit.FuelControl.SetMax', self.names['action'])
+        self.assertIn('Pit.FuelSetMax', self.names['action'])
+        debug = [key for key in props if key.startswith('Debug.Host.')]
+        self.assertEqual(11, len(debug))
+        self.assertTrue(all(props[key]['group'] == 'RawDebug' for key in debug))
+
+    def test_custom_message_metadata(self):
+        props = self.names['property']
+        expected = {f'Pit.CustomMessage{i:02}.{field}' for i in range(1, 11)
+                    for field in ('Name', 'Configured')}
+        self.assertEqual(expected, {key for key in props if key.startswith('Pit.CustomMessage')})
+        for key in expected:
+            self.assertEqual('AttachCore', props[key]['registration'])
+            self.assertEqual('PitPitExit', props[key]['group'])
+            self.assertTrue(props[key]['mentioned'], key)
+        for i in range(1, 11):
+            self.assertIn(f'CustomMessage{i:02}', self.names['action'])
+
     def test_dynamic_source_and_verbose(self):
         root = self.path.parent
         for name in ('EngineerOperations.cs', 'DashboardVersionManifest.cs', 'CarSAEngine.cs',

@@ -53,11 +53,11 @@ namespace LaunchPlugin
         // Model PitEngine's before/after IsOnPitRoad, phase, motion and host continuity inputs.
         void Tick(double t, double level, bool lane, bool? stall, bool? active, bool team=false,
                   bool observer=false, bool valid=true, bool missed=false, int generation=1,
-                  int lap=1, double speed=50, bool replay=true, bool stale=false)
+                  int lap=1, double speed=50, bool replay=false, bool stale=false)
         {
             var f = new EngineerFrame { TeamRace=team, Spectating=observer, Driving=!observer, Time=t,
                 Active=observer ? 2 : 1, Local=1, SessionState=4, Entry="a", Status="Bound", Player=1,
-                Generation=generation, Replay=replay, Received=stale ? 0 : System.Diagnostics.Stopwatch.GetTimestamp() };
+                Generation=generation, Replay=replay, SimulatorPlayback=false, GamePlayback=false, Received=stale ? 0 : System.Diagnostics.Stopwatch.GetTimestamp() };
             _driverAuthority.Observe(f);
             if (_driverAuthority.Revoked) _refuelLearning.Interrupt();
             _pitObservation.Update(f, lane, lane, speed);
@@ -65,15 +65,15 @@ namespace LaunchPlugin
                 stall==true ? 0 : speed, valid, lap, t, level, 100);
             prior=_pitObservation.Lane;
         }
-        void Approach(double t, bool team=false, bool replay=true)
+        void Approach(double t, bool team=false, bool replay=false)
         {
             for(int i=-4;i<0;i++) Tick(t+i/8.0,5,i==-1,false,false,team,replay:replay);
         }
-        void Flow(double t, double start=5, bool team=false, bool replay=true, int ticks=40)
+        void Flow(double t, double start=5, bool team=false, bool replay=false, int ticks=40)
         {
             for(int i=0;i<=ticks+4;i++) Tick(t+i/8.0,start+Math.Min(i,ticks)/4.0,true,true,true,team,replay:replay);
         }
-        void Visit(double t, bool replay=true) { Approach(t,replay:replay); Flow(t,replay:replay); }
+        void Visit(double t, bool replay=false) { Approach(t,replay:replay); Flow(t,replay:replay); }
 
         static void Synthetic()
         {
@@ -81,9 +81,9 @@ namespace LaunchPlugin
             {
                 var p=new Probe();
                 p.Visit(10,replay);
-                Check(p.applies==1 && p.ActiveProfile.RefuelRate==2,"10 L / 5 s");
+                Check(p.applies==1 && p.effective==2 && p.ActiveProfile.RefuelRate==(replay?2.7764:2),"10 L / 5 s");
                 p.Visit(20,replay);
-                Check(p.ProfilesViewModel.Attempts==2,"independent close visits");
+                Check(p.ProfilesViewModel.Attempts==(replay?0:2),"independent close visits");
                 p.Visit(50,replay);
                 Check(p.applies==3,"later visit");
             }

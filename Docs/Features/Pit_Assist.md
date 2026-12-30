@@ -1,5 +1,7 @@
 # Pit Assist
 
+**Racing DEV** · Guidance can appear during a temporary session or SimHub Replay. Physical pit commands remain unavailable in either case. A zero session ID cannot establish command ownership.
+
 This page covers the driver-facing pit support in Lala Race Assist Plugin.
 
 ![Pit Entry Assist example](../Images/PitEntryAssist.png)
@@ -60,6 +62,7 @@ Technical contract note: this page is driver-facing usage guidance. The canonica
 - `LalaLaunch.Pit.Windshield`
 - `LalaLaunch.Pit.FuelControl.SourceCycle`
 - `LalaLaunch.Pit.FuelControl.ModeCycle`
+- `LalaLaunch.Pit.FuelControl.SetMax`
 - `LalaLaunch.Pit.FuelControl.SetPush`
 - `LalaLaunch.Pit.FuelControl.SetNorm`
 - `LalaLaunch.Pit.FuelControl.SetSave`
@@ -74,6 +77,24 @@ Technical contract note: this page is driver-facing usage guidance. The canonica
 - `LalaLaunch.Pit.TyreControl.SetAuto`
 
 These actions replace any old dashboard bindings that directly called `IRacingExtraProperties` pit-command actions.
+
+### One-way MAX
+
+**Racing DEV** · Strategy 005 DEV still uses the MAX / ZERO toggle. To evaluate one-way MAX, use the separate action below on a spare control in a private session. Confirm the actual simulator selection before relying on feedback. The existing dashboard does not show the new Fuel Guidance fields.
+
+|Button|SimHub Controls & Events action|
+|---|---|
+|MAX| `LalaLaunch.Pit.FuelControl.SetMax` |
+|MAX / ZERO TOGGLE| `LalaLaunch.Pit.FuelSetMax` |
+|ZERO| `LalaLaunch.Pit.FuelSetZero` |
+
+Use MAX as the active driver in MAN with fuel selected and iRacing AutoFuel off. STBY works. Every eligible tap requests maximum fuel without cycling modes or changing the selected strategy. No request is sent with 0.05 L or less free, uncertain capacity, in the stall, during service or while service status is unclear. Tap again only when eligible. Blocked taps are never queued.
+
+MAX needs an explicit restriction of at least 1%. If telemetry precision leaves the tank within the 0.05 L full tolerance, the plugin shows **FUEL MAX** without sending. A fuel estimate on the dash does not enable MAX. If a selected numeric target shows **N/A**, wait for a supported calculation before making a new selection.
+
+**MAX REQUEST SENT** reports an attempt. Verify the MFD. Simulator saturation and repeated requests still need live qualification. Existing dashboard packages retain their current actions.
+
+### Other fuel bindings
 
 Pit Fuel Control behavior notes for these bindings:
 - `LalaLaunch.Pit.FuelSetMax` is now a true transport toggle: press sequence alternates **MAX**, **ZERO**, **MAX**, **ZERO** ...
@@ -142,11 +163,15 @@ Each slot has:
 - message text content,
 - its own bindable plugin action (`LalaLaunch.CustomMessage01` ... `LalaLaunch.CustomMessage10`).
 
+A dashboard can [show your label and whether the slot has a message](../Internal/SimHubParameterInventory.md#custom-message-buttons). Enter some text in **Message** to configure a slot. A default label alone leaves it unconfigured. The indicator can stay on even when iRacing chat is unavailable.
+
 Custom message slot values persist across SimHub restarts. Slot collection changes save immediately; slot text edits use a short debounce and are flushed on normal runtime/shutdown so settled edits are retained.
 
 Use these for common race-chat messages you want on hardware buttons, keyboard keys, or dashboard virtual buttons, without exposing chat transport details in normal workflow.
 
 ### Runtime caveat
+
+If telemetry stops advancing for two seconds or you lose driver authority during a pit command or custom message, the plugin stops the remaining steps. It cannot undo keys already sent. After recovery, check the pit settings and chat box before pressing again. The interrupted press does not retry automatically.
 
 LalaLaunch injects iRacing pit/custom chat messages directly (no dedicated user macro-hotkey setup required).
 

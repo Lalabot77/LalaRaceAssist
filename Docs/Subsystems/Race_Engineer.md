@@ -1,5 +1,23 @@
 # Race Engineer
 
+## Racing DEV · Scored laps and current race
+
+[CORE 030D](../Internal/Racing_DEV_030D.md) captures stint eligibility on the player's completed-lap transition. Require a matched shared score and agreeing indexed time before adding pace. Pending last lap can be blank. A new incident belongs to the next interval. Lane entry, identity loss, gaps or timing reset can discard a pending result. Stint and last-three calculations keep Engineer's surface and incident policy. Other cars still use indexed evidence. A raw class rank alone cannot populate an unverified comparison.
+
+RE.RaceRemaining and the Overview race field show a qualified duration or the current lap budget with LAP or LAPS. RE.RaceRemainingSec is absent on the lap basis. An invalid race basis leaves a placeholder. Session identification, event storage and access to commands are unchanged.
+
+## Temporary sessions
+
+[CORE 030C](../Internal/Racing_DEV_030C.md#functional-parity) accepts explicit zero session IDs for local observation. A fresh unique player entry still needs a valid clock, roster, number and positive participant or team identity. With either ID zero, RE.Event is a local generation label and storage is Temporary. Never open the Engineer event store or resume a previous event from that label. A repeated raw pair can begin a new generation. A menu playback indication permits car and track identification while suspending verified race work. A verified observer can follow the entry without lending driver samples.
+
+## CORE 030A · Isolated Race Plan examples
+
+[Example instructions and assumptions](../Features/Race_Engineer_Guide.md#racing-dev-examples). Each selection creates a fresh EngineerPlan and EngineerSession. Only the example subdirectory derives from the parent plan folder. The nested EngineerView receives no planner, event connection or action registrations. It exposes Race Plan and Driver Rotation. SaveOriginal and Latest operate inside Plans/Examples/A through D, outside the top-level original file search. Closing unloads the copy and returns to the existing view. No Follow, adoption, recovery or profile writes. The connected [host classification](../Internal/Racing_DEV_030A.md#observation-and-commands) still precedes Engineer updates.
+
+## CORE 029 · Driver observation
+
+This draft preserves the [003F source](https://github.com/Lalabot77/LalaRaceAssist/commit/47ea4d1d772effb01a89716bc4f0808dd46c696f) and [003G tablet contract](https://github.com/Lalabot77/LalaRaceAssist/blob/8ed026227b460c536557825be3195dc8500252b7/Docs/Subsystems/Race_Engineer.md). EngineerContext selects the represented team. EngineerSession projects coherent crossing comparisons, qualified credentials and weather. Missing authority can withdraw fields independently. Use the installed 003G DEV v0.1.1 for passive observation only. The repository package remains on main’s design. See [limits and pairing](../Internal/Connected_Race_029.md).
+
 For operating procedures see the [Race Engineer team guide](../Features/Race_Engineer_Guide.md).
 
 ## Actual fuel for future Follow work

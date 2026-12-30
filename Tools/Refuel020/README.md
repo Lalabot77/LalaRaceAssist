@@ -4,7 +4,7 @@
 
 **Review boundary.** Main and rollback parent `2eaf6c8f43cc610ed19999f2d3e59241b763e9cf`. Product `ee9bf2423b96a21a51f8f53a147d35a0bdb6b0f8`. [Fuel Model rules](../../Docs/Subsystems/Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) · [Driver workflow](../../Docs/Features/Fuel_Guidance.md#learn-validate-and-lock) · [original TASK 019 report](../../Docs/Internal/Audits/Shared_Fuel_019/README.md).
 
-The three TASK 019 files are unchanged from `4710781ddf129238c1f67799bd8d853e0db896cb`. Their questions and policy proposals are historical. Qualified replay may persist, independent recent visits may learn and actual fuel must ultimately be independent of learning. No strategy or engineer candidate is part of this change.
+The three TASK 019 files are unchanged from `4710781ddf129238c1f67799bd8d853e0db896cb`. Their questions and policy proposals are historical. [CORE 030C](../../Docs/Internal/Racing_DEV_030C.md) supersedes the earlier replay permission. Replay measurements remain in memory, independent recent connected visits may learn and actual fuel must be independent of learning. No strategy or engineer candidate is part of this change.
 
 ## Reproduce
 

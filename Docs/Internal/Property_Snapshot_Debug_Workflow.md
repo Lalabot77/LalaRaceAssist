@@ -1,7 +1,19 @@
 # Property Snapshot Debug Workflow (Internal)
 
+[CORE 030F](Racing_DEV_030F.md) · The verified driver finish can call the existing PER LAP writer after leader finish. Its completed-lap guard handles overlap with a running crossing. A marker can still show a prior score until matching succeeds. No new fields or controls. Compare Raw Debug, Fuel/Strategy, Car/Opp/H2H, Pit/PitExit and Engineer evidence against the settled trace and Summary v2.
+
+[030D owner checks](Racing_DEV_030D.md#owner-checks) · Keep the same groups and all eleven Debug.Host fields. Capture the menu and seated markers before PER LAP. Each accepted line still requests at most one column. That column can precede scoring and can show the previous average. Join it by generation and completed lap to the later pace log and trace before judging attribution. If needed, use a separate safe manual observation after scoring. Keep the rolling buffer and existing limits.
+
+[030C connected checks](Racing_DEV_030C.md#connected-checks) supersede the earlier candidate procedure. Compare mode, simulator playback, RE generation, Samples and DetectorLap on menu and seated markers. Zero IDs must keep CommandEligible false. A new observation re-arms the per-lap duplicate guard. Retain the existing file and size safeguards.
+
+**Racing DEV** · [Connected checklist](Racing_DEV_030A.md#connected-checks). Include Raw Debug for Debug.Host.*, Car/Opp/H2H for RE identity, Fuel/Strategy for all 49 Fuel.Guidance properties and Pit/PitExit for service and feedback. A manual marker bypasses the crossing gate. PER LAP needs runtime START and a new eligible positive completed lap. Disabled debug, an interrupted lap, a rejected crossing or a stopped writer can leave the marker as the only column.
+
 Validated against commit: HEAD
 Last updated: 2026-12-20
+
+## STRATEGY 020A · Fuel guidance
+
+The existing FuelStrategy group includes the 49 [Fuel.Guidance properties](../Subsystems/Strategy/DASH_003_Fuel_Contract.md) via the Fuel. prefix and AttachCore inventory. Check revision, state, sources and per-row statuses alongside the existing deltas. Do not promote zero or empty snapshot cells to valid evidence. No new group, periodic capture or trace is required. Native host visibility remains unverified.
 
 ## Purpose and ownership
 This page is the **canonical internal workflow guide** for Property Snapshot debugging operations:
@@ -82,7 +94,7 @@ Use groups to limit noise and preserve ownership boundaries.
 - **Fuel/Strategy**: runtime fuel, strategy basis, pre-race planning deltas, and the `MonitorSystem.*` dash-facing monitor surface.
 - **Car/Opp/H2H**: race context, opponents, pit-exit cohort/position surfaces, class context.
 - **Pit/PitExit**: `Pit.*` and `PitExit.*`. Select Raw Debug for `PitLite.*`, including `PitLite.LastSaved.Sec`.
-- **Shift Assist**: shift cues and related assist-state surfaces.
+- **Shift Assist** includes `ShiftAssist.Enabled` (global setting), `ShiftAssist.State` (runtime evaluator) and shift cues. Compare the two even at idle.
 - **Message System**: message engine outputs and queue surfaces.
 - **League Class**: effective class resolver outputs and class-facing publication seams.
 - **Raw Debug**: everything else that is intentionally uncategorized.

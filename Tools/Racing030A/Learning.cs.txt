@@ -1,0 +1,76 @@
+        // Inert SDK adapter. Exercise the actual callback-to-manager checks.
+        enum ReplayModes { Live, Record, Replay }
+        sealed class PluginManager
+        {
+            internal PluginManager GameManager => this;
+            internal ReplayModes ReplayMode;
+            internal object Status;
+            internal object GetReplayStatus() => Status;
+        }
+        readonly PluginManager adapter = new PluginManager();
+
+        // Feed three pre-qualified clean dry laps after detector admission.
+        // These assumed samples are deliberately separate from the recorded edges.
+        bool cleanFixture, _hasActiveDrySeed, _hasActiveWetSeed, _isWetMode;
+        int _freshDrySamplesInWindow, _freshWetSamplesInWindow, _validDryLaps, _validWetLaps;
+        double _avgDryFuelPerLap, _avgWetFuelPerLap, _minDryFuelPerLap, _minWetFuelPerLap;
+        double _maxDryFuelPerLap, _maxWetFuelPerLap, LiveFuelPerLap;
+        (double,double) GetProfileFuelBaselines() => (0,0);
+        void RecordAcceptedBurnAnalysisSample(double value) { }
+        void OnValidFuelLap(string token, double value) { }
+        sealed class Track
+        {
+            public int DryFuelSampleCount, DryLapTimeSampleCount, WetLapTimeSampleCount;
+            public bool DryConditionsLocked, WetConditionsLocked;
+            public int AvgLapTimeDry = 86000, AvgLapTimeWet;
+            public double AvgFuelPerLapDry, MinFuelPerLapDry, MaxFuelPerLapDry;
+            public void MarkFuelUpdatedDry(string source) { }
+            public void MarkAvgLapUpdatedDry(string source) { }
+            public void MarkAvgLapUpdatedWet(string source) { }
+        }
+        readonly Track trackRecord = new Track();
+        void Learn()
+        {
+            bool lapConditionWet = false, recordWetFuel = false, persistedFuelStats = false;
+            double fuelUsed = 2.2;
+            var matchingPace = _conditionPace.Window(false);
+            _conditionPace.Accept(false, 87);
+            // FUEL
+            if (!_driverAuthority.CanLearnProfile) return;
+            // DRY
+                                    }
+            Check(persistedFuelStats == (laps >= 2), "dry persistence gate");
+            // PACE
+            }
+        }
+
+        void CleanLaps(string mode, bool zero)
+        {
+            Configure(mode);
+            if (zero) Lime();
+            cleanFixture = true;
+            double time = 100;
+            for (int i=0; i<3; ++i)
+            {
+                // Keep time advancing within the production freshness bound.
+                for (int j=0; j<87; j++)
+                {
+                    props[T+"SessionTime"] = time++;
+                    ProcessFrame(mode, 4+i, .01+.989*j/86, 180, 45-2.2*(i+j/87d), false);
+                }
+                props[T+"SessionTime"] = time-.9;
+                ProcessFrame(mode, 5+i, .001, 180, 45-2.2*(i+1), false);
+                Check(laps==i+1 && captures==laps && _conditionPace.Fresh==laps, "fresh pace and snapshot");
+                Check(HasFreshBurn(false,false,_freshDrySamplesInWindow) && _validDryLaps==laps &&
+                    Math.Abs(LiveFuelPerLap-2.2)<1e-6, "live burn window");
+                Check(!_driverAuthority.CommandGeneration().HasValue == (zero || mode=="Replay"), "command separation");
+                if (mode=="Replay")
+                {
+                    Check(trackRecord.AvgLapTimeDry==86000 && trackRecord.DryLapTimeSampleCount==0 &&
+                        trackRecord.DryFuelSampleCount==0 && ProfilesViewModel.Attempts==0, "read-only replay");
+                    continue;
+                }
+                Check(trackRecord.AvgLapTimeDry==(i==0?86000:87000) && ProfilesViewModel.Attempts==i &&
+                    Math.Abs(trackRecord.AvgFuelPerLapDry-(i==0?0:2.2))<1e-6, "profile update and save requests");
+            }
+        }

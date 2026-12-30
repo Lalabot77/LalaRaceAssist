@@ -1,5 +1,19 @@
 # SimHub Log Messages
 
+CORE 030E · Race timing logs After0Result once at the first verified driver finish. Keep driver, overall, class and the derived leader distinct. Missing zero origin gives n/a. An observed simultaneous finish gives 0.0s. Leader-only progress cannot supply the driver time. The existing numeric Summary boundary still uses zero when elapsed time is unavailable. A notification does not prove that the writer persisted a row.
+
+[CORE 030D](Racing_DEV_030D.md#scoring) · A lap diagnostic can follow the physical line. `lap_s=unavailable` identifies a graded interval without a verified score. `[LalaPlugin:Pace] result retired lap=` identifies a pending interval lost at a boundary. Correlate lap, mode, generation and session clock. A shutdown can end observation before either message appears. Negative countdown sentinels at green cannot establish AfterZeroLeaderRunning.
+
+CORE 030C logs the observed car, track and connectedLearning flag under Profile on combo change. It reports eligibility at selection time. A session transition may repeat the same raw 0:0 token, so use RE.Generation to distinguish temporary observations. Correlate existing Profile/Pace and Profile/Fuel messages with [Debug.Host properties](SimHubParameterInventory.md#racing-dev-host-evidence). A marker alone cannot establish PER LAP progress. A fuel update in memory does not establish disk persistence.
+
+CORE 024D adds no log messages. At the full-tank boundary the controller publishes `FUEL MAX` without a dispatch attempt.
+
+CORE 024B retains the existing target-invalid and blocked-action diagnostics. A missing numeric target cannot produce a fuel send. No new periodic logging. See [combined verification](../../Tools/PitMax024/Integration.md).
+
+CORE 024A uses the existing `[LalaPlugin:PitCommand]` raw-command log with `action=Pit.FuelControl.SetMax` and `delivery=unverified effect-confirmed=false` on dispatch. Contention uses `reason=transport-busy`. A host read exception emits `[LalaPlugin:PitFuelControl] blocked action=SetMax telemetry=<exception type>` without sending.
+
+CORE 025C keeps the existing pit command messages. An action-entry log can precede cancellation during preparation. A posted prefix or attempt cannot establish simulator acceptance. An expired ticket does not retry or generate a new generic timeout warning.
+
 CORE 021 retains the existing PACE and fuel lap messages. A lower lap number after a witnessed restart can be valid under the same session token. A lap message does not establish a Summary write or a finish. No new message.
 
 Race Engineer recovery uses RE.Storage (Loading, Local, Replay, Recovery required or Unsaved). No new log stream. Planning validation appears in Race Plan. Trial rejection appears in Strategy → What If. Both use inline feedback.
@@ -313,8 +327,7 @@ Workflow routing note: `Docs/Internal/Property_Snapshot_Debug_Workflow.md` owns 
 - **`[LalaPlugin:Rejoin Assist] MsgCx override triggered.`** — Message context override fired inside rejoin assist engine.【F:RejoinAssistEngine.cs†L601-L622】
 
 ## Shift Assist
-- **`[LalaPlugin:ShiftAssist] Enabled=true/false`** — Shift assist runtime evaluation toggled on/off (startup + live toggle + action toggle).【F:LalaLaunch.cs†L3616-L3616】【F:LalaLaunch.cs†L5905-L5913】
-- **`[LalaPlugin:ShiftAssist] Toggle action -> Enabled=...`** — Action binding flipped shift assist on/off from the button map.【F:LalaLaunch.cs†L3635-L3643】
+- **`[LalaPlugin:ShiftAssist] Enabled=true/false`** — Startup reports the global setting. Later evaluation transitions also depend on driver samples. Read `LalaLaunch.ShiftAssist.Enabled` for the current setting. Both toggle actions write the `ShiftAssistToggle action fired` message listed above.
 - **`[LalaPlugin:ShiftAssist] Debug CSV toggle action -> Enabled=...`** — Action binding toggled the Shift Assist debug CSV writer on/off for the current settings profile.【F:LalaLaunch.cs†L3651-L3659】
 - **`[LalaPlugin:ShiftAssist] Learning samples reset for stack '...'.`** — Action binding cleared retained learning samples for the active stack and re-armed learning state where applicable.【F:LalaLaunch.cs†L3834-L3845】
 - **`[LalaPlugin:ShiftAssist] ShiftAssist_ResetTargets_ActiveStack stack='...' changed=true/false`** — Action binding reset active-stack targets to defaults (without clearing learning samples); reports whether any profile row changed.【F:LalaLaunch.cs†L1029-L1062】【F:LalaLaunch.cs†L3847-L3848】

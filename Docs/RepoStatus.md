@@ -1,3 +1,35 @@
+## TASK 030F — CORE — Racing DEV Accounting, Learning and Finish Integrity
+
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [Offline evidence, reconciliation and native plan](Internal/Racing_DEV_030F.md). Source `9bea2885`. The candidate separates completed box visits from pit loss, captures measured race boundaries, retires unsupported PB splits and carries the verified driver finish into PER LAP and the scored trace. CORE 030E remains installed. Native acceptance, the dashboard fixture mismatch and the inherited DEBUG finding remain open. All production holds remain in force.
+
+## TASK 030E — CORE — Iterative Racing DEV Qualification and Correction
+
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [Verification, disposition and owner checks](Internal/Racing_DEV_030E.md). Runtime source `4f72e9b2`. Disconnected startup and two separately supervised single-pass hosts completed. The first stopped early. The second reached the planned cutoff. All processes retired and protected files matched after reconciliation. The immediate rollback is 030D. UKSIM released. Keep #1043, #1044, #1047, #1048, #1049 and the finish acceptance gates open. Preserve #903, #1024 and all nine production holds. No merge or release.
+
+## TASK 030D — CORE — Consolidated Racing DEV Calculation Integrity and Regression Correction
+
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [Installed development build and qualification limits](Internal/Racing_DEV_030D.md). Runtime source `cdaff371`, followed by test and documentation changes only. Disconnected load, idle Quick Run and normal exit verified. UKSIM released. Keep #1043, #1044, #1047, #1048 and #1049 open for connected and supervised replay checks. Preserve #903, #1024 and all nine production holds. No merge or release.
+
+## TASK 030C — CORE — Functional Telemetry Parity and Authority Separation
+
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [030C previous installation](Internal/Racing_DEV_030C.md) at `cde1739`. Offline and licensed disconnected checks passed within scope. UKSIM released. Keep #1043 and #1047 open for connected confirmation. Preserve #1044, #903, #1024 and the nine production holds. No merge or release.
+
+## TASK 030A — CORE — Racing DEV Integration and Deployment
+
+[Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW, development use only. [UKSIM installation and rollback](Internal/Racing_DEV_030A.md) supersede the 029 installation below. Release `4c3e1cae` loaded on licensed 9.13.15. Runtime released, no production merge. Keep #1043, #1044, #903 and #1024 open for qualification. Strategy 005 retains its legacy MAX toggle.
+
+## TASK 029 — CORE — Connected Race Test Preparation and Deployment
+
+Development only under #881, #903, #904 and #1036. [Integration scope, verification and limits](Internal/Connected_Race_029.md). This draft pairs the retained ENGINEER implementation with #1032 and #1039. All production holds remain.
+
+## CORE 024D — Precision Boundary Correction
+
+**Draft #1028 · production HOLD.** [024C Windows evidence](https://github.com/Lalabot77/LalaRaceAssist/pull/1028#issuecomment-8102994393) accepted within scope at rollback `fce58807`. [024D precision checks](../Tools/PitMax024/Integration.md#precision-boundaries) cover agreement, minimum restriction and full-tank admission. See [#1028](https://github.com/Lalabot77/LalaRaceAssist/pull/1028) for the qualification of the corrected revision. Keep #1024 open for separately authorised #903. STRATEGY 020B remains deferred.
+
+## CORE 024B — Combined Command and Fuel Integrity Integration
+
+**OWNER REVIEW · production HOLD** · [Ancestry, verification and open gates](../Tools/PitMax024/Integration.md) · [publication contract](Subsystems/Strategy/DASH_003_Fuel_Contract.md). Combined Cloud candidate on main `a0c7a370`. Retain original drafts #1025, #1020 and #1022. The accepted 025D Windows evidence covers the correction and a temporary MAX overlay. The combined revision still needs its own Windows qualification and separately authorised #903 checks. No runtime allocation, deployment or production acceptance. STRATEGY 020B remains deferred.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

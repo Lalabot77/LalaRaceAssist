@@ -1,5 +1,25 @@
 # Project Index
 
+[CORE 030F · Racing DEV accounting, learning and finish integrity](Internal/Racing_DEV_030F.md) · [Native acceptance plan](Internal/Racing_DEV_030F.md#native-acceptance-plan)
+
+[CORE 030E · Racing DEV finish timing, verification and remaining gates](Internal/Racing_DEV_030E.md) · [Owner checks](Internal/Racing_DEV_030E.md#installation-and-owner-checks)
+
+[CORE 030D · Racing DEV scoring, distance, verification and rollback](Internal/Racing_DEV_030D.md) · [Connected acceptance](Internal/Racing_DEV_030D.md#owner-checks)
+
+[CORE 030C · Functional parity, Windows evidence and installed rollback](Internal/Racing_DEV_030C.md) · [Permanent architecture rule](Internal/Architecture_Guardrails.md#functional-telemetry-parity) · [Connected checks](Internal/Racing_DEV_030C.md#connected-checks)
+
+[CORE 030A · Racing DEV installation and verification](Internal/Racing_DEV_030A.md) · [Race Plan examples](Features/Race_Engineer_Guide.md#racing-dev-examples) · [Connected investigation #1045](https://github.com/Lalabot77/LalaRaceAssist/pull/1045)
+
+[CORE 029 · UKSIM development build and race notes](Internal/Connected_Race_029.md) · [Strategy 005](https://github.com/Lalabot77/LalaRaceAssist/pull/1038) · [Engineer 003G](https://github.com/Lalabot77/LalaRaceAssist/pull/1014)
+
+[CORE 024D — Precision Boundary Correction](../Tools/PitMax024/Integration.md#precision-boundaries) · [Measurement agreement](Subsystems/Strategy/Fuel_Model_Subsystem.md#capacity-and-measurement) · [MAX eligibility](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max)
+
+[CORE 024B — Combined Command and Fuel Integrity Integration](../Tools/PitMax024/Integration.md) · [Fuel capacity and validity](Subsystems/Strategy/Fuel_Model_Subsystem.md#capacity-and-measurement) · [49 guidance bindings](Subsystems/Strategy/DASH_003_Fuel_Contract.md)
+
+[One-way MAN MAX](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#one-way-man-max) · [CORE 024A fixtures and live gates](../Tools/PitMax024/README.md)
+
+[Pit command authority](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#command-expiry-and-recovery) · [CORE 025C regression and MAX integration](../Tools/Command025/README.md)
+
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)
@@ -120,7 +140,7 @@ These pages are the GitHub-facing driver/user layer. They explain what the drive
 Subsystem pages are the technical/canonical implementation layer. They explain internal ownership, inputs, outputs, calculations, persistence, caching, architecture boundaries, and plugin-vs-dash contracts.
 
 - [Subsystem ownership map](Subsystems/README.md)
-- [Strategy / Fuel Model](Subsystems/Strategy/Fuel_Model_Subsystem.md)
+- [Strategy / Fuel Model](Subsystems/Strategy/Fuel_Model_Subsystem.md) · [DASH 003 operands and validity](Subsystems/Strategy/DASH_003_Fuel_Contract.md) · [020A offline controls](../Tools/Fuel020A/README.md)
 - [Strategy / Fuel Planner Tab](Subsystems/Strategy/Fuel_Planner_Tab.md)
 - [Strategy / Pace and Projection](Subsystems/Strategy/Pace_And_Projection.md)
 - [Profiles](Subsystems/Profiles/Profiles.md) · CarProfiles.json recovery and unsaved edits

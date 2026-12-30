@@ -1,5 +1,9 @@
 # Pit Commands and Fuel/Tyre Control
 
+[CORE 030C](../../Internal/Racing_DEV_030C.md#functional-parity) requires positive SessionID and SubSessionID for physical dispatch. A switch to zero retires an in-flight ticket even if ownership returns before the next stage. Working fuel guidance and stop measurements confer no command or recovery right. Eligible Replay stops can display a measured loss without changing a saved track.
+
+[Racing DEV command admission](../../Internal/Racing_DEV_030A.md#observation-and-commands) adds matching SDK callback and manager evidence to the existing driver and freshness checks. Losing clearance or switching host modes retires outstanding tickets. Eligibility alone never bypasses per-control limits, AUTO provenance, service exclusion or exclusive MAX admission.
+
 Native sends require fresh matching driver identity and explicit live mode at both action and transport. Replay, spectator and uncertain identity cannot dispatch. Loss of driver authority clears automatic controllers. Authority is checked again between transport steps and after the delayed confirmation. A role change can interrupt an in-progress send. Already delivered input cannot be recalled. Local Engineer operations have no command binding.
 
 Validated against commit: HEAD
@@ -19,6 +23,33 @@ It combines:
 - short-lived command feedback exports (`Pit.Command.*`).
 
 This is the canonical technical document for the pit/custom command stack and replaces ad-hoc split references across unrelated subsystem pages.
+
+## Custom message metadata
+
+The [ten dashboard bindings](../../Internal/SimHubParameterInventory.md#custom-message-buttons) use the same zero-based collection position as `TriggerCustomMessageSlot`. Slot 01 reads row 0 and slot 10 reads row 9. Each getter reads the current row, so replacement, reload and live edits need no separate cache, subscription or telemetry update. The slot setter and load normalization still own label trimming and defaults. A missing row gives an empty label and false without creating a row or saving settings.
+
+`Configured` tests for nonblank message text only. It can remain true while idle, in replay, while spectating or with stale telemetry. Only the existing action path checks dispatch authority and publishes feedback. The metadata omits the chat text. Existing post-action `Pit.Command.LastRaw` diagnostics are unchanged.
+
+## One-way MAN MAX
+
+[CORE 024A fixture and acceptance gates](../../../Tools/PitMax024/README.md) · [Driver binding guide](../../Features/Pit_Assist.md#one-way-max)
+
+Bind one press to **`LalaLaunch.Pit.FuelControl.SetMax`**. Gate both visibility and enabled state with the existing live-driver and session guards and `Pit.FuelControl.Mode == 1` (`ModeText == MAN`). Keep unknown states disabled. The plugin enforces eligibility even for hardware presses. Use `Pit.Command.Active`, `DisplayText` and `Severity` for feedback. No fallback to a stored second action, toggle phase prediction, automatic enable, mode cycle or dashboard-side litre calculation. Older builds retain the accurately labelled MAX / ZERO toggle and dedicated ZERO.
+
+- A press reads fresh command authority before telemetry. Require the same epoch after reading, at raw dispatch and throughout the direct transport. Offline Testing, suppressed contexts, replay, observer and stale identities cannot send.
+- MAN requires enabled `dpFuelFill`, explicitly disabled `dpAutoFuel` and no plugin AUTO ownership. SOURCE STBY, PUSH, NORM and SAVE and either DATA selection are eligible. A press leaves selection, override hysteresis and `Pit.Command.FuelSetMaxToggleState` alone.
+- Use the existing live capacity calculation with its restriction required. Accept DriverInfo or the existing live GameData base with a valid DriverCarMaxFuelPct. Do not use the planner, last-valid cap or an assumed unrestricted multiplier. Require finite nonnegative measured FuelLevel within that capacity and finite nonnegative PitSvFuel. Genuine zero is valid. At or below 0.05 L space publish `FUEL MAX` without sending. The raw request may exceed headroom. Neither WillAdd nor remaining delivery is a replacement command amount.
+- Service must be explicitly inactive and outside the stall. Require undisputed pit observation, no open CORE 022 measurement or refuelling indication, and a clear phase (None, EnteringPits, ApproachingBox or ExitingPits). Hold all in-stall edits, missed box, departure from the box and ambiguous transitions pending STRATEGY 020B. These are read-only vetoes.
+- Each eligible invocation sends the existing positive override payload `#fuel +500$` once through ExecuteRawPitCommand. MAX has exclusive access during the native chat sequence. A collision fails immediately as transport-busy. Legacy sends retain shared access with each other. No queued command or retry.
+- `MAX REQUEST SENT` means attempted delivery only. Failure retains the existing reason and severity. A successful attempt supersedes an earlier pending numeric target and starts normal 900 ms mirror suppression. No MAX litres are inferred for LastSentFuelLitres or a pending expectation. The previous numeric confirmation expiry remains 3000 ms from queueing for numeric sends. Subsequent external changes still use normal MFD takeover, including a possible STBY remap after a late change. Raw MAX acknowledgement, saturation and timing require live evidence.
+- Apply [Fuel Model permission and measurement checks](../Strategy/Fuel_Model_Subsystem.md#capacity-and-measurement) on the press. Missing, nonnumeric, nonfinite, nonpositive, greater than 100 or sub-1% restriction evidence blocks MAX. A nominal 1% is eligible at the source precision. Do not infer permission from READY, LIVE, an estimated space or a completed numeric send. MAX is independent of burn and DATA readiness.
+- Withhold MAX when free space could be 0.05 L or less after accounting for representation of the base, restriction, capacity arithmetic and raw fuel. Retain the strict over-cap veto. This check cannot grant permission or change the stored litres. [Boundary coverage](../../../Tools/PitMax024/Integration.md#precision-boundaries).
+
+## Combined numeric control
+
+The [024B integration](../../../Tools/PitMax024/Integration.md) preserves the command epoch across preparation. Explicit exclusive dispatch applies only to SetMax. Other ticketed commands retain shared admission.
+
+The selected numeric source needs a measured, current sample with matching DATA and a valid runtime requirement for that row. Retain the existing SAVED profile pair and guard logic. A missing request alone does not disprove Current. An unsupported target uses an internal invalid value, displays N/A while selected and cannot dispatch or replace committed AUTO. A genuinely balanced supported target can still send zero. Recovery needs a new deliberate press or an independent eligible AUTO lap decision. No queued work.
 
 ## Inputs (source + cadence)
 - Driver actions from SimHub Controls & Events / dash touch bindings.
@@ -155,6 +186,14 @@ Canonical log wording and meaning live in `Docs/Internal/SimHubLogMessages.md`; 
   - blocked/no-send branches preserve always-on evidence for serious cases (`snapshot-null`, `target-invalid`, `send-failed`) while benign ownership/mirror/suppression churn (`suppressed:<reason>`, `off-hard-guard`, `source-stby`, `auto-not-armed`, `lap-cross-no-material-delta`, `iracing-autofuel-ownership`, `external-mirror-change`, `owned-mirror-consumed`) is emitted only when master `Enable debugging mode` and child `Enable Debug Logging` are both enabled, and remains transition/rate-limited;
   - telemetry suppression diagnostics are transition/throttled `Enable Debug Logging` details (no per-tick spam), with explicit always-on suppression-clear transition logging.
 - tyre mode transitions, one-shot command sends, and truth-mirror / AUTO-cancel reasons.
+
+## Command expiry and recovery
+
+DriverAuthority checks the outgoing bound frame under its lock when replacing it. At two seconds without session-time advancement that frame is stale. The next fresh binding retires the old command epoch even when no callback or getter reported expiry. A change in spectator evidence also invalidates the ticket, including unknown solo spectator state. Regular advancing updates keep the ticket if identity and authority remain valid.
+
+A manual press carries its initial epoch through built-in inputs, custom slot reads and manual fuel/tyre preparation. Configuration permission alone cannot authorise a send. Transport checks the ticket before Escape, T, each character and Enter. Toggle confirmation checks again after the wait and after the telemetry read. On authority loss, no retry or cleanup input is queued. Already posted keys cannot be recalled. A fresh deliberate press can proceed once eligible.
+
+An armed AUTO fuel controller continues to use its committed source during a manual selection. If the ticket expires, a concurrent or later lap crossing cannot inherit the rejected selection. New AUTO decisions use current inputs. Existing feedback still distinguishes window, chat, send and confirmation failures. See [CORE 025C](../../../Tools/Command025/README.md) for the offline boundary and held MAX integration.
 
 ## Dependencies / ordering assumptions
 - This subsystem owns transport + command dispatch and must remain the only authority for pit/custom command sends.

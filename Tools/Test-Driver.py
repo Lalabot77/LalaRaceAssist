@@ -41,6 +41,32 @@ def monitor_members():
     return '\n'.join(parts + ['}}'])
 
 
+def shift_members():
+    src = (ROOT / 'LalaLaunch.cs').read_text(encoding='utf-8-sig')
+
+    def one(pattern):
+        matches = re.findall('^        ' + pattern + '$', src, re.M)
+        if len(matches) != 1:
+            raise ValueError(f'Review Shift Assist boundary for {pattern}: {len(matches)} matches')
+        return matches[0]
+
+    return '\n'.join([
+        'using System; using System.Collections.Generic; namespace LaunchPlugin {',
+        'partial class ShiftSettings {',
+        one(r'private bool _shiftAssistEnabled = .*;\n        public bool ShiftAssistEnabled\n[\s\S]*?^        }'),
+        '} partial class ShiftExport {',
+        one(r'private static readonly object BoxedTrue = .*;'),
+        one(r'private static readonly object BoxedFalse = .*;'),
+        one(r'private readonly Dictionary<string, Func<object>> _attachedCoreGetters .*;'),
+        one(r'private void AttachCore\(.*\n[\s\S]*?^        }'),
+        one(r'private static string ResolvePropertySnapshotGroup\(.*\n[\s\S]*?^        }'),
+        one(r'public void ShiftAssistToggle\(\)\n[\s\S]*?^        }'),
+        'void Register() {',
+        one(r'    AttachCore\("ShiftAssist\.Enabled", .*;'),
+        one(r'    AttachCore\("ShiftAssist\.State", .*;'),
+        '}}}'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('suite', nargs='?', default='all', choices=['all', 'monitor', 'rejoin', 'shift', 'pit'])
@@ -54,6 +80,7 @@ def main():
         for file in (TOOLS / 'Driver').glob('*.cs'):
             shutil.copy(file, path)
         (path / 'Members.cs').write_text(monitor_members(), encoding='utf-8')
+        (path / 'ShiftMembers.cs').write_text(shift_members(), encoding='utf-8')
         (path / 'Driver.csproj').write_text("""<Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup>
   <TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType>

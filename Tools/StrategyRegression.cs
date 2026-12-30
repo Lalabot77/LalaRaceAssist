@@ -40,6 +40,7 @@ internal static class StrategyRegression
         {
             bool timedOnly = args.Length > 1 && args[1] == "--timed-only";
             string root = RedirectStorage();
+            if (!timedOnly) CheckBestLapOwnership();
             if (!timedOnly) Run(root);
             int original = passed;
             CheckCrossings();
@@ -58,15 +59,403 @@ internal static class StrategyRegression
             Console.WriteLine("PASS {0} checks ({1} original, {2} stint, {3} timed)", passed, original, passed - original - timed, timed);
             CheckMinimumStops();
             CheckSimulator();
+            CheckPaceRetention();
+            CheckProjectionParsing();
             CheckWetSources();
             CheckFuelEditor();
             CheckStintPresentation();
+            CheckRaceDistance();
+            CheckPitTiming();
+            CheckObservedSession();
+            if (args.Length == 3 && args[1] == "--timing") CheckTiming(args[2]);
             return 0;
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine(ex);
             return 1;
+        }
+    }
+
+    // Exercise the compiled production selector, catalogue, LIVE binding, calculations and
+    // JSON writer against redirected storage. No SimHub instance or game command transport.
+    private static void CheckBestLapOwnership()
+    {
+        var t = new TrackStats { BestLapMsDry = 90000, BestLapMsWet = 96000 };
+        int?[] Splits(int ms) => new int?[] { ms, ms, ms, ms, ms, ms };
+        t.SetBestLapSectorsForCondition(true, Splits(16000));
+        t.SetBestLapSectorsForCondition(false, Splits(15000));
+        t.BestLapMsDry = 90000;
+        Check(t.HasDryBestLapSectorData, "equal score preserves verified set");
+        t.BestLapMsDry = 88000;
+        t.SetBestLapSectorsForCondition(false, null);
+        Check(!t.HasDryBestLapSectorData && t.BestLapSector1DryMs == null && t.HasWetBestLapSectorData,
+              "new score cannot inherit old sectors");
+        t.SetBestLapSectorsForCondition(false, new int?[] { 14000 });
+        Check(t.BestLapSector1DryMs == null, "no partial replacement");
+        t.SetBestLapSectorsForCondition(false, Splits(15000));
+        Check(!t.HasDryBestLapSectorData, "mismatched total");
+        t.BestLapMsDry = 84000;
+        t.SetBestLapSectorsForCondition(false, Splits(14000));
+        Check(t.HasDryBestLapSectorData && t.BestLapSector6DryMs == 14000, "complete replacement");
+        t.BestLapMsWet = 93000;
+        Check(!t.HasWetBestLapSectorData && t.HasDryBestLapSectorData, "condition isolation");
+    }
+
+    private static void CheckPitTiming()
+    {
+        var cycle = new PitCycleLite(null);
+        cycle.Update(false, 1, 0, 80, false, 60);
+        cycle.Update(true, 1, 0, 80, false, 60);
+        cycle.Update(true, 2, 0, 80, false, 60);
+        Check(cycle.InLapSec==0, "wait for pit lap");
+        cycle.Update(false, 2, 90, 80, false, 60);
+        Check(cycle.InLapSec==90 && cycle.OutLapSec==0, "delayed pit lap with next exit");
+        cycle.Update(false, 3, 90, 80, false, 60);
+        Check(cycle.OutLapSec==90, "identical out lap");
+        cycle.ResetCycle();
+        cycle.Update(false, 4, 0, 80, false, 60);
+        cycle.Update(true, 4, 0, 80, false, 60);
+        cycle.Update(true, 5, 0, 80, false, 60);
+        cycle.Update(true, 6, 88, 80, false, 60);
+        Check(cycle.InLapSec==0, "missing result cannot inherit entry");
+    }
+
+    private static void CheckRaceDistance()
+    {
+        int before = passed;
+        var math = typeof(LalaLaunch).Assembly.GetType("LaunchPlugin.FuelProjectionMath", true);
+        var resolve = math.GetMethod("ResolveRaceDistance", BindingFlags.Static | BindingFlags.NonPublic);
+        void Verify(string name, int? count, bool clock, double native = 19, double seconds = 86000,
+            bool race = true, int state = 4, bool done = false, bool byLap = true, long laps = 26,
+            bool timed = true, double duration = 86400, double normal = 0, bool expired = false,
+            double pace = 50, double extra = 20)
+        {
+            var result = resolve.Invoke(null, new object[] { race, state, done, byLap, laps, timed,
+                duration, native, normal, seconds, expired });
+            var type = result.GetType();
+            var remaining = (int?)type.GetField("Laps", Private).GetValue(result);
+            var useClock = (bool)type.GetMethod("UsesClock", Private).Invoke(result, new object[] { pace, extra });
+            Check(remaining == count && useClock == clock, name);
+        }
+        Verify("grid count", 26, false, -1, -1, state:1);
+        Verify("formation", 26, false, 0, 10, state:3);
+        Verify("green sentinel", 26, false, 26, -1);
+        for (int i=26; i>=0; --i) Verify("leader laps " + i, i, false, i);
+        Verify("lap only", 19, false, timed:false);
+        Verify("finish pending for lapped driver", 1, false, 1, state:5);
+        Verify("driver flag", 0, false, done:true);
+        Verify("finish", 0, false, state:6);
+        Verify("normalized positive fallback", 17, false, double.NaN, normal:17);
+        Verify("missing both", null, false, double.NaN);
+        Verify("count conflict", null, false, 27, normal:19);
+        Verify("unlimited", null, false, 32767, laps:32767);
+        Verify("no lap declaration", null, false, laps:0);
+        Verify("nonrace", null, false, race:false);
+        Verify("disconnect", null, false, state:0);
+        Verify("time only", null, true, 32767, 500, byLap:false);
+        Verify("unknown", null, false, byLap:false, timed:false);
+        Verify("no clock", null, false, seconds:-1, byLap:false);
+        Verify("initial zero", null, false, seconds:0, byLap:false);
+        Verify("real zero", null, true, seconds:0, byLap:false, expired:true);
+        Verify("dual time binds", 19, true, seconds:500, duration:600);
+        Verify("dual lap binds", 19, false, seconds:940, duration:1000);
+        Verify("no pace", 19, false, seconds:500, pace:0);
+        Verify("dual timer expiry", 1, true, 1, 0, expired:true);
+        Verify("lap zero wins", 0, false, 0, 0, expired:true);
+        double? RaceClock(int state, bool expired, bool byLap, double left, bool finished = false)
+        {
+            var horizon = resolve.Invoke(null, new object[] {true, state, finished, byLap, 12L,
+                true, 900d, 2d, 0d, left, expired});
+            return (double?)horizon.GetType().GetField("Clock", Private).GetValue(horizon);
+        }
+        Check(RaceClock(4, false, false, 70) == 70, "real running clock");
+        Check(RaceClock(5, true, false, 70) == 0, "post-flag countdown cannot extend timed race");
+        Check(RaceClock(5, true, true, 70) == 0, "expired dual limit rejects post-flag clock");
+        Check(RaceClock(5, false, false, 70) == null, "unknown zero origin at post-flag join");
+        Check(RaceClock(5, false, true, 70) == null, "lap flag with another countdown");
+        Check(RaceClock(4, true, false, 70) == 0, "verified expiry takes precedence");
+        Check(RaceClock(5, true, false, 70, true) == null, "no timer after driver finish");
+        Check(RaceClock(3, false, false, 70) == 900, "grid still uses declaration");
+        var owner = new LalaLaunch();
+        Set(owner, "_measuredFuelAvailable", true);
+        var publish = typeof(LalaLaunch).GetMethod("PublishRaceDistance", Private);
+        var fuel = typeof(LalaLaunch).GetMethod("PublishFuelRequirement", Private);
+        void Project(double left, double seconds, double pace, double burn, double onboard,
+            double lapsExpected, int stops, bool valid)
+        {
+            var result = resolve.Invoke(null, new object[]{true,4,false,true,26L,true,86400d,left,0d,seconds,false});
+            publish.Invoke(owner, new object[]{result,pace,200d});
+            fuel.Invoke(owner, new object[]{onboard,burn,33d});
+            Check(Math.Abs(owner.LiveLapsRemainingInRace_Stable-lapsExpected)<1e-9 &&
+                Math.Abs(owner.Pit_TotalNeededToEnd-lapsExpected*burn)<1e-9 &&
+                Math.Abs(owner.Pit_NeedToAdd-Math.Max(0,lapsExpected*burn-onboard))<1e-9 &&
+                owner.PitStopsRequiredByFuel==stops && owner.PitStopsRequiredByPlan==0 &&
+                (bool)typeof(LalaLaunch).GetField("_pitStopsRequiredByFuelValid",Private).GetValue(owner)==valid,
+                "published distance, fuel, deficit and stop ownership");
+        }
+        Project(26,86395,50,1.4,32,26,1,true);
+        Project(26,-1,0,1.1,32,26,0,true);
+        Project(25,86345,50,1,25,25,0,true);
+        Project(19,86000,50,1.3,22.5,19,1,true);
+        Project(19,86000,50,1.25,22.25,19,1,true);
+        Project(19,500,50,1,11,10,0,true);
+        Project(0,86000,50,1,11,0,0,false);
+        Project(double.NaN,86000,50,1,11,0,0,false);
+        Console.WriteLine("PASS {0} race distance checks", passed-before);
+    }
+
+    private static void CheckObservedSession()
+    {
+        int before = passed;
+        const string car = "McLaren 720S GT3 EVO", key = "limerock 2019 classic", label = "Lime Rock Park";
+        string expected = null;
+        foreach (string mode in new[] { "Replay", "Live", "Record" })
+        {
+            var root = RedirectStorage();
+            var owner = new LalaLaunch { CurrentCarModel = car };
+            Set(owner, "<Settings>k__BackingField", new LaunchPluginSettings());
+            Set(owner, "<CurrentTrackKey>k__BackingField", key);
+            Set(owner, "<CurrentTrackName>k__BackingField", label);
+            var ctor = typeof(ProfilesManagerViewModel).GetConstructors()[0];
+            var args = new object[ctor.GetParameters().Length];
+            args[2] = new Func<string>(() => car);
+            args[3] = new Func<string>(() => key);
+            var vm = (ProfilesManagerViewModel)ctor.Invoke(args);
+            Set(owner, "<ProfilesViewModel>k__BackingField", vm);
+            vm.LoadProfiles();
+            var p = new FuelCalcs(owner);
+            Set(owner, "<FuelCalculator>k__BackingField", p);
+            p.SelectedPlanningMode = FuelCalcs.PlanningMode.Live;
+            var path = Path.Combine(root, "LalaPlugin", "CarProfiles.json");
+            var ctx = typeof(LalaLaunch).GetField("_engineer", Private).GetValue(owner);
+            var authority = typeof(LalaLaunch).GetField("_driverAuthority", Private).GetValue(owner);
+            object Call(object target, string name, params object[] values) =>
+                target.GetType().GetMethod(name, Private).Invoke(target, values);
+            void Observe(string host, bool seated)
+            {
+                const string g="DataCorePlugin.GameData.", t="DataCorePlugin.GameRawData.Telemetry.",
+                    y="DataCorePlugin.GameRawData.SessionData.", d=y+"DriverInfo.";
+                var map = new System.Collections.Generic.Dictionary<string, object> {
+                    [g+"ReplayMode"]=host, [g+"Spectating"]=false, [g+"IsGameReplay"]=false,
+                    [g+"CarModel"]=car, [g+"TrackCode"]=key, [g+"TrackNameWithConfig"]=label, [t+"IsReplayPlaying"]=!seated,
+                    [t+"SessionState"]=seated?4:1, [t+"SessionTime"]=seated?2:1, [t+"SessionNum"]=0,
+                    [y+"WeekendInfo.SessionID"]=0, [y+"WeekendInfo.SubSessionID"]=0, [y+"WeekendInfo.TeamRacing"]=0,
+                    [t+"PlayerCarIdx"]=0, [d+"DriverCarIdx"]=0, [d+"DriverUserID"]=1,
+                    [d+"Drivers01.CarIdx"]=0, [d+"Drivers01.UserID"]=1, [d+"Drivers01.CarNumber"]="7",
+                    [t+"IsOnTrack"]=seated, [t+"IsOnTrackCar"]=seated
+                };
+                Call(ctx, "Update", new Func<string,object>(k => map.TryGetValue(k,out var v)?v:null), null);
+                var frame = ctx.GetType().GetField("Current",Private).GetValue(ctx);
+                Call(authority, "Observe", frame);
+                Check(Call(authority,"CommandGeneration")==null, "no operational authority");
+                Call(owner,"PublishObservedIdentity",frame,true,"0:0",false,"",false,seated?4:1);
+                Check(p.IsLiveSessionActive && p.LiveCarName==car && p.LiveTrackName==label &&
+                    owner.ActiveProfile.ProfileName==car && p.SelectedCarProfile==owner.ActiveProfile &&
+                    p.SelectedTrackStats?.Key==key, $"compiled identity {host} {seated} {p.IsLiveSessionActive} {p.LiveCarName} {p.LiveTrackName} {owner.ActiveProfile?.ProfileName} {p.SelectedCarProfile?.ProfileName} {p.SelectedTrackStats?.Key}");
+            }
+            var original = File.ReadAllText(path);
+            Observe(mode,false);
+            Check(vm.GetProfileForCar(car)==null && File.ReadAllText(path)==original, "temporary missing car");
+            var matched = vm.EnsureCar(car);
+            matched.RefuelRate = 2.75;
+            vm.SaveProfiles();
+            original = File.ReadAllText(path);
+            Set(owner, "_lastSeenCar", "");
+            Observe(mode,false);
+            Check(owner.ActiveProfile==matched && matched.FindTrack(key)==null && File.ReadAllText(path)==original,
+                "existing car, pre-grid lookup");
+            Observe(mode,true);
+            Check((matched.FindTrack(key)==null)==(mode=="Replay"), "track creation "+mode);
+            Check((File.ReadAllText(path)==original)==(mode=="Replay"), "track persistence "+mode);
+            var track = vm.EnsureCarTrack(car,key,label);
+            vm.SaveProfiles();
+            original = File.ReadAllText(path);
+            Set(owner, "_lastSeenCar", "");
+            Set(owner, "_profileReadyForLearning", false);
+            Observe(mode,true);
+            Check(p.SelectedTrackStats==track && vm.SelectedTrack==track, "existing track lookup");
+            p.UpdateLiveDetectedRaceDefinition("Race",true,20,false,null);
+            // No host raw capacity in this process. The existing explicit preset is the only permitted alternative.
+            Set(p, "_appliedPreset", new RacePreset { Type=RacePresetType.LapLimited, RaceLaps=20, LegacyMaxFuelLitres=110 });
+            p.SelectedRaceBasisMode=FuelCalcs.RaceBasisMode.LapLimited;
+            p.UpdateLiveDisplay(110);
+            p.SelectedPlanningSourceMode = FuelCalcs.PlanningSourceMode.LiveSnapshot;
+            p.SetLiveSurfaceSummary(false, "Dry");
+            Set(owner, "<LiveFuelPerLap_StableSource>k__BackingField", "Live");
+            p.SetLiveFuelPerLap(2.2);
+            p.SetLiveFuelWindowStats(2.2,2,2.4,3,0,0,0,0);
+            p.SetLiveLapPaceEstimate(87,2,false);
+            Check(!p.IsLiveLapPaceAvailable, "wait two laps");
+            p.SetLiveLapPaceEstimate(87,3,false);
+            Check(p.IsLiveLapPaceAvailable && p.LiveLapPaceInfo=="1:27.000", "three-lap pace");
+            p.UseLiveLapPace();
+            p.RaceLaps=20;
+            p.CalculateStrategy();
+            string actual = p.LiveLapPaceInfo+"|"+p.FuelPerLap+"|"+p.TotalFuelNeeded+"|"+p.RequiredPitStops;
+            if (expected==null) expected=actual;
+            Check(actual==expected && p.TotalFuelNeeded>0, "strategy outputs "+mode+" "+actual+" "+p.ValidationMessage);
+            if (mode=="Replay")
+            {
+                Call(owner,"SaveTireChangeTimeToActiveProfile",33d,0d);
+                Call(owner,"LearnShiftAssistMaxForwardGearsHint",7);
+                Check(!((bool)Call(owner,"TrySavePitLaneLoss",21d,"test")), "pit protection");
+                Check(File.ReadAllText(path)==original, "no automatic file mutation");
+                vm.SaveProfiles();
+                Check(File.ReadAllText(path)==original, "no latent in-memory mutation");
+            }
+            Set(owner,"_propertySnapshotLastLapCaptured",3);
+            Set(owner,"_lastCompletedFuelLap",3);
+            Set(owner,"_seedDryFuelPerLap",2.2d);
+            Set(owner,"_lastSeenBestLap",TimeSpan.FromSeconds(87));
+            Call(owner,"RetireObservedSession");
+            object Get(string name) => typeof(LalaLaunch).GetField(name,Private).GetValue(owner);
+            Check((int)Get("_propertySnapshotLastLapCaptured")==-1 && (int)Get("_lastCompletedFuelLap")==-1 &&
+                (double)Get("_seedDryFuelPerLap")==0 && (TimeSpan)Get("_lastSeenBestLap")==TimeSpan.Zero &&
+                !p.IsLiveLapPaceAvailable, "no stale detector, capture or pace after zero reset");
+            p.SelectedPlanningMode=FuelCalcs.PlanningMode.Manual;
+            var manual = p.SelectedTrackStats;
+            p.SetLiveSession("Other","Other");
+            Check(p.SelectedTrackStats==manual && p.LiveCarName=="Other","manual independent");
+            p.SetLiveSession("","");
+            Check(!p.IsLiveSessionActive, "clear at disconnect");
+        }
+        Console.WriteLine("PASS {0} compiled observation and persistence checks, {1}",passed-before,expected);
+    }
+
+    private static void CheckTiming(string folder)
+    {
+        var meta = File.ReadAllLines(Path.Combine(folder,"Fixture.txt"));
+        string car=meta[0], key=meta[1], label=meta[2];
+        double start=double.Parse(meta[3]), end=double.Parse(meta[4]);
+        int priorAverage=int.Parse(meta[5]);
+        const string g="DataCorePlugin.GameData.", t="DataCorePlugin.GameRawData.Telemetry.",
+            y="DataCorePlugin.GameRawData.SessionData.", d=y+"DriverInfo.";
+        var lines = File.ReadAllLines(Path.Combine(folder,"Checks.csv"));
+        if (lines.Length!=7) throw new InvalidDataException("Expected seven scored lines");
+        double At(int lap,int column) => double.Parse(lines[lap-1].Split(',')[column]);
+        double mean=0, best=double.MaxValue;
+        for(int lap=2;lap<=7;lap++)
+        {
+            mean+=At(lap,1)/6;
+            best=Math.Min(best,At(lap,1));
+        }
+        foreach (string mode in new[] { "Replay", "Live", "Record" })
+        foreach (bool existing in new[] { false, true })
+        {
+            var root = RedirectStorage();
+            var owner = new LalaLaunch { CurrentCarModel = car };
+            Set(owner, "<Settings>k__BackingField", new LaunchPluginSettings());
+            Set(owner, "<CurrentTrackKey>k__BackingField", key);
+            Set(owner, "<CurrentTrackName>k__BackingField", label);
+            var ctor = typeof(ProfilesManagerViewModel).GetConstructors()[0];
+            var args = new object[ctor.GetParameters().Length];
+            args[2] = new Func<string>(() => car);
+            args[3] = new Func<string>(() => key);
+            var vm = (ProfilesManagerViewModel)ctor.Invoke(args);
+            Set(owner, "<ProfilesViewModel>k__BackingField", vm);
+
+            var path = Path.Combine(root, "LalaPlugin", "CarProfiles.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            if (existing) File.Copy(Path.Combine(folder,"connected","plugin","CarProfiles.json"), path);
+            vm.LoadProfiles();
+            if (!existing)
+            {
+                vm.EnsureCarTrack(car,key,label);
+                vm.SaveProfiles();
+            }
+            string original = File.ReadAllText(path);
+            var p = new FuelCalcs(owner);
+            Set(owner, "<FuelCalculator>k__BackingField", p);
+            p.SelectedPlanningMode = FuelCalcs.PlanningMode.Live;
+            var ctx = typeof(LalaLaunch).GetField("_engineer", Private).GetValue(owner);
+            var authority = typeof(LalaLaunch).GetField("_driverAuthority", Private).GetValue(owner);
+            object Call(object target, string name, params object[] values) =>
+                target.GetType().GetMethod(name, Private).Invoke(target, values);
+
+            var map = new System.Collections.Generic.Dictionary<string, object> {
+                [g+"ReplayMode"]=mode, [g+"Spectating"]=false, [g+"IsGameReplay"]=false,
+                [g+"CarModel"]=car, [g+"TrackCode"]=key, [g+"TrackNameWithConfig"]=label, [t+"IsReplayPlaying"]=false,
+                [t+"SessionState"]=4, [t+"SessionNum"]=0,
+                [y+"WeekendInfo.SessionID"]=0, [y+"WeekendInfo.SubSessionID"]=0, [y+"WeekendInfo.TeamRacing"]=0,
+                [t+"PlayerCarIdx"]=0, [d+"DriverCarIdx"]=0, [d+"DriverUserID"]=1,
+                [d+"Drivers01.CarIdx"]=0, [d+"Drivers01.UserID"]=1, [d+"Drivers01.CarNumber"]="7",
+                [t+"IsOnTrack"]=true, [t+"IsOnTrackCar"]=true
+            };
+            Func<string,object> read = k => map.TryGetValue(k,out var v)?v:null;
+            int count=0, submitted=0, row=0;
+            double fuel=33, next=0;
+            foreach (var line in File.ReadLines(Path.Combine(folder,mode=="Replay" ? "SimHub.csv" : "Native.csv")))
+            {
+                var a=line.Split(',');
+                double now=double.Parse(a[0]);
+                if (now<start || row++%6!=0) continue;
+                if (now>end) break;
+                int lap=int.Parse(a[2]);
+                map[t+"SessionTime"]=now;
+                map[t+"LapCompleted"]=lap;
+                map[t+"LapCurrentLapTime"]=double.Parse(a[3]);
+                map[t+"LapLastLapTime"]=double.Parse(a[4]);
+                Call(ctx, "Update", read, null);
+                var f = ctx.GetType().GetField("Current",Private).GetValue(ctx);
+                Call(authority, "Observe", f);
+                if (row==1)
+                {
+                    Call(owner,"PublishObservedIdentity",f,true,"0:0",false,"",false,4);
+                    Set(owner, "_lapReferenceEngine", Activator.CreateInstance(
+                        typeof(LalaLaunch).Assembly.GetType("LaunchPlugin.LapReferenceEngine",true),true));
+                    p.UpdateLiveDetectedRaceDefinition("Race",true,26,false,null);
+                    p.SelectedPlanningSourceMode=FuelCalcs.PlanningSourceMode.LiveSnapshot;
+                    p.SetLiveSurfaceSummary(false,"Dry");
+                    Check(p.SelectedTrackStats != null && owner.ActiveProfile.ProfileName==car, "observed profile");
+                }
+                if (lap<1 || now<next) continue;
+                var check=lines[lap-1].Split(',');
+                int col=mode=="Replay" ? 5 : 2;
+                if (now<double.Parse(check[col])) continue;
+                if (submitted!=lap)
+                {
+                    var math = typeof(LalaLaunch).Assembly.GetType("LaunchPlugin.FuelProjectionMath",true);
+                    var horizon = math.GetMethod("ResolveRaceDistance",BindingFlags.Static|BindingFlags.NonPublic)
+                        .Invoke(null,new object[]{true,4,false,true,26L,true,86400d,double.Parse(a[5]),0d,86400-now,false});
+                    Call(owner,"PublishRaceDistance",horizon,50.6d,now);
+                    Set(owner, "_measuredFuelAvailable", true);
+                    Call(owner,"PublishFuelRequirement",double.Parse(check[col+1]),double.Parse(check[col+2]),33d);
+                    Check(owner.LiveLapsRemainingInRace_Stable==double.Parse(check[8]),"observed native laps");
+                    Console.WriteLine("line {0} left={1} litres={2:F5} short={3:F5} stops={4}",
+                        lap,owner.LiveLapsRemainingInRace_Stable,owner.Pit_TotalNeededToEnd,owner.Pit_NeedToAdd,owner.PitStopsRequiredByFuel);
+                    next=now+.45;
+                    Set(owner, "_lapStartFuel", fuel);
+                    fuel=double.Parse(check[col+1]);
+                    Call(owner,"CapturePendingLap",lap,now,86000d,fuel,33d,0d,false,true,label);
+                    submitted=lap;
+                }
+                var result=Call(owner,"ResolvePendingLap",now,lap);
+                if (result==null) continue;
+                ++count;
+                var sec=(double)result.GetType().GetField("Seconds",Private).GetValue(result);
+                Check(Math.Abs(sec-double.Parse(check[1]))<.0001 && count==lap, "line attribution "+lap);
+                Check(Call(owner,"ResolvePendingLap",now,lap)==null, "single result");
+                Check(p.IsLiveLapPaceAvailable==(lap>=4), "three accepted laps "+lap);
+                Check(Call(authority,"CommandGeneration")==null,"no command generation");
+            }
+            var track=vm.GetProfileForCar(car).FindTrack(key);
+            Console.WriteLine("{0} existing={1} matched={2} mean={3:F6} live={4} burn={5:F6} saved={6} pb={7}",
+                mode,existing,count,owner.Pace_StintAvgLapTimeSec,p.LiveLapPaceInfo,owner.LiveFuelPerLap,
+                track.AvgLapTimeDry,track.BestLapMsDry);
+            int fuelColumn=mode=="Replay" ? 6 : 3;
+            double burn=(At(2,fuelColumn)-At(7,fuelColumn))/5;
+            Check(count==7 && Math.Abs(owner.Pace_StintAvgLapTimeSec-mean)<.0001 &&
+                Math.Abs(owner.LiveFuelPerLap-burn)<.0002,"grade");
+            if (mode=="Replay")
+            {
+                Check(File.ReadAllText(path)==original && (existing ? track.AvgLapTimeDry==priorAverage :
+                    !(track.AvgLapTimeDry>0)), "replay preserves saved history");
+                vm.SaveProfiles();
+                Check(File.ReadAllText(path)==original, "no latent replay learning");
+            }
+            else Check(track.AvgLapTimeDry==Math.Round(mean*1000) && track.BestLapMsDry==Math.Round(best*1000) &&
+                track.DryLapTimeSampleCount==6 && track.DryFuelSampleCount==5, "connected copy");
         }
     }
 
@@ -194,6 +583,71 @@ internal static class StrategyRegression
         p.IsPlanningModeManual = true;
         Check(p.IsDry && !p.IsFuelPerLapManual && p.FuelPerLap == 3.064, "MANUAL returns dry");
         Console.WriteLine("PASS {0} fuel editor checks", passed - before);
+    }
+
+    private static void CheckProjectionParsing()
+    {
+        var parser = typeof(LalaLaunch).GetMethod("ParseProjectionLapSeconds",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        double Seconds(string text) => (double)parser.Invoke(null, new object[] { text });
+        var plan = Plan(12, 2.5);
+        foreach (var mode in new[] { FuelCalcs.PlanningMode.Manual, FuelCalcs.PlanningMode.Live, FuelCalcs.PlanningMode.Manual })
+        {
+            plan.SelectedPlanningMode = mode;
+            foreach (var text in new[] { "1:26", "01:26", " 1:26,5 ", "1:26.05", "1:26.125", "0:59.999", "1:", "1:2", "1:26.", "1:26,",
+                                         "1:60", "-1:26", "1:26.1234", "", null })
+                Check(Seconds(text) == plan.ParseLapTime(text), "runtime matches planner " + mode + " " + text);
+        }
+        Check(Seconds("1:26") == 86 && Seconds("01:26") == 86, "planner minutes");
+        Check(Seconds("1:26,5") == 86.5 && Seconds("1:26.125") == 86.125, "planner fractions");
+        Check(Seconds("00:01:26") == 86 && Seconds("1:02:03.500") == 3723.5, "duration preserved");
+        Check(Seconds("1:60") == 0 && Seconds("1:") == 0 && Seconds("") == 0, "invalid pace");
+    }
+
+    private static void CheckPaceRetention()
+    {
+        var track = new TrackStats();
+        track.AvgLapTimeDryText = "1:";
+        Check(track.AvgLapTimeDry == null, "no manufactured pace");
+        track.AvgLapTimeDryText = "1:26";
+        track.AvgLapTimeWetText = "1:36,125";
+        foreach (var input in new[] { "", "1:", "1:28.", "1:60", "0:00", "16:00", "invalid" })
+        {
+            track.AvgLapTimeDryText = track.AvgLapTimeWetText = input;
+            Check(track.AvgLapTimeDry == 86000 && track.AvgLapTimeWet == 96125, "preserve averages " + input);
+        }
+        var json = Type.GetType("Newtonsoft.Json.JsonConvert, Newtonsoft.Json", true);
+        var write = json.GetMethod("SerializeObject", new[] { typeof(object) });
+        var read = json.GetMethod("DeserializeObject", new[] { typeof(string), typeof(Type) });
+        TrackStats Reload() => (TrackStats)read.Invoke(null, new[] { write.Invoke(null, new object[] { track }), typeof(TrackStats) });
+        track = Reload();
+        Check(track.AvgLapTimeDryText == "1:26.000" && track.AvgLapTimeWetText == "1:36.125", "manual restart");
+        var p = Plan(30, 2.2, tank: 100);
+        Set(p, "_isEstimatedLapTimeManual", true);
+        var save = typeof(FuelCalcs).GetMethod("SaveManualAverages", Private);
+        foreach (var text in new[] { "1:26,5", "1:", "0:05", "22:00" })
+        {
+            Set(p, "_estimatedLapTime", text);
+            save.Invoke(p, new object[] { track, false });
+            Check(Reload().AvgLapTimeDry == 86500, "manual planner edit " + text);
+        }
+        track.AvgLapTimeDryText = "1:26";
+        track.AvgFuelPerLapDry = 2.2;
+        track = Reload();
+        Set(p, "_selectedTrackStats", track);
+        Set(p, "_planningMode", FuelCalcs.PlanningMode.Live);
+        Set(p, "_planningSourceMode", FuelCalcs.PlanningSourceMode.LiveSnapshot);
+        Set(p, "_isLiveSessionActive", true);
+        Set(p, "_isEstimatedLapTimeManual", false);
+        p.SetLiveSurfaceSummary(false, "Dry");
+        p.SetLiveLapPaceEstimate(87, 1, false);
+        Check(p.EstimatedLapTime == "1:26.000" && !p.IsLiveLapPaceAvailable, "dry fallback");
+        track.AvgLapTimeDry = 87250;
+        p.SetLiveLapPaceEstimate(87.25, 2, false);
+        Check(!p.IsLiveLapPaceAvailable && Reload().AvgLapTimeDry == 87250, "later learned average retained");
+        p.SetLiveLapPaceEstimate(87.5, 3, false);
+        Check(p.IsLiveLapPaceAvailable && p.LiveAverageLapTimeDisplay.Contains("(live)"), "third lap ready");
+        Console.WriteLine("PASS profile edit, restart, fallback and learning");
     }
 
     private static void CheckWetSources()
@@ -331,13 +785,13 @@ internal static class StrategyRegression
 
         var type = typeof(LalaLaunch).GetNestedType("ConditionPace", BindingFlags.NonPublic);
         object windows = Activator.CreateInstance(type, true);
-        Action<bool, double> accept = (wet, sec) => type.GetMethod("Accept", Private).Invoke(windows, new object[] { wet, sec });
+        Action<bool, double> accept = (wet, sec) => type.GetMethod("Accept", Private).Invoke(windows, new object[] { wet, sec, true });
         Func<int> fresh = () => (int)type.GetField("Fresh", Private).GetValue(windows);
         Func<bool, System.Collections.Generic.List<double>> laps = wet =>
             (System.Collections.Generic.List<double>)type.GetMethod("Window", Private).Invoke(windows, new object[] { wet });
         Func<bool, double> baseline = wet => (double)type.GetMethod("Baseline", Private).Invoke(windows, new object[] { wet });
         Func<bool, bool, double, string> reject = (known, wet, delta) => (string)type.GetMethod("Rejection", Private)
-            .Invoke(windows, new object[] { known, wet, delta });
+            .Invoke(windows, new object[] { known, wet, delta, null });
         Func<bool, int> persist = locked => (int)type.GetMethod("ProfileMilliseconds", Private)
             .Invoke(windows, new object[] { true, locked });
         var eligible = typeof(LalaLaunch).GetMethod("HasFreshBurn", BindingFlags.Static | BindingFlags.NonPublic);
@@ -869,7 +1323,7 @@ internal static class StrategyRegression
 
     private static void CheckSummary(FuelCalcs p)
     {
-        // Use the real Race-entry latch. Direct the writer to a new temporary folder only.
+        // Exercise the low-level planner snapshot after admission. Direct the writer to a new temporary folder only.
         var runtime = typeof(FuelCalcs).Assembly.GetType("LaunchPlugin.SessionSummaryRuntime");
         var start = runtime.GetMethod("OnRaceSessionStart");
         var field = runtime.GetField("_summary", BindingFlags.NonPublic | BindingFlags.Static);

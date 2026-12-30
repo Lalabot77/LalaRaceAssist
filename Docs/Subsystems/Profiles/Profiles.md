@@ -1,5 +1,19 @@
 # Profiles and Personal Bests
 
+## Telemetry selection and learning
+
+[Observed identity](../../Internal/Architecture_Guardrails.md#functional-telemetry-parity) selects an existing car and track without invoking creation. A missing car uses detached defaults. A missing LIVE track can use a working row outside the catalogue. Recheck the same combo when a connected driver qualifies, including after Go to Grid. Explicit zero IDs do not bar qualified connected learning by car and track.
+
+SimHub Replay and simulator playback cannot automatically create or learn into the catalogue. Apply this before changing records, since shutdown or a later user save can serialize the collection. PB, condition statistics, service rates, pit loss, shifts and gear hints follow this rule. Explicit editor commands remain owner actions. No migration or automatic deletion of earlier Lime Rock records.
+
+## Racing DEV scoring
+
+[CORE 030D](../../Internal/Racing_DEV_030D.md#scoring) associates a completed player lap with scoring before a new average or PB update. Freeze the profile at the line. Require learning permission through resolution on that same profile. Accept split evidence only from a coherent line capture with six positive durations agreeing with the score within rounding tolerance. Discard unproved splits. Earlier averages can still seed a plan and an equal PB may leave existing splits untouched. Never infer a repair from the sample count. No existing data is migrated.
+
+## Racing DEV average pace
+
+Dry and wet average editors commit on focus loss. The numeric milliseconds remain authoritative. A blank, incomplete, invalid or out-of-range edit preserves the prior value and timestamp. A changed valid entry (20–900 seconds) marks that condition Manual. The planner also bounds manual saves. Explicit relearning and locks retain their existing meanings. No migration, inferred times or backfill. See [qualification](../../Internal/Racing_DEV_030A.md#verification).
+
 A team observer does not create or automatically select a driver car/track profile. Engineer can read matching stored assumptions without changing the selection.
 
 > Product name: **Profiles**. Technical implementation name: **Profiles and stored PB/profile data**. Contract warning: do not rename SimHub exports/actions, persisted settings, dashboard JSON contracts, profile/preset schema fields, or code contracts from documentation wording alone.
@@ -84,13 +98,15 @@ Authoritative write seam:
 PB metadata (source + timestamp) is stored separately for dry and wet laps. The **active condition** (dry vs wet) is driven by live wet-mode detection (tyre compound), so PB capture always aligns to the current surface mode.
 PB write gating treats `0`/non-positive cleared PB values as unavailable (same as `null`) so first valid relearn lap after a clear can persist.
 When periodic best-lap polling cannot validate the event against the current accepted lap, condition-only PB readback falls back to current live wet mode (instead of stale accepted-lap wet latch) so downstream PB seconds stay aligned with actual active surface mode.
-When a PB update includes real sector values, condition-specific PB sector fields are persisted alongside the lap time. Missing sectors remain null and are never synthesized.
+[Racing DEV 030F](../../Internal/Racing_DEV_030F.md) retires the old fixed sectors for that condition when the PB changes. Only the same validated crossing can supply a replacement set. Require six positive splits and a matching total after rounding (within 3 ms for integer milliseconds). A better time alone stays valid with no splits. Equal results leave the existing PB untouched. Strategy displays the selected PB and cannot write its rounded or fallback display value back to the profile.
+
+Loading preserves historical fields and provenance. A partial or inconsistent set cannot supply a complete sector indicator or LapRef comparison. Arithmetic agreement alone cannot prove the origin of an old file. No historical repair runs on load.
 
 ---
 
 ### 4) Condition locks
 
-The car's **Refuel Rate** lock is independent of condition locks. Learn in practice, compare saved consumption and fill rate against representative runs, then lock each. [Fuel Model](../Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) qualifies at most one opportunity per visit, including replay. A locked finite rate in (0, 10] L/s wins. An unusable locked rate permits first fill. A failed write can populate memory only, so confirm persistence on restart. Locks must never decide how many litres were delivered.
+The car's **Refuel Rate** lock is independent of condition locks. Learn in practice, compare saved consumption and fill rate against representative runs, then lock each. [Fuel Model](../Strategy/Fuel_Model_Subsystem.md#driver-refuel-rate-learning) qualifies at most one opportunity per visit, including replay. A locked finite rate in (0, 10] L/s wins. An unusable locked rate permits first fill on a qualified connected visit. A failed write can populate memory only, so confirm persistence on restart. Locks must never decide how many litres were delivered.
 - `DryConditionsLocked` / `WetConditionsLocked` prevent automatic telemetry persistence for that condition.
 - Locks persist immediately on toggle.
 - Pit loss locking uses a separate `PitLaneLossLocked` flag and stores a blocked candidate record when auto-updates are rejected.

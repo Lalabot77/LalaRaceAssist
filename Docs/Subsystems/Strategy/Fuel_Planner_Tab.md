@@ -1,8 +1,12 @@
 # Fuel Planner / Strategy Tab
 
-Validated against commit: HEAD
-Last updated: 2026-12-17
-Branch: main
+## Racing DEV · Runtime estimates
+
+[CORE 030D](../../Internal/Racing_DEV_030D.md) aligns both runtime estimator consumers with planner entry. `1:26` means 86 seconds. Use two seconds digits below 60 and optionally one to three decimals with a dot or comma. Empty, partial, invalid or over-precise short text gives no estimate. Existing explicit longer durations retain their runtime syntax. The selected DATA source still owns its burn and pace. A selected time conversion cannot extend the current lap budget. MANUAL race inputs and prescribed stops remain separate from runtime fuel visits.
+
+## Racing DEV observed identity
+
+[CORE 030C](../../Internal/Racing_DEV_030C.md) publishes valid car and track independently of command eligibility and seated status. LIVE selects the existing row or a temporary row for this combo. The latter stays in the LIVE list through LoadProfileData and is never inserted into the owner's profile by Replay. MANUAL keeps the operator's selections. Missing session evidence withdraws the LIVE banner. A binding cannot supply missing capacity, lap validity, duration or a verified race entry.
 
 ## Purpose
 The Fuel Planner (surfaced as the top-level **Strategy** tab in the plugin UI) is the **human-in-the-loop planning interface** that:
@@ -75,7 +79,7 @@ Zero means a valid same-lap finish. Invalid plans publish null. LIVE snapshot re
 
 At each completed player racing lap, count overall P1 crossings up to that instant using the solver's equality tolerance. Each stop delays crossings after its assigned lap. A deficit of *k* laps becomes sustained at the first crossing from which the gap stays at least *k* through the finish. A recovery clears the tentative event for that threshold. The display tracks the first three thresholds in one pass and derives the remaining count from the final distances. Multiple thresholds may start on the same lap. These indicative laps exclude formation and cooldown and do not locate a physical pass or predict class traffic.
 
-[Session Summary](../Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) copies the nullable count at Race entry, including startup in Race. Later edits leave that copy unchanged. Capture eligibility and genuine green timing remain under [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919).
+[Session Summary](../Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map) freezes the nullable count at witnessed green for a matching LIVE plan or an explicitly selected, non-auto MANUAL comparison. Subsequent edits leave the comparison unchanged. Missing agreement leaves comparison fields empty and retains eligible actuals.
 
 ### Lap-limited finish and fuel coverage
 

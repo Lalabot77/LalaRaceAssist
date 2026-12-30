@@ -41,6 +41,18 @@ namespace LaunchPlugin
         public double TelemetryRequestedFuelLitres;
     }
 
+    // Read only on a driver press. Unknown telemetry must not inherit planner or display defaults.
+    internal sealed class PitFuelMaxSnapshot
+    {
+        public bool? FuelEnabled;
+        public bool? AutoFuel;
+        public bool ServiceClear;
+        public double Capacity;
+        public double HeadroomUncertainty;
+        public double Fuel;
+        public double Request;
+    }
+
     internal sealed class PitFuelControlEngine
     {
         private const double OverrideArmStopsThreshold = 1.10;
@@ -113,7 +125,7 @@ namespace LaunchPlugin
             RefreshDerivedState();
         }
 
-        public void SourceCycle()
+        public void SourceCycle(Func<string, string, string, bool> send = null, Func<bool> stillCurrent = null)
         {
             LogActionEntry("SourceCycle");
             if (TryApplySuppressedState())
@@ -133,15 +145,9 @@ namespace LaunchPlugin
                 return;
             }
 
-            if (effectiveMode == PitFuelControlMode.Auto)
-            {
-                Source = NextSource(Source);
-            }
-            else
-            {
-                Source = NextSource(Source);
-            }
-
+            var next = NextSource(Source);
+            bool stage = AutoArmed && next != PitFuelControlSource.Stby;
+            if (!stage) Source = next;
             RefreshDerivedState();
 
             if (Source == PitFuelControlSource.Stby)
@@ -157,9 +163,11 @@ namespace LaunchPlugin
             if (effectiveMode == PitFuelControlMode.Man || effectiveMode == PitFuelControlMode.Auto)
             {
                 sendAttempted = true;
-                bool sent = SendCurrentTarget(isAutoUpdate: false, actionNameOverride: "Pit.FuelControl.SourceCycle");
+                bool sent = SendCurrentTarget(send, out bool attempted, isAutoUpdate: false, actionNameOverride: "Pit.FuelControl.SourceCycle",
+                    proposed: stage ? next : (PitFuelControlSource?)null);
                 if (!sent)
                 {
+                    if (stage && (!attempted || stillCurrent?.Invoke() == false)) return;
                     Source = PitFuelControlSource.Stby;
                     if (effectiveMode == PitFuelControlMode.Auto)
                     {
@@ -181,7 +189,7 @@ namespace LaunchPlugin
             }
         }
 
-        public void ModeCycle()
+        public void ModeCycle(Func<string, string, string, bool> send = null)
         {
             LogActionEntry("ModeCycle");
             if (TryApplySuppressedState())
@@ -195,8 +203,7 @@ namespace LaunchPlugin
             if (effectiveMode == PitFuelControlMode.Off)
             {
                 Source = PitFuelControlSource.Stby;
-                bool sentOn = _chatCommandSender != null &&
-                              _chatCommandSender("Pit.FuelControl.ModeCycle", "#fuel$", "FUEL MAN STBY");
+                bool sentOn = (send ?? _chatCommandSender)?.Invoke("Pit.FuelControl.ModeCycle", "#fuel$", "FUEL MAN STBY") ?? false;
                 if (!sentOn)
                 {
                     LogActionBlockedInfo("ModeCycle", "send-failed");
@@ -220,7 +227,7 @@ namespace LaunchPlugin
                     return;
                 }
 
-                bool sent = SendCurrentTarget(isAutoUpdate: false, actionNameOverride: "Pit.FuelControl.ModeCycle");
+                bool sent = SendCurrentTarget(send, out _, isAutoUpdate: false, actionNameOverride: "Pit.FuelControl.ModeCycle");
                 if (sent)
                 {
                     AutoArmed = true;
@@ -235,8 +242,7 @@ namespace LaunchPlugin
                 return;
             }
 
-            bool sentOff = _chatCommandSender != null &&
-                           _chatCommandSender("Pit.FuelControl.ModeCycle", "#-fuel$", "REFUEL OFF");
+            bool sentOff = (send ?? _chatCommandSender)?.Invoke("Pit.FuelControl.ModeCycle", "#-fuel$", "REFUEL OFF") ?? false;
             if (!sentOff)
             {
                 LogActionBlockedInfo("ModeCycle", "send-failed");
@@ -252,9 +258,46 @@ namespace LaunchPlugin
             QueueOwnedMirrorExpectation(null, false);
         }
 
-        public void SetPush() => SetSource(PitFuelControlSource.Push, "Pit.FuelControl.SetPush");
-        public void SetNorm() => SetSource(PitFuelControlSource.Norm, "Pit.FuelControl.SetNorm");
-        public void SetSave() => SetSource(PitFuelControlSource.Save, "Pit.FuelControl.SetSave");
+        private static string MaxCommand => string.Format("#fuel +{0}$", MaxFuelOvershootLitres);
+
+        internal void SetMax(PitFuelMaxSnapshot input, Func<string, string, string, bool> send)
+        {
+            const string action = "Pit.FuelControl.SetMax";
+            if (input == null || IsAutoModeActive || AutoArmed || input.FuelEnabled != true ||
+                input.AutoFuel != false || !input.ServiceClear)
+                return;
+
+            // Ordered comparisons also reject NaN. A stored request may exceed free space.
+            if (!(input.Capacity > 0 && input.Capacity <= double.MaxValue &&
+                  input.Fuel >= 0 && input.Fuel <= input.Capacity &&
+                  input.Request >= 0 && input.Request <= double.MaxValue))
+                return;
+
+            // Send only when the entire source interval clears the full-tank limit.
+            const double fullTolerance = 0.05;
+            if (input.Fuel >= input.Capacity - fullTolerance ||
+                !(input.Capacity - input.Fuel - fullTolerance > input.HeadroomUncertainty))
+            {
+                PublishSelectionFeedback(action, "FUEL MAX");
+                return;
+            }
+
+            if (!send(action, MaxCommand, "MAX REQUEST SENT")) return;
+
+            // Supersede only the old numeric target. Neither +500 nor headroom predicts PitSvFuel.
+            // Keep the normal settle window, then let the existing MFD takeover logic decide.
+            _hasPendingOwnedRequestedFuelLitres = false;
+            _pendingOwnedRequestedFuelLitres = -1;
+            _pendingOwnedRequestedFuelLitresQueuedUtc = DateTime.MinValue;
+            _suppressManualOverrideUntilUtc = DateTime.UtcNow.AddMilliseconds(PluginSendSuppressionMs);
+        }
+
+        public void SetPush(Func<string, string, string, bool> send = null, Func<bool> stillCurrent = null) =>
+            SetSource(PitFuelControlSource.Push, "Pit.FuelControl.SetPush", send, stillCurrent);
+        public void SetNorm(Func<string, string, string, bool> send = null, Func<bool> stillCurrent = null) =>
+            SetSource(PitFuelControlSource.Norm, "Pit.FuelControl.SetNorm", send, stillCurrent);
+        public void SetSave(Func<string, string, string, bool> send = null, Func<bool> stillCurrent = null) =>
+            SetSource(PitFuelControlSource.Save, "Pit.FuelControl.SetSave", send, stillCurrent);
         public void SetDataLive() => SetData(PitFuelControlData.Live, "Pit.FuelControl.SetDataLive");
         public void SetDataPlan() => SetData(PitFuelControlData.Plan, "Pit.FuelControl.SetDataPlan");
         public void CycleData() => SetData(Data == PitFuelControlData.Live ? PitFuelControlData.Plan : PitFuelControlData.Live, "Pit.FuelControl.CycleData");
@@ -303,7 +346,7 @@ namespace LaunchPlugin
                 }
             }
 
-            SendCurrentTarget(isAutoUpdate: true);
+            SendCurrentTarget(_chatCommandSender, out _, isAutoUpdate: true);
         }
 
         public void OnTelemetryTick()
@@ -419,7 +462,8 @@ namespace LaunchPlugin
                 reason);
         }
 
-        private void SetSource(PitFuelControlSource requestedSource, string actionName)
+        private void SetSource(PitFuelControlSource requestedSource, string actionName,
+            Func<string, string, string, bool> send, Func<bool> stillCurrent)
         {
             LogActionEntry(SourceToActionLabel(actionName));
             if (TryApplySuppressedState())
@@ -439,14 +483,24 @@ namespace LaunchPlugin
                 return;
             }
 
-            Source = requestedSource;
+            // OnLapCross can run while a manual send is waiting. Keep an armed
+            // AUTO controller on its committed source until the send returns.
+            bool stage = AutoArmed;
+            if (!stage) Source = requestedSource;
             RefreshDerivedState();
 
             bool sendAttempted = false;
             if (ShouldSendOnManualOrAuto())
             {
                 sendAttempted = true;
-                bool sent = SendCurrentTarget(isAutoUpdate: false, actionNameOverride: actionName);
+                bool sent = SendCurrentTarget(send, out bool attempted, isAutoUpdate: false, actionNameOverride: actionName,
+                    proposed: stage ? requestedSource : (PitFuelControlSource?)null);
+                // Preserve the existing selection policy for genuine transport failures.
+                if (!sent && attempted && stage && AutoArmed && stillCurrent?.Invoke() != false)
+                {
+                    Source = requestedSource;
+                    RefreshDerivedState();
+                }
                 if (!sent && effectiveMode == PitFuelControlMode.Man)
                 {
                     Source = PitFuelControlSource.Stby;
@@ -480,10 +534,12 @@ namespace LaunchPlugin
             }
         }
 
-        private bool SendCurrentTarget(bool isAutoUpdate, string actionNameOverride = null, bool allowOffMode = false)
+        private bool SendCurrentTarget(Func<string, string, string, bool> send, out bool attempted, bool isAutoUpdate, string actionNameOverride = null,
+            PitFuelControlSource? proposed = null)
         {
+            attempted = false;
             RefreshDerivedState();
-            if (!allowOffMode && ResolveEffectiveMode() == PitFuelControlMode.Off)
+            if (ResolveEffectiveMode() == PitFuelControlMode.Off)
             {
                 LogActionBlockedInfo(actionNameOverride ?? "SendCurrentTarget", "off-hard-guard");
                 return false;
@@ -495,28 +551,35 @@ namespace LaunchPlugin
                 return false;
             }
 
-            int roundedTarget = ComputeRoundedTargetLitres();
+            var commandSource = proposed ?? Source;
+            int roundedTarget = ComputeTargetForSource(commandSource, out double target, out string targetText, out var snapshot);
             if (roundedTarget < 0)
             {
                 LogActionBlockedInfo(actionNameOverride ?? "SendCurrentTarget", "target-invalid");
                 return false;
             }
 
-            var snapshot = _snapshotProvider();
             bool useMax = OverrideActive;
             bool showMaxFeedback = IsMaxStyleFeedbackRequest(roundedTarget, snapshot, useMax);
             string commandText = useMax
-                ? string.Format("#fuel +{0}$", MaxFuelOvershootLitres)
+                ? MaxCommand
                 : string.Format("#fuel {0}$", roundedTarget);
             PitFuelControlMode feedbackMode = ResolveEffectiveMode();
-            string feedback = BuildFeedbackText(isAutoUpdate, showMaxFeedback, roundedTarget, feedbackMode);
+            string feedback = BuildFeedbackText(isAutoUpdate, showMaxFeedback, roundedTarget, feedbackMode, commandSource);
             string actionName = !string.IsNullOrWhiteSpace(actionNameOverride)
                 ? actionNameOverride.Trim()
                 : (isAutoUpdate ? "Pit.FuelControl.AutoUpdate" : "Pit.FuelControl.SourceSet");
 
-            bool sent = _chatCommandSender != null && _chatCommandSender(actionName, commandText, feedback);
+            attempted = true;
+            bool sent = (send ?? _chatCommandSender)?.Invoke(actionName, commandText, feedback) ?? false;
             if (sent)
             {
+                if (proposed.HasValue)
+                {
+                    Source = proposed.Value;
+                    TargetLitres = target;
+                    TargetText = targetText;
+                }
                 LastSentFuelLitres = roundedTarget;
                 _suppressManualOverrideUntilUtc = DateTime.UtcNow.AddMilliseconds(PluginSendSuppressionMs);
                 UpdateObservedExternalState(snapshot);
@@ -539,9 +602,14 @@ namespace LaunchPlugin
             _feedbackPublisher?.Invoke(actionName, message, string.Empty);
         }
 
-        private int ComputeRoundedTargetLitres()
+        private int ComputeRoundedTargetLitres() => ComputeTargetForSource(Source, out _, out _, out _);
+
+        private int ComputeTargetForSource(PitFuelControlSource source, out double target, out string text,
+            out PitFuelControlSnapshot snapshot)
         {
-            var snapshot = _snapshotProvider();
+            target = 0.0;
+            text = "0L";
+            snapshot = _snapshotProvider();
             if (snapshot == null)
             {
                 TargetLitres = 0.0;
@@ -550,13 +618,19 @@ namespace LaunchPlugin
                 return -1;
             }
 
-            double rawTarget = ResolveSourceTarget(snapshot, Source);
-            TargetLitres = ApplyTargetCaps(rawTarget, snapshot, out bool isMaxCapped);
-            TargetText = BuildTargetText(TargetLitres, isMaxCapped);
+            double rawTarget = ResolveSourceTarget(snapshot, source);
+            if (double.IsNaN(rawTarget) || double.IsInfinity(rawTarget)) return -1;
+            target = ApplyTargetCaps(rawTarget, snapshot, out bool isMaxCapped);
+            text = BuildTargetText(target, isMaxCapped);
+            if (source == Source)
+            {
+                TargetLitres = target;
+                TargetText = text;
+            }
 
-            bool canOverride = Source == PitFuelControlSource.Push ||
-                               Source == PitFuelControlSource.Norm ||
-                               Source == PitFuelControlSource.Save;
+            bool canOverride = source == PitFuelControlSource.Push ||
+                               source == PitFuelControlSource.Norm ||
+                               source == PitFuelControlSource.Save;
 
             if (canOverride)
             {
@@ -643,7 +717,14 @@ namespace LaunchPlugin
                 return;
             }
 
-            TargetLitres = ApplyTargetCaps(ResolveSourceTarget(snapshot, Source), snapshot, out bool isMaxCapped);
+            double raw = ResolveSourceTarget(snapshot, Source);
+            if (double.IsNaN(raw) || double.IsInfinity(raw))
+            {
+                TargetLitres = 0;
+                TargetText = "N/A";
+                return;
+            }
+            TargetLitres = ApplyTargetCaps(raw, snapshot, out bool isMaxCapped);
             TargetText = BuildTargetText(TargetLitres, isMaxCapped);
         }
 
@@ -1134,9 +1215,10 @@ namespace LaunchPlugin
             }
         }
 
-        private string BuildFeedbackText(bool isAutoUpdate, bool showMaxFeedback, int roundedTarget, PitFuelControlMode feedbackMode)
+        private static string BuildFeedbackText(bool isAutoUpdate, bool showMaxFeedback, int roundedTarget,
+            PitFuelControlMode feedbackMode, PitFuelControlSource source)
         {
-            string sourceText = SourceToText(Source);
+            string sourceText = SourceToText(source);
             bool autoStyleFeedback = feedbackMode == PitFuelControlMode.Auto;
 
             if (isAutoUpdate)

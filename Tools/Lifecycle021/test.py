@@ -29,6 +29,7 @@ def run(ref, windows):
     code += cut("private int _lapDetectorLastCompleted =", "private DateTime _lapDetectorLastLogUtc")
     code += cut("private bool IsSessionRunningForLapDetector(", "private bool ShouldLogLapDetector(")
     if not ref:
+        code += "object _pendingLap; double _lastLapTimeSec;"
         code += cut("private bool _fuelRaceProgressed", "private bool _isRefuelling =")
         assert (src.index("bool flowContinuous = ObserveFuelFrame(") < src.index("_pit.Update(data,")
                 < src.index("UpdateFinishTiming(\n") < src.index("bool refuelCooldownActive ="))
@@ -42,7 +43,7 @@ def run(ref, windows):
         code += "readonly PitFuelMeasurement actual = new PitFuelMeasurement();"
     host = probe.source("Tools/Refuel020/Cases.cs.txt", ref)
     cases = (HERE / "Cases.cs.txt").read_text(encoding="utf8")
-    cases = cases.replace("// LEGACY", legacy).replace("// BURN", cut("double fuelUsed = (", "// 1) Global"))
+    cases = cases.replace("// LEGACY", legacy).replace("// BURN", cut("double fuelUsed = (", "// 1) Global" if ref else "_pendingLap = new PendingLap"))
     host = host.replace("static void Main()", "static void Controls020()").replace("// SOURCE", code + cases)
     if not ref:
         host += "\nnamespace LaunchPlugin { public enum PitPhase" + phase + "} }"
