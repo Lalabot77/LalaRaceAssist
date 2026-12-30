@@ -30,6 +30,8 @@ Search open and closed issues, PRs, linked comments and title variants again bef
 |Prevent Track H2H expression errors on unavailable gaps|DASH P2 · #904, #1035, #1050, closed #514|Separate widget instance and target identity errors. Check hidden and visible conversions, NaN, genuine zero and recovery across consumers.|
 |Pair Engineer Rejoin bindings with the exact dashboard fixture|ENGINEER P2 · #904, #1014, #1046, #1059|Pin archive and fixture hashes, verify expected formulas and repeat package, Rejoin, H2H and native checks without substituting an unrelated package.|
 
+Carry forward the concurrent [#954 Event Marker finding](https://github.com/Lalabot77/LalaRaceAssist/issues/954#issuecomment-8225602551) in the existing diagnostics issue. The documented 500 ms latch and the 5,000 ms source threshold disagree. Retain repeated press, reset and concurrent automatic capture checks. No separate defect proposed here.
+
 The 034A searches matched zero-ID discussions and #904 guard evidence. Track results included #1035, #1050 and closed #514, an other-class feature request. No exact EngineerBindings/Rejoin issue surfaced. Search results alone cannot exclude duplicates.
 
 ### PR retirement proposals

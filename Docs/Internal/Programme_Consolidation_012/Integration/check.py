@@ -153,7 +153,7 @@ def check(remote=False, publication=None):
                     git("cat-file", "-t", match[1] + ":" + match[2].split("#")[0])
             else:
                 require((doc.parent / link.split("#")[0]).exists(), link)
-    print(f"{len(issues)} issues, {len(pulls)} drafts, {len(branches)} branches, {len(recent)} recent PRs")
+    print(f"Historical cut: {len(issues)} issues, {len(pulls)} drafts, {len(branches)} branches, {len(recent)} recent PRs")
     current = live_refs((HERE.parent / "Programme_Status.md").read_text(encoding="utf-8"))
     for name, sha in current.items():
         require(git("cat-file", "-t", sha) == "commit", name + " missing commit")
@@ -171,7 +171,7 @@ def check(remote=False, publication=None):
         actual = {ref.removeprefix("refs/heads/"): sha for sha, ref in map(str.split, lines)}
         changes = drift(expected, actual)
         require(not changes, "Review remote drift\n" + "\n".join(changes))
-        print("Remote refs match")
+        print(f"Remote refs match ({len(actual)} heads including current programme updates)")
     print("Register checks passed")
 
 

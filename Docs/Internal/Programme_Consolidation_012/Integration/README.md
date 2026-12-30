@@ -39,7 +39,7 @@ Snapshot **2026-12-30 14:19:36 UTC** after opening #1060. Initial 78 open issues
 The laptop advanced four commits during 034A, confined to Docs and Tools/LalaDevelopmentTools. The 034A recheck adds independent 004A draft #1061 targeting main and its branch. This brings the reviewed totals to 78 issues, 47 drafts and 96 heads. See [current pins](../Programme_Status.md#verified-github-references-at-034a-review) and #881 for publication totals. Keep the frozen evidence files at their original comparison point. The 034A proposal columns are separate from live issue labels.
 
 * Plugin compilation and manual SimHub checks are inapplicable to these changes. No installed or connected credit.
-* Six isolated reporting tests cover graph validity, changed refs, live pins and independent status labels. Check policy references and dependency consistency again on both actual publication trees.
+* Six isolated reporting tests passed and cover graph validity, changed refs, live pins and independent status labels. The policy, allocation, issue and batch checks passed. Conflict previews identified [three DEV documentation conflicts and a history risk](Governance.md#conflict-checks-for-the-publication-pr). Check policy references and dependency consistency again on both actual publication trees.
 * Property Snapshot list reviewed: yes. Governance and reporting change no SimHub export, group or resolver.
 
 ## Historical CORE 034 verification

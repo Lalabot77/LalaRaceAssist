@@ -28,6 +28,14 @@ All steps below are subsequent work. CORE 034A publishes only the draft and chec
 6. **Set the rolling notice and activate.** With separate authority prepend the exact notice below to #1046, retaining all existing evidence, draft state, head and main target. Recheck the matching published rules, protections, actual tips and recovery. Obtain explicit owner activation. Append a dated CORE decision on #881 reading “Racing DEV governance ACTIVE” with both full published SHAs, equivalent implementation pins, checkpoint link, exceptions, restrictions, owner, first permitted topic and rollback. Only then may new shared topics use the approved DEV revision. Update the register at next closeout. Repeat neither publication nor approval on an unchanged verified result.
 7. **First corrective intake.** Reconcile the restart-specific CORE 023A correction from #1012 on the newly approved DEV checkpoint. Do not merge that historical stack. Require explicit integration authority and a separate checkpoint covering same-token restart, serial consumption, interrupted timing, first stop, handover and affected combined regressions. Coordinate the P1 033 work without a competing shared writer. Do not admit the next change until the checkpoint states permission.
 
+### Conflict checks for the publication PR
+
+The 034A preview against 030F found three textual conflicts. In Docs/Project_Index.md retain DEV evidence links and the current governance entry. In Docs/RepoStatus.md retain qualified DEV history below the current transition state. In Docs/Internal/Development_Changelog.md preserve both streams of entries with their original scope. Verify Architecture_Guardrails.md still includes Functional telemetry parity and Programme boundaries.
+
+Review Programme_Status.md manually even when Git reports no conflict. Automatic combination can put the later DEV allocation row under the historical #1019 heading. Keep the original #1019 table intact, preserve later branch-specific rows under their own dated history or by pinned evidence link, and keep only one current assignment per stream. Never let a stale CORE 031 or WORKFLOW 003 next-number cell replace the current assignments. Recheck numbers against #881.
+
+The parallel #1061 preview conflicts in the index and changelog. The laptop preview conflicts in RepoStatus and the changelog. These are independent comparisons only. Preserve both original branches and their current status, and resolve their documentation in their own future PRs. Do not pull their content into this transition.
+
 ### Proposed #1046 opening notice
 
 > **DO NOT MERGE — Rolling Racing DEV comparison against main.** Keep this draft open for development visibility. It confers no production, release or Daytona acceptance. Use a separately pinned and qualified release PR. Check #881 for the approved development revision, holds and recovery point.
