@@ -1,0 +1,49 @@
+# Approved restart plan
+
+The owner approved the nine CORE 034 decisions. This plan sequences work and preserves all production holds. It does not commission additional work. Read [assignments and exceptions](../Programme_Status.md#task-allocation), [activation](Governance.md) and [technical evidence](Reconciliation.md) together. The [original proposals](https://github.com/Lalabot77/LalaRaceAssist/blob/109df7ab4afbbf833ba70956a0d69844da914ab3/Docs/Internal/Programme_Consolidation_012/Integration/Plan.md) remain available for audit.
+
+## Five phases
+
+|Phase|Work and dependencies|Exit evidence|
+|---|---|---|
+|1 · Development foundations and governance|Publish #1060, carry matching instructions to DEV, verify protection and record activation. Maintain individual branch and worktree dispositions. Prepare [034B–D](Administration.md) separately.|Both published tips, verified product equivalence, rollback, #1046 notice, #881 activation and first checkpoint.|
+|2 · Existing operational corrections|P1 CORE 033A–C command restoration. CORE 023A is the first practical corrective integration. Preserve 031A, conservative 032 and the dedicated profile investigation. Begin controlled team evidence early.|Restart and measurement integrity, explicit command rejection and authority proof, safe binding withdrawal, scoring and persistence evidence. Hold unsupported capabilities.|
+|3 · Race Engineer integration|004F1 on #1059 → 004G Windows qualification → priority 008 on the latest approved DEV. Combine qualified storage, 006A, shared authority and matching Engineer DEV. Protect this integration slot ahead of discretionary work.|Proven continuity, admission, cold recovery, latency, monitoring, dashboard and role behaviour on the integrated result.|
+|4 · Strategy and dashboard completion|020B service investigation, independent learning eligibility, navigation, automatic transitions, header and H2H consumer compatibility. Carry forward native findings from 030G/H.|Supported metrics, unavailable-state withdrawal, role and hardware controls, multi-stop and multiclass coverage on exact paired assets.|
+|5 · Integrated operational qualification|Freeze a reviewed combination and repeat risk-matched Windows Release, regression, protected continuous 1×, storage, connected and endurance checks. Include crew, tablet and fallback rehearsal.|Separate DEV, [Daytona](../07_Daytona_Readiness_Register.md) and [production release](../../Release_Checklist.md) decisions. No readiness claim.|
+
+**Daytona critical path.** Establish a recoverable DEV checkpoint, restore reliable service and shared identity, qualify Engineer persistence and the 008 combination, verify dashboard interaction and then demonstrate team operation on one pinned build. Start role observation before the final combination and repeat material cases after integration. Require real flags, changes, reconnects, command acknowledgement, learning integrity, fallback and endurance evidence. Keep native timing, voice-confirmed fuel and printed rotation. Supervised replay remains valid. Autonomous replay qualification is independent of Daytona.
+
+## Resource allocation
+
+|Resource|Current work or first recommendation|Boundary|
+|---|---|---|
+|Cloud A · CORE|Finish 034A. After separate publication authority, run the transition. Reserve 023A as first corrective integration and 033A as the P1 authority work.|One integration at a time. Coordinate LalaLaunch, project, service, registration and authority edits explicitly.|
+|Cloud B · subsystem|Commission 004F1 as the approved dependent exception, then reserve 004G and 008. Independent 007 requirements and 020B analysis may overlap.|Keep #1041 separate. Defer substantial 007 work until 008 establishes the foundation.|
+|UKSIM desktop|030G commissioned separately. Await its return before allocating 030H. Then collect controlled 031B, 032 and 033 evidence with explicit runtime authority.|One exclusive runtime slot. 034C read-only inventory must avoid active host changes.|
+|Laptop|Review 002IB6A offline evidence. Preserve the independent line. Schedule 034D read-only inventory and independently authorised 004G Windows work around it.|No implied installed tooling run. Keep data, artifacts and worktrees separate.|
+
+Additional independent allocations are allowed where dependencies and capacity permit. Cloud WORKFLOW 004A is separately authorised investigation only. Parallel work cannot reserve the same shared writer or runtime without coordination.
+
+## Corrective and qualification order
+
+**CORE.** Keep the first 023A reconciliation limited to restart and retained serial handling on current DEV. Preserve the 030F interrupted-visit and measured-fuel paths. 033A distinguishes driving, service, observation and local preferences. 033B reconciles feedback, standby, arming, single MAN dispatch, once-per-lap updates and disarm through inert checks. 033C requires native routing and controlled connected proof before expanding physical permissions. Preserve 024D precision, MAX exclusivity, 025C expiry, 026 isolation, independent replay vetoes and no automatic rearm or redispatch.
+
+|Role to observe early|Required evidence before operational admission|
+|---|---|
+|Active driver|Fresh matching player, vehicle, entry and host. Verify legitimate AI, online and connected Record, explicit zero versus missing IDs, actual service authority and acknowledgement.|
+|Authorised crew or inactive team engineer|Independently verify team, entry, explicit service permission, revocation, handover and acknowledgement. No driving authority or driver learning by implication.|
+|Inactive teammate without proven service permission|Validate observation and local planning separately. No physical grant or inherited AUTO.|
+|Spectator or playback|Keep physical vetoes. Show only supported observations. Do not infer membership from camera or restore prior permissions.|
+
+Collect passive evidence first, then separately authorised controlled sessions. Verify stale input, role loss, reconnect and interrupted transport. Never request deliberate test manoeuvres in competitive running.
+
+**Classification, header and profiles.** Preserve #1054 independently. Verify real index zero, absent target, NaN and measured zero in native consumers, including hidden bindings. Keep 031B zero-class evidence, League authority and #917 open. CORE 032 conservative publication is approved where supported. One coherent read-only Race.Header must keep confirmed lap, timed and dual limits independent of fuel and administrative time. Suppress uncertain secondary evidence and TIME? presentation. Require native freshness, transport and expiry proof. Investigate profile persistence, representative learning and historical recovery separately with protected backups, matched scoring, locks, missing splits and cold reload. Never infer missing historical values.
+
+**ENGINEER.** START FROM NOW creates independent mid-race continuity, a single historical DATA GAP, partial current stint and original plan realignment. Keep RESUME FROM NOW distinct, preserve confirmed fuel and never auto-restore Follow. 004G qualifies the completed 004F1 revision on Windows, including burst latency, queue growth, endurance, cold recovery, journal integrity and shutdown. Then 008 reconciles #1059 descendants with #1041 and the applicable CORE 026 boundary on the approved DEV checkpoint. Keep #1034 storage and #929 detached forecast independent. Defer online services.
+
+**STRATEGY and DASH.** Preserve unique 019 evidence including pinned Algarve, #972 shadow and #1013 dual-limit distinctions. No wholesale merges. 020B compares WillAdd, Box.WillAddLatched, AddedSoFar and WillAddRemaining through active edits, cancellation and automatic selection. Assess pace and fuel eligibility independently using both contrasting private Lime Rock events. Never reject every 1X. Preserve #1015 comparisons and #1018 → #1038 → #1053 history. Prioritise command access, automatic screens, navigation, 005D after 032 and 007 with 031A. Review Pit and AutoPit with the owner. Keep 004 shelved and 006 cosmetics deferred.
+
+**Desktop evidence.** 030G covers protected 030F installation, UKSIM dashboard rationalisation and disconnected navigation only. Require the actual loaded DLL, recovery, package identities and desktop return. Then 030H assesses supervised Lime Rock multi-stop and dedicated multiclass playback. Review Strategy Basic and Advanced independently, Engineer Overview, automatic phase changes, subpages and return paths, primary metrics, competing information and warning priority. Follow [host-specific retention](../../../Subsystems/Dashboard_Management/Dash_Studio_Development_Standard.md#development-dashboard-retention) and supply private illustrated PDFs in synchronised owner-accessible storage where available. No installation or playback assumed.
+
+**WORKFLOW.** Keep separate baselines, qualification and packaging within LalaRaceAssist. After technical acceptance of 002IB6A propose a dependent laptop PR from codex/881-workflow-002h-laptop to codex/881-workflow-002d-development-plugin, preserving #1021. Do not create or retarget it here. Retain three prior successful offline runs and every failed run. 002IB6 was blocked before deployment. The subsequent 002IB6A checkpoint reports 3/3 offline after a count reset. Retain all seven attempts. No installed credit. Proposed order is 002IB6B installed idle → 002IB7 installed emergency recovery → 002IB8 automatic single recording → 002J full race → 002K independent launches → 002L unattended endurance. Prefer one recording per independent launch. Keep same-host successive and continuous-transition regression. Emergency recovery stops the campaign. 003 diagnostics remains held. 004 assisted connected testing has only the independent 004A Test Director architecture investigation authorised. 005 native replay feasibility remains future work. No production dependency.

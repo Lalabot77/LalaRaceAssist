@@ -7,6 +7,8 @@ Request the exact numbered title from the first line for this conversation. Use 
 Origin and technical reviewer <exact conversation per contract §1d>
 Return destination <exact conversation for this review, per §13>
 Existing authority <task scope, approved targets and revisions, issue links and limits>
+Governance <#881 activation record or pre-activation, main and DEV full SHAs, approved starting SHA, target branch, authorised exception, PR dependencies and rollback>
+Coordination <subsystem owner, shared paths, reconciler, parallel-safe work, integration authority and host reservation>
 Owner decisions needed <batch related items with separate choices or write none>
 Execution permissions <host, required paths and operations, existing grants, one-time prompts and remaining restrictions per local handover>
 Issue or reissue the complete instruction in one self-contained copyable text block. Fill all placeholders and incorporate every applicable amendment. Do not require the recipient to reconstruct the task from earlier messages.
@@ -44,7 +46,7 @@ Before editing:
 * Check `Docs/RepoStatus.md`
 * Review relevant `Docs/Internal/Development_Changelog.md` entries
 
-Follow contract §1a. Check full status, protect existing work and isolate concurrent tasks. Fetch current main and identify the new branch or existing candidate, worktree, PR, baseline and rollback point. Proceed under standing authority for routine inspection, task publication, documentation, builds, tests, verification and checkpoints. Use Docs/Internal/Codex_Permissions.md for application prompts. Never bypass controls or repeat a granted owner decision. Revalidate approved destructive targets per §1a and skip unsafe refs. Escalate scope changes, major blockers and cross-subsystem conflicts immediately while continuing independent work.
+Follow contract §1a. Check full status, protect existing work and isolate concurrent tasks. Fetch origin and check #881 against Programme_Consolidation_012/Integration/Governance.md. Until activation use origin/main for new work. After activation use the verified approved origin/codex/881-racing-dev revision for shared plugin topics and target that branch. Verify any explicit dependent, tooling or emergency exception. Use a clean independent worktree. Never implement on either shared branch. #1046 is a rolling comparison. DO NOT MERGE. Proceed under standing authority for routine inspection, task publication, documentation, builds, tests, verification and checkpoints. Use Docs/Internal/Codex_Permissions.md for application prompts. Never bypass controls or repeat a granted owner decision. Revalidate approved destructive targets per §1a and skip unsafe refs. Escalate scope changes, major blockers and cross-subsystem conflicts immediately while continuing independent work.
 
 ---
 
@@ -175,7 +177,7 @@ Choose scope per §8b and preserve all acceptance gates. Document valid reused e
 
 Public review evidence (when applicable, contract §1b)
 
-* Development branch publication of review-safe material is pre-authorised. Record the Docs/Reviews date/topic index and PR link.
+* Keep host qualification evidence and illustrated reports private. For dashboard reviews include the operator's priority metric, competing information, warning hierarchy, navigation, host-specific retention and private PDF handoff. Development branch publication of separately review-safe material is pre-authorised. Record the Docs/Reviews date/topic index and PR link.
 * Link individual screenshots with build, renderer or fixture, context, expectation and limitations. Inspect pixels, metadata and staged paths. Keep originals and sensitive material private.
 * Verify release exclusion and flag retention review before merge.
 
@@ -187,9 +189,9 @@ Bundle outstanding owner decisions where possible. Give each merge to main, remo
 
 Record completed merges, closures and housekeeping on #881. Open another PR only for a substantive change. Never create a recursive closeout PR.
 
-Lead with the numbered title and state. Return changes, files, behaviour impact, four verification results and reasons, defects and risks, branch and disposition, PR, commit, installed candidate identity if applicable, evidence, owner decisions, next action and RETAIN or ARCHIVE recommendation.
+Lead with the numbered title and state. Return changes, files, behaviour impact, four verification results and reasons, defects and risks, separate branch and worktree dispositions with reasons and unpublished state, PR, commit, installed candidate identity if applicable, evidence, owner decisions, next action and RETAIN or ARCHIVE recommendation.
 
-Checkpoint on the issue per §1c including tree state. Flag recurring permission prompts by host and operation. Report manual clicks only when observed. Return technical results to the specified review destination per §1d, normally the origin. Send the reviewed programme handover to Lala Dev Control Centre.
+Checkpoint on the issue per §1c including tree state. After each authorised DEV integration post the Governance.md checkpoint on #881, including previous and new tips, candidate, owner, four levels, native and connected results, limitations, installed identities, rollback and next permission. Do not infer host installation, Daytona or production acceptance. Flag recurring permission prompts by host and operation. Report manual clicks only when observed. Return technical results to the specified review destination per §1d, normally the origin. Send the reviewed programme handover to Lala Dev Control Centre.
 
 End each instruction, progress report, checkpoint, owner-review request, handover and final return with one standalone destination line. Replace the placeholder using contract §§1d and 13. Put the complete task return in one copy/paste-ready text block with no surrounding commentary. Place the destination after archive advice as the final content line inside the block. Only the closing delimiter may follow.
 

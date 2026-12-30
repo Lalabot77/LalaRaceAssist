@@ -1,3 +1,17 @@
+## CORE 034A4 — Racing DEV Governance Documentation Reconciliation
+
+**OWNER REVIEW · Governance inactive.** [Main publication](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8230743452) is complete. The [DEV proposal](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) preserves the 030F implementation at `9bea2885` and all acceptance gates. Keep shared intake paused and independent WORKFLOW separate. #1046 remains a rolling comparison. DO NOT MERGE.
+
+**Host update.** The owner reports 030G installation of 030F and connected Daytona practice. [Installation identity and outstanding checks](Internal/Programme_Consolidation_012/Programme_Status.md#qualification-and-authority) supersede earlier host descriptions. 030H execution is unconfirmed. Keep all production holds.
+
+## CORE 034A — Racing DEV Governance Transition and Programme Restart
+
+[Programme register](Internal/Programme_Consolidation_012/Integration/README.md) · Nine decisions approved. Governance activation is pending matching main and DEV publication and an explicit #881 decision. No change to production, DEV implementation, packages, installed state or release acceptance.
+
+## CORE 034 — Repository Consolidation, Integration Governance and Programme Recovery
+
+**OWNER REVIEW · Internal only.** [Integration evidence](Internal/Programme_Consolidation_012/Integration/README.md) compares accepted main a0c7a370 and development 030F. No change to production, deployment, branch policy or acceptance. Retain all holds.
+
 ## TASK 030F — CORE — Racing DEV Accounting, Learning and Finish Integrity
 
 [Draft #1046](https://github.com/Lalabot77/LalaRaceAssist/pull/1046) · OWNER REVIEW · [Offline evidence, reconciliation and native plan](Internal/Racing_DEV_030F.md). Source `9bea2885`. The candidate separates completed box visits from pit loss, captures measured race boundaries, retires unsupported PB splits and carries the verified driver finish into PER LAP and the scored trace. CORE 030E remains installed. Native acceptance, the dashboard fixture mismatch and the inherited DEBUG finding remain open. All production holds remain in force.
