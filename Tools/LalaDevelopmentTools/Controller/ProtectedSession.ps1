@@ -178,7 +178,12 @@ function Invoke-ProtectedSession($Session,[switch]$LicensedLiveAndFallbackReady)
         try {
             if (![object]::ReferenceEquals($bound.handle,$bound.child.SafeHandle) -or
                 $bound.handle.IsClosed -or $bound.handle.IsInvalid) { throw 'Outside handle lost' }
-            $exit.signalled=$bound.child.WaitForExit(0)
+            if ($s.IdleOnly -and $empty -and $role -ne 'original') {
+                $exit.signalled=Wait-IdleInfrastructureSignal $bound.child $end
+                $exit.observed=Get-Tick
+            } else {
+                $exit.signalled=$bound.child.WaitForExit(0)
+            }
             if ($exit.signalled) {
                 $exit.exitUtc=Get-ForwardExit $bound.child $bound.born
                 $exit.code=$bound.child.ExitCode

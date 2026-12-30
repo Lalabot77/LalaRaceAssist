@@ -136,8 +136,31 @@ foreach ($expected in 'root','slot-1','slot-2') {
     if ($decision -cne 'outside-job' -or $event.jobMismatch -cne $expected -or $event.censusId -ne $probe.Id -or
         $event.censusBirth -ne $birth -or $watch.slot -or $probe.HasExited) { throw "Wrong Job refusal $expected" }
 }
-if (!$probe.WaitForExit(6000) -or $probe.ExitCode -or !$probe.WaitForExit(0) -or $space.Counts(-1)[1]) { throw 'Probe exit' }
+if (!(Wait-IdleInfrastructureSignal $probe ((Get-Tick)+6*$frequency)) -or $probe.ExitCode -or !$probe.WaitForExit(0) -or $space.Counts(-1)[1]) { throw 'Probe exit' }
 'PASS root and both launcher Job mismatches remain immediate refusals with exact diagnostics'
+# Force the observed ordering with a deterministic clock. A zero-time
+# probe, a missing signal and a signal arriving at expiry must all fail.
+& {
+    $script:fixtureTick=100*$frequency
+    function Get-Tick { $script:fixtureTick }
+    $deadline=$script:fixtureTick+$frequency
+    $d=[pscustomobject]@{HasExited=$true;ExitCode=0;signal=$false;cost=0L;calls=0;waitMs=0}
+    $d|Add-Member ScriptMethod WaitForExit {
+        param($ms)
+        $this.calls++
+        $this.waitMs=$ms
+        $script:fixtureTick+=$this.cost
+        $this.signal -and $ms -gt 0
+    }
+    if (!$d.HasExited -or $d.WaitForExit(0) -or (Wait-IdleInfrastructureSignal $d $deadline)) { throw 'Status credited' }
+    $d.signal=$true
+    $d.cost=[long]($frequency/4)
+    if (!(Wait-IdleInfrastructureSignal $d $deadline) -or $d.waitMs -ne 1000) { throw 'Early status lost signal' }
+    $d.cost=3*[long]($frequency/4)
+    if ((Wait-IdleInfrastructureSignal $d $deadline) -or $d.waitMs -ne 750 -or
+        (Wait-IdleInfrastructureSignal $d $deadline) -or $d.calls -ne 4) { throw 'Infrastructure deadline changed' }
+}
+'PASS status before signal, no signal, retained process, shared collection deadline and strict expiry'
 [void]$space.Stop($true)
 Expect-IdleFault { Assert-Idle $c } 'Idle observation withdrawn or expired'
 if (!$client.Failed -or !$client.Drained() -or !(Test-Path "$root/outstanding.json")) { throw 'STOP lost' }

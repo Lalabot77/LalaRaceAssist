@@ -255,6 +255,16 @@ function Confirm-IdleWitness($Id,$Report) {
     $Report.journal=(Get-FileHash -LiteralPath $journal).Hash
 }
 
+# An exit status can precede the kernel signal. Use only for infrastructure
+# after payload collection. The absolute holder deadline is shared by all
+# handles. No new grace interval, process action or PID lookup.
+function Wait-IdleInfrastructureSignal($Process,[long]$Deadline) {
+    $remaining=$Deadline-(Get-Tick)
+    if ($remaining -le 0) { return $false }
+    $ms=[int][math]::Floor(1000.0*$remaining/$frequency)
+    $Process.WaitForExit($ms) -and (Get-Tick) -lt $Deadline
+}
+
 # Called outside the dedicated holder, with the process and SafeHandle
 # retained from creation. A PID lookup or a terminal file is insufficient.
 function Confirm-IdleHolderExit([guid]$Campaign,[Diagnostics.Process]$Process,$Pin) {

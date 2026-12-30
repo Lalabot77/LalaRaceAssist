@@ -43,7 +43,7 @@ function Invoke-Suite($Script,[string[]]$Options) {
         ($Script -eq 'Controller/Test-Observation' -and $pass -ne 12) -or
         ($Script -eq 'Controller/Test-Idle' -and $pass -ne 6) -or
         ($Script -eq 'Controller/Test-Startup' -and $pass -ne 3) -or
-        ($Script -eq 'Controller/Test-IdleProfile' -and $pass -ne 7) -or
+        ($Script -eq 'Controller/Test-IdleProfile' -and $pass -ne 8) -or
         ($Script -eq 'Controller/Test-IdleSession' -and $pass -ne $(if ('Normal' -in $Options) { 3 } else { 1 })) -or
         ($Script -eq 'Controller/Test-Concurrent' -and $pass -ne 1)) {
         throw "Incomplete $label $Script"
