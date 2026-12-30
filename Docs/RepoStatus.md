@@ -1,6 +1,10 @@
+## WORKFLOW 004D — Windows Controls, Speech and Display Integration (#881)
+
+**OWNER REVIEW** · Independent continuation of [accepted #1064](https://github.com/Lalabot77/LalaRaceAssist/pull/1064). Cloud x64 cross-compilation and offline synthetic checks passed. Native Windows, wheel, audio and focus checks await separate authority. No installed, replay or production changes. [Owner guide](../Tools/TestDirector/README.md) · [Qualification and tutorial backlog](../Tools/TestDirector/Qualification.md)
+
 ## WORKFLOW 004C — Local Evidence Collection and REVIEW (#881)
 
-**OWNER REVIEW** · Independent continuation of [accepted #1063](https://github.com/Lalabot77/LalaRaceAssist/pull/1063). Offline synthetic verification only. No installation, replay allocation or production change. [Test Director](../Tools/TestDirector/README.md) · [Illustrated review](Reviews/2026-12-30_Test_Director_004C/README.md)
+**ACCEPTED CHECKPOINT** · Independent continuation of [accepted #1063](https://github.com/Lalabot77/LalaRaceAssist/pull/1063). Offline synthetic verification only. No installation, replay allocation or production change. [Test Director](../Tools/TestDirector/README.md) · [Illustrated review](Reviews/2026-12-30_Test_Director_004C/README.md)
 
 ## WORKFLOW 004B — Standalone Test Cards and Session Report
 

@@ -1,5 +1,7 @@
 # Project Index
 
+[WORKFLOW 004D — Windows Controls, Speech and Display Integration](../Tools/TestDirector/README.md) · [Native design](../Tools/TestDirector/Windows.md) · [Illustrated review](Reviews/2026-12-30_Test_Director_004D/README.md) · [Proposed qualification](../Tools/TestDirector/Qualification.md) · independent offline tool.
+
 [WORKFLOW 004C — Local Evidence Collection and REVIEW](../Tools/TestDirector/README.md) · [Supported evidence](../Tools/TestDirector/Evidence.md) · [Illustrated review](Reviews/2026-12-30_Test_Director_004C/README.md) · offline development tool only.
 
 [WORKFLOW 004B — Standalone Test Cards and Session Report](../Tools/TestDirector/README.md) · [Illustrated offline review](Reviews/2026-12-30_Test_Director_004B/README.md) · [Data formats](../Tools/TestDirector/Formats.md) · development only.
