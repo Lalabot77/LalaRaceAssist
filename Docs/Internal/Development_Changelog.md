@@ -1,3 +1,7 @@
+## TASK 031B — CORE — Native Competition Classification Evidence (#881)
+
+Internal only. [Offline controls](Audits/Competition_031/Desktop_031B.md) establish a native zero case, independent official scoring and the limits of mapped evidence. Lime Rock remains pending on UKSIM. No runtime or membership change.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
