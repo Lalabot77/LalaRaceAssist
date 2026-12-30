@@ -304,7 +304,7 @@ namespace LaunchPlugin
             {
                 var c = Record?.Recovery;
                 var f = _lastObservation;
-                if (c == null || c.Gaps.Count == 0 || f == null || f.Event + "/" + f.Entry != c.Key ||
+                if (_store == null || _store.Blocked || c == null || c.Gaps.Count == 0 || f == null || f.Event + "/" + f.Entry != c.Key ||
                     !(Clock >= c.Through && Clock - c.Green < 604800) || _returning) return null;
                 var p = new RecoveryPreview(_store, RecoveryAuthority, Admit) {
                     Source = c, Frame = f, Epoch = QualifiedEpoch(), Revision = ForecastRevision, Decision = _decision,

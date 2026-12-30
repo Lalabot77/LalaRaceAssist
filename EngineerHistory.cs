@@ -12,7 +12,7 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (owner == null || Record != owner || !owner.Actual.Contains(item) || note == null ||
-                    note.Length > 500 || _loading != null || Storage == "Recovery required") return false;
+                    note.Length > 500 || _loading != null || _store?.Blocked == true || Storage == "Recovery required") return false;
                 item.Note = note;
                 Save();
                 return true;

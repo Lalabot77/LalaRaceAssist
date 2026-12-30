@@ -770,6 +770,8 @@ internal static class EngineerRecoveryCases
         Action Capture()
         {
             var files = Directory.GetFiles(folder, Path.GetFileName(file) + "*").ToDictionary(x => x, File.ReadAllBytes);
+            var head = Directory.GetFiles(folder+".continuity",Path.GetFileNameWithoutExtension(file)+".head").Single();
+            files.Add(head, File.ReadAllBytes(head));
             return () => {
                 session.Flush();
                 foreach (var path in Directory.GetFiles(folder, Path.GetFileName(file) + "*"))
@@ -981,7 +983,7 @@ internal static class EngineerRecoveryCases
         saved.Recovery = null;
         File.WriteAllText(file,saved.Encode());
         Restart(Now);
-        check(session.Storage == "Local" && session.InspectRecovery() == null, "legacy file stays readable");
+        check(session.Storage == "Recovery required" && session.InspectRecovery() == null, "legacy replacement cannot bypass continuity");
         File.WriteAllText(file,seed.Replace("\"PlanId\":", "\"Missing\":"));
         Restart(Now);
         check(session.Storage == "Recovery required" && session.InspectRecovery() == null, "incomplete checkpoint protected");

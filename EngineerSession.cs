@@ -117,6 +117,19 @@ namespace LaunchPlugin
         internal EngineerEvent Record { get; private set; }
         private string _storage = "Offline";
         internal string Storage { get => _failed ? "Unsaved" : _storage; private set => _storage = value; }
+        internal string HistoryStatus
+        {
+            get
+            {
+                if (_failed) return "Unsaved · " + (_store?.Blocked == true ? "history read-only" : "check history");
+                if (_storage == "Recovery required") return "History read-only · " + RecoveryMessage;
+                if (_storage != "Local") return _storage;
+                if (Record?.Recovery?.Gaps.Count > 0 && FollowKey == null &&
+                    Record.Recovery.Superseded == false && InspectRecovery() is RecoveryPreview preview && preview.Block == null)
+                    return "Continuity verified · recovery available";
+                return "Continuity verified";
+            }
+        }
         private EngineerStore _store;
         private int _generation;
         private int? _lap, _driver;
@@ -248,7 +261,10 @@ namespace LaunchPlugin
                 _store = store;
                 Storage = "Loading";
                 // Reads queue behind earlier writes, even on a rapid return to the same entry.
-                _loading = _tail.ContinueWith(_ => store.Read(key), System.Threading.Tasks.TaskScheduler.Default);
+                bool firstUse = EngineerStore.CanStart(f);
+                bool CurrentStore() { lock (Sync) return store == _store; }
+                _loading = _tail.ContinueWith(_ => store.Read(key, firstUse, current: CurrentStore),
+                    System.Threading.Tasks.TaskScheduler.Default);
                 _tail = _loading;
             }
             _lane = null;
@@ -287,7 +303,7 @@ namespace LaunchPlugin
             }
             catch (Exception ex)
             {
-                RecoveryMessage = ex is IOException ? "Storage busy or inaccessible" : "Reconciliation required";
+                RecoveryMessage = _store.Hold ?? (ex is IOException ? "Storage busy or inaccessible" : "Reconciliation required");
                 _store = null;
                 Storage = "Recovery required";
             }
@@ -383,6 +399,8 @@ namespace LaunchPlugin
                 return version == _saveVersion && source == Record.Recovery && (preview == null || Current(preview));
             }
 
+            bool CurrentStore() { lock (Sync) return _store == store && _generation == origin?.Generation; }
+
             IEngineerAdmission Enter(EngineerWrite prepared)
             {
                 lock (Sync) return CurrentRequest() ? provider(prepared, _lastObservation) : null;
@@ -394,10 +412,10 @@ namespace LaunchPlugin
                 string error = null;
                 try
                 {
-                    if (store.Blocked) return;
+                    if (store.Blocked || !CurrentStore()) return;
                     BeforeWrite?.Invoke();
                     committed = store.Write(snapshot, retired, origin, epoch, preview?.Acknowledgement(), kind,
-                        epoch.HasValue ? (Func<EngineerWrite, IEngineerAdmission>)Enter : null);
+                        epoch.HasValue ? (Func<EngineerWrite, IEngineerAdmission>)Enter : null, CurrentStore);
                 }
                 catch (Exception ex)
                 {
@@ -417,6 +435,7 @@ namespace LaunchPlugin
                             if (!committed)
                             {
                                 if (store.Blocked || (preview == null && version == _saveVersion)) _failed = true;
+                                if (store.Blocked) Detach();
                                 RecoveryMessage = error ?? (store.Blocked ? "Reconciliation required" :
                                     "Admission refused · review current evidence");
                                 if (retired != null && Record.Recovery == source)

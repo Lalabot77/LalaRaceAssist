@@ -194,6 +194,8 @@ namespace LaunchPlugin
             plan.Schedule();
             lock (Sync)
             {
+                EngineerPlan.Require(!follow || (Storage != "Recovery required" && _store?.Blocked != true),
+                    "History read-only. Keep this plan detached.");
                 EngineerPlan.Require(!follow || FollowKey != null || Record == null || !Record.Actual.Any(x => x.Decision != null),
                     "This race already has detached service decisions. Review the offline schedule.");
                 EngineerPlan.Require(_successorOf == null, "Wait for checkpoint replacement.");

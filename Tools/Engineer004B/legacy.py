@@ -1,5 +1,7 @@
 """Schema 1 predecessor challenges. Only the synthetic file set is edited."""
 from copy import deepcopy
+import base64
+import hashlib
 import json
 import subprocess
 
@@ -162,6 +164,13 @@ def exercise(out, exe, baseline=False):
         folder.mkdir()
         for suffix, doc in (("", new), (".bak", old)):
             (folder / (path.name + suffix)).write_text(json.dumps(doc, ensure_ascii=False), encoding="utf8")
+
+        # Independent oracle from the seed bytes and approved original destination.
+        def digest(data):
+            return base64.b64encode(hashlib.sha256(data).digest()).decode()
+        destination = digest((new["Key"] + "\n" + str(folder / path.name)).encode())
+        parts = [digest(json.dumps(d, ensure_ascii=False).encode()) for d in (new, old)]
+        (folder / "review").write_text(digest(("Legacy/1/" + destination + "\n" + "\n".join(parts)).encode()))
 
     def evidence(name):
         return {f.name: f.read_bytes() for f in (root / name).glob(path.name + "*")

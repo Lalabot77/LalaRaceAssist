@@ -29,7 +29,7 @@ def main():
     shutil.copy2(args.newtonsoft, out / "Newtonsoft.Json.dll")
     (out / "Qualification.csproj").write_text(r"""<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 <PropertyGroup>
- <TargetFrameworkVersion>v4.8</TargetFrameworkVersion><LangVersion>7.3</LangVersion>
+ <DefineConstants>ENGINEER_FIXTURE</DefineConstants><TargetFrameworkVersion>v4.8</TargetFrameworkVersion><LangVersion>7.3</LangVersion>
  <PlatformTarget>x86</PlatformTarget><OutputType>Exe</OutputType><Optimize>true</Optimize>
  <AssemblyName>Qualification</AssemblyName><StartupObject>EngineerRegression</StartupObject>
  <OutputPath>out\</OutputPath><TreatWarningsAsErrors>true</TreatWarningsAsErrors>

@@ -40,7 +40,7 @@ namespace LaunchPlugin
         }
     }
 
-    internal sealed class EngineerStore
+    internal sealed partial class EngineerStore
     {
         private readonly string _path, _key;
         internal readonly string Destination;
@@ -147,6 +147,7 @@ namespace LaunchPlugin
             Require(Hash(Bytes("")) == primary && Hash(Bytes(".bak")) == backup &&
                 Hash(Bytes(".tmp")) == temporary);
             Require(JournalMatches());
+            CheckProof();
         }
 
         // Compare the whole chain against the verified cold read without
@@ -195,11 +196,17 @@ namespace LaunchPlugin
             last = null;
             Pending open = null;
             bool failed = false;
+            long length = 0;
+            _sequence = 0;
+            _pendingMatched = false;
+            _latest = null;
+            _outcome = null;
             if (journal == null) return null;
             Require(journal.Length > 0 && journal.EndsWith("\n", StringComparison.Ordinal));
             foreach (var line in journal.Substring(0, journal.Length - 1).Split('\n'))
             {
                 Require(line.Length > 45 && line[44] == ' ');
+                length += Utf8.GetByteCount(line) + 1;
                 string value = line.Substring(45);
                 Require(!failed || value == Committed);
                 failed = false;
@@ -212,6 +219,7 @@ namespace LaunchPlugin
                     Require(open != null && open.Destination == Destination && open.Id != Guid.Empty &&
                         _spent.Add(open.Id) && open.After != null && open.After != open.Before &&
                         value == PendingTag + JsonConvert.SerializeObject(open));
+                    ObservePending(open, length, digest);
                     if (_chain == null)
                     {
                         _primary = open.Before;
@@ -225,6 +233,7 @@ namespace LaunchPlugin
                 else
                 {
                     Require(value == Committed || value == Refused || value == Failed);
+                    _outcome = value;
                     if (value == Committed)
                     {
                         _backup = _primary;
@@ -327,12 +336,15 @@ namespace LaunchPlugin
                 JsonConvert.SerializeObject(current.Gaps.Take(prior.Gaps.Count)) == JsonConvert.SerializeObject(prior.Gaps));
         }
 
-        internal EngineerEvent Read(string key)
+        internal EngineerEvent Read(string key, bool firstUse = false, string legacyProof = null,
+            Func<bool> current = null)
         {
+            Stop();
+            Require(key == _key);
+            using (OwnContinuity())
             using (Own())
             {
-                Stop();
-                Require(key == _key);
+                ReadProof();
                 _spent.Clear();
                 _plans.Clear();
                 _chain = _primary = _backup = null;
@@ -341,6 +353,11 @@ namespace LaunchPlugin
                 var journal = Bytes(".journal");
                 _journal.SetLength(0);
                 if (journal != null) _journal.Write(journal, 0, journal.Length);
+                if (_proof != null && _proof.Length > _journal.Length)
+                {
+                    Hold = "Historical restoration detected";
+                    throw new InvalidDataException(Hold);
+                }
                 var open = Replay(journal == null ? null : Utf8.GetString(journal), out var last);
                 Require(Bytes(".tmp") == null);
                 var doc = primary == null ? null : Decode(primary, key);
@@ -379,12 +396,22 @@ namespace LaunchPlugin
                     _plans.Add(doc.Recovery.PlanId);
                     foreach (var action in doc.Recovery.Audit) _spent.Add(action.Request);
                 }
-                if (open != null)
+                if (current != null) Require(current());
+                bool finalise = InspectContinuity(firstUse, legacyProof, primary, backup);
+                if (open != null || finalise)
                 {
+                    Require(finalise);
                     Verify(_primary, _backup, null);
-                    Append(Committed);
+                    if (current != null) Require(current());
+                    if (open != null)
+                    {
+                        Append(Committed);
+                        Verify(_primary, _backup, null);
+                    }
+                    Advance(Committed, _latest);
                     Verify(_primary, _backup, null);
                 }
+                Hold = null;
                 _head = doc;
                 _blocked = false;
                 // The writer's predecessor must never alias mutable session history.
@@ -429,15 +456,18 @@ namespace LaunchPlugin
         // The supplied callback enters the owner monitor only for the final
         // validation and admission. Neither monitor follows the reservation out.
         internal bool Write(EngineerEvent snapshot, EngineerCheckpoint retired, EngineerFrame origin, long? epoch,
-            string acknowledgement, string kind, Func<EngineerWrite, IEngineerAdmission> admit)
+            string acknowledgement, string kind, Func<EngineerWrite, IEngineerAdmission> admit,
+            Func<bool> current = null)
         {
             Require(!Blocked && epoch.HasValue == (admit != null));
+            using (OwnContinuity())
             using (Own())
             {
                 Verify(_primary, _backup, null);
                 Require(snapshot.Proposal?.Store == this && snapshot.Proposal.Id == snapshot.Transaction &&
                     snapshot.Transaction != Guid.Empty && _spent.Add(snapshot.Transaction));
                 Require(origin == null || origin.Event + "/" + origin.Entry == _key);
+                if (current != null) Require(current());
                 byte[] bytes = Utf8.GetBytes(snapshot.Encode());
                 var doc = Decode(bytes, _key);
                 string payload = Hash(bytes);
@@ -451,13 +481,20 @@ namespace LaunchPlugin
                 Verify(_primary, _backup, payload);
                 Append(PendingTag + JsonConvert.SerializeObject(pending));
                 Verify(_primary, _backup, payload);
+                _sequence = checked(_sequence + 1);
+                Advance("P", pending);
+                Verify(_primary, _backup, payload);
                 using (var admission = admit?.Invoke(prepared))
                 {
-                    if (admission == null && admit != null)
+                    if (admit != null ? admission == null : current != null && !current())
                     {
                         Verify(_primary, _backup, payload);
                         Append(Refused);
+                        Verify(_primary, _backup, payload);
+                        Advance(Refused, pending);
+                        Verify(_primary, _backup, payload);
                         File.Delete(_path + ".tmp"); // only our positively refused preparation
+                        Hold = null;
                         return false;
                     }
                     try
@@ -472,6 +509,7 @@ namespace LaunchPlugin
                     {
                         // Even a thrown Replace may have installed the new primary.
                         // Leave the pending record intact if the journal itself changed.
+                        CheckProof();
                         if (JournalMatches()) Append(Failed);
                         throw;
                     }
@@ -479,6 +517,9 @@ namespace LaunchPlugin
                     Verify(payload, _primary, null);
                     _backup = _primary;
                     _primary = payload;
+                    Advance(Committed, pending);
+                    Verify(_primary, _backup, null);
+                    Hold = null;
                     _head = doc;
                     if (doc?.Recovery != null) _plans.Add(doc.Recovery.PlanId);
                     return true;
