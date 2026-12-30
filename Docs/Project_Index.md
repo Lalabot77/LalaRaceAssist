@@ -1,5 +1,7 @@
 # Project Index
 
+[H2H selection and withdrawal](Subsystems/Race_Awareness/H2H.md#target-behavior) · [CORE 031A evidence and native gates](../Tools/H2H031A/README.md)
+
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)
