@@ -1,3 +1,7 @@
+## CORE 031 — Competition Classification and Zero-ID Investigation (#881)
+
+Internal only. [Source audit and UKSIM evidence request](Audits/Competition_031/README.md) and [offline characterization](../../Tools/Classification031/README.md) distinguish official positions from eligible membership. Retain current authority gates. Track empty H2H selectors under #1050. No production, export or package change.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
