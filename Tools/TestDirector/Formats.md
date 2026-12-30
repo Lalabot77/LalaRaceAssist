@@ -1,0 +1,66 @@
+# Test Director 004B data formats
+
+All files are UTF-8 JSON except the plain text report. Use the [working library](examples/library.json) as an authoring template. **Open JSON** accepts all three schemas. **Import library** in the editor accepts only a library. Definitions are data. Text is displayed literally. There is no expression evaluator, command field, script hook or simulator action path.
+
+## Libraries and campaigns
+
+The root is an object with exactly `schema` = `lala.library/1` and `cards` = an array of 1–40 ordered campaign definitions. Each card is one reusable sequence. All named keys are required, including nullable fields. Unknown fields, duplicate keys, duplicate IDs, unsupported versions and invalid values reject the file before replacing the loaded data. IDs are case-sensitive, 1–80 characters, start with an ASCII letter or digit and otherwise allow letters, digits, dots, underscores and hyphens. Keep IDs stable across edits. New cards and duplicated points get new IDs. Increment the card revision when authoring a changed definition externally.
+
+| Card key | Meaning |
+|---|---|
+| id, revision | Unique card ID in this library and integer 1–999999. The editor increments changed existing cards once per apply or export. |
+| title, description | Title up to 80 characters, description up to 500, possibly empty. |
+| points | 1–100 points with distinct IDs within this card. At least one must be enabled. Order is execution order. |
+
+| Point key | Meaning |
+|---|---|
+| id, title | Point ID and tab caption, up to 60 characters for the caption. |
+| instruction, initial, expected | Required nonblank strings of at most 500, 1000 and 1000 characters respectively. Initial conditions are read by the driver. The application does not infer physical state. |
+| enabled, ack | Booleans. Disabled points are preserved but skipped. If ack is true, acknowledge before scoring or choose inconclusive. |
+| limitSec | Integer 0–86400. Zero turns the deadline off. Active time starts at acknowledgement when required, otherwise on entry. The exact deadline expires to INCONCLUSIVE. |
+| condition | Null for driver assessment or one numeric synthetic comparison using the object below. |
+
+```json
+{
+  "key": "Pit.Box.ElapsedSec",
+  "unit": "s",
+  "target": 20,
+  "tolerance": 0.5,
+  "sample": 21.4,
+  "maxAgeSec": 3
+}
+```
+
+The key and unit are labels up to 100 and 24 characters. Target, nonnegative absolute tolerance and optional example value are finite JSON numbers of magnitude at most 1,000,000,000. Use null for an empty sample. Maximum age is an integer 1–3600 seconds. Values are parsed as browser numbers. Comparison uses their decimal representations with inclusive endpoints and no unit conversion.
+
+**Synthetic evidence starts at submission.** The operator supplies a simulated reading and its age at that instant. The example value alone does nothing. Age is rounded up to whole milliseconds. The key and unit must match this condition. The sample must be valid, present, within the age limit and no older than the current attempt, required acknowledgement or latest resume. A missing, invalid, stale or out-of-window reading is logged without a verdict. A qualifying reading within tolerance passes and advances. One outside tolerance fails and waits for NEXT or REPEAT. No manual PASS can override automatic checks. The trial does not validate the real property, display, source freshness or driver claim.
+
+[Parameter inventory](../../Docs/Internal/SimHubParameterInventory.md) and [Race Engineer](../../Docs/Subsystems/Race_Engineer.md) supply names and meaning. Every value in the examples is invented for the exercise. Short keys omit the LalaLaunch prefix.
+
+| Example | Reference and unit |
+|---|---|
+| Fuel | `Fuel.LiveFuelPerLap_Stable` in L/lap, with fuel units cross-checked against [Strategy](../../Docs/Features/Strategy_System.md). No live-source inference. |
+| Service | `Pit.Box.ElapsedSec` in seconds. |
+| Competitor | `RE.Ahead.PaceDeltaSec` in s/lap, rival minus team. |
+| Stint | `RE.StintLaps` in laps. |
+| Race distance | `synthetic.completedLaps` is deliberately fictional. Manual traffic, plan, stop and display checks use no invented production exports. |
+
+## Portable session and results
+
+[Save session](examples/interrupted.json) uses `lala.session/1`. [JSON results](examples/results.json) uses `lala.results/1` and opens directly in REVIEW. Both contain a complete checkpoint. An incomplete results file can return to its original mode on hold. The [human report](examples/report.txt) is an assessment aid and cannot restore a run.
+
+| Root key | Content |
+|---|---|
+| schema, limits | Version string and the application’s fixed evidence limitation statement. |
+| id, mode, metadata | Stable local session ID, DIRECT or OBSERVE, and vehicle, circuit and label strings of at most 120 characters each. REVIEW is a view. |
+| card | Entire original card, including revision, disabled points, exact order and conditions. No lookup in the current library. |
+| state | elapsedMs, held, ended and position (point ID or null). A saved active run is always held. |
+| events | Append-order records, beginning with START. Each records seq, session, point ID or null, attempt ID or null, ISO UTC timestamp utc, cumulative active ms, type, data and outcome. The timeline displays newest first and the file stores oldest first. |
+| results | DIRECT rows in original order with point, title, expected, condition, status and attempts. OBSERVE has no scored rows. Latest attempt sets the row status. Earlier attempts remain. DISABLED is separate from OUTSTANDING. |
+
+Attempt IDs are 1-based across the session. The on-screen attempt count is per point. Each attempt has id, point, start, ackAt, expected, assessment, actual, result and finished. Times are active milliseconds or null. Assessment identifies manual, synthetic automatic or time limit. Null result remains outstanding. PASS, FAIL and INCONCLUSIVE are distinct terminal outcomes.
+
+- START, ACK, NEXT, REPEAT, HOLD, RESUME, END, TIMEOUT, SAVE, OPEN and MARK use empty data objects. MARK never records plugin receipt. The event causing a transition stays attached to its originating attempt.
+- SAMPLE carries key, unit, value or null, ageMs, quality (valid or invalid) and source (synthetic). OBSERVATION carries key, value text with units and synthetic source. ASSESS carries result and actual. NOTE carries note, reference and attempt ID or null for the session.
+- Active time uses the page monotonic clock. UTC records when the event was logged. Browser scheduling can delay display. Held, closed and ended intervals add no active time. OPEN does not advance the timer. RESUME keeps the remaining allowance and any prior acknowledgement but requires a new sample. No old sample is automatically reevaluated.
+- Import replays each event in order and compares regenerated IDs, timing, decisions, result rows and checkpoint against the file. Inconsistencies reject the import. This verifies internal consistency only. Preserve the source file independently. Import limits are 32 MiB, fewer than 20 nesting levels and 50,000 session events. Use short sessions and export regularly. There is no long-run capacity qualification.

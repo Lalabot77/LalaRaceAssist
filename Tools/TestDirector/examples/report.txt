@@ -1,0 +1,63 @@
+LALA  /  TEST DIRECTOR     DIRECT
+Standalone offline exercise. Observations are synthetic or manual. MARK is a local annotation only. No simulator, plugin or dashboard qualification.
+
+Strategy exercise · McLaren 720S GT3 Evo / Lime Rock Classic
+Session d45651829cb8c3f465d56343ba1a8c05 · Ended · 9800 active ms
+Card Strategy (strategy v1)
+Fuel, stint planning, pit service and race distance.
+
+PASS  /  Fuel burn [fuel]
+Check the fuel burn
+Initial: Dry stint · three clean laps. Use the synthetic fuel sample on the right.
+Expected: The stable burn should be within 0.05 L/lap of 2.60 L/lap.
+Fuel.LiveFuelPerLap_Stable = 2.6 ± 0.05 L/lap · age ≤ 5 s
+  A1 · PASS · synthetic automatic · Actual: 2.55 L/lap · ACK: 0 ms
+
+PASS  /  Stint plan [stint]
+Review the remaining stints
+Initial: Synthetic plan · current stint in progress, two more stints scheduled.
+Expected: The plan shows two future stints and lists the current stint separately.
+Manual assessment
+  A2 · PASS · manual · Actual: Two future stints shown separately · ACK: 3500 ms
+
+FAIL  /  Pit service [service]
+Compare the service timer
+Initial: Synthetic stop · the supplied 21.4 s sample is deliberately outside the expected range.
+Expected: The in-box timer reads 20.0 s ± 0.5 s at this checkpoint.
+Pit.Box.ElapsedSec = 20 ± 0.5 s · age ≤ 3 s
+  A3 · FAIL · synthetic automatic · Actual: 21.4 s · ACK: —
+  A4 · FAIL · synthetic automatic · Actual: 21.4 s · ACK: —
+
+INCONCLUSIVE  /  Race distance [distance]
+Verify the final lap count
+Initial: Synthetic 30-lap event · final classification missing. Try submitting the blank sample.
+Expected: Look for 30 completed laps. Record inconclusive if the classification is missing.
+synthetic.completedLaps = 30 ± 0 laps · age ≤ 5 s
+  A5 · INCONCLUSIVE · manual · Actual: Evidence insufficient · ACK: —
+
+TIMELINE  /  UTC · ACTIVE MS · POINT / ATTEMPT
+2026-12-30T13:00:04.500Z  +0  fuel / A1 · START
+2026-12-30T13:00:04.500Z  +0  fuel / A1 · ACK
+2026-12-30T13:00:08.000Z  +3500  fuel / A1 · SAMPLE · Synthetic · Fuel.LiveFuelPerLap_Stable = missing L/lap · age 0 ms · valid · MISSING
+2026-12-30T13:00:08.000Z  +3500  fuel / A1 · SAMPLE · Synthetic · Fuel.LiveFuelPerLap_Stable = 2.55 L/lap · age 6000 ms · valid · STALE
+2026-12-30T13:00:08.000Z  +3500  fuel / A1 · SAMPLE · Synthetic · Fuel.LiveFuelPerLap_Stable = 2.55 L/lap · age 0 ms · invalid · INVALID
+2026-12-30T13:00:08.000Z  +3500  fuel / A1 · SAMPLE · Synthetic · Fuel.LiveFuelPerLap_Stable = 2.55 L/lap · age 0 ms · valid · PASS
+2026-12-30T13:00:08.000Z  +3500  stint / A2 · ACK
+2026-12-30T13:00:08.000Z  +3500  stint / A2 · MARK · Local annotation only
+2026-12-30T13:00:08.000Z  +3500  stint / A2 · ASSESS · Manual · Two future stints shown separately · PASS
+2026-12-30T13:00:08.000Z  +3500  stint / A2 · NEXT
+2026-12-30T13:00:11.000Z  +6500  service / A3 · SAMPLE · Synthetic · Pit.Box.ElapsedSec = 21.4 s · age 0 ms · valid · FAIL
+2026-12-30T13:00:11.000Z  +6500  service / A3 · NOTE · Sample exceeds the upper bound by 0.9 s. · Evidence: fixture/service-01
+2026-12-30T13:00:11.000Z  +6500  service / A3 · REPEAT · FAIL → attempt 4
+2026-12-30T13:00:13.000Z  +8500  service / A4 · HOLD
+2026-12-30T13:00:16.500Z  +8500  service / A4 · RESUME
+2026-12-30T13:00:17.800Z  +9800  service / A4 · SAVE · Session export requested
+2026-12-30T13:01:31.000Z  +9800  service / A4 · OPEN · Session file reopened
+2026-12-30T13:03:31.000Z  +9800  service / A4 · RESUME
+2026-12-30T13:03:31.000Z  +9800  service / A4 · SAMPLE · Synthetic · Pit.Box.ElapsedSec = 20 s · age 1000 ms · valid · OUTSIDE ATTEMPT
+2026-12-30T13:03:31.000Z  +9800  service / A4 · SAMPLE · Synthetic · Pit.Box.ElapsedSec = 21.4 s · age 0 ms · valid · FAIL
+2026-12-30T13:03:31.000Z  +9800  service / A4 · NEXT
+2026-12-30T13:03:31.000Z  +9800  distance / A5 · SAMPLE · Synthetic · synthetic.completedLaps = missing laps · age 0 ms · valid · MISSING
+2026-12-30T13:03:31.000Z  +9800  distance / A5 · ASSESS · Manual · Evidence insufficient · INCONCLUSIVE
+2026-12-30T13:03:31.000Z  +9800  distance / A5 · NEXT
+2026-12-30T13:03:34.500Z  +9800  distance / A5 · SAVE · Session export requested

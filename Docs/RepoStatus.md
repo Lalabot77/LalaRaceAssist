@@ -1,3 +1,7 @@
+## WORKFLOW 004B — Standalone Test Cards and Session Report
+
+**OWNER REVIEW** · [Development-only companion](../Tools/TestDirector/README.md) · [Offline Chromium verification](Reviews/2026-12-30_Test_Director_004B/README.md) under #881. Synthetic and manual assessments only. No SimHub or physical device verification. No change to production or replay status.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

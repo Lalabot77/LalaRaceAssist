@@ -1,5 +1,7 @@
 # Project Index
 
+[WORKFLOW 004B — Standalone Test Cards and Session Report](../Tools/TestDirector/README.md) · [Illustrated offline review](Reviews/2026-12-30_Test_Director_004B/README.md) · [Data formats](../Tools/TestDirector/Formats.md) · development only.
+
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)

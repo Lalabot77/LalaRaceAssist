@@ -1,3 +1,7 @@
+## WORKFLOW 004B — Standalone Test Cards and Session Report (#881)
+
+Internal development tool only. [Standalone HTML](../../Tools/TestDirector/README.md) adds offline cards, synthetic comparisons, an editor, resumable sessions and reports. [Browser evidence](../Reviews/2026-12-30_Test_Director_004B/README.md). Local MARK only. No SimHub, replay, dashboard, Snapshot, profile or release behaviour change.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.
