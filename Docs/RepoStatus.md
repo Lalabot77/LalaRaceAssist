@@ -1,3 +1,7 @@
+## CORE 034 — Repository Consolidation, Integration Governance and Programme Recovery
+
+**OWNER REVIEW · Internal only.** [Integration evidence](Internal/Programme_Consolidation_012/Integration/README.md) compares accepted main a0c7a370 and development 030F. No change to production, deployment, branch policy or acceptance. Retain all holds.
+
 ## TASK 018E — CORE — Runtime Termination Reliability
 
 **OWNER REVIEW** · [STOP → Live](../Tools/Snapshot/Termination.md) from accepted #1010 at `528ebd8a`. The 019G Live call followed process exit. One short UKSIM control confirmed Live 7.576 s after STOP. The new supervised cutoffs have isolated coverage only. Preserve the invalid campaign, separate shutdown fault, #919 service gates and all nine holds.

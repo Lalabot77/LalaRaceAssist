@@ -1,5 +1,7 @@
 # Project Index
 
+[Current programme and allocations](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) · [CORE 034 integration register](Internal/Programme_Consolidation_012/Integration/README.md) · [Proposed governance](Internal/Programme_Consolidation_012/Integration/Governance.md)
+
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)
@@ -8,7 +10,7 @@
 
 [CORE 015 evidence and housekeeping](Internal/Programme_Consolidation_012/22_Evidence_015.md) · [Desktop results](Internal/Programme_Consolidation_012/16_Desktop_Acceptance_013.md) · [Laptop closeout](Internal/CORE_Task_014_Laptop_Verification.md) · [Pit-cycle research](Reviews/2026-12-18_Pit_Cycle_017/README.md)
 
-[Current programme status · CORE 015 / #881](Internal/Programme_Consolidation_012/Programme_Status.md) · [Windows acceptance register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) · [Candidate decisions and desktop-only campaign](Internal/Programme_Consolidation_012/18_Decisions_015.md) · [Task 018 desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) · [Correction packages](Internal/Programme_Consolidation_012/19_Corrections_015.md) · [Repository audit](Internal/Programme_Consolidation_012/20_Repository_015.md)
+[Programme history · CORE 015 / #881](Internal/Programme_Consolidation_012/Programme_Status.md) · [Windows acceptance register](Internal/Programme_Consolidation_012/17_Acceptance_015.md) · [Candidate decisions and desktop-only campaign](Internal/Programme_Consolidation_012/18_Decisions_015.md) · [Task 018 desktop acceptance](Internal/Programme_Consolidation_012/21_Strategy_Desktop_015.md) · [Correction packages](Internal/Programme_Consolidation_012/19_Corrections_015.md) · [Repository audit](Internal/Programme_Consolidation_012/20_Repository_015.md)
 
 [TASK 011 — MSG V2 Development Recovery](Internal/Audits/Messaging_Recovery_011/README.md) · [Isolated messaging checks](Internal/Audits/Messaging_Recovery_011/Evidence.md)
 
