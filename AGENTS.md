@@ -19,8 +19,9 @@ Use [the contract](Docs/Internal/CODEX_CONTRACT.txt) §§1a–1d and `Docs/Inter
 
 ## Git and build rules
 
-* Start new branches from current `origin/main`. Continue verified candidates on their own branches. Use independent worktrees for concurrent tasks. Never develop on main.
-* Follow standing project authority in `Docs/Internal/CODEX_CONTRACT.txt` §1a. Task branch commits and pushes are authorised within scope. Merging to `main` requires explicit user approval.
+* Follow [contract §1a](Docs/Internal/CODEX_CONTRACT.txt) and check [activation on #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) before branching. Until activation use current `origin/main` for new work. After activation start shared plugin topics at the verified approved `origin/codex/881-racing-dev` revision and target that branch. Use independent worktrees. Never implement directly on either shared branch.
+* Use accepted main for production emergencies, the approved separate baseline for independent tools and verified candidate lines for expressly authorised continuations. [Governance and checkpoint](Docs/Internal/Programme_Consolidation_012/Integration/Governance.md) govern sequential intake and rollback. #1046 is a rolling comparison only. DO NOT MERGE. Report branch and worktree disposition separately at closeout.
+* Follow standing project authority in `Docs/Internal/CODEX_CONTRACT.txt` §1a. Task branch commits and pushes are authorised within scope. Each integration requires its own authority. Merging to `main` requires explicit user approval.
 * Keep the target framework at .NET Framework 4.8 and use the explicitly configured C# 7.3 language version.
 * For builds, locate the installed Visual Studio `MSBuild.exe` (for example with `vswhere`) and use it as the authoritative engine for this classic WPF/.NET Framework solution. Do not treat `dotnet build` as authoritative unless it independently produces the WPF-generated code and passes.
 * Report verification separately at four levels: compilation, automated logic tests, static/integration checks, and manual SimHub runtime checks. Never claim SimHub runtime verification unless the plugin was actually loaded and exercised in SimHub.

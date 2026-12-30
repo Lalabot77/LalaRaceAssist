@@ -1,20 +1,34 @@
 # Programme status · 30 December 2026
 
-**CORE 034 — Repository Consolidation, Integration Governance and Programme Recovery · OWNER REVIEW** · [Integration register](Integration/README.md) · [#881 decisions](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Draft #1060](https://github.com/Lalabot77/LalaRaceAssist/pull/1060)
+**CORE 034A — Racing DEV Governance Transition and Programme Restart · OWNER REVIEW** · [Register](Integration/README.md) · [#881 decisions](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · [Draft #1060](https://github.com/Lalabot77/LalaRaceAssist/pull/1060)
 
-Main a0c7a370 is accepted production. #1046 at 4247f5dd is the proposed shared development parent pending owner approval of the [transition](Integration/Governance.md). UKSIM reportedly retains 030E. All production holds continue. No Daytona readiness. Keep the main-origin rule until revised. CORE owns integration through Lala Dev Control Centre. Workstreams own requirements and technical review.
+Nine decisions approved. **Activation pending.** Until matching publication and owner activation on #881, keep the origin/main rule for new work and the pause on new shared implementation. Continue expressly assigned exceptions. The latest [activation and checkpoint](Integration/Governance.md) on #881 governs subsequent changes. CORE owns integration through Lala Dev Control Centre. All production holds continue. No Daytona readiness.
 
 ## Task allocation
 
-Reconcile each assignment with #881 at commissioning and closeout. Follow [contract §1d](../CODEX_CONTRACT.txt). [Exact candidates](Integration/pulls.csv) · [Issue actions](Integration/issues.csv) · [Next gates and environment assignments](Integration/Plan.md) · [Machine register](../Laptop_Development_Handover.md)
+Reconcile current and next numbers against #881 at commissioning and closeout. [Exact PRs](Integration/pulls.csv) · [Issue actions](Integration/issues.csv) · [Five phases and resource assignments](Integration/Plan.md) · [034B–D preparations](Integration/Administration.md) · [Host guidance](../Laptop_Development_Handover.md)
 
 |Workstream|Current and assigned work|Next independent|
 |---|---|---|
-|CORE|034 OWNER REVIEW. 023A restart separate. 024D/025C in DEV. 026J storage held. 027–029 transferred. 030F offline only. 031A/B and 032 pending. 033 investigation accepted, restoration P1. Only private retrospective 030 monitoring permitted during pause.|035|
-|STRATEGY|019M acceptance standby. 020A included in DEV. 020B service and learning evidence held. Preserve Algarve and all historical controls.|021|
-|ENGINEER|003H and 005B retained. 004F accepted offline. 004F1 approved awaiting allocation, then 004G and priority 008. Keep 006A separate. 007 requirements independent.|009|
-|DASH|002A foundations retained. 004B shelved. 005B installed reference, 005C offline. 005D awaits CORE 032. 006 deferred. 007 H2H identified, confirm reservation before allocation.|006 deferred, 007 proposed|
-|WORKFLOW|001B merged. 002IB6 blocked before deployment. Laptop 002IB6A RUNNING offline only. 002IB6B and later gates proposed. No runtime or multi-launch authority.|003 on hold|
+|CORE|034A governance publication pending. 034B–D prepared only. 030G commissioned separately, return pending. 030H follows. 033A–C P1. First practical DEV correction 023A. Preserve 031A/B, conservative 032, 026J and profile gates.|035|
+|STRATEGY|019M evidence held. 020A present on DEV. Prioritise 020B service investigation and independent representative learning review. Preserve #972, #1013 and Algarve.|021|
+|ENGINEER|004F offline accepted. 004F1 START FROM NOW approved dependent continuation awaiting allocation, then 004G and priority 008. Preserve 006A. 007 requirements and design may continue independently.|009|
+|DASH|#1015 separate. Preserve #1018 → #1038 → #1053. 004 shelved, 006 cosmetics deferred. 005D depends on 032. 007 H2H depends on 031A. Prioritise control availability and navigation.|Check #881 before any number beyond 007|
+|WORKFLOW|002IB6A OWNER REVIEW, offline 3/3 after blocked 002IB6. Installed idle unqualified. [004A Test Director](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8225404118) OWNER REVIEW, investigation only. 003 HOLD. 004B proposed only. 005 feasibility unallocated.|005 proposed, unallocated|
+
+### Verified GitHub references at 034A review
+
+|Remote branch|Verified commit|Use and dependency|
+|---|---|---|
+|main|a0c7a37041b4a420c2621bf3f466c76e8a8524d4|Accepted production via #1019|
+|codex/881-racing-dev|4247f5dd0df6403021310b763936a77961b9931b|030F approved initial candidate, offline. #1046 rolling comparison only. DO NOT MERGE.|
+|codex/1034-engineer-004f-continuity|449c25b30650a6831080045dd0b2b8689c117703|#1059 based on #1040. Approved 004F1 exception.|
+|codex/900-engineer-006-local-pit|4b98f31c60d56201ab4f4ac262fe29a0eeb5ca1f|#1041 on #1030, separate until 008|
+|codex/881-workflow-002d-development-plugin|d40dc244a55991d714696dc890d72d88df25d59d|#1021 retained tooling parent|
+|codex/881-workflow-002h-laptop|1c7709a125fc56498c494b0bdd541edfdb7cb52f|002IB6A laptop checkpoint, dependent PR only after technical acceptance|
+|codex/881-workflow-004a-test-director|cbfc2d4c2e5790e0d0c59e8a7e3c3e7df8850fa3|[Draft #1061](https://github.com/Lalabot77/LalaRaceAssist/pull/1061) · 004A from accepted main, retain independent analysis|
+
+[002IB6A evidence](https://github.com/Lalabot77/LalaRaceAssist/blob/1c7709a125fc56498c494b0bdd541edfdb7cb52f/Tools/LalaDevelopmentTools/Idle_002IB6A.md) advanced the laptop four commits from 88f33aff to 50 ahead of #1021. Preserve all seven attempts and prior rollback. [004A investigation](https://github.com/Lalabot77/LalaRaceAssist/blob/cbfc2d4c2e5790e0d0c59e8a7e3c3e7df8850fa3/Docs/Internal/Test_Director_004A.md) published during review. Preserve its independent index, changelog and allocation entries during future reconciliation. Use the [register](Integration/README.md#five-minute-review) for separate installed and Development Tools identities. #1060 continues 109df7ab4afbbf833ba70956a0d69844da914ab3. Its current publication SHA is recorded on #881.
 
 ## Historical decisions through 21 December 2026
 

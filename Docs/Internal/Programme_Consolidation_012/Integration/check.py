@@ -54,6 +54,42 @@ def require(condition, message):
         raise ValueError(message)
 
 
+STATUS_LABELS = {
+    "investigation": "analysis required",
+    "ready": "ready for implementation",
+    "development": "status:development",
+    "implemented": "status:implemented",
+    "verification": "verification required",
+    "owner-review": "status:owner-review",
+    "blocked": "blocked",
+    "deferred": "status:deferred",
+}
+
+
+def classifications(row):
+    owner = row["owner"]
+    require(owner in {"CORE", "STRATEGY", "DASH", "ENGINEER", "WORKFLOW"}, "Unknown owner")
+    require(row["proposed_stream_label"] == "stream:" + owner, "Workstream mismatch")
+    require(STATUS_LABELS.get(row["proposed_status"]) == row["proposed_status_label"],
+            "Implementation status mismatch")
+
+
+def live_refs(document):
+    """Parse only the live table. Earlier machine and qualification snapshots stay frozen."""
+    body = document.split("|Remote branch|Verified commit|Use and dependency|\n", 1)
+    require(len(body) == 2, "Missing current branch table")
+    refs = {}
+    for line in body[1].split("\n\n", 1)[0].splitlines()[1:]:
+        fields = line.split("|")
+        require(len(fields) == 5, "Malformed branch row " + line)
+        name, sha = fields[1:3]
+        require(name and name not in refs and re.fullmatch("[0-9a-f]{40}", sha),
+                "Invalid or duplicate live branch " + name)
+        refs[name] = sha
+    require("main" in refs and DEV in refs, "Missing production or DEV pin")
+    return refs
+
+
 def check(remote=False, publication=None):
     branches = index("branches", "branch")
     pulls = index("pulls", "pr")
@@ -88,6 +124,7 @@ def check(remote=False, publication=None):
         require(p["proposal"] and p["reason_and_gate"], n + " missing action")
     for n, row in issues.items():
         require(row["remaining_action"] and row["proposal"] and row["owner"], n + " incomplete")
+        classifications(row)
         priority = row["priority"]
         require((priority in row["labels"].split("|")) == (row["priority_action"] == "keep"),
                 n + " priority")
@@ -117,7 +154,14 @@ def check(remote=False, publication=None):
             else:
                 require((doc.parent / link.split("#")[0]).exists(), link)
     print(f"{len(issues)} issues, {len(pulls)} drafts, {len(branches)} branches, {len(recent)} recent PRs")
+    current = live_refs((HERE.parent / "Programme_Status.md").read_text(encoding="utf-8"))
+    for name, sha in current.items():
+        require(git("cat-file", "-t", sha) == "commit", name + " missing commit")
+        if name in expected:
+            require(git("merge-base", sha, expected[name]) == expected[name],
+                    name + " diverges from recorded history")
     if remote:
+        expected.update(current)
         if publication:
             name = pulls["1060"]["head"]
             require(re.fullmatch("[a-f0-9]{40}", publication) and

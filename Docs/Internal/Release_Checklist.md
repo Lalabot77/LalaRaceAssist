@@ -18,6 +18,9 @@
 
 ## 1) Release planning
 
+- [ ] Apply [integration governance](Programme_Consolidation_012/Integration/Governance.md). #1046 is the rolling comparison. DO NOT MERGE. Record the separate release PR, qualified tree, exact main parent and rollback. Distinguish DEV acceptance, Daytona acceptance and production release approval.
+- [ ] Verify the production build, loader, runtime and release payload have no dependency on Development Tools or Test Director. Exclude DEV and PREVIEW packages. Obtain separate approval for each main merge.
+
 - [ ] Define release scope in one sentence (what is included, what is intentionally excluded).
 - [ ] Triage known issues into:
   - [ ] **Blockers** (must fix before publish)

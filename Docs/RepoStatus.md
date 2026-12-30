@@ -1,3 +1,7 @@
+## CORE 034A — Racing DEV Governance Transition and Programme Restart
+
+[Programme register](Internal/Programme_Consolidation_012/Integration/README.md) · Nine decisions approved. Governance activation is pending matching main and DEV publication and an explicit #881 decision. No change to production, DEV implementation, packages, installed state or release acceptance.
+
 ## CORE 034 — Repository Consolidation, Integration Governance and Programme Recovery
 
 **OWNER REVIEW · Internal only.** [Integration evidence](Internal/Programme_Consolidation_012/Integration/README.md) compares accepted main a0c7a370 and development 030F. No change to production, deployment, branch policy or acceptance. Retain all holds.

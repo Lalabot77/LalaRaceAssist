@@ -4,6 +4,10 @@ Use for every Lala dashboard, overlay or widget change. Dashboard Management own
 
 [SimHub 9.13.11 experiment and images](../../Reviews/2026-12-17_Dash_Studio_Development/README.md) · [Engineer maintenance](../../Features/Race_Engineer_Dash_Studio.md) · [Audit](../../../Tools/Audit-Dashboard.py)
 
+## Priority metric assessment
+
+For each screen and phase identify the operator, the decision needed now, the primary metric and its authoritative source. Explain its position, size, contrast, units and freshness. Identify competing information and what can move to a subpage. Verify the hierarchy with unavailable, changing and extreme values, simultaneous warnings and automatic phase transitions. Preserve warning priority over routine metrics and check that overlays, navigation and return paths remain usable. DASH owns these presentation decisions. [Subsystem owners](../../Internal/Architecture_Guardrails.md#programme-boundaries) supply meaning and validity.
+
 ## Start from an editable copy
 
 1. Identify the accepted commit, ZIP and installed template. Confirm file equality or identify local edits before importing anything. The installed copy may contain the owner's only changes. Coordinate exclusive host use, stop replay and back up the closed host following [replay preflight](../../Internal/SimHub_Replay_Testing.md). Verify hashes. Preserve the installed DLL even for a visual test.
@@ -89,10 +93,10 @@ The Properties pane recommends a longer minimum update interval for slower data 
 
 ## Development dashboard retention
 
-Whenever Codex develops or modifies a dashboard, including DASH and RACE ENGINEER work, leave the latest development version installed in the owner’s SimHub `DashTemplates` folder on the authorised development machine for independent owner inspection. This controlled exception to routine restoration applies only to the retained dashboards.
+For authorised installed work preserve every production dashboard. UKSIM desktop retains one clearly versioned Strategy DEV and one clearly versioned Engineer DEV for owner review. Archive superseded development copies and optional PREVIEW packages outside the active UKSIM installation under the host allocation. The laptop may retain additional clearly versioned development and test dashboards. Never infer installation from a repository fixture.
 
 * Follow the [editable copy preflight](#start-from-an-editable-copy) under exclusive SimHub and Dash Studio allocation. Give the development copy a clear name such as `Strategy DEV` and a distinct identity. Preserve production dashboards and packages. Before each update compare the installed copy with the last recorded revision. If owner edits or identity conflicts are possible, preserve both versions and resolve the conflict before replacing anything. Retention never authorises overwriting owner changes.
-* Update that same development copy as work progresses. Preserve matching editable source and export packages. With the host closed, compare the installed definition and resources with the reviewed export before reporting retention as verified. Preserve separately authorised review variants. A separate `PREVIEW` is optional. Remove superseded temporary copies only with explicit authorisation.
+* Update that same development copy as work progresses. Preserve matching editable source and export packages. With the host closed, compare the installed definition and resources with the reviewed export before reporting retention as verified. Record the active and archived identities and verify recovery before any authorised move. Hold ambiguous copies for review. No blanket deletion. Supply a private illustrated PDF for host reviews, synchronised to owner-accessible storage where available. If unavailable record private retention and pending delivery.
 * In the existing task handover record the installed name, revision, matching export and required plugin version or candidate commit. Distinguish required and installed builds, flag unmet dependencies and identify provisional, simulated, incomplete or unverified functions for each variant. Keep private evidence out of GitHub. Without runtime access or allocation, record installation as outstanding and retention as unverified.
 * Retention grants no production acceptance or release approval. Follow the existing plugin deployment and recovery procedure even when the dashboard requires an unmerged build.
 
