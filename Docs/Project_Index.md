@@ -1,5 +1,7 @@
 # Project Index
 
+[ENGINEER 004E — Historical Restoration and Journal Scaling Architecture Review](Reviews/2026-12-30_Race_Engineer_004E/README.md) · [Offline evidence and proposed gates](Reviews/2026-12-30_Race_Engineer_004E/Qualification.md) · #1034
+
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)
