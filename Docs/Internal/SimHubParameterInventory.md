@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+[DASH 005C consumer matrix](../Reviews/2026-12-30_Strategy_Dash_005C/Authority.md) distinguishes native SessionLapsRemainEx from projected Fuel.LiveLapsRemainingInRace and its stable mirror. SessionType describes the session and stop class. Race.EndPhase and RaceFinish remain lifecycle authorities. No new export or snapshot grouping change. The proposed coherent header is unavailable.
+
 ## DASH 005 · development consumer only
 
 [Offline utility bindings](../Reviews/2026-12-28_Strategy_Dash_005/README.md) depend on CORE 027 at e860ca79. Only that candidate supplies `Pit.CustomMessageNN.Name` (string) and `Pit.CustomMessageNN.Configured` (bool) for 01–10. Its catalogue reports System.Object. Existing `CustomMessageNN` actions retain dispatch authority. These are dependency notes, not new registrations on this branch. No message body is consumed. DASH 005A reads `LalaLaunch.ShiftAssist.Enabled` (Boolean, read-only) from #1039 at 8e038d22. Missing or invalid values disable the existing ShiftAssistToggle target and display UNAVAILABLE. `ShiftAssist.State` is runtime-only. The #1036 native gate is open.

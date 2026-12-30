@@ -1,3 +1,7 @@
+## DASH 005C — Race Header Integrity (#904)
+
+Internal only. [Offline candidate and regression evidence](../Reviews/2026-12-30_Strategy_Dash_005C/README.md) cover the 44 Main pairs, shared Session and fixed examples. Extended leader count and explicit time-only clocks replace the ambiguous race display. The [CORE request](../Reviews/2026-12-30_Strategy_Dash_005C/Authority.md) remains a proposal. Preserve installed 005B and shelved 004B.
+
 ## TASK 005B — DASH — Native Verification Completion (#904)
 
 Internal only. [Native evidence and full exports](../Reviews/2026-12-28_Strategy_Dash_005/Completion.md) cover #1032, ENGINEER withdrawal, missing #1039, navigation, editor drift and independent import. Added retained-ID, installed-file and PREVIEW input checks. No dashboard member, plugin, production package or public contract changed.

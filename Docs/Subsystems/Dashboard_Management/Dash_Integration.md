@@ -1,5 +1,7 @@
 # Dash Integration
 
+[DASH 005C development header](../../Reviews/2026-12-30_Strategy_Dash_005C/Authority.md) uses the current declared lap cap and SessionLapsRemainEx including the leader’s current lap. Fuel projections remain separate. With both flags, TIME? marks an unresolved second rule. Explicit time-only races retain total hours. Staging uses scheduled values, expiry follows Race.EndPhase and the existing player snapshot selects results. Separate reads cannot guarantee one revision. The offline v0.5.1 pair has distinct identities from installed 005B.
+
 ## Development only · DASH 005
 
 [005B development pair and host evidence](../../Reviews/2026-12-28_Strategy_Dash_005/Completion.md) builds on draft #1018. Main mode stays instance-local. Host screen IDs own utility returns. Shared settings, driver controls, command feedback and learning remain plugin-owned. The candidate reads #1032 slot metadata and fails closed without it. ShiftAssist.State describes runtime, including Off without samples. Only the Boolean ShiftAssist.Enabled from #1039 supplies the saved switch. Without it Driver Dash Settings shows UNAVAILABLE and disables the ShiftAssistToggle tap. The retained PREVIEW is fixed and action-free. Dash Studio Save regenerated both root IDs and added unassigned key defaults to disabled PREVIEW faces. Recheck after editing. Use persistent navigation clear of the WPF title and navigation bars. Production packages and manifest are unchanged.
