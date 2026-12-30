@@ -1,3 +1,15 @@
+## CORE 034A4 — Racing DEV Governance Documentation Reconciliation (#881)
+
+Internal only · Carried the published #1060 policy and isolated reporting checks to a DEV topic. Reconciled [assignments and evidence](Programme_Consolidation_012/Programme_Status.md#task-allocation) while preserving functional telemetry parity and separate command authority. No change to calculations, exports, dashboard assets, packages or installation. Governance awaits separate approval.
+
+## CORE 034A — Racing DEV Governance Transition and Programme Restart
+
+Internal only · Aligned entry instructions, [activation and checkpoint procedure](Programme_Consolidation_012/Integration/Governance.md), task template, subsystem ownership, host retention, dashboard review, reporting and [five-phase restart](Programme_Consolidation_012/Integration/Plan.md). Prepared 034B–D without administrative execution. No runtime, export or packaging change.
+
+## CORE 034 — Repository Consolidation, Integration Governance and Programme Recovery
+
+Internal only · [#881 integration register](Programme_Consolidation_012/Integration/README.md), candidate and issue dispositions, read-only checks, proposed governance and qualification sequence. Reconciled allocations while retaining prior records. No runtime, package, export or user-facing changes.
+
 ## TASK 030F — CORE — Racing DEV Accounting, Learning and Finish Integrity
 
 [Offline Racing DEV continuation](Racing_DEV_030F.md) for #1046, #919, #886 and #1048. Require uninterrupted pit timing and retire each published in/out pair. Count completed physical boxes independently. Capture actual fuel and time at witnessed green and driver finish. Isolate traces and preserve v2 unavailable fields. Clear stale condition-specific sectors on PB replacement. Use the existing driver verdict for final PER LAP capture and delayed trace settlement. Added synthetic regressions. Installation and owner data remain unchanged.

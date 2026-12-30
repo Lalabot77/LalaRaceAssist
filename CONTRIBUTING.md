@@ -13,7 +13,8 @@ This project uses strict engineering discipline.
 
 ## Git and validation
 
-* Start new branches from current `origin/main`. Continue verified candidates on their own branches. Use independent worktrees for concurrent tasks. Never develop on main.
+* Follow [contract §1a](Docs/Internal/CODEX_CONTRACT.txt) and check [activation on #881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) before branching. Until activation use current `origin/main` for new work. After activation start shared plugin topics at the verified approved `origin/codex/881-racing-dev` revision and target that branch. Use independent worktrees. Never implement directly on either shared branch.
+* Use accepted main for production emergencies, the approved separate baseline for independent tools and verified candidate lines for expressly authorised continuations. [Governance and checkpoint](Docs/Internal/Programme_Consolidation_012/Integration/Governance.md) govern sequential intake and rollback. #1046 is a rolling comparison only. DO NOT MERGE. Report branch and worktree disposition separately at closeout.
 * Contract §1a authorises in-scope task commits, pushes and PRs. Use [the permissions guide](Docs/Internal/Codex_Permissions.md) for app controls. Batch owner decisions where practical. Each merge to main, remote deletion, destructive operation, material scope change, production acceptance and release needs explicit approval.
 * Keep the plugin target at .NET Framework 4.8 and use C# 7.3 as enforced by the project file.
 * Follow contract §8b. Check documentation statically. Build and test code changes. Explain any unavailable validation.
