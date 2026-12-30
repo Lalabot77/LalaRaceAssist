@@ -25,10 +25,53 @@ namespace LaunchPlugin
 
         // A new observation can carry the same raw 0:0 key. Retire the prior trace
         // without emitting a synthetic finish or writing an invented session ID.
+        // A visit requires witnessed entry and InBox in the same uninterrupted epoch.
+        // Disarm on departure so phase chatter and the lane exit cannot count it twice.
+        private static bool _visitOpen, _boxSeen;
+
+        private static void ClearPitVisit()
+        {
+            _visitOpen = _boxSeen = false;
+        }
+
+        internal static void DiscardPitVisit()
+        {
+            lock (Sync) ClearPitVisit();
+        }
+
+        internal static bool CompletedBoxVisit(string key, bool wasInLane, bool inLane,
+            bool inBox, bool leftBox)
+        {
+            lock (Sync)
+            {
+                if (!_greenSeen || _summaryEmitted || key != _activeSessionKey || (inBox && leftBox))
+                {
+                    ClearPitVisit();
+                    return false;
+                }
+                if (!wasInLane && inLane)
+                {
+                    // A first in-lane sample already in the stall can be a spawn.
+                    _visitOpen = !inBox;
+                    _boxSeen = false;
+                }
+                if (!_visitOpen) return false;
+                if (inLane && inBox) _boxSeen = true;
+
+                // Track position alone can select LeavingBox even on a drive-through.
+                if (inLane && !(_boxSeen && leftBox)) return false;
+
+                bool completed = wasInLane && _boxSeen;
+                ClearPitVisit();
+                return completed;
+            }
+        }
+
         internal static void RetireObservation()
         {
             lock (Sync)
             {
+                ClearPitVisit();
                 _greenSeen = false;
                 _activeSessionKey = _activeTraceFile = string.Empty;
             }
@@ -80,6 +123,7 @@ namespace LaunchPlugin
                 _validPaceLapTimeSumSec = 0.0;
                 _validFuelLapCountTotal = 0;
                 _validFuelUsedSumLiters = 0.0;
+                ClearPitVisit();
                 _maxPitStopIndexSeen = null;
 
                 var snapshot = BuildPlannerSnapshot(planner, presetName, carIdentifier, trackKey, sessionType);
@@ -251,7 +295,11 @@ namespace LaunchPlugin
                 _summary.CheckeredSeen = true;
                 _summary.IsReplay = isReplay;
                 _summary.ActualLapsCompleted = completedLaps;
-                _summary.ActualPitStops = _maxPitStopIndexSeen.HasValue ? _maxPitStopIndexSeen.Value : pitStopsDone;
+                // A completed exit can follow the last sampled lap and precede the finish callback.
+                _summary.ActualPitStops = pitStopsDone.HasValue && _maxPitStopIndexSeen.HasValue
+                    ? Math.Max(pitStopsDone.Value, _maxPitStopIndexSeen.Value)
+                    : pitStopsDone ?? _maxPitStopIndexSeen;
+                ClearPitVisit();
                 _summary.ActualAfterZeroSeconds = observedAfterZeroSeconds;
                 _summary.ActualFuelStartLiters = _fuelAtGreenLiters;
                 _summary.ActualFuelFinishLiters = double.IsNaN(fuelRemaining) ? (double?)null : fuelRemaining;

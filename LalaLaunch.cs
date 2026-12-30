@@ -11461,7 +11461,7 @@ namespace LaunchPlugin
             _conditionPace.Reset();
             _isWetMode = false;
             _carSaBestLapFallbackInfoLogged = false;
-            _summaryPitStopIndex = 0;
+            if (sessionTransitionReset) _summaryPitStopIndex = 0;
 
             _tyreLearnState = TyreLearnState.Idle;
             _tyreLearnStartSessionTimeSec = 0.0;
@@ -12702,6 +12702,15 @@ namespace LaunchPlugin
                 }
                 catch (Exception) { Engineer.Suspend(); }
             }
+            // Physical accounting precedes the driver latch even on the same callback.
+            bool? stall = TryReadNullableBool(stallSignal);
+            if (!flowContinuous || !onPitSurface || !stall.HasValue || (!inLane && stall.Value))
+                SessionSummaryRuntime.DiscardPitVisit();
+            else if (SessionSummaryRuntime.CompletedBoxVisit(_currentSessionToken, wasInLane, inLane,
+                stall.Value && _pit.CurrentPitPhase == PitPhase.InBox,
+                !stall.Value && _pit.CurrentPitPhase == PitPhase.LeavingBox))
+                _summaryPitStopIndex++;
+
             UpdateFinishTiming(
                 pluginManager,
                 data,
@@ -13474,9 +13483,6 @@ namespace LaunchPlugin
                 {
                     _pitDbg_CandidateSavedSec = lossSec;
                     _pitDbg_CandidateSource = (src ?? "direct").ToLowerInvariant();
-
-                    // PitStopIndex is 1-based: increment once per completed pit cycle (first stop => 1).
-                    _summaryPitStopIndex++;
 
                     Pit_OnValidPitStopTimeLossCalculated(lossSec, src);
                     FinalizePitDebriefIfReady(lossSec, src);
@@ -26221,7 +26227,7 @@ namespace LaunchPlugin
             // Existing numeric Summary contract. Only diagnostics can express unavailable.
             SessionSummaryRuntime.OnDriverCheckered(
                 _currentSessionToken, completedLaps, data.NewData?.Fuel ?? 0.0,
-                double.IsNaN(driverExtra) ? 0.0 : driverExtra, null,
+                double.IsNaN(driverExtra) ? 0.0 : driverExtra, _summaryPitStopIndex,
                 _engineer.Current.Replay == true, sessionTime, _actualFuel.Open);
         }
 
