@@ -82,7 +82,10 @@ namespace LaunchPlugin
         int classIdx=0, classFlags=0;
         long _lastSubSessionId;
 #if EPOCH
-        int _summaryPitStopIndex;
+        int _summaryPitStopIndex = 0;
+#if TERMINAL
+        static bool HasMeasuredFuel(PluginManager manager, double fuel) => IsFiniteNonNegative(fuel);
+#endif
         string car, track, CurrentTrackName="track";
         bool go,rolling;
         int winner=-1;
@@ -140,6 +143,10 @@ namespace LaunchPlugin
             _engineer.Current = new EngineerFrame { TeamRace=false, Spectating=!permitted, SessionState=phase,
                 Replay=playback, Entry="solo", Driving=permitted, Local=1, Active=1,
                 Received=System.Diagnostics.Stopwatch.GetTimestamp() };
+#if TERMINAL
+            _engineer.Current.Car = car;
+            _engineer.Current.TrackKey = track;
+#endif
             _driverAuthority.Observe(_engineer.Current);
             if (_driverAuthority.Revoked) _lastCompletedLapForFinish=-1;
             var manager=new PluginManager { Read=name=>Property(name,phase,checkered,remaining) };

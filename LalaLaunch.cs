@@ -7384,7 +7384,6 @@ namespace LaunchPlugin
         private bool _pitTyreControlLastIsOnTrackCar;
         private bool _pitTyreControlHasIsOnTrackCarSample;
 
-        private bool _summaryStartPending;
         private string _lastSeenCar = "";
         private string _lastSeenTrack = "";
         private string _lastSnapshotCar = string.Empty;
@@ -10224,6 +10223,7 @@ namespace LaunchPlugin
 
         public void End(PluginManager pluginManager)
         {
+            SessionSummaryRuntime.Interrupt();
             Engineer.Flush();
             // Shutdown behavior for launch traces is close/flush only.
             // Explicit runtime abort/invalid paths own discard decisions.
@@ -11605,8 +11605,7 @@ namespace LaunchPlugin
             _shiftAssistLearningEngine = new ShiftAssistLearningEngine();
             _lastFuelSessionType = string.Empty;
             ClearFuelSeeds();
-            SessionSummaryRuntime.RetireObservation();
-            _summaryStartPending = true;
+            SessionSummaryRuntime.Interrupt();
             ResetPitFuelControlSessionDefaults();
             ManualRecoveryReset("Session transition");
         }
@@ -12461,7 +12460,10 @@ namespace LaunchPlugin
                 _engineer.Current.Driving != true)
                 InvalidateGuidance("STALE");
             if (_driverAuthority.Revoked || !data.GameRunning || data.NewData == null || Settings == null || pluginManager == null)
+            {
+                SessionSummaryRuntime.Interrupt();
                 InterruptFuelMeasurements();
+            }
             if (_driverAuthority.Revoked)
             {
                 _pitFuelControlEngine?.ResetToOffStby();
@@ -12667,8 +12669,10 @@ namespace LaunchPlugin
                 InvalidateGuidance("STALE");
                 _pendingSmoothingReset = true;
             }
-            // Reuse CORE 021's continuity and outside re-arm. Cancel timing before
-            // PitEngine can interpret a broken lane observation as a completed exit.
+            UpdateSummaryFrame(pluginManager, data,
+                snapshotSessionValid && hasUsableSessionToken && !replayTransition &&
+                IsRaceSession(normalizedSnapshotSessionType), snapshotSessionState, sessionTime, completedLaps);
+            // Reuse CORE 021's outside re-arm. A broken observation cannot complete a timer.
             if (!flowContinuous) InterruptPitMeasurement();
             bool wasInLane = _pit.IsOnPitRoad;
             _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
@@ -13598,26 +13602,6 @@ namespace LaunchPlugin
                 ExecuteLaunchTimers(pluginManager, ref data);
             }
 
-            // A race can start in the menu before the driver's first qualified frame.
-            if (!sessionTypeChanged && hasUsableSessionToken &&
-                (string.IsNullOrEmpty(_lastFuelSessionType) || _summaryStartPending) &&
-                IsRaceSession(normalizedSnapshotSessionType))
-            {
-                _summaryStartPending = !_driverAuthority.Controls;
-                if (!_summaryStartPending) SessionSummaryRuntime.OnRaceSessionStart(
-                    _currentSessionToken,
-                    normalizedSnapshotSessionType,
-                    CurrentCarModel,
-                    CurrentTrackKey,
-                    CurrentTrackName,
-                    FuelCalculator?.SelectedPreset?.Name ?? string.Empty,
-                    FuelCalculator,
-                    pitSubject.Replay == true,
-                    data.NewData?.Fuel ?? 0.0,
-                    sessionTime);
-            }
-
-
             // Fuel model session-change handling (independent of auto-dash setting)
             if (sessionTypeChanged)
             {
@@ -13636,23 +13620,6 @@ namespace LaunchPlugin
                 }
 
                 QueueFuelRuntimeHealthCheck("session type change");
-
-                if (IsRaceSession(normalizedSnapshotSessionType))
-                {
-                    // NOTE: snapshot currently latched at Race session entry; will move to true green latch later
-                    _summaryStartPending = !_driverAuthority.Controls;
-                    if (!_summaryStartPending) SessionSummaryRuntime.OnRaceSessionStart(
-                        _currentSessionToken,
-                        normalizedSnapshotSessionType,
-                        CurrentCarModel,
-                        CurrentTrackKey,
-                        CurrentTrackName,
-                        FuelCalculator?.SelectedPreset?.Name ?? string.Empty,
-                        FuelCalculator,
-                        pitSubject.Replay == true,
-                        data.NewData?.Fuel ?? 0.0,
-                        sessionTime);
-                }
             }
 
             if (hasUsableSessionToken && !string.IsNullOrEmpty(normalizedSnapshotSessionType)) _lastFuelSessionType = normalizedSnapshotSessionType;
@@ -25792,6 +25759,95 @@ namespace LaunchPlugin
             );
         }
 
+        private void UpdateSummaryFrame(PluginManager manager, GameData data, bool eligible, int state,
+            double now, int laps)
+        {
+            var frame = _engineer.Current;
+            if (!eligible || !frame.Fresh || !frame.Replay.HasValue || (state >= 4 && !_driverAuthority.Samples))
+            {
+                SessionSummaryRuntime.Interrupt();
+                return;
+            }
+
+            const string telemetry = "DataCorePlugin.GameRawData.Telemetry.";
+            const string info = "DataCorePlugin.GameRawData.CurrentSessionInfo.";
+            // iRacing can expose -1 before the rolling field reaches the line.
+            if (laps == -1 && state <= 4) laps = 0;
+            bool starting = state == 4 && laps == 0;
+            bool checkered = starting && ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsCheckeredFlag");
+            bool go = starting && !checkered &&
+                (ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsStartGo") ||
+                 ReadFlagBool(manager, telemetry + "SessionFlagsDetails.IsGreen"));
+            if (starting)
+            {
+                double flags = SafeReadDouble(manager, telemetry + "SessionFlags", double.NaN);
+                if (flags >= int.MinValue && flags <= uint.MaxValue && flags == Math.Truncate(flags))
+                {
+                    checkered |= ((long)flags & 1L) != 0;
+                    go |= ((long)flags & 0x80000004L) != 0; // StartGo or Green
+                }
+            }
+            int slot = -1, count = -1;
+            if (state == 4 || state == 5)
+            {
+                int[] order = GetIntArray(manager, telemetry + "CarIdxPosition");
+                int[] completed = GetIntArray(manager, telemetry + "CarIdxLapCompleted");
+                int[] surfaces = GetIntArray(manager, telemetry + "CarIdxTrackSurface");
+                int first = order == null ? -1 : Array.IndexOf(order, 1);
+                if (first >= 0 && first == Array.LastIndexOf(order, 1) && completed != null &&
+                    first < completed.Length && surfaces != null && first < surfaces.Length && IsCarInWorld(surfaces, first))
+                {
+                    slot = first;
+                    count = completed[first];
+                }
+            }
+
+            bool green = SessionSummaryRuntime.ObserveFrame(_currentSessionToken,
+                frame.Car, frame.TrackKey, frame.Replay.Value, state, now, laps, go, slot, count, checkered);
+            SessionSummaryRuntime.SettleFinish(_currentSessionToken, laps, now,
+                frame.ResultLap == laps ? frame.ResultSeconds ?? 0 : 0, state == 6, frame.TimingEpoch);
+            if (!green) return;
+
+            // Only an explicit pair can select a comparison. Missing is not false.
+            bool? LimitFlag(string name)
+            {
+                string value = GetString(manager, info + name);
+                if (value == "1") return true;
+                if (value == "0") return false;
+                return bool.TryParse(value, out bool flag) ? flag : (bool?)null;
+            }
+
+            bool? timeFlag = LimitFlag("IsLimitedTime");
+            bool? lapFlag = LimitFlag("IsLimitedSessionLaps");
+            bool timed = timeFlag == true;
+            double length = double.NaN;
+            if (timeFlag.HasValue && lapFlag.HasValue && timeFlag != lapFlag)
+            {
+                string field = timed ? "SessionTime" : "SessionLaps";
+                length = SafeReadDouble(manager, info + "_" + field, double.NaN);
+                if (!(length > 0)) length = SafeReadDouble(manager, info + field, double.NaN);
+                if (!timed && (!(length > 0 && length <= int.MaxValue) || length != Math.Truncate(length) ||
+                    !FuelProjectionMath.ValidLapLimit((long)length))) length = double.NaN;
+            }
+            bool? wet = null;
+            if (FuelCalculator != null && length > 0)
+            {
+                bool observedWet = TryReadIsWetTyres(manager, out _, out _, out string source);
+                if (source != "unknown") wet = observedWet;
+            }
+            if (SessionSummaryRuntime.CaptureGreen(_currentSessionToken, CurrentTrackName, FuelCalculator,
+                SummaryFuel(manager, data), timed, timed ? length / 60.0 : length, wet))
+            {
+                _summaryPitStopIndex = 0;
+            }
+        }
+
+        private static double SummaryFuel(PluginManager manager, GameData data)
+        {
+            double fuel = data.NewData?.Fuel ?? double.NaN;
+            return HasMeasuredFuel(manager, fuel) ? fuel : double.NaN;
+        }
+
         private double ComputeObservedExtraSeconds(double finishSessionTime)
         {
             if (!_timerZeroSeen || !IsFiniteNonNegative(_timerZeroSessionTime) ||
@@ -26224,11 +26280,14 @@ namespace LaunchPlugin
                 $"session_remain_s={FormatSecondsOrNA(sessionTimeRemain)}");
             MaybeLogAfterZeroResult();
 
-            // Existing numeric Summary contract. Only diagnostics can express unavailable.
+            var finishFrame = _engineer.Current;
+            double? score = finishFrame.ResultLap == completedLaps ? finishFrame.ResultSeconds : null;
             SessionSummaryRuntime.OnDriverCheckered(
-                _currentSessionToken, completedLaps, data.NewData?.Fuel ?? 0.0,
+                _currentSessionToken, completedLaps, SummaryFuel(pluginManager, data),
                 double.IsNaN(driverExtra) ? 0.0 : driverExtra, _summaryPitStopIndex,
-                _engineer.Current.Replay == true, sessionTime, _actualFuel.Open);
+                finishFrame.Replay == true, sessionTime, _actualFuel.Open, !double.IsNaN(driverExtra),
+                score.HasValue ? (TimeSpan?)TimeSpan.FromSeconds(score.Value) : null,
+                LapPublication.Window, finishFrame.TimingEpoch);
         }
 
         private static string CompactPercent(string value)

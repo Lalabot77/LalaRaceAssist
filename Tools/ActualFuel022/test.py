@@ -26,7 +26,7 @@ assert (launch.index("_pit.Update(data,") < launch.index("_actualFuel.Observe(")
         < launch.index("SessionSummaryRuntime.OnFuelAdded(_currentSessionToken, _actualFuel.Litres)")
         < launch.index("UpdateFinishTiming(\n"))
 assert launch.count("SessionSummaryRuntime.OnFuelAdded(") == 1
-assert "_actualFuel.Open);" in launch
+assert "sessionTime, _actualFuel.Open, !double.IsNaN(driverExtra)" in launch
 phase = probe.source("RejoinAssistEngine.cs", None).split("public enum PitPhase")[1].split("}")[0]
 fixture = probe.source("Tools/Summary010/Fixture.cs.txt", None).split("    static class Fixture")[0]
 fixture += "    public enum PitPhase" + phase + "} }"
@@ -63,8 +63,8 @@ with tempfile.TemporaryDirectory(prefix="actual022-") as work:
                 expected["daytona"] += max(values) - min(values)
             else:
                 assert row[3:5] == [1, 1] and changes == [251770, 251866, 251937]
-    files = ["PitFuelMeasurement", "PitDebriefEngine"] + [f for f in probe.FILES if f.startswith("Session")]
-    subprocess.run([csc, "/nologo", "/langversion:7.3", "/optimize+", "/out:Probe.exe", "Inputs.cs",
+    files = ["PitFuelMeasurement", "PitDebriefEngine", "PlannerLiveSessionMatchHelper"] + [f for f in probe.FILES if f.startswith("Session")]
+    subprocess.run([csc, "/nologo", "/define:SUMMARY_971", "/langversion:7.3", "/optimize+", "/out:Probe.exe", "Inputs.cs",
                     HERE / "Cases.cs.txt", *(ROOT / (f + ".cs") for f in files)], cwd=path, check=True)
     subprocess.run([path / "Probe.exe"], cwd=path, check=True)
     with (path / "Logs/LalaPluginData/LalaSessionSummaries/SessionSummary.csv").open(

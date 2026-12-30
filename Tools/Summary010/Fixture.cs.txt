@@ -64,7 +64,7 @@ namespace LaunchPlugin
 
             planner.SelectedPreset.Name = "Late edit";
             planner.TotalFuelNeeded = 99;
-            S.OnDriverCheckered(key, 4, 1, 0, null, false, 405, TimeSpan.FromSeconds(100));
+            S.OnDriverCheckered(key, 4, 1, 0, null, false, 405, finalLapTime: TimeSpan.FromSeconds(100));
         }
 #endif
 

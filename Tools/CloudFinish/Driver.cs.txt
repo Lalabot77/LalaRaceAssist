@@ -19,8 +19,19 @@ namespace LaunchPlugin
 #if EPOCH
             public static void Interrupt() => global::LaunchPlugin.SessionSummaryRuntime.Interrupt();
             public static bool ObserveFrame(string key,string car,string track,bool replay,int state,
-                double now,int laps,bool go,int slot,int count) =>
-                global::LaunchPlugin.SessionSummaryRuntime.ObserveFrame(key,car,track,replay,state,now,laps,go,slot,count);
+                double now,int laps,bool go,int slot,int count,bool checkered=false) =>
+                global::LaunchPlugin.SessionSummaryRuntime.ObserveFrame(key,car,track,replay,state,now,laps,go,slot,count,checkered);
+#if TERMINAL
+            public static void SettleFinish(string key,int lap,double now,double score,bool retired,int epoch) =>
+                global::LaunchPlugin.SessionSummaryRuntime.SettleFinish(key,lap,now,score,retired,epoch);
+            public static void OnDriverCheckered(string key,int laps,double fuel,double extra,int? stops,bool replay,
+                double now,bool open,bool known,TimeSpan? lap,double window,int epoch)
+            {
+                Calls.Add($"{key}/{laps}/{fuel}/{extra:F1}/{now:F1}");
+                global::LaunchPlugin.SessionSummaryRuntime.OnDriverCheckered(key,laps,fuel,extra,stops,replay,
+                    now,open,known,lap,window,epoch);
+            }
+#endif
             public static bool CaptureGreen(string key,string name,FuelCalcs planner,double fuel,bool timed,
                 double length,bool? wet) =>
                 global::LaunchPlugin.SessionSummaryRuntime.CaptureGreen(key,name,planner,fuel,timed,length,wet);
@@ -37,7 +48,7 @@ namespace LaunchPlugin
             {
                 Calls.Add($"{key}/{laps}/{fuel}/{extra:F1}/{now:F1}");
 #if EPOCH
-                global::LaunchPlugin.SessionSummaryRuntime.OnDriverCheckered(key,laps,fuel,extra,stops,replay,now,lap,known);
+                global::LaunchPlugin.SessionSummaryRuntime.OnDriverCheckered(key,laps,fuel,extra,stops,replay,now,finalLapTime:lap,extraKnown:known);
 #else
                 global::LaunchPlugin.SessionSummaryRuntime.OnDriverCheckered(key,laps,fuel,extra,stops,replay,now);
 #endif

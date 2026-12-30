@@ -142,6 +142,8 @@ static class ProbeSink
                     script = "#define PARITY\n"+script
                 if shadow:
                     script = "#define SHADOW\n"+script
+                if "SessionSummaryRuntime.SettleFinish(" in launch:
+                    script = "#define TERMINAL\n"+script
                 if epoch:
                     script = "#define EPOCH\n"+script
                 (path/fixture.stem).write_text(script,encoding="utf-8")

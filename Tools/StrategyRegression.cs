@@ -1323,7 +1323,7 @@ internal static class StrategyRegression
 
     private static void CheckSummary(FuelCalcs p)
     {
-        // Use the real Race-entry latch. Direct the writer to a new temporary folder only.
+        // Exercise the low-level planner snapshot after admission. Direct the writer to a new temporary folder only.
         var runtime = typeof(FuelCalcs).Assembly.GetType("LaunchPlugin.SessionSummaryRuntime");
         var start = runtime.GetMethod("OnRaceSessionStart");
         var field = runtime.GetField("_summary", BindingFlags.NonPublic | BindingFlags.Static);

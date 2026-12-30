@@ -155,6 +155,9 @@ namespace LaunchPlugin
             p.winner=12;
             p.Tick(1110,-1,11,5,true);
 
+#if TERMINAL
+            Writer.Interrupt(); // host shutdown must flush the verified line without inventing a score
+#endif
             var logger=new SessionSummaryLogger(new SessionFileManager());
             var stamp=new DateTime(2030,1,1);
             string a=logger.ReserveTraceFile("Same","Same",stamp);
