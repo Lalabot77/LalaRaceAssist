@@ -3459,15 +3459,9 @@ namespace LaunchPlugin
             trackRecord.PitLaneLossLearningMode = "manual";
         }
 
-        if (IsPersonalBestAvailable && _loadedBestLapTimeSeconds > 0)
-        {
-            int pbMs = (int)(_loadedBestLapTimeSeconds * 1000);
-            if (saveWet)
-                trackRecord.BestLapMsWet = pbMs;
-            else
-                trackRecord.BestLapMsDry = pbMs;
-        }
-
+        // The PB shown by Strategy is a read-only projection. Re-saving it here
+        // could copy a different condition or truncate a verified millisecond.
+        // The profile PB writer owns score, provenance and sector replacement.
         var trackCondition = trackRecord.GetConditionMultipliers(saveWet);
         trackCondition.FormationLapBurnLiters = this.FormationLapFuelLiters;
         if (saveWet)

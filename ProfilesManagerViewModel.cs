@@ -163,23 +163,9 @@ namespace LaunchPlugin
 
             var pbText = isWetEffective ? ts.BestLapTimeWetText : ts.BestLapTimeDryText;
             SimHub.Logging.Current.Info($"[LalaPlugin:Pace] PB Updated ({(isWetEffective ? "wet" : "dry")}): {carName} @ '{ts.DisplayName}' -> {pbText}");
-            if (saved && sectorMs != null)
+            if (saved && ts.HasCompleteBestLapSectorDataForCondition(isWetEffective))
             {
-                bool hasAnySector = false;
-                int limit = Math.Min(6, sectorMs.Length);
-                for (int i = 0; i < limit; i++)
-                {
-                    if (sectorMs[i].HasValue && sectorMs[i].Value > 0)
-                    {
-                        hasAnySector = true;
-                        break;
-                    }
-                }
-
-                if (hasAnySector)
-                {
-                    SimHub.Logging.Current.Info($"[LalaPlugin:LapRef] Profile PB sectors persisted ({(isWetEffective ? "wet" : "dry")}) for {carName} @ '{ts.DisplayName}'.");
-                }
+                SimHub.Logging.Current.Info($"[LalaPlugin:LapRef] Profile PB sectors persisted ({(isWetEffective ? "wet" : "dry")}) for {carName} @ '{ts.DisplayName}'.");
             }
             return true;
         }

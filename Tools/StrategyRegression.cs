@@ -40,6 +40,7 @@ internal static class StrategyRegression
         {
             bool timedOnly = args.Length > 1 && args[1] == "--timed-only";
             string root = RedirectStorage();
+            if (!timedOnly) CheckBestLapOwnership();
             if (!timedOnly) Run(root);
             int original = passed;
             CheckCrossings();
@@ -78,6 +79,29 @@ internal static class StrategyRegression
 
     // Exercise the compiled production selector, catalogue, LIVE binding, calculations and
     // JSON writer against redirected storage. No SimHub instance or game command transport.
+    private static void CheckBestLapOwnership()
+    {
+        var t = new TrackStats { BestLapMsDry = 90000, BestLapMsWet = 96000 };
+        int?[] Splits(int ms) => new int?[] { ms, ms, ms, ms, ms, ms };
+        t.SetBestLapSectorsForCondition(true, Splits(16000));
+        t.SetBestLapSectorsForCondition(false, Splits(15000));
+        t.BestLapMsDry = 90000;
+        Check(t.HasDryBestLapSectorData, "equal score preserves verified set");
+        t.BestLapMsDry = 88000;
+        t.SetBestLapSectorsForCondition(false, null);
+        Check(!t.HasDryBestLapSectorData && t.BestLapSector1DryMs == null && t.HasWetBestLapSectorData,
+              "new score cannot inherit old sectors");
+        t.SetBestLapSectorsForCondition(false, new int?[] { 14000 });
+        Check(t.BestLapSector1DryMs == null, "no partial replacement");
+        t.SetBestLapSectorsForCondition(false, Splits(15000));
+        Check(!t.HasDryBestLapSectorData, "mismatched total");
+        t.BestLapMsDry = 84000;
+        t.SetBestLapSectorsForCondition(false, Splits(14000));
+        Check(t.HasDryBestLapSectorData && t.BestLapSector6DryMs == 14000, "complete replacement");
+        t.BestLapMsWet = 93000;
+        Check(!t.HasWetBestLapSectorData && t.HasDryBestLapSectorData, "condition isolation");
+    }
+
     private static void CheckPitTiming()
     {
         var cycle = new PitCycleLite(null);

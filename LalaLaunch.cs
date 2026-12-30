@@ -23292,10 +23292,13 @@ namespace LaunchPlugin
                         profileBestLapSec = profileBestMs.Value / 1000.0;
                     }
 
-                    profileBestSectors = new int?[LapReferenceEngine.SegmentCount];
-                    for (int i = 0; i < LapReferenceEngine.SegmentCount; i++)
+                    if (trackStats.HasCompleteBestLapSectorDataForCondition(isWetMode))
                     {
-                        profileBestSectors[i] = trackStats.GetBestLapSectorMsForCondition(isWetMode, i);
+                        profileBestSectors = new int?[LapReferenceEngine.SegmentCount];
+                        for (int i = 0; i < LapReferenceEngine.SegmentCount; i++)
+                        {
+                            profileBestSectors[i] = trackStats.GetBestLapSectorMsForCondition(isWetMode, i);
+                        }
                     }
                 }
             }

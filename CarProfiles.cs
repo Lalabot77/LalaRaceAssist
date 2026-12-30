@@ -811,6 +811,9 @@ namespace LaunchPlugin
                 {
                     var old = _bestLapMsDry;
                     _bestLapMsDry = value;
+                    // The old split set belongs to a different result. Hydration
+                    // may supply fields in any order and must not edit saved data.
+                    if (!_isHydrating) ClearBestLapSectorsForCondition(false);
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(BestLapTimeDryText));
 
@@ -859,6 +862,9 @@ namespace LaunchPlugin
                 {
                     var old = _bestLapMsWet;
                     _bestLapMsWet = value;
+                    // The old split set belongs to a different result. Hydration
+                    // may supply fields in any order and must not edit saved data.
+                    if (!_isHydrating) ClearBestLapSectorsForCondition(true);
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(BestLapTimeWetText));
 
@@ -974,10 +980,16 @@ namespace LaunchPlugin
 
         public bool SetBestLapSectorsForCondition(bool isWetEffective, int?[] sectorMs)
         {
-            if (sectorMs == null)
+            // Only the line owner can supply a replacement set. A changed
+            // PB has already retired the previous association in its setter.
+            if (sectorMs == null || sectorMs.Length != 6) return false;
+            long total = 0;
+            foreach (var sector in sectorMs)
             {
-                return false;
+                if (!(sector > 0)) return false;
+                total += sector.Value;
             }
+            if (!MatchesBestLap(isWetEffective, total)) return false;
 
             bool changed = false;
             for (int i = 0; i < 6; i++)
@@ -1048,8 +1060,17 @@ namespace LaunchPlugin
             RaiseBestLapSectorStatusChanged();
         }
 
+        // Persisted durations are integers. The 3.5 ms rounded-score tolerance
+        // admits a maximum integral error of three milliseconds.
+        private bool MatchesBestLap(bool wet, long total)
+        {
+            var lap = GetConditionOnlyBestLapMs(wet);
+            return lap.HasValue && Math.Abs(total - lap.Value) <= 3;
+        }
+
         public bool HasCompleteBestLapSectorDataForCondition(bool isWetEffective)
         {
+            long total = 0;
             for (int i = 0; i < 6; i++)
             {
                 int? value = GetBestLapSectorMsForCondition(isWetEffective, i);
@@ -1057,9 +1078,10 @@ namespace LaunchPlugin
                 {
                     return false;
                 }
+                total += value.Value;
             }
 
-            return true;
+            return MatchesBestLap(isWetEffective, total);
         }
 
         public bool ShouldShowMissingBestLapSectorStatusForCondition(bool isWetEffective)
