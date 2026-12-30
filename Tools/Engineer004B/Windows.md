@@ -1,6 +1,6 @@
 # ENGINEER 004B — Recovery Persistence Integrity
 
-**Windows qualification transfer · HOLD · Separate future allocation only**
+**Historical Windows transfer · HOLD** · [004D execution, results and remaining gates](../../Docs/Reviews/2026-12-30_Race_Engineer_004D/README.md). Use the [updated reproduction steps](../../Docs/Reviews/2026-12-30_Race_Engineer_004D/Reproduction.md) for a new allocated run.
 
 Use an isolated, clean copy of the reviewed candidate on local NTFS. Keep #1034 open. Record exact commits and source hashes, OS, volume type, bitness, .NET version, MSBuild path and version, build log, dependencies, controller version, timings and artifact inventory. Never target the installed event folder, existing host files or another process. No SimHub launch, installed DLL replacement or ACL changes. Use a fresh private scratch directory and synthetic data.
 
@@ -18,7 +18,7 @@ Use the [004B runner](windows.py) with Python 3.12 and assertions enabled. Verif
     python -X utf8 -B Tools\Engineer004B\windows.py $ms $json $scratch
     if ($LASTEXITCODE) { throw 'Qualification incomplete' }
 
-The unexecuted Windows launcher generates the same instrumented projection, builds a separate x86 .NET Framework 4.8 C# 7.3 fixture, runs the main controls and the [deterministic campaign](test.py), and leaves evidence in its uniquely named directory. Keep the original path for cold tests. Run the inherited process phase sequence from Test-EngineerCloud.py with that executable and a new folder per group as a separate control. Record fixture warnings and errors separately from the solution. Do not accept the projection as the production build.
+The Windows launcher generates the instrumented projection, builds a separate x86 .NET Framework 4.8 C# 7.3 fixture, runs the main controls, inherited process phases, bindings and the [deterministic campaign](test.py), and leaves evidence in its uniquely named directory. Keep the original path for cold tests. Record fixture warnings and errors separately from the solution. Do not accept the projection as the production build.
 
 ## Acceptance matrix
 

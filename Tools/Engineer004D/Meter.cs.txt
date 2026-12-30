@@ -1,0 +1,84 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
+
+// One ordered session per process. No file access from queue or telemetry hooks.
+internal sealed class Meter
+{
+    static readonly Queue<Meter> Pending = new Queue<Meter>();
+    static readonly List<Meter> Done = new List<Meter>();
+    [ThreadStatic] static Meter active;
+    internal static bool Enabled;
+    internal static int High;
+    internal static double Oldest;
+    string kind;
+    Guid id;
+    int depth, size, prep, replace;
+    long queued, started;
+    double age, wait, verify, append, preparation, replacement, latency;
+    bool committed;
+    internal static int Depth { get { lock (Pending) return Pending.Count; } }
+
+    internal static Meter Enqueue(Guid transaction, string kind)
+    {
+        if (!Enabled) return null;
+        var m = new Meter { id=transaction, kind=kind, queued=Probe.Stamp() };
+        lock (Pending)
+        {
+            Pending.Enqueue(m);
+            m.depth=Pending.Count;
+            High=Math.Max(High,m.depth);
+            m.age=Probe.Ms(Pending.Peek().queued);
+        }
+        return m;
+    }
+    internal static void Start(Meter m)
+    {
+        if (m==null) return;
+        active=m;
+        m.started=Probe.Stamp();
+        m.wait=Probe.Ms(m.queued);
+        m.prep=Probe.Preparation.Count;
+        m.replace=Probe.Replacement.Count;
+    }
+    internal static void Verified(long t) { if (active!=null) active.verify+=Probe.Ms(t); }
+    internal static void Appended(long t) { if (active!=null) active.append+=Probe.Ms(t); }
+    internal static void Payload(int n) { if (active!=null) active.size=n; }
+    internal static void Finish(Meter m,bool success)
+    {
+        if (m==null) return;
+        m.latency=Probe.Ms(m.queued);
+        m.committed=success;
+        if (Probe.Preparation.Count>m.prep) m.preparation=Probe.Preparation[m.prep];
+        if (Probe.Replacement.Count>m.replace) m.replacement=Probe.Replacement[m.replace];
+        lock (Pending)
+        {
+            if (Pending.Dequeue()!=m) throw new Exception("Order changed");
+            Oldest=Math.Max(Oldest,m.latency);
+            Done.Add(m);
+        }
+        active=null;
+    }
+    internal static void Save(string folder)
+    {
+        lock (Pending)
+        {
+            using (var file=new StreamWriter(Path.Combine(folder,"metrics.csv"),true))
+            {
+                if (file.BaseStream.Length==0) file.WriteLine("id,kind,depth,age,wait,bytes,prep,verify,append,replace,latency,committed");
+                foreach (var m in Done)
+                    file.WriteLine(FormattableString.Invariant($"{m.id},{m.kind},{m.depth},{m.age:F5},{m.wait:F5},{m.size},{m.preparation:F5},{m.verify:F5},{m.append:F5},{m.replacement:F5},{m.latency:F5},{m.committed}"));
+            }
+            Done.Clear();
+        }
+    }
+    internal static void Capacity(string folder)
+    {
+        long free=new DriveInfo(Path.GetPathRoot(folder)).AvailableFreeSpace;
+        if (free<20L*1024*1024*1024) throw new IOException("Capacity reserve");
+        Console.WriteLine("FREE {0} workingSet {1} managed {2}",free,Process.GetCurrentProcess().WorkingSet64,GC.GetTotalMemory(false));
+    }
+}

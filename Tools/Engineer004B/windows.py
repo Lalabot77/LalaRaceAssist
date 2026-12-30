@@ -2,6 +2,7 @@
 import argparse
 import importlib.util
 import os
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,6 +10,26 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
+
+
+def stop_child(child, executable, before_stop=None):
+    """Validate the live creation handle, never reopen a process by numeric PID."""
+    import ctypes as c
+    kernel = c.WinDLL("kernel32", use_last_error=True)
+    handle = c.c_void_p(int(child._handle))
+    image, size = c.create_unicode_buffer(32768), c.c_ulong(32768)
+    if child.poll() is not None:
+        return False
+    if (kernel.GetProcessId(handle) != child.pid or
+            not kernel.QueryFullProcessImageNameW(handle, 0, image, c.byref(size)) or
+            Path(image.value) != executable or Path(child.args[0]) != executable):
+        if child.poll() is not None:
+            return False
+        raise RuntimeError("Unverified fixture child")
+    if before_stop:
+        before_stop()
+    child.kill()
+    return True
 
 
 def main():
@@ -46,8 +67,17 @@ def main():
                     "/p:UseSharedCompilation=false", "/p:Configuration=Release", "/p:Platform=AnyCPU",
                     "/v:minimal"], cwd=out, check=True, timeout=120)
     exe = out / "out/Qualification.exe"
+    # The main regression enters RecoveryCases without a phase. Exercise that
+    # null dispatch before any explicit process mode.
     subprocess.run([exe], cwd=out, check=True, timeout=120)
-    campaign.exercise(out, [exe], False)
+    for group in ("save return receipt", "replace replacement-return", "failure failure-return",
+                  "materiality", "admission", "queued", "working", "keypad-advice",
+                  "reserve-save reserve-read reserve-expire reserve-reset", "reserve-advice"):
+        phases = group.split()
+        for phase in phases:
+            subprocess.run([exe, out / ("control-" + phases[0]), phase], cwd=out, check=True, timeout=120)
+    runpy.run_path(str(HERE.parent / "Test-EngineerCloud.py"))["check_bindings"](out)
+    campaign.exercise(out, [exe], False, stop_child)
 
 
 if __name__ == "__main__":

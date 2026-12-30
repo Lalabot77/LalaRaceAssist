@@ -1,5 +1,9 @@
 # Race Engineer
 
+## 004D · Offline Windows evidence
+
+The [Windows review](../Reviews/2026-12-30_Race_Engineer_004D/README.md) qualifies the existing protocol with isolated admission. Unresolved preparations block rotation. Preserve the whole original set before any restoration. Rolling back the entire event including its journal and audit can erase proof of newer operations. Independent evidence is required to distinguish that case. See [measured journal costs](../Reviews/2026-12-30_Race_Engineer_004D/Performance.md). Shared CORE admission and operational recovery remain deferred.
+
 ## 004C · Legacy reconciliation
 
 [Reproduction and compatibility cases](../../Tools/Engineer004B/Legacy.md) · [Operator response](../Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Apply these predecessor rules with the [004B journal protocol](#004b--event-persistence) below. They apply both on cold read, before adopting a legacy pair or completing a provable receipt, and when checking the next proposed snapshot before preparation.
