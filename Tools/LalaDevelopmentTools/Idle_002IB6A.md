@@ -1,8 +1,8 @@
 # L WORKFLOW 002IB6A — Permission-Free Idle Qualification Profile
 
-**OWNER REVIEW · Laptop · Existing WORKFLOW conversation · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)**
+**Laptop · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) · Offline profile accepted · [002IB6B installed idle](Installed_Idle_002IB6B.md) · class A PASS.** The following report describes the original offline qualification.
 
-**Offline PASS 3/3. Ready for consideration of a separately authorised supervised installed idle session and independent original-only restart.** No installation, SimHub session, recording, replay, simulator or runtime allocation was used. The separate Windows fixtures exercised the process and evidence boundaries. Installed compatibility remains unverified.
+**Offline PASS 3/3.** No installation, SimHub session, recording, replay, simulator or runtime allocation was used. The separate Windows fixtures exercised the process and evidence boundaries. Installed results were recorded separately in 002IB6B.
 
 ## Candidate register for CORE 034
 

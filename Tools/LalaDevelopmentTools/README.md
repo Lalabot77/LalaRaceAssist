@@ -1,6 +1,6 @@
 # Lala Development Tools
 
-**[002IB6A permission-free idle](Idle_002IB6A.md) · OWNER REVIEW · offline PASS 3/3.** Candidate `4c0954d8` adds an explicit zero-recording profile. Normal closure requires five continuous seconds independently proven by each worker. No installed runtime. Retain the qualified 0.6.3.0 rollback. The earlier results below remain version-specific.
+**[002IB6B installed idle](Installed_Idle_002IB6B.md) · class A PASS · OWNER REVIEW.** The [002IB6A zero-recording profile](Idle_002IB6A.md) passed one supervised assessment and original-only restoration verification. Retain the qualified 0.6.3.0 rollback. No recording or replay qualification. Windows endurance remains open.
 
 **[002IB5B6 concurrent shutdown and file availability](Reliability_002IB5B6.md) · accepted rollback · offline PASS 3/3.** Development Tools 0.6.3.0 replaces only the idle advertisement using a flushed sibling and an atomic Windows rename. Both guards require proof of a successful WM_CLOSE post before treating a vanished HWND as expected and still prove exit independently. Keep the controller, guards, witness, holder and DLL together. Retain the [002IB5B5 evidence](Startup_002IB5B5.md). [002IB6 installed idle assessment](Installed_Idle_002IB6.md) blocked before deployment. The qualified controller issues a recording permission immediately after guard readiness. Windows endurance remains open.
 

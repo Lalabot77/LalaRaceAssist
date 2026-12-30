@@ -1,6 +1,6 @@
 ## L WORKFLOW 002IB6B — Installed Idle SimHub Compatibility and Candidate Registration (#881)
 
-[002IB6B supervision checkpoint](../../Tools/LalaDevelopmentTools/Installed_Idle_002IB6B.md) · OWNER REVIEW · [draft #1062](https://github.com/Lalabot77/LalaRaceAssist/pull/1062) targets the #1021 development branch. Accepted 0.7.0.0 and rollback verified. Closed baseline and recovery copies passed. Both authorised sessions unused at checkpoint. Installed compatibility and Windows endurance remain open. No executable or production changes.
+[002IB6B installed idle](../../Tools/LalaDevelopmentTools/Installed_Idle_002IB6B.md) · OWNER REVIEW · supervised permission-free idle PASS, class A at 0.7.0.0. Both independent five-second proofs passed. Original-only restart and restoration verified with the documented operator checks. Claim retired and laptop released. [Draft #1062](https://github.com/Lalabot77/LalaRaceAssist/pull/1062) remains dependent on #1021. No replay or production change. Windows endurance remains open.
 
 ## L WORKFLOW 002IB6A — Permission-Free Idle Qualification Profile (#881)
 
