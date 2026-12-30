@@ -1,3 +1,7 @@
+## CORE 033 — Pit Command and Fuel Control Availability Regression Investigation (#903, #904, #881)
+
+Internal only. [Isolated comparison](../../Tools/Pit033/README.md) traces dispatch eligibility from #927 through Racing DEV, separates local fuel selection from arming and identifies a dashboard mode-type mismatch. No production, dashboard, settings, profile or export changes. Property Snapshot list reviewed: yes, group routing unchanged.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.

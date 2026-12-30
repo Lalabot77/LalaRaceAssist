@@ -1,0 +1,512 @@
+using System;
+using System.Collections.Generic;
+using SimHub.Plugins;
+
+namespace SimHub
+{
+    static class Logging
+    {
+        internal static readonly Log Current = new Log();
+        internal class Log
+        {
+            internal void Warn(string text) { }
+            internal void Info(string text) { }
+        }
+    }
+    namespace Plugins
+    {
+        class PluginManager : Dictionary<string, object>
+        {
+            internal object GetPropertyValue(string key) => TryGetValue(key, out var v) ? v : null;
+        }
+    }
+}
+
+namespace LaunchPlugin
+{
+    static class Clock
+    {
+        internal const long Frequency = 1000;
+        internal static int Ms;
+        internal static long GetTimestamp() => 10000L + Ms;
+        internal static DateTime UtcNow => DateTime.UnixEpoch.AddMilliseconds(Ms);
+    }
+
+    enum PitPhase { None, EnteringPits, ApproachingBox, InBox, LeavingBox, ExitingPits, MissedBoxLeft }
+    class Pit { internal PitPhase CurrentPitPhase; }
+
+    partial class Probe
+    {
+        const string T = EngineerContext.T, G = EngineerContext.G, Y = EngineerContext.Y;
+        const string D = Y + "DriverInfo.", Row = D + "Drivers01.";
+        const string Session = Y + "WeekendInfo.SessionID", Sub = Y + "WeekendInfo.SubSessionID";
+        readonly PluginManager PluginManager = new PluginManager();
+        readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        readonly EngineerContext context = new EngineerContext();
+        int? Ticket => _driverAuthority.CommandGeneration();
+        static int checks;
+        static void Check(bool ok, string message)
+        {
+            if (!ok) throw new Exception(message);
+            checks++;
+        }
+
+        Probe(bool team = false)
+        {
+            Clock.Ms = 0;
+            var v = PluginManager;
+            v[T+"PlayerCarIdx"] = v[D+"DriverCarIdx"] = v[Row+"CarIdx"] = 0;
+            v[Y+"WeekendInfo.TeamRacing"] = team;
+            v[Session] = 31;
+            v[Sub] = 32;
+            v[T+"SessionNum"] = 1;
+            v[T+"SessionState"] = 4;
+            v[Row+"TeamID"] = 34;
+            v[Row+"UserID"] = v[D+"DriverUserID"] = 7;
+            v[Row+"CarNumber"] = "07";
+            v[G+"SessionTypeName"] = "Race";
+            v[G+"ReplayMode"] = "Live";
+            v[G+"IsGameReplay"] = v[G+"IsReplay"] = v[G+"Spectating"] = v[T+"IsReplayPlaying"] = false;
+            v[T+"IsOnTrack"] = v[T+"IsOnTrackCar"] = true;
+            v[T+"PitstopActive"] = v[T+"PlayerCarInPitStall"] = v[T+"dpAutoFuel"] = false;
+            v[T+"dpFuelFill"] = true;
+            v[T+"FuelLevel"] = 48;
+            v[T+"PitSvFuel"] = 2;
+            v[D+"DriverCarFuelMaxLtr"] = 120;
+            v[D+"DriverCarMaxFuelPct"] = .5;
+#if FULL
+            current = this;
+            _pitCommandEngine.Authority = _driverAuthority;
+            _pitFuelControlEngine = new PitFuelControlEngine(() => { beforeSnapshot?.Invoke(); return fuel; },
+                SendPitFuelControlCommand, _pitCommandEngine.PublishActionFeedback);
+            _pitTyreControlEngine = new PitTyreControlEngine(() => tyre, SendPitTyreControlCommand,
+                _pitCommandEngine.PublishActionFeedback, null);
+#endif
+        }
+
+        void Frame(double time = 10, bool clear = true, bool offline = false, string manager = null)
+        {
+            PluginManager[T+"SessionTime"] = time;
+            Func<string, object> read = offline ? null : new Func<string, object>(PluginManager.GetPropertyValue);
+#if SDK
+            string mode = PluginManager[G+"ReplayMode"] as string;
+            context.Update(read, new EngineerContext.HostEvidence {
+                ManagerMode = manager ?? mode, CallbackMode = mode, CallbackReplay = mode == "Replay", CommandClear = clear });
+#else
+            context.Update(read);
+#endif
+            _driverAuthority.Observe(context.Current);
+#if FULL
+            // Only the controller reset subset of DataUpdate.
+            if (_driverAuthority.Revoked)
+            {
+                _pitFuelControlEngine.ResetToOffStby();
+                _pitTyreControlEngine.ResetToOff();
+                _pitCommandEngine.ResetFeedbackState();
+            }
+#endif
+        }
+
+        static void History(int index)
+        {
+            foreach (bool team in new[] {false, true})
+            foreach (string variant in new[] {"positive","0/0","0/sub","id/0","missing-id","missing-sub","Live-null","Record-null"})
+            {
+                var p = new Probe(team);
+                var v = p.PluginManager;
+                if (variant == "0/0" || variant == "0/sub") v[Session] = 0;
+                if (variant == "0/0" || variant == "id/0") v[Sub] = 0;
+                if (variant == "missing-id") v.Remove(Session);
+                if (variant == "missing-sub") v.Remove(Sub);
+                if (variant.EndsWith("-null"))
+                {
+                    v.Remove(G+"IsReplay");
+                    v[G+"ReplayMode"] = variant.Split('-')[0];
+                }
+                p.Frame();
+                bool grant = variant == "positive" || (index < 5 && (variant == "0/sub" || variant == "missing-id"))
+                    || (index >= 4 && variant.EndsWith("-null"));
+                bool local = grant || (index < 4 && !team) ||
+                    (index == 5 && variant.Contains("0"));
+                Check(p.Ticket.HasValue == grant && p._driverAuthority.Controls == local, variant);
+                Console.WriteLine("{0} {1} bound={2} controls={3} ticket={4}", team ? "team" : "solo",
+                    variant, p.context.Current.Bound, p._driverAuthority.Controls, p.Ticket.HasValue);
+            }
+        }
+
+#if FULL
+        class Slot { internal string Name = "sample", MessageText = "fixture"; }
+        class Config { internal List<Slot> CustomMessages = new List<Slot> { new Slot() }; }
+        readonly Config Settings = new Config();
+        readonly PitCommandEngine _pitCommandEngine = new PitCommandEngine();
+        readonly PitFuelControlEngine _pitFuelControlEngine;
+        readonly PitTyreControlEngine _pitTyreControlEngine;
+        readonly PitTyreControlSnapshot tyre = new PitTyreControlSnapshot();
+        readonly PitFuelControlSnapshot fuel = new PitFuelControlSnapshot {
+            TelemetryFuelFillEnabled = true, CurrentFuelLitres = 48, MaxTankLitres = 60,
+            TankSpaceLitres = 12, TargetNormLitres = 6, TargetSaveLitres = 4, TargetPushLitres = 8,
+            TelemetryRequestedFuelLitres = 2
+        };
+        double Pit_TankSpaceAvailable = 12;
+#if DEV
+        readonly PitObservation _pitObservation = new PitObservation();
+        readonly Pit _pit = new Pit();
+        readonly PitFuelMeasurement _actualFuel = new PitFuelMeasurement();
+        bool _isRefuelling;
+#endif
+        // Deliberately omit persistence and display publication.
+        void ApplyPitFuelControlData(PitFuelControlData data, string name) => _pitFuelControlEngine.SetData(data, name);
+        static Probe current;
+        readonly List<string> requests = new List<string>();
+        Action beforeSnapshot, atSink, onConfirm, contender;
+        internal static void Contend()
+        {
+            var run = current.contender;
+            current.contender = null;
+            if (run != null) System.Threading.Tasks.Task.Run(run).GetAwaiter().GetResult();
+        }
+        internal static bool Record(string text)
+        {
+            current.requests.Add(text);
+            current.atSink?.Invoke();
+            return true;
+        }
+        internal static void Confirm(int delay)
+        {
+            Clock.Ms += delay;
+            current.onConfirm?.Invoke();
+        }
+        string State => _pitFuelControlEngine.ModeText + "/" + _pitFuelControlEngine.SourceText +
+            "/" + (_pitFuelControlEngine.AutoArmed ? "armed" : "idle");
+        void Expect(string label, string state, string attempts)
+        {
+            string seen = string.Join(",", requests);
+            Console.WriteLine("{0} {1} sink=[{2}] feedback=[{3}]", label, State, seen, _pitCommandEngine.DisplayText);
+            Check(State == state && seen == attempts, label + " expected " + state + " [" + attempts + "]");
+            requests.Clear();
+        }
+        static Probe Start(bool zero = false, bool team = false)
+        {
+            var p = new Probe(team);
+            if (zero) p.PluginManager[Session] = p.PluginManager[Sub] = 0;
+            p.Frame();
+            return p;
+        }
+
+        void Services()
+        {
+            PitClearAll(); PitClearTyres(); PitFuelAdd1(); PitFuelRemove1(); PitFuelAdd10(); PitFuelRemove10();
+            PitFuelSetZero(); PitFuelSetMax(); PitFuelSetMax(); PitToggleFuel(); PitToggleTyresAll();
+            PitToggleFastRepair(); PitToggleAutoFuel(); PitWindshield(); TriggerCustomMessageSlot(1);
+            PitTyreControlSetDry(); PitTyreControlSetWet(); PitTyreControlSetOff();
+        }
+
+        static void Controls()
+        {
+            var p = Start(true);
+            p.PitFuelControlSetPush();
+            Check(!p._pitCommandEngine.Active, "no new MAN denial feedback");
+            p.Expect("zero MAN direct", "MAN/STBY/idle", "");
+            p.PitFuelControlModeCycle();
+            p.Expect("zero AUTO", "AUTO/STBY/idle", "");
+            p.PitFuelControlSetPush();
+            p.Expect("zero direct", "AUTO/PUSH/idle", "");
+            p.PitFuelControlSetNorm();
+            p.Expect("zero direct", "AUTO/NORM/idle", "");
+            p.PitFuelControlSetSave();
+            p.Expect("zero direct", "AUTO/SAVE/idle", "");
+            Check(p._pitCommandEngine.DisplayText == "AUTO REFUEL STBY", "unchanged STBY pulse");
+            p.PitFuelControlSourceCycle();
+            p.Expect("park", "AUTO/STBY/idle", "");
+            p.PitFuelControlSourceCycle();
+            p.Expect("zero cycle", "AUTO/STBY/idle", "");
+            p.PitFuelControlModeCycle();
+            p.Expect("zero OFF request", "AUTO/STBY/idle", "");
+            p.Services();
+            p.PitTyreControlSetAuto();
+            p.tyre.HasTireServiceSelection = true;
+            p._pitTyreControlEngine.OnTelemetryTick();
+            Check(p._pitTyreControlEngine.Mode == PitTyreControlMode.Auto, "local tyre AUTO");
+            p.Expect("zero services and tyre AUTO", "AUTO/STBY/idle", "");
+            p.PitFuelControlCycleData();
+            Check(p._pitFuelControlEngine.Data == PitFuelControlData.Plan, "local DATA");
+            p = Start();
+            p.Services();
+            p.Expect("positive services", "MAN/STBY/idle",
+                "#clear,#cleartires,#fuel +1,#fuel -1,#fuel +10,#fuel -10,#fuel 0.01,#fuel +150,#fuel 0.01," +
+                "#!fuel,#!t,#!fr,#!autofuel,#!ws,fixture,#t tc 0,#t tc 2,#cleartires");
+            p = Start();
+            p.fuel.TelemetryFuelFillEnabled = false;
+            p.PitFuelControlSetNorm();
+            p.Expect("OFF direct", "OFF/STBY/idle", "");
+            p.PitFuelControlModeCycle();
+            p.Expect("OFF enable request", "OFF/STBY/idle", "#fuel");
+            p.fuel.TelemetryFuelFillEnabled = true;
+            p.PitFuelControlSetPush();
+            p.Expect("before arming", "MAN/PUSH/idle", "#fuel 8");
+            p.PitFuelControlModeCycle();
+            p.Expect("arm", "AUTO/PUSH/armed", "#fuel 8");
+            p.PitFuelControlSetNorm();
+            p.Expect("after arming", "AUTO/NORM/armed", "#fuel 6");
+            p.PitFuelControlSourceCycle();
+            p.Expect("cycle", "AUTO/PUSH/armed", "#fuel 8");
+            p._pitFuelControlEngine.OnLapCross();
+            p.Expect("unchanged", "AUTO/PUSH/armed", "");
+            p.fuel.TargetPushLitres = 9;
+            p._pitFuelControlEngine.OnLapCross();
+            p.Expect("new lap", "AUTO/PUSH/armed", "#fuel 9");
+            p.PitFuelControlCycleData();
+            p.Expect("cancel by DATA", "AUTO/STBY/idle", "");
+            p.PitFuelControlModeCycle();
+            p.Expect("disable request before mirror", "MAN/STBY/idle", "#-fuel");
+            p = Start();
+            p.PitFuelControlModeCycle(); p.PitFuelControlSetNorm();
+            Clock.Ms = 901;
+            p.fuel.IracingAutoFuelEnabled = true;
+            p._pitFuelControlEngine.OnTelemetryTick();
+            p.Expect("simulator takeover", "MAN/STBY/idle", "#fuel 6");
+            p = Start();
+            p.Pit_TankSpaceAvailable = .05;
+            p.PitFuelAdd1(); p.PitFuelSetMax(); p.PitFuelSetMax();
+            p.Expect("full legacy flip", "MAN/STBY/idle", "#fuel 0.01");
+            p = Start();
+            p.onConfirm = () => p.PluginManager[T+"dpFuelFill"] = false;
+            p.PitToggleFuel();
+            Check(!p._pitCommandEngine.DisplayText.Contains("FAIL") && Clock.Ms == 180, "synthetic inversion");
+            p = Start(); p.PitToggleFuel();
+            Check(p._pitCommandEngine.DisplayText == "PIT CMD CONFIRM FAIL", "unchanged toggle");
+            p = Start();
+            int? old = p.Ticket;
+            Clock.Ms = 1999;
+            Check(p.Ticket.HasValue, "before expiry");
+            Clock.Ms = 2000;
+            Check(!p.Ticket.HasValue && p._driverAuthority.CanConfigure, "silence / cached local permission");
+            p.PitFuelSetZero();
+            Clock.Ms = 2001;
+            p.Frame(12.001);
+            Check(p.Ticket.HasValue && p.requests.Count == 0, "fresh frame, no retry");
+            Console.WriteLine("silent recovery reused epoch=" + (p.Ticket == old));
+#if DEV
+            Check(p.Ticket != old, "025C");
+#else
+            Check(p.Ticket == old, "main expiry exposure");
+#endif
+        }
+#endif
+#if DEV
+        static void Boundaries()
+        {
+            foreach (string mode in new[] {"Live", "Record", "Replay"})
+            foreach (bool zero in new[] { false, true })
+            {
+                var p = new Probe();
+                if (zero) p.PluginManager[Session] = p.PluginManager[Sub] = 0;
+                p.PluginManager.Remove(G+"IsReplay");
+                p.PluginManager[G+"ReplayMode"] = mode;
+                p.Frame(clear: mode != "Replay");
+                p.PitFuelSetZero();
+                Check(p._driverAuthority.CanConfigure && p.requests.Count == (!zero && mode != "Replay" ? 1 : 0),
+                      "mode versus local configuration " + mode);
+            }
+            foreach (string key in new[] {G+"IsGameReplay", T+"IsReplayPlaying", G+"Spectating"})
+            foreach (object value in new object[] {null, true})
+            {
+                var p = Start();
+                p.PluginManager[key] = value;
+                p.Frame(11);
+                p.PitFuelControlModeCycle(); p.PitClearAll();
+                Check(!p.Ticket.HasValue && !p._driverAuthority.CanConfigure && p.requests.Count == 0, key);
+            }
+            foreach (string key in new[] {Session, Sub, T+"SessionNum"})
+            foreach (object value in new object[] {null, -1, "invalid"})
+            {
+                var p = Start();
+                p.PluginManager[key] = value;
+                p.Frame(11);
+                p.PitFuelControlSetNorm();
+                Check(!p.Ticket.HasValue && !p._driverAuthority.CanConfigure && p.requests.Count == 0, key);
+            }
+            var q = Start();
+            q.Frame(11, manager: "Replay");
+            Check(!q.Ticket.HasValue && !q._driverAuthority.CanConfigure, "SDK conflict");
+            q = Start();
+            q.PluginManager[G+"SessionTypeName"] = "Practice";
+            q.PluginManager[T+"IsOnTrack"] = q.PluginManager[T+"IsOnTrackCar"] = false;
+            q.Frame(11);
+            q.PitFuelAdd1();
+            Check(q.Ticket.HasValue && !q._driverAuthority.Samples, "garage distinction");
+            q.Expect("matching garage identity", "MAN/STBY/idle", "#fuel +1");
+            q.PluginManager.Remove(T+"IsOnTrack");
+            q.Frame(12);
+            Check(q.context.Current.Driving == null && q.Ticket.HasValue, "unknown seating, matching owner");
+            q = Start(true, true);
+            q.PitFuelControlModeCycle(); q.PitFuelControlSetSave();
+            q.Expect("team temporary", "AUTO/SAVE/idle", "");
+            q.PluginManager[Session] = 31; q.PluginManager[Sub] = 32;
+            q.Frame(11);
+            q._pitFuelControlEngine.OnLapCross();
+            q.Expect("promoted", "MAN/STBY/idle", "");
+            q.PitFuelControlModeCycle(); q.PitFuelControlSetSave();
+            q.Expect("team positive", "AUTO/SAVE/armed", "#fuel 4");
+            q.PluginManager[Row+"UserID"] = 8;
+            q.Frame(12);
+            q.PitFuelControlModeCycle(); q.PitClearAll();
+            Check(!q.Ticket.HasValue && !q._driverAuthority.CanConfigure, "observer");
+            q.Expect("relief", "MAN/STBY/idle", "");
+            q.PluginManager[Row+"UserID"] = 7;
+            q.Frame(13);
+            q._pitFuelControlEngine.OnLapCross();
+            q.Expect("same driver returns", "MAN/STBY/idle", "");
+            q.PitFuelControlModeCycle(); q.PitFuelControlSetNorm();
+            q.Expect("before disconnect", "AUTO/NORM/armed", "#fuel 6");
+            q.Frame(offline: true);
+            Check(q._driverAuthority.CanConfigure && !q.Ticket.HasValue, "offline");
+            q.PitFuelControlCycleData(); q.PitFuelSetZero();
+            q.Frame(14);
+            q._pitFuelControlEngine.OnLapCross();
+            q.Expect("offline DATA and reconnect", "MAN/STBY/idle", "");
+            foreach (string key in new[] {Session, Sub, T+"SessionNum"})
+            {
+                q = Start();
+                var old = q.Ticket;
+                q.PitFuelControlModeCycle(); q.PitFuelControlSetPush();
+                q.Expect("before session change", "AUTO/PUSH/armed", "#fuel 8");
+                q.PluginManager[key] = 99;
+                q.Frame(11);
+                Check(q.Ticket.HasValue && q.Ticket != old && !q._pitFuelControlEngine.AutoArmed, "session " + key);
+                q._pitFuelControlEngine.OnLapCross();
+                q.Expect("retirement " + key, "MAN/STBY/idle", "");
+            }
+            q = Start();
+            q.PitFuelControlModeCycle(); q.PitFuelControlSetNorm();
+            q.Expect("before clearance loss", "AUTO/NORM/armed", "#fuel 6");
+            q.Frame(11, clear: false);
+            q.PitFuelControlSetSave();
+            q.Expect("lost clearance during AUTO", "AUTO/NORM/armed", "");
+            q.Frame(12);
+            q.Expect("clearance returns alone", "AUTO/NORM/armed", "");
+            q.fuel.TargetNormLitres = 7;
+            q._pitFuelControlEngine.OnLapCross();
+            q.Expect("next distinct crossing", "AUTO/NORM/armed", "#fuel 7");
+            q = Start();
+            q.beforeSnapshot = () => {
+                q.beforeSnapshot = null;
+                Clock.Ms = 2001;
+                q.Frame(12.001);
+            };
+            q.PitFuelControlSetPush();
+            q.Expect("expiry during preparation", "MAN/STBY/idle", "");
+            q = Start();
+            q.onConfirm = () => { q.PluginManager[Sub] = 0; q.Frame(11); };
+            q.PitToggleFuel();
+            Check(q.requests.Count == 1 && !q._pitCommandEngine.Active && !q.Ticket.HasValue, "retired confirmation");
+            q = Start();
+            q.PitFuelControlModeCycle(); q.PitFuelControlSetPush();
+            q.Expect("before stale mirror", "AUTO/PUSH/armed", "#fuel 8");
+            Clock.Ms = 2999;
+            Check(!q._pitFuelControlEngine.TryClearExpiredPendingOwnedRequest("MsgCx"), "early MsgCx");
+            Clock.Ms = 3000;
+            Check(q._pitFuelControlEngine.TryClearExpiredPendingOwnedRequest("MsgCx"), "expired MsgCx");
+            q.Expect("expired mirror", "MAN/STBY/idle", "");
+            q = Start();
+            q.fuel.SuppressFuelControl = true;
+            q.PitFuelControlModeCycle();
+            q.Expect("suppressed", "MAN/STBY/idle", "");
+            q = Start();
+            q.PitFuelControlModeCycle();
+            q.fuel.TargetNormLitres = double.NaN;
+            q.PitFuelControlSetNorm();
+            q.Expect("unarmed unknown", "AUTO/NORM/idle", "");
+            q.fuel.TargetNormLitres = 0;
+            q.PitFuelControlSetNorm();
+            q.Expect("genuine zero", "AUTO/NORM/armed", "#fuel 0");
+            q.fuel.TargetPushLitres = double.NaN;
+            q.PitFuelControlSetPush(); q.PitFuelControlSourceCycle();
+            q.Expect("armed unknown", "AUTO/NORM/armed", "");
+            q.fuel.TelemetryRequestedFuelLitres = 7;
+            Clock.Ms = 901;
+            q._pitFuelControlEngine.OnTelemetryTick();
+            q.Expect("MFD takeover", "MAN/STBY/idle", "");
+        }
+
+        static void MaxCases()
+        {
+            var p = Start(true);
+            p.PitFuelControlSetMax();
+            p.Expect("temporary one-way MAX", "MAN/STBY/idle", "");
+            p = Start();
+            p._pit.CurrentPitPhase = PitPhase.ApproachingBox;
+            p.PitFuelControlSetMax();
+            p.Expect("pit approach MAX", "MAN/STBY/idle", "#fuel +500");
+            p._pit.CurrentPitPhase = PitPhase.InBox;
+            p.PitFuelControlSetMax();
+            p._pit.CurrentPitPhase = PitPhase.None;
+            p.PluginManager[T+"PitstopActive"] = true;
+            p.PitFuelControlSetMax();
+            p.PluginManager[T+"PitstopActive"] = false;
+            p.PluginManager[T+"PlayerCarInPitStall"] = true;
+            p.PitFuelControlSetMax();
+            p.PitFuelAdd1();
+            p.Expect("box and active service MAX veto, legacy add", "MAN/STBY/idle", "#fuel +1");
+            p = Start();
+            p.PluginManager[T+"FuelLevel"] = 59.95f;
+            p.PitFuelControlSetMax();
+            p.Expect("nominal full boundary", "MAN/STBY/idle", "");
+            p.PluginManager[T+"FuelLevel"] = 59.94f;
+            p.PitFuelControlSetMax();
+            p.Expect("clear headroom", "MAN/STBY/idle", "#fuel +500");
+            p.PluginManager.Remove(D+"DriverCarMaxFuelPct");
+            p.PitFuelControlSetMax();
+            p.Expect("missing restriction", "MAN/STBY/idle", "");
+            p = Start();
+            p.PitFuelControlModeCycle(); p.PitFuelControlSetMax();
+            p.Expect("AUTO MAX blocked", "AUTO/STBY/idle", "");
+            p = Start();
+            p.atSink = () => { p.atSink = null; p.PitFuelSetZero(); p.PitFuelControlSetPush(); };
+            p.PitFuelControlSetMax();
+            p.Expect("MAX excludes ZERO and numeric", "MAN/STBY/idle", "#fuel +500");
+            p.atSink = () => { p.atSink = null; p.PitFuelControlSetMax(); };
+            p.PitFuelControlSetNorm();
+            p.Expect("numeric excludes MAX", "MAN/NORM/idle", "#fuel 6");
+            p = Start();
+            p.contender = p.PitFuelControlSetMax;
+            p.PitFuelSetZero();
+            p.Expect("concurrent ZERO excludes MAX", "MAN/STBY/idle", "#fuel 0.01");
+            p.contender = p.PitFuelAdd10;
+            p.PitFuelControlSetMax();
+            p.Expect("concurrent MAX excludes add", "MAN/STBY/idle", "#fuel +500");
+            p = Start();
+            p.PluginManager[G+"Fuel"] = 48.02f;
+            p.PitFuelControlSetMax();
+            p.Expect("nominal agreement", "MAN/STBY/idle", "#fuel +500");
+            p.PluginManager[G+"Fuel"] = 48.021f;
+            p.PitFuelControlSetMax();
+            p.Expect("disagreement", "MAN/STBY/idle", "");
+            p = Start();
+            p.PluginManager[T+"FuelLevel"] = 0f;
+            p.PluginManager[D+"DriverCarMaxFuelPct"] = .01f;
+            p.PitFuelControlSetMax();
+            p.Expect("nominal 1 percent", "MAN/STBY/idle", "#fuel +500");
+            p.PluginManager[D+"DriverCarMaxFuelPct"] = .0099f;
+            p.PitFuelControlSetMax();
+            p.Expect("less than 1 percent", "MAN/STBY/idle", "");
+            p = Start();
+            p.fuel.StopsRequiredToEnd = 1.11;
+            p.PitFuelControlSetSave();
+            p.Expect("multi-stop override", "MAN/SAVE/idle", "#fuel +500");
+        }
+#endif
+        static void Main(string[] args)
+        {
+            History(int.Parse(args[0]));
+#if FULL
+            Controls();
+#if DEV
+            Boundaries();
+            MaxCases();
+#endif
+#endif
+            Console.WriteLine("PASS checks=" + checks);
+        }
+    }
+}
