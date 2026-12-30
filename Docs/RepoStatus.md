@@ -1,3 +1,7 @@
+## L WORKFLOW 002IB6B — Installed Idle SimHub Compatibility and Candidate Registration (#881)
+
+[002IB6B supervision checkpoint](../Tools/LalaDevelopmentTools/Installed_Idle_002IB6B.md) · OWNER REVIEW · [draft #1062](https://github.com/Lalabot77/LalaRaceAssist/pull/1062) targets the #1021 development branch. Accepted 0.7.0.0 and rollback verified. Closed baseline and recovery copies passed. Both authorised sessions unused at checkpoint. Installed compatibility and Windows endurance remain open. No executable or production changes.
+
 ## L WORKFLOW 002IB6A — Permission-Free Idle Qualification Profile (#881)
 
 [002IB6A permission-free idle](../Tools/LalaDevelopmentTools/Idle_002IB6A.md) · OWNER REVIEW · offline PASS 3/3 at `4c0954d8`. Development Tools 0.7.0.0 adds independent five-second idle assessment and complete retirement without recording authority. Replay profiles and the original-only restart gate remain. No installed runtime consumed. Separate authority needed for installed idle and restoration restart. Keep 0.6.3.0 as rollback. Windows endurance OPEN. 002IB unqualified, 002IB7 and 002IB8 pending, 002J and 003 on HOLD.
