@@ -1,3 +1,7 @@
+## CORE 032 — Race Header Authority and Publication Contract (#881, #904, #1049)
+
+Internal only. [Source authority, proposed contract and offline qualification](../Reviews/2026-12-30_CORE_032/README.md) with a [dashboard briefing](../Reviews/2026-12-30_CORE_032/Dashboard.md). Confirmed laps stand alone when the secondary time rule is unresolved. No export, package or runtime change. Native discovery remains open.
+
 ## WORKFLOW 001A — Policy and Administration Completion (#881)
 
 Internal only. [Contract §§1d and 13](CODEX_CONTRACT.txt) define workstream-first titles and review destinations. Aligned the task template, contributor guidance and [allocations](Programme_Consolidation_012/Programme_Status.md#task-allocation) with #881. Existing holds and the dashboard retention procedure remain in force.

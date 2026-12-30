@@ -1,5 +1,7 @@
 # Project Index
 
+[CORE 032 — Race Header Authority and Publication Contract](Reviews/2026-12-30_CORE_032/README.md) · [Dashboard briefing](Reviews/2026-12-30_CORE_032/Dashboard.md) · Offline proposal only.
+
 [Actual fuel added](Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [CORE 022 verification](../Tools/ActualFuel022/README.md) · [Summary v2](Subsystems/Developer_Tools/Trace_Logging.md#session-summary-csv-v2-column-map)
 
 [Fuel lifecycle](Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [CORE 021 regression and host evidence](../Tools/Lifecycle021/README.md)
