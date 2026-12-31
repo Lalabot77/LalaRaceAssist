@@ -1,3 +1,7 @@
+## D CORE 023A — Racing DEV Pit Debrief Reconciliation and Iterative Regression Correction
+
+**OWNER REVIEW · 31 December 2026 · [Active governance](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation).** [Offline candidate](Internal/Racing_DEV_023A.md) from DEV `f460d92d` passed the Release WPF build and three consecutive rounds of 13 suites. A witnessed restart clears the previous Debrief and excludes its entry serial. The first fresh result can finalize once on a repeated lap number. Keep the inherited package and DEBUG findings open. Native and connected checks deferred. Installed 030F preserved. The following governance and host entries are historical.
+
 ## CORE 034A4 — Racing DEV Governance Documentation Reconciliation
 
 **OWNER REVIEW · Governance inactive.** [Main publication](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8230743452) is complete. The [DEV proposal](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) preserves the 030F implementation at `9bea2885` and all acceptance gates. Keep shared intake paused and independent WORKFLOW separate. #1046 remains a rolling comparison. DO NOT MERGE.

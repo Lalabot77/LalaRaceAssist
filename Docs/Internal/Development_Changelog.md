@@ -1,3 +1,7 @@
+## D CORE 023A — Racing DEV Pit Debrief Reconciliation and Iterative Regression Correction
+
+Both user-facing and internal · [Offline verification](Racing_DEV_023A.md) · #881, #915, #919, #992. A confirmed same-token restart retires the previous result and pending evidence. The next visit starts at 1 and waits for a fresh entry line. The first scored pair can finalize Debrief on a reused lap number while the existing loss save guard remains in force. No change to physical counting, fuel, learning, command authority, dashboard packages or release status.
+
 ## CORE 034A4 — Racing DEV Governance Documentation Reconciliation (#881)
 
 Internal only · Carried the published #1060 policy and isolated reporting checks to a DEV topic. Reconciled [assignments and evidence](Programme_Consolidation_012/Programme_Status.md#task-allocation) while preserving functional telemetry parity and separate command authority. No change to calculations, exports, dashboard assets, packages or installation. Governance awaits separate approval.
