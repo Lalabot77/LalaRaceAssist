@@ -1,5 +1,7 @@
 # Racing DEV governance and activation
 
+**31 December 2026 · [034B reconciliation](034B.md) · [Live allocation](../Programme_Status.md#task-allocation).** Governance is active. #1067 is integrated on DEV. Earlier dates, host states, sequences and proposals below retain their original scope. Administrative execution and further intake require separate authority.
+
 **CORE 034A · Owner-approved model · activation requires a separate recorded decision.** See [contract §1a](../../CODEX_CONTRACT.txt), [current assignments](../Programme_Status.md#task-allocation) and [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881). The [original proposal](https://github.com/Lalabot77/LalaRaceAssist/blob/109df7ab4afbbf833ba70956a0d69844da914ab3/Docs/Internal/Programme_Consolidation_012/Integration/Governance.md) is historical.
 
 ## Which baseline to use

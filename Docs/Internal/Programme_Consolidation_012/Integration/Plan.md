@@ -1,5 +1,7 @@
 # Approved restart plan
 
+**31 December 2026 · [034B reconciliation](034B.md) · [Live allocation](../Programme_Status.md#task-allocation).** Governance is active. #1067 is integrated on DEV. Earlier dates, host states, sequences and proposals below retain their original scope. Administrative execution and further intake require separate authority.
+
 The owner approved the nine CORE 034 decisions. This plan sequences work and preserves all production holds. It does not commission additional work. Read [assignments and exceptions](../Programme_Status.md#task-allocation), [activation](Governance.md) and [technical evidence](Reconciliation.md) together. The [original proposals](https://github.com/Lalabot77/LalaRaceAssist/blob/109df7ab4afbbf833ba70956a0d69844da914ab3/Docs/Internal/Programme_Consolidation_012/Integration/Plan.md) remain available for audit.
 
 ## Five phases

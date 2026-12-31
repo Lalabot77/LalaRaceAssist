@@ -1,3 +1,7 @@
+## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
+
+**Racing DEV governance active.** #1067 passed offline qualification at `e0e2159d`. Native and connected verification remain deferred. [Current checkpoint and allocations](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) supersede the historical entries below. Main remains `1946bf3d`. All nine production holds continue.
+
 ## D CORE 023A — Racing DEV Pit Debrief Reconciliation and Iterative Regression Correction
 
 **OWNER REVIEW · 31 December 2026 · [Active governance](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation).** [Offline candidate](Internal/Racing_DEV_023A.md) from DEV `f460d92d` passed the Release WPF build and three consecutive rounds of 13 suites. A witnessed restart clears the previous Debrief and excludes its entry serial. The first fresh result can finalize once on a repeated lap number. Keep the inherited package and DEBUG findings open. Native and connected checks deferred. Installed 030F preserved. The following governance and host entries are historical.

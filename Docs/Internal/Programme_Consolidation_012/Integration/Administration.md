@@ -1,5 +1,7 @@
 # CORE 034B–D preparation
 
+**31 December 2026 · [034B reconciliation](034B.md) · [Live allocation](../Programme_Status.md#task-allocation).** Governance is active. #1067 is integrated on DEV. Earlier dates, host states, sequences and proposals below retain their original scope. Administrative execution and further intake require separate authority.
+
 **Execution pending separate allocation.** The owner approved the direction. No live issue, label, PR, branch, worktree, installation or evidence cleanup is authorised by this document. The [original cut](README.md#inventory-and-method) and [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) preserve provenance.
 
 ## C CORE 034B — GitHub administration

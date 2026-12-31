@@ -1,3 +1,7 @@
+## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
+
+Internal only · Updated [programme assignments and checkpoint](Programme_Consolidation_012/Programme_Status.md#task-allocation) and [integration evidence](Programme_Consolidation_012/Integration/034B.md) after activation and #1067. No product or installation change.
+
 ## D CORE 023A — Racing DEV Pit Debrief Reconciliation and Iterative Regression Correction
 
 Both user-facing and internal · [Offline verification](Racing_DEV_023A.md) · #881, #915, #919, #992. A confirmed same-token restart retires the previous result and pending evidence. The next visit starts at 1 and waits for a fresh entry line. The first scored pair can finalize Debrief on a reused lap number while the existing loss save guard remains in force. No change to physical counting, fuel, learning, command authority, dashboard packages or release status.
