@@ -78,6 +78,8 @@ Before racing, run a short session and confirm:
 
 ## 9. Next reading
 
+When repeating a race in Racing DEV, include the grid and start so [Pit Debrief](Features/Pit_Assist.md#completed-stop-debrief) can recognise the restart.
+
 Leave debugging off for normal use. For support captures, review [Property Snapshot limits and recovery](Internal/Property_Snapshot_Debug_Workflow.md#rolling-limits-and-recovery).
 
 - [User Guide](User_Guide.md)

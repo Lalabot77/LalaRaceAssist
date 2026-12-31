@@ -224,6 +224,8 @@ Before racing, test the commands you intend to use. Know which button sets fuel,
 
 ### Pit debrief
 
+On Racing DEV, a confirmed restart clears the previous race’s result. The next visit starts at 1. Seeking straight into racing can leave the earlier result visible. Include the grid and start for a [fresh debrief](Features/Pit_Assist.md#completed-stop-debrief).
+
 Pit debrief turns the stop into reviewable feedback. It helps answer whether the entry was good, whether the box was missed or overshot, whether service timing matched expectation, and whether repairs influenced the stop. This is most useful after practice stops and after the race.
 
 Do not read a pit debrief as one universal grade. Read it as a breakdown. If the debrief says repairs influenced the stop, do not compare the raw time directly against a no-repair service target. If a delta is pending or unknown, treat that as missing evidence rather than as proof of success or failure.

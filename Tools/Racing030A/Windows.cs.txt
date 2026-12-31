@@ -52,7 +52,7 @@
             _pitObservation.Update(f, lane, null, speed);
             phaseToken = f.SessionState.Value.ToString();
             ObserveFuelFrame(f, false, _driverAuthority.Samples && _pitObservation.Learn, true,
-                f.SessionState.Value, lap, f.Time.Value, fuel, lane);
+                f.SessionState.Value, lap, f.Time.Value, fuel, lane, out _);
             data.CompletedLaps = lap;
             data.SpeedKmh = speed;
             double curPct = pct, lastPct = _lastLapDistPct;

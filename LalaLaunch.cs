@@ -1580,6 +1580,7 @@ namespace LaunchPlugin
         private bool _pitExitExitSeenLast = false;
         private PitDebriefEngine _pitDebrief;
         private bool _pitDebriefWasInBox = false;
+        private bool _pitDebriefFirstCandidateAfterRestart;
 
         private double _lastLoggedProjectedLaps = double.NaN;
         private DateTime _lastProjectionLogUtc = DateTime.MinValue;
@@ -7666,8 +7667,9 @@ namespace LaunchPlugin
         // Before PitEngine and both paths to UpdateLiveFuelCalcs. Only session identity
         // or witnessed zero-lap pre-start followed by running can replace the watermark.
         private bool ObserveFuelFrame(EngineerFrame frame, bool sessionChanged, bool valid, bool race,
-            int state, int lap, double time, double fuel, bool lane)
+            int state, int lap, double time, double fuel, bool lane, out bool confirmedRaceRestart)
         {
+            confirmedRaceRestart = false;
             if (sessionChanged) BeginFuelEpoch();
             if (!valid || state <= 0 || lap < 0 || !frame.Time.HasValue || !frame.Replay.HasValue ||
                 !(time >= 0 && time < double.PositiveInfinity)
@@ -7680,7 +7682,8 @@ namespace LaunchPlugin
             var prior = _fuelFrame;
             double dt = prior == null ? 0 : time - _fuelFrameTime;
             bool grid = race && state < 4 && lap == 0;
-            if (_fuelGridSeen && race && state == 4 && lap == 0)
+            confirmedRaceRestart = _fuelGridSeen && race && state == 4 && lap == 0;
+            if (confirmedRaceRestart)
                 BeginFuelEpoch();
             else if (prior != null && (prior.Generation != frame.Generation || prior.Player != frame.Player ||
                 prior.Entry != frame.Entry || prior.Active != frame.Active || prior.Local != frame.Local ||
@@ -11413,22 +11416,10 @@ namespace LaunchPlugin
             _pit?.Reset();
             _pitLite?.ResetCycle();
             _pitDebrief?.ResetAll();
+            _pitDebriefFirstCandidateAfterRestart = false;
             _pitDebriefWasInBox = false;
             _pitBoxLastDeltaSec = 0.0;
-            _pitBoxLastDeltaValid = false;
-            _pitBoxDebriefLatchedTargetSec = 0.0;
-            _pitBoxDebriefMaxRepairRemainingSec = 0.0;
-            _pitBoxDebriefLastRepairRemainingSec = 0.0;
-            _pitBoxDebriefMaxMandatoryRepairRemainingSec = 0.0;
-            _pitBoxDebriefLastMandatoryRepairRemainingSec = 0.0;
-            _pitBoxDebriefMaxOptionalRepairRemainingSec = 0.0;
-            _pitBoxDebriefLastOptionalRepairRemainingSec = 0.0;
-            _pitBoxDebriefLatchedRepairInfluence = string.Empty;
-            _pitBoxLastCompletedElapsedSec = 0.0;
-            _pitBoxLastCompletedElapsedValid = false;
-            _pitBoxLastCompletedTargetSec = 0.0;
-            _pitBoxDebriefTargetLatched = false;
-            _pitBoxLastCompletedRepairInfluence = string.Empty;
+            ResetPitBoxDebriefEvidence();
             ResetPitBoxCountdownState();
             _pit?.ResetPitPhaseState();
             _pitCommandEngine?.ResetFeedbackState();
@@ -12663,7 +12654,7 @@ namespace LaunchPlugin
                 !string.IsNullOrWhiteSpace(snapshotCarName) && !string.IsNullOrWhiteSpace(snapshotTrackLabel) &&
                 _driverAuthority.Samples && _pitObservation.Learn && !replayTransition,
                 IsRaceSession(normalizedSnapshotSessionType), snapshotSessionState, completedLaps,
-                sessionTime, currentFuel, _pitObservation.Lane);
+                sessionTime, currentFuel, _pitObservation.Lane, out bool confirmedRaceRestart);
             if (!flowContinuous || sessionTokenChanged || sessionTypeChanged)
             {
                 InvalidateGuidance("STALE");
@@ -12674,6 +12665,8 @@ namespace LaunchPlugin
                 IsRaceSession(normalizedSnapshotSessionType), snapshotSessionState, sessionTime, completedLaps);
             // Reuse CORE 021's outside re-arm. A broken observation cannot complete a timer.
             if (!flowContinuous) InterruptPitMeasurement();
+            if (confirmedRaceRestart)
+                ResetPitDebrief(_pit.PitEntryLineDebriefSerial);
             bool wasInLane = _pit.IsOnPitRoad;
             _pit.Update(data, pluginManager, _pitScreenActive, _pitObservation.Lane, _driverAuthority.Samples && _pitObservation.Learn);
             ProcessTrackMarkerTriggers();
@@ -13483,15 +13476,21 @@ namespace LaunchPlugin
             // Save exactly once at the S/F that ended the OUT-LAP
             if (_pitLite != null && _pitLite.ConsumeCandidate(out var lossSec, out var src))
             {
-                if (completedLaps != _lastSavedLap)            // don't double-save this lap
+                bool newSaveLap = completedLaps != _lastSavedLap;
+                if (newSaveLap)
                 {
                     _pitDbg_CandidateSavedSec = lossSec;
                     _pitDbg_CandidateSource = (src ?? "direct").ToLowerInvariant();
 
                     Pit_OnValidPitStopTimeLossCalculated(lossSec, src);
-                    FinalizePitDebriefIfReady(lossSec, src);
                     _lastSavedLap = completedLaps;
                 }
+
+                // The first scored visit can share the previous race's lap number.
+                // Keep the save guard intact and consume the Debrief exception once.
+                if (newSaveLap || _pitDebriefFirstCandidateAfterRestart)
+                    FinalizePitDebriefIfReady(lossSec, src);
+                _pitDebriefFirstCandidateAfterRestart = false;
             }
 
             int laps = Convert.ToInt32(data.NewData?.CompletedLaps ?? 0);
@@ -24061,6 +24060,33 @@ namespace LaunchPlugin
             return _pitBoxLastCompletedRepairInfluence ?? string.Empty;
         }
 
+        private void ResetPitDebrief(int entryLineSerial)
+        {
+            _pitDebrief?.ResetForRaceRestart(entryLineSerial);
+            _pitDebriefFirstCandidateAfterRestart = true;
+            _pitDebriefWasInBox = false;
+            ResetPitBoxDebriefEvidence();
+            ResetPitDebriefDiagnosticLogState();
+        }
+
+        private void ResetPitBoxDebriefEvidence()
+        {
+            _pitBoxLastDeltaValid = false;
+            _pitBoxDebriefLatchedTargetSec = 0.0;
+            _pitBoxDebriefMaxRepairRemainingSec = 0.0;
+            _pitBoxDebriefLastRepairRemainingSec = 0.0;
+            _pitBoxDebriefMaxMandatoryRepairRemainingSec = 0.0;
+            _pitBoxDebriefLastMandatoryRepairRemainingSec = 0.0;
+            _pitBoxDebriefMaxOptionalRepairRemainingSec = 0.0;
+            _pitBoxDebriefLastOptionalRepairRemainingSec = 0.0;
+            _pitBoxDebriefLatchedRepairInfluence = string.Empty;
+            _pitBoxLastCompletedElapsedSec = 0.0;
+            _pitBoxLastCompletedElapsedValid = false;
+            _pitBoxLastCompletedTargetSec = 0.0;
+            _pitBoxDebriefTargetLatched = false;
+            _pitBoxLastCompletedRepairInfluence = string.Empty;
+        }
+
         private void ResetPitDebriefDiagnosticLogState()
         {
             _pitDebriefBoxCountdownFinalizeDiagLogged = false;
@@ -24689,20 +24715,7 @@ namespace LaunchPlugin
             {
                 LogPitDebriefBoxDiag("countdown-start", "Pit.Box countdown became active", elapsedSec, double.NaN);
                 _pitBoxLastDeltaSec = 0.0;
-                _pitBoxLastDeltaValid = false;
-                _pitBoxDebriefLatchedTargetSec = 0.0;
-                _pitBoxDebriefMaxRepairRemainingSec = 0.0;
-                _pitBoxDebriefLastRepairRemainingSec = 0.0;
-                _pitBoxDebriefMaxMandatoryRepairRemainingSec = 0.0;
-                _pitBoxDebriefLastMandatoryRepairRemainingSec = 0.0;
-                _pitBoxDebriefMaxOptionalRepairRemainingSec = 0.0;
-                _pitBoxDebriefLastOptionalRepairRemainingSec = 0.0;
-                _pitBoxDebriefLatchedRepairInfluence = string.Empty;
-                _pitBoxLastCompletedElapsedSec = 0.0;
-                _pitBoxLastCompletedElapsedValid = false;
-                _pitBoxLastCompletedTargetSec = 0.0;
-                _pitBoxDebriefTargetLatched = false;
-                _pitBoxLastCompletedRepairInfluence = string.Empty;
+                ResetPitBoxDebriefEvidence();
                 bool hasTireSelectionEvidence;
                 int preServiceSelectedCount = ResolvePitBoxTargetTireChangeCount(out hasTireSelectionEvidence);
                 if (preServiceSelectedCount < 0) preServiceSelectedCount = 0;

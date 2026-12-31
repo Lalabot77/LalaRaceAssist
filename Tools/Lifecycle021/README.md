@@ -1,5 +1,7 @@
 # TASK 021 — CORE — Shared Lifecycle Integrity
 
+[CORE 023A on Racing DEV](../../Docs/Internal/Racing_DEV_023A.md) adds restart and serial checks to the Windows runner. Run `python -B Tools/Lifecycle021/test.py` without private inputs for 81 checks. The fixture uses the production verdict, interruption, Debrief reset, PitCycleLite pair and automatic delivery code with inert timers and a counting save sink. A confirmed restart permits one fresh FINAL at a reused lap number. The save count stays unchanged. A direct seek cannot repeat that exception.
+
 The historical results below refer to CORE 021. On [CORE 022](../ActualFuel022/README.md), the candidate fixture observes completed uplifts instead of legacy flow notifications. It adds six independence controls for 33 checks with recordings.
 
 20 December 2026 · LALA-MSI-LAPTOP · [Fuel Model](../../Docs/Subsystems/Strategy/Fuel_Model_Subsystem.md#fuel-lifecycle) · [Package B](../../Docs/Internal/Audits/Shared_Fuel_019/README.md#lifecycle-and-selective-resets)

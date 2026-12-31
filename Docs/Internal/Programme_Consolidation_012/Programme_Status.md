@@ -1,6 +1,6 @@
-# Programme status · 30 December 2026
+# Programme status · 31 December 2026
 
-**CORE 034A4 · OWNER REVIEW · Governance inactive.** [#1060 published to main](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8230743452). DEV documentation awaits a separate merge decision. Until both instruction sets agree and the owner explicitly activates the model on [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881), retain the current `origin/main` rule and the shared implementation pause. The documentation topic from preserved DEV is an authorised exception. Keep independent WORKFLOW separate. All nine production holds remain. No Daytona acceptance.
+**Racing DEV governance ACTIVE · CORE 023A OWNER REVIEW.** [#1060 main publication](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8230743452) · [#1065 first DEV checkpoint](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8231375457) · [Owner activation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8231598393). Shared plugin work starts from the explicitly approved DEV checkpoint and targets `codex/881-racing-dev`. Hold further intake until CORE has separate integration authority and records the verified result on #881. Independent WORKFLOW retains its own scope. Keep all nine production holds. No Daytona acceptance.
 
 ## Task allocation
 
@@ -8,7 +8,7 @@ Use this table and the latest #881 decision at commissioning and closeout. They 
 
 |Workstream|Current and assigned work|Next independent|
 |---|---|---|
-|CORE|034A3 main complete. 034A4 DEV documentation in review. 034B–D preparation only. 030G owner return received. 030H authorised. First planned corrective integration 023A. P1 031A and 033A–C. Preserve 031B, conservative 032, 026J and profile gates.|035|
+|CORE|034A5 checkpoint published. Preserve 034C inventory, unpublished work, worktrees and recovery dependencies. 030G/H evidence retained. [023A](../Racing_DEV_023A.md) first corrective topic in OWNER REVIEW. P1 031A and 033A–C. Preserve 031B, conservative 032, 026J and profile gates.|035|
 |STRATEGY|019M evidence held. 020A present on DEV. Prioritise 020B service investigation and independent representative learning review. Preserve #972, #1013 and Algarve.|021|
 |ENGINEER|004F offline accepted. 004F1 START FROM NOW approved on #1059 pending programme release, then 004G and priority 008. Preserve 006A. 007 requirements and design may continue independently.|009|
 |DASH|#1015 separate. Preserve #1018 → #1038 → #1053. 004 shelved, 006 cosmetics deferred. 005D depends on 032. 007 H2H depends on 031A. Prioritise control availability and navigation.|Check #881 before any number beyond 007|
@@ -16,21 +16,21 @@ Use this table and the latest #881 decision at commissioning and closeout. They 
 
 ### Qualification and authority
 
-- **Identities.** The DEV parent below is the documentation tip for [030F](../Racing_DEV_030F.md). Runtime source `9bea2885a3a4020cd1e39a71cd70c31d61445c78`. Owner-reported UKSIM installed DLL SHA-256 `9FA42689EB02C09AF546F4C68AA75B03A56589CB1BBBFD34B724CEC615F024DE` matches the recorded build. Record any subsequent repository head separately. Preserve [030E recovery](../Racing_DEV_030E.md) and earlier qualification. Keep host captures and measurements private. Laptop plugin and current dashboard inventories remain unverified here.
-- **030G/H.** The owner reports installation and connected Daytona practice complete. Preserve the [030F native gates](../Racing_DEV_030F.md#native-acceptance-plan), dashboard fixture and inherited DEBUG findings. Review pit-entry loss and practice phase presentation separately. Supervised 030H replay assessment is authorised. Execution and outcome are unconfirmed.
-- **First corrective integration.** After activation and explicit release, reconcile only the restart and serial-handling correction from [#1012](https://github.com/Lalabot77/LalaRaceAssist/pull/1012) as 023A. Retain [030C parity](../Architecture_Guardrails.md#functional-telemetry-parity), [030D scoring and distance](../Racing_DEV_030D.md), 030F measured boundaries, interrupted visits, learning and verified finish settlement. Preserve the original evidence at its tested revision.
+- **Identities.** Approved DEV `f460d92d8903f2d4d9f6543eaa372d82840ffc73` retains [030F](../Racing_DEV_030F.md) implementation `9bea2885a3a4020cd1e39a71cd70c31d61445c78`. Verified UKSIM installed DLL SHA-256 `9FA42689EB02C09AF546F4C68AA75B03A56589CB1BBBFD34B724CEC615F024DE`. Preserve [030E recovery](../Racing_DEV_030E.md) and earlier qualification. Keep host captures and measurements private. Laptop plugin and current dashboard inventories remain unverified here.
+- **030G/H.** Prior connected practice and both supervised campaigns are documented in the retained private evidence. Their original installed identity and verification limits apply. Preserve [030F native gates](../Racing_DEV_030F.md#native-acceptance-plan), the dashboard fixture and DEBUG findings. Review entry estimates under [#888](https://github.com/Lalabot77/LalaRaceAssist/issues/888) and practice presentation separately.
+- **First corrective topic.** [023A](../Racing_DEV_023A.md) reconciles the restart and serial requirement independently of [#1012](https://github.com/Lalabot77/LalaRaceAssist/pull/1012). Tested offline. Native and connected checks deferred. No shared integration or deployment. Preserve [030C parity](../Architecture_Guardrails.md#functional-telemetry-parity), [030D scoring and distance](../Racing_DEV_030D.md), 030F accounting, learning and finish settlement.
 - **031A · P1.** Connected evidence supports [#1050](https://github.com/Lalabot77/LalaRaceAssist/issues/1050). Prevent an empty selector from publishing car index zero as a rival. Keep the [zero class-ID membership investigation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8216491036) separate. Missing membership evidence cannot establish a class.
 - **033A–C · P1.** Preserve the [zero-ID command availability investigation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8221442589). The owner reports positive-ID fuel-control dispatch in practice and Strategy source rejection without a valid race-distance target. Verify target eligibility separately from dispatch permission. Maintain independent driving, observation, service and learning gates, replay and spectator vetoes, and explicit rejection feedback. Keep zero-ID command expansion held pending proof.
 
 ### Verified GitHub references at 034A review
 
-Updated for 034A4 before topic publication. [Original 034A review](https://github.com/Lalabot77/LalaRaceAssist/blob/52b6301f6c0ac26c562e295f73cbe3d794f1b279/Docs/Internal/Programme_Consolidation_012/Programme_Status.md#verified-github-references-at-034a-review) · [Historical PRs](Integration/pulls.csv) · [Issue actions](Integration/issues.csv) · [Host guidance](../Laptop_Development_Handover.md). Use #881 for the proposed topic SHA and any later approved checkpoint. The frozen CSVs describe the original comparison. The following table supplies the reviewed updates.
+CORE 023A refreshed the main and DEV references after activation. Other rows retain the 034A4 comparison pins. [Original 034A review](https://github.com/Lalabot77/LalaRaceAssist/blob/52b6301f6c0ac26c562e295f73cbe3d794f1b279/Docs/Internal/Programme_Consolidation_012/Programme_Status.md#verified-github-references-at-034a-review) · [Historical PRs](Integration/pulls.csv) · [Issue actions](Integration/issues.csv) · [Host guidance](../Laptop_Development_Handover.md). Use #881 for the proposed topic SHA and any later approved checkpoint. The frozen CSVs describe the original comparison. The following table supplies the reviewed updates.
 
 |Remote branch|Verified commit|Use and dependency|
 |---|---|---|
 |main|1946bf3d845c1348f231fc47134a21064adf8bfe|#1060 governance merge. Production inputs unchanged from `a0c7a370`.|
 |codex/881-core-034-consolidation|52b6301f6c0ac26c562e295f73cbe3d794f1b279|#1060 reviewed head retained for recovery.|
-|codex/881-racing-dev|4247f5dd0df6403021310b763936a77961b9931b|Preserved 030F parent and rollback. #1046 rolling comparison to main. DO NOT MERGE.|
+|codex/881-racing-dev|f460d92d8903f2d4d9f6543eaa372d82840ffc73|Approved 034A5 checkpoint and 023A rollback parent. Retain 030F at `4247f5dd`. #1046 rolling comparison to main. DO NOT MERGE.|
 |codex/1034-engineer-004b-persistence|b46a727b7dac56ca2394896f6eea4d61260d45cc|#1040 parent of #1059.|
 |codex/1034-engineer-004f-continuity|449c25b30650a6831080045dd0b2b8689c117703|#1059 dependent 004F1 → 004G → 008.|
 |codex/900-engineer-006-local-pit|4b98f31c60d56201ab4f4ac262fe29a0eeb5ca1f|#1041 on #1030, separate until 008.|
