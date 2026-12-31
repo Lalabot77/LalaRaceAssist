@@ -1,0 +1,79 @@
+issue,stream,priority,status,candidate,dependencies,reason,gate
+712,DASH,P3,deferred,v1.2,-,Units and sub-widget choice belong to display design. No approved scope.,Keep deferred until widget units and toggle approved
+847,CORE,P3,deferred,future League,890,#699 shipped cohort work. Future League design is distinct from #890 evidence.,Separate backlog from current roster proof
+870,DASH,P3,deferred,future Driver,904,Practice automation must preserve manual cancellation. Separate from general #904.,Confirm cancelable practice outlap behaviour
+881,CORE,P1,owner-review,034B / #1067,all,#1060 and #1065 published. #1067 merged offline. Owner decisions now control intake.,Owner batch and intake decisions. Preserve history and every hold
+886,CORE,P1,verification,1046,887,030E first verdict and 030F terminal consumer exist. #608 concerned early class flags.,Keep through lapped crossing cooldown and official order
+887,CORE,P1,verification,1046,1049,030E separates observed expiry from missing evidence. #835 concerns class finish.,Prove missing versus expired clock and startup Monitor delivery
+888,CORE,P2,investigation,030G / #1067 evidence,902 + #1067,Daytona estimate reached both practice finals. Compare distance origin and speed floor separately from marker wrap.,"Match markers, distance and floor at 1x. Verify estimate retirement separately from lane loss"
+889,CORE,P2,investigation,DEV,890,Prediction quality needs matched native exit data before League comparisons.,Compare prediction with actual exit on identical class basis
+890,CORE,P2,blocked,DEV,roster,Functional cohort changes do not supply the event roster. Keep both block and verification.,Require actual Imola League roster and subgroup finish
+891,CORE,P2,investigation,1006,954,#1006 protected capture. Frequency costs remain unmeasured. #823 concerned Debrief logs.,Keep reset and profile-write measurements separate from Snapshot fix
+892,CORE,P3,deferred,future Overview,UI,Product hierarchy and version presentation still require a design decision.,Decide status hierarchy and package version text
+893,CORE,P2,deferred,future Profiles,940,Profile precision and unsaved navigation need a signed-off interaction model.,Review precision navigation and unsaved edits
+894,CORE,P3,deferred,future Launch,UI,Existing saved-run analysis constrains the deferred launch redesign.,Agree saved-run workflow before redesign
+895,CORE,P3,deferred,future Settings,UI,Settings defaults and dependencies need mapping before UI work.,Map defaults and advanced dependencies
+896,CORE,P2,deferred,future Bindings,UI,Keyboard and press type conflicts need editor parity decisions independent of command permission.,Verify press clipping keyboard conflicts and parity
+897,STRATEGY,P2,investigation,DEV,1047,Earlier #749 and #672 selection work does not diagnose waiting-state presentation.,Distinguish waiting from invalid MANUAL after transition
+898,ENGINEER,P1,verification,008,903,#984 supplies partial recovery coverage. Field evidence must be checked per role.,Keep driver and spectator field provenance tests
+899,ENGINEER,P1,verification,008,898,Team identity and spectator decisions survive the earlier Engineer integration.,Rehearse team identity handover and reconnect
+900,ENGINEER,P1,investigation,008,899 904,Requirements and readiness depend on #898/#899. Retain explicit decision gate.,Agree crew tablet and event acceptance
+901,STRATEGY,P1,verification,1046,911 979,Integrated Strategy coverage exists. DEBUG 100 s pace with 50 s left still returns a reference lap.,Replace ready-for-implementation with verification plus DEBUG investigation
+902,WORKFLOW,P2,verification,002J,recordings,#905 smoke success leaves recording coverage and campaign safety open.,Inventory missing windows and repeat full races under guard
+903,CORE,P1,blocked,DEV,033,P1 while service availability is unresolved. Practice dispatch cannot establish zero-ID or physical acknowledgement.,Elevate command outage separately and require live acknowledgement controls and audio
+904,DASH,P2,verification,005D,903,#1058 found guarded type sensitivity. #1067 inherited dashboard errors. Retain standalone rendering checks.,Keep native rendering priority hit tests and first paint
+907,STRATEGY,P3,deferred,future planner,921,Planner concept exceeds the current approved investigation scope.,Defer advanced planner pending owner scope
+911,STRATEGY,P2,investigation,972,901,#972 shadow has no equivalent DEV proof. Later driver finish settlement answers another question.,Keep shadow parity against parent and independent crossing reference
+912,STRATEGY,P2,deferred,future planner,901,Reserve optimisation requires a separate stop feasibility policy.,Check reserve release without optimistic extra stop
+914,STRATEGY,P2,owner-review,main,936,#936 merged and digest matched. #881 comment 7798205761 explicitly deferred deployment.,Reconcile final deployment evidence before closure
+915,CORE,P1,verification,#1067 + historical #1012,1012 + #1067,#1067 retires stale restart evidence. Handover and durable unlocked learning remain distinct.,"Fresh serial, restart, handover continuity and unlocked save through reload"
+916,STRATEGY,P1,verification,1046,898,#1022 entered DEV through 024B. Spectator validity still needs native proof.,Check spectator validity and Basic routing without driver fallback
+917,CORE,P1,verification,DEV,031B,A missing rank is independent of target selection in #1054. Preserve loss and recovery checks.,Require camera and rank dropout withdrawal with valid recovery
+919,CORE,P1,verification,030F + #1067,992 886 + #1067,"030F strict accounting and #1067 offline comparisons passed. Separate transit, hold and service from first-final timing.","Prove first-final timing, service wording, actual fuel, green epoch, physical counts and sealed trace"
+921,STRATEGY,P2,deferred,future planner,979,Window feasibility remains a planner proposal separate from reserve release.,Check feasible windows with sustained deficits
+929,ENGINEER,P2,investigation,008,901,Engineer continuation must consume a detached forecast without changing Strategy authority.,Specify detached continuation without changing source forecast
+931,ENGINEER,P2,investigation,008,898,A sanction threshold cannot be inferred from the displayed incident count.,Verify sanction thresholds and unlimited events separately
+932,ENGINEER,P2,verification,008,904,#956 supplied guards. Explicit pause needs distinct freshness tests.,Keep pause seek first callback and live freshness tests
+933,DASH,P2,investigation,005D,904,The construction standard covers authoring but leaves editor experiments open.,Retain authoring standard and finish editor maintainability audit
+938,CORE,P2,investigation,DEV,898,#968 evidence separates flag decoding from compromised status lifetime.,Correct flag mapping only after official penalty lifetime evidence
+939,CORE,P2,investigation,DEV,973,#968 display work depends on a verified approach subject and time.,Verify approach subject hold and list semantics before highlight
+940,CORE,P1,owner-review,main,1001,#1001 accepted. Malformed fixtures and clean exit recorded separately. Confirm scope against original acceptance checklist.,"Confirm original unreadable-store protection through shutdown, backup and restart. Keep #891 separate"
+941,CORE,P1,verification,main,1002,#1002 integrated. Clean startup did not exercise visible degraded feedback.,Keep visible fallback warning and interrupted-write verification
+942,CORE,P2,investigation,DEV,958,Threat demotion control flow needs clock-specific reproduction.,Retest threat demotion holds with source clock
+943,DASH,P2,investigation,packages,950,Validator found three stale launch references. Intent requires a dashboard decision.,Replace stale launch action only after intended toggle decision and native proof
+944,DASH,P2,investigation,packages,950,#966 confirmed two missing gaps. Unknown names require investigation before renderer proof.,Check both PitExit properties plus Track Learning bindings and sizing
+945,CORE,P1,verification,main,1003,#1003 integrated. Healthy store exit cannot establish all-track degraded behavior.,Verify visible marker degradation and all-track protection
+946,CORE,P2,investigation,DEV,WPF,Unload and reopen can outlive an outstanding Overview refresh.,Check refresh lifetime through unload and reopen
+947,CORE,P2,investigation,DEV,904,Obsolete work and consumption of a newer navigation request are distinct from view lifetime.,Prove stale request cannot consume next dashboard page
+948,CORE,P2,investigation,DEV,891,Measure repeated model work before introducing a cache.,Profile same-row Opponents reads before caching
+949,CORE,P2,investigation,DEV,942,Threat time semantics must precede same-row optimisation.,Validate relative threat time semantics before optimisation
+950,DASH,P2,verification,packages,966,#966 delivered advisory tooling. VerticalTrafficBar version mismatch and native package checks remain.,Retain release audit and helper-version remediation
+951,CORE,P2,investigation,DEV,941,Damaged preset read and first-run seed need separate recovery behavior.,Test malformed presets and known-good backup before seeding
+952,CORE,P2,investigation,DEV,891,Trace collision and I/O ownership differ from historical #510 exit deletion.,Exercise collision and failed trace I/O ownership
+953,CORE,P2,investigation,DEV,958,Arbitration order needs isolated proof independent of display wording.,Verify Monitor arbitration apart from wording
+954,WORKFLOW,P3,verification,#1011 + #1061,891,#1011 guard evidence leaves routing and 500 ms versus 5000 ms Event Marker discrepancy.,"Measure latch duration, repeat presses, reset, concurrent auto capture and Snapshot routing"
+955,WORKFLOW,P3,investigation,tools,Windows,Authoritative host reference prerequisites still need a reproducible inventory.,Document reproducible host references and build inputs
+958,CORE,P2,verification,main,969,Regression infrastructure exists. #1067 still reports six Driver and six Messaging cases.,Keep known controls and Windows assembly runs outstanding
+959,CORE,P3,investigation,DEV,session,Cache continuity depends on incomplete and replaced session data.,Exercise radio cache after replacement and incomplete data
+960,DASH,P2,investigation,packages,950,"G7 lock needs live two-way binding behavior, separate from missing PitExit exports.",Check G7 lock read and write in actual renderer
+961,CORE,P1,verification,main,1005,#1005 integrated. Actual essential warning delivery still pending.,Keep essential live warning and duplicate-ID negative checks
+962,CORE,P2,investigation,DEV,891,Accessor cost must be measured without caching changing message values.,Measure accessor reuse while retaining live values
+973,CORE,P2,investigation,future MSG,975 976 977,Programme umbrella for #975–977. Closed #910 concerns MANUAL fuel rather than TASK 011 recovery.,Keep umbrella and link separate V1 defects before V2
+975,CORE,P2,investigation,DEV,903,Pit and fuel cue signals require independent authority before presentation.,Verify authority of pit and fuel signals before cue use
+976,CORE,P2,investigation,DEV,953,"Shared reset can mix cancellation, rank and diagnostic state across sessions.",Reproduce cross-session reset of cancellation rank and diagnostics
+977,CORE,P2,investigation,DEV,953,Literal yellow distance is a formatting case independent of cancellation.,Verify yellow interpolation and fallback with missing distance
+979,STRATEGY,P2,investigation,DEV,901,A nominal tie at final service requires an independent oracle beyond closed #883.,Resolve strict final visit tie with independent timed oracle
+992,CORE,P1,verification,#995 + #1067,995 + #1067,#1067 permits fresh finalization. Same-lap loss saving remains restricted independently.,"R06 discontinuity, fresh entry, same-lap withholding and durable reload"
+993,STRATEGY,P1,investigation,DEV,919,Runtime late-attach burn eligibility differs from Summary row accounting.,Prove late attach first incomplete burn excluded independently of Summary
+1016,DASH,P2,investigation,packages,904,Daytona service formatting needs the exact native value and package.,Reproduce BoxTimeRemain formatting under Daytona service
+1017,CORE,P2,investigation,DEV,917,Behind getter exception needs runtime isolation from widget expressions.,Isolate Behind getter exception under traffic overlay
+1024,CORE,P1,implemented,1046,1025,Expiry correction #1025 transferred to DEV. Delayed acknowledgement still needs controlled proof.,Verify freshness expiry during dispatch and delayed confirmation
+1034,ENGINEER,P1,verification,1059,1037 1051 1055,#1037 exposed spent ID risk. #1059 has offline credit only. Windows 004G follows 004F1.,Keep restoration cuts queue endurance and Windows cold recovery
+1035,DASH,P2,investigation,007,904,Shared instance identity is distinct from missing-gap conversion and selector validity.,Test Track and Delta widget instance isolation
+1036,CORE,P2,verification,1046,1039,#1039 supplies saved state in DEV. Native runtime and enablement comparison outstanding.,Compare saved enable and live driver state on dashboard
+1043,CORE,P1,verification,1046,1047,030C addressed reset churn. Validate connected continuity beyond practice.,Repeat connected Live and Record learning through persistence
+1044,STRATEGY,P1,implemented,1046,1049,030D corrected estimator grammar. Retain malformed and absent inputs.,Check both estimators with known minute-second and unavailable input
+1047,CORE,P1,verification,1046,903,030C observation parity excludes independent service permission. Check zero and missing IDs.,Verify legitimate zero-ID profiles in connected use with replay isolation
+1048,CORE,P1,verification,1046,1043,030D correlation and 030F PB handling require protected reload evidence.,Retain delayed PB sector association and protected reload
+1049,STRATEGY,P1,verification,1046,901,030D distance ceiling exists. Exercise competing time and lap limits in native sessions.,Verify native timed dual and lap ceiling against driver finish
+1050,CORE,P1,implemented,1054,917,#1054 is isolated. Connected observation supports the fault. No DEV correction yet.,Port explicit selectors then prove empty versus real zero and NaN withdrawal

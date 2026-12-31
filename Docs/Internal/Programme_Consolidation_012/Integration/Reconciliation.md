@@ -1,5 +1,7 @@
 # Engineering review at the CORE 034 cut
 
+**31 December 2026 · [034B reconciliation](034B.md) · [Live allocation](../Programme_Status.md#task-allocation).** Governance is active. #1067 is integrated on DEV. Earlier dates, host states, sequences and proposals below retain their original scope. Administrative execution and further intake require separate authority.
+
 **Historical technical findings at 034.** For current authority, 030G, 004A and the approved order use [Programme status](../Programme_Status.md#task-allocation) and the [restart plan](Plan.md). Earlier proposals here preserve their original scope.
 
 Use [PR identities and per-candidate conclusions](pulls.csv), [source comparisons](source.csv) and [package identities](packages.csv) with this review. A finding of equivalence is bounded to the named behaviour. Source coverage, fixture coverage, observed host operation and owner acceptance are separate decisions.

@@ -1,10 +1,12 @@
 # CORE 034A — Racing DEV Governance Transition and Programme Restart
 
+**31 December 2026 · [034B reconciliation](034B.md) · [Live allocation](../Programme_Status.md#task-allocation).** Governance is active. #1067 is integrated on DEV. Earlier dates, host states, sequences and proposals below retain their original scope. Administrative execution and further intake require separate authority.
+
 **OWNER REVIEW · Cloud · Nine decisions approved, activation pending · 30 December 2026 · [#1060](https://github.com/Lalabot77/LalaRaceAssist/pull/1060)**
 
 Start in [Programme status](../Programme_Status.md#task-allocation). That table owns allocation. [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881) owns live decisions and exact publication revisions. This directory supplies its integration evidence and action lists. The [012 inventory](../01_PR_Integration_Register.md), [015 branch history](../20_Repository_015.md), [acceptance rows](../acceptance_015.csv) and [Daytona checklist](../07_Daytona_Readiness_Register.md) remain historical evidence.
 
-## Five-minute review
+## Five-minute review at 034A
 
 |Decision point|Position|
 |---|---|
@@ -51,7 +53,7 @@ The laptop advanced four commits during 034A, confined to Docs and Tools/LalaDev
 
 ## Maintenance
 
-For the next publication validate the published policy on both refs and follow the [activation runbook](Governance.md#activation-runbook). Use the [mandatory checkpoint](Governance.md#integration-checkpoint) after each authorised integration.
+The [activation runbook](Governance.md#activation-runbook) was completed on 30 December. Preserve both publication records. Use the [mandatory checkpoint](Governance.md#integration-checkpoint) after each authorised integration.
 
 At commissioning CORE checks #881, current main, approved integration and dependency tips, branch exclusivity and local reservations. Update the [allocation table](../Programme_Status.md#task-allocation) and affected rows only. Each stream supplies the intended correction, exact parent, candidate, rollback and verification debt. At push or closeout record new identities on #881, update the affected live reference and assignment rows, refresh dependent comparisons and link evidence. Report branch and worktree disposition separately. Keep the dated inventory tables together, refreshing them as one consistent cut at full review. Preserve historical rows at their original scope in Git. Reconcile other writers before publication.
 
@@ -64,6 +66,6 @@ python3 -B check.py
 python3 -B check.py --remote
 ```
 
-The default validates the dated inventory, candidate trees, classifications, live commit lineage, package hashes and document targets offline. Maintain the Verified GitHub references table in Programme_Status.md with exact newly reviewed tips. Remote mode compares every branch, overlaying these rows on the historical inventory. It flags all unreviewed differences including this PR. After publication supply --publication with the independently reviewed full #1060 SHA from #881 to compare its successor. A newer head, removed ref or added branch requires review. Never substitute the live tip just to clear an alert. Re-query GitHub for issue changes, PR bases and state, labels and new discussion separately. The tool neither updates rows nor authorises cleanup.
+The default validates the dated inventory, candidate trees, classifications, live commit lineage, package hashes and document targets offline. Maintain the Verified GitHub references table in Programme_Status.md with exact newly reviewed tips. Remote mode compares every branch, overlaying these rows on the historical inventory. It flags all unreviewed differences including this PR. The --publication option applies only to #1060. Compare any later publishing topic independently with its recorded SHA on #881 and account for every other drift line. A newer head, removed ref or added branch requires review. Never substitute the live tip just to clear an alert. Re-query GitHub for issue changes, PR bases and state, labels and new discussion separately. The tool neither updates rows nor authorises cleanup.
 
 Weekly and before each integration or release, CORE should repeat the full inventory, resolve new dependencies, review stale labels and evidence, then issue a separately selectable action batch. Preserve all in-flight work and record skipped items on #881.
