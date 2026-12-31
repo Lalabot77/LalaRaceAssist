@@ -50,6 +50,7 @@ namespace LaunchPlugin
         private bool _entryLineEvidenceCurrentStop;
         private int _entryLineDebriefSerial;
         private int _lastConsumedEntryLineDebriefSerial;
+        private int _retiredEntryLineSerial = -1;
 
         public bool Valid { get; private set; }
         public int StopIndex { get; private set; }
@@ -112,6 +113,14 @@ namespace LaunchPlugin
             StopIndex = 0;
             ClearDebriefValues();
             _lastConsumedEntryLineDebriefSerial = 0;
+            _retiredEntryLineSerial = -1;
+        }
+
+        internal void ResetForRaceRestart(int entryLineSerial)
+        {
+            ResetAll();
+            // PitEngine retains its serial across a same-token restart.
+            _retiredEntryLineSerial = entryLineSerial;
         }
 
         public void StartPitEntry(double predictedTotalLossSec, int predictedPositionInClass, string entryDebriefToken, double entryLineTimeLossSec, double entrySpeedDeltaKph, double entryLateByM, int entryLineDebriefSerial)
@@ -411,6 +420,9 @@ namespace LaunchPlugin
 
         private void LatchEntry(string entryDebriefToken, double entryLineTimeLossSec, double entrySpeedDeltaKph, double entryLateByM, int entryLineDebriefSerial)
         {
+            // Even a normal token or a finite zero can still belong to the retired race.
+            if (entryLineDebriefSerial <= _retiredEntryLineSerial) return;
+
             string token = (entryDebriefToken ?? string.Empty).Trim().ToLowerInvariant();
             if (entryLineDebriefSerial > 0 && entryLineDebriefSerial == _entryLineDebriefSerial)
             {
