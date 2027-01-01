@@ -1,3 +1,7 @@
+## ENGINEER 004F1 — Independent Mid-Race Recording and START FROM NOW
+
+[#1059](https://github.com/Lalabot77/LalaRaceAssist/pull/1059) DRAFT HOLD on #1040. [Cloud evidence](Reviews/2027-01-01_Race_Engineer_004F1/README.md) · [Windows transfer](Reviews/2027-01-01_Race_Engineer_004F1/Windows.md). Synthetic independent recording and detached alignment only. Host preview is monitor-only without CORE admission. Retain #1034, native durability, performance, #1072, #1073 and integrated authority gates. No installation, operational acceptance or Daytona clearance.
+
 ## ENGINEER 004F — Restoration Continuity Protection
 
 [#1059](https://github.com/Lalabot77/LalaRaceAssist/pull/1059) DRAFT HOLD on #1040 b46a727b · [Cloud results](Reviews/2026-12-30_Race_Engineer_004F/README.md) · #1034 OPEN. Independent evidence blocks the complete event-only rollback before detached Return. Without positive continuity, preserve history and monitor only separately qualified live data. Both-domain restoration can still escape detection. No host recovery or durable reserve enablement. [Windows checks](Reviews/2026-12-30_Race_Engineer_004F/Windows.md), actual CORE integration and owner review remain separate. Burst completion P95 of 324 ms exceeds the provisional 100 ms target. No production or Daytona acceptance.

@@ -130,7 +130,7 @@ Accepted main a0c7a370 defines production behaviour. Current below means the [00
 
 ### 10 · Update Fuel and Burn
 
-**004F** · Check the plugin header before relying on persistence. With a history warning, record reports separately. An edit on this screen cannot prove that a report was saved. Current measured zero stays distinct from unavailable fuel.
+**004F1** · Use [Race Plan in the plugin](../Features/Race_Engineer_Guide.md#joining-a-race-in-progress) for a late-start preview. No dashboard control creates a recording. Check the plugin header before relying on persistence. With a history warning, record reports separately. An edit on this screen cannot prove that a report was saved. Current measured zero stays distinct from unavailable fuel.
 
 **Design.** Latest target uses ±1 L quantity and ±0.05 L/lap burn to two decimals. Reserve changes by five percentage points over 0–30% of one lap, with equivalent litres. Live Engineer edits persist through RETURN and WIDGETS. Only CONFIRM FUEL records amount, progress and report time. Show target pit lap, laps and time to pit.
 
@@ -218,6 +218,12 @@ Retain the [003G verification record](../Reviews/2026-12-24_Race_Engineer_003G/A
 
 ## Decision and evidence
 
+### 004F1 · Recording and recovery requirements
+
+Use the native Race Plan workspace for each explicit choice. Keep normal pre-green recording, a new partial recording and verified continuation distinct. Preview the current entry, driver, clock, incomplete coverage, fuel and optional original. Require current authority, renewed material confirmation and verified durable installation before publishing a new recording. Only the next working deadline may move. Earlier activity remains unknown and Follow stays detached. A gap after verified recording may qualify separately for RESUME. Keep qualified observation available when recording is blocked. No live grant exists in this candidate.
+
+[Operator decision table](../Features/Race_Engineer_Guide.md#joining-a-race-in-progress) · [Fictional preview](../Reviews/2027-01-01_Race_Engineer_004F1/README.md#illustrative-race-plan-preview) · [Storage requirements](../Subsystems/Race_Engineer.md#004f1--independent-mid-race-recording)
+
 ### 004F · Read the plugin header before the illustrated recovery panel
 
 ```mermaid
@@ -227,7 +233,10 @@ flowchart TD
     C --> D{Recovery available in qualification?}
     D -->|Yes| E[Check pit, following stint and fuel before explicit Resume From Now]
     D -->|No| F[Stay detached]
-    B -->|Read-only or unsaved| G[Stop edits and preserve both sets]
+    B -->|Preview available| I[Review independent START with or without original]
+    I -->|No qualified admission| H
+    I -->|Acknowledged in qualification| J[Wait for verified partial recording]
+    B -->|Blocked or unsaved| G[Stop edits and preserve both sets]
     G --> H[Use qualified live readings and separate crew records]
 ```
 

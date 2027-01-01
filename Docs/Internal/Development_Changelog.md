@@ -1,3 +1,9 @@
+## ENGINEER 004F1 — Independent Mid-Race Recording and START FROM NOW (#1034 #1059 #899 #900 #901 #881)
+
+User-facing · [Race Plan](../Features/Race_Engineer_Guide.md#joining-a-race-in-progress) separates a late recording preview from historical RESUME. It shows missing activity, partial coverage, optional original, fixed later deadlines and an explicit acknowledgement. Live protected writes remain unavailable.
+
+Internal · [Separate recording](../Subsystems/Race_Engineer.md#004f1--independent-mid-race-recording) uses the original leases, a distinct journal and independent continuity head, protected first admission and a detached schedule. [Offline tests and limitations](../Reviews/2027-01-01_Race_Engineer_004F1/README.md). No shared callback, registration, dispatch, learning or package change.
+
 ## ENGINEER 004F — Restoration Continuity Protection (#1034 #1059 #900 #899 #901 #881)
 
 User-facing · The plugin header distinguishes verified continuity, recovery availability, historical restoration, missing evidence, reconciliation and unsaved changes. [Stop edits and preserve both stores](../Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Ordinary first recording requires a qualified pre-green opening. Held history stays detached while independent live monitoring can continue.

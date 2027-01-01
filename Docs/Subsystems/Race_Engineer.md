@@ -1,5 +1,27 @@
 # Race Engineer
 
+## 004F1 · Independent mid-race recording
+
+[Operator routes](../Features/Race_Engineer_Guide.md#joining-a-race-in-progress) · [Implementation and reproduction](../Reviews/2027-01-01_Race_Engineer_004F1/README.md) · [004G transfer](../Reviews/2027-01-01_Race_Engineer_004F1/Windows.md) · #1059 DRAFT HOLD. This adds an explicit exception for a **new recording** to the 004F empty-store rule below. Normal first use, historical continuation and physical service remain independent.
+
+### Selection and ownership
+
+EngineerSession.Open queues EngineerStore.Read behind earlier writes. A fresh pre-green opening still uses CanStart. An in-progress opening with neither evidence domain populated can instead select a preview-only destination. The store refuses ordinary mutations there. WPF previews without writing and without replacing an offline forecast. The live adapter still has no admission provider. Only a qualifying isolated provider can create the recording, admit later saves and restore protected data. Cold independent history without a grant stays separate from an empty observation record. Revocation fences writes. Verify again on a new open. The earlier reserve-only restoration gate remains in force.
+
+The normal hashed event and entry stem stays unchanged. Under the same station and event leases, one deterministic sibling uses `.start.json` with its own backup, temporary, journal and external `.start.head` family. A committed Start operation GUID identifies the recording for its lifetime. The destination digest includes the original key and distinct full path. Cold reads detect either side of this slot, validate the entire chain, require the creating receipt and bind the same ID and previous-file digest across rotations. A stale normal writer cannot take over the sibling. A second start cannot rotate it. A refused proposal remains spent. A fresh review after a proved refusal is distinct from retrying uncertainty.
+
+Normal verified history keeps its route. Only a decodable, unmarked standalone legacy primary with no transaction, recovery, protected reserve, backup, temporary, journal, independent head, stage or hold can be isolated beside START. It stays read-only at its original path. Recheck its presence and digest under ownership, including before receipt completion. No observations, decisions or fuel cross between files. A foreign, changed, incomplete, missing or unprovable set holds. Never move a file out of the way to create an empty slot. Coherent restoration or loss of both domains can escape local detection. Preserve the original plans separately.
+
+### Observation and schedule
+
+The race callback, EngineerContext, indexed progress, existing freshness, player binding, known local and active identities, role, generation, live namespace, playback vetoes and current provider interval all matter. A team entry uses TeamID and exact number. The isolated solo control requires a matching local driver and active entry. It cannot grant solo historical recovery. A camera, name or unresolved roster grants nothing. SubSessionID zero remains unsupported on this dependent line. Session number and player slot zero are valid. CORE owns the missing host transport and zero-ID reconciliation. No local timeout, host-mode inference or command grant is added.
+
+A Start acknowledgement binds the original frame, request, selected plan, revisions, operating evidence and forecast decision. Recheck the same 004A materiality at display refresh, submission, before preparation, at admission after durable P and at publication. A forward clock within the same decision or a camera switch alone can retain approval. Identity discontinuity, withdrawal, lane activity, changed service, a changed whole lap, fuel provenance, range, reserve, mode or superseded forecast can invalidate it. Keep the existing single-use ticket. A late installation is evidence only. Never publish before verifying C and the external outcome. Keep work off the telemetry monitor during filesystem operations and shutdown waits.
+
+Schema 1 uses an optional Recording object as the single initial DATA GAP. Its At, Utc and Progress identify the **end** of unknown coverage. Neither a planned start nor session time establishes actual green. Preserve independently observed counters and local fuel provenance, discard monitor-only visits, samples and driver rows and start one partial stint at the acknowledged observation. Exclude the opening fragment from pace. No new learning or shared burn path. Genuine subsequent gaps use the active checkpoint or the independent interruption list when there is no active plan. No service, consumption, substitution, incident, penalty or duty is inferred from a clock or missed deadline.
+
+New originals saved on a bound live entry can carry an optional EntryKey. Check it when present. For older and offline plans the operator must establish applicability. Validate the schedule, local time conversion, UTC window and known capacity. A fresh preview pairs station UTC with the observed session clock for schedule comparison only. Advance from that anchor using session seconds. A wrong station clock can misalign the plan. An independent checkpoint has CoverageFrom and AnchorUtc instead of Green. The proposed index counts elapsed original deadlines as unverified. Preserve all later times and the archive. Only a future next deadline before the following boundary can change. An applicable compensating Undo retains the recording. No automatic Follow. Only a subsequent qualified interruption can offer explicit historical RESUME on an eligible team checkpoint. A plan-free recording has no recovery schedule.
+
 ## 004F · Restoration continuity
 
 [Decision and Cloud evidence](../Reviews/2026-12-30_Race_Engineer_004F/README.md) · [Incident procedure](../Features/Race_Engineer_Guide.md#3--application-or-storage-failure) · #1034 open. This candidate adds a prerequisite to every 004B/004C operation below, including local recording without a provider. It supersedes earlier guidance on adoption, fallback, restore and downgrade. Protected operation remains disabled in the plugin.
@@ -14,7 +36,7 @@ A versioned, checksummed record retains one state. It binds the hashed machine n
 
 |Evidence under ownership|Action before any Return, ordinary save, rotation, repair or admission|
 |---|---|
-|Both absent|Allow initial creation only with an independently observed fresh, bound live entry at open, host replay and simulator playback both false, session state 1–3, known player, active user, matching team or solo identity and number. The first transaction establishes lineage before admission. An empty folder, timestamp, operator click or mid-race join cannot qualify.|
+|Both absent|Allow normal initial creation only with an independently observed fresh, bound live entry at open, host replay and simulator playback both false, session state 1–3, known player, active user, matching team or solo identity and number. The first transaction establishes lineage before admission. An empty folder, timestamp, operator click or mid-race join cannot qualify.|
 |Matching final state|Replay and validate the whole chain, snapshots, semantic history and exact head. Resume observation detached. Protected history still requires current independent authority.|
 |Unmarked schema 1 without a head|Hold by default. The internal migration seam accepts only an independently retained current fingerprint covering the exact destination and both byte digests, with no journal or temporary. Validate 004C first and establish a sequence-zero Legacy head under ownership. No host enrolment command. A fingerprint calculated from the suspect copy alone is insufficient.|
 |Prior journal or marked history without a head|Quarantine. There is no automatic upgrade from #1040. Require independent proof of the latest complete transaction set, station and destination and a separately reviewed migration for journalled data.|
@@ -22,7 +44,7 @@ A versioned, checksummed record retains one state. It binds the hashed machine n
 |Missing, unreadable, damaged, foreign or staged proof|Continuity unavailable. Resolve access and ownership separately. Never regenerate from local history.|
 |Divergence, unsupported suffix, orphan temporary or ambiguous ordering|Reconciliation required. No speculation, promotion or automatic retry.|
 
-An empty event opened without qualifying pre-green evidence stays read-only for that session generation. It can monitor fresh independent observations in an empty in-memory record. It cannot load suspect values, write history, attach Follow, save historical notes or offer recovery. On warm uncertainty the writer stops, detaches and reports unsaved. Later queued work cannot clear that failure. Already observed data and volatile edits are not proof of durability. Inspect again on a new open. A reported restoration is fenced with the independent `.head.hold` marker while writers are stopped. See the incident procedure for review and release.
+The normal slot stays read-only without qualifying first use. The [004F1 preview](#004f1--independent-mid-race-recording) concerns only the separate slot. It can monitor fresh independent observations in an empty in-memory record. It cannot load suspect values, write history, attach Follow, save historical notes or offer recovery. On warm uncertainty the writer stops, detaches and reports unsaved. Later queued work cannot clear that failure. Already observed data and volatile edits are not proof of durability. Inspect again on a new open. A reported restoration is fenced with the independent `.head.hold` marker while writers are stopped. See the incident procedure for review and release.
 
 ### Transaction and interruption decisions
 
@@ -65,7 +87,7 @@ Each UTF-8 line ends in LF. A Base64 SHA-256 chain covers the previous digest, L
 
 |Evidence|Decision|
 |---|---|
-|No event, backup, temporary or transaction evidence|Only verified 004F first use can use Move. A lock file alone has no history.|
+|No event, backup, temporary or transaction evidence|Move requires verified 004F first use or a separately admitted 004F1 creation in the independent slot. A lock file alone has no history.|
 |Valid legacy schema 1|Check event, fuel pairs, history, checkpoint checksum and backup consistency. Require independent 004F enrolment first. A legacy percentage implies protection. A reset predating the marker can be unknowable. Conflicting prior evidence blocks adoption.|
 |Flushed temporary, then flushed P|Prepared and potentially admitted. P alone proves neither admission nor commitment. All IDs in the chain remain spent.|
 |R|Positive refusal. Flush before removing only the matching temporary. An interrupted cleanup still requires review.|
