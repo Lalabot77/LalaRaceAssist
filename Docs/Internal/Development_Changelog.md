@@ -1,3 +1,11 @@
+## WORKFLOW 004DA — END TEST Confirmation and Native Qualification Preparation (#881)
+
+1 January 2027 · The independent HTML pauses timing and scoring for an END request. A short fourth-button release cancels. Save, review or device loss discard the pending request. Control history retains the disposition. Windows host and production packaging unchanged. No public changelog impact. [Walkthrough](../../Tools/TestDirector/README.md) · [004DB proposal](../../Tools/TestDirector/Qualification.md)
+
+## WORKFLOW 004D — Windows Controls, Speech and Display Integration (#881)
+
+Independent tooling only. Added a WebView2 host, configurable four-switch controls, optional local speech, display options, a disconnected demonstration and v3 assisted session events. Existing MARK, Snapshot, plugin, replay and release paths unchanged. [Owner guide](../../Tools/TestDirector/README.md) · [Qualification and tutorial backlog](../../Tools/TestDirector/Qualification.md)
+
 ## WORKFLOW 004C — Local Evidence Collection and REVIEW (#881)
 
 Development only. Added owner-selected closed-file imports, explicit evidence links, contradiction review, manual revisions and portable v2 results alongside v1 support. No calculation, property, release or live runtime change. [Test Director](../../Tools/TestDirector/README.md) · [Illustrated review](../Reviews/2026-12-30_Test_Director_004C/README.md)

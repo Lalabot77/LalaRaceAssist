@@ -111,6 +111,18 @@ summary{color:var(--blue);cursor:pointer}
 #records button{font-size:15px;font-weight:600;white-space:normal}
 #records button span{font-weight:400}
 @media(max-width:760px){.eGrid{grid-template-columns:1fr}}
+#assistPanel{padding:10px 14px;margin:2px 0 12px}
+#assistPanel button{font-size:14px;padding:6px 10px;min-height:40px}
+#assistPanel .line{gap:4px}
+#assistPanel.ending{border-color:var(--gold);position:sticky;top:4px;z-index:2}
+#assistPanel.ending strong{color:var(--gold)}
+#content[inert]{opacity:.55}
+.cue{color:#e1eeff;margin:4px 0 9px}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.pads button{width:100%}
+.pads .quiet{color:#bdd0e9;margin-top:4px}
+.bindings{display:grid;grid-template-columns:76px 1fr 1.2fr;gap:8px;align-items:center}
+@media(max-width:700px){.pads{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -124,10 +136,11 @@ summary{color:var(--blue);cursor:pointer}
 </header>
 <div class="line toolbar">
  <div class="row"><select id="campaign" aria-label="Test card"></select><button id="edit">Library &amp; editor</button></div>
- <div class="row"><button id="fresh" class="quiet">New session</button><button id="load">Open JSON</button><button id="save">Save session</button></div>
+ <div class="row"><button id="assist">Controls &amp; speech</button><button id="fresh" class="quiet">New session</button><button id="load">Open JSON</button><button id="save">Save session</button></div>
 </div>
 <div id="notice" role="alert"></div>
 <div class="line"><small id="context"></small><small id="state"></small></div>
+<article id="assistPanel" hidden></article>
 <div id="content"></div>
 <div id="log"></div>
 <p class="muted">MARK records a local annotation only. No SimHub receipt, Snapshot, telemetry or simulator response. Save a session file before closing.</p>
@@ -661,7 +674,7 @@ function evidenceBar(s){
  const conflicts=items.filter(i=>i.conflict).length;
  const last=s.events.findLast(e=>['IMPORT','REJECT'].includes(e.type));
  return `<article class="evidence">
- <div class="line"><div><small>LOCAL EVIDENCE · ${s.audit.files.length} FILES</small>
+ <div class="line"><div><small>LOCAL EVIDENCE · ${s.audit.files.length} FILE${s.audit.files.length===1?'':'S'}</small>
  <div>${items.length} records · ${n} linked · ${items.length-n} unlinked
  ${conflicts?` · <b class="FAIL">${conflicts} conflicting</b>`:''}</div></div>
  <div class="row"><button id="browse" ${disabled(!items.length)}>Browse records</button>
@@ -865,8 +878,14 @@ function apply(s,type,data,ms,utc){
  demand(integer(ms,s.elapsed,Number.MAX_SAFE_INTEGER)&&(!s.held&&!s.ended||ms===s.elapsed));
  demand(!!s.events.length===(type!=='START') && (ms<deadline||type==='TIMEOUT'));
  const e={seq:s.events.length+1,session:s.id,point:p?.id??null,attempt:a?.id??null,utc,ms,type,data,outcome:''};
- if(!reviewTypes.includes(type)&&!['NOTE','SAMPLE','ASSESS','OBSERVATION'].includes(type)) fields(data,'');
+ if(!reviewTypes.includes(type)&&!['NOTE','SAMPLE','ASSESS','OBSERVATION','ASSIST'].includes(type)) fields(data,'');
  switch(type){
+  case 'ASSIST':
+   fields(data,'kind source detail');
+   demand(s.mode==='DIRECT'&&a&&string(data.detail,1000)&&
+    ({Speech:['WINDOWS','SYNTHETIC'],Control:['WINMM','SYNTHETIC'],Audio:['LOCAL'],Device:['WINMM']})[data.kind]?.includes(data.source),
+    'Invalid companion event');
+   break;
   case 'START':
    demand(ms===0);
    if(p) {openAttempt(s,0); e.attempt=1;}
@@ -933,25 +952,27 @@ function summary(s){
 }
 const limits='Standalone offline exercise. Observations are synthetic or manual. MARK is a local annotation only. No simulator, plugin or dashboard qualification.';
 function portable(s,schema=sessionSchema){
- const enhanced=s.events.some(e=>reviewTypes.includes(e.type));
+ const assisted=s.events.some(e=>e.type==='ASSIST');
+ const enhanced=assisted||s.events.some(e=>reviewTypes.includes(e.type));
  const extension=enhanced?{evidence:reviewData(s)}:{};
- return {schema:enhanced?schema.replace('/1','/2'):schema,limits:enhanced?evidenceLimits:limits,...extension,id:s.id,mode:s.mode,metadata:s.metadata,card:s.card,events:s.events,
+ return {schema:enhanced?schema.replace('/1',assisted?'/3':'/2'):schema,limits:enhanced?evidenceLimits:limits,...extension,id:s.id,mode:s.mode,metadata:s.metadata,card:s.card,events:s.events,
   state:{elapsedMs:s.elapsed,held:s.held,ended:s.ended,position:point(s)?.id??null},results:summary(s)};
 }
 function restore(obj){
- demand([sessionSchema,resultSchema,'lala.session/2','lala.results/2'].includes(obj.schema)&&Array.isArray(obj.events)&&obj.events.length>0&&obj.events.length<=50000,'Unsupported session or result file');
+ demand([sessionSchema,resultSchema,'lala.session/2','lala.results/2','lala.session/3','lala.results/3'].includes(obj.schema)&&Array.isArray(obj.events)&&obj.events.length>0&&obj.events.length<=50000,'Unsupported session or result file');
  const s=newRun(obj.id,obj.mode,obj.card,obj.metadata);
  for(const e of obj.events){
   demand(string(e.utc,30)&&new Date(e.utc).toISOString()===e.utc);
   demand(same(e,apply(s,e.type,e.data,e.ms,e.utc)),'Event is inconsistent at row '+e.seq);
  }
- demand((s.held||s.ended)&&same(portable(s,obj.schema.replace('/2','/1')),obj),'Session results or position disagree with history');
+ demand((s.held||s.ended)&&same(portable(s,obj.schema.replace(/\/[23]$/,'/1')),obj),'Session results or position disagree with history');
  return s;
 }
 function describe(e){
  if(reviewTypes.includes(e.type))return reviewDescription(e);
  const d=e.data;
  switch(e.type){
+  case 'ASSIST': return d.source+' · '+d.kind+' · '+d.detail;
   case 'SAMPLE': return 'Synthetic · '+d.key+' = '+(d.value??'missing')+' '+d.unit+' · age '+d.ageMs+' ms · '+d.quality;
   case 'OBSERVATION': return 'Synthetic · '+d.key+' = '+d.value;
   case 'ASSESS': return 'Manual · '+(d.actual.trim()||'Evidence insufficient');
@@ -1005,7 +1026,7 @@ function download(name,content){
  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 function elapsed(){
- return run.elapsed+(run.held||run.ended?0:Math.max(0,Math.floor(performance.now()-anchor)));
+ return run.elapsed+(deck.endSeq||run.held||run.ended?0:Math.max(0,Math.floor(performance.now()-anchor)));
 }
 function log(type,data={},ms=elapsed()){
  if(ms>=expiry(run)&&type!=='TIMEOUT'){
@@ -1026,16 +1047,18 @@ function pendingNote(){
  log('NOTE',{note:$('note').value,reference:$('ref').value,attempt});
  $('note').value='';$('ref').value='';
 }
-function action(type,data={}){
+function action(type,data={},confirmedSeq=null){
+ if(deck.endSeq&&(type!=='END'||confirmedSeq!==deck.endSeq))return;
  if(checkTimeout()) return;
  warn();
  try{
   if(type!=='MARK')pendingNote();
   const e=log(type,data);
+  if(type==='END')deck.endSeq=null;
   if(type==='SAMPLE'){
    if(e.outcome==='PASS') toast('Synthetic PASS · '+e.point);
    if(!verdicts.includes(e.outcome)){
-    renderLog();warn(e.outcome+' · sample excluded. Submit new evidence or record INCONCLUSIVE.');return;
+    syncAssist(true);renderLog();warn(e.outcome+' · sample excluded. Submit new evidence or record INCONCLUSIVE.');return;
    }
   }
   if(type==='MARK') {renderLog();toast('Local MARK recorded');return;}
@@ -1055,8 +1078,10 @@ function start(mode){
  log('START',{},0); draw();
 }
 function exportRun(schema){
+ discardEnd('save');
  checkTimeout();
  pendingNote();
+ stopCue();
  log('SAVE');
  const name='TD-'+run.id.slice(0,8)+'-'+run.events.length;
  if(schema==='text') download(name+'-report.txt',report(run));
@@ -1066,7 +1091,9 @@ function exportRun(schema){
 }
 function option(v,t,yes){return `<option value="${esc(v)}" ${yes?'selected':''}>${esc(t)}</option>`;}
 function confirmReplace(){
- return !run||confirm('Replace the open session? Save a portable JSON file first to keep any changes.');
+ if(run&&!confirm('Replace the open session? Save a portable JSON file first to keep any changes.'))return false;
+ discardEnd('session change');
+ return true;
 }
 function newSession(){
  if(!confirmReplace())return;
@@ -1074,6 +1101,7 @@ function newSession(){
 }
 function choose(mode){
  if(mode===view)return;
+ if(mode==='REVIEW')discardEnd('review');
  if(run){checkTimeout();pendingNote();}
  if(!run){view=mode;draw();return;}
  if(mode==='REVIEW'){
@@ -1208,7 +1236,7 @@ function draw(){
  const progress=s?.mode==='DIRECT'?summary(s).filter(r=>verdicts.includes(r.status)).length+' / '+enabled(s).length+' COMPLETE · ':'';
  $('state').innerHTML=s?`${s.ended?'ENDED':s.held?'ON HOLD':s.mode} · ${progress}<span id="clock"></span>`:'READY · '+view;
  $('content').innerHTML=(view==='REVIEW'?reviewPanel():view==='DIRECT'?directPanel():observePanel())+ledger();
- renderLog();clock();bindControls();if(view==='REVIEW')bindEvidence();
+ syncAssist();renderLog();clock();bindControls();if(view==='REVIEW')bindEvidence();
 }
 function bindControls(){
  on('start',()=>start(view)); on('setup',setup);
@@ -1244,6 +1272,7 @@ function bindControls(){
 }
 
 function modal(title,body){
+ resetButtons();$('dialog').oninput=null;
  $('dialog').innerHTML=`<div class="line"><h2 id="heading">${esc(title)}</h2><button class="quiet" id="close">Close</button></div><hr>${body}<p role="alert" id="error"></p>`;
  on('close',()=>$('dialog').close());
  if(!$('dialog').open)$('dialog').showModal();
@@ -1392,8 +1421,320 @@ window.addEventListener('beforeunload',e=>{
  if(dirty||libraryDirty||($('dialog').open&&edited)){e.preventDefault();e.returnValue='';}
 });
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&run&&!run.held&&!run.ended){checkTimeout();pendingNote();log('HOLD');draw();}
+ if(!document.hidden||!run||run.ended)return;
+ const pending=discardEnd('display hidden');
+ if(!run.held){checkTimeout();pendingNote();log('HOLD');draw();}
+ else if(pending)syncAssist();
 });
+// 004D. The HTML alone decides which intent is legal and owns the ledger.
+const bridge=window.chrome?.webview;
+const sendHost=message=>bridge?.postMessage(message);
+const settings={device:'off',buttons:[1,2,3,4],reserved:null,voice:'off',volume:60,mute:false,top:false,passive:false};
+const deck={endSeq:null,ready:false,devices:[],voices:[],armed:false,token:0,serial:0,scope:null,
+ cue:null,caption:'',status:'',speechStatus:'',input:null,lastRelease:-Infinity,neutral:false};
+const roles=['Continue','Pass','Fail','Hold'];
+const longRoles=['Repeat cue','Inconclusive','Retry point','Request END'];
+const resetButtons=()=>{deck.input=null;deck.neutral=false;};
+const physical=()=>settings.device!=='off'&&settings.device!=='demo';
+const activeDrive=()=>run&&run.mode==='DIRECT'&&view==='DIRECT'&&!run.ended;
+const device=()=>deck.devices.find(d=>d.id===settings.device);
+const inputSource=()=>physical()?'WINMM':'SYNTHETIC';
+function auditAssist(kind,source,detail){
+ if(!run)return null;
+ const ms=elapsed();
+ if(ms>=expiry(run))return null;
+ return log('ASSIST',{kind,source,detail},ms);
+}
+function stopCue(){
+ const old=deck.cue;
+ deck.cue=null;deck.caption='';
+ if(!old)return;
+ if(old.native)sendHost({type:'stop'});
+ if(run===old.run)auditAssist('Speech',old.source,'Cancel request #'+old.seq);
+}
+// Only this live page may have a pending request. Ledger records never arm END.
+function discardEnd(reason){
+ if(!deck.endSeq)return false;
+ auditAssist('Control',inputSource(),'END CANCELLED · request #'+deck.endSeq+' · '+reason);
+ deck.endSeq=null;
+ stopCue();
+ resetButtons();
+ return true;
+}
+function endPrompt(){
+ return 'End test? Short press '+settings.buttons[0]+' to confirm, or '+settings.buttons[3]+' to cancel.';
+}
+function instruction(){
+ if(deck.endSeq)return endPrompt();
+ const p=point(run),a=current(run);
+ if(run.held)return 'On hold.';
+ if(a.result)return p.title+'. '+a.result+'. Continue or retry.';
+ const last=run.events.findLast(e=>e.attempt===a.id&&e.type==='SAMPLE');
+ if(last&&!verdicts.includes(last.outcome))return p.title+'. Sample '+last.outcome.toLowerCase()+'. Choose inconclusive or retry.';
+ const suffix=p.ack&&a.ackAt===null?' Acknowledge when ready.':
+  p.condition?' Continue for the synthetic sample.':' Pass, fail or inconclusive.';
+ return 'Point '+(run.index+1)+'. '+p.title+'. '+p.instruction.slice(0,170).replace(/[.?!]+$/,'')+'.'+suffix;
+}
+function speak(text){
+ stopCue();
+ if(!activeDrive()||settings.mute||settings.volume===0||settings.voice==='off')return;
+ const native=settings.voice!=='demo';
+ if(native&&(!deck.ready||!deck.voices.includes(settings.voice)))return;
+ const source=native?'WINDOWS':'SYNTHETIC';
+ const e=auditAssist('Speech',source,(native?'Request':'Simulation only')+' · '+settings.voice+' · '+settings.volume+'% · '+text);
+ if(!e)return;
+ deck.caption=text;
+ deck.cue={seq:e.seq,source,native,run};
+ if(native)sendHost({type:'speak',token:deck.token,seq:e.seq,voice:settings.voice,volume:settings.volume,text,
+  session:e.session,point:e.point,attempt:e.attempt});
+}
+function syncAssist(force=false,cancelled=false){
+ const a=run&&current(run);
+ const scope=JSON.stringify([run?.id,view,deck.endSeq,run?.held,run?.ended,a?.id,a?.ackAt,a?.result]);
+ if(force||deck.scope!==scope){
+  deck.scope=scope;
+  stopCue();
+  resetButtons();
+  deck.token++;
+  if(deck.ready)sendHost({type:'context',token:deck.token,direct:!!activeDrive()});
+  if(activeDrive()){
+   const last=run.events.findLast(e=>!['ASSIST','NOTE','MARK'].includes(e.type));
+   let intro='';
+   if(last?.type==='RESUME')intro='Resumed. ';
+   if(last?.type==='ACK')intro='Acknowledged. ';
+   if(last?.type==='REPEAT')intro='Retry. ';
+   if(last?.type==='SAMPLE'&&last.outcome==='PASS')intro='Passed. ';
+   if(deck.endSeq)speak(endPrompt());
+   else if(cancelled)speak('End cancelled. '+instruction());
+   else if(last?.type!=='SAVE'&&!document.hidden)speak(intro+instruction());
+  }
+ }
+ renderAssist();
+}
+function setMute(){
+ settings.mute=!settings.mute;
+ stopCue();
+ if(activeDrive()){
+  auditAssist('Audio','LOCAL',settings.mute?'Muted':'Unmuted');
+  if(!settings.mute)speak(instruction());
+  renderLog();
+ }
+ renderAssist();
+}
+function primary(){
+ if(!activeDrive())return 'Continue';
+ const a=current(run),p=point(run);
+ if(a.result)return run.index===enabled(run).length-1?'Finish':'Next';
+ if(p.ack&&a.ackAt===null)return 'Acknowledge';
+ return p.condition?'Demo sample':'Await verdict';
+}
+function renderAssist(){
+ const sim=settings.device==='demo',audio=settings.voice!=='off';
+ $('assist').textContent=deck.ready?'Windows controls':'Controls & speech';
+ const display=sim?'SYNTHETIC INPUT':physical()?(deck.armed?'ARMED · ':'DISARMED · ')+(device()?.name||'Device lost'):'TOUCH ONLY';
+ const voice=settings.mute||!settings.volume?'MUTED':settings.voice==='demo'?'SIMULATED VOICE':audio?'WINDOWS VOICE':'VOICE OFF';
+ const panel=$('assistPanel');
+ $('content').inert=!!deck.endSeq;
+ $('assist').disabled=!!deck.endSeq;
+ panel.classList.toggle('ending',!!deck.endSeq);
+ panel.hidden=view!=='DIRECT'||(!sim&&!physical()&&!audio&&!deck.status&&!deck.speechStatus);
+ if($('repeat')&&(sim||physical()))$('repeat').textContent='↻ Retry point';
+ if(panel.hidden)return;
+ const drive=activeDrive();
+ const canJudge=drive&&!run.held&&!current(run).result&&!point(run).condition&&
+  (!point(run).ack||current(run).ackAt!==null);
+ const canTap=i=>drive&&(i===3||(!run.held&&(i===0?primary()!=='Await verdict':canJudge)));
+ const labels=[run?.held?'On hold':primary(),roles[1],roles[2],run?.held?'Resume':'Hold'];
+ panel.innerHTML=`<div class="line"><small class="blue">${esc(display)} · ${voice} ${audio?settings.volume+'%':''}</small>
+ <div class="row">${audio?'<button id="muteCue">'+(settings.mute?'Unmute':'Mute')+'</button><button id="stopCue">Stop voice</button>':''}</div></div>
+ ${deck.endSeq?`<div role="alert"><strong>${esc(endPrompt())}</strong>
+ <p class="hint">Timing and scoring paused. Release all buttons first. Unfinished points will stay outstanding.</p></div>`:
+ deck.caption?`<div class="cue">${esc(deck.caption)}</div>`:''}
+ ${deck.status||deck.speechStatus?`<div class="amber">${esc([deck.status,deck.speechStatus].filter(Boolean).join(' · '))}</div>`:''}
+ ${deck.endSeq?(sim?`<div class="actions">
+ <button id="cancelEnd">${settings.buttons[3]} · Cancel</button>
+ <button class="danger" id="confirmEnd">${settings.buttons[0]} · Confirm END TEST</button></div>`:''):
+ sim?`<div class="pads">${labels.map((l,i)=>`<div>
+ <button id="tap${i}" ${disabled(!canTap(i))}><b>${settings.buttons[i]}</b> ${esc(l)}</button>
+ <button class="quiet" id="long${i}" ${disabled(!drive||i!==3&&(run.held||i===1&&current(run).result))}>Long · ${longRoles[i]}</button>
+ </div>`).join('')}</div>`:physical()?`<div class="hint">${labels.map((l,i)=>settings.buttons[i]+' · '+l+' / '+longRoles[i]).join('　')}</div>`:''}`;
+ on('muteCue',setMute);
+ on('stopCue',()=>{stopCue();renderAssist();if(run)renderLog();});
+ if(deck.endSeq){
+  if(sim){
+   const seq=deck.endSeq;
+   on('confirmEnd',()=>{if(deck.endSeq===seq)intent(0,false,100);});
+   on('cancelEnd',()=>{if(deck.endSeq===seq)intent(3,false,100);});
+  }
+  return;
+ }
+ if(sim)roles.forEach((_,i)=>{
+  on('tap'+i,()=>intent(i,false,100));
+  on('long'+i,()=>intent(i,true,i===3?1800:800));
+ });
+}
+function intent(index,long,duration){
+ if(!activeDrive()||$('dialog').open||document.hidden||checkTimeout())return;
+ if(physical()&&!deck.armed||settings.device==='off')return;
+ const a=current(run),p=point(run),c=p.condition;
+ const ack=p.ack&&a.ackAt===null,ready=!a.result&&!ack;
+ let type='',data={};
+ if(deck.endSeq){
+  // A new neutral sample and a fresh press/release in this context are required.
+  if(long||![0,3].includes(index))return;
+  if(index===3){
+   discardEnd('short button '+settings.buttons[3]+' · '+duration+' ms');
+   syncAssist(false,true);renderLog();return;
+  }
+  const seq=deck.endSeq;
+  const confirm='END CONFIRMED · request #'+seq+' · short button '+settings.buttons[0]+' · '+duration+' ms';
+  auditAssist('Control',inputSource(),confirm);
+  action('END',{},seq);
+  return;
+ }else if(index===3){
+  if(!long)type=run.held?'RESUME':'HOLD';
+  else if(duration>=1600)type='END REQUEST';
+ }else if(!run.held){
+  if(index===0){
+   if(long)type='CUE';
+   else if(a.result)type='NEXT';
+   else if(ack)type='ACK';
+   else if(c){
+    type='SAMPLE';
+    data={key:c.key,unit:c.unit,value:c.sample,ageMs:0,quality:'valid',source:'synthetic'};
+   }
+  }else if(index===2&&long)type='REPEAT';
+  else if(!a.result&&(index===1&&long||ready&&!c)){
+   type='ASSESS';
+   const result=long?'INCONCLUSIVE':index===1?'PASS':'FAIL';
+   const actual=(physical()?'Driver button':'Synthetic button')+' · '+(long?'Insufficient evidence':
+     result==='PASS'?'Driver confirms expected condition':'Driver reports discrepancy, detail pending review');
+   data={result,actual};
+  }
+ }
+ const detail=(physical()?settings.device+' · ':'')+'Button '+settings.buttons[index]+' · '+duration+' ms · '+(type||'Ignored')+(data.result?' '+data.result:'');
+ const event=auditAssist('Control',inputSource(),detail);
+ if(!event){checkTimeout();return;}
+ if(type==='END REQUEST'){
+  deck.endSeq=event.seq;
+  syncAssist();renderLog();
+  $('assistPanel').scrollIntoView({block:'nearest'});
+  return;
+ }
+ if(!type){toast('No action available · check the current point');renderLog();return;}
+ if(type==='CUE'){speak(instruction());renderAssist();renderLog();return;}
+ action(type,data);
+}
+function readMask(mask,ms){
+ // One neutral → press → release cycle. Block overlapping buttons until neutral.
+ if(!activeDrive()||$('dialog').open||document.hidden){resetButtons();return;}
+ const held=settings.buttons.map((b,i)=>mask&(1<<(b-1))?i:-1).filter(i=>i>=0);
+ if(!held.length){
+  const prior=deck.input;
+  deck.neutral=true;deck.input=null;
+  if(!prior)return;
+  deck.lastRelease=ms;
+  const dt=ms-prior.ms;
+  if(dt>=40&&dt<=8000)intent(prior.index,dt>=700,dt);
+ }else if(held.length!==1||ms-deck.lastRelease<220||deck.input&&deck.input.index!==held[0]){
+  deck.input=null;deck.neutral=false;
+ }else if(deck.neutral&&!deck.input)deck.input={index:held[0],ms};
+}
+function receiveHost(m){
+ if(!m||!Number.isSafeInteger(m.serial)||m.serial<=deck.serial)return;
+ deck.serial=m.serial;
+ if(m.type==='inventory'){
+  deck.ready=true;deck.devices=m.devices;deck.voices=m.voices;
+  if($('dialog').open&&$('inputDevice'))assistDialog();
+  renderAssist();return;
+ }
+ if(m.type==='unlocked'){settings.passive=false;renderAssist();return;}
+ if(m.type==='lost'&&physical()&&m.device===settings.device){
+  deck.armed=false;resetButtons();deck.status='Device disconnected · reselect and arm while stationary';
+  if(activeDrive()){
+   discardEnd('device lost');
+   auditAssist('Device','WINMM','Disconnected · controls disarmed');
+   if(!run.held){checkTimeout();action('HOLD');}
+   else {syncAssist();renderLog();}
+  }
+  renderAssist();return;
+ }
+ if(m.type==='armed'&&physical()&&m.device===settings.device){
+  deck.armed=true;deck.status='';renderAssist();return;
+ }
+ if(m.token!==deck.token)return;
+ if(m.type==='buttons'&&physical()&&deck.armed&&m.device===settings.device&&integer(m.mask,0,4294967295)&&integer(m.ms,0,Number.MAX_SAFE_INTEGER)){
+  readMask(m.mask,m.ms);
+ }
+ if(m.type==='audio'&&deck.cue?.native&&m.seq===deck.cue.seq&&activeDrive()&&['Started','Completed','Unavailable'].includes(m.status)){
+  auditAssist('Speech','WINDOWS',m.status+' · request #'+m.seq);
+  if(m.status!=='Started')deck.cue=null;
+  deck.speechStatus=m.status==='Unavailable'?'Windows voice unavailable · follow the visible instruction':'';
+  renderAssist();renderLog();
+ }
+}
+function assistDialog(){
+ const options=(list,selected)=>list.map(([v,t])=>option(v,t,v===selected)).join('');
+ const devices=[['off','Off · touch only'],['demo','Simulate four buttons'],...deck.devices.map(d=>[d.id,d.name+' · '+d.count+' buttons'])];
+ const voices=[['off','Off'],['demo','Simulate speech · text only'],...deck.voices.map(v=>[v,v])];
+ modal('Controls & speech',`<div class="line"><small class="blue">${deck.ready?'WINDOWS HOST · LOCAL':'BROWSER · DISCONNECTED'}</small>
+ <button id="demoPreset">Use demo settings</button></div>
+ <div class="grid block"><div>
+ <label>INPUT DEVICE<select id="inputDevice">${options(devices,settings.device)}</select></label>
+ <p class="hint">Use four spare buttons. Actions fire on release. Long press starts at 0.7 s.</p>
+ <div class="bindings"><small>Button</small><small>Short</small><small>Long</small>
+ ${roles.map((r,i)=>`<input aria-label="Button for ${r}" type="number" min="1" max="32" id="bind${i}" value="${settings.buttons[i]}"><span>${r}</span><span>${longRoles[i]}</span>`).join('')}</div>
+ <p class="hint">Continue acknowledges, submits the card’s synthetic sample or advances a completed point. Hold the fourth switch for 1.6 s and release to request END. Tap the first to confirm or the fourth to cancel.</p>
+ <div id="physicalOptions"><label>EXISTING MARK · NEVER ASSIGN<select id="reserve">${options([['','Identify MARK before arming'],['0','On another device'],...Array.from({length:32},(_,i)=>[String(i+1),'Button '+(i+1)])],String(settings.reserved??''))}</select></label>
+ ${check('safeButtons','I verified all four are spare',false)}</div></div>
+ <div><label>LOCAL VOICE<select id="voiceSelect">${options(voices,settings.voice)}</select></label>
+ <label class="block">VOLUME · <span id="volLabel">${settings.volume}%</span><input type="range" min="0" max="100" id="volume" value="${settings.volume}"></label>
+ ${check('muted','Mute speech',settings.mute)}
+ <p class="hint">DIRECT only. Repeat cue reads the current instruction. Retry starts another attempt. OBSERVE is silent.</p>
+ <hr><small>WINDOW · ${deck.ready?'WINDOWS':'HOST REQUIRED'}</small>
+ ${check('pinWindow','Always on top',settings.top)}
+ ${check('passiveWindow','Passive display during DIRECT',settings.passive)}
+ <p class="hint">The Windows title strip restores interaction. Configure while stationary. Browser simulation produces no audio or focus changes.</p>
+ ${deck.ready?'<button id="scan">Refresh devices</button>':''}</div></div>
+ <div class="actions"><button class="primary" id="applyControls">Apply controls</button></div>`);
+ const update=()=>{
+  $('physicalOptions').hidden=['off','demo'].includes($('inputDevice').value);
+  $('volLabel').textContent=$('volume').value+'%';
+ };
+ $('dialog').oninput=()=>{$('error').textContent='';};
+ $('inputDevice').onchange=update;$('volume').oninput=update;update();
+ $('pinWindow').disabled=$('passiveWindow').disabled=!deck.ready;
+ on('scan',()=>sendHost({type:'scan'}));
+ on('demoPreset',()=>{
+  $('inputDevice').value='demo';$('voiceSelect').value='demo';$('volume').value=60;
+  $('muted').checked=false;$('passiveWindow').checked=false;$('pinWindow').checked=false;
+  roles.forEach((_,i)=>$('bind'+i).value=i+1);update();
+ });
+ on('applyControls',()=>{
+  try{
+   const id=$('inputDevice').value,chosen=deck.devices.find(d=>d.id===id);
+   const buttons=roles.map((_,i)=>$('bind'+i).valueAsNumber);
+   const reserved=$('reserve').value;
+   demand(buttons.every(b=>integer(b,1,chosen?.count??32))&&new Set(buttons).size===4,'Choose four distinct available buttons');
+   if(chosen){
+    demand(reserved!==''&&Number(reserved)<=chosen.count&&!buttons.includes(Number(reserved)),'Identify MARK and keep it separate');
+    demand($('safeButtons').checked,'Confirm spare buttons before arming');
+   }
+   stopCue();deck.armed=false;deck.speechStatus='';deck.status=chosen?'Waiting for device':'';
+   Object.assign(settings,{device:id,buttons,reserved:chosen?reserved:null,voice:$('voiceSelect').value,volume:+$('volume').value,
+    mute:$('muted').checked,top:$('pinWindow').checked,passive:$('passiveWindow').checked});
+   if(deck.ready)sendHost({type:'configure',device:chosen?id:'',buttons:chosen?buttons:[],top:settings.top,passive:settings.passive});
+   $('dialog').close();syncAssist(true);if(run)renderLog();
+  }catch(err){$('error').textContent=err.message;}
+ });
+}
+on('assist',assistDialog);
+if(bridge){
+ bridge.addEventListener('message',e=>receiveHost(e.data));
+ sendHost({type:'scan'});
+}
+window.addEventListener('pagehide',()=>{if(deck.ready)sendHost({type:'stop'});});
+
 draw();
 setInterval(clock,200);
 </script>

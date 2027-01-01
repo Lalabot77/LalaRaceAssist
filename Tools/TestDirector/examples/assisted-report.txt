@@ -1,0 +1,128 @@
+LALA  /  TEST DIRECTOR     DIRECT
+Offline review only. OBSERVED describes file content. INFERRED links and manual judgements are interpretations. SYNTHETIC data cannot qualify production. UNAVAILABLE indicates absent or unusable support. MARK is local only.
+
+Synthetic practice · McLaren 720S GT3 Evo / Lime Rock Classic
+Session cea7b5586622cae7cfde41a5afff1f80 · Ended · 3500 active ms
+Card Strategy (strategy v1)
+Fuel, stint planning, pit service and race distance.
+
+ORIGINAL POINT OUTCOMES · See EVIDENCE REVIEW for subsequent judgements
+
+PASS  /  Fuel burn [fuel]
+Check the fuel burn
+Initial: Dry stint · three clean laps. Use the synthetic fuel sample on the right.
+Expected: The stable burn should be within 0.05 L/lap of 2.60 L/lap.
+Fuel.LiveFuelPerLap_Stable = 2.6 ± 0.05 L/lap · age ≤ 5 s
+  A1 · PASS · synthetic automatic · Actual: 2.62 L/lap · ACK: 0 ms
+
+PASS  /  Stint plan [stint]
+Review the remaining stints
+Initial: Synthetic plan · current stint in progress, two more stints scheduled.
+Expected: The plan shows two future stints and lists the current stint separately.
+Manual assessment
+  A2 · FAIL · manual · Actual: Synthetic button · Driver reports discrepancy, detail pending review · ACK: 3500 ms
+  A3 · PASS · manual · Actual: Synthetic button · Driver confirms expected condition · ACK: 3500 ms
+
+FAIL  /  Pit service [service]
+Compare the service timer
+Initial: Synthetic stop · the supplied 21.4 s sample is deliberately outside the expected range.
+Expected: The in-box timer reads 20.0 s ± 0.5 s at this checkpoint.
+Pit.Box.ElapsedSec = 20 ± 0.5 s · age ≤ 3 s
+  A4 · FAIL · synthetic automatic · Actual: 21.4 s · ACK: —
+
+INCONCLUSIVE  /  Race distance [distance]
+Verify the final lap count
+Initial: Synthetic 30-lap event · final classification missing. Try submitting the blank sample.
+Expected: Look for 30 completed laps. Record inconclusive if the classification is missing.
+synthetic.completedLaps = 30 ± 0 laps · age ≤ 5 s
+  A5 · INCONCLUSIVE · manual · Actual: Synthetic button · Insufficient evidence · ACK: —
+
+TIMELINE  /  UTC · ACTIVE MS · POINT / ATTEMPT
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · START
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Point 1. Fuel burn. Check the fuel burn. Acknowledge when ready.
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · ASSIST · SYNTHETIC · Control · Button 1 · 100 ms · ACK
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · ACK
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · ASSIST · SYNTHETIC · Speech · Cancel request #2
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Acknowledged. Point 1. Fuel burn. Check the fuel burn. Continue for the synthetic sample.
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · ASSIST · SYNTHETIC · Control · Button 1 · 800 ms · CUE
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · ASSIST · SYNTHETIC · Speech · Cancel request #6
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Point 1. Fuel burn. Check the fuel burn. Continue for the synthetic sample.
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · ASSIST · SYNTHETIC · Control · Button 1 · 100 ms · SAMPLE
+2026-12-30T16:00:04.500Z  +0  fuel / A1 · SAMPLE · Synthetic · Fuel.LiveFuelPerLap_Stable = 2.62 L/lap · age 0 ms · valid · PASS
+2026-12-30T16:00:04.500Z  +0  stint / A2 · ASSIST · SYNTHETIC · Speech · Cancel request #9
+2026-12-30T16:00:04.500Z  +0  stint / A2 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Passed. Point 2. Stint plan. Review the remaining stints. Acknowledge when ready.
+2026-12-30T16:00:08.000Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Control · Button 1 · 100 ms · ACK
+2026-12-30T16:00:08.000Z  +3500  stint / A2 · ACK
+2026-12-30T16:00:08.000Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Speech · Cancel request #13
+2026-12-30T16:00:08.000Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Acknowledged. Point 2. Stint plan. Review the remaining stints. Pass, fail or inconclusive.
+2026-12-30T16:00:08.000Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Control · Button 4 · 100 ms · HOLD
+2026-12-30T16:00:08.000Z  +3500  stint / A2 · HOLD
+2026-12-30T16:00:08.000Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Speech · Cancel request #17
+2026-12-30T16:00:08.000Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · On hold.
+2026-12-30T16:00:56.500Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Control · Button 4 · 100 ms · RESUME
+2026-12-30T16:00:56.500Z  +3500  stint / A2 · RESUME
+2026-12-30T16:00:56.500Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Speech · Cancel request #21
+2026-12-30T16:00:56.500Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Resumed. Point 2. Stint plan. Review the remaining stints. Pass, fail or inconclusive.
+2026-12-30T16:00:56.500Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Control · Button 3 · 100 ms · ASSESS FAIL
+2026-12-30T16:00:56.500Z  +3500  stint / A2 · ASSESS · Manual · Synthetic button · Driver reports discrepancy, detail pending review · FAIL
+2026-12-30T16:00:56.500Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Speech · Cancel request #25
+2026-12-30T16:00:56.500Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Stint plan. FAIL. Continue or retry.
+2026-12-30T16:00:56.500Z  +3500  stint / A2 · ASSIST · SYNTHETIC · Control · Button 3 · 800 ms · REPEAT
+2026-12-30T16:00:56.500Z  +3500  stint / A2 · REPEAT · FAIL → attempt 3
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ASSIST · SYNTHETIC · Speech · Cancel request #29
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Retry. Point 2. Stint plan. Review the remaining stints. Acknowledge when ready.
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ASSIST · SYNTHETIC · Control · Button 1 · 100 ms · ACK
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ACK
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ASSIST · SYNTHETIC · Speech · Cancel request #33
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Acknowledged. Point 2. Stint plan. Review the remaining stints. Pass, fail or inconclusive.
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ASSIST · SYNTHETIC · Control · Button 2 · 100 ms · ASSESS PASS
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ASSESS · Manual · Synthetic button · Driver confirms expected condition · PASS
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ASSIST · SYNTHETIC · Speech · Cancel request #37
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Stint plan. PASS. Continue or retry.
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · ASSIST · SYNTHETIC · Control · Button 1 · 100 ms · NEXT
+2026-12-30T16:00:56.500Z  +3500  stint / A3 · NEXT
+2026-12-30T16:00:56.500Z  +3500  service / A4 · ASSIST · SYNTHETIC · Speech · Cancel request #41
+2026-12-30T16:00:56.500Z  +3500  service / A4 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Point 3. Pit service. Compare the service timer. Continue for the synthetic sample.
+2026-12-30T16:00:56.500Z  +3500  service / A4 · ASSIST · SYNTHETIC · Control · Button 1 · 100 ms · SAMPLE
+2026-12-30T16:00:56.500Z  +3500  service / A4 · SAMPLE · Synthetic · Pit.Box.ElapsedSec = 21.4 s · age 0 ms · valid · FAIL
+2026-12-30T16:00:56.500Z  +3500  service / A4 · ASSIST · SYNTHETIC · Speech · Cancel request #45
+2026-12-30T16:00:56.500Z  +3500  service / A4 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Pit service. FAIL. Continue or retry.
+2026-12-30T16:00:56.500Z  +3500  service / A4 · ASSIST · SYNTHETIC · Speech · Cancel request #49
+2026-12-30T16:00:56.500Z  +3500  service / A4 · SAVE · Session export requested
+2026-12-30T16:02:01.000Z  +3500  service / A4 · OPEN · Session file reopened
+2026-12-30T16:02:01.000Z  +3500  service / A4 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · On hold.
+2026-12-30T16:02:01.000Z  +3500  service / A4 · ASSIST · SYNTHETIC · Control · Button 4 · 100 ms · RESUME
+2026-12-30T16:02:01.000Z  +3500  service / A4 · RESUME
+2026-12-30T16:02:01.000Z  +3500  service / A4 · ASSIST · SYNTHETIC · Speech · Cancel request #53
+2026-12-30T16:02:01.000Z  +3500  service / A4 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Resumed. Pit service. FAIL. Continue or retry.
+2026-12-30T16:02:01.000Z  +3500  service / A4 · ASSIST · SYNTHETIC · Control · Button 1 · 100 ms · NEXT
+2026-12-30T16:02:01.000Z  +3500  service / A4 · NEXT
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSIST · SYNTHETIC · Speech · Cancel request #57
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Point 4. Race distance. Verify the final lap count. Continue for the synthetic sample.
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSIST · SYNTHETIC · Control · Button 1 · 100 ms · SAMPLE
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · SAMPLE · Synthetic · synthetic.completedLaps = missing laps · age 0 ms · valid · MISSING
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSIST · SYNTHETIC · Speech · Cancel request #61
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Race distance. Sample missing. Choose inconclusive or retry.
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSIST · SYNTHETIC · Control · Button 2 · 800 ms · ASSESS INCONCLUSIVE
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSESS · Manual · Synthetic button · Insufficient evidence · INCONCLUSIVE
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSIST · SYNTHETIC · Speech · Cancel request #65
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSIST · SYNTHETIC · Speech · Simulation only · demo · 60% · Race distance. INCONCLUSIVE. Continue or retry.
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSIST · SYNTHETIC · Control · Button 1 · 100 ms · NEXT
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · NEXT
+2026-12-30T16:02:01.000Z  +3500  distance / A5 · ASSIST · SYNTHETIC · Speech · Cancel request #69
+2026-12-30T16:02:01.000Z  +3500  IMPORT · SYNTHETIC_MonitorSystem_Events.csv · MonitorSystem · SYNTHETIC · 3 records · 0 linked
+2026-12-30T16:02:04.500Z  +3500  distance / A5 · SAVE · Session export requested
+
+EVIDENCE REVIEW
+Offline review only. OBSERVED describes file content. INFERRED links and manual judgements are interpretations. SYNTHETIC data cannot qualify production. UNAVAILABLE indicates absent or unusable support. MARK is local only.
+A1 · fuel · UNAVAILABLE · original PASS · current PASS ·
+A2 · stint · UNAVAILABLE · original FAIL · current FAIL ·
+A3 · stint · UNAVAILABLE · original PASS · current PASS ·
+A4 · service · UNAVAILABLE · original FAIL · current FAIL ·
+A5 · distance · UNAVAILABLE · original INCONCLUSIVE · current INCONCLUSIVE ·
+
+#73 SYNTHETIC_MonitorSystem_Events.csv · MonitorSystem · SYNTHETIC · imported 2026-12-30T16:02:01.000Z · SHA-256 43336897868fb5ef7de92292bd1eb1ed690715e905594efd70cdc95deb813d44
+Scope null · Parsed
+E73.1 · row 2 · SYNTHETIC · valid · Monitor event · 2026-12-30T13:00:04.800Z · sim 880.3 s · 2026-12-30T13:00:04.8000000Z · CAUTION · Fuel = CHECK FUEL DATA · SessionType=Race · SessionState=4 · MonitorEnum=3 · MonitorSeverityText=CAUTION · MonitorText=CHECK FUEL DATA · MonitorState=ON · Category=Fuel · Reason=fixture · CurrentFuelLitres=28.700 · OnPitRoad=0 · InPitStall=0 · PlayerCarIdx=1 · ExtraDetail=Synthetic, sample A · Session unverified · manual only · Unlinked
+E73.2 · row 3 · SYNTHETIC · valid · Monitor event · 2026-12-30T13:00:08.100Z · sim 883.6 s · 2026-12-30T13:00:08.1000000Z · RECOVERED · Fuel = FUEL DATA RECOVERED · SessionType=Race · SessionState=4 · MonitorEnum=6 · MonitorSeverityText=RECOVERED · MonitorText=FUEL DATA RECOVERED · MonitorState=ON · Category=Fuel · Reason=fixture · CurrentFuelLitres=28.550 · OnPitRoad=0 · InPitStall=0 · PlayerCarIdx=1 · ExtraDetail=Synthetic "recovery" · Session unverified · manual only · Unlinked
+E73.3 · row 4 · SYNTHETIC · valid · Monitor event · 2026-12-30T13:00:11.300Z · sim 886.8 s · 2026-12-30T13:00:11.3000000Z · WATCH · Pit = SYNTHETIC STALL · SessionType=Race · SessionState=4 · MonitorEnum=2 · MonitorSeverityText=WATCH · MonitorText=SYNTHETIC STALL · MonitorState=ON · Category=Pit · Reason=fixture · CurrentFuelLitres=28.550 · OnPitRoad=1 · InPitStall=1 · PlayerCarIdx=1 · ExtraDetail=Stall indication only · Session unverified · manual only · Unlinked
