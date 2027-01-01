@@ -1,0 +1,151 @@
+    // Inserted only into the disposable 004F1 fixture, before its pre-green setup.
+    if (operation=="seedG")
+    {
+        EngineerStore.SyntheticStart=false;
+        reserve=.05;
+        Restart(0);
+        Tick(1);
+        session.Flush();
+        if (cut=="reserve" || cut=="reset")
+        {
+            check(session.AdjustFuel(session.EditToken,"ReserveDown"),"reserve zero");
+            session.Flush();
+            if(cut=="reset") check(session.AdjustFuel(session.EditToken,"InheritReserve"),"reset");
+        }
+        if (cut=="recovery") session.SetPlan(plan,true,true);
+        session.Flush();
+        var seedG004=reader.Read(storageKey);
+        check(seedG004.Recording==null && (seedG004.Recovery!=null)==(cut=="recovery") &&
+            seedG004.ProtectedReserve==(cut=="reserve" || cut=="reset"),"exact history");
+        return;
+    }
+    if (operation=="observeG")
+    {
+        EngineerStore.SyntheticStart=false;
+        string mode=args[3];
+        bool withdraw=mode.StartsWith("withdraw"), recover=mode=="restore";
+        bool reserveOnly=cut=="reserve" || cut=="reset";
+        if (withdraw) {session.RecoveryAuthority=f=>epoch; session.Admit=Gate;}
+        var ctx=new EngineerContext();
+        var props=new System.Collections.Generic.Dictionary<string,Func<object>>();
+        ctx.Register(props.Add);
+        var loading=typeof(EngineerSession).GetField("_loading",System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance);
+        var cars=new CarSAOutputs(5,5){Valid=true};
+        cars.PlayerSlot.CarIdx=0;
+        var slot=cars.AheadSlots[0];
+        slot.CarIdx=1; slot.CarNumber="2"; slot.UserID=8; slot.TeamID=20;
+        slot.IsValid=slot.IsOnTrack=true; slot.GapTrackSec=2;
+        var us=new OpponentsEngine.NativeCarRow {CarIdx=0,TeamID=77,CarNumber="77",
+            OfficialPositionInClass=2,EffectivePositionInClass=2,ClassName="GT",CarClassID=7};
+        var rival=new OpponentsEngine.NativeCarRow {CarIdx=1,TeamID=20,UserID=8,CarNumber="2",
+            OfficialPositionInClass=1,EffectivePositionInClass=1,ClassName="GT",CarClassID=7,IsCompetingParticipant=true};
+        var target=new OpponentsEngine.OpponentTargetOutput {CarIdx=1,IsValid=true,CarNumber="2",
+            PositionInClass=1,TeamID=20,UserID=8,GapToPlayerSec=2};
+        var feed=new EngineerSession.ClassFeed {Player=0, Position=2, Rows=new[]{us,rival}, Ahead=target,
+            Leader=target, Gap=r=>r==us ? 0 : 2};
+        const string tG=EngineerContext.T, aG=EngineerContext.Y+"DriverInfo.Drivers03.",
+            bG=EngineerContext.Y+"DriverInfo.Drivers01.";
+        var fieldsG=new System.Collections.Generic.Dictionary<string,object>{
+            [aG+"CarIdx"]=0,[aG+"CarNumber"]="77",[aG+"TeamID"]=77,[aG+"CarClassID"]=7,
+            [bG+"CarIdx"]=1,[bG+"CarNumber"]="2",[bG+"TeamID"]=20,[bG+"UserID"]=8,[bG+"UserName"]="Rival",[bG+"CarClassID"]=7,
+            [tG+"CarIdxClassPosition"]=new[]{2,1},[tG+"CarIdxTrackSurface"]=new[]{3,3},
+            [tG+"CarIdxLap"]=new[]{27,27},[tG+"CarIdxLapCompleted"]=new[]{26,26},[tG+"CarIdxOnPitRoad"]=new[]{false,false}};
+        foreach(var row in new[]{aG,bG}) fieldsG[row+"IsSpectator"]=fieldsG[row+"CarIsPaceCar"]=false;
+        object Live(string name)=>fieldsG.TryGetValue(name,out var value)?value:null;
+        int availableG=0, publishedG=0;
+        void Sample(int n,bool staleG=false)
+        {
+            driver=n>=360?3:1;
+            local=mode.EndsWith("driver")?driver:2;
+            us.UserID=driver;
+            fieldsG[aG+"UserID"]=driver;
+            fieldsG[aG+"UserName"]=driver==1?"James":"Michael";
+            fieldsG[tG+"SessionTimeRemain"]=4000-n/60d;
+            fieldsG[tG+"CarIdxLapDistPct"]=new[]{.2+n/7200d,.4+n/7200d};
+            var f=new EngineerFrame{Generation=generation,Event=race,Entry="77-77",Team=77,TeamRace=true,Player=0,
+                Camera=n>=120 && n<480?1:0,Number="77",Driver=(string)fieldsG[aG+"UserName"],Local=local,Active=driver,
+                Replay=false,SimulatorPlayback=false,Driving=driver==local,Spectating=driver!=local,Rank=2,
+                Received=Stopwatch.GetTimestamp()-(staleG?3*Stopwatch.Frequency:0),Time=Now+10+n/60d,SessionState=4};
+            ctx.Current=f;
+            session.Update(f,folder,Live,false);
+            session.SetInputs(new EngineerInputs{Normal=3.2,Margin=.10,Measured=n<240?(double?)null:0});
+            session.Project(f,Live,cars,feed,null,null,true);
+            if(n==0) {session.Flush(); return;}
+            if(staleG) {check(!session.Available && session.Read("Overview.Driver")==null,"withdraw staleG"); return;}
+            check((bool)props["RE.Valid"]() && Equals(props["RE.Driver"](),f.Driver) &&
+                Equals(props["RE.ClassRank"](),2) && Equals(props["RE.Entry"](),"77-77"),"direct context");
+            if(session.Available) availableG++;
+            if(Equals(session.Read("Overview.Driver"),f.Driver) && session.Clock==f.Time) publishedG++;
+            if(n==1 || n==120 || n==240 || n==360 || n==480 || n>=600)
+            {
+                var taskG=(System.Threading.Tasks.Task)loading.GetValue(session);
+                Console.WriteLine(string.Join("|",new object[]{cut,mode,n,session.Storage,taskG?.Status,session.Available,
+                    session.Clock,f.Entry,f.Driver,f.Camera,session.Read("Overview.Driver"),session.Read("Overview.Rank"),
+                    session.Read("Track.Ahead1.Number"),session.Read("StintElapsedSec"),session.Read("RaceRemainingSec"),
+                    session.Operation("Fuel"),session.Operation("FuelSource"),session.Operation("ReserveLocal"),
+                    session.Record.ProtectedReserve,session.Operation("ReservePercent"),session.Operation("Reserve"),Probe.Attempts,Probe.Admissions,Probe.Replaced,Probe.Releases}));
+            }
+        }
+        using(var peerG=cut=="busy"?new FileStream(Directory.GetFiles(folder+".continuity","*.lock").Single(),
+            FileMode.Open,FileAccess.ReadWrite,FileShare.None):null)
+        {
+        Arm();
+        Probe.Cut="observe-no-cut";
+        Sample(0);
+        int installedBefore=0;
+        for(int n=1;n<=600;n++)
+        {
+            if(withdraw && n==60) {session.Flush(); installedBefore=Probe.Replaced; session.Admit=null;session.RecoveryAuthority=null;}
+            Sample(n);
+        }
+        session.Flush();
+        Console.WriteLine("OBS "+cut+" "+mode+" "+availableG+" "+publishedG+" "+session.Storage);
+        check(session.FollowKey==null,"no Follow restoration");
+        if(withdraw)
+        {
+            check(Probe.Replaced==installedBefore && Probe.Admissions==Probe.Releases,"withdrawal fenced writes");
+            if(cut=="reserve")
+            {
+                check(publishedG==600 && Equals(session.Operation("ReservePercent"),0d) &&
+                    Equals(session.Operation("ReserveLocal"),true),"004G withdrawn zero still effective");
+                Console.WriteLine("FAIL E2 adopted protected zero survives withdrawal");
+            }
+            if(cut=="recovery") check(publishedG==59 && !session.Available,"004G adopted recovery suspension");
+        }
+        if(!withdraw && cut!="ordinary")
+        {
+            Probe.Check(0,0,0,0);
+            check(!session.Record.ProtectedReserve && session.Record.Recording==null && session.Record.Recovery==null,
+                "no protected adoption");
+        }
+        if(reserveOnly && !withdraw)
+        {
+            check(availableG==0 && publishedG==0 && session.Storage=="Reserve held" &&
+                ((System.Threading.Tasks.Task)loading.GetValue(session)).IsCompleted,"004G negative control");
+            Console.WriteLine("FAIL E1 reserve-only observation");
+        }
+        else if(!withdraw) check(publishedG==600,"positive observation");
+        Sample(601,true);
+        Sample(602);
+        if(recover)
+        {
+            session.RecoveryAuthority=f=>epoch;
+            session.Admit=Gate;
+            Sample(603);
+            session.Flush();
+            check(session.Available && session.Record.ProtectedReserve && session.Storage=="Local","authority restored");
+        }
+        if(mode=="switch")
+        {
+            race+="-B"; generation++;
+            Sample(0); Sample(604);
+            check(session.Available && !session.Record.ProtectedReserve,"unrelated B available");
+            race=Event; generation++;
+            Sample(0); Sample(605);
+            check(!session.Available && session.Storage=="Reserve held","A still held");
+        }
+        session.Shutdown();
+        }
+        return;
+    }

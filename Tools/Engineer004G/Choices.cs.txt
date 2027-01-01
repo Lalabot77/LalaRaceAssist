@@ -1,0 +1,33 @@
+    if(operation=="Choices")
+    {
+        Arm();
+        Meter.Enabled=true;
+        reserve=.05;
+        int atG=2, actionsG=0, beforeG=Receipts();
+        for(int batchG=0;batchG<24;batchG++)
+        {
+            foreach(string actionG in new[]{"ReserveDown","ReserveUp","InheritReserve"})
+            {
+                Tick(atG++);
+                check(session.AdjustFuel(session.EditToken,actionG),"reserve change "+actionG);
+                session.Flush();
+                int? expectedG=actionG=="ReserveDown" ? 0 : actionG=="ReserveUp" ? 5 : (int?)null;
+                check(session.Record.PitReservePercent==expectedG && session.Storage=="Local","exact local reserve");
+                actionsG++;
+            }
+        }
+        for(int kG=0;kG<128;kG++)
+        {
+            if(kG%8==0) Tick(atG++);
+            check(session.Confirm(session.EditToken,45+kG%2,3.2),"sequential quantity");
+            session.Flush();
+            check(session.Storage=="Local","confirmed");
+            actionsG++;
+        }
+        session.Shutdown();
+        Probe.Check(actionsG,actionsG,actionsG,actionsG);
+        check(Receipts()==beforeG+actionsG && Meter.Depth==0 && reader.Read(storageKey).Operations.Quantity==46,
+            "ordered reserve and reports");
+        Meter.Save(folder);
+        return;
+    }

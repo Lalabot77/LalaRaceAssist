@@ -1,3 +1,7 @@
+## ENGINEER 004G — Integrated Windows Continuity and Persistence Requalification (#1034 #1059 #881)
+
+1 January 2027 · [Phase 1](../Reviews/2027-01-01_Race_Engineer_004G/README.md) added offline qualification fixtures and Windows evidence only. Preserved negative observation and withdrawal controls, compared 004F and 004F1 sequentially and recorded native interruption outcomes. No user-facing behavior, installation, profile or dashboard change. Phase 2 on HOLD.
+
 ## ENGINEER 004F1 — Independent Mid-Race Recording and START FROM NOW (#1034 #1059 #899 #900 #901 #881)
 
 User-facing · [Race Plan](../Features/Race_Engineer_Guide.md#joining-a-race-in-progress) separates a late recording preview from historical RESUME. It shows missing activity, partial coverage, optional original, fixed later deadlines and an explicit acknowledgement. Live protected writes remain unavailable.
