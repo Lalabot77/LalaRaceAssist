@@ -64,6 +64,11 @@ def exercise(browser,out):
     save('json','replay-results.json')
     data=json.loads((out/'replay-results.json').read_text())
     assert data['schema']=='lala.results/4'
+    index=data['analysis']
+    assert not index['outstanding'] and not index['late'] and len(index['interruptions'])==1
+    assert index['decisions'][1]['original']=='FAIL' and index['decisions'][1]['current']=='INCONCLUSIVE'
+    scan=data['events'][index['lastScan']-1]['data']
+    assert sum(len(f['locations']) for f in scan['files'])==17
     assert data['evidence']['revisions'][0]['previous']=='FAIL'
     assert data['evidence']['coverage'][1]['reviewed']=='INCONCLUSIVE'
     marker=next(e['data']['marker'] for e in data['events'] if 'marker' in e['data'])
@@ -75,6 +80,16 @@ def exercise(browser,out):
     load(out/'replay-results.json')
     expect(el('state')).to_contain_text('ENDED')
     assert p.evaluate('run.events.slice(0,-1)')==data['events']
+    load(ROOT/'examples/replay-results.json')
+    expect(el('state')).to_contain_text('ENDED')
+    click('fresh')
+    load(ROOT/'examples/replay.json')
+    click('edit')
+    el('rTol').fill('0.10')
+    click('commit','start','ack')
+    assert p.evaluate('run.card.revision===2 && point(run).condition.tolerance===0.1 && !current(run).result')
+    batch()
+    assert p.evaluate('run.attempts[0].result==="PASS"')
     assert not failures,failures
     print('PASS · sealed windows, duplicate discovery, interruption, MARK, override, reports and reopening')
     ctx.close()
