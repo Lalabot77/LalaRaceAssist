@@ -1,5 +1,9 @@
 # Project Index
 
+[ENGINEER 004F1 — Independent Mid-Race Recording and START FROM NOW](Reviews/2027-01-01_Race_Engineer_004F1/README.md) · [Recording rules](Subsystems/Race_Engineer.md#004f1--independent-mid-race-recording) · [Crew decisions](Features/Race_Engineer_Guide.md#joining-a-race-in-progress) · [004G matrix](Reviews/2027-01-01_Race_Engineer_004F1/Windows.md) · #1059 DRAFT HOLD
+
+[ENGINEER 004F — Restoration Continuity Protection](Reviews/2026-12-30_Race_Engineer_004F/README.md) · [#1059](https://github.com/Lalabot77/LalaRaceAssist/pull/1059) DRAFT HOLD on #1040 · [Continuity and migration](Subsystems/Race_Engineer.md#004f--restoration-continuity) · [Crew guidance](Features/Race_Engineer_Guide.md#check-history-before-using-the-plan) · [004G transfer](Reviews/2026-12-30_Race_Engineer_004F/Windows.md)
+
 [ENGINEER 004C — Legacy Persistence Reconciliation Integrity](../Tools/Engineer004B/Legacy.md) · [Predecessor rules](Subsystems/Race_Engineer.md#004c--legacy-reconciliation) · [Windows gates](../Tools/Engineer004B/Windows.md) · #1040 DRAFT HOLD.
 
 [ENGINEER 004B — Recovery Persistence Integrity](../Tools/Engineer004B/README.md) · [Event journal](Subsystems/Race_Engineer.md#004b--event-persistence) · [Storage incident procedure](Features/Race_Engineer_Guide.md#3--application-or-storage-failure) · #1034 HOLD.

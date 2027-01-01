@@ -1,5 +1,9 @@
 # SimHub Parameter Inventory
 
+004F1 · [Independent recording](../Subsystems/Race_Engineer.md#004f1--independent-mid-race-recording) reuses RE.Storage. Recovery required includes preview-only first use. A qualified recording uses Local only after both receipts. Held cold history can coexist with fresh monitoring. Property Snapshot list reviewed: yes. Existing RE.* selection in CarOppH2H covers the route. No new keys or actions.
+
+004F · [Continuity](../Subsystems/Race_Engineer.md#004f--restoration-continuity) refines the WPF header only. RE.Storage retains Local, Recovery required and Unsaved for verified, held and failed storage respectively. Property Snapshot list reviewed: yes. Existing RE.* → CarOppH2H in ResolvePropertySnapshotGroup covers these values. No new fields, actions or routing.
+
 004C · [Legacy reconciliation](../Subsystems/Race_Engineer.md#004c--legacy-reconciliation) extends the existing RE.Storage recovery warning to conflicting predecessor pairs. Property Snapshot list reviewed: yes, existing RE.* routing to CarOppH2H still covers storage and the reported lap. No key changes.
 
 004B · RE.Storage reports Recovery required on ambiguous cold evidence and Unsaved on a stopped writer. RE.ConfirmedLap now survives reload when recorded with confirmed progress. Older missing values stay unknown. Property Snapshot list reviewed: yes, existing RE.* → CarOppH2H in ResolvePropertySnapshotGroup covers both. No keys added or removed.

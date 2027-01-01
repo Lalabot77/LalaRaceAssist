@@ -1,0 +1,45 @@
+PASS grid
+PASS six
+PASS wrong identity and revisions
+PASS intact and rotated
+HELD pre-Apply History read-only · Historical restoration detected
+HELD only primary History read-only · Reconciliation required
+HELD missing proof History read-only · Continuity evidence unavailable
+HELD damaged proof History read-only · Continuity evidence unavailable
+HELD stale proof History read-only · Reconciliation required
+HELD future proof History read-only · Historical restoration detected
+HELD missing event History read-only · Historical restoration detected
+HELD empty after loss History read-only · Continuity evidence unavailable
+HELD operator hold History read-only · Historical restoration detected
+HELD unexpected suffix History read-only · Reconciliation required
+HELD station History read-only · Continuity evidence unavailable
+HELD operation History read-only · Reconciliation required
+HELD predecessor History read-only · Reconciliation required
+HELD equal sequence fork History read-only · Reconciliation required
+HELD copied destination History read-only · Continuity evidence unavailable
+HELD local marker restored History read-only · Historical restoration detected
+LIMIT both domains reverted, Return allowed
+HELD pre-retirement History read-only · Historical restoration detected
+PASS exhaust
+PASS lost
+PASS stale
+PASS withdraw-proof
+PASS provider
+PASS subject
+PASS ticket
+PASS hold-P-flushed
+PASS hold-C-flushed
+PASS share before-primary
+PASS share before-bak
+PASS share before-tmp
+PASS share before-journal
+PASS share before-lock
+PASS share admitted-primary
+PASS share admitted-bak
+PASS share admitted-tmp
+PASS share admitted-journal
+PASS share replaced-journal
+PASS dir/before/tmp
+PASS mutate/admitted/tmp
+PASS peer/admitted/lock
+PASS production path, competing owner, denied read, rename, original missing, cold read

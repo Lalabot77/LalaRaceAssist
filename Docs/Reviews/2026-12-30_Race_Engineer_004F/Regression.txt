@@ -1,0 +1,80 @@
+kind cut attempted admitted attemptedIO replaced receipts effects
+Save half 0 0 0 0 0 0
+Save unflushed 0 0 0 0 0 0
+Save prepared 0 0 0 0 0 0
+Save journal 0 0 0 0 0 0
+Save pending 0 0 0 0 0 0
+Save enter 0 0 0 0 0 0
+Save admitted 1 1 0 0 0 0
+Save replace 1 1 1 0 0 0
+Save replaced 1 1 1 1 0 1
+Save terminal 1 1 1 1 0 1
+Save published 1 1 1 1 1 1
+Apply half 0 0 0 0 0 0
+Apply unflushed 0 0 0 0 0 0
+Apply prepared 0 0 0 0 0 0
+Apply journal 0 0 0 0 0 0
+Apply pending 0 0 0 0 0 0
+Apply enter 0 0 0 0 0 0
+Apply admitted 1 1 0 0 0 0
+Apply replace 1 1 1 0 0 0
+Apply replaced 1 1 1 1 0 1
+Apply terminal 1 1 1 1 0 1
+Apply published 1 1 1 1 1 1
+Undo half 0 0 0 0 0 0
+Undo unflushed 0 0 0 0 0 0
+Undo prepared 0 0 0 0 0 0
+Undo journal 0 0 0 0 0 0
+Undo pending 0 0 0 0 0 0
+Undo enter 0 0 0 0 0 0
+Undo admitted 1 1 0 0 0 0
+Undo replace 1 1 1 0 0 0
+Undo replaced 1 1 1 1 0 1
+Undo terminal 1 1 1 1 0 1
+Undo published 1 1 1 1 1 1
+First admitted 1 1 0 0 0 0
+First replaced 1 1 1 1 0 1
+Return admitted 1 1 0 0 0 0
+Return replaced 1 1 1 1 0 1
+Retired admitted 1 1 0 0 0 0
+Retired replaced 1 1 1 1 0 1
+Successor admitted 1 1 0 0 0 0
+Successor replaced 1 1 1 1 0 1
+Reset admitted 1 1 0 0 0 0
+Reset replaced 1 1 1 1 0 1
+Report admitted 1 1 0 0 0 0
+Report replaced 1 1 1 1 0 1
+PASS Apply denied
+PASS Apply withdraw
+PASS Apply changed
+PASS Apply late
+PASS Apply edit
+PASS Apply shutdown
+PASS Apply switch
+PASS Apply journalwait
+PASS Apply iofail
+PASS Apply missing
+PASS Apply service
+PASS Save missing
+PASS Save iofail
+PASS Undo missing
+PASS Undo iofail
+PASS Retired denied
+PASS Retired iofail
+PASS Successor denied
+PASS Successor iofail
+PASS Queue failure
+PASS Queue ordered
+PASS Combined ok
+PASS Visits ok
+PASS backup
+PASS older
+PASS corrupt
+PASS truncated
+PASS nojournal
+PASS payload
+PASS wrongpath
+PASS legacybackup
+LOAD 960 elapsedMs=12691.73 journalBytes=550417 eventBytes=728 coldMs=30.185 prep50/95=1.861/5.268 replace50/95=0.061/0.129
+SUMMARY first pairs 67 controls 20 exposed 0
+SUMMARY again pairs 67 controls 20 exposed 0

@@ -177,6 +177,7 @@
     <Compile Include="EngineerTrial.cs" />
     <Compile Include="EngineerRecovery.cs" />
     <Compile Include="EngineerStore.cs" />
+    <Compile Include="EngineerContinuity.cs" />
     <Compile Include="EngineerSession.cs" />
     <Compile Include="EngineerComparisons.cs" />
     <Compile Include="EngineerEnvironment.cs" />

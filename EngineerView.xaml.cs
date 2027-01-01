@@ -146,8 +146,26 @@ namespace LaunchPlugin
 
         private void AcknowledgeRecovery(object sender, RoutedEventArgs args) => Refresh();
 
+        private void PreviewStart(object sender, RoutedEventArgs args)
+        {
+            _state.CancelStart();
+            _editedPit = null;
+            AcceptGap.IsChecked = false;
+            Attempt(() =>
+            {
+                bool withPlan = (string)((Button)sender).Tag == "Original";
+                var plan = withPlan ? _state.Latest() : null;
+                EngineerPlan.Require(!withPlan || plan != null, "No saved original. Preview without a plan.");
+                _state.PrepareStart(plan);
+                PlanResult.Text = "";
+                RecoveryPanel.IsExpanded = true;
+            });
+            Refresh();
+        }
+
         private void CancelRecovery(object sender, RoutedEventArgs args)
         {
+            _state.CancelStart();
             _editedPit = null;
             AcceptGap.IsChecked = false;
             RecoveryPanel.IsExpanded = false;
@@ -156,7 +174,8 @@ namespace LaunchPlugin
 
         private void CommitRecovery(object sender, RoutedEventArgs args)
         {
-            bool accepted = _state.RequestRecovery(_recovery, AcceptGap.IsChecked == true);
+            bool accepted = sender == StartNow ? _state.RequestStart(_recovery, AcceptGap.IsChecked == true) :
+                _state.RequestRecovery(_recovery, AcceptGap.IsChecked == true);
             AcceptGap.IsChecked = false;
             Refresh();
             if (!accepted) RecoveryResult.Text = "Decision changed or storage busy · check and confirm again";
@@ -164,39 +183,59 @@ namespace LaunchPlugin
 
         private void RefreshRecovery(EngineerEvent record)
         {
-            var c = record?.Recovery;
+            var start = _state.InspectStart(_editedPit);
+            var c = start != null ? start.Source : record?.Recovery;
             var gap = c?.Gaps.LastOrDefault();
             bool following = _state.FollowKey != null && gap != null;
-            bool partial = _state.Storage == "Recovery held" || gap != null || record?.Current?.TimingGap == true || record?.Actual.Any(a => a.TimingGap) == true;
+            bool alignment = record?.Recording != null && gap == null && c != null && !following;
+            var undo = alignment ? _state.InspectRecovery(null, true) : null;
+            StartOptions.Visibility = _state.CanPreviewStart ? Visibility.Visible : Visibility.Collapsed;
+            StartOptions.IsEnabled = !_state.BusyRecording;
+            RecordingStatus.Text = (_state.Storage == "Local" && record?.Recording == null && record?.Recovery == null ?
+                "NORMAL RECORDING · " : "") + _state.HistoryStatus + (record?.Recording == null ? "" : "   /   " + record.Recording.Summary) +
+                (_state.SeparateHistory ? "   /   Earlier file isolated, read-only" : "") +
+                (_state.Storage == "Unsaved" ? "   /   " + _state.RecoveryMessage : "");
+            bool partial = start != null || undo != null || _state.Storage == "Recovery held" || gap != null || record?.Current?.TimingGap == true || record?.Actual.Any(a => a.TimingGap) == true;
             RecoveryPanel.Visibility = partial ? Visibility.Visible : Visibility.Collapsed;
-            if (_shownGap != gap || following != _following || !partial)
+            if (_shownGap != gap || following != _following || !partial || _recovery?.Start != start?.Start)
             {
                 _shownGap = gap;
-                if (following && !_following) Populate(_state.Forecast.Copy());
+                if ((following && !_following) || (_recovery?.Start != null && record?.Recording != null && c != null))
+                    Populate(_state.Forecast.Copy());
                 _following = following;
                 _editedPit = null;
                 _recovery = null;
                 AcceptGap.IsChecked = false;
-                RecoveryPanel.IsExpanded = gap != null && !following;
+                RecoveryPanel.IsExpanded = start != null || (gap != null && !following);
             }
             if (!partial) return;
-            RecoveryPanel.Header = following && !_state.FollowExpired ? "FOLLOWING / PARTIAL HISTORY" :
+            RecoveryPanel.Header = start != null ? "START FROM NOW    /    INDEPENDENT RECORDING    /    PREVIEW" :
+                undo != null ? "WORKING SCHEDULE    /    DETACHED    /    PARTIAL HISTORY" : following && !_state.FollowExpired ? "FOLLOWING / PARTIAL HISTORY" :
                 "RACE PLAN RECOVERY    /    DETACHED    /    PARTIAL HISTORY";
-            var p = _state.InspectRecovery(_editedPit, following);
+            var p = start ?? undo ?? _state.InspectRecovery(_editedPit, following);
             if (_recovery == null || !_recovery.SameDecision(p)) AcceptGap.IsChecked = false;
             _recovery = p;
-            bool ready = p?.Epoch != null && !_state.FollowExpired;
-            Coverage.Text = gap?.Summary ?? "Missing coverage · qualified UTC boundaries unavailable";
+            bool ready = start != null || (p?.Epoch != null && !_state.FollowExpired);
+            bool allow = ready && p.Block == null && !_state.BusyRecording;
+            Coverage.Text = start != null ? "DATA GAP · earlier activity and duration unknown. Start a PARTIAL stint. Follow stays detached." :
+                record?.Recording != null && gap == null ? record.Recording.Summary : gap?.Summary ?? "Missing coverage · qualified UTC boundaries unavailable";
             Outstanding.Text = string.Join("\n", record.Actual.Select((s,i) => s.Decision != null && !s.Decision.Advances ?
                 "OPEN · Visit " + (i+1) + " · " + s.Decision.Description : null).Where(t => t != null));
             Outstanding.Visibility = Outstanding.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            Resume.Visibility = Stay.Visibility = following ? Visibility.Collapsed : Visibility.Visible;
-            UndoAnchor.Visibility = following ? Visibility.Visible : Visibility.Collapsed;
-            Resume.IsEnabled = UndoAnchor.IsEnabled = ready && p.Block == null && AcceptGap.IsChecked == true;
-            AcceptGap.IsEnabled = ready && p.Block == null;
-            DeadlineControls.Visibility = ready && p.Source.Rows[p.Index].PitUtc.HasValue && !following ?
+            Stay.Visibility = following ? Visibility.Collapsed : Visibility.Visible;
+            Stay.Content = start == null ? "STAY DETACHED" : "CANCEL";
+            Stay.IsEnabled = !_state.BusyRecording;
+            StartNow.Visibility = start == null ? Visibility.Collapsed : Visibility.Visible;
+            Resume.Visibility = start == null && undo == null && !following ? Visibility.Visible : Visibility.Collapsed;
+            UndoAnchor.Visibility = following || undo != null ? Visibility.Visible : Visibility.Collapsed;
+            UndoAnchor.Content = undo != null ? "UNDO ALIGNMENT" : "UNDO RECOVERY";
+            AcceptGap.Content = start != null ? "I verified the entry, UTC and plan choice. Earlier activity is unknown." :
+                "I acknowledge the gap. Unverified work stays open.";
+            Resume.IsEnabled = UndoAnchor.IsEnabled = StartNow.IsEnabled = allow && AcceptGap.IsChecked == true;
+            AcceptGap.IsEnabled = allow;
+            DeadlineControls.Visibility = ready && c != null && c.Rows[p.Index].PitUtc.HasValue && !p.Undo ?
                 Visibility.Visible : Visibility.Collapsed;
-            RecoveryRows.Visibility = ready ? Visibility.Visible : Visibility.Collapsed;
+            RecoveryRows.Visibility = ready && c != null ? Visibility.Visible : Visibility.Collapsed;
             if (!ready)
             {
                 RecoveryFacts.Text = "Read only · qualified checkpoint and CORE 026 authority required";
@@ -206,8 +245,10 @@ namespace LaunchPlugin
             }
             string At(DateTime? time) => time?.ToString("dd MMM HH:mm:ss'Z'", CultureInfo.InvariantCulture) ?? "END";
             string Delta(TimeSpan? span) => EngineerSession.Duration(span?.TotalSeconds);
-            RecoveryFacts.Text = "Last observed   " + RecoveryPreview.Z(gap.StartUtc) + " · " + Show(gap.LastDriver) +
-                "      Current   " + Show(p.Frame.Driver) + " · " + (p.Frame.Driving == true ? "Driver" : "Observer") +
+            RecoveryFacts.Text = (gap == null ? p.Frame.Event + " / " + p.Frame.Entry + " · " + At(p.Now) +
+                " · session " + EngineerSession.Duration(p.Time) + " · progress " + Show(p.Progress, "0.00") :
+                "Last observed   " + RecoveryPreview.Z(gap.StartUtc) + " · " + Show(gap.LastDriver)) +
+                "      Current   " + Show(p.Frame.Driver) + " · " + (p.Frame.Driving == true ? "Driver" : p.Frame.Driving == false ? "Observer" : "Role unknown") +
                 "\nFuel   " + Show(p.Fuel) + " L · " + p.FuelSource +
                 (p.ReportAge.HasValue ? " · " + EngineerSession.Duration(p.ReportAge) + " ago" : "") +
                 "      Burn   " + Show(p.Burn,"0.00") + " L/lap · " + p.BurnSource +
@@ -217,15 +258,27 @@ namespace LaunchPlugin
             _settingPit = false;
             TimeToPit.Text = p.Pit > p.Now ? Delta(p.Pit - p.Now) + " to pit · from " + At(p.Now) : "Check deadline";
             FuelReach.Text = "Fuel reach · EST   " + (p.Reach.HasValue ? At(p.Reach) + " · " + Show(p.Laps,"0.##") + " laps" : "unavailable") +
-                "      Following stop   " + At(p.Following);
+                (c == null ? "" : "      Following stop   " + At(p.Following));
+            RecoveryResult.Text = _state.BusyRecording ? "Saving · wait for verified recording" :
+                p.Block ?? _state.RecoveryMessage ?? (c == null ? "No schedule will be attached." :
+                    "Only the next working pit changes. Later deadlines stay fixed.");
+            if (c == null)
+            {
+                RangeCheck.Text = "";
+                PreviewLabel.Text = "NO ORIGINAL PLAN SELECTED";
+                RecoveryRows.ItemsSource = null;
+                return;
+            }
             RangeCheck.Foreground = p.Margin < TimeSpan.Zero ? Brushes.Orange : Brushes.LightCyan;
             RangeCheck.Text = !p.Source.Rows[p.Index].PitUtc.HasValue ? "END OF PLAN · no future stop" :
                 (p.Margin < TimeSpan.Zero ? "Fuel shortfall   " + Delta(-p.Margin) : "Fuel margin   " + Delta(p.Margin)) +
                 (p.Interval.HasValue ? "      Between stops   " + Delta(p.Interval) + " · " + p.Warning +
                     (p.FollowingLaps.HasValue ? " · " + Show(p.FollowingLaps,"0") + " laps estimated" : "") : "");
-            PreviewLabel.Text = (following ? "FIXED SCHEDULE" : "WORKING FORECAST / PREVIEW") +
+            PreviewLabel.Text = start != null ? "ORIGINAL   " + Show(c.Original.Source) + " · " + At(c.StartUtc) +
+                (c.Original.EntryKey == null ? " · Check unbound plan" : "") + " · Stint " + (p.Index+1) +
+                " · " + p.Index + " earlier stops unverified" :
+                (following ? "FIXED SCHEDULE" : "WORKING FORECAST / PREVIEW") +
                 "    ·    Original r" + c.OriginalRevision + " preserved    ·    Working r" + c.Revision;
-            RecoveryResult.Text = p.Block ?? _state.RecoveryMessage ?? "Only the next pit changes. Later stops stay fixed.";
             if (_displayedCheckpoint == c && _displayedIndex == p.Index && _displayedPit == p.Pit && _displayedFollow == following &&
                 RecoveryRows.ItemsSource != null) return;
             _displayedCheckpoint = c;
@@ -258,7 +311,7 @@ namespace LaunchPlugin
                 bool teamVisible = _state.Read("Team") != null;
                 Identity.Text = teamVisible ? Read("Team") + "    " + Read("Overview.Driver") : "RACE ENGINEER";
                 Clock.Text = teamVisible ? Read("RaceRemaining") : "—";
-                Status.Text = teamVisible ? _state.Storage.ToUpperInvariant() + "     /     " + Op("FuelSource") +
+                Status.Text = teamVisible ? _state.HistoryStatus.ToUpperInvariant() + "     /     " + Op("FuelSource") +
                     "     /     TEAM POINTS   " + Read("Points") : "WAITING FOR A VERIFIED RACE ENTRY";
                 // With no callbacks the view can age out before the session sees the gap.
                 if (_state.FollowExpired)

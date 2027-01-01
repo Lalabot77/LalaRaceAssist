@@ -12,7 +12,7 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (owner == null || Record != owner || !owner.Actual.Contains(item) || note == null ||
-                    note.Length > 500 || _loading != null || Storage == "Recovery required") return false;
+                    note.Length > 500 || _loading != null || _store?.Blocked == true || Storage == "Recovery required") return false;
                 item.Note = note;
                 Save();
                 return true;
@@ -57,7 +57,9 @@ namespace LaunchPlugin
                 _historyOwner = record;
                 Filter.Text = "";
             }
-            HistoryGaps.ItemsSource = record?.Recovery?.Gaps;
+            InitialGap.Text = record?.Recording?.Summary;
+            HistoryGaps.ItemsSource = record?.Recovery?.Gaps != null && record.Interruptions?.Count > 0
+                ? record.Recovery.Gaps.Concat(record.Interruptions) : record?.Recovery?.Gaps ?? record?.Interruptions;
             var current = record?.Current;
             Stints.Text = EngineerSession.Comparison(record);
             Drivers.Text = record == null ? "No observations" : string.Join("     →     ", record.Drivers.Select(d =>
@@ -117,7 +119,7 @@ namespace LaunchPlugin
         {
             if (record == null) return "No observed history";
             var rows = record.Actual.Where(s => s.User > 0 && !s.Mixed && !s.Partial && s.End.HasValue);
-            return (record.Recovery?.Gaps.Count > 0 ? "PARTIAL HISTORY · incomplete driver totals\n" : "") + "Complete single-driver runs only · team points during those intervals\n" +
+            return (record.Recording != null || record.Recovery?.Gaps.Count > 0 ? "PARTIAL HISTORY · incomplete driver totals\n" : "") + "Complete single-driver runs only · team points during those intervals\n" +
                 string.Join("\n", rows.GroupBy(s => s.User).Select(group =>
                     group.Last().Driver + "   " + EngineerSession.Duration(group.Sum(s => s.End.Value - s.Start)) +
                     "   /   " + (group.All(s => s.LastLap >= s.FirstLap) ? group.Sum(s => s.LastLap - s.FirstLap).ToString() : "—") +

@@ -12,15 +12,25 @@ CUTS = ("half", "unflushed", "prepared", "journal", "pending", "enter", "admitte
 
 
 def project(out, baseline=False):
-    runpy.run_path(str(HERE.parent / "Test-EngineerCloud.py"))["project"](out)
     if baseline:
+        # Reproduce 004C's control with its original fixture and API, including
+        # the original assertion that only the store changed since 004B.
+        pin = "b46a727b7dac56ca2394896f6eea4d61260d45cc"
         root = HERE.parents[1]
-        pin = runpy.run_path(str(HERE / "legacy.py"))["BASE"]
-        # Keep the same fixture and probes, exchanging only the store under test.
-        subprocess.run(["git", "diff", "--exit-code", pin, "--", "*.cs", ":(exclude)EngineerStore.cs"],
-                       cwd=root, check=True)
-        (out / "EngineerStore.cs").write_bytes(subprocess.check_output(
-            ["git", "show", pin + ":EngineerStore.cs"], cwd=root))
+        with tempfile.TemporaryDirectory() as directory:
+            src = Path(directory)
+            paths = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", pin], cwd=root, text=True)
+            for name in paths.splitlines():
+                if name.endswith(".cs") or name.startswith("Tools/Engineer004B/") or name=="Tools/Test-EngineerCloud.py":
+                    path = src / name
+                    path.parent.mkdir(parents=True,exist_ok=True)
+                    path.write_bytes(subprocess.check_output(["git","show",pin+":"+name],cwd=root))
+            before = runpy.run_path(str(src / "Tools/Engineer004B/legacy.py"))["BASE"]
+            subprocess.run(["git","diff","--exit-code",before,pin,"--","*.cs",":(exclude)EngineerStore.cs"],
+                           cwd=root,check=True)
+            (src / "EngineerStore.cs").write_bytes(subprocess.check_output(["git","show",before+":EngineerStore.cs"],cwd=root))
+            return runpy.run_path(str(src / "Tools/Engineer004B/test.py"))["project"](out)
+    runpy.run_path(str(HERE.parent / "Test-EngineerCloud.py"))["project"](out)
     (out / "Probe.cs").write_text((HERE / "Probe.cs.txt").read_text())
 
     def edit(file, token, replacement):

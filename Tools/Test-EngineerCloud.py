@@ -149,7 +149,7 @@ internal partial class OwnerCases {""",
 def project(out):
     owner_probes(out)
     (out / "RecoveryCases.cs").write_text(source("Tools/EngineerRecoveryCases"))
-    for name in ("EngineerStore", "EngineerSession", "EngineerContext", "EngineerOperations", "EngineerKeypad", "EngineerTrial", "EngineerRecovery",
+    for name in ("EngineerStore", "EngineerContinuity", "EngineerSession", "EngineerContext", "EngineerOperations", "EngineerKeypad", "EngineerTrial", "EngineerRecovery",
                  "EngineerComparisons", "EngineerEnvironment", "EngineerGapTrend", "EngineerPlan", "EngineerOverview", "CarSASlot", "CarSAStyleResolver", "StintFuelMath",
                  "PitObservation", "DriverAuthority", "PitServiceTimeModel"):
         (out / (name + ".cs")).write_text(source(name))
@@ -182,6 +182,7 @@ def project(out):
     (out / "Tests.cs").write_text(tests)
     (out / "Regression.csproj").write_text("""<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <DefineConstants>ENGINEER_FIXTURE</DefineConstants>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>7.3</LangVersion>
     <OutputType>Exe</OutputType>

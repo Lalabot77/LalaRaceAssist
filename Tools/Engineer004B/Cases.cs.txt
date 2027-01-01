@@ -1,5 +1,5 @@
 // Inserted into the existing synthetic Daytona case after construction of plan.
-if (phase.StartsWith("storage/"))
+if (phase?.StartsWith("storage/") == true)
 {
     var args = phase.Split('/');
     string operation = args[1], cut = args[2];

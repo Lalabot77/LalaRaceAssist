@@ -1,5 +1,9 @@
 # SimHub Log Messages
 
+[004F1 recording](../Features/Race_Engineer_Guide.md#joining-a-race-in-progress) · No new host messages. Read the Race Plan recording status, confirmation and hold reason. Do not publish station identifiers, local history, plans, journals or continuity files.
+
+[004F historical continuity](../Features/Race_Engineer_Guide.md#check-history-before-using-the-plan) adds no host messages. Use the local plugin header and RE.Storage. Preserve the independent records separately. Exclude paths, identifiers, event and proof bytes from public diagnostics.
+
 [004B persistence](../Subsystems/Race_Engineer.md#004b--event-persistence) adds no log loop or host messages. Use RE.Storage and the local recovery status. Contention, rejected admission, duplicate requests and uncertain results have bounded local diagnostics. Never attach the event or journal publicly.
 
 [005A numeric entry](../Reviews/2026-12-28_Race_Engineer_005A/README.md) adds no host messages. Check RE.PadReady, PadActive, PadCanSet and PadHint on the paired display. Entry text is transient.

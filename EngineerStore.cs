@@ -40,10 +40,14 @@ namespace LaunchPlugin
         }
     }
 
-    internal sealed class EngineerStore
+    internal sealed partial class EngineerStore
     {
-        private readonly string _path, _key;
-        internal readonly string Destination;
+        private readonly string _normal, _key;
+        private string _path;
+        internal string Destination { get; private set; }
+        internal bool StartOnly { get; private set; }
+        internal string Previous { get; private set; }
+        private bool Independent => _path != _normal;
         private volatile bool _blocked = true;
         internal bool Blocked => _blocked;
 
@@ -51,8 +55,42 @@ namespace LaunchPlugin
         {
             _key = key;
             using (var sha = SHA256.Create())
-                _path = Path.Combine(folder, BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-", "") + ".json");
-            Destination = Hash(key + "\n" + Path.GetFullPath(_path));
+                _normal = Path.Combine(folder, BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-", "") + ".json");
+            SelectPath(false);
+        }
+
+        private void SelectPath(bool independent)
+        {
+            _path = independent ? Path.ChangeExtension(_normal, ".start.json") : _normal;
+            Destination = Hash(_key + "\n" + Path.GetFullPath(_path));
+        }
+
+        // Both slots share the original two leases. Never infer absence from
+        // File.Exists (which hides access errors), or choose a slot by date.
+        private bool HasFiles(string file, string pattern) =>
+            Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(file),
+                Path.GetFileNameWithoutExtension(_normal) + pattern).Any();
+
+        private bool HasIndependent() => HasFiles(_normal, ".start.*") || HasFiles(_proofPath, ".start.*");
+
+        private string IsolatePrevious()
+        {
+            // Only a single unmarked legacy primary can be quarantined alongside
+            // START. Any receipt, proof, hold, backup or unresolved write fences it.
+            Require(!HasFiles(_proofPath, ".head") && !HasFiles(_proofPath, ".head.next") &&
+                !HasFiles(_proofPath, ".head.hold") && !HasFiles(_normal, ".json.journal") &&
+                !HasFiles(_normal, ".json.tmp") && !HasFiles(_normal, ".json.bak"));
+            if (!HasFiles(_normal, ".json")) return null;
+            var bytes = File.ReadAllBytes(_normal);
+            var old = Decode(bytes, _key);
+            Require(old.Transaction == Guid.Empty && old.Recording == null && old.Recovery == null && !old.ProtectedReserve);
+            return Hash(bytes);
+        }
+
+        private void CheckSeparation()
+        {
+            if (Independent) Require(IsolatePrevious() == Previous);
+            else Require(!HasIndependent());
         }
 
         private static string Hash(string text) => Hash(Encoding.UTF8.GetBytes(text));
@@ -84,6 +122,8 @@ namespace LaunchPlugin
                 doc.PitReservePercent % 5 != 0)) throw new InvalidDataException("Invalid event reserve.");
             doc.ProtectedReserve |= doc.PitReservePercent.HasValue;
             if (doc.Checksum() != doc.RecoveryChecksum) throw new InvalidDataException("Recovery data changed.");
+            Require(doc.Recording != null || doc.Interruptions == null);
+            doc.Recording?.Validate(doc);
             doc.Recovery?.Validate(doc);
             return doc;
         }
@@ -126,7 +166,7 @@ namespace LaunchPlugin
         private FileStream Own()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path));
-            try { return new FileStream(_path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            try { return new FileStream(_normal + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
             catch (IOException e) { throw new IOException("Event storage busy or unavailable.", e); }
         }
 
@@ -144,9 +184,11 @@ namespace LaunchPlugin
 
         private void Verify(string primary, string backup, string temporary)
         {
+            if (Independent) CheckSeparation();
             Require(Hash(Bytes("")) == primary && Hash(Bytes(".bak")) == backup &&
                 Hash(Bytes(".tmp")) == temporary);
             Require(JournalMatches());
+            CheckProof();
         }
 
         // Compare the whole chain against the verified cold read without
@@ -190,16 +232,24 @@ namespace LaunchPlugin
             _chain = next;
         }
 
+        private Guid _creation;
         private Pending Replay(string journal, out Pending last)
         {
             last = null;
             Pending open = null;
             bool failed = false;
+            long length = 0;
+            _sequence = 0;
+            _creation = Guid.Empty;
+            _pendingMatched = false;
+            _latest = null;
+            _outcome = null;
             if (journal == null) return null;
             Require(journal.Length > 0 && journal.EndsWith("\n", StringComparison.Ordinal));
             foreach (var line in journal.Substring(0, journal.Length - 1).Split('\n'))
             {
                 Require(line.Length > 45 && line[44] == ' ');
+                length += Utf8.GetByteCount(line) + 1;
                 string value = line.Substring(45);
                 Require(!failed || value == Committed);
                 failed = false;
@@ -212,6 +262,11 @@ namespace LaunchPlugin
                     Require(open != null && open.Destination == Destination && open.Id != Guid.Empty &&
                         _spent.Add(open.Id) && open.After != null && open.After != open.Before &&
                         value == PendingTag + JsonConvert.SerializeObject(open));
+                    if (Independent)
+                        Require((_creation == Guid.Empty) == (open.Kind == "Start") && open.Epoch > 0 &&
+                            (open.Kind != "Start" || (open.Acknowledgement != null && open.Before == null && open.Backup == null)));
+                    else Require(open.Kind != "Start");
+                    ObservePending(open, length, digest);
                     if (_chain == null)
                     {
                         _primary = open.Before;
@@ -225,10 +280,12 @@ namespace LaunchPlugin
                 else
                 {
                     Require(value == Committed || value == Refused || value == Failed);
+                    _outcome = value;
                     if (value == Committed)
                     {
                         _backup = _primary;
                         _primary = open.After;
+                        if (open.Kind == "Start") _creation = open.Id;
                         last = open;
                         if (open.Plan.HasValue) _plans.Add(open.Plan.Value);
                     }
@@ -291,6 +348,11 @@ namespace LaunchPlugin
             Require(next != null && next.Through >= old.Through &&
                 next.Actual.Count >= old.Actual.Count && next.Drivers.Count >= old.Drivers.Count);
             PreserveOperations(old, next);
+            if (old.Recording != null || next.Recording != null)
+                Require(JsonConvert.SerializeObject(old.Recording) == JsonConvert.SerializeObject(next.Recording));
+            if (old.Interruptions != null)
+                Require(next.Interruptions != null && JsonConvert.SerializeObject(next.Interruptions.Take(old.Interruptions.Count)) ==
+                    JsonConvert.SerializeObject(old.Interruptions));
             for (int i = 0; i < old.Drivers.Count; i++)
             {
                 var driver = old.Drivers[i];
@@ -327,12 +389,30 @@ namespace LaunchPlugin
                 JsonConvert.SerializeObject(current.Gaps.Take(prior.Gaps.Count)) == JsonConvert.SerializeObject(prior.Gaps));
         }
 
-        internal EngineerEvent Read(string key)
+        internal EngineerEvent Read(string key, bool firstUse = false, string legacyProof = null,
+            Func<bool> current = null, bool offerStart = false)
         {
+            Stop();
+            SelectPath(false);
+            StartOnly = false;
+            Previous = null;
+            Require(key == _key);
+            using (OwnContinuity())
             using (Own())
             {
-                Stop();
-                Require(key == _key);
+                bool separate = HasIndependent();
+#if ENGINEER_FIXTURE
+                offerStart &= !SyntheticStart;
+#endif
+                if (separate || (offerStart && !firstUse && legacyProof == null &&
+                    ProofBytes() == null && ProofBytes(".next") == null && ProofBytes(".hold") == null && !HasFiles(_normal, ".json.journal") &&
+                    !HasFiles(_normal, ".json.bak") && !HasFiles(_normal, ".json.tmp")))
+                {
+                    Previous = IsolatePrevious();
+                    SelectPath(true);
+                    _proofPath = Path.ChangeExtension(_proofPath, ".start.head");
+                }
+                ReadProof();
                 _spent.Clear();
                 _plans.Clear();
                 _chain = _primary = _backup = null;
@@ -341,6 +421,11 @@ namespace LaunchPlugin
                 var journal = Bytes(".journal");
                 _journal.SetLength(0);
                 if (journal != null) _journal.Write(journal, 0, journal.Length);
+                if (_proof != null && _proof.Length > _journal.Length)
+                {
+                    Hold = "Historical restoration detected";
+                    throw new InvalidDataException(Hold);
+                }
                 var open = Replay(journal == null ? null : Utf8.GetString(journal), out var last);
                 Require(Bytes(".tmp") == null);
                 var doc = primary == null ? null : Decode(primary, key);
@@ -349,6 +434,7 @@ namespace LaunchPlugin
                 {
                     // A prepared receipt alone cannot prove a physical effect.
                     Require(doc?.Transaction == open.Id && Hash(primary) == open.After && Hash(backup) == open.Before);
+                    if (open.Kind == "Start") _creation = open.Id;
                     last = open;
                     _primary = open.After;
                     _backup = open.Before;
@@ -366,7 +452,12 @@ namespace LaunchPlugin
                         (doc.Recovery?.Superseded == true) == last.Retired && prior?.Recovery?.PlanId == last.PriorPlan &&
                         prior?.Recovery?.Revision == last.PriorRevision);
                 }
-                if (last?.Acknowledgement != null)
+                Require(doc == null || Independent == (doc.Recording != null));
+                if (Independent && doc != null)
+                    Require(doc.Recording.Previous == Previous && doc.Recording.Id == _creation);
+                if (last?.Kind == "Start")
+                    Require(last.Acknowledgement != null && last.Id == doc.Recording.Id && last.Epoch == doc.Recording.Epoch);
+                else if (last?.Acknowledgement != null)
                 {
                     var receipt = doc.Recovery?.Audit.LastOrDefault();
                     Require(receipt?.Request == last.Id && receipt.Epoch == last.Epoch &&
@@ -379,12 +470,25 @@ namespace LaunchPlugin
                     _plans.Add(doc.Recovery.PlanId);
                     foreach (var action in doc.Recovery.Audit) _spent.Add(action.Request);
                 }
-                if (open != null)
+                if (current != null) Require(current());
+                CheckSeparation();
+                bool finalise = InspectContinuity(Independent ? !separate && offerStart : firstUse, legacyProof, primary, backup);
+                StartOnly = Independent && doc == null;
+                if (StartOnly) Require(offerStart && (!separate || _outcome == Refused));
+                if (open != null || finalise)
                 {
+                    Require(finalise);
                     Verify(_primary, _backup, null);
-                    Append(Committed);
+                    if (current != null) Require(current());
+                    if (open != null)
+                    {
+                        Append(Committed);
+                        Verify(_primary, _backup, null);
+                    }
+                    Advance(Committed, _latest);
                     Verify(_primary, _backup, null);
                 }
+                Hold = null;
                 _head = doc;
                 _blocked = false;
                 // The writer's predecessor must never alias mutable session history.
@@ -400,9 +504,18 @@ namespace LaunchPlugin
             Preserved(_head, doc, retired != null);
             if (retired != null)
                 Require(prior?.Superseded == true && prior.PlanId == retired.PlanId && prior.Revision == retired.Revision);
+            Require(Independent == (doc.Recording != null) && StartOnly == (kind == "Start"));
+            if (Independent)
+            {
+                Require(epoch > 0 && origin != null && Previous == doc.Recording.Previous);
+                if (StartOnly)
+                    Require(_head == null && acknowledgement != null && doc.Recording.Id == doc.Transaction &&
+                        doc.Recording.Epoch == epoch && doc.Recording.Driver == origin.Active &&
+                        doc.Recording.Operator == origin.Local && doc.Recording.Generation == origin.Generation);
+            }
             if (next != null && next.PlanId != prior?.PlanId) Require(!_plans.Contains(next.PlanId));
             int added = (next?.Audit.Count ?? 0) - (prior?.Audit.Count ?? 0);
-            Require(acknowledgement == null ? added == 0 :
+            Require(acknowledgement == null || (StartOnly && next == null) ? added == 0 :
                 added == 1 && next.Audit.Last().Request == doc.Transaction && next.Audit.Last().Epoch == epoch);
             if (doc.ProtectedReserve || next != null) Require(epoch > 0 && origin != null);
             if (kind == "Save" || kind == "Checkpoint")
@@ -429,15 +542,19 @@ namespace LaunchPlugin
         // The supplied callback enters the owner monitor only for the final
         // validation and admission. Neither monitor follows the reservation out.
         internal bool Write(EngineerEvent snapshot, EngineerCheckpoint retired, EngineerFrame origin, long? epoch,
-            string acknowledgement, string kind, Func<EngineerWrite, IEngineerAdmission> admit)
+            string acknowledgement, string kind, Func<EngineerWrite, IEngineerAdmission> admit,
+            Func<bool> current = null)
         {
             Require(!Blocked && epoch.HasValue == (admit != null));
+            using (OwnContinuity())
             using (Own())
             {
+                if (!Independent) CheckSeparation();
                 Verify(_primary, _backup, null);
                 Require(snapshot.Proposal?.Store == this && snapshot.Proposal.Id == snapshot.Transaction &&
                     snapshot.Transaction != Guid.Empty && _spent.Add(snapshot.Transaction));
                 Require(origin == null || origin.Event + "/" + origin.Entry == _key);
+                if (current != null) Require(current());
                 byte[] bytes = Utf8.GetBytes(snapshot.Encode());
                 var doc = Decode(bytes, _key);
                 string payload = Hash(bytes);
@@ -451,13 +568,20 @@ namespace LaunchPlugin
                 Verify(_primary, _backup, payload);
                 Append(PendingTag + JsonConvert.SerializeObject(pending));
                 Verify(_primary, _backup, payload);
+                _sequence = checked(_sequence + 1);
+                Advance("P", pending);
+                Verify(_primary, _backup, payload);
                 using (var admission = admit?.Invoke(prepared))
                 {
-                    if (admission == null && admit != null)
+                    if (admit != null ? admission == null : current != null && !current())
                     {
                         Verify(_primary, _backup, payload);
                         Append(Refused);
+                        Verify(_primary, _backup, payload);
+                        Advance(Refused, pending);
+                        Verify(_primary, _backup, payload);
                         File.Delete(_path + ".tmp"); // only our positively refused preparation
+                        Hold = null;
                         return false;
                     }
                     try
@@ -472,6 +596,7 @@ namespace LaunchPlugin
                     {
                         // Even a thrown Replace may have installed the new primary.
                         // Leave the pending record intact if the journal itself changed.
+                        CheckProof();
                         if (JournalMatches()) Append(Failed);
                         throw;
                     }
@@ -479,6 +604,10 @@ namespace LaunchPlugin
                     Verify(payload, _primary, null);
                     _backup = _primary;
                     _primary = payload;
+                    Advance(Committed, pending);
+                    Verify(_primary, _backup, null);
+                    Hold = null;
+                    StartOnly = false;
                     _head = doc;
                     if (doc?.Recovery != null) _plans.Add(doc.Recovery.PlanId);
                     return true;

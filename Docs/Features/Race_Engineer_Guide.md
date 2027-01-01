@@ -1,5 +1,40 @@
 # Race Engineer
 
+## Joining a race in progress
+
+**004F1 review candidate · Race Engineer → Race Plan in the plugin.** The live plugin can preview a late start. It has no qualified CORE 026 admission provider, so the protected START, RESUME and Undo steps below are for offline qualification only. Keep a separate crew log. No tablet action starts a recording.
+
+|What you see|What to do|What it means|
+|---|---|---|
+|Normal recording|Join before green and check the entry and live driver. Check continuity after the first save.|The usual pre-green rules apply.|
+|MONITOR ONLY with a start preview|Choose **Preview Start From Now** for no plan or **Preview With Saved Original** for the latest archive. Review the proposal before acknowledging **START FROM NOW**.|An authorised start creates a separate local recording and a PARTIAL current stint. Follow stays detached.|
+|Verified recording with a later gap|Check the last coverage, fuel and open visits. Use **RESUME FROM NOW** only after separate recovery clearance.|Continuation uses the verified checkpoint. A new start cannot recover earlier activity.|
+|MONITOR ONLY or held history|Use only independently current readings. Check the driver report, service and rota separately.|A missing plan alone is fine. Unavailable identity, clock, authority or storage cannot authorise a write.|
+|Prior file isolated|Preserve the older file unchanged. Verify the station before considering a separate start.|Only an eligible standalone legacy file can coexist. No old observation or fuel report is copied.|
+|Restoration, reconciliation, missing evidence or Unsaved|Stop edits, preserve all copies and follow the [incident procedure](#3--application-or-storage-failure).|Never repeat an uncertain request, choose a backup by date or use START to clear a hold.|
+
+1. Verify the represented entry, current driver and role, session clock, indexed progress and UTC date. Camera changes alone do not select a car. Check the station clock. The initial gap has **unknown start and duration**. Earlier stops, services, driver duty, lap results and incident history remain unknown. Simulator totals may already be nonzero.
+2. With an original, verify the event, start, tank and proposed row. Older or offline archives may lack an entry binding. Confirm the correct plan independently. An expired, future or incompatible plan can be left out. The forecast never proves a planned driver took the wheel.
+3. Compare the original and working pit times. Enter HHmmZ or use ± one minute. Check midnight, fuel source, reserve, reach, following interval and the range warning. Only the selected next working deadline changes. The final row has no next stop. **Cancel** leaves your schedule and archive untouched.
+4. Recheck any changed decision. Acknowledge the gap and plan choice explicitly. Wait for **Recording · partial history**. Saving or Unsaved provides no assurance. Stint History shows the first coverage boundary. A later witnessed pit entry and exit can start a complete stint. An eligible **Undo Alignment** restores only the prospective deadline, keeping the recording and audit.
+
+[Offline example and limits](../Reviews/2027-01-01_Race_Engineer_004F1/README.md) · [Windows qualification](../Reviews/2027-01-01_Race_Engineer_004F1/Windows.md)
+
+## Check history before using the plan
+
+**Normal 004F opening** · Join before green with the correct live car and crew entry. Check the plugin header after the entry appears. Until a separately authorised [independent start](#joining-a-race-in-progress), joining without a recording leaves history read-only. A missing or uncertain history never fills itself from current observations.
+
+|Header|Crew action|
+|---|---|
+|Continuity verified|Check the current car, driver and coverage. This confirms the storage checks only. Follow stays detached on return.|
+|Recovery available|In qualification only, review the gap and working plan before acknowledging. The live plugin still has no recovery authority.|
+|History read-only · MONITOR ONLY · Historical restoration detected|Stop edits. An earlier or missing set, or a reported restore, needs review.|
+|History read-only · MONITOR ONLY · Continuity evidence unavailable|Check the designated station and profile. Tell the maintainer which event is affected.|
+|History read-only · MONITOR ONLY · Reconciliation required|Preserve every copy. Never choose by date or try another save.|
+|Unsaved|Assume the last change may be incomplete, even if you see its result. Do not repeat it. Record the decision separately.|
+
+With a history warning, use only independently current readings while they remain qualified. Fresh observations and local edits can be temporary. Check official scoring, driver fuel reports, actual service and the printed rota separately. Disregard old forecasts and positions. [Preserve both evidence sets](#3--application-or-storage-failure).
+
 **[005B review candidate](../Reviews/2026-12-28_Race_Engineer_005B/README.md)** · Use the new fuel instructions below with the matching tablet and plugin. The printable training edition and earlier screenshots show older controls. Operational recovery and durable local reserve remain unavailable.
 
 ## After an absence
@@ -870,9 +905,13 @@ Check driver eligibility first for H2H. Compare the windowed dashboard with the 
 1. Move radio responsibility to a working station. If none is available, use official scoring, driver fuel reports and the printed rota. Note the event, time, station role, last successful save and exact warning privately.
 2. Stop further edits. A failed application can leave a newer temporary file beside a valid earlier save. Keep those versions separate.
 
-**004B / 004C candidate** · Stop edits and transfer calls to a working station. Record the last confirmed fuel, visits, driver and time separately. Stop SimHub and any other writer. Preserve the whole **RaceEngineer** directory privately, including **Plans**, event JSON, .bak, .tmp, .journal and .lock files. Record the original destination, plugin revision and file hashes. Do this before any repair or downgrade.
+### Controlled backup, restore and downgrade
 
-A maintainer should compare a protected copy with the original event, entry, operation and [journal rules](../Subsystems/Race_Engineer.md#004b--event-persistence). A moved path will be rejected. Do not replace one file, remove a journal, promote a temporary, resubmit a decision or start an older plugin against these files. Escalate incomplete or conflicting evidence under #1034 without sharing private event files. Leave the event blocked until a complete matching set and any later effects can be independently verified. A complete older copy can still lose transactions. After any authorised restoration, treat coverage as partial, verify the last confirmed report and leave Follow detached. A saved plan cannot recover missing telemetry.
+1. Stop SimHub and every writer. Keep a private, immutable copy of **RaceEngineer**, including Plans, original revisions, JSON, .bak, .tmp, .journal and .lock. Separately preserve **%LOCALAPPDATA%\LalaRaceAssist\EngineerContinuity** with every .head, .lock, .next and .hold. Record the approved destination, profile, build, time, checksums and last confirmed decisions privately. Keep generations separate. Exclude the independent root from ordinary event restores.
+2. Before a reported restore or machine rollback, keep the station offline. After preserving originals, a maintainer can create an empty file beside the independent record named **EVENT-STEM.head.hold** for each affected entry. Use the exact JSON filename stem. Include the separate .start family and .start.head.hold for an independent recording. Preserve the original stem, all sidecars, both proof families and Plans. Keep it present across any restore. If identity, access or scope is uncertain, keep the writer stopped. Never overwrite the current independent record with an older backup.
+3. Compare a protected copy against the [continuity rules](../Subsystems/Race_Engineer.md#004f--restoration-continuity), including event, entry, station, destination, latest independent transaction, journal, receipts, original and working plans, fuel, reserve, visits and missing coverage. Older unmarked data needs independently retained proof of the exact latest pair and reviewed migration. Legacy journals without proof stay offline. A checkbox, filename, fresh operation ID or plan archive cannot release a hold.
+4. Restore only a proven matching complete event to its original destination after authorised review. Retain the marker with the incident archive before removing the active hold under that review. Reopen detached and require verification again. If both domains rolled back together, even a matching pair can be stale. Require independent current evidence outside that restore before release. Otherwise preserve and escalate privately under #1034. Never splice, promote a temporary or replay a request.
+5. For downgrade, keep the candidate offline and the protected evidence isolated. Use a compatible reader on copies only after checking format and transaction history. Earlier writers can destroy evidence. Reverting a DLL alone is unsafe. Reconfirm fuel, driver, service, actual coverage and each open decision independently. Leave Follow detached.
 
 ### Protect the originals
 

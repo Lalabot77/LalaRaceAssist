@@ -1,10 +1,10 @@
 // Each pass runs in a new process with fresh sessions, providers and stores.
-if (phase.StartsWith("legacy/"))
+if (phase?.StartsWith("legacy/") == true)
 {
     const string eventKey = Event + "/77-77";
     bool first = phase == "legacy/first";
     epoch = first ? 7 : 8;
-    foreach (string dir in Directory.GetDirectories(folder).OrderBy(x => x))
+    foreach (string dir in Directory.GetDirectories(folder).Where(x=>!x.EndsWith(".continuity")).OrderBy(x => x))
     {
         folder = dir;
         string name = Path.GetFileName(dir);
@@ -14,10 +14,20 @@ if (phase.StartsWith("legacy/"))
             // Validate each complete document as a standalone unmarked primary.
             foreach (string suffix in new[] { "", ".bak" })
             {
-                string single = Directory.CreateDirectory(Path.Combine(dir, "single")).FullName;
+                string single = Directory.CreateDirectory(Path.Combine(dir, "single"+suffix)).FullName;
                 File.Copy(path + suffix, Path.Combine(single, Path.GetFileName(path)), true);
-                check(new EngineerStore(single,eventKey).Read(eventKey).Key==eventKey, name+" standalone "+suffix);
+                var isolated = new EngineerStore(single,eventKey);
+                var known = isolated.LegacyFingerprint(File.ReadAllBytes(path+suffix),null);
+                check(isolated.Read(eventKey,legacyProof:known).Key==eventKey, name+" standalone "+suffix);
             }
+        }
+        if (first)
+        {
+            var legacy = new EngineerStore(dir,eventKey);
+            Reject(()=>legacy.Read(eventKey),"no automatic adoption");
+            Reject(()=>legacy.Read(eventKey,legacyProof:"unverified"),"reject wrong migration evidence");
+            try { legacy.Read(eventKey,legacyProof:File.ReadAllText(Path.Combine(dir,"review"))); }
+            catch (InvalidDataException) { /* Conflicting pairs must still block both sessions. */ }
         }
         session = new EngineerSession { RecoveryAuthority = f => epoch, Admit = Gate };
         Probe.Session = session;
