@@ -119,7 +119,7 @@ namespace LaunchPlugin
         {
             if (record == null) return "No observed history";
             var rows = record.Actual.Where(s => s.User > 0 && !s.Mixed && !s.Partial && s.End.HasValue);
-            return (record.Recovery?.Gaps.Count > 0 ? "PARTIAL HISTORY · incomplete driver totals\n" : "") + "Complete single-driver runs only · team points during those intervals\n" +
+            return (record.Recording != null || record.Recovery?.Gaps.Count > 0 ? "PARTIAL HISTORY · incomplete driver totals\n" : "") + "Complete single-driver runs only · team points during those intervals\n" +
                 string.Join("\n", rows.GroupBy(s => s.User).Select(group =>
                     group.Last().Driver + "   " + EngineerSession.Duration(group.Sum(s => s.End.Value - s.Start)) +
                     "   /   " + (group.All(s => s.LastLap >= s.FirstLap) ? group.Sum(s => s.LastLap - s.FirstLap).ToString() : "—") +
