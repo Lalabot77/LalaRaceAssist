@@ -13,7 +13,7 @@ namespace LaunchPlugin
         private readonly EngineerSession _state;
         private readonly FuelCalcs _planner;
         private readonly DispatcherTimer _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        private string _edit, _feedbackToken, _initialQuantity;
+        private string _edit, _feedbackToken, _initialQuantity, _entryMessage;
         private string _initialBurn, _shownToken;
         private bool _entryRejected;
         private readonly Brush _selected = new SolidColorBrush(Color.FromRgb(8, 99, 123));
@@ -64,10 +64,10 @@ namespace LaunchPlugin
             bool accepted = (!amount || Parse(Quantity.Text, out litres)) && (!rate || Parse(Burn.Text, out burn)) &&
                 _state.EditFuel(token, amount ? (double?)litres : null, rate ? (double?)burn : null);
             _entryRejected = !accepted;
-            Refresh();
-            Feedback.Text = accepted ? "Working values changed. Confirm the driver report separately." :
+            _entryMessage = accepted ? "Working values changed. Confirm the driver report separately." :
                 "Entry rejected. Check the current values, source and team progress.";
-            _feedbackToken = _shownToken;
+            _feedbackToken = _state.EditToken;
+            Refresh();
             return accepted;
         }
 
@@ -92,7 +92,7 @@ namespace LaunchPlugin
         {
             var action = (args.Source as Button)?.Tag as string;
             if (action == null) return;
-            Feedback.Text = "";
+            _entryMessage = null;
             _feedbackToken = null;
             if (action == "ConfirmFuel" || action == "FuelPlus" || action == "FuelMinus" ||
                 action == "RatePlus" || action == "RateMinus" || action == "ReserveUp" ||
@@ -103,15 +103,16 @@ namespace LaunchPlugin
                 if (!FinishEdit() || _entryRejected)
                 {
                     _entryRejected = false;
-                    Feedback.Text = "Entry rejected. Review the displayed values before trying again.";
+                    _entryMessage = "Entry rejected. Review the displayed values before trying again.";
+                    Refresh();
                     return;
                 }
                 if (!_state.AdjustFuel(_shownToken, action))
-                    Feedback.Text = "Unavailable, at limit or changed. Check the current working values.";
-                else if (action == "ConfirmFuel") Feedback.Text = "Local fuel confirmation recorded.";
+                    _entryMessage = "Unavailable, at limit or changed. Check the current working values.";
+                else if (action == "ConfirmFuel") _entryMessage = null;
                 _feedbackToken = _state.EditToken;
             }
-            else if (!_state.Act(action)) Feedback.Text = "Unavailable for the current observation.";
+            else if (!_state.Act(action)) _entryMessage = "Unavailable for the current observation.";
             Refresh();
         }
 
@@ -194,7 +195,8 @@ namespace LaunchPlugin
             RecordingStatus.Text = (record != null && _state.Storage == "Local" && record.Recording == null && record.Recovery == null ?
                 "NORMAL RECORDING · " : "") + _state.HistoryStatus + (record?.Recording == null ? "" : "   /   " + record.Recording.Summary) +
                 (_state.SeparateHistory ? "   /   Earlier file isolated, read-only" : "") +
-                (_state.Storage == "Unsaved" ? "   /   " + _state.RecoveryMessage : "");
+                (_state.Storage == "Unsaved" ? "   /   " + _state.RecoveryMessage : "") +
+                (_state.EditFeedback == null ? "" : "   /   " + _state.EditFeedback);
             bool partial = start != null || undo != null || _state.Storage == "Recovery held" || gap != null || record?.Current?.TimingGap == true || record?.Actual.Any(a => a.TimingGap) == true;
             RecoveryPanel.Visibility = partial ? Visibility.Visible : Visibility.Collapsed;
             if (_shownGap != gap || following != _following || !partial || _recovery?.Start != start?.Start)
@@ -303,16 +305,20 @@ namespace LaunchPlugin
                 var ready = _state.EditToken.Length > 0;
                 if (!ready || (_feedbackToken != null && _feedbackToken != _state.EditToken))
                 {
-                    Feedback.Text = "";
+                    _entryMessage = null;
                     _feedbackToken = null;
                     if (!ready) _edit = null;
                 }
+                var report = ready ? _state.ReportFeedback : null;
+                Feedback.Text = _entryMessage == null ? report ?? "" : report == null ? _entryMessage :
+                    _entryMessage + "     /     " + report;
                 var record = _state.HistoryVisible ? _state.Record : null;
                 bool teamVisible = _state.Read("Team") != null;
                 Identity.Text = teamVisible ? Read("Team") + "    " + Read("Overview.Driver") : "RACE ENGINEER";
                 Clock.Text = teamVisible ? Read("RaceRemaining") : "—";
                 Status.Text = teamVisible ? _state.HistoryStatus.ToUpperInvariant() + "     /     " + Op("FuelSource") +
                     "     /     TEAM POINTS   " + Read("Points") : "WAITING FOR A VERIFIED RACE ENTRY";
+                if (teamVisible && _state.EditFeedback != null) Status.Text += "     /     " + _state.EditFeedback;
                 // With no callbacks the view can age out before the session sees the gap.
                 if (!_state.HistoryVisible || _state.FollowExpired || (_state.Forecast == null && Schedule.ItemsSource != null))
                 {

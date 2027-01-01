@@ -262,7 +262,7 @@ namespace LaunchPlugin
             {
                 lock (Sync)
                 {
-                    if (_authority != value) RevokeHistory();
+                    if (_authority != value) ProviderChanged();
                     _authority = value;
                 }
             }
@@ -463,8 +463,12 @@ namespace LaunchPlugin
             Record.Recovery = retired;
             // An offline edit can still detach. Without authority it has no durable
             // retirement yet, so report that state and retry before any replacement.
-            if (QualifiedEpoch().HasValue) Save();
-            else _failed = true;
+            if (QualifiedEpoch().HasValue) Save(edit: "Retirement");
+            else
+            {
+                Notice("Retirement");
+                _failed = true;
+            }
         }
 
         private long? QualifiedEpoch() => Available && _lastObservation?.Time == Clock && Progress >= 0 &&
@@ -512,13 +516,18 @@ namespace LaunchPlugin
         private void CaptureSchedule()
         {
             if (FollowKey == null || Original == null || Original.Start != Forecast.Start ||
-                !QualifiedEpoch().HasValue || _returning || Record.Recovery?.Superseded == true) return;
+                _returning || Record.Recovery?.Superseded == true) return;
+            var epoch = QualifiedEpoch();
+            if (!epoch.HasValue || Admit == null) return;
             var c = Record.Recovery?.Copy() ?? NewCheckpoint(Original, ForecastRevision);
-            if (c != null) CaptureRows(c);
+            if (c != null) CaptureRows(c, epoch.Value);
         }
 
-        private void CaptureRows(EngineerCheckpoint c)
+        private void CaptureRows(EngineerCheckpoint c, long epoch)
         {
+            // Bind before exposing even the first ordinary Follow checkpoint.
+            // A projection or successor must never renew a revoked interval.
+            if (!_historyEpoch.HasValue) BindHistory(epoch);
             _loadedPlan = c.PlanId;
             c.Revision = ForecastRevision;
             c.Forecast = Forecast;

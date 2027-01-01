@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+004L · [Save outcomes](../Subsystems/Race_Engineer.md#004l--authority-continuity-and-save-feedback) use existing plugin controls. RE.Storage describes the store. RE.Confirmed describes the local report. Neither identifies the result of an individual write. Property Snapshot list reviewed: yes. Existing RE.* routing to CarOppH2H remains unchanged.
+
 004H · [Authority loss](../Subsystems/Race_Engineer.md#004h--authority-loss-and-monitoring) allows live timing and traffic during Reserve held or Recovery held. RE.Storage can indicate Recovery required or Unsaved after withdrawal. Dependent values can be unavailable until recalculated. Property Snapshot list reviewed: yes. Existing RE.* routing to CarOppH2H is unchanged.
 
 004F1 · [Independent recording](../Subsystems/Race_Engineer.md#004f1--independent-mid-race-recording) reuses RE.Storage. Recovery required includes preview-only first use. A qualified recording uses Local only after both receipts. Held cold history can coexist with fresh monitoring. Property Snapshot list reviewed: yes. Existing RE.* selection in CarOppH2H covers the route. No new keys or actions.

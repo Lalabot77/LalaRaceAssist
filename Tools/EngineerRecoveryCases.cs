@@ -733,27 +733,39 @@ internal static class EngineerRecoveryCases
             var latest = revised.Copy();
             latest.Source = "latest";
             session.SetPlan(latest,false,false);
-            epoch = null;
-            Reject(() => session.SetPlan(session.Forecast,false,true), "A8 uncertain authority cannot replace");
-            check(session.FollowKey == null && session.Record.Recovery.Superseded, "A8 remains retired");
-            epoch = 2;
-            Tick(2);
-            session.BeforeWrite = () => epoch++;
-            session.SetPlan(session.Forecast,false,true);
-            session.Flush();
-            session.BeforeWrite = null;
-            check(session.Storage == "Unsaved" && session.FollowKey == null && session.Record.Recovery.Superseded &&
-                disk.Read(session.Record.Key).Recovery.Superseded, "A8 expiry during replacement cannot publish");
-            Tick(3);
-            Attach("A4 repeated replacement after requalification");
+            Attach("A4 repeated replacement within the qualified interval");
             check(File.ReadAllLines(path).Distinct().Count() == 5 && first.Revision < previous.Revision, "A7 no ID reuse");
             epoch = null;
             session.SetPlan(session.Forecast,false,false);
             check(session.Storage == "Unsaved" && !disk.Read(session.Record.Key).Recovery.Superseded,
                 "A8 unqualified detach is local only");
-            epoch = 4;
-            Tick(4);
-            Attach("A8 deferred retirement precedes replacement");
+            Reject(() => session.SetPlan(session.Forecast,false,true), "A8 uncertain authority cannot replace");
+            check(session.FollowKey == null && session.Record.Recovery.Superseded, "A8 remains retired locally");
+            epoch = 2;
+            Tick(2);
+            Reject(() => session.SetPlan(latest,true,true),"A8 no deferred retirement under another interval");
+            check(session.Available && session.FollowKey==null && session.Record.Recovery==null &&
+                !disk.Read(session.Record.Key).Recovery.Superseded,"A8 monitoring without rewriting history");
+
+            // A cold read is partial. Exercise a queued successor with its own
+            // continuous observation from green, leaving the A5 file intact.
+            folder = Path.Combine(folder,"successor");
+            Restart(0);
+            Tick(1);
+            session.Flush();
+            session.SetPlan(plan,true,true);
+            session.Flush();
+            session.SetPlan(plan,false,false);
+            session.Flush();
+            session.BeforeWrite = () => epoch++;
+            session.SetPlan(plan,false,true);
+            session.Flush();
+            session.BeforeWrite = null;
+            check(session.Storage == "Unsaved" && session.FollowKey == null && session.Record.Recovery.Superseded &&
+                new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).Recovery.Superseded,
+                "A8 expiry during replacement cannot publish");
+            Tick(3);
+            Reject(() => session.SetPlan(plan,true,true),"A8 expired successor cannot retry");
             return;
         }
         Restart(0);

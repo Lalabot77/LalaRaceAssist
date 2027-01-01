@@ -145,7 +145,7 @@ namespace LaunchPlugin
                     _advanced = prior.Run - (next.Advances ? 0 : 1);
                     Reproject();
                 }
-                Save();
+                Save(edit: "Service decision");
             }
         }
 
@@ -270,7 +270,7 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 int first = LockedRuns;
-                EngineerPlan.Require(Forecast != null && first < Runs.Count, "Build a schedule with future runs.");
+                EngineerPlan.Require(HistoryVisible && Forecast != null && first < Runs.Count, "Build a schedule with future runs.");
                 if (band != null)
                 {
                     EngineerPlan.Require(!burn.HasValue, "Choose a band or enter a local burn.");
@@ -324,7 +324,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
-                EngineerPlan.Require(trial != null && trial.Revision == ForecastRevision && trial.Generation == _generation &&
+                EngineerPlan.Require(HistoryVisible && trial != null && trial.Revision == ForecastRevision && trial.Generation == _generation &&
                     trial.Fixed == LockedRuns && (trial.Band == null || (Operation(trial.Band) as double?) == trial.Burn),
                     "Stale or missing trial. Preview again.");
                 SetPlan(trial.Candidate, false, FollowKey != null);

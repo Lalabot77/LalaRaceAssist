@@ -94,7 +94,7 @@ namespace LaunchPlugin
             Roster.ItemsSource = _people;
             StartDate.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
             RunTyres.ItemsSource = new[] { "Default", "OFF", "DRY", "WET" };
-            if (_state.Forecast != null) Populate(_state.Forecast.Copy());
+            if (_state.HistoryVisible && _state.Forecast != null) Populate(_state.Forecast.Copy());
         }
 
         private EngineerTrial _trial;
@@ -220,6 +220,12 @@ namespace LaunchPlugin
                 _trialResultRevision = null;
                 TrialResult.Text = "Forecast changed. Preview again.";
             }
+            if (!_state.HistoryVisible)
+            {
+                Schedule.ItemsSource = null;
+                PlanResult.Text = "Review current authority before using this schedule.";
+                return;
+            }
             Schedule.ItemsSource = _state.Runs;
             PlanResult.Text = "Revision " + _state.ForecastRevision + "   /   " + _state.Runs.Count +
                 " planned runs   /   " + _state.Runs.Count(x => x.Status.Contains("away") || x.Status.Contains("Dual duty")) +
@@ -244,7 +250,8 @@ namespace LaunchPlugin
 
         private void SavePlanClick(object sender, RoutedEventArgs e) => Attempt(() =>
         {
-            EngineerPlan.Require(_state.Forecast != null && _state.FollowKey == null, "Build an offline schedule first.");
+            EngineerPlan.Require(_state.HistoryVisible && _state.Forecast != null && _state.FollowKey == null,
+                "Build an available offline schedule first.");
             _state.SaveOriginal(_state.Forecast);
             PlanResult.Text = "Saved a new original from the built schedule. Earlier versions retained.";
         });
@@ -287,7 +294,7 @@ namespace LaunchPlugin
 
         private string ScheduleText()
         {
-            EngineerPlan.Require(!_state.FollowExpired, "Follow unavailable. Detach to use the offline schedule.");
+            EngineerPlan.Require(_state.HistoryVisible && !_state.FollowExpired, "Schedule unavailable. Review the current entry.");
             EngineerPlan.Require(_state.Runs.Count > 0,"Build a schedule first.");
             return "STINT    DRIVER    ENGINEER    LAPS    DRIVE    START    LOCAL    FIXED PIT UTC    SERVICE    LOSS    STATUS\n" +
                 string.Join("\n",_state.Runs.Select(r => string.Join("    ",r.No,r.Driver,r.Engineer,r.Laps,r.Duration,

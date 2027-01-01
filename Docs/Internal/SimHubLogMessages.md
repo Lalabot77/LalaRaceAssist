@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+004L · No new host logs. Read the [request outcome](../Features/Race_Engineer_Guide.md#check-the-save-outcome) in the plugin and preserve evidence privately if a write is uncertain.
+
 [004H monitoring](../Features/Race_Engineer_Guide.md#when-history-is-held) · No new log messages. Check the history status and reserve source. Preserve both evidence domains on an uncertain write.
 
 [004F1 recording](../Features/Race_Engineer_Guide.md#joining-a-race-in-progress) · No new host messages. Read the Race Plan recording status, confirmation and hold reason. Do not publish station identifiers, local history, plans, journals or continuity files.

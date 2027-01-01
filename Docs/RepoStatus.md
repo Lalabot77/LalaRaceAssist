@@ -1,3 +1,7 @@
+## ENGINEER 004L — Authority Continuity and Truthful Persistence Feedback
+
+[Authority continuity and save feedback](Subsystems/Race_Engineer.md#004l--authority-continuity-and-save-feedback) · Cloud candidate dependent on [#1078](https://github.com/Lalabot77/LalaRaceAssist/pull/1078) at a344aa5d. #1034 open, #1059 and #1078 draft hold. Compiled Windows qualification remains separate. 004M owns operational overload investigation. No integration, deployment or acceptance.
+
 ## ENGINEER 004H — Authority Loss and Monitoring Continuity Correction
 
 [004G findings](https://github.com/Lalabot77/LalaRaceAssist/pull/1059#issuecomment-8291177962) reproduced on 140dc67c. [004H portable evidence](Reviews/2027-01-01_Race_Engineer_004H/README.md) covers continued live publication and withdrawal of protected advice. Dependent candidate only. #1034 OPEN, #1059 DRAFT HOLD, #1041 isolated. Windows requalification and 004J burst performance remain outstanding. No operational acceptance, deployment or integration.
