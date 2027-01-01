@@ -72,8 +72,8 @@ namespace LaunchPlugin
             _driverAuthority.Observe(Driver());
             _pitCommandEngine.Authority = _driverAuthority;
             _pitFuelControlEngine = new PitFuelControlEngine(() => combined ? BuildPitFuelControlSnapshot() : mirror,
-                (a, r, f) => _pitCommandEngine.ExecuteRawPitCommand(a, r, f, Direct),
-                _pitCommandEngine.PublishActionFeedback);
+                () => (a, r, f) => _pitCommandEngine.ExecuteRawPitCommand(a, r, f, Direct),
+                _pitCommandEngine.PublishActionFeedback, targetUnavailable: _pitCommandEngine.PublishTargetUnavailable);
             PluginManager[Session] = "Race";
             PluginManager[T+"PitstopActive"] = false;
             PluginManager[D + "DriverCarFuelMaxLtr"] = 120;
@@ -208,6 +208,8 @@ namespace LaunchPlugin
                 change(frame);
                 _driverAuthority.Observe(frame);
                 Press(false, "driver guard");
+                Check(_pitCommandEngine.DisplayText == "PIT CMD LOCKED" && _pitCommandEngine.Severity == 4, "authority feedback");
+                _pitCommandEngine.ResetFeedbackState();
             }
             var observer = Driver();
             observer.TeamRace = true;

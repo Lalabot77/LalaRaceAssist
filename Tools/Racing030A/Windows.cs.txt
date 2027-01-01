@@ -188,7 +188,9 @@
                 props[T+"PlayerCarIdx"] = a[8];
                 props[T+"CamCarIdx"] = a[9];
                 var f = Observe(mode);
-                Check(f.IdentityAvailable && f.Transient && !_driverAuthority.CommandGeneration().HasValue, "zero identity");
+                Check(f.IdentityAvailable && f.Transient && !_driverAuthority.CustomMessageGeneration().HasValue, "zero identity");
+                if (mode == "Replay" || !_driverAuthority.Samples)
+                    Check(!_driverAuthority.CommandGeneration().HasValue, "no unseated or replay pit ticket");
                 Check(_driverAuthority.Samples == (a[5]=="False" && a[6]=="True" && a[7]=="True"), "seat evidence");
                 if (f.NewObservation) starts++;
                 if (_driverAuthority.Samples) seats++;

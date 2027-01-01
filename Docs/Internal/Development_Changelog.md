@@ -1,3 +1,7 @@
+## CORE 033D — Pit Command Feedback Correction and Race Qualification Preparation
+
+Both user-facing and internal · #903 and #1069. [Pit service](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md) can use an advancing, verified local 0:0 driving seat. Anonymous boundaries retire pending work and AUTO. Keep custom chat positive-only. Separate authority denial, unavailable STRAT, local failure and an attempted submission. Manual adjustments remain independent of race distance. No fuel math, dashboard, transport sequence, storage or learning change. Connected verification pending.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 Internal only · Updated [programme assignments and checkpoint](Programme_Consolidation_012/Programme_Status.md#task-allocation) and [integration evidence](Programme_Consolidation_012/Integration/034B.md) after activation and #1067. No product or installation change.

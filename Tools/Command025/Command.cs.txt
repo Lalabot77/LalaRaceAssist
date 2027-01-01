@@ -11,7 +11,8 @@ namespace SimHub
         internal class Log
         {
             internal void Warn(string message) { }
-            internal void Info(string message) { }
+            internal readonly List<string> Messages = new List<string>();
+            internal void Info(string message) { Messages.Add(message); }
         }
     }
     namespace Plugins
@@ -128,8 +129,9 @@ namespace LaunchPlugin
             Clock.Ms = 0;
             _pitCommandEngine.Authority = _driverAuthority;
             _pitFuelControlEngine = new PitFuelControlEngine(() => { beforeFuelSnapshot?.Invoke(); return fuel; },
-                SendPitFuelControlCommand, _pitCommandEngine.PublishActionFeedback);
-            _pitTyreControlEngine = new PitTyreControlEngine(() => tyre, SendPitTyreControlCommand,
+                PrepareAutomaticPitSender, _pitCommandEngine.PublishActionFeedback,
+                targetUnavailable: () => { warnings++; _pitCommandEngine.PublishTargetUnavailable(); });
+            _pitTyreControlEngine = new PitTyreControlEngine(() => tyre, PrepareAutomaticPitSender,
                 _pitCommandEngine.PublishActionFeedback, null);
             var v = PluginManager;
             v[T+"PlayerCarIdx"] = v[D+"DriverCarIdx"] = v[Row+"CarIdx"] = 0;
@@ -155,13 +157,16 @@ namespace LaunchPlugin
             first = Ticket.Value;
         }
 
+        int warnings;
+        string host = "Live";
+        bool clear = true;
         void Observe(double time, bool offline = false)
         {
             PluginManager[T+"SessionTime"] = time;
             context.Update(offline ? null : new Func<string, object>(PluginManager.GetPropertyValue),
-                new EngineerContext.HostEvidence { ManagerMode = "Live", CallbackMode = "Live", CallbackReplay = false, CommandClear = true });
+                new EngineerContext.HostEvidence { ManagerMode = host, CallbackMode = host, CallbackReplay = false, CommandClear = clear });
             _driverAuthority.Observe(context.Current);
-            if (_driverAuthority.Revoked)
+            if (_driverAuthority.ResetPitControls)
             {
                 _pitFuelControlEngine.ResetToOffStby();
                 _pitTyreControlEngine.ResetToOff();
@@ -331,12 +336,12 @@ namespace LaunchPlugin
             p.Observe(0, true);
             p.PitTyreControlSetAuto();
             Check(p._pitTyreControlEngine.Mode == PitTyreControlMode.Auto && p.trace == "", "offline configuration");
-            p.beforeFuelSnapshot = () => {
-                p.beforeFuelSnapshot = null;
-                p.Observe(10.1);
-            };
+            Check(!p.TryPreparePitAction(out var refused, out _), "offline press denied before preparation");
             p.PitFuelControlSetPush();
-            Check(p.Ticket.HasValue && p.trace == "", "no initial ticket cannot become a send");
+            Check(p.trace == "" && p._pitCommandEngine.DisplayText == "PIT CMD LOCKED", "offline denial");
+            p.Observe(10.1);
+            Check(p.Ticket.HasValue && !refused("old", "#fuel 8", "old") && p.trace == "",
+                  "no initial ticket cannot become a send");
             Check(p.TryPreparePitAction(out var send, out _), "eligible manual ticket");
             p.PluginManager[T+"IsReplayPlaying"] = true;
             p.Observe(10.2);
@@ -623,8 +628,201 @@ namespace LaunchPlugin
         }
 #endif
 
+        static Probe Local(string mode = "Live")
+        {
+            var p = new Probe(false);
+            var v = p.PluginManager;
+            v[Y+"WeekendInfo.SessionID"] = "0";
+            v[Y+"WeekendInfo.SubSessionID"] = 0;
+            v[G+"CarModel"] = "GT3";
+            v[G+"TrackCode"] = "short";
+            v[G+"SessionTypeName"] = mode == "Live" ? "Offline Testing" : "Race";
+            v[G+"ReplayMode"] = p.host = mode;
+            p.Observe(0);
+            p.Observe(0);
+            Check(!p.Ticket.HasValue, "frozen anonymous startup");
+            p.Observe(.01);
+            Check(p.Ticket.HasValue && p.Ticket != p.first, "advancing zero pair " + mode);
+            return p;
+        }
+
+        static void LocalControls()
+        {
+            foreach (var mode in new[] { "Live", "Record" })
+            {
+                var p = Local(mode);
+                p.TriggerCustomMessageSlot(1);
+                Check(!p._pitCommandEngine.ExecuteCustomMessage("slot", "example", "slot",
+                    PitCommandTransportMode.DirectMessageOnly) && p.trace == "", "custom remains durable only");
+                p.fuel.TargetNormLitres = double.NaN;
+                p.fuel.TelemetryFuelFillEnabled = false;
+                p.PitFuelControlModeCycle();
+                p.Expect("#fuel", "manual enable without distance");
+                p.fuel.TelemetryFuelFillEnabled = true;
+                p.trace = "";
+                p.PitFuelAdd1();
+                p.Expect("#fuel +1", "manual +");
+                Check(p._pitCommandEngine.DisplayText == "FUEL +1L SENT", "attempt only");
+                p.trace = "";
+                p.PitFuelRemove1();
+                p.Expect("#fuel -1", "manual -");
+                p.trace = "";
+                p.window = () => Check(p._pitTyreControlEngine.Mode == PitTyreControlMode.Off, "no tyre preview");
+                p.PitTyreControlModeCycle();
+                p.Expect("#t tc 0", "manual tyre");
+                p.window = null;
+                p.trace = "";
+                var log = SimHub.Logging.Current.Messages;
+                log.Clear();
+                p.PitFuelControlSourceCycle();
+                Check(p.warnings == 1 && p.trace == "" && p._pitCommandEngine.DisplayText == "FUEL TARGET N/A" &&
+                    p._pitCommandEngine.LastRaw == "#t tc 0" && !p._pitFuelControlEngine.AutoArmed &&
+                    p._pitFuelControlEngine.Source == PitFuelControlSource.Stby &&
+                    log.FindAll(s => s.Contains("target-invalid")).Count == 1 &&
+                    !log.Exists(s => s.Contains("send-failed")), "single invalid warning with no fabricated request");
+                p.fuel.TargetNormLitres = 0;
+                p.PitFuelControlSourceCycle();
+                p.Expect("#fuel 0", "valid measured balance");
+            }
+            foreach (bool zero in new[] { false, true })
+            {
+                var p = zero ? Local() : new Probe();
+                foreach (int litres in new[] { 6, 8, 4 })
+                {
+                    p.trace = "";
+                    var prior = p._pitFuelControlEngine.Source;
+                    p.window = () => Check(p._pitFuelControlEngine.Source == prior, "selection staged");
+                    p.PitFuelControlSourceCycle();
+                    p.Expect("#fuel " + litres, "one calculated request");
+                    Check(!p._pitFuelControlEngine.AutoArmed && p._pitCommandEngine.DisplayText.EndsWith(" SENT"),
+                        "attempt, manual only");
+                }
+                p.trace = "";
+                p.PitFuelControlSourceCycle();
+                p._pitFuelControlEngine.OnLapCross();
+                Check(p.trace == "" && p._pitFuelControlEngine.Source == PitFuelControlSource.Stby, "park");
+            }
+            var interrupted = Local();
+            interrupted.PitFuelControlSetPush();
+            interrupted.PitFuelControlModeCycle();
+            interrupted.trace = "";
+            interrupted.fuel.TargetPushLitres++;
+            int reads = 0;
+            interrupted.beforeFuelSnapshot = () => {
+                // Final target read after the lap decision and the source check.
+                if (++reads != 5) return;
+                interrupted.beforeFuelSnapshot = null;
+                interrupted.Observe(0);
+                interrupted.Observe(.01);
+            };
+            interrupted._pitFuelControlEngine.OnLapCross();
+            Check(reads == 5 && interrupted.Ticket.HasValue && interrupted.trace == "" &&
+                !interrupted._pitFuelControlEngine.AutoArmed, "no AUTO crossing across reset");
+
+            var failed = Local();
+            failed.failure = "submit";
+            failed.PitFuelControlSourceCycle();
+            Check(failed.trace == Open + "#fuel 6" && failed._pitCommandEngine.DisplayText == "PIT CMD SEND FAIL" &&
+                failed._pitFuelControlEngine.Source == PitFuelControlSource.Stby && failed.warnings == 0, "transport failure");
+            failed.PitTyreControlSetWet();
+            Check(failed._pitTyreControlEngine.Mode == PitTyreControlMode.Off, "failed tyre stays off");
+        }
+
+        static void LocalBoundaries()
+        {
+            var previous = Local();
+            var automatic = previous.PrepareAutomaticPitSender();
+            previous.Observe(0);
+            var refused = previous.PrepareAutomaticPitSender();
+            previous.PitTyreControlSetAuto();
+            Check(previous._pitTyreControlEngine.Mode == PitTyreControlMode.Off, "cannot stage AUTO before renewed authority");
+            previous.Observe(.01);
+            Check(previous.Ticket.HasValue && !automatic("old", "#fuel 9", "old") &&
+                refused == null && previous.trace == "", "AUTO cannot acquire a later seat");
+            var stale = Local();
+            Clock.Ms = 2000;
+            stale.PitFuelControlModeCycle();
+            stale.PitTyreControlModeCycle();
+            Check(stale.trace == "" && stale._pitCommandEngine.DisplayText == "PIT CMD LOCKED" &&
+                stale._pitFuelControlEngine.Mode == PitFuelControlMode.Man &&
+                stale._pitTyreControlEngine.Mode == PitTyreControlMode.Off, "stale modes never previewed");
+
+            foreach (string key in new[] { Y+"WeekendInfo.SessionID", Y+"WeekendInfo.SubSessionID" })
+            foreach (object bad in new object[] { null, "", -1, "bad", 1.5, 33 })
+            {
+                var p = Local();
+                p.PluginManager[key] = bad;
+                p.Observe(.02);
+                p.Observe(.03);
+                p.PitFuelControlSourceCycle();
+                p.PitTyreControlSetDry();
+                p.PitFuelAdd1();
+                Check(!p.Ticket.HasValue && p.trace == "" && p.warnings == 0 &&
+                    p._pitCommandEngine.DisplayText == "PIT CMD LOCKED" && p._pitTyreControlEngine.Mode == PitTyreControlMode.Off &&
+                    p._pitFuelControlEngine.Source == PitFuelControlSource.Stby, "denied identity " + key + bad);
+            }
+
+            foreach (string change in new[] { "disconnect", "rewind", "session", "grid", "track", "car", "missing",
+                "seat", "spectator", "driver", "player", "roster", "playback", "game", "replay", "paused", "gap", "frozen" })
+            {
+                var p = Local();
+                var v = p.PluginManager;
+                p.PitFuelControlSetNorm();
+                p.PitFuelControlModeCycle();
+                p.PitTyreControlSetAuto();
+                Check(p._pitFuelControlEngine.AutoArmed && p.TryPreparePitAction(out _, out _), "AUTO setup");
+                int old = p.Ticket.Value;
+                p.trace = "";
+                p.waits = 0;
+                p.atWait = (n, ms) => {
+                    if (n != 3) return;
+                    var saved = new Dictionary<string,object>(v);
+                    switch (change)
+                    {
+                        case "session": v[T+"SessionNum"] = 2; break;
+                        case "grid": v[T+"SessionState"] = 1; break;
+                        case "track": v[G+"TrackCode"] = "new"; break;
+                        case "car": v[G+"CarModel"] = "new"; break;
+                        case "missing": v[Y+"WeekendInfo.SessionID"] = null; break;
+                        case "seat": v[T+"IsOnTrackCar"] = false; break;
+                        case "spectator": v[G+"Spectating"] = true; break;
+                        case "driver": v[Row+"UserID"] = 22; break;
+                        case "player": v[D+"DriverCarIdx"] = null; break;
+                        case "roster": v[D+"Drivers02.CarIdx"] = 0; break;
+                        case "playback": v[T+"IsReplayPlaying"] = true; break;
+                        case "game": v[G+"IsGameReplay"] = true; break;
+                        case "replay": v[G+"ReplayMode"] = "Replay"; break;
+                        case "paused": p.clear = false; break;
+                        case "frozen": case "gap": Clock.Ms = 2000; Check(!p.Ticket.HasValue, "exact expiry"); break;
+                    }
+                    p.Observe(change == "rewind" ? 0 : change == "frozen" ? .01 : .02, change == "disconnect");
+                    Check(!p.Ticket.HasValue && !p._pitFuelControlEngine.AutoArmed, "retire " + change);
+                    v.Clear();
+                    foreach (var pair in saved) v[pair.Key] = pair.Value;
+                    p.clear = true;
+                    p.Observe(.03);
+                    p.Observe(.04);
+                    Check(p.Ticket.HasValue && p.Ticket != old, "independent recovery " + change);
+                };
+                p.PitFuelControlSetSave();
+                p.fuel.TargetNormLitres++;
+                p.tyre.HasTireServiceSelection = true;
+                p._pitTyreControlEngine.OnTelemetryTick();
+                p._pitFuelControlEngine.OnLapCross();
+                Check(p.trace == Open + "#fuel 4" && !p._pitFuelControlEngine.AutoArmed &&
+                    p._pitFuelControlEngine.LastSentFuelLitres == -1 && p._pitFuelControlEngine.Source == PitFuelControlSource.Stby &&
+                    p._pitTyreControlEngine.Mode == PitTyreControlMode.Off &&
+                    !p._driverAuthority.RunWhileCurrent(old, () => true), "no inherited work " + change);
+                p.trace = "";
+                p.PitFuelAdd1();
+                p.Expect("#fuel +1", "fresh press after " + change);
+            }
+        }
+
         static void Main()
         {
+            LocalControls();
+            LocalBoundaries();
             Dispatch();
             StageBoundaries();
             Preparation();

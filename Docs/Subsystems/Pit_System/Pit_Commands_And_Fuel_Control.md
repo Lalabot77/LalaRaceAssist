@@ -1,6 +1,8 @@
 # Pit Commands and Fuel/Tyre Control
 
-[CORE 030C](../../Internal/Racing_DEV_030C.md#functional-parity) requires positive SessionID and SubSessionID for physical dispatch. A switch to zero retires an in-flight ticket even if ownership returns before the next stage. Working fuel guidance and stop measurements confer no command or recovery right. Eligible Replay stops can display a measured loss without changing a saved track.
+[CORE 033D](../../../Tools/Command025/README.md#core-033d-local-driver-checks) extends pit service to an explicit zero pair. Positive IDs keep the existing path. Custom chat still needs two positive IDs. Missing, malformed, negative or mixed pairs cannot dispatch. A temporary observation never grants operational recovery or crew permission.
+
+For 0:0, require the bound local user in the active roster entry, matching player and driver slots, car, track, positive session state, both on-track signals and independently cleared Live or Record. Wait for session time to advance in the same eligible observation. A first or frozen startup frame cannot qualify. The existing two-second deadline applies between advances. A new observation, disconnect, broken seat, playback, loss of host clearance or stale recovery retires the ticket and resets the anonymous controllers, including fuel mirror expectations and pending tyre AUTO evaluation. Require fresh intent. This extra reset does not change driver sampling, learning or Engineer history. A visually identical restart still needs an observable boundary such as a clock rewind, grid transition, gap or new session number.
 
 [Racing DEV command admission](../../Internal/Racing_DEV_030A.md#observation-and-commands) adds matching SDK callback and manager evidence to the existing driver and freshness checks. Losing clearance or switching host modes retires outstanding tickets. Eligibility alone never bypasses per-control limits, AUTO provenance, service exclusion or exclusive MAX admission.
 
@@ -70,6 +72,8 @@ The selected numeric source needs a measured, current sample with matching DATA 
 - Last action/raw command strings for bounded diagnostics (`Pit.Command.LastAction`, `Pit.Command.LastRaw`).
 
 ### Feedback state
+- Manual service admission failure shows `PIT CMD LOCKED` before a requested mode can appear. Expired or replaced tickets cannot publish late success. STRAT in MAN stages the next row until the send succeeds. An unsupported row leaves STBY with a single `FUEL TARGET N/A` warning. Neither rejection replaces LastRaw. Existing armed AUTO retains its committed row on target rejection.
+- Valid balanced fuel may send `#fuel 0`. Manual numeric, relative, mode and tyre send labels use `SENT` for local submission only. Check native selections separately. A lower-priority success can be hidden by a warning for the remainder of its existing hold.
 - Short-lived command feedback text/active latch (`Pit.Command.DisplayText`, `Pit.Command.Active`).
 - `Pit.Command.Active` is a restartable visibility pulse: every feedback publish re-arms the active window, including repeated identical `Pit.Command.DisplayText` values.
 - Active hold window is owned in `PitCommandEngine` and is currently 3000 ms (`MessageHoldMs`).
@@ -153,7 +157,7 @@ The selected numeric source needs a measured, current sample with matching DATA 
   - once known truth is available for that first evaluation, AUTO either sends one correction on mismatch or clears pending with no send on match,
   - outside AUTO, known MFD truth remaps mode (`OFF`/`DRY`/`WET`) with no corrective command send and passive mirror wording only (`TYRE OFF` / `TYRE DRY` / `TYRE WET`) when the mirrored mode actually changes,
   - after a raw tyre send failure, a short failure-hold window suppresses only passive truth-mirror feedback publication so the warning remains visible; truth-mode remap still occurs,
-  - plugin-driven actions use CHANGE wording (`TYRE CHANGE OFF/DRY/WET/AUTO`) only,
+  - manual commands show `TYRE OFF SENT`, `TYRE DRY SENT` or `TYRE WET SENT` only after submission,
   - AUTO manual takeover feedback is `TYRE AUTO CANCELLED`,
    - unknown/ambiguous tyre truth is held fail-safe (no mode flip, no send),
    - raw-send failure feedback is owned by `PitCommandEngine`, preserving specific `PIT CMD WINDOW FAIL` / `PIT CMD CHAT FAIL` / `PIT CMD SEND FAIL` text with no timeout-resend loop.
@@ -193,7 +197,7 @@ DriverAuthority checks the outgoing bound frame under its lock when replacing it
 
 A manual press carries its initial epoch through built-in inputs, custom slot reads and manual fuel/tyre preparation. Configuration permission alone cannot authorise a send. Transport checks the ticket before Escape, T, each character and Enter. Toggle confirmation checks again after the wait and after the telemetry read. On authority loss, no retry or cleanup input is queued. Already posted keys cannot be recalled. A fresh deliberate press can proceed once eligible.
 
-An armed AUTO fuel controller continues to use its committed source during a manual selection. If the ticket expires, a concurrent or later lap crossing cannot inherit the rejected selection. New AUTO decisions use current inputs. Existing feedback still distinguishes window, chat, send and confirmation failures. See [CORE 025C](../../../Tools/Command025/README.md) for the offline boundary and held MAX integration.
+An armed AUTO fuel controller continues to use its committed source during a manual selection. If the ticket expires, a concurrent or later lap crossing cannot inherit the rejected selection. New AUTO decisions capture authority before reading their inputs. The prior positive-ID continuity rules still apply. Anonymous authority boundaries also retire AUTO. Existing feedback still distinguishes window, chat, send and confirmation failures. See [CORE 025C](../../../Tools/Command025/README.md) for the offline boundary and held MAX integration.
 
 ## Dependencies / ordering assumptions
 - This subsystem owns transport + command dispatch and must remain the only authority for pit/custom command sends.
@@ -220,8 +224,8 @@ An armed AUTO fuel controller continues to use its committed source during a man
   - OFF is a hard guard: `SourceCycle`/`SetPush`/`SetNorm`/`SetSave` send nothing and hold `OFF STBY`;
   - DATA actions (`SetDataLive`, `SetDataPlan`, `CycleData`, and legacy `SetPlan`) never send fuel commands; they publish `FUEL DATA <LIVE|PLAN>` and force `SOURCE=STBY`;
   - `MAN -> AUTO`: `PUSH`/`NORM`/`SAVE` send immediately and arm AUTO on success with `AUTO REFUEL SET <SRC> X L` feedback; `STBY` enters `AUTO STBY` with no send and `AUTO REFUEL STBY` feedback;
-  - `AUTO -> OFF` always attempts explicit raw OFF command `#-fuel$`; on send failure AUTO remains unchanged, on success exits AUTO and mirrors OFF truth with `REFUEL OFF` feedback;
-  - AUTO source sends (`SourceCycle`/`SetPush`/`SetNorm`/`SetSave`) use AUTO feedback wording (`AUTO REFUEL SET <SRC> X L`) and AUTO over-space wording (`AUTO FUEL <requested>L >MAX`), while MAN over-space wording is `REFUEL <SRC> <requested>L >MAX`;
+  - `AUTO -> OFF` always attempts explicit raw OFF command `#-fuel$`; on send failure AUTO remains unchanged, on success exits AUTO and mirrors OFF truth with `FUEL OFF SENT` feedback;
+  - AUTO source sends (`SourceCycle`/`SetPush`/`SetNorm`/`SetSave`) use AUTO feedback wording (`AUTO REFUEL SET <SRC> X L`) and AUTO over-space wording (`AUTO FUEL <requested>L >MAX`), while MAN over-space wording is `<SRC> <requested>L >MAX SENT`;
   - Source cycle order is `STBY -> NORM -> PUSH -> SAVE -> STBY` in both MAN and AUTO; landing on `STBY` is a no-send parked state.
   - diagnostics-only instrumentation now logs every action-path early return reason before returning; command payload semantics remain unchanged.
   - External MFD/fuel-request changes are mirror-only:

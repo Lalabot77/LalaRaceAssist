@@ -29,7 +29,7 @@ namespace LaunchPlugin
         private const int SendFailureHoldMs = 1000;
 
         private readonly Func<PitTyreControlSnapshot> _snapshotProvider;
-        private readonly Func<string, string, string, bool> _rawCommandSender;
+        private readonly PreparePitSender _prepareSender;
         private readonly Action<string, string, string> _feedbackPublisher;
         private readonly Action<string> _logger;
 
@@ -45,12 +45,12 @@ namespace LaunchPlugin
 
         public PitTyreControlEngine(
             Func<PitTyreControlSnapshot> snapshotProvider,
-            Func<string, string, string, bool> rawCommandSender,
+            PreparePitSender prepareSender,
             Action<string, string, string> feedbackPublisher,
             Action<string> logger)
         {
             _snapshotProvider = snapshotProvider;
-            _rawCommandSender = rawCommandSender;
+            _prepareSender = prepareSender;
             _feedbackPublisher = feedbackPublisher;
             _logger = logger;
         }
@@ -90,26 +90,17 @@ namespace LaunchPlugin
 
         public void SetOff(Func<string, string, string, bool> send = null)
         {
-            Mode = PitTyreControlMode.Off;
-            _autoPendingInitialEvaluation = false;
-            _autoLastDesiredWet = null;
-            SendModeCommand("Pit.TyreControl.SetOff", "#cleartires", "TYRE CHANGE OFF", "driver-action", PitTyreControlMode.Off, send);
+            SendModeCommand("Pit.TyreControl.SetOff", "#cleartires", "TYRE OFF SENT", "driver-action", PitTyreControlMode.Off, send);
         }
 
         public void SetDry(Func<string, string, string, bool> send = null)
         {
-            Mode = PitTyreControlMode.Dry;
-            _autoPendingInitialEvaluation = false;
-            _autoLastDesiredWet = null;
-            SendModeCommand("Pit.TyreControl.SetDry", "#t tc 0", "TYRE CHANGE DRY", "driver-action", PitTyreControlMode.Dry, send);
+            SendModeCommand("Pit.TyreControl.SetDry", "#t tc 0", "TYRE DRY SENT", "driver-action", PitTyreControlMode.Dry, send);
         }
 
         public void SetWet(Func<string, string, string, bool> send = null)
         {
-            Mode = PitTyreControlMode.Wet;
-            _autoPendingInitialEvaluation = false;
-            _autoLastDesiredWet = null;
-            SendModeCommand("Pit.TyreControl.SetWet", "#t tc 2", "TYRE CHANGE WET", "driver-action", PitTyreControlMode.Wet, send);
+            SendModeCommand("Pit.TyreControl.SetWet", "#t tc 2", "TYRE WET SENT", "driver-action", PitTyreControlMode.Wet, send);
         }
 
         public void SetAuto()
@@ -123,6 +114,7 @@ namespace LaunchPlugin
 
         public void OnTelemetryTick()
         {
+            var send = Mode == PitTyreControlMode.Auto ? _prepareSender() : null;
             var snapshot = _snapshotProvider();
             if (snapshot == null)
             {
@@ -139,7 +131,8 @@ namespace LaunchPlugin
 
             if (Mode == PitTyreControlMode.Auto)
             {
-                remapAppliedThisTick = HandleAuto(snapshot, hasTruth, truthMode, inSettleWindow, out autoCorrectionSendIssuedThisTick);
+                if (send == null) return;
+                remapAppliedThisTick = HandleAuto(send, snapshot, hasTruth, truthMode, inSettleWindow, out autoCorrectionSendIssuedThisTick);
             }
             else
             {
@@ -176,7 +169,7 @@ namespace LaunchPlugin
             Fault = ComputeFault(snapshot, hasTruth, truthMode, inSettleWindowAfterHandlers);
         }
 
-        private bool HandleAuto(PitTyreControlSnapshot snapshot, bool hasTruth, PitTyreControlMode truthMode, bool inSettleWindow, out bool autoCorrectionSendIssuedThisTick)
+        private bool HandleAuto(Func<string, string, string, bool> send, PitTyreControlSnapshot snapshot, bool hasTruth, PitTyreControlMode truthMode, bool inSettleWindow, out bool autoCorrectionSendIssuedThisTick)
         {
             autoCorrectionSendIssuedThisTick = false;
             bool desiredWet = snapshot.WeatherDeclaredWet;
@@ -202,11 +195,11 @@ namespace LaunchPlugin
                 {
                     if (desiredMode == PitTyreControlMode.Wet)
                     {
-                        SendModeCommand("Pit.TyreControl.Auto.CorrectionWet", "#t tc 2", "TYRE AUTO CHANGE WET", "auto-correction", PitTyreControlMode.Auto);
+                        SendModeCommand("Pit.TyreControl.Auto.CorrectionWet", "#t tc 2", "TYRE AUTO CHANGE WET", "auto-correction", PitTyreControlMode.Auto, send);
                     }
                     else
                     {
-                        SendModeCommand("Pit.TyreControl.Auto.CorrectionDry", "#t tc 0", "TYRE AUTO CHANGE DRY", "auto-correction", PitTyreControlMode.Auto);
+                        SendModeCommand("Pit.TyreControl.Auto.CorrectionDry", "#t tc 0", "TYRE AUTO CHANGE DRY", "auto-correction", PitTyreControlMode.Auto, send);
                     }
 
                     autoCorrectionSendIssuedThisTick = true;
@@ -236,10 +229,18 @@ namespace LaunchPlugin
         private void SendModeCommand(string actionName, string command, string feedbackText, string reason, PitTyreControlMode modeForLog,
             Func<string, string, string, bool> send = null)
         {
-            bool sent = (send ?? _rawCommandSender)?.Invoke(actionName, command, feedbackText) ?? false;
+            if (modeForLog != PitTyreControlMode.Auto)
+            {
+                // Cancel AUTO immediately, but never preview a requested compound.
+                if (Mode == PitTyreControlMode.Auto) Mode = _lastTruthMode;
+                _autoPendingInitialEvaluation = false;
+                _autoLastDesiredWet = null;
+            }
+            bool sent = (send ?? _prepareSender())?.Invoke(actionName, command, feedbackText) ?? false;
             _logger?.Invoke($"[LalaPlugin:PitTyreControl] mode={ModeToText(modeForLog)} reason={reason} command='{command}' sent={sent}");
             if (sent)
             {
+                if (modeForLog != PitTyreControlMode.Auto) Mode = modeForLog;
                 _settleUntilUtc = DateTime.UtcNow.AddMilliseconds(SettleWindowMs);
                 _sendFailureHoldUntilUtc = DateTime.MinValue;
             }
