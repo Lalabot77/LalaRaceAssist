@@ -28,6 +28,8 @@ For a team shift, pair **Lala-Race Engineer** with the same development build. [
 
 Dashboards present plugin-owned outputs. They do not own strategy math, fuel learning, pit timing, race-awareness selection, Shift Assist learning, Standing Start Assist recording, or persistence.
 
+When checking [H2H](Features/H2H_System.md#reading-a-missing-comparison), use a session with a known rival. A blank comparison is expected when the plugin cannot identify one.
+
 ## 4. Bind core controls
 
 Bind the controls you expect to use while driving, including dashboard controls, pit commands, Strategy controls, Standing Start Assist controls, Shift Assist controls, and message acknowledgement.

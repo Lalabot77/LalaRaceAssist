@@ -270,6 +270,8 @@ For league racing, check League Class before the race rather than discovering a 
 
 ### H2H
 
+A rival can briefly keep a name while timing drops out. Wait for live data before judging pace. You can still compare your own lap with your personal best. See [Reading a missing comparison](Features/H2H_System.md#reading-a-missing-comparison).
+
 H2H, or head-to-head, focuses on selected comparisons. It is useful when you care about a particular opponent, class rival, or race battle. Unlike general traffic, H2H is not only about proximity; it is about relationship and trend.
 
 Use H2H when you want to know whether the race is coming toward you or moving away from you. It can help you judge whether to defend, save, push, or wait for a pit cycle to resolve.

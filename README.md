@@ -27,7 +27,7 @@ If Strategy clears the plan while you edit fuel consumption, [complete the Fuel 
 - **Profiles**
 - **Pit System**
 - **Traffic Awareness**
-- **Race Awareness**
+- **Race Awareness** including [Head-to-Head comparisons and gap availability](Docs/Features/H2H_System.md#reading-a-missing-comparison)
 - **Shift Assist**
 - **Standing Start Assist**
 - **Rejoin Assist**

@@ -1,3 +1,7 @@
+## C CORE 031A — Racing DEV H2H Target Selection and Withdrawal Integrity Reconciliation
+
+**OWNER REVIEW / HOLD** · [#1050](https://github.com/Lalabot77/LalaRaceAssist/issues/1050) · [Reconciliation and acceptance checklist](../Tools/H2H031A/README.md). Independent topic from approved DEV `45f21c85` under the [034B7 Cloud restart](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8286397482). Native build, renderer and driving checks remain outstanding. No integration or production acceptance.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 **Racing DEV governance active.** #1067 passed offline qualification at `e0e2159d`. Native and connected verification remain deferred. [Current checkpoint and allocations](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) supersede the historical entries below. Main remains `1946bf3d`. All nine production holds continue.

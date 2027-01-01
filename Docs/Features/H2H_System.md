@@ -67,6 +67,12 @@ Depending on the dash, H2H can include:
 The exact presentation belongs to the dashboard package, but the comparison itself comes from the plugin.
 It is included as a screen on the Driver and Strategy dashes as well as a standalone dash which can be converted to an overlay for on screen placement.
 
+### Reading a missing comparison
+
+Race and Track can lose a rival independently. For example, a nearby car can remain visible on Track while the race order is uncertain. A blank Race side can also be normal when you lead or trail your class. Check the standings before drawing that conclusion.
+
+A name can remain briefly during a connection loss. Ignore pace and gap until live comparison returns. A live rival can also have no usable gap. The intended display is a dash for missing timing and zero for a measured zero. Existing dashboards still need this checked in SimHub. A measured zero means the timing estimate puts you together. Your personal best remains independent of either rival.
+
 ## 4. Where H2H comes from
 
 From the driver’s point of view, H2H is one feature. Internally, it depends on supporting technical systems.
