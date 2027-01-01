@@ -1,6 +1,6 @@
 # User Guide
 
-**Racing DEV** · [Try the four editable schedules](Features/Race_Engineer_Guide.md#racing-dev-examples), [check average pace](Systems/Profiles.md) or [identify the correct MAX binding](Features/Pit_Assist.md#one-way-max). Connected qualification remains open.
+**Racing DEV** · [Try the four editable schedules](Features/Race_Engineer_Guide.md#racing-dev-examples), [check average pace](Systems/Profiles.md) or [identify inactive MAX bindings](Features/Pit_Assist.md#one-way-max). Connected qualification remains open.
 
 Engineering a team car? Use the [illustrated Race Engineer guide](Features/Race_Engineer_Guide.md) for the plugin and dashboard, from roster setup to [engineer handover](Features/Race_Engineer_Guide.md#hand-over-the-shift). Find [What If under Engineer Strategy](Features/Race_Engineer_Guide.md#what-if), [spectator fuel reporting](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard) and the [printable edition](Features/Race_Engineer_Guide.pdf).
 
@@ -98,7 +98,7 @@ For your first session, keep strategy simple. Set the race format and obvious as
 
 ### Basic bindings
 
-You do not need a complicated button box to start. At minimum, make sure you understand the acknowledgement workflow and any pit command actions you intend to use. If you use dashboard buttons, confirm that they call plugin-owned actions rather than old or experimental bindings. Bindings are powerful because they let you operate the system without opening the Plugin UI, but they should be tested before a race.
+Review message acknowledgement and identify any duplicate service shortcuts before using controls.
 
 ### First session
 
@@ -194,7 +194,7 @@ Before joining the race, set the broad assumptions. In practice, let the plugin 
 
 ## 7. Pit System
 
-The Pit System covers the full stop: finding pit entry, reaching the box, timing the service, sending or reviewing pit commands, and understanding the stop afterward. Pit stops are high-risk because many small mistakes produce large race losses. The plugin's job is to make the process more deliberate.
+The Pit System covers the full stop: finding pit entry, reaching the box, timing the service, observing service choices, and understanding the stop afterward. Pit stops are high-risk because many small mistakes produce large race losses. The plugin's job is to make the process more deliberate.
 
 ### Pit entry
 
@@ -216,11 +216,9 @@ This distinction is important. A slow pit entry is different from missing the bo
 
 ### Pit commands
 
-In MAN, with fuel already selected, [one-way MAX](Features/Pit_Assist.md#one-way-max) requests as much as permitted on every eligible press. Use it before reaching the stall. If free space cannot be confirmed above 0.05 L, MAX makes no request. Check the MFD after sending. ZERO remains a separate action and MAX / ZERO still alternates.
+In 033B, all plugin service actions and custom chat slots are unavailable. OFF and clear cancel local automation only. Check fuel amount, units, tyre selection and repair directly in the native iRacing MFD. A plugin mirror can change when the MFD changes. This does not confirm a plugin send.
 
-Pit commands allow the plugin or dashboard bindings to help set fuel, tyres, and related service choices. They are powerful because a correct command at the right time reduces cockpit workload. They are also worth testing because service rules, button bindings, and old local setups can cause confusion if you assume they are correct without verification.
-
-Before racing, test the commands you intend to use. Know which button sets fuel, which clears fuel, which changes tyres, and which actions are only display controls. Current plugin-owned pit command workflows do not require `RSC.iRacingExtraProperties.dll`, but older bindings may still refer to old action paths.
+DATA still selects the guidance basis. Service source buttons cannot select PUSH or SAVE. Read the independent strategy rows for comparisons. Keep [external shortcuts isolated](Features/Pit_Assist.md).
 
 ### Pit debrief
 
@@ -232,7 +230,7 @@ Do not read a pit debrief as one universal grade. Read it as a breakdown. If the
 
 ### How the Pit System works together
 
-A stop begins before the pit lane. The track profile and live data support pit entry guidance. Once you are in lane, the system transitions toward the box and service context. Pit commands and service selections determine what should happen in the stall. Timing and debrief then compare what happened with what was expected.
+A stop begins before the pit lane. The track profile and live data support pit entry guidance. Once you are in lane, the system transitions toward the box and service context. Native service selections determine what should happen in the stall. Timing and debrief then compare what happened with what was expected.
 
 For the driver, the recommended workflow is: validate pit markers in practice, test commands before the race, use Driver Dash cues during the stop, avoid changing service assumptions at the last possible moment unless necessary, and review the debrief afterward.
 
@@ -410,7 +408,7 @@ Race Awareness helps you understand whether nearby cars are relevant to your res
 
 ### Pit stop
 
-Before the pit window, confirm the refuel recommendation and intended service. If you use pit commands, send or verify them early enough that you are not solving a binding problem at pit entry. As you approach the lane, Driver Dash pit entry cues become more important than long-form strategy context.
+Before the pit window, confirm the refuel recommendation and intended service. Verify native service selections before pit entry. As you approach the lane, Driver Dash pit entry cues become more important than long-form strategy context.
 
 In pit lane, follow entry and box guidance while still driving the car. Stop accurately, serve the planned fuel/tyres/repairs, and watch for messages or warnings. After exiting, let the system resolve the stop before judging the debrief. Some values require completed evidence and may not be final at the first instant you leave the box.
 

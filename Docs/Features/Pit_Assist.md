@@ -1,5 +1,9 @@
 # Pit Assist
 
+**033B candidate** · All plugin service commands and custom messages are withheld in every session. `PIT CMD UNAVAILABLE` means nothing was sent. OFF and clear only cancel plugin intent. MAN, DRY or WET can reflect native settings. Use the iRacing MFD to verify actual choices. DATA, strategy guidance, stop detection and debrief remain separate.
+
+Before driving, separately qualify the installed build and isolate any keyboard emulation, wheel macros, Stream Deck, dashboard key actions, legacy plugins and duplicate shortcuts. Hidden pages and disabled plugin transport cannot stop these routes.
+
 **Racing DEV** · Guidance can appear during a temporary session or SimHub Replay. Physical pit commands remain unavailable in either case. A zero session ID cannot establish command ownership.
 
 This page covers the driver-facing pit support in Lala Race Assist Plugin.
@@ -43,7 +47,7 @@ Trust pit popups most when your pit data is good. That usually means:
 
 ### Pit command button mapping (Strategy Dash + PitPopUp)
 
-Pit command buttons should now be bound to plugin-owned Controls & Events actions:
+**Inactive reference for 033B.** The mapping, MAX, fuel, tyre and custom message instructions through Runtime caveat describe earlier builds. Use these identifiers to find and isolate bindings.
 
 Technical contract note: this page is driver-facing usage guidance. The canonical subsystem ownership/exports/log contract for pit/custom commands + fuel/tyre control lives in [Docs/Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md).
 
@@ -80,7 +84,7 @@ These actions replace any old dashboard bindings that directly called `IRacingEx
 
 ### One-way MAX
 
-**Racing DEV** · Strategy 005 DEV still uses the MAX / ZERO toggle. To evaluate one-way MAX, use the separate action below on a spare control in a private session. Confirm the actual simulator selection before relying on feedback. The existing dashboard does not show the new Fuel Guidance fields.
+**Racing DEV** · Strategy 005 DEV still uses the MAX / ZERO toggle. Both MAX actions are unavailable in 033B. Confirm the actual simulator selection before relying on feedback. The existing dashboard does not show the new Fuel Guidance fields.
 
 |Button|SimHub Controls & Events action|
 |---|---|
@@ -156,7 +160,7 @@ In Bindings → **Pit Commands**, tyre control shows a single built-in binding r
 
 ### Custom message buttons (Bindings → Custom Messages)
 
-Bindings now also include a **Custom Messages** expander with 10 custom slots.
+All ten sends are withheld in 033B. Bindings still include a **Custom Messages** expander with 10 custom slots.
 
 Each slot has:
 - a friendly label,

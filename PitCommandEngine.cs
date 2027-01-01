@@ -54,6 +54,19 @@ namespace LaunchPlugin
 
         private const int FuelSetMaxCommandLitres = 150;
         private const string FuelSetZeroCommand = "#fuel 0.01$";
+        // CORE 033B: independent of host clearance, settings and transport choice.
+        internal static bool DispatchAvailable => false;
+
+        internal bool RejectUnavailable(string action)
+        {
+            if (DispatchAvailable) return false;
+            LastAction = action ?? string.Empty;
+            LastRaw = string.Empty;
+            FuelSetMaxToggleState = false;
+            PublishMessage("PIT CMD UNAVAILABLE", PitCommandSeverity.Warning);
+            return true;
+        }
+
         internal DriverAuthority Authority { get; set; }
         private int? ReadAuthority() => Authority?.CommandGeneration();
         private const int ConfirmationDelayMs = 180;
@@ -76,6 +89,7 @@ namespace LaunchPlugin
         public bool Execute(PitCommandAction action, PluginManager pluginManager, double tankSpaceLitres, PitCommandTransportMode transportMode,
             int? expectedGeneration = null)
         {
+            if (RejectUnavailable(action.ToString())) return false;
             int? generation = ReadAuthority();
             if (!generation.HasValue || (expectedGeneration.HasValue && generation != expectedGeneration)) return false;
             LastAction = action.ToString();
@@ -131,6 +145,7 @@ namespace LaunchPlugin
         public bool ExecuteCustomMessage(string actionName, string messageText, string feedbackLabel, PitCommandTransportMode transportMode,
             int? expectedGeneration = null)
         {
+            if (RejectUnavailable(actionName)) return false;
             int? generation = ReadAuthority();
             if (!generation.HasValue || (expectedGeneration.HasValue && generation != expectedGeneration)) return false;
             LastAction = string.IsNullOrWhiteSpace(actionName) ? "CustomMessage" : actionName.Trim();
@@ -163,6 +178,7 @@ namespace LaunchPlugin
         public bool ExecuteRawPitCommand(string actionName, string rawCommandText, string feedbackLabel, PitCommandTransportMode transportMode,
             int? expectedGeneration = null, bool exclusive = false)
         {
+            if (RejectUnavailable(actionName)) return false;
             int? generation = ReadAuthority();
             if (!generation.HasValue || (expectedGeneration.HasValue && generation != expectedGeneration)) return false;
             LastAction = string.IsNullOrWhiteSpace(actionName) ? "PitRawCommand" : actionName.Trim();
@@ -511,6 +527,12 @@ namespace LaunchPlugin
         private bool TryPostMessageChatCommand(int generation, string command, out string reason, out bool chatStateMutated)
         {
             chatStateMutated = false;
+            // Final barrier for prepared or delayed work, before any window or key access.
+            if (!DispatchAvailable)
+            {
+                reason = "unavailable";
+                return false;
+            }
             IntPtr iracingWindow;
             if (!TryResolveIracingMainWindow(out iracingWindow, out reason))
             {

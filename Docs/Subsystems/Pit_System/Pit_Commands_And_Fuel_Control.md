@@ -1,5 +1,39 @@
 # Pit Commands and Fuel/Tyre Control
 
+## CORE 033B containment
+
+**OWNER REVIEW · Cloud · #881 / [#903](https://github.com/Lalabot77/LalaRaceAssist/issues/903#issuecomment-8287118242) / #1069.** This candidate withholds all plugin service dispatch in every session, including verified positive-ID Live and Record. No setting, ticket, custom text or transport choice can enable it. The earlier control specifications below describe dormant behaviour wherever they conflict with this section. Restoring dispatch requires a separate implementation decision and qualification.
+
+|Route|Path and containment|
+|---|---|
+|Clear all/tyres, fuel toggle, ZERO, ±1/10, alternating MAX, all tyres, repair, native auto-fuel toggle, windshield and aliases|Registered actions → ExecutePitCommand → Execute. Deny before ticket, tank check, toggle flip, mapping or confirmation.|
+|Fuel mode, direct PUSH/NORM/SAVE, cycle, one-way MAN MAX|TryPreparePitAction or SetMax → raw delegate → ExecuteRawPitCommand (exclusive for one-way MAX). Reject before preparation. Mode entry cannot arm. Lap updates and multi-stop override cannot inherit a source.|
+|Tyre cycle, OFF, DRY, WET, AUTO|Prepared manual delegates or direct SetAuto → controller → raw engine. Block entry, initial pending evaluation and weather correction.|
+|Custom 01–10|TriggerCustomMessageSlot → ExecuteCustomMessage. Reject before reading the slot. Arbitrary chat can encode service requests, so plain messages are withheld too.|
+|Automatic or previously prepared raw request|SendPitFuelControlCommand / SendPitTyreControlCommand or captured delegates → ExecuteRawPitCommand. No retry queue was found. The owner rejects all three Execute paths even when callers supply a ticket.|
+|Final transmission|TryInjectChatCommand → TryPostMessageChatCommand → window lookup → Escape, chat key, characters, submit via PostMessage. A second fixed check before lookup prevents even a prepared call from touching the window. Previously posted external input cannot be recalled.|
+
+Service presses cancel fuel ownership, queued mirror expectations, override and tyre corrections locally before reporting `PIT CMD UNAVAILABLE` at Warning priority. No OFF or clear reaches the native crew. `Debug.Host.CommandEligible` stays false. DriverAuthority still evaluates identity, freshness and host clearance for its existing purposes. No zero-ID exception. The three-second warning uses the normal priority and reset rules. LastAction, Active, a configured button and later MFD changes cannot prove transport or acknowledgement.
+
+Native fuel and tyre mirrors continue on eligible telemetry. DATA remains a local configuration action. Source is parked at STBY, so projections that follow command Source use their normal fallback. Independent guidance rows, measurement, pit entry/exit, service detection, debrief, Engineer context, MARK and Snapshot keep their existing gates. Neither observation nor recording requires dispatch.
+
+### Inert verification
+
+Start from DEV `45f21c8593c88928b2bfa54a5d31a7d067cba1ec`. The [033 probe](https://github.com/Lalabot77/LalaRaceAssist/tree/2f60e5db9acc640050e091d8894197a55aa2a426/Tools/Pit033) DEV fixture with this checkout's sources passed 122 characterization checks. Its 18 service requests reached the sink with matching positive IDs and none did with zero IDs. In the Command025 fixture select PUSH (8 L), cycle into AUTO, then individually fail OFF at lookup, clear before echo, change the native request during suppression or resume silently after expiry. Changing PUSH to 9 L and crossing produced another submit in each case. A failed SAVE edit led to 4 L on crossing. Tyre AUTO with unknown then known deselected service led to a delayed dry request.
+
+Run `python3 -B Tools/Command025/test.py` and `python3 -B Tools/PitMax024/test.py` with .NET 8. The [033B fixture](../../../Tools/Command025/Containment.cs.txt) keeps the production hold intact, removes native access, traps lookup and counts simulated messages and waits. It exercises repeated actions, raw/custom routes, a direct final-stage call, overlapping requests, seeded stale ownership, OFF, native changes, lap callbacks, zero/positive IDs, replay, spectator, driver relief, disconnect, recovery, restart, MARK and Snapshot groups. **4,761 checks passed with zero lookups, posts or waits.** The separate historical positive controls change availability only in temporary source after removing native access. Their 025C 244 and 024A/B/D 293/86/2,034 checks matched baseline. They exercise dormant logic only.
+
+Before and after, portable C# 7.3 fixtures passed Fuel020A 127, Refuel020 80, Lifecycle021 81, ActualFuel022 12 sealed rows, Racing030A 180 and Racing030F accounting and loss. Windows-only runners used temporary .NET 8 Roslyn/runtime adapters in Cloud. The unchanged Snapshot extracts passed 11 capture checks through PER LAP before the Windows locking section. No private replay or full WPF build. Synthetic observations cannot prove hardware behaviour, host scheduling, service attribution or physical isolation.
+
+### Desktop gate and rollback
+
+1. Obtain separate authority. Verify exact head, Release / Any CPU x86 WPF build with Visual Studio MSBuild, .NET Framework 4.8, C# 7.3, output isolation, tests and Windows Snapshot locks. Preserve installed DLL, hash, configuration and package identities privately. Verify the loaded hash and renderer if installation is authorised.
+2. Park with output physically isolated. Inventory wheel and keyboard emulation, macros, Stream Deck, Controls & Events duplicates, other plugins, native hotkeys, simulated keys (including repair), overlapping dashboard layers and legacy bindings. Separate direct shortcuts from intentional native MFD operation. A hidden page, OFF or zero IDs cannot isolate these paths.
+3. With inert destinations repeat denial and restart checks. Verify no chat focus, keys, submits, rearming or false success. Under separate native authority use the MFD alone, compare flags, units, amount and compounds independently, then check passive service, guidance, pit timing, Engineer, MARK and PER LAP. Stop on unexpected input, evidence loss or ambiguity. No retries or driving clearance from this report.
+4. Before integration, withhold the branch to roll back. After integration require CORE approval and a revert against the verified parent with combined regression. After any separately authorised installation failure, isolate output first and restore the verified previous DLL and configuration under the recovery procedure. Older builds can transmit. Keep independent isolation and the operational hold.
+
+## Earlier command contract
+
 [CORE 030C](../../Internal/Racing_DEV_030C.md#functional-parity) requires positive SessionID and SubSessionID for physical dispatch. A switch to zero retires an in-flight ticket even if ownership returns before the next stage. Working fuel guidance and stop measurements confer no command or recovery right. Eligible Replay stops can display a measured loss without changing a saved track.
 
 [Racing DEV command admission](../../Internal/Racing_DEV_030A.md#observation-and-commands) adds matching SDK callback and manager evidence to the existing driver and freshness checks. Losing clearance or switching host modes retires outstanding tickets. Eligibility alone never bypasses per-control limits, AUTO provenance, service exclusion or exclusive MAX admission.

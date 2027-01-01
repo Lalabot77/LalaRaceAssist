@@ -393,10 +393,22 @@ namespace LaunchPlugin
         public void PitToggleAutoFuel() => ExecutePitCommand(PitCommandAction.ToggleAutoFuel);
         public void PitWindshield() => ExecutePitCommand(PitCommandAction.Windshield);
 
+        private bool RejectPitAction([System.Runtime.CompilerServices.CallerMemberName] string action = null)
+        {
+            if (PitCommandEngine.DispatchAvailable) return false;
+            _pitFuelControlEngine.CancelCommandIntent();
+            _pitTyreControlEngine.CancelCommandIntent();
+            return _pitCommandEngine.RejectUnavailable(action);
+        }
+
         // Capture before logging, configuration or snapshot reads. An offline
         // configuration press can never become a send when telemetry returns.
-        private bool TryPreparePitAction(out Func<string, string, string, bool> send, out Func<bool> stillCurrent)
+        private bool TryPreparePitAction(out Func<string, string, string, bool> send, out Func<bool> stillCurrent,
+            [System.Runtime.CompilerServices.CallerMemberName] string actionName = null)
         {
+            send = null;
+            stillCurrent = null;
+            if (RejectPitAction(actionName)) return false;
             int? generation = _driverAuthority.CommandGeneration();
             stillCurrent = () => generation.HasValue && _driverAuthority.CommandGeneration() == generation;
             send = (action, raw, feedback) => generation.HasValue &&
@@ -420,6 +432,7 @@ namespace LaunchPlugin
 
         public void PitFuelControlSetMax()
         {
+            if (RejectPitAction()) return;
             int? generation = _driverAuthority.CommandGeneration();
             if (!generation.HasValue) return;
             var input = ReadPitFuelMaxSnapshot();
@@ -538,12 +551,13 @@ namespace LaunchPlugin
         public void PitTyreControlSetOff() { if (TryPreparePitAction(out var send, out _)) _pitTyreControlEngine.SetOff(send); }
         public void PitTyreControlSetDry() { if (TryPreparePitAction(out var send, out _)) _pitTyreControlEngine.SetDry(send); }
         public void PitTyreControlSetWet() { if (TryPreparePitAction(out var send, out _)) _pitTyreControlEngine.SetWet(send); }
-        public void PitTyreControlSetAuto() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.SetAuto(); }
+        public void PitTyreControlSetAuto() { if (!RejectPitAction() && _driverAuthority.CanConfigure) _pitTyreControlEngine.SetAuto(); }
         public void TriggerCustomMessageSlot(int slotNumber)
         {
+            string customActionName = $"CustomMessage{slotNumber:00}";
+            if (RejectPitAction(customActionName)) return;
             int? generation = _driverAuthority.CommandGeneration();
             if (!generation.HasValue) return;
-            string customActionName = $"CustomMessage{slotNumber:00}";
             if (Settings == null || Settings.CustomMessages == null)
             {
                 _pitCommandEngine.ExecuteCustomMessage(customActionName, string.Empty, PitCommandEngine.BuildPitCommandFailText(PitCommandFailReason.Send), ResolvePitCommandTransportMode(), generation.Value);
@@ -578,6 +592,7 @@ namespace LaunchPlugin
 
         private bool ExecutePitCommand(PitCommandAction action)
         {
+            if (RejectPitAction(action.ToString())) return false;
             int? generation = _driverAuthority.CommandGeneration();
             return generation.HasValue && _pitCommandEngine.Execute(action, PluginManager, Pit_TankSpaceAvailable,
                 ResolvePitCommandTransportMode(), generation.Value);
@@ -8500,7 +8515,7 @@ namespace LaunchPlugin
             AttachCore("Debug.Host.IsReplayPlaying", () => _engineer.Current.SimulatorPlayback);
             AttachCore("Debug.Host.Replay", () => _engineer.Current.Replay);
             AttachCore("Debug.Host.Samples", () => _driverAuthority.Samples);
-            AttachCore("Debug.Host.CommandEligible", () => _driverAuthority.CommandGeneration().HasValue);
+            AttachCore("Debug.Host.CommandEligible", () => PitCommandEngine.DispatchAvailable && _driverAuthority.CommandGeneration().HasValue);
             AttachCore("Debug.Host.DetectorLap", () => _lapDetectorLastCompleted);
             Engineer.Register(AttachCore);
             foreach (var local in EngineerSession.LocalActions)

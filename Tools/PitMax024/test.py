@@ -19,7 +19,7 @@ def member(src, name):
 def build(tmp):
     host = (root / 'LalaLaunch.cs').read_text(encoding='utf-8-sig')
     assert host.count('this.AddAction("Pit.FuelControl.SetMax", (a, b) => PitFuelControlSetMax());') == 1
-    members = """PitFuelControlSetMax ReadPitFuelMaxSnapshot NormalizeSessionTypeName IsOfflineTestingSession
+    members = """RejectPitAction PitFuelControlSetMax ReadPitFuelMaxSnapshot NormalizeSessionTypeName IsOfflineTestingSession
         ResolvePitFuelControlSuppression ResolvePitCommandTransportMode TryNormalizeDriverCarMaxFuelPct
         ComputeLiveMaxFuelFromSimhub ReadFuelNumber FuelHalfStep IsFinitePositive IsFiniteNonNegative HasMeasuredFuel SafeReadDouble
         SafeReadBool TryCoerceBool BuildPitFuelControlSnapshot UpdateLiveMaxFuel HasFreshLiveMaxFuelFallback
@@ -32,8 +32,8 @@ def build(tmp):
     assert host.index('if (_guidance != null && !_engineer.Current.Fresh) InvalidateGuidance("STALE");') < host.index('_engineer.Update(data.GameRunning')
     assert host.index('PublishFuelGuidance(currentFuel,') < host.index('_pitFuelControlEngine.OnLapCross();')
     (tmp / 'Host.cs').write_text('using System; using System.Globalization; using SimHub.Plugins; namespace LaunchPlugin { partial class Fixture {\n' +
-                                fields + '\n'.join(member(host, name) for name in members).replace('DateTime.UtcNow', 'Fixture.Now') + '\n}}')
-    for name in ['FuelGuidance', 'EngineerContext', 'PitObservation', 'PitFuelMeasurement', 'DriverAuthority', 'PitFuelControlEngine', 'PitCommandEngine']:
+                                "readonly PitTyreControlEngine _pitTyreControlEngine = null;\n" + fields + '\n'.join(member(host, name) for name in members).replace('DateTime.UtcNow', 'Fixture.Now') + '\n}}')
+    for name in ['FuelGuidance', 'EngineerContext', 'PitObservation', 'PitFuelMeasurement', 'DriverAuthority', 'PitFuelControlEngine', 'PitTyreControlEngine', 'PitCommandEngine']:
         src = (root / (name + '.cs')).read_text()
         if name == 'PitCommandEngine':
             start = src.index('        private bool TryPostMessageChatCommand(')
@@ -49,6 +49,10 @@ def build(tmp):
             src = src.replace('using System.Windows.Forms;', '')
             src = re.sub(r'        \[DllImport[\s\S]*?extern bool PostMessage[^;]+;', '', src)
             assert 'user32' not in src and 'PostVirtualKey' not in src
+            # Exercise dormant MAX rules only in the isolated positive control.
+            assert src.count("DispatchAvailable => false;") == 1
+            src = src.replace("DispatchAvailable => false;", "DispatchAvailable => true;")
+            print("024 inert positive control only", flush=True)
         src = src.replace('DateTime.UtcNow', 'Fixture.Now').replace('Stopwatch.GetTimestamp()', 'Fixture.Ticks')
         (tmp / (name + '.cs')).write_text(src)
     (tmp / 'Combined.cs').write_bytes((here / 'Combined.cs').read_bytes())
