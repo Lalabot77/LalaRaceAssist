@@ -18,6 +18,10 @@ For agreement only, allow the sum of half a representable step per reading at it
 
 The poll invalidates the old revision before recalculation and commits the new immutable guidance before the fuel controller processes the crossing. Expired identity withdraws the old revision before a matching refresh. DATA changing during calculation also cancels publication. [Combined checks](../../../Tools/PitMax024/Integration.md).
 
+## Pit service guidance
+
+[STRATEGY 020C service contract](Fuel_Service_Guidance.md) adds per-frame Fuel.Service outputs for DASH 008A. PitFuelMeasurement owns visit identity edges and actual uplift. Strategy subtracts delivered litres from a supported pre-flow request, limits the balance to current space and adds only that balance to the measured tank. Runtime row totals include reserve once. Withdraw estimates on ambiguous intent, inactive delivery or departure. Keep the measured result available through departure. The tactical and gauge contracts below remain unchanged.
+
 ## Tactical fuel guidance
 
 [Property contract for DASH 003](DASH_003_Fuel_Contract.md) · [Regression evidence](../../../Tools/Fuel020A/README.md).

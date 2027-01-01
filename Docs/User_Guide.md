@@ -170,6 +170,10 @@ Live strategy adapts as the session develops. Fuel burn changes with traffic, pa
 
 The key is to avoid overreacting to every small fluctuation. Let live data settle, especially early in a stint. When confidence is low, treat the plan as provisional. When confidence improves and the inputs match reality, the guidance becomes more useful.
 
+### Fuel in the pit box
+
+Read [fuel during a stop](Features/Fuel_Guidance.md#fuel-during-a-stop) before interpreting an exit estimate. A request can stay visible as the tank fills. Watch measured fuel added through the tyre change. If the request changes or a reading disappears, confirm the target with the crew. Use native controls while the new guidance awaits qualification.
+
 ### Fuel philosophy
 
 Fuel guidance should be conservative enough to finish but not so padded that it ruins the strategy. Lala Race Assist separates concepts such as burn basis, reserve, contingency, and refuel recommendation so you can understand why a number is what it is.

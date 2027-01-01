@@ -6,6 +6,12 @@ A lap race can have a long administrative clock. Use the remaining race laps to 
 
 The simulator can score a lap shortly after you cross the line. The live average needs three qualifying laps and can update a little later. An unconfirmed time is left out. Earlier saved estimates can still appear while the live window fills.
 
+### Fuel during a stop
+
+**Racing DEV candidate** · [Service bindings for dashboard authors](../Subsystems/Strategy/Fuel_Service_Guidance.md) separate requested fuel, measured fuel added and estimated fuel still to come. Existing dashboards keep their current bindings.
+
+If the tank starts at 12 L and the crew adds 8 L, the tank already reads 20 L. For a confirmed 20 L request with room to spare, another 12 L would put you at 32 L. Check the tank and crew confirmation when estimates disappear. Fuel delivery can pause while tyres are still being changed. Zero remaining alone cannot confirm that the stop is finished.
+
 ### Reading the fuel figures
 
 Current shows the margin on board. Plan includes the full enabled request, even when it will not fit. WillAdd includes only what fits now. None tells you how much more fuel the crew will deliver during a stop. A minus sign means a shortage. Reserve is included once in the litre margins. Pit lap margins use laps and exclude that tactical reserve.
