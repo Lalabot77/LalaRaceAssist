@@ -30,9 +30,21 @@ The browser exercise is [ready to use](README.md). The native procedure below is
 | 1 · Continue | ACK, submit the frozen synthetic card sample, NEXT or FINISH according to the current prompt | Repeat the current cue without changing attempts or time |
 | 2 · Pass | Driver PASS for an acknowledged manual point | INCONCLUSIVE on an unresolved attempt |
 | 3 · Fail | Driver FAIL for an acknowledged manual point | Retry the point in a new attempt. An open attempt becomes inconclusive |
-| 4 · Hold | HOLD or RESUME | END only from hold after a separate press of at least 1.6 seconds |
+| 4 · Hold | HOLD or RESUME | Request END TEST after at least 1.6 seconds, from running or held DIRECT |
 
 Roles are configurable button numbers. The synthetic panel uses separate tap and long controls. Physical actions require neutral followed by a single selected switch and release. Polling requests 20 ms on the UI timer. Reject pulses below 40 ms, presses over 8 s, overlapping switches and new presses within 220 ms of release. Long starts at 700 ms. The timer can be delayed. Timing uses the host stopwatch at sampled changes. Very short contacts can be missed. Bit 32 is supported. Unassigned buttons never enter the page.
+
+### 004DA · Confirm or cancel
+
+The HTML owns the request. The existing host supplies changes to the masked buttons and the monotonic sample time. The request fires on release. Releases of role 4 between 0.7 and 1.6 s have no effect. Wait for the prompt, leave all switches released for at least 220 ms, then make a fresh short press (40 to 699 ms).
+
+- **First assignment** confirms END exactly once. The session opens in REVIEW. Unfinished points stay outstanding.
+- **Fourth assignment** cancels and returns to the same running or held state. Timing and automatic checks continue from the paused position. Prior attempts, draft inputs and evidence remain.
+- No other switch can confirm, progress or assess. Overlap requires neutral again. Additional long requests are ignored. There is no timeout that ends a run.
+
+The amber prompt uses the physical button numbers. In DIRECT the selected voice or simulated caption explains the choice. Mute and Stop voice interrupt the cue without deciding. A new input and speech context discards late messages. The synthetic panel provides a separate pair of demonstration buttons. In physical mode only the wheel can confirm the pending request. The ordinary touch END confirmation and normal completion of a card are independent.
+
+Saving, entering REVIEW, hiding the page or losing the device cancels the question and holds an unfinished run. Replacing a run clears the old question. After loss, verify assignments and re-arm while stationary. The next run or restored checkpoint never inherits confirmation authority. A new request is required. OBSERVE has no wheel END or speech.
 
 No MARK role exists. The companion does not acquire the device exclusively, inject input, register global keys, suppress any physical action or invoke Snapshot. The touch MARK remains a local annotation. Existing physical MARK routing, PER LAP and [#954](https://github.com/Lalabot77/LalaRaceAssist/issues/954) stay with CORE. Trace reliability remains under [#919](https://github.com/Lalabot77/LalaRaceAssist/issues/919).
 

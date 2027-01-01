@@ -1,6 +1,6 @@
-# WORKFLOW 004D — Windows Controls, Speech and Display Integration
+# WORKFLOW 004DA — END TEST Confirmation and Native Qualification Preparation
 
-**Owner evaluation · 30 December 2026 · independent offline tool · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)**
+**Owner evaluation · 1 January 2027 · independent offline tool · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)**
 
 Download [Test-Director.html](Test-Director.html) and double-click the saved file. From GitHub use **Download raw file**, not Save page on the source viewer. If prompted, open the file with a current desktop Chromium browser that permits local HTML and downloads. Everything needed is inside the file. No installation, build, server, sign-in or SimHub component is required.
 
@@ -12,10 +12,18 @@ Start with the browser demonstration while stationary. It needs no hardware, sou
 2. Tap **1** to acknowledge fuel burn. Try **Long 1** to repeat the current cue. Tap **1** again to submit the synthetic 2.62 L/lap example. A PASS advances automatically.
 3. Tap **1** to acknowledge the stint check. Tap **4** to HOLD, then **4** again to RESUME. Tap **3** for a deliberate manual FAIL. Select **Long 3** for a new attempt. Tap **1** to acknowledge, **2** to PASS and **1** to advance. Both attempts remain.
 4. Tap **1** for the 21.4 s pit example. Expect FAIL. Choose **Save session** and check the JSON download. Open the HTML in a fresh tab and use **Open JSON** to restore that file or [the saved example](examples/assisted-session.json). Reapply the demo settings. Tap **4** to resume.
-5. Tap **1** to advance and **1** again to try the missing final sample. Choose **Long 2** for INCONCLUSIVE, then **1** to finish. To end early on another run, tap **4** first and choose **Long 4** while held.
+5. Tap **1** to advance and **1** again to try the missing final sample. Choose **Long 2** for INCONCLUSIVE, then **1** to finish.
 6. In REVIEW check two passed points, one failure and one inconclusive. Import [the synthetic Monitor CSV](fixtures/SYNTHETIC_MonitorSystem_Events.csv) with default options. Its three records stay unlinked. Export both reports and reopen the JSON. Compare [text](examples/assisted-report.txt) and [JSON](examples/assisted-results.json). Speech simulations and input appear separately in the timeline.
 
-[Illustrated workflow](../../Docs/Reviews/2026-12-30_Test_Director_004D/README.md) · [Control mapping and native launch](Windows.md) · [Proposed qualification and tutorial backlog](Qualification.md)
+## Try END TEST on a separate run
+
+Start another Strategy exercise with demo settings. Choose **Long 4 · Request END** while running. The amber prompt pauses the clock and scoring. Press **4 · Cancel**. Verify that you can still acknowledge the same point. Repeat from HOLD and check that cancellation leaves the test held.
+
+Request again, then tap **1 · Confirm END TEST**. Look for a single END and outstanding unfinished points in REVIEW. In the timeline compare END REQUEST, END CANCELLED and END CONFIRMED. Save while the question is open on another run. Reopen the saved file and verify that RESUME returns to the card without an END prompt.
+
+The wheel equivalent is a long press of the fourth assignment for at least 1.6 seconds, release, then a separate short press of the first assignment to confirm or the fourth to cancel. The displayed numbers follow your assignments. Repeating a long press cannot confirm. The existing touchscreen END TEST keeps its own confirmation dialog.
+
+[Confirmation screenshot](../../Docs/Reviews/2027-01-01_Test_Director_004DA/README.md) · [Original 004D illustrated workflow](../../Docs/Reviews/2026-12-30_Test_Director_004D/README.md) · [Control mapping and native launch](Windows.md) · [Proposed qualification and tutorial backlog](Qualification.md)
 
 ## Review an example in five minutes
 
@@ -63,4 +71,4 @@ For actual files, save a checkpoint first. Import only closed sources you can id
 
 [File formats](Formats.md) · [004B campaign review](https://github.com/Lalabot77/LalaRaceAssist/blob/702b6fc6290d13f10d447b80b57ee6319625335d/Docs/Reviews/2026-12-30_Test_Director_004B/README.md) · [Accepted 004A design](https://github.com/Lalabot77/LalaRaceAssist/blob/cbfc2d4c2e5790e0d0c59e8a7e3c3e7df8850fa3/Docs/Internal/Test_Director_004A.md).
 
-WORKFLOW owns this separate tool. Keep it out of LaunchPlugin, development plugin loading, dashboards and release assets. There is no dependency on the replay campaign. Retain [004C](https://github.com/Lalabot77/LalaRaceAssist/pull/1064) for rollback. Native Windows qualification, SimHub integration and connected acceptance each require separate authority.
+WORKFLOW owns this separate tool. Keep it out of LaunchPlugin, development plugin loading, dashboards and release assets. There is no dependency on the replay campaign. Retain [004D](https://github.com/Lalabot77/LalaRaceAssist/commit/e8fa5b8c6caea4fdc051d732990266f3d3bdcf94) and [004C](https://github.com/Lalabot77/LalaRaceAssist/pull/1064) for rollback. Native Windows qualification, SimHub integration and connected acceptance each require separate authority.

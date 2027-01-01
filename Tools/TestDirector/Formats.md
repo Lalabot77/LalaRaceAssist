@@ -10,6 +10,12 @@ ASSIST entries have the usual seq, session, point, global attempt, UTC and activ
 
 Speech events identify WINDOWS requests and matching engine callbacks or SYNTHETIC captions. A cancellation identifies the original request sequence even across a transition. Audio records LOCAL mute changes. Device records WINMM disconnection. Times are page receipt times. No engine callback proves audibility. No ASSIST entry by itself changes the result. Reopening replays data without sending recorded inputs or old speech to the host. A new process requires explicit assignments.
 
+### 004DA · Confirmation history
+
+ASSIST Control details record END REQUEST and the button and duration. END CANCELLED and END CONFIRMED cite the request event sequence. The source identifies the originating input route. Cancellation details distinguish a switch release from automatic dismissal on save, review, hidden display or loss. Only a confirmed request causes an END transition through this route. Existing touch END and normal FINISH are unchanged.
+
+The transient question never enters the portable state. Its ledger entries share the frozen active time and retain separate UTC stamps. A save first dismisses the question and records the reason. Loading history never replays controls or speech. No new schema or change to v1–v3 compatibility.
+
 ## 004B and 004C
 
 004C preserves these v1 definitions. See [local evidence](Evidence.md) for the additional readers, version 2 sessions and results.

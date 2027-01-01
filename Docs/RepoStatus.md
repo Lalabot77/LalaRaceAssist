@@ -1,6 +1,10 @@
+## WORKFLOW 004DA — END TEST Confirmation and Native Qualification Preparation (#881)
+
+**OWNER REVIEW** · [#1066](https://github.com/Lalabot77/LalaRaceAssist/pull/1066) continues the accepted 004D checkpoint. A long release requests END. A fresh short first-button release confirms. Four offline suites passed. 004DB remains unallocated. [Walkthrough](../Tools/TestDirector/README.md) · [004DB proposal](../Tools/TestDirector/Qualification.md)
+
 ## WORKFLOW 004D — Windows Controls, Speech and Display Integration (#881)
 
-**OWNER REVIEW** · Independent continuation of [accepted #1064](https://github.com/Lalabot77/LalaRaceAssist/pull/1064). Cloud x64 cross-compilation and offline synthetic checks passed. Native Windows, wheel, audio and focus checks await separate authority. No installed, replay or production changes. [Owner guide](../Tools/TestDirector/README.md) · [Qualification and tutorial backlog](../Tools/TestDirector/Qualification.md)
+**ACCEPTED CHECKPOINT** · Independent continuation of [accepted #1064](https://github.com/Lalabot77/LalaRaceAssist/pull/1064). Cloud x64 cross-compilation and offline synthetic checks passed. Native Windows, wheel, audio and focus checks await separate authority. No installed, replay or production changes. [Owner guide](../Tools/TestDirector/README.md) · [Qualification and tutorial backlog](../Tools/TestDirector/Qualification.md)
 
 ## WORKFLOW 004C — Local Evidence Collection and REVIEW (#881)
 
