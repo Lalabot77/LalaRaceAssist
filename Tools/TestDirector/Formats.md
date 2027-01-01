@@ -1,5 +1,15 @@
 # Test Director portable formats
 
+## 004EA recorded evidence and recovery
+
+[Editable library](examples/replay.json) · [Fixture contract and rule semantics](Automatic.md) · [Results](examples/replay-results.json)
+
+- A library containing a card with replay scope uses `lala.library/2`. The card adds replay.session and replay.generation. Each evidence condition has source, op, key, unit, string target, numeric tolerance, maxAgeSec, from, until and durationSec. Include zero for unused tolerance and duration. A recorded point requires ACK and limitSec zero. Built-in samples cannot resolve it.
+- A replay or a recovered run uses `lala.session/4` or `lala.results/4`. Earlier portable v1–v3 sessions and results still open. Without these additions their versions stay unchanged. Use 004EA to reopen v4.
+- INGEST contains new normalised records. SCAN binds the active set to the session, generation and clock offset. Resolve each file's locations pairs as original address and record ID. E12.3 means the third new record in event 12. Versions can share IDs. REQUEST identifies an acknowledged synthetic MARK window. MARK itself remains a local annotation.
+- JUDGE stores a frozen rule, campaign and attempt, source scan, observations, ages, support IDs, earlier evidence and the original result with its reason. The reducer recomputes the decision on import. The evidence projection includes manual revisions. Replay exports also provide an analysis index of decisions, late records, interruptions and outstanding points. The first demonstration predates this optional index and the per-version location map.
+- RECOVER records the last event UTC and whether END was pending. Local checkpoints add a serial and a sampled active time outside the portable record. Only explicit recovery can open an active checkpoint. Portable export first holds unfinished work. Neither path authorises replay of controls, speech or file access.
+
 ## Optional 004D event extension
 
 [Assisted session](examples/assisted-session.json) · [Reopenable results](examples/assisted-results.json) · [Controls](Windows.md)

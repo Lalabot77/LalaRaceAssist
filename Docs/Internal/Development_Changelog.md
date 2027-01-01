@@ -1,3 +1,7 @@
+## WORKFLOW 004EA — Automatic Evidence Collection, Assessment and Interruption Recovery (#881)
+
+1 January 2027 · Added explicit synthetic fixture selection, timed polling, objective replay windows, MARK timing review, discrepancy exports and optional rotating browser recovery. [Scope and limitations](../../Tools/TestDirector/Automatic.md). Production and Saturday’s 004DA candidate unchanged. Internal only.
+
 ## WORKFLOW 004DA — END TEST Confirmation and Native Qualification Preparation (#881)
 
 1 January 2027 · The independent HTML pauses timing and scoring for an END request. A short fourth-button release cancels. Save, review or device loss discard the pending request. Control history retains the disposition. Windows host and production packaging unchanged. No public changelog impact. [Walkthrough](../../Tools/TestDirector/README.md) · [004DB proposal](../../Tools/TestDirector/Qualification.md)

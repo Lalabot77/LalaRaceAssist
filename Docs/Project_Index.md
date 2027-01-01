@@ -1,5 +1,7 @@
 # Project Index
 
+[WORKFLOW 004EA — Automatic Evidence Collection, Assessment and Interruption Recovery](../Tools/TestDirector/README.md) · [Review](Reviews/2027-01-01_Test_Director_004EA/README.md) · [Dependent draft #1077](https://github.com/Lalabot77/LalaRaceAssist/pull/1077) · synthetic offline evaluation only.
+
 [WORKFLOW 004DA — END TEST Confirmation and Native Qualification Preparation](../Tools/TestDirector/README.md) · [Prompt and verification](Reviews/2027-01-01_Test_Director_004DA/README.md) · [Proposed 004DB](../Tools/TestDirector/Qualification.md) · independent offline tool.
 
 [WORKFLOW 004D — Windows Controls, Speech and Display Integration](../Tools/TestDirector/README.md) · [Native design](../Tools/TestDirector/Windows.md) · [Illustrated review](Reviews/2026-12-30_Test_Director_004D/README.md) · [Proposed qualification](../Tools/TestDirector/Qualification.md) · independent offline tool.
