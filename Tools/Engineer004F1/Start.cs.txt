@@ -1,0 +1,471 @@
+// Projected inside the existing 004F disposable session. No host provider.
+    if (operation.StartsWith("join"))
+    {
+        EngineerStore.SyntheticStart = false;
+        var utc = new DateTime(2027,1,31,4,12,0,DateTimeKind.Utc);
+        string archive = null;
+        byte[] planBytes = null;
+        void Archive()
+        {
+            session.PlanFolder = Path.Combine(folder, "plans");
+            session.SaveOriginal(plan);
+            archive = Directory.GetFiles(session.PlanFolder,"*.json").Single();
+            planBytes = File.ReadAllBytes(archive);
+        }
+        RecoveryPreview Review(bool withPlan = false)
+        {
+            session.PrepareStart(withPlan ? session.Latest() : null);
+            var review = session.InspectStart();
+            check(review != null, "preview available");
+            review.Start.Utc = utc;
+            return session.InspectStart(withPlan ? "0435Z" : null);
+        }
+        void Submit(RecoveryPreview review)
+        {
+            check(review != null && review.Block == null && session.RequestStart(review,true), "submit independent start " + review?.Block);
+            check(!session.RequestStart(review,true) && !session.RequestRecovery(review,true),"no duplicate or conversion");
+            session.Flush();
+        }
+        if (operation == "joinRead")
+        {
+            var cold = reader.Read(storageKey);
+            check(cold.Recording.Id == Guid.Parse(cut) && cold.Transaction == cold.Recording.Id &&
+                cold.Current.Partial && cold.Recovery.Audit.Single().Request == cold.Transaction &&
+                cold.Drivers.Count == 1 && cold.Trips == 0 && cold.Actual.Count == 0 &&
+                RecoveryPreview.Z(cold.Recovery.Rows[15].PitUtc) == "0435Z","cold creation receipt");
+            return;
+        }
+        if (operation == "joinHeld")
+        {
+            Restart(Now+5);
+            check(session.Available && session.Storage=="Recovery required" && !session.CanPreviewStart &&
+                session.Record.Recording==null && session.InspectRecovery()==null && session.FollowKey==null,
+                "held history and no alternate creation");
+            session.Act("Select");
+            session.Shutdown();
+            return;
+        }
+        if (operation == "joinLegacy")
+        {
+            Directory.CreateDirectory(folder);
+            var legacy = new EngineerEvent { Key=storageKey, Through=10, Total=93 };
+            legacy.Operations.Burn = 2;
+            legacy.Operations.ReportedAt = 5;
+            legacy.Operations.Quantity = 73;
+            string previousFile = Path.Combine(folder, BitConverter.ToString(System.Security.Cryptography.SHA256.Create()
+                .ComputeHash(System.Text.Encoding.UTF8.GetBytes(storageKey))).Replace("-", "") + ".json");
+            File.WriteAllText(previousFile,legacy.Encode());
+            var bytes = File.ReadAllBytes(previousFile);
+            Restart(Now);
+            check(session.SeparateHistory && session.Operation("Confirmed")==null, "no legacy report");
+            Submit(Review());
+            var stored = reader.Read(storageKey);
+            check(stored.Recording.Previous!=null && stored.Operations.Quantity==null && stored.Total==7 &&
+                bytes.SequenceEqual(File.ReadAllBytes(previousFile)) && !File.Exists(previousFile+".bak"), "previous untouched");
+            return;
+        }
+        if (operation == "joinCold")
+        {
+            Restart(Now+4,false);
+            check(session.Available && !session.CanPreviewStart && session.Storage=="Recovery held" &&
+                session.Record.Recording==null && session.FollowKey==null, "observer independent of admission");
+            Restart(Now+5);
+            check(session.Record.Recording!=null && !session.CanPreviewStart && session.FollowKey==null &&
+                session.Record.Recovery.Gaps.Count==1 && session.Record.Current.TimingGap,"separate detached gap");
+            var resume = session.InspectRecovery();
+            check(!session.RequestStart(resume,true) && session.RequestRecovery(resume,true),"explicit historical route");
+            session.Flush();
+            check(session.FollowKey==storageKey,"separate follow");
+            return;
+        }
+        if (operation == "joinSolo") { local = driver; race="live-2401-2-solo"; team=1; }
+        if (operation == "joinDriver") local=driver;
+        if (operation == "joinReplay") replay=true;
+        if (operation == "joinNormal")
+        {
+            Restart(0);
+            Tick(1);
+            session.Flush();
+            check(!session.CanPreviewStart && session.Record.FromStart && session.Storage=="Local","ordinary opening");
+            Restart(Now);
+            check(!session.CanPreviewStart && session.Record.Recording==null,"never replace verified history");
+            return;
+        }
+        Restart(Now,operation!="joinMonitor");
+        if (replay)
+        {
+            check(session.Available && !session.CanPreviewStart && session.Storage=="Replay","replay observation only");
+            return;
+        }
+        check(session.CanPreviewStart && session.Available && session.Storage=="Recovery required",
+            "no automatic initial write");
+        if (operation=="joinMonitor")
+        {
+            measured=0;
+            Tick(Now+1);
+            var view=Review();
+            check(view.Block!=null && view.Fuel==0 && !session.RequestStart(view,true),"preview only without provider");
+            return;
+        }
+        if (operation=="joinParity")
+        {
+            const string t004 = EngineerContext.T, y004 = EngineerContext.Y, g004 = EngineerContext.G;
+            const string d004 = y004+"DriverInfo.", r004 = d004+"Drivers01.";
+            var inputs004 = new System.Collections.Generic.Dictionary<string,object> {
+                [t004+"PlayerCarIdx"]=0,[t004+"CamCarIdx"]=9,[d004+"DriverCarIdx"]=0,[d004+"DriverUserID"]=2,
+                [y004+"WeekendInfo.TeamRacing"]=true,[g004+"Spectating"]=true,[t004+"SessionTime"]=100,
+                [t004+"SessionNum"]=0,[r004+"CarIdx"]=0,[r004+"TeamID"]=77,[r004+"CarNumber"]="77",
+                [r004+"UserID"]=1,[t004+"SessionState"]=4,[t004+"IsReplayPlaying"]=false
+            };
+            object Raw004(string field004) => inputs004.TryGetValue(field004,out object x) ? x : Read(field004);
+            foreach(string mode004 in new[]{"Live","Record","Replay"})
+            {
+                var ctx004 = new EngineerContext();
+                inputs004[g004+"IsReplay"]=mode004=="Replay";
+                inputs004[g004+"ReplayMode"]=mode004;
+                inputs004.Remove(y004+"WeekendInfo.SubSessionID");
+                ctx004.Update(Raw004);
+                check(!ctx004.Current.Bound,"absent event");
+                inputs004[y004+"WeekendInfo.SubSessionID"]=0;
+                ctx004.Update(Raw004);
+                check(!ctx004.Current.Bound,"inherited zero subsession limitation");
+                inputs004[y004+"WeekendInfo.SubSessionID"]=2401;
+                inputs004[d004+"Drivers02.CarIdx"]=0;
+                ctx004.Update(Raw004);
+                check(!ctx004.Current.Bound,"ambiguous membership");
+                inputs004.Remove(d004+"Drivers02.CarIdx");
+                inputs004[r004+"TeamID"]=0;
+                ctx004.Update(Raw004);
+                check(!ctx004.Current.Bound,"missing team identity");
+                inputs004[r004+"TeamID"]=77;
+                var matched004=new EngineerSession();
+                for (int i=0;i<4;i++)
+                {
+                    inputs004[t004+"SessionTime"]=100+i;
+                    inputs004[t004+"CamCarIdx"]=i%2*9;
+                    ctx004.Update(Raw004);
+                    var subject004=ctx004.Current;
+                    check(subject004.Fresh && subject004.Player==0 && subject004.Entry=="77-77","slot zero, independent camera");
+                    matched004.Update(subject004,Path.Combine(folder,mode004),Raw004,false);
+                    matched004.Flush();
+                    matched004.SetInputs(new EngineerInputs{Capacity=73.6,Normal=3.2,Margin=.05});
+                    matched004.Project(subject004,Raw004,null,null,null,null,true);
+                }
+                check(matched004.Available && matched004.Record.Total==7 && Equals(matched004.Operation("Burn"),3.2) &&
+                    matched004.FollowKey==null && matched004.Record.Recording==null,"matched monitoring");
+                if(matched004.CanPreviewStart)
+                {
+                    matched004.PrepareStart(null);
+                    check(!matched004.RequestStart(matched004.InspectStart(),true),"no grant in host projection");
+                }
+                matched004.Shutdown();
+                check(!Directory.GetFiles(folder,"*.journal",SearchOption.AllDirectories).Any(),"no parity effects");
+            }
+            return;
+        }
+        if(operation=="joinMaterial")
+        {
+            reserve=.05; Tick(Now);
+            var unknown004=Review();
+            measured=0;
+            Tick(Now);
+            var zero004=session.InspectStart();
+            check(zero004.Fuel==0 && !unknown004.SameDecision(zero004) &&
+                !session.RequestStart(unknown004,true),"unknown to zero");
+            measured=48;
+            Tick(Now);
+            var positive004=session.InspectStart();
+            check(positive004.FuelSource=="MEASURED" && !session.RequestStart(zero004,true),"zero to positive");
+            measured=null;
+            Tick(Now);
+            check(!session.RequestStart(positive004,true) && session.EditFuel(session.EditToken,48,3.2),"measurement withdrawal");
+            var working004=session.InspectStart();
+            check(working004.FuelSource=="WORKING EST" && session.ConfirmFuel(session.EditToken) &&
+                !session.RequestStart(working004,true),"report requires fresh review");
+            var report004=session.InspectStart();
+            check(report004.FuelSource=="DRIVER REPORT" && session.AdjustFuel(session.EditToken,"RatePlus") &&
+                !session.RequestStart(report004,true),"prospective burn");
+            var burn004=session.InspectStart();
+            check(session.AdjustFuel(session.EditToken,"ReserveDown") &&
+                !session.RequestStart(burn004,true) && session.Record.Operations.ReportedAt==Now,"reserve material");
+            var before004=session.InspectStart();
+            session.SetPlan(plan,true,false);
+            check(!session.RequestStart(before004,true),"plan revision invalidates");
+            var stale004=Review();
+            epoch=null;
+            check(!session.RequestStart(stale004,true),"provider withdrew");
+            epoch=2;
+            check(!session.RequestStart(stale004,true),"cannot renew original interval");
+            var role004=Review();
+            local=driver;
+            Tick(Now);
+            local=2;
+            Tick(Now);
+            check(!session.RequestStart(role004,true),"role ABA");
+            var active004=Review();
+            driver=3;
+            Tick(Now);
+            check(!session.RequestStart(active004,true),"substitution");
+            var lap004=Review();
+            Tick(Now+1);
+            check(!session.RequestStart(lap004,true),"lap decision invalidation");
+            var interval004=Review();
+            session.Suspend();
+            Tick(Now+2);
+            check(!session.RequestStart(interval004,true),"pause and stale reconnect");
+            var event004=Review();
+            race=Event+"-B";
+            generation++;
+            Tick(Now+3);
+            session.Flush();
+            race=Event;
+            generation++;
+            Tick(Now+4);
+            session.Flush();
+            Tick(Now+5);
+            check(!session.RequestStart(event004,true) && session.CanPreviewStart,"event ABA");
+            foreach (var veto004 in new Action<EngineerFrame>[] {
+                f=>f.SimulatorPlayback=true, f=>f.SimulatorPlayback=null, f=>f.Replay=true,
+                f=>f.Team=null, f=>f.Team=0, f=>f.Local=null, f=>f.Active=0, f=>f.DriverIndex=3,
+                f=>f.Generation++, f=>f.Entry="77-9", f=>f.Event="unknown", f=>f.Received=0
+            })
+            {
+                Tick(Now+5);
+                var blocked004=Review();
+                veto004(blocked004.Frame);
+                check(!session.RequestStart(blocked004,true),"withdrawn subject");
+            }
+            Tick(Now+6);
+            var seek004=Review();
+            Tick(Now+5);
+            Tick(Now+6);
+            check(!session.RequestStart(seek004,true),"seek and return to same clock");
+            check(!Directory.GetFiles(folder,"*.journal").Any(),"no vetoed writes");
+            return;
+        }
+        if (operation=="joinDates")
+        {
+            Archive();
+            var other004=session.Latest();
+            other004.EntryKey="different";
+            Reject(()=>session.PrepareStart(other004),"incompatible entry");
+            session.PrepareStart(session.Latest());
+            var date004=session.InspectStart().Start;
+            date004.Utc=plan.Start.AddMinutes(-1);
+            check(session.InspectStart().Block!=null,"not started");
+            date004.Utc=plan.Start.AddDays(2);
+            check(session.InspectStart().Block!=null,"expired");
+            date004.Utc=plan.Start.AddMinutes(19*40);
+            check(session.InspectStart().Pit==null && session.InspectStart().Block==null,"terminal");
+            date004.Utc=plan.Start.Date.AddHours(23).AddMinutes(48);
+            var midnight004=session.InspectStart("0001Z");
+            check(midnight004.Pit.Value.Day==31 && midnight004.Block==null &&
+                session.InspectStart("2340").Block!=null && session.InspectStart("9999").Block!=null,
+                "midnight and invalid edit");
+            check(session.InspectStart("0002Z").Interval==midnight004.Interval-TimeSpan.FromMinutes(1) &&
+                !midnight004.SameDecision(session.InspectStart("0002Z")),"one minute edit");
+            return;
+        }
+        if(operation=="joinQueue")
+        {
+            var queued004=Review();
+            Arm();
+            session.BeforeWrite=()=>{driver=4;Tick(Now);};
+            Submit(queued004);
+            Probe.Check(0,0,0,0);
+            check(session.CanPreviewStart && !Directory.GetFiles(folder,"*.journal").Any(),"stale before preparation");
+            session.BeforeWrite=null;
+            var fresh004=Review();
+            Probe.Step=point=>{if(point=="P-flushed") { measured=0; Tick(Now); }};
+            Submit(fresh004);
+            Probe.Check(0,0,0,0);
+            check(session.CanPreviewStart && session.Record.Recording==null,"material change while pending");
+            return;
+        }
+        if(operation=="joinBusy")
+        {
+            var peer004=new EngineerStore(folder,storageKey);
+            peer004.Read(storageKey,offerStart:true);
+            var owner004=Review();
+            using(var taken004=new FileStream(Directory.GetFiles(folder,"*.lock").Single(),FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+            {
+                Submit(owner004);
+                check(session.Storage=="Unsaved" && !session.CanPreviewStart &&
+                    session.Record.Recording==null && session.Available,"contended owner");
+            }
+            return;
+        }
+        if(operation=="joinScale")
+        {
+            Archive();
+            Arm();
+            Meter.Enabled=true;
+            long request004=Probe.Stamp();
+            Submit(Review(true));
+            double first004=Probe.Ms(request004);
+            check(session.Record.Recording!=null && session.Storage=="Local","first receipt");
+            Console.WriteLine("FIRST {0:F4} {1}",first004,new FileInfo(PathOf()+".journal").Length);
+            Meter.Capacity(folder);
+            for(int i=0;i<512;i++)
+            {
+                Tick(Now+i/5d);
+                session.Flush();
+                check(session.Confirm(session.EditToken,45+i%2,3.2),"confirmation");
+                session.Flush();
+                check(session.Storage=="Local","durable confirmation");
+                if (i%64==63) Meter.Capacity(folder);
+            }
+            Tick(Now+103);
+            session.Flush();
+            lock(session.Sync)
+            {
+                for(int i=0;i<8;i++) check(session.Act(i%2==0?"Select":"Clear"),"queued choice");
+            }
+            var end004=Probe.Stamp();
+            session.Shutdown();
+            Console.WriteLine("DRAIN {0:F4} {1} {2} {3} {4} {5} {6}",Probe.Ms(end004),Meter.Depth,
+                Probe.Attempts,Probe.Admissions,Probe.AttemptsIO,Probe.Replaced,Probe.Releases);
+            Meter.Save(folder);
+            Meter.Capacity(folder);
+            check(session.Storage=="Local" && Meter.Depth==0 && reader.Read(storageKey).Transaction==Probe.Id &&
+                Receipts()==Probe.Admissions && Probe.Releases==Probe.Admissions,"count and drain");
+            return;
+        }
+        if (operation=="joinStall")
+        {
+            var pending004=Review();
+            Arm();
+            var entered004 = new System.Threading.ManualResetEventSlim();
+            var resume004 = new System.Threading.ManualResetEventSlim();
+            Probe.Step=point=>{
+                if(point!="P-flushed") return;
+                entered004.Set();
+                if(!resume004.Wait(10000)) throw new TimeoutException();
+            };
+            check(session.RequestStart(pending004,true) && entered004.Wait(10000),"queued start held");
+            var callback004=Stopwatch.StartNew();
+            for(int i=0;i<600;i++) Tick(Now,false,false);
+            callback004.Stop();
+            var drain004=System.Threading.Tasks.Task.Run(()=>session.Flush());
+            check(!drain004.Wait(20) && session.Record.Recording==null && session.BusyRecording,"no early success");
+            resume004.Set();
+            check(drain004.Wait(10000) && session.Storage=="Local","ordered start");
+            Probe.Check(1,1,1,1);
+            Console.WriteLine("STALL 600 callbacks {0:F3} ms",callback004.Elapsed.TotalMilliseconds);
+            return;
+        }
+        if (operation=="joinFresh")
+        {
+            session.PlanFolder = Path.Combine(folder, "plans");
+            Arm();
+            Submit(Review(true));
+            Probe.Check(1,1,1,1);
+            check(session.Record.Recording.Id != Guid.Parse(cut) && Receipts()==1,"fresh after refusal");
+            return;
+        }
+        if (operation=="joinSpent" || operation=="joinSame")
+        {
+            bool same004 = operation=="joinSame";
+            session.PlanFolder = Path.Combine(folder, "plans");
+            var stale004 = Review(same004);
+            var pending004 = Newtonsoft.Json.Linq.JObject.Parse(File.ReadLines(
+                Directory.GetFiles(folder,"*.journal").Single()).First().Substring(47));
+            if(same004) stale004.Source.PlanId=Guid.Parse(pending004["Plan"].ToString());
+            var flags004 = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var spent004 = Guid.Parse(cut);
+            typeof(RecoveryPreview).GetField("Request",flags004).SetValue(stale004,spent004);
+            typeof(EngineerOperation).GetField("Id",flags004).SetValue(stale004.Proposal,spent004);
+            using(var sha004=System.Security.Cryptography.SHA256.Create())
+                check(same004==(Convert.ToBase64String(sha004.ComputeHash(
+                    System.Text.Encoding.UTF8.GetBytes(stale004.Acknowledgement())))==pending004["Acknowledgement"].ToString()),
+                    "reconstructed intent");
+            Arm();
+            check(!session.RequestStart(stale004,false),"missing acknowledgement on spent request");
+            check(session.RequestStart(stale004,true),"challenge durable ledger");
+            session.Flush();
+            check(session.Record.Recording==null && session.Storage=="Unsaved","request already spent");
+            Probe.Check(0,0,0,0);
+            return;
+        }
+        if (operation=="joinCut")
+        {
+            Archive();
+            var preview004 = Review(true);
+            Arm();
+            if(cut.StartsWith("R-") || cut.StartsWith("line-R") || cut=="local-R") commit=false;
+            if(cut.StartsWith("line-F")) Probe.Step=point=>{if(point=="replace") throw new IOException();};
+            if(cut=="withdraw") Probe.Step=point=>{if(point=="P-flushed") epoch++;};
+            if(cut=="lost") Probe.Step=point=>{if(point=="C-swapped") throw new IOException();};
+            Submit(preview004);
+            Probe.Hit("visible");
+            if (cut=="lost" || cut=="withdraw")
+            {
+                int done = cut=="lost"?1:0;
+                Probe.Check(done,done,done,done);
+                check(session.Record.Recording==null && session.FollowKey==null &&
+                    (done==1 ? session.Storage=="Unsaved" : session.CanPreviewStart),"no false publication");
+                return;
+            }
+            Probe.Check(1,1,1,1);
+            Console.WriteLine("CREATED "+session.Record.Recording.Id);
+            return;
+        }
+        if (operation=="joinPlan")
+        {
+            Archive();
+            session.SetPlan(plan,true,false);
+            var oldTrial=session.Preview(false,null,null,105,null,null,null);
+            var proposal=Review(true);
+            check(proposal.Index==15 && RecoveryPreview.Z(proposal.Source.OriginalPits[15])=="0440Z" &&
+                RecoveryPreview.Z(proposal.Following)=="0520Z" && proposal.Interval.Value.TotalMinutes==45 &&
+                proposal.Range!=FollowingRange.Unknown && !session.RequestStart(proposal,false),"fixed advisory and acknowledgement");
+            session.CancelStart();
+            check(!session.RequestStart(proposal,true) && session.Runs.Count==20 && session.Record.Recording==null,"cancel");
+            var next004=Review(true);
+            camera=13;
+            Tick(Now+1);
+            check(next004.SameDecision(session.InspectStart("0435Z")),"forward and camera independent");
+            Submit(next004);
+            var stored = reader.Read(storageKey);
+            check(stored.Recovery.Green==null && stored.Recording.Unverified==15 && stored.Recording.At==Now+1 &&
+                stored.Recovery.Rows.Where((r,i)=>i!=15).All(r=>r.PitUtc==stored.Recovery.OriginalPits[r.No-1]) &&
+                session.FollowKey==null && session.InspectRecovery()==null && stored.Recovery.Gaps.Count==0,
+                "one unknown initial gap, later deadlines preserved");
+            Reject(()=>session.Apply(oldTrial),"stale what if");
+            check(session.RequestRecovery(session.InspectRecovery(null,true),true),"prospective undo");
+            session.Flush();
+            check(session.FollowKey==null && session.Record.Recording.Id==stored.Recording.Id &&
+                session.Record.Recovery.Rows[15].PitUtc==stored.Recovery.OriginalPits[15] &&
+                planBytes.SequenceEqual(File.ReadAllBytes(archive)),"archive unchanged and undo retains recording");
+            return;
+        }
+        var initial=Review();
+        check(initial.Fuel==null && initial.Source==null && !session.RequestStart(initial,false),"no plan and no acknowledgement");
+        Submit(initial);
+        check(session.Storage=="Local" && session.Record.Recording!=null && session.Record.Current.Partial &&
+            session.Record.Drivers.Count==1 && session.Record.Trips==0 && session.Record.Total==7 &&
+            session.Record.Current.FirstLap==25 && session.Record.Recording.Summary.Contains("DATA GAP") &&
+            session.Record.Interruptions.Count==0 && session.Record.Recovery==null,"first independent observation");
+        Tick(Now+1);
+        Tick(Now+1);
+        session.Flush();
+        check(session.Record.Current.Pace.Count==0 && session.Record.Interruptions.Count==0,"exclude fragment");
+        Tick(Now+2,true);
+        session.Flush();
+        Tick(Now+3);
+        session.Flush();
+        check(session.Record.Trips==1 && session.Record.Actual.Single().Partial && !session.Record.Current.Partial,
+            "first real pit boundary");
+        session.Suspend();
+        session.Flush();
+        Tick(Now+6);
+        session.Flush();
+        session.Suspend();
+        session.Flush();
+        Tick(Now+9);
+        session.Flush();
+        check(session.Record.Interruptions.Count==2 && session.FollowKey==null && session.Storage=="Local",
+            "independent interruptions");
+        check(new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).Interruptions.Count==2,"durable gaps");
+        return;
+    }
