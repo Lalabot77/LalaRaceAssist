@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+[004H Race Plan](../Features/Race_Engineer_Guide.md#when-history-is-held) · MONITOR ONLY permits current readings. Review the reserve source again. Pit reserve unavailable means no usable current projection. A dash for litres leaves the amount unknown.
+
 [004F1 Race Plan](../Features/Race_Engineer_Guide.md#joining-a-race-in-progress) · Preview Start From Now reviews a separate partial recording without a plan. Preview With Saved Original reads the latest version without replacing the working schedule. Check entry, local date, station UTC and the displayed original. Cancel discards the preview. START FROM NOW never attaches Follow. Undo Alignment applies only to the prospective deadline. The live build lacks a protected admission provider.
 
 [004F plugin header](../Features/Race_Engineer_Guide.md#check-history-before-using-the-plan) · Continuity verified describes historical storage. Recovery available requires a separately eligible preview. History read-only names the cause. Unsaved can include an incomplete transaction. Stop edits and preserve both evidence roots. No new control or tooltip.

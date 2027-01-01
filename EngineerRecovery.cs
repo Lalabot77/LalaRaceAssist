@@ -254,7 +254,19 @@ namespace LaunchPlugin
     {
         // No production provider. Only the isolated fixture supplies an explicitly qualified epoch.
         // CORE must retire it on expiry (even without a poll), conflict, seek, pause or queued restore.
-        internal Func<EngineerFrame, long?> RecoveryAuthority { private get; set; }
+        private Func<EngineerFrame, long?> _authority;
+        internal Func<EngineerFrame, long?> RecoveryAuthority
+        {
+            private get => _authority;
+            set
+            {
+                lock (Sync)
+                {
+                    if (_authority != value) RevokeHistory();
+                    _authority = value;
+                }
+            }
+        }
         private bool _returning, _fixedSchedule, _committing;
         private int _decision;
         private Guid _loadedPlan;
@@ -375,7 +387,7 @@ namespace LaunchPlugin
                 var snapshot = new EngineerEvent {
                     Key = Record.Key, Recording = start, Through = start.At, Transaction = p.Request, Proposal = p.Proposal,
                     Operations = Ops.Copy(), Total = Record.Total, Limit = Record.Limit,
-                    ProtectedReserve = _reservePercent.HasValue || Record.ProtectedReserve,
+                    ProtectedReserve = _reservePercent.HasValue || _startReset || Record.ProtectedReserve,
                     PitReservePercent = _reservePercent, ReserveEpoch = p.Epoch,
                     Drivers = { new EngineerDriverChange { User = f.Active, Name = f.Driver, At = start.At } },
                     Current = new EngineerStint { User = f.Active, Driver = f.Driver, Start = start.At,
@@ -410,6 +422,7 @@ namespace LaunchPlugin
 
         private void PublishStart(EngineerEvent snapshot, RecoveryPreview preview)
         {
+            BindHistory(preview.Epoch);
             _start = null;
             _startOnly = false;
             _savedThrough = snapshot.Through;
@@ -455,7 +468,7 @@ namespace LaunchPlugin
         }
 
         private long? QualifiedEpoch() => Available && _lastObservation?.Time == Clock && Progress >= 0 &&
-            !_skewSince.HasValue && _loading == null ? AuthorityFor(_lastObservation) : null;
+            !_skewSince.HasValue && _loading == null && !_heldTransaction.HasValue ? AuthorityFor(_lastObservation) : null;
 
         private long? AuthorityFor(EngineerFrame f, bool openingRecording = false)
         {
@@ -472,6 +485,11 @@ namespace LaunchPlugin
                 (!f.Event.StartsWith("live-", StringComparison.Ordinal) || f.Generation <= 0 ||
                  (f.DriverIndex.HasValue && f.DriverIndex != f.Player))) return null;
             var epoch = RecoveryAuthority(f);
+            if (_historyEpoch.HasValue && (epoch != _historyEpoch || Admit == null))
+            {
+                RevokeHistory();
+                return null;
+            }
             return epoch > 0 ? epoch : null;
         }
 
@@ -680,8 +698,26 @@ namespace LaunchPlugin
             }
         }
 
+        private bool _recoveredForecast;
+        private void ForgetRecoveryPlan()
+        {
+            _loadedPlan = Guid.Empty;
+            _followingEpoch = null;
+            _undo = null;
+            if (!_recoveredForecast) return;
+            _recoveredForecast = false;
+            ClearFollowContext();
+            Forecast = Original = null;
+            Runs = new List<EngineerRun>();
+            _originalOffsetSec = null;
+            ForecastRevision++;
+            Drift = "Recovery withdrawn · review original";
+        }
+
         private void PublishRecovery(EngineerCheckpoint c, RecoveryPreview p)
         {
+            BindHistory(p.Epoch);
+            _recoveredForecast = true;
             var action = c.Audit.Last();
             Record.Recovery = c;
             _loadedPlan = c.PlanId;

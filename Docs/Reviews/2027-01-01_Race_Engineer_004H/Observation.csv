@@ -1,0 +1,29 @@
+history,mode,windows_004g_published,portable_before_available,portable_before_published,before_storage,portable_after_available,portable_after_published,after_storage
+reserve,observer,0,0,0,Reserve held,600,600,Reserve held
+reserve,driver,0,0,0,Reserve held,600,600,Reserve held
+reserve,switch,0,0,0,Reserve held,600,600,Reserve held
+reserve,restore,0,0,0,Reserve held,600,600,Reserve held
+reserve,withdraw,600,600,600,Unsaved,600,600,Recovery required
+reserve,withdraw-driver,600,600,600,Unsaved,600,600,Recovery required
+reset,observer,0,0,0,Reserve held,600,600,Reserve held
+reset,driver,0,0,0,Reserve held,600,600,Reserve held
+empty,observer,600,600,600,Recovery required,600,600,Recovery required
+empty,driver,600,600,600,Recovery required,600,600,Recovery required
+ordinary,observer,600,600,600,Local,600,600,Local
+ordinary,driver,600,600,600,Local,600,600,Local
+recovery,observer,600,600,600,Recovery held,600,600,Recovery held
+recovery,driver,600,600,600,Recovery held,600,600,Recovery held
+recovery,withdraw,59,59,59,Local,600,600,Recovery required
+recovery,withdraw-driver,59,59,59,Local,600,600,Recovery required
+start,observer,600,600,600,Recovery held,600,600,Recovery held
+start,driver,600,600,600,Recovery held,600,600,Recovery held
+start,withdraw,600,600,600,Recovery required,600,600,Recovery required
+start,withdraw-driver,600,600,600,Recovery required,600,600,Recovery required
+missing,observer,600,600,600,Recovery required,600,600,Recovery required
+missing,driver,600,600,600,Recovery required,600,600,Recovery required
+damaged,observer,600,600,600,Recovery required,600,600,Recovery required
+damaged,driver,600,600,600,Recovery required,600,600,Recovery required
+busy,observer,600,600,600,Recovery required,600,600,Recovery required
+busy,driver,600,600,600,Recovery required,600,600,Recovery required
+hold,observer,600,600,600,Recovery required,600,600,Recovery required
+hold,driver,600,600,600,Recovery required,600,600,Recovery required

@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+[004H monitoring](../Features/Race_Engineer_Guide.md#when-history-is-held) · No new log messages. Check the history status and reserve source. Preserve both evidence domains on an uncertain write.
+
 [004F1 recording](../Features/Race_Engineer_Guide.md#joining-a-race-in-progress) · No new host messages. Read the Race Plan recording status, confirmation and hold reason. Do not publish station identifiers, local history, plans, journals or continuity files.
 
 [004F historical continuity](../Features/Race_Engineer_Guide.md#check-history-before-using-the-plan) adds no host messages. Use the local plugin header and RE.Storage. Preserve the independent records separately. Exclude paths, identifiers, event and proof bytes from public diagnostics.

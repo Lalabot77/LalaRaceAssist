@@ -195,7 +195,7 @@ namespace LaunchPlugin
             plan.Schedule();
             lock (Sync)
             {
-                EngineerPlan.Require(!follow || (Storage != "Recovery required" && _store?.Blocked != true),
+                EngineerPlan.Require(!follow || (HistoryVisible && !_heldTransaction.HasValue && _storage != "Recovery required" && _store?.Blocked != true),
                     "History read-only. Keep this plan detached.");
                 EngineerPlan.Require(!follow || FollowKey != null || Record == null || !Record.Actual.Any(x => x.Decision != null),
                     "This race already has detached service decisions. Review the offline schedule.");
@@ -224,6 +224,9 @@ namespace LaunchPlugin
                     replacement = NewCheckpoint(basis, revision);
                     EngineerPlan.Require(replacement != null, "Review original start and observation coverage.");
                 }
+                // Explicitly loading an independent archived original replaces
+                // the recovered schedule. A mere detach keeps its provenance.
+                if (original && !follow) _recoveredForecast = false;
                 Original = basis;
                 Forecast = plan;
                 Runs = rows;

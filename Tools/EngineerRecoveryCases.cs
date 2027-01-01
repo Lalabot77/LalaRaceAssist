@@ -427,8 +427,12 @@ internal static class EngineerRecoveryCases
             Tick(phase=="reserve-read" ? 4 : 6);
             session.Flush();
             Tick(phase=="reserve-read" ? 4 : 6);
-            check(!session.Available && session.Storage=="Reserve held","restore blocked without commit boundary");
+            check(session.Available && session.Storage=="Reserve held" && !session.Record.ProtectedReserve &&
+                Equals(session.Operation("ReserveLocal"),false) && !session.Record.Operations.Max,
+                "monitor without adopting protected reserve or service");
             session.Admit=Gate;
+            Tick(phase=="reserve-read" ? 4 : 6);
+            session.Flush(); // fresh store read before adopting held state
             Tick(phase=="reserve-read" ? 4 : 6);
             session.Flush();
             check(Equals(session.Operation("ReservePercent"),0d) && session.Record.Operations.Max &&
@@ -452,6 +456,10 @@ internal static class EngineerRecoveryCases
                 session.Flush();
                 check(new EngineerStore(folder,session.Record.Key).Read(session.Record.Key).Operations.Max,
                     "new epoch cannot replay a withdrawn reserve on an ordinary save");
+                Tick(6);
+                check(session.Available && session.Record.ProtectedReserve==false &&
+                    Equals(session.Operation("ReserveLocal"),false),"expired edit withdrawn");
+                Restart(6);
                 commit=false;
                 check(session.AdjustFuel(session.EditToken,"ReserveUp"),"exercise denied commit admission");
                 session.Flush();
@@ -837,7 +845,11 @@ internal static class EngineerRecoveryCases
         check(!session.RequestRecovery(preview,true), "ambiguous authority");
         epoch = 2;
         Tick(Now);
-        check(!session.RequestRecovery(preview,true), "expired action cannot revive");
+        check(session.Available && session.Record.Recovery==null && !session.RequestRecovery(preview,true),
+            "expired action cannot revive");
+        restoreSeed(); // isolate the interruption case with a fresh validated opening
+        Restart(Now);
+        prior = File.ReadAllText(file);
         preview = session.InspectRecovery("0435Z");
         session.BeforeWrite = () => { throw new IOException(); };
         check(session.RequestRecovery(preview,true), "queue interrupted write");
@@ -939,7 +951,10 @@ internal static class EngineerRecoveryCases
         pct = 0;
         Tick(Now);
         session.Flush();
+        Tick(Now); // consume the independently rechecked history
+        session.Flush();
         var stale = session.InspectRecovery();
+        check(stale != null && stale.Block==null,"requalified after held open");
         local = 3;
         Tick(Now);
         local = driver;
@@ -952,6 +967,10 @@ internal static class EngineerRecoveryCases
         session.Flush();
         session.BeforeWrite = null;
         check(session.FollowKey == null && store.Read(key).Recovery.Audit.Count == 0, "expiry during write rejects commit");
+        Tick(Now);
+        check(session.Available && session.InspectRecovery()==null,"withdrawn queue stays detached");
+        restoreSeed(); // isolate reversal from the expired writer
+        Restart(Now);
         var refreshed = session.InspectRecovery();
         Tick(Now - 1);
         check(!session.RequestRecovery(refreshed,true) && !session.Available, "clock reversal");

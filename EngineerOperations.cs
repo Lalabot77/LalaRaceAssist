@@ -79,7 +79,7 @@ namespace LaunchPlugin
         private double? _laneFuel;
         private EngineerOperations Ops => Record?.Operations;
         private bool Ready => !_guidancePending && Available && _published?.Fresh == true && _published.Generation == _generation &&
-            _inputs != null && Ops != null;
+            _inputs != null && Ops != null && HistoryVisible;
         internal string EditToken => Ready ? _generation + "/" + _editGeneration + "/" + Ops.Revision : "";
         private int? _reservePercent;
         private double EffectiveMargin => _reservePercent.HasValue ? _reservePercent.Value / 100d : _inputs.Margin;
@@ -299,6 +299,7 @@ namespace LaunchPlugin
 
         private bool CommitOperation(bool persist = true)
         {
+            if (_heldTransaction.HasValue) _monitorEdited = true;
             _pad = null;
             Ops.Revision++;
             _previewToken = null;

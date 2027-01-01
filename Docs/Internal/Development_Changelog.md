@@ -1,3 +1,9 @@
+## ENGINEER 004H — Authority Loss and Monitoring Continuity Correction (#1034 #1059 #881)
+
+User-facing · [Monitoring during a hold](../Features/Race_Engineer_Guide.md#when-history-is-held) continues with valid live data. Withdrawal clears protected plans and fuel advice. Recheck inherited reserve and partial coverage.
+
+Internal · [Separate adoption from observation](../Subsystems/Race_Engineer.md#004h--authority-loss-and-monitoring), re-read held evidence and invalidate a withdrawn interval before reprojecting independent guidance. [004G comparison and Windows requirements](../Reviews/2027-01-01_Race_Engineer_004H/README.md). No new host grant, persistence format, property, action or dispatch route.
+
 ## ENGINEER 004F1 — Independent Mid-Race Recording and START FROM NOW (#1034 #1059 #899 #900 #901 #881)
 
 User-facing · [Race Plan](../Features/Race_Engineer_Guide.md#joining-a-race-in-progress) separates a late recording preview from historical RESUME. It shows missing activity, partial coverage, optional original, fixed later deadlines and an explicit acknowledgement. Live protected writes remain unavailable.

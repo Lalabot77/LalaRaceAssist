@@ -2,7 +2,7 @@
 
 ## Joining a race in progress
 
-**004F1 review candidate · Race Engineer → Race Plan in the plugin.** The live plugin can preview a late start. It has no qualified CORE 026 admission provider, so the protected START, RESUME and Undo steps below are for offline qualification only. Keep a separate crew log. No tablet action starts a recording.
+**004H review candidate · Race Engineer → Race Plan in the plugin.** The live plugin can preview a late start. It has no qualified CORE 026 admission provider, so the protected START, RESUME and Undo steps below are for offline qualification only. Keep a separate crew log. No tablet action starts a recording.
 
 |What you see|What to do|What it means|
 |---|---|---|
@@ -19,6 +19,14 @@
 4. Recheck any changed decision. Acknowledge the gap and plan choice explicitly. Wait for **Recording · partial history**. Saving or Unsaved provides no assurance. Stint History shows the first coverage boundary. A later witnessed pit entry and exit can start a complete stint. An eligible **Undo Alignment** restores only the prospective deadline, keeping the recording and audit.
 
 [Offline example and limits](../Reviews/2027-01-01_Race_Engineer_004F1/README.md) · [Windows qualification](../Reviews/2027-01-01_Race_Engineer_004F1/Windows.md)
+
+## When history is held
+
+**Reserve held** or **Recovery held** means you can still follow current timing, traffic and the represented driver when those readings are valid. Treat the stint as partial. Keep your own service and driver log. A moving clock does not confirm saved history. Changing camera or reconnecting cannot approve a recovery.
+
+If the authority for an adopted record disappears, disregard its plan, visits, fuel report and reserve. Check **Race Plan** and the reserve source again. A valid local zero is deliberate. After a protected zero is withdrawn, an independent **10%** setting at **3.20 L/lap** gives **0.32 L**. A dash means the calculation is unavailable. Reconfirm any working fuel entry against current evidence.
+
+Keep Follow detached. A newly qualified open must verify withdrawn history again. Unless that happens, use the separate crew log. For **Recovery required** after withdrawal or **Unsaved**, stop edits and [preserve the evidence](#3--application-or-storage-failure). Never retry an uncertain write or use START to bypass a hold.
 
 ## Check history before using the plan
 
@@ -713,7 +721,7 @@ The 005B pair has no Apply step. After entering 25 L at 3.00 L/lap, travelling h
 
 ### Pit reserve
 
-INHERITED follows **Settings → Fuel Strategy → Pit-in Fuel Reserve**. The first tap from 12.5% selects 10% down or 15% up. LOCAL OVERRIDE ranges from 0 to 30% of one lap. Explicit 0% stays local. Tap **RESET RESERVE** to follow the setting again. Reserve alone leaves the report and amber state untouched. Recheck after a reconnect or restart because operational persistence is disabled. Keep the finish contingency and saved plan separate.
+INHERITED follows **Settings → Fuel Strategy → Pit-in Fuel Reserve**. The first tap from 12.5% selects 10% down or 15% up. LOCAL OVERRIDE ranges from 0 to 30% of one lap. An explicit 0% stays local while valid. [Recheck the source after authority loss](#when-history-is-held). Tap **RESET RESERVE** to follow the setting again. Reserve alone leaves the report and amber state untouched. Recheck after a reconnect or restart because operational persistence is disabled. Keep the finish contingency and saved plan separate.
 
 ## Choose a fuel target
 

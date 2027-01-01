@@ -1,3 +1,7 @@
+## ENGINEER 004H — Authority Loss and Monitoring Continuity Correction
+
+[004G findings](https://github.com/Lalabot77/LalaRaceAssist/pull/1059#issuecomment-8291177962) reproduced on 140dc67c. [004H portable evidence](Reviews/2027-01-01_Race_Engineer_004H/README.md) covers continued live publication and withdrawal of protected advice. Dependent candidate only. #1034 OPEN, #1059 DRAFT HOLD, #1041 isolated. Windows requalification and 004J burst performance remain outstanding. No operational acceptance, deployment or integration.
+
 ## ENGINEER 004F1 — Independent Mid-Race Recording and START FROM NOW
 
 [#1059](https://github.com/Lalabot77/LalaRaceAssist/pull/1059) DRAFT HOLD on #1040. [Cloud evidence](Reviews/2027-01-01_Race_Engineer_004F1/README.md) · [Windows transfer](Reviews/2027-01-01_Race_Engineer_004F1/Windows.md). Synthetic independent recording and detached alignment only. Host preview is monitor-only without CORE admission. Retain #1034, native durability, performance, #1072, #1073 and integrated authority gates. No installation, operational acceptance or Daytona clearance.

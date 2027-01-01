@@ -1,0 +1,236 @@
+    // Additional portable controls inside the existing disposable Engineer session.
+    if (operation=="authorityH")
+    {
+        EngineerStore.SyntheticStart = false;
+        if (args[3]=="driver") local=driver;
+        reserve=.05;
+        void DrainH(int time) { Tick(time); session.Flush(); }
+        void NearH(string field, double value)
+        {
+            check(session.Operation(field) is double currentH && Math.Abs(currentH-value)<1e-8,field+" = "+value);
+        }
+        void MonitorH(int time)
+        {
+            check(session.Available && session.Clock==time && session.Read("Overview.Driver")!=null &&
+                session.FollowKey==null && session.Record.Recovery==null && session.Record.Recording==null &&
+                !session.Record.ProtectedReserve && !session.CanPreviewStart && session.InspectRecovery()==null,
+                "independent live observation");
+        }
+        void InheritH()
+        {
+            check(Equals(session.Operation("ReserveLocal"),false),"inherited");
+            NearH("ReservePercent",10);
+            NearH("Reserve",.32);
+        }
+        if (cut=="start" || cut=="start-zero" || cut=="start-reset")
+        {
+            Restart(Now);
+            if (cut!="start")
+            {
+                check(session.AdjustFuel(session.EditToken,"ReserveDown"),"explicit zero before START");
+                if (cut=="start-reset") check(session.AdjustFuel(session.EditToken,"InheritReserve"),"explicit reset before START");
+                check(!session.Record.ProtectedReserve && session.CanPreviewStart,"preview edits stay independent");
+            }
+            reserve=.10;
+            DrainH(Now);
+            session.PrepareStart(plan);
+            var proposedH=session.InspectStart();
+            proposedH.Start.Utc=new DateTime(2027,1,31,4,12,0,DateTimeKind.Utc);
+            check(session.RequestStart(session.InspectStart("0435Z"),true),"start alignment");
+            session.Flush();
+            var undoH=session.InspectRecovery(null,true);
+            check(undoH!=null && session.Forecast!=null && session.Read("Plan.Mode")!=null,"eligible Undo and plan");
+            var idH=session.Record.Recording.Id;
+            var openedH=reader.Read(storageKey);
+            check(openedH.ProtectedReserve==(cut!="start") && openedH.PitReservePercent==(cut=="start-zero"?(int?)0:null),
+                "original, explicit zero and explicit reset retain distinct intent");
+            NearH("ReservePercent",cut=="start-zero"?0:10);
+            session.Admit=null;
+            check(session.Read("Plan.Mode")==null && session.Operation("Reserve")==null,"no stale reads between frames");
+            DrainH(Now+1);
+            MonitorH(Now+1);
+            InheritH();
+            check(session.Forecast==null && session.Runs.Count==0 && session.Read("Plan.Row1.No")==null &&
+                !session.RequestRecovery(undoH,true) && reader.Read(storageKey).Recording.Id==idH,
+                "detached working rows withdrawn, durable start preserved");
+            return;
+        }
+        Restart(0,cut!="local");
+        DrainH(1);
+        check(session.AdjustFuel(session.EditToken,cut=="nonzero" ? "ReserveUp" : "ReserveDown"),"edit reserve");
+        session.Flush();
+        if (cut=="reset")
+        {
+            check(session.AdjustFuel(session.EditToken,"InheritReserve"),"reset to inherited");
+            session.Flush();
+        }
+        if (cut=="local")
+        {
+            reserve=.10;
+            DrainH(2);
+            NearH("Reserve",0);
+            check(Equals(session.Operation("ReserveLocal"),true) && !session.Record.ProtectedReserve,
+                "legitimate memory-only zero without provider");
+            return;
+        }
+        if (cut=="follow" || cut=="load-original")
+        {
+            session.SetPlan(plan,true,true);
+            session.Flush();
+            check(session.Record.Recovery!=null,"checkpoint");
+        }
+        reserve=.10;
+        if (cut=="held-lost" || cut=="held-edit" || cut=="held-damage" || cut=="held-replace")
+        {
+            Restart(3,false);
+            MonitorH(3);
+            InheritH();
+            if(cut=="held-edit") check(session.EditFuel(session.EditToken,42,3.1),"monitor draft");
+            var headH=Directory.GetFiles(folder+".continuity","*.head").Single();
+            if(cut=="held-damage") File.AppendAllText(headH," ");
+            if(cut=="held-replace")
+            {
+                var monitorH=session;
+                Restart(4);
+                check(session.AdjustFuel(session.EditToken,"ReserveUp"),"other valid newer history");
+                session.Flush();
+                session=monitorH;
+            }
+            var proofH=File.ReadAllBytes(headH);
+            var eventH=File.ReadAllBytes(PathOf());
+            session.RecoveryAuthority=f=>epoch;
+            session.Admit=Gate;
+            DrainH(5);
+            if (cut=="held-lost") epoch++; // invalidate the grant that authorised the read
+            DrainH(6);
+            MonitorH(6);
+            if (cut=="held-edit")
+            {
+                NearH("ReservePercent",10);
+                NearH("Reserve",.31);
+            }
+            else InheritH();
+            check(proofH.SequenceEqual(File.ReadAllBytes(headH)) && eventH.SequenceEqual(File.ReadAllBytes(PathOf())),
+                "changed evidence never adopted");
+            if(cut=="held-edit") NearH("Fuel",42);
+            if(cut=="held-lost")
+            {
+                DrainH(7);
+                MonitorH(7);
+                DrainH(8);
+                check(session.Record.ProtectedReserve,"new read under matching grant");
+            }
+            return;
+        }
+        if (cut=="nonzero") // advance beyond the independent 10 percent
+        {
+            check(session.AdjustFuel(session.EditToken,"ReserveUp"),"15 percent");
+            session.Flush();
+        }
+        Restart(3);
+        check(session.Record.ProtectedReserve && session.Storage=="Local","verified cold permission");
+        NearH("ReservePercent",cut=="reset"?10:cut=="nonzero"?15:0);
+        if (cut=="follow")
+        {
+            check(session.RequestRecovery(session.InspectRecovery(),true),"eligible Resume");
+            session.Flush();
+            check(session.FollowKey!=null && session.Forecast!=null,"adopted working plan");
+        }
+        if (cut=="working")
+            check(session.EditFuel(session.EditToken,42,3.1),"independent working inputs");
+        if (cut=="reach")
+        {
+            measured=32.1;
+            DrainH(4);
+            NearH("Reach",10);
+            NearH("PitLap",11);
+            NearH("StintRemainingSec",1060);
+        }
+        if (cut=="load-original")
+        {
+            check(session.RequestRecovery(session.InspectRecovery(),true),"apply before explicit independent load");
+            session.Flush();
+        }
+        if (cut=="offline" || cut=="load-original")
+        {
+            session.SetPlan(plan,true,false);
+            session.Flush();
+        }
+        if (cut=="pending" || cut=="admitted" || cut=="replaced")
+        {
+            int receiptsH=Receipts();
+            Arm();
+            Probe.Cut="count-H";
+            Probe.Step=point=>{
+                if(point!=cut) return;
+                epoch=null;
+                Tick(4);
+            };
+            check(session.Act("Select"),"queue operation");
+            session.Flush();
+            int effectH=cut=="pending"?0:1;
+            Probe.Check(effectH,effectH,effectH,effectH);
+            check(Receipts()==receiptsH+effectH && reader.Read(storageKey).Operations.Max==(effectH==1) &&
+                session.Storage=="Unsaved","only admitted effect survives");
+            MonitorH(4);
+            InheritH();
+            return;
+        }
+        var originalH=File.ReadAllBytes(PathOf());
+        var ledgerH=File.ReadAllBytes(PathOf()+".journal");
+        var tokenH=session.EditToken;
+        if (cut=="provider") session.RecoveryAuthority=f=>epoch;
+        else if (cut=="admit")
+        {
+            session.Admit=null;
+            session.Admit=Gate;
+        }
+        else if (cut=="epoch") epoch++;
+        else if (cut=="role") {local=local==driver?2:driver;epoch++;}
+        else if (cut=="substitute") {driver=3;epoch++;}
+        else if (cut=="gap-loss") {var previous=epoch;epoch=null;session.Suspend();epoch=previous;}
+        else if (cut=="offline-gap") {session.Suspend();epoch++;}
+        else if (cut=="subject") driver=0;
+        else epoch=null;
+        if (cut=="reach")
+            check(session.Operation("Reach")==null && session.Read("Overview.FuelLine")==null &&
+                session.Operation("PitLap")==null,"withdraw before projection");
+        if(cut=="unknown") normal=0;
+        DrainH(5);
+        check(session.Record.ProtectedReserve==false && !session.ConfirmFuel(tokenH),"no stale edit");
+        if(cut!="subject") MonitorH(5);
+        if(cut=="working")
+        {
+            NearH("Fuel",42); NearH("Burn",3.1); NearH("Reserve",.31);
+            check(Equals(session.Operation("FuelDirty"),true) && session.Operation("Confirmed")==null,"draft only");
+        }
+        else if(cut=="unknown")
+            check(session.Operation("Reserve")==null && session.Operation("Reach")==null &&
+                Equals(session.Read("Overview.FuelLine"),"--"),"unknown independent rate");
+        else InheritH();
+        if (cut=="offline" || cut=="load-original") check(session.Forecast!=null && session.Read("Plan.Mode")!=null,"local offline plan retained");
+        if (cut=="follow") check(session.Forecast==null && session.Runs.Count==0,"withdraw protected forecast");
+        if (cut=="reach")
+        {
+            NearH("Reach",9); NearH("PitLap",10); NearH("StintRemainingSec",954);
+            check(((string)session.Read("Overview.FuelLine")).Contains("LAP 10"),"fresh Overview");
+        }
+        driver=1;
+        normal=3.2;
+        for (int stepH=6;stepH<=9;stepH++)
+        {
+            epoch=stepH%2==0?(long?)null:stepH;
+            camera=stepH%2;
+            DrainH(stepH);
+            MonitorH(stepH);
+        }
+        check(originalH.SequenceEqual(File.ReadAllBytes(PathOf())) &&
+            ledgerH.SequenceEqual(File.ReadAllBytes(PathOf()+".journal")),"no implicit restore or write");
+        generation++;
+        DrainH(10);
+        DrainH(11);
+        check(session.Record.ProtectedReserve && session.Storage=="Local" && session.FollowKey==null,
+            "new generation validated original history, detached");
+        NearH("ReservePercent",cut=="reset"?10:cut=="nonzero"?15:0);
+        return;
+    }

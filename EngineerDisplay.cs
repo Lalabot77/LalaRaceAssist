@@ -148,6 +148,11 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 if (key == "Storage") return Storage;
+                if (!HistoryVisible && (key.StartsWith("Plan.", StringComparison.Ordinal) ||
+                    key.StartsWith("History.", StringComparison.Ordinal) || key == "Message" ||
+                    key == "Overview.FuelLine" || key == "Overview.FuelDetail" || key == "Overview.Check" ||
+                    key == "Overview.Box" || key == "Overview.Remaining" || key == "Overview.FuelDue" ||
+                    key == "Overview.Severity")) return null;
                 if (key.StartsWith("Plan.", StringComparison.Ordinal)) return PlanValue(key);
                 if (_visitPending && (key.StartsWith("History.", StringComparison.Ordinal) ||
                     key.EndsWith(".ThreeDeltaSec", StringComparison.Ordinal) ||

@@ -191,7 +191,7 @@ namespace LaunchPlugin
             var undo = alignment ? _state.InspectRecovery(null, true) : null;
             StartOptions.Visibility = _state.CanPreviewStart ? Visibility.Visible : Visibility.Collapsed;
             StartOptions.IsEnabled = !_state.BusyRecording;
-            RecordingStatus.Text = (_state.Storage == "Local" && record?.Recording == null && record?.Recovery == null ?
+            RecordingStatus.Text = (record != null && _state.Storage == "Local" && record.Recording == null && record.Recovery == null ?
                 "NORMAL RECORDING · " : "") + _state.HistoryStatus + (record?.Recording == null ? "" : "   /   " + record.Recording.Summary) +
                 (_state.SeparateHistory ? "   /   Earlier file isolated, read-only" : "") +
                 (_state.Storage == "Unsaved" ? "   /   " + _state.RecoveryMessage : "");
@@ -307,16 +307,17 @@ namespace LaunchPlugin
                     _feedbackToken = null;
                     if (!ready) _edit = null;
                 }
-                var record = _state.Record;
+                var record = _state.HistoryVisible ? _state.Record : null;
                 bool teamVisible = _state.Read("Team") != null;
                 Identity.Text = teamVisible ? Read("Team") + "    " + Read("Overview.Driver") : "RACE ENGINEER";
                 Clock.Text = teamVisible ? Read("RaceRemaining") : "—";
                 Status.Text = teamVisible ? _state.HistoryStatus.ToUpperInvariant() + "     /     " + Op("FuelSource") +
                     "     /     TEAM POINTS   " + Read("Points") : "WAITING FOR A VERIFIED RACE ENTRY";
                 // With no callbacks the view can age out before the session sees the gap.
-                if (_state.FollowExpired)
+                if (!_state.HistoryVisible || _state.FollowExpired || (_state.Forecast == null && Schedule.ItemsSource != null))
                 {
-                    DriftLabel.Text = "Follow unavailable · observations expired";
+                    DriftLabel.Text = !_state.HistoryVisible || _state.FollowExpired ?
+                        "Follow unavailable · review current authority" : _state.Drift;
                     Schedule.ItemsSource = null;
                     PlanResult.Text = "";
                     _trial = null;
@@ -328,7 +329,12 @@ namespace LaunchPlugin
                     if (Schedule.ItemsSource != _state.Runs && _state.Forecast != null) ShowSchedule();
                 }
                 LiveControls.IsEnabled = ready;
-                RefreshService(ready);
+                if (record == null)
+                {
+                    _reviewRevision = -1;
+                    ServiceReview.Visibility = Visibility.Collapsed;
+                }
+                else RefreshService(ready);
                 RefreshRecovery(record);
                 Amount.Text = Op("Fuel") + " L";
                 Rate.Text = Op("Burn", "0.00") + " L/lap";
@@ -340,7 +346,7 @@ namespace LaunchPlugin
                 Anchor.Foreground = attention ? Brushes.Orange : Brushes.LightGray;
                 ConfirmFuel.Foreground = attention ? Brushes.Orange : Brushes.White;
                 ConfirmFuel.IsEnabled = Flag("CanConfirm");
-                ReserveStatus.Text = "Pit reserve   " + Op("ReservePercent","0.####") + "%   /   " +
+                ReserveStatus.Text = !ready ? "Pit reserve unavailable" : "Pit reserve   " + Op("ReservePercent","0.####") + "%   /   " +
                     Op("Reserve","0.00") + " L   ·   " + (Flag("ReserveLocal") ? "LOCAL" : "INHERITED");
                 Quantity.IsReadOnly = !Flag("FuelEditable") || Op("FuelSource") == "MEASURED";
                 Burn.IsReadOnly = !Flag("FuelEditable");
