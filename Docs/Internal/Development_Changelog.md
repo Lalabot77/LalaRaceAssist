@@ -1,3 +1,7 @@
+## C CORE 033B — Pit Command Containment and Independent Observation Preservation
+
+Both user-facing and internal · [#903](https://github.com/Lalabot77/LalaRaceAssist/issues/903) / #1069. Withhold plugin service and custom sends at action entry and transport, retire pending automation locally and show a warning. Keep native observation, DATA and capture independent. [Qualification limits](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#core-033b-containment). No release notes.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 Internal only · Updated [programme assignments and checkpoint](Programme_Consolidation_012/Programme_Status.md#task-allocation) and [integration evidence](Programme_Consolidation_012/Integration/034B.md) after activation and #1067. No product or installation change.

@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+033B · Names and tooltips remain for compatibility. A configured slot or visible control conveys no dispatch permission. `PIT CMD UNAVAILABLE` is command feedback. DATA still selects the calculation basis.
+
 Racing DEV · [Pit Debrief on restart](Racing_DEV_023A.md) uses the existing pending and final wording. No tooltip, control or binding changes.
 
 Racing DEV · LIVE car and track can appear at Go to Grid before a driver sample. A temporary session has no restart recovery. SimHub Replay can show calculated values without permanent learning. No new control, binding or tooltip string.

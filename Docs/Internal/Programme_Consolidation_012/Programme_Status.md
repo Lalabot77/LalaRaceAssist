@@ -1,5 +1,7 @@
 # Programme status · 31 December 2026
 
+**C CORE 033B — Pit Command Containment and Independent Observation Preservation · OWNER REVIEW** · [Cloud restart](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8286397482) supersedes the consolidation restriction below for individually commissioned Cloud work. [#903](https://github.com/Lalabot77/LalaRaceAssist/issues/903) and #1069 remain open. No integration, command or operational release.
+
 **Racing DEV governance ACTIVE · CORE 023A1 integrated on DEV · C CORE 034B OWNER REVIEW.** [023A1 checkpoint](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8241068656) · [Current matrix](Integration/034B.md). **Commissioning restricted to Dev Control consolidation.** [#1060 main publication](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8230743452) · [#1065 first DEV checkpoint](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8231375457) · [Owner activation](https://github.com/Lalabot77/LalaRaceAssist/issues/881#issuecomment-8231598393). Shared plugin work starts from the explicitly approved DEV checkpoint and targets `codex/881-racing-dev`. Hold further intake until CORE has separate integration authority and records the verified result on #881. Independent WORKFLOW retains its own scope. Keep all nine production holds. No Daytona acceptance.
 
 ## Task allocation
@@ -8,7 +10,7 @@ Use this table and the latest #881 decision at commissioning and closeout. They 
 
 |Workstream|Current and assigned work|Next independent|
 |---|---|---|
-|CORE|034B administration proposals only. 034C inventory complete. Desktop preservation and 034D laptop inventory independently allocated. 030G/H complete within scope. #1067 integrated offline. P1 031A and 033A–C await commissioning. Preserve 031B, conservative 032, 026J and profile gates.|035 reserved for finish integrity|
+|CORE|034B administration proposals only. 034C inventory complete. Desktop preservation and 034D laptop inventory independently allocated. 030G/H complete within scope. #1067 integrated offline. 031A returned for review. 033A offline accepted, 033B candidate in review, 033C awaits separate authority. Preserve 031B, conservative 032, 026J and profile gates.|035 reserved for finish integrity|
 |STRATEGY|019M evidence held. 020A present on DEV. Prioritise 020B service investigation and independent representative learning review. Preserve #972, #1013 and Algarve.|021|
 |ENGINEER|004F offline accepted. 004F1 START FROM NOW approved on #1059 but uncommissioned, then 004G and priority 008. Preserve 006A. 007 requirements and design may continue independently.|009|
 |DASH|#1015 separate. Preserve #1018 → #1038 → #1053. 004 shelved, 006 cosmetics deferred. 005D depends on 032. 007 H2H depends on 031A. Prioritise control availability and navigation.|Check #881 before any number beyond 007|

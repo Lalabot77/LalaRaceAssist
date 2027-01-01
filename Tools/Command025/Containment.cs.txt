@@ -1,0 +1,217 @@
+using System;
+using System.Reflection;
+using System.Threading.Tasks;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        bool _eventMarkerPressed;
+        int _eventMarkerPressCount;
+        readonly System.Diagnostics.Stopwatch _eventMarkerCooldownTimer = new System.Diagnostics.Stopwatch();
+        const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        void Silent()
+        {
+            Check(trace == "" && waits == 0 && enter == -1 && firstChar == -1, "transport reached");
+        }
+
+        void Denied()
+        {
+            var engine = _pitCommandEngine;
+            Silent();
+            Check(engine.Active && engine.DisplayText == "PIT CMD UNAVAILABLE" &&
+                engine.SeverityText == "Warning" && engine.LastRaw == "" &&
+                !string.IsNullOrEmpty(engine.LastAction) && !engine.FuelSetMaxToggleState, "incorrect denial");
+            Check(!_pitFuelControlEngine.AutoArmed && _pitFuelControlEngine.Source == PitFuelControlSource.Stby &&
+                _pitFuelControlEngine.Mode != PitFuelControlMode.Auto &&
+                _pitTyreControlEngine.Mode != PitTyreControlMode.Auto, "armed");
+        }
+
+        void Routes()
+        {
+            window = () => { throw new Exception("window lookup"); };
+            beforeSlot = () => { throw new Exception("custom text read"); };
+            var actions = new Action[] {
+                PitClearAll, PitClearTyres, PitToggleFuel, PitFuelSetZero, PitFuelSetMax,
+                PitFuelAdd1, PitFuelRemove1, PitFuelAdd10, PitFuelRemove10, PitToggleTyresAll,
+                PitToggleFastRepair, PitToggleAutoFuel, PitWindshield, PitFuelAdd, PitFuelRemove,
+                PitToggleTiresAll, PitFuelControlSetPush, PitFuelControlSetNorm, PitFuelControlSetSave,
+                PitFuelControlSourceCycle, PitFuelControlModeCycle, PitFuelControlSetMax,
+                PitTyreControlModeCycle, PitTyreControlSetDry, PitTyreControlSetWet,
+                PitTyreControlSetAuto, PitTyreControlSetOff
+            };
+            foreach (Action action in actions)
+                for (int i = 0; i < 2; i++)
+                {
+                    _pitCommandEngine.ResetFeedbackState();
+                    action();
+                    Denied();
+                }
+            for (int i = 1; i <= 10; i++)
+            {
+                TriggerCustomMessageSlot(i);
+                Check(_pitCommandEngine.LastAction == $"CustomMessage{i:00}", "slot");
+                Denied();
+            }
+            Check(!TryPreparePitAction(out var send, out var valid) && send == null && valid == null, "prepared");
+            foreach (PitCommandTransportMode mode in Enum.GetValues(typeof(PitCommandTransportMode)))
+            {
+                foreach (PitCommandAction kind in Enum.GetValues(typeof(PitCommandAction)))
+                {
+                    Check(!_pitCommandEngine.Execute(kind, PluginManager, 0, mode, first), "built-in");
+                    Denied();
+                }
+                Check(!_pitCommandEngine.ExecuteCustomMessage("slot", "#clear", "SUCCESS", mode), "custom");
+                Denied();
+                Check(!_pitCommandEngine.ExecuteRawPitCommand("MAX", "#fuel +500$", "SENT", mode, first, true), "exclusive");
+                Denied();
+            }
+            Check(!SendPitFuelControlCommand("lap", "#fuel 9$", "SET"), "fuel");
+            Check(!SendPitTyreControlCommand("weather", "#t tc 2", "SET"), "tyre");
+            Denied();
+        }
+
+        // Seed stale controller state independently of the blocked action handlers.
+        void Seed()
+        {
+            var f = _pitFuelControlEngine;
+            typeof(PitFuelControlEngine).GetProperty("IsAutoModeActive", Hidden).SetValue(f, true);
+            typeof(PitFuelControlEngine).GetProperty("AutoArmed").SetValue(f, true);
+            typeof(PitFuelControlEngine).GetProperty("Source").SetValue(f, PitFuelControlSource.Push);
+            typeof(PitFuelControlEngine).GetMethod("QueueOwnedMirrorExpectation", Hidden)
+                .Invoke(f, new object[] { 8, true });
+            typeof(PitTyreControlEngine).GetProperty("Mode").SetValue(_pitTyreControlEngine, PitTyreControlMode.Auto);
+            typeof(PitTyreControlEngine).GetField("_autoPendingInitialEvaluation", Hidden).SetValue(_pitTyreControlEngine, true);
+        }
+
+        void Retired()
+        {
+            foreach (var name in new[] { "_hasPendingOwnedRequestedFuelLitres", "_hasPendingOwnedFuelFillEnabled" })
+                Check(!(bool)typeof(PitFuelControlEngine).GetField(name, Hidden).GetValue(_pitFuelControlEngine), name);
+            Check(!(bool)typeof(PitTyreControlEngine).GetField("_autoPendingInitialEvaluation", Hidden)
+                .GetValue(_pitTyreControlEngine), "delayed evaluation");
+            Check(!_pitFuelControlEngine.AutoArmed && _pitTyreControlEngine.Mode != PitTyreControlMode.Auto, "intent");
+            Silent();
+        }
+
+        void Lifecycle()
+        {
+            var f = _pitFuelControlEngine;
+            var t = _pitTyreControlEngine;
+            f.ModeCycle();
+            t.SetAuto();
+            Check(f.Mode != PitFuelControlMode.Auto && t.Mode != PitTyreControlMode.Auto, "controller entry");
+            f.SetDataPlan();
+            f.OnTelemetryTick();
+            failure = "window";
+            foreach (Action cancel in new Action[] { PitFuelControlModeCycle, PitClearAll, PitTyreControlSetOff, PitFuelControlSetSave })
+            {
+                Seed();
+                cancel();
+                Denied();
+                Retired();
+            }
+            failure = null;
+            fuel.TargetPushLitres = 9;
+            Seed();
+            f.OnLapCross();
+            t.OnTelemetryTick();
+            Retired();
+            Seed();
+            fuel.TelemetryRequestedFuelLitres = 3;
+            fuel.TelemetryFuelFillEnabled = false;
+            f.OnTelemetryTick();
+            tyre.HasTireServiceSelection = tyre.IsTireServiceSelected = tyre.HasRequestedCompound = true;
+            tyre.RequestedCompound = 1;
+            t.OnTelemetryTick();
+            Retired();
+            Check(t.Mode == PitTyreControlMode.Wet && f.Mode == PitFuelControlMode.Off &&
+                f.Data == PitFuelControlData.Plan && _pitCommandEngine.DisplayText == "PIT CMD UNAVAILABLE", "native mirror");
+            tyre.RequestedCompound = 0;
+            tyre.WeatherDeclaredWet = true;
+            fuel.TelemetryFuelFillEnabled = true;
+            f.OnTelemetryTick();
+            t.OnTelemetryTick();
+            Check(t.Mode == PitTyreControlMode.Dry && f.Mode == PitFuelControlMode.Man, "manual truth");
+            Seed();
+            Resume(false);
+            f.OnLapCross();
+            t.OnTelemetryTick();
+            Retired();
+            Action delayed = () => Check(!_pitCommandEngine.ExecuteRawPitCommand("old", "#fuel 8$", "SET",
+                PitCommandTransportMode.DirectMessageOnly, first), "old ticket");
+            foreach (string key in new[] { Y+"WeekendInfo.SessionID", Y+"WeekendInfo.SubSessionID", T+"SessionNum", Row+"UserID" })
+            {
+                object old = PluginManager[key];
+                PluginManager[key] = 0;
+                Observe(14);
+                Check(!Ticket.HasValue || key == T+"SessionNum", "authority");
+                Routes();
+                PluginManager[key] = old;
+                Observe(15);
+                delayed();
+                f.OnLapCross();
+                t.OnTelemetryTick();
+                Retired();
+            }
+            PluginManager[Y+"WeekendInfo.SessionID"] = PluginManager[Y+"WeekendInfo.SubSessionID"] = 0;
+            Observe(15.1);
+            Check(!Ticket.HasValue, "zero pair");
+            Routes();
+            PluginManager[Y+"WeekendInfo.SessionID"] = 51;
+            PluginManager[Y+"WeekendInfo.SubSessionID"] = 52;
+            Observe(15.2);
+            Check(Ticket.HasValue, "positive replacement");
+            delayed();
+            foreach (var key in new[] { G+"Spectating", T+"IsReplayPlaying" })
+            {
+                PluginManager[key] = true;
+                Observe(15.3);
+                Check(!Ticket.HasValue, key);
+                Routes();
+                PluginManager[key] = false;
+                Observe(15.4);
+            }
+            PluginManager[Row+"UserID"] = 8;
+            Observe(15.5);
+            Check(!Ticket.HasValue, "relief");
+            Routes();
+            PluginManager[Row+"UserID"] = 7;
+            Observe(15.6);
+            delayed();
+            Observe(16, true);
+            Routes();
+            Observe(17);
+            Routes();
+            Check(Ticket.HasValue, "reconnect");
+            fuel.IracingAutoFuelEnabled = true;
+            f.OnTelemetryTick();
+            f.OnLapCross();
+            Retired();
+            Parallel.For(0, 32, i => { PitFuelControlModeCycle(); PitTyreControlSetAuto(); PitClearAll(); });
+            Denied();
+            EventMarker();
+            Check(_eventMarkerPressed && _eventMarkerPressCount == 1, "MARK");
+            Check(ResolvePropertySnapshotGroup("Pit.Command.Active") == "PitPitExit" &&
+                  ResolvePropertySnapshotGroup("Debug.Host.CommandEligible") == "RawDebug" &&
+                  ResolvePropertySnapshotGroup("Fuel.Refuel.DataMode") == "FuelStrategy", "snapshot");
+        }
+
+        static void Main()
+        {
+            Check(!PitCommandEngine.DispatchAvailable, "availability");
+            var p = new Probe();
+            p.Routes();
+            // Invoke the final stage directly, including with current positive authority.
+            object[] args = { p.first, "#clear", null, true };
+            Check(!(bool)typeof(PitCommandEngine).GetMethod("TryPostMessageChatCommand", Hidden)
+                .Invoke(p._pitCommandEngine, args) && (string)args[2] == "unavailable" && !(bool)args[3], "final barrier");
+            p.Lifecycle();
+            var restarted = new Probe(false);
+            restarted.Retired();
+            restarted.Routes();
+            Console.WriteLine("033B PASS " + checks + " checks, zero windows, posts or waits");
+        }
+    }
+}

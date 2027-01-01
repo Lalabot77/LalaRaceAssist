@@ -191,6 +191,12 @@ namespace LaunchPlugin
 
         public void ModeCycle(Func<string, string, string, bool> send = null)
         {
+            if (!PitCommandEngine.DispatchAvailable)
+            {
+                CancelCommandIntent();
+                return;
+            }
+
             LogActionEntry("ModeCycle");
             if (TryApplySuppressedState())
             {
@@ -303,8 +309,29 @@ namespace LaunchPlugin
         public void CycleData() => SetData(Data == PitFuelControlData.Live ? PitFuelControlData.Plan : PitFuelControlData.Live, "Pit.FuelControl.CycleData");
         public void SetPlan() => SetData(PitFuelControlData.Plan, "Pit.FuelControl.SetPlan");
 
+        // Do not reset DATA or forget the last native MFD observation.
+        internal void CancelCommandIntent()
+        {
+            IsAutoModeActive = false;
+            AutoArmed = false;
+            Source = PitFuelControlSource.Stby;
+            LastSentFuelLitres = -1;
+            TargetLitres = 0;
+            TargetText = "0L";
+            OverrideActive = false;
+            _maxOverrideArmed = false;
+            _suppressManualOverrideUntilUtc = DateTime.MinValue;
+            ClearPendingOwnedMirrorExpectations();
+        }
+
         public void OnLapCross()
         {
+            if (!PitCommandEngine.DispatchAvailable)
+            {
+                CancelCommandIntent();
+                return;
+            }
+
             if (TryApplySuppressedState())
             {
                 LogActionBlockedVerboseDebug("OnLapCross", "suppressed:" + ResolveSuppressionReason(_snapshotProvider()));
@@ -351,6 +378,7 @@ namespace LaunchPlugin
 
         public void OnTelemetryTick()
         {
+            if (!PitCommandEngine.DispatchAvailable) CancelCommandIntent();
             RefreshDerivedState();
             var snapshot = _snapshotProvider();
 

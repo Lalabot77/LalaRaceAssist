@@ -114,6 +114,12 @@ namespace LaunchPlugin
 
         public void SetAuto()
         {
+            if (!PitCommandEngine.DispatchAvailable)
+            {
+                CancelCommandIntent();
+                return;
+            }
+
             Mode = PitTyreControlMode.Auto;
             _autoPendingInitialEvaluation = true;
             _autoLastDesiredWet = null;
@@ -121,8 +127,19 @@ namespace LaunchPlugin
             _logger?.Invoke("[LalaPlugin:PitTyreControl] mode=AUTO reason=driver-action command=none");
         }
 
+        internal void CancelCommandIntent()
+        {
+            if (Mode == PitTyreControlMode.Auto)
+                Mode = _hasLastTruthMode ? _lastTruthMode : PitTyreControlMode.Off;
+            _autoPendingInitialEvaluation = false;
+            _autoLastDesiredWet = null;
+            _settleUntilUtc = DateTime.MinValue;
+            _sendFailureHoldUntilUtc = DateTime.MinValue;
+        }
+
         public void OnTelemetryTick()
         {
+            if (!PitCommandEngine.DispatchAvailable) CancelCommandIntent();
             var snapshot = _snapshotProvider();
             if (snapshot == null)
             {

@@ -20,7 +20,7 @@ def member(src, name):
     return result
 
 
-def build(out):
+def build(out, contained):
     def src(name):
         return (ROOT / (name + ".cs")).read_text(encoding="utf-8-sig")
 
@@ -28,7 +28,8 @@ def build(out):
         (out / (name + ".cs")).write_text(code, encoding="utf-8")
 
     launch = src("LalaLaunch")
-    members = """ExecutePitCommand SendPitFuelControlCommand SendPitTyreControlCommand
+    members = """RejectPitAction PitToggleFuel SendPitFuelToggleCommand ExecutePitCommand
+                 SendPitFuelControlCommand SendPitTyreControlCommand
                  ResolvePitCommandTransportMode PitFuelControlSetPush PitFuelControlSetSave PitFuelControlSetNorm
                  PitFuelControlModeCycle PitFuelControlSourceCycle TryPreparePitAction TriggerCustomMessageSlot""".split()
     members += """PitFuelControlSetMax ReadPitFuelMaxSnapshot NormalizeSessionTypeName
@@ -41,11 +42,13 @@ def build(out):
                  'this.AddAction("Pit.FuelControl.SetMax", (a, b) => PitFuelControlSetMax());']:
         if launch.count(mark) != 1:
             raise ValueError(mark)
-    actions = [re.findall(r"^        public void " + name + r"\(\) => .*;$", launch, re.M)[0]
-               for name in ("PitClearAll", "PitToggleAutoFuel", "PitFuelSetMax", "PitFuelSetZero")]
-    actions.extend(re.findall(r"^        public void PitTyreControl.*$", launch, re.M))
-    if len(actions) != 9:
-        raise ValueError("Review tyre entry points")
+    if contained:
+        members += ["EventMarker", "RegisterEventMarkerPress", "ResolvePropertySnapshotGroup"]
+        if launch.count('AttachCore("Debug.Host.CommandEligible", () => PitCommandEngine.DispatchAvailable && _driverAuthority.CommandGeneration().HasValue);') != 1:
+            raise ValueError("Review published eligibility")
+    actions = re.findall(r"^        public void Pit\w+\(\) (?:=> |\{ if ).*$", launch, re.M)
+    if len(actions) != 20:
+        raise ValueError("Review built-in, alias and tyre entry points: " + str(actions))
     emit("Actions", "using System; using SimHub.Plugins; namespace LaunchPlugin { partial class Probe {\n" +
          re.search(r"private const double FuelNoiseEps = [^;]+;", launch).group() + "\n" +
          "\n".join(actions + [member(launch, name) for name in members]) + "\n}}")
@@ -82,8 +85,15 @@ def build(out):
             code = code.replace("using System.Windows.Forms;", "").replace("Thread.Sleep(", "Probe.Wait(")
         if any(token in code for token in ["user32", "DllImport", "extern bool", "SendInput(", "Process.Get"]):
             raise ValueError("Native path in " + name)
+        if name == "PitCommandEngine" and not contained:
+            # Historical positive control only after native imports and lookup are absent.
+            code = once(code, "DispatchAvailable => false;", "DispatchAvailable => true;")
         emit(name, code.replace("DateTime.UtcNow", "Clock.UtcNow"))
-    emit("Probe", (HERE / "Command.cs.txt").read_text(encoding="utf-8"))
+    probe = (HERE / "Command.cs.txt").read_text(encoding="utf-8")
+    if contained:
+        probe = once(probe, "static void Main()", "static void LegacyMain()")
+        emit("Containment", (HERE / "Containment.cs.txt").read_text(encoding="utf-8"))
+    emit("Probe", probe)
     versions = subprocess.check_output(["dotnet", "--list-sdks"], text=True).splitlines()
     version, root = next(v for v in reversed(versions) if v.startswith("8.0.")).split(" [", 1)
     sdk = Path(root.rstrip("]")) / version
@@ -100,5 +110,7 @@ def build(out):
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="command024b-") as directory:
-        build(Path(directory))
+    for contained in (True, False):
+        print("033B containment" if contained else "025C inert positive control only", flush=True)
+        with tempfile.TemporaryDirectory(prefix="command024b-") as directory:
+            build(Path(directory), contained)
