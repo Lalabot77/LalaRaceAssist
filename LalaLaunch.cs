@@ -8342,7 +8342,7 @@ namespace LaunchPlugin
             AttachCore(baseName + ".LiveDeltaToBestSec", () => participantGetter()?.LiveDeltaToBestSec ?? 0.0);
             AttachCore(baseName + ".LastLapColor", () => participantGetter()?.LastLapColor ?? string.Empty);
             AttachCore(baseName + ".LastLapDeltaToPlayerSec", () => participantGetter()?.LastLapDeltaToPlayerSec ?? 0.0);
-            AttachCore(baseName + ".LiveGapSec", () => participantGetter()?.LiveGapSec ?? 0.0);
+            AttachCore(baseName + ".LiveGapSec", () => participantGetter()?.LiveGapSec ?? double.NaN);
             AttachCore(baseName + ".ActiveSegment", () => participantGetter()?.ActiveSegment ?? 0);
             AttachCore(baseName + ".LapRef", () => participantGetter()?.LapRef ?? 0);
 
@@ -12497,6 +12497,7 @@ namespace LaunchPlugin
             // --- MASTER GUARD CLAUSES ---
             if (Settings == null || pluginManager == null)
             {
+                _h2hEngine?.Reset();
                 PushLiveSnapshotIdentity(string.Empty, string.Empty, false, string.Empty, false, string.Empty, false, 0);
                 _pitStopsRequiredByFuelValid = false;
                 ClearPitLimiterAndRunwayExports();
@@ -12518,10 +12519,12 @@ namespace LaunchPlugin
             if (_leagueClassOpponentsRefreshPending)
             {
                 _opponentsEngine?.Reset();
+                _h2hEngine?.Reset();
                 _leagueClassOpponentsRefreshPending = false;
             }
             if (!data.GameRunning || data.NewData == null)
             {
+                _h2hEngine?.Reset();
                 PushLiveSnapshotIdentity(string.Empty, string.Empty, false, string.Empty, false, string.Empty, false, 0);
                 SessionType = 0;
                 SessionTypeName = "UNKNOWN";
@@ -13008,14 +13011,14 @@ namespace LaunchPlugin
                     sessionTimeSec);
                 if (_h2hEngine != null)
                 {
-                    var previousRaceAhead = _h2hEngine.Outputs?.Race?.Ahead;
-                    var previousRaceBehind = _h2hEngine.Outputs?.Race?.Behind;
-                    var raceAheadSelector = BuildH2HRaceSelector(pluginManager, _opponentsEngine?.Outputs?.Ahead1, previousRaceAhead);
-                    var raceBehindSelector = BuildH2HRaceSelector(pluginManager, _opponentsEngine?.Outputs?.Behind1, previousRaceBehind);
+                    var raceAheadSelector = BuildH2HRaceSelector(_opponentsEngine?.Outputs?.Ahead1);
+                    var raceBehindSelector = BuildH2HRaceSelector(_opponentsEngine?.Outputs?.Behind1);
 
-                    string playerTrackClassColor = _carSaEngine?.Outputs?.PlayerSlot?.ClassColor ?? string.Empty;
-                    var trackAheadSelector = BuildH2HTrackSelector(_carSaEngine.Outputs.AheadSlots, playerTrackClassColor);
-                    var trackBehindSelector = BuildH2HTrackSelector(_carSaEngine.Outputs.BehindSlots, playerTrackClassColor);
+                    // CarSA can still have nearby cars while the player's last progress is frozen.
+                    string playerTrackClassColor = GetH2HTrackPlayerColor(pluginManager, _carSaEngine.Outputs,
+                        playerCarIdx, carIdxTrackSurface);
+                    var trackAheadSelector = BuildH2HTrackSelector(pluginManager, _carSaEngine.Outputs.AheadSlots, playerTrackClassColor);
+                    var trackBehindSelector = BuildH2HTrackSelector(pluginManager, _carSaEngine.Outputs.BehindSlots, playerTrackClassColor);
 
                     double h2hClassSessionBestLapSec = ComputeH2HClassSessionBestLapSec(pluginManager, playerCarIdx);
 
@@ -13082,6 +13085,7 @@ namespace LaunchPlugin
             }
             else
             {
+                _h2hEngine?.Reset();
                 ResetClassLeaderExports();
                 ResetClassBestExports();
             }
@@ -20689,7 +20693,19 @@ namespace LaunchPlugin
             return delta;
         }
 
-        private H2HEngine.TargetSelector BuildH2HTrackSelector(CarSASlot[] slots, string playerClassColor)
+        private string GetH2HTrackPlayerColor(PluginManager pluginManager, CarSAOutputs cars, int playerCarIdx, int[] surfaces)
+        {
+            if (!cars.Valid || ReadCarIdxInt(surfaces, playerCarIdx, -1) < 0
+                || !TryGetCarIdentityFromSessionInfo(pluginManager, playerCarIdx, out _, out string number, out string color)
+                || string.IsNullOrWhiteSpace(number)
+                || NormalizeClassColorHex(color) != NormalizeClassColorHex(cars.PlayerSlot?.ClassColor))
+            {
+                return string.Empty;
+            }
+            return color;
+        }
+
+        private H2HEngine.TargetSelector BuildH2HTrackSelector(PluginManager pluginManager, CarSASlot[] slots, string playerClassColor)
         {
             string normalizedPlayerClassColor = NormalizeClassColorHex(playerClassColor);
             if (slots == null || slots.Length == 0 || string.IsNullOrWhiteSpace(normalizedPlayerClassColor))
@@ -20700,7 +20716,7 @@ namespace LaunchPlugin
             for (int i = 0; i < slots.Length; i++)
             {
                 CarSASlot slot = slots[i];
-                if (slot == null || !slot.IsValid || !slot.IsOnTrack || slot.CarIdx < 0)
+                if (slot == null || !slot.IsValid || !slot.IsOnTrack || slot.DebugBlinkHeld || slot.CarIdx < 0)
                 {
                     continue;
                 }
@@ -20714,126 +20730,63 @@ namespace LaunchPlugin
                     continue;
                 }
 
+                // A resolved slot can keep cosmetics across a driver change or a missing row.
+                // Confirm the selected index only. Never search for a different car by number.
+                string identityKey = MakeH2HIdentityKey(slotClassColor, slot.CarNumber);
+                if (string.IsNullOrWhiteSpace(identityKey)
+                    || !TryGetCarIdentityFromSessionInfo(pluginManager, slot.CarIdx, out string name, out string number, out string color)
+                    || identityKey != MakeH2HIdentityKey(color, number))
+                {
+                    return default(H2HEngine.TargetSelector);
+                }
+
                 double trackGapSec = slot.GapTrackSec;
                 bool hasTrackGapSec = !double.IsNaN(trackGapSec) && !double.IsInfinity(trackGapSec);
 
                 return new H2HEngine.TargetSelector
                 {
+                    Selection = H2HEngine.TargetSelection.Live,
                     CarIdx = slot.CarIdx,
-                    IdentityKey = MakeH2HIdentityKey(slotClassColor, slot.CarNumber),
-                    Name = slot.Name ?? string.Empty,
+                    IdentityKey = identityKey,
+                    Name = name ?? string.Empty,
                     CarNumber = slot.CarNumber ?? string.Empty,
                     ClassColor = NormalizeH2HClassColor(slotClassColor),
                     UserID = slot.UserID > 0 ? slot.UserID : 0,
                     PositionInClass = GetEffectivePositionInClassForPublishedContext(slot.CarIdx, slot.PositionInClass),
                     RequiresLiveGapSecOverride = true,
                     HasLiveGapSecOverride = hasTrackGapSec,
-                    LiveGapSecOverride = hasTrackGapSec ? trackGapSec : 0.0
+                    LiveGapSecOverride = hasTrackGapSec ? trackGapSec : double.NaN
                 };
             }
 
             return default(H2HEngine.TargetSelector);
         }
 
-        private H2HEngine.TargetSelector BuildH2HRaceSelector(PluginManager pluginManager, OpponentsEngine.OpponentTargetOutput current, H2HEngine.H2HParticipantOutput previousOutput)
+        private H2HEngine.TargetSelector BuildH2HRaceSelector(OpponentsEngine.OpponentTargetOutput current)
         {
-            string identityKey = MakeH2HIdentityKey(current?.ClassColor, current?.CarNumber);
-            string name = current?.Name ?? string.Empty;
-            string carNumber = current?.CarNumber ?? string.Empty;
-            string classColor = NormalizeH2HClassColor(current?.ClassColor);
-            int positionInClass = current != null ? current.PositionInClass : 0;
-            int userId = current != null ? current.UserID : 0;
-            bool sameIdentityAsPrevious = previousOutput != null
-                && !string.IsNullOrWhiteSpace(previousOutput.IdentityKey)
-                && string.Equals(previousOutput.IdentityKey, identityKey, StringComparison.Ordinal);
-
-            if (string.IsNullOrWhiteSpace(identityKey))
+            // Opponents already binds identity and CarIdx in one update. A second lookup by
+            // number or a previous side's index can silently substitute another occupant.
+            if (current == null || (current.IsValid ? current.CarIdx < 0 : current.CarIdx != -1))
             {
                 return default(H2HEngine.TargetSelector);
             }
 
-            if (string.IsNullOrWhiteSpace(name) && previousOutput != null && string.Equals(previousOutput.IdentityKey, identityKey, StringComparison.Ordinal))
+            string key = MakeH2HIdentityKey(current.ClassColor, current.CarNumber);
+            if (string.IsNullOrWhiteSpace(key))
             {
-                name = previousOutput.Name ?? string.Empty;
-            }
-
-            if (string.IsNullOrWhiteSpace(carNumber) && previousOutput != null && string.Equals(previousOutput.IdentityKey, identityKey, StringComparison.Ordinal))
-            {
-                carNumber = previousOutput.CarNumber ?? string.Empty;
-            }
-
-            if (string.IsNullOrWhiteSpace(classColor) && previousOutput != null && string.Equals(previousOutput.IdentityKey, identityKey, StringComparison.Ordinal))
-            {
-                classColor = NormalizeH2HClassColor(previousOutput.ClassColor);
-            }
-
-            if (positionInClass <= 0 && previousOutput != null && string.Equals(previousOutput.IdentityKey, identityKey, StringComparison.Ordinal))
-            {
-                positionInClass = previousOutput.PositionInClass;
-            }
-
-            if (userId <= 0 && previousOutput != null && string.Equals(previousOutput.IdentityKey, identityKey, StringComparison.Ordinal))
-            {
-                userId = previousOutput.UserID;
-            }
-
-            if (current != null && !current.IsValid)
-            {
-                return new H2HEngine.TargetSelector
-                {
-                    CarIdx = -1,
-                    IdentityKey = identityKey,
-                    Name = name,
-                    CarNumber = carNumber,
-                    ClassColor = NormalizeH2HClassColor(classColor),
-                    UserID = userId > 0 ? userId : 0,
-                    PositionInClass = positionInClass > 0 ? positionInClass : 0
-                };
-            }
-
-            int carIdx = -1;
-            if (TryResolveCarIdxByIdentityKey(pluginManager, identityKey, out int resolvedCarIdx))
-            {
-                carIdx = resolvedCarIdx;
-                if (carIdx >= 0 && carIdx < _carSaClassPositionByIdx.Length && _carSaClassPositionByIdx[carIdx] > 0)
-                {
-                    positionInClass = GetEffectivePositionInClassForPublishedContext(carIdx, _carSaClassPositionByIdx[carIdx]);
-                }
-            }
-            else if (TryResolveH2HRaceCarIdxFromCarSa(identityKey, carNumber, name, out resolvedCarIdx))
-            {
-                carIdx = resolvedCarIdx;
-                if (carIdx >= 0 && carIdx < _carSaClassPositionByIdx.Length && _carSaClassPositionByIdx[carIdx] > 0)
-                {
-                    positionInClass = GetEffectivePositionInClassForPublishedContext(carIdx, _carSaClassPositionByIdx[carIdx]);
-                }
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    name = ResolveH2HNameFromCarSaCarIdx(resolvedCarIdx);
-                }
-                if (string.IsNullOrWhiteSpace(carNumber))
-                {
-                    carNumber = ResolveH2HCarNumberFromCarSaCarIdx(resolvedCarIdx);
-                }
-                if (string.IsNullOrWhiteSpace(classColor))
-                {
-                    classColor = ResolveH2HClassColorFromCarSaCarIdx(resolvedCarIdx);
-                }
-            }
-            else if (sameIdentityAsPrevious && previousOutput != null && previousOutput.CarIdx >= 0)
-            {
-                carIdx = previousOutput.CarIdx;
+                return default(H2HEngine.TargetSelector);
             }
 
             return new H2HEngine.TargetSelector
             {
-                CarIdx = carIdx,
-                IdentityKey = identityKey,
-                Name = name,
-                CarNumber = carNumber,
-                ClassColor = NormalizeH2HClassColor(classColor),
-                UserID = userId > 0 ? userId : 0,
-                PositionInClass = positionInClass > 0 ? positionInClass : 0
+                Selection = current.IsValid ? H2HEngine.TargetSelection.Live : H2HEngine.TargetSelection.Held,
+                CarIdx = current.CarIdx,
+                IdentityKey = key,
+                Name = current.Name ?? string.Empty,
+                CarNumber = current.CarNumber,
+                ClassColor = NormalizeH2HClassColor(current.ClassColor),
+                UserID = current.UserID,
+                PositionInClass = current.IsValid ? current.PositionInClass : 0
             };
         }
 
@@ -20847,251 +20800,7 @@ namespace LaunchPlugin
             return fallbackPositionInClass > 0 ? fallbackPositionInClass : 0;
         }
 
-        private bool TryResolveH2HRaceCarIdxFromCarSa(string identityKey, string requestedCarNumber, string requestedName, out int carIdx)
-        {
-            carIdx = -1;
-            if (string.IsNullOrWhiteSpace(identityKey) || _carSaEngine?.Outputs == null)
-            {
-                return false;
-            }
-
-            int matchedCarIdx = -1;
-            bool exactIdentityMatched = false;
-            int boundedFallbackMatches = 0;
-
-            if (TryResolveH2HRaceCarIdxFromCarSaSlots(_carSaEngine.Outputs.AheadSlots, identityKey, requestedCarNumber, requestedName, ref matchedCarIdx, ref exactIdentityMatched, ref boundedFallbackMatches))
-            {
-                carIdx = matchedCarIdx;
-                return true;
-            }
-
-            if (TryResolveH2HRaceCarIdxFromCarSaSlots(_carSaEngine.Outputs.BehindSlots, identityKey, requestedCarNumber, requestedName, ref matchedCarIdx, ref exactIdentityMatched, ref boundedFallbackMatches))
-            {
-                carIdx = matchedCarIdx;
-                return true;
-            }
-
-            if (!exactIdentityMatched && matchedCarIdx >= 0 && boundedFallbackMatches == 1)
-            {
-                carIdx = matchedCarIdx;
-                return true;
-            }
-
-            return false;
-        }
-
-        private static bool TryResolveH2HRaceCarIdxFromCarSaSlots(CarSASlot[] slots, string identityKey, string requestedCarNumber, string requestedName, ref int matchedCarIdx, ref bool exactIdentityMatched, ref int boundedFallbackMatches)
-        {
-            if (slots == null || string.IsNullOrWhiteSpace(identityKey))
-            {
-                return false;
-            }
-
-            string normalizedRequestedCarNumber = NormalizeH2HCarNumber(requestedCarNumber);
-            string normalizedRequestedName = NormalizeH2HDriverName(requestedName);
-            bool requireNameMatch = !string.IsNullOrWhiteSpace(normalizedRequestedName);
-
-            for (int i = 0; i < slots.Length; i++)
-            {
-                CarSASlot slot = slots[i];
-                if (slot == null || !slot.IsValid || slot.CarIdx < 0)
-                {
-                    continue;
-                }
-
-                string slotIdentityKey = MakeStaticH2HIdentityKey(slot.ClassColor, slot.CarNumber);
-                if (string.Equals(slotIdentityKey, identityKey, StringComparison.Ordinal))
-                {
-                    matchedCarIdx = slot.CarIdx;
-                    exactIdentityMatched = true;
-                    return true;
-                }
-
-                if (string.IsNullOrWhiteSpace(normalizedRequestedCarNumber))
-                {
-                    continue;
-                }
-
-                if (!string.Equals(NormalizeH2HCarNumber(slot.CarNumber), normalizedRequestedCarNumber, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                if (requireNameMatch && !string.Equals(NormalizeH2HDriverName(slot.Name), normalizedRequestedName, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                matchedCarIdx = slot.CarIdx;
-                boundedFallbackMatches++;
-                if (boundedFallbackMatches > 1)
-                {
-                    matchedCarIdx = -1;
-                }
-            }
-
-            return false;
-        }
-
-        private static string NormalizeH2HCarNumber(string carNumber)
-        {
-            return string.IsNullOrWhiteSpace(carNumber) ? string.Empty : carNumber.Trim();
-        }
-
-        private static string NormalizeH2HDriverName(string name)
-        {
-            return string.IsNullOrWhiteSpace(name) ? string.Empty : name.Trim().ToUpperInvariant();
-        }
-
-        private string ResolveH2HNameFromCarSaCarIdx(int carIdx)
-        {
-            if (_carSaEngine?.Outputs == null || carIdx < 0)
-            {
-                return string.Empty;
-            }
-
-            if (TryFindCarSaSlotByCarIdx(_carSaEngine.Outputs.AheadSlots, carIdx, out CarSASlot aheadSlot))
-            {
-                return aheadSlot.Name ?? string.Empty;
-            }
-
-            if (TryFindCarSaSlotByCarIdx(_carSaEngine.Outputs.BehindSlots, carIdx, out CarSASlot behindSlot))
-            {
-                return behindSlot.Name ?? string.Empty;
-            }
-
-            return string.Empty;
-        }
-
-        private string ResolveH2HCarNumberFromCarSaCarIdx(int carIdx)
-        {
-            if (_carSaEngine?.Outputs == null || carIdx < 0)
-            {
-                return string.Empty;
-            }
-
-            if (TryFindCarSaSlotByCarIdx(_carSaEngine.Outputs.AheadSlots, carIdx, out CarSASlot aheadSlot))
-            {
-                return aheadSlot.CarNumber ?? string.Empty;
-            }
-
-            if (TryFindCarSaSlotByCarIdx(_carSaEngine.Outputs.BehindSlots, carIdx, out CarSASlot behindSlot))
-            {
-                return behindSlot.CarNumber ?? string.Empty;
-            }
-
-            return string.Empty;
-        }
-
-        private string ResolveH2HClassColorFromCarSaCarIdx(int carIdx)
-        {
-            if (_carSaEngine?.Outputs == null || carIdx < 0)
-            {
-                return string.Empty;
-            }
-
-            if (TryFindCarSaSlotByCarIdx(_carSaEngine.Outputs.AheadSlots, carIdx, out CarSASlot aheadSlot))
-            {
-                return NormalizeH2HClassColor(aheadSlot.ClassColor);
-            }
-
-            if (TryFindCarSaSlotByCarIdx(_carSaEngine.Outputs.BehindSlots, carIdx, out CarSASlot behindSlot))
-            {
-                return NormalizeH2HClassColor(behindSlot.ClassColor);
-            }
-
-            return string.Empty;
-        }
-
-        private static bool TryFindCarSaSlotByCarIdx(CarSASlot[] slots, int carIdx, out CarSASlot match)
-        {
-            match = null;
-            if (slots == null || carIdx < 0)
-            {
-                return false;
-            }
-
-            for (int i = 0; i < slots.Length; i++)
-            {
-                CarSASlot slot = slots[i];
-                if (slot == null || slot.CarIdx != carIdx)
-                {
-                    continue;
-                }
-
-                match = slot;
-                return true;
-            }
-
-            return false;
-        }
-
-        private bool TryResolveCarIdxByIdentityKey(PluginManager pluginManager, string identityKey, out int carIdx)
-        {
-            carIdx = -1;
-            if (pluginManager == null || string.IsNullOrWhiteSpace(identityKey))
-            {
-                return false;
-            }
-
-            string[] parts = identityKey.Split(new[] { ':' }, 2);
-            if (parts.Length != 2)
-            {
-                return false;
-            }
-
-            string classColor = parts[0];
-            string carNumber = parts[1];
-            string requestedKey = MakeH2HIdentityKey(classColor, carNumber);
-            if (string.IsNullOrWhiteSpace(requestedKey))
-            {
-                return false;
-            }
-
-            return TryResolveCarIdxByIdentityFromDriversTable(pluginManager, requestedKey, out carIdx);
-        }
-
-        private bool TryResolveCarIdxByIdentityFromDriversTable(PluginManager pluginManager, string requestedKey, out int carIdx)
-        {
-            carIdx = -1;
-            for (int i = 1; i <= 64; i++)
-            {
-                string basePath = $"DataCorePlugin.GameRawData.SessionData.DriverInfo.Drivers{i:00}";
-                int candidateCarIdx = GetInt(pluginManager, $"{basePath}.CarIdx", int.MinValue);
-                if (candidateCarIdx == int.MinValue)
-                {
-                    continue;
-                }
-
-                string candidateCarNumber = GetString(pluginManager, $"{basePath}.CarNumber") ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(candidateCarNumber))
-                {
-                    int numberRaw = GetInt(pluginManager, $"{basePath}.CarNumberRaw", int.MinValue);
-                    if (numberRaw != int.MinValue)
-                    {
-                        candidateCarNumber = numberRaw.ToString(CultureInfo.InvariantCulture);
-                    }
-                }
-
-                string candidateClassColor = GetCarClassColorHex(pluginManager, $"{basePath}.CarClassColor");
-                string candidateKey = MakeH2HIdentityKey(candidateClassColor, candidateCarNumber);
-                if (string.Equals(candidateKey, requestedKey, StringComparison.OrdinalIgnoreCase))
-                {
-                    carIdx = candidateCarIdx;
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-
-        private string MakeH2HIdentityKey(string classColor, string carNumber)
-        {
-            return MakeStaticH2HIdentityKey(classColor, carNumber);
-        }
-
-        private static string MakeStaticH2HIdentityKey(string classColor, string carNumber)
+        private static string MakeH2HIdentityKey(string classColor, string carNumber)
         {
             string normalizedClassColor = NormalizeH2HClassColor(classColor);
             if (string.IsNullOrWhiteSpace(normalizedClassColor))

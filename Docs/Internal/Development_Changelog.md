@@ -1,3 +1,7 @@
+## C CORE 031A — Racing DEV H2H Target Selection and Withdrawal Integrity Reconciliation (#1050)
+
+Both user-facing and internal. [CORE 031A](../../Tools/H2H031A/README.md) withdraws unsupported Race and Track rivals, preserves real index zero, keeps qualified Race cosmetics only and distinguishes unavailable gaps from measured zero. Track verifies cached slot identity against the current driver row. No new export or dashboard package change. DASH 007 / #1071 retains renderer qualification.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 Internal only · Updated [programme assignments and checkpoint](Programme_Consolidation_012/Programme_Status.md#task-allocation) and [integration evidence](Programme_Consolidation_012/Integration/034B.md) after activation and #1067. No product or installation change.

@@ -3,9 +3,7 @@
 > Product name: **Traffic Awareness / Race Awareness**. Technical implementation name: **H2H**. Contract warning: do not rename SimHub exports/actions, persisted settings, dashboard JSON contracts, profile/preset schema fields, or code contracts from documentation wording alone.
 
 
-Validated against commit: HEAD
-Last updated: 2026-06-06
-Branch: work
+[CORE 031A offline qualification and native gates](../../../Tools/H2H031A/README.md)
 
 ## Purpose
 Head-to-Head is a standalone dash-facing comparison subsystem that publishes two concurrent export families:
@@ -42,25 +40,31 @@ H2H sector publication is intentionally simple:
   - `1..6 = current active segment`
 
 ## Target behavior
+
+A default selector has no selection, even though its integer field is zero. Both families require explicit owner selection, a colour and car number forming an identity key, a non-self index and usable player and target lap progress. Either participant can occupy index zero. Names and positive user IDs improve presentation but cannot establish selection by themselves.
+
 ### H2HTrack
-- Scans CarSA ahead/behind slots and uses the nearest valid, on-track, same-class local track target.
-- `LiveGapSec` uses the selected CarSA slot `Gap.TrackSec` magnitude so H2HTrack matches Track SA directional track-loop semantics instead of recomputing a separate full race-progress gap. If the selected slot has no finite `Gap.TrackSec`, H2HTrack publishes the existing safe zero live-gap value rather than falling back to the old independent formula.
-- Can be more volatile than race mode because local on-track slots can swap as nearby cars change.
-- When the selected track target changes, H2H immediately republishes `S1..S6State` / `S1..S6DeltaSec` from the new target's existing CarSA cache if present. If the new target has no cached value for a sector, that sector naturally publishes `empty`/`0`. There is no bind-clear rebuild window.
-- Short CarSA blink holds can keep slot identity/cosmetics visible through brief NotInWorld/invalid-LapDistPct gaps, but held slots publish `IsOnTrack=false` and are not eligible as live H2HTrack timing selectors; H2HTrack clears/inactivates live timing until a valid on-track selector is available again.
+- Use the nearest valid, on-track, non-held CarSA slot matching the existing normalized player colour filter. An incomplete selected identity withdraws that side. This physical filter makes no assertion about native race membership.
+- Invalid CarSA output or an absent or out-of-world player surface withdraws Track selection. CarSA may keep its own blink cosmetics independently.
+- CarSA may retain resolved slot cosmetics while the current driver row disappears or changes. Verify the player number and colour at the current player index and match the selected slot key against current DriverInfo at that exact index. A missing or conflicting row withdraws the side. Publish the current name on a match. This uses the existing CarSA identity reader without another search by car number, inferred membership or changes to the physical slots.
+- The selected slot supplies the magnitude of `Gap.TrackSec`. Missing directional evidence leaves the gap unavailable. DASH should show a dash for an unavailable gap and genuine zero for a measured zero. Guard time conversion even on hidden items. Native rendering remains open under [#1071](https://github.com/Lalabot77/LalaRaceAssist/issues/1071).
 
 ### H2HRace
-- Uses Opponents class-ahead / class-behind identity as the race selector input.
-- Availability follows Opponents selector publication scope (live opponent sessions such as Practice, Qualifying/Open Qualify, Lone Qualify, and Race). If Opponents clears selector identity, `H2HRace.*` naturally clears/inactivates.
-- Continues to track the selected identity even when that car is no longer nearby, provided the identity can still be resolved to a live `CarIdx`.
-- If direct session-info identity lookup misses for a known race target, H2H can use a narrow local live-session fallback by probing current CarSA slots: exact normalized H2H identity remains the first path, then a bounded car-number fallback can recover the live `CarIdx` when the nearby CarSA slot has the same car number and, when available, the same resolved driver name even if class-color identity differs. Selector ownership still stays in Opponents.
-- If the identity stays the same but the resolved `CarIdx` changes, the published `S1..S6State` / `S1..S6DeltaSec` outputs switch immediately to the newly resolved car's CarSA cache contents. If no cached sector exists yet, the row shows `empty`/`0` naturally.
-- If same-identity reverse resolution blips for a tick, H2H keeps the previous `CarIdx` binding/state instead of forcing a false selector reset.
-- Short Opponents blink holds can keep the same race selector identity through brief NotInWorld/invalid-LapDistPct gaps. H2H does not own that hold; when Opponents publishes a held telemetry-stale target as not live-valid, H2H preserves identity/cosmetics with `CarIdx=-1` and live timing/gap validity falls false. If Opponents intentionally clears the race selector after hold expiry, H2H clears/inactivates the race target instead of reviving a stale previous identity.
-- If the target identity genuinely cannot currently be resolved, the identity/cosmetic fields can remain latched while `Valid` falls false.
+- Take the index, identity and effective rank together from the current `Opp.Ahead1` or `Opp.Behind1`. Never rebind by nearby car number or reuse a previous side's index, name or rank.
+- Opponents can explicitly retain an identity during a brief telemetry loss. Only a complete held identity with `IsValid=false` and `CarIdx=-1` can keep cosmetics while player context remains usable. The hold has no live position, timing or comparison. Expiry clears the side.
+- Race keeps the existing lap-progress gap calculation and lap scale. Unresolved membership can withdraw Race while an independent physical Track selection remains available.
+
+### Withdrawal and comparison
+Loss of evidence clears the affected row on that update. `Valid=false`, `CarIdx=-1`, blank identity (except the hold above), rank zero, white lap colour, cleared lap, pace, segment and sector outputs, and an unavailable gap replace the previous values. Player PB and LapRef remain independent. A different index, key or user ID starts fresh H2H lap timing. CarSA still owns the current per-index timing and sector cache.
+
+Disconnect and session reset clear H2H. A player change or backwards session clock discards H2H history before reading the new sample. An invalid clock prevents live comparison. A forward jump alone does not identify a seek.
+
+An empty row alone cannot establish first or last place. Confirm a boundary from complete independent order evidence. If a consumer needs a reason code for absence versus unresolved selection, that requires separately approved owner evidence and an export.
 
 ## Numeric semantics
 - `PositionInClass = 0` when unavailable.
+- `LiveGapSec` remains a double. Both families publish `NaN` for an unavailable gap, including a cleared row. Display only a finite value on a valid side. Zero is a valid measured gap. `Valid` alone cannot establish gap availability.
+- Check positive last laps on both sides before comparing pace. A cleared delta and a genuine tie can both be zero. Use sector states and both participants' timing evidence for sector comparisons.
 - `H2HTrack.Ahead/Behind.LiveGapSec` preserves the existing positive display convention by publishing `abs(selected CarSA Gap.TrackSec)`. This remains the direct directional TrackSec baseline in this phase: `Car.*.Gap.RelativeSec` retains its visual/proximity contract, while `Car.Ahead01P/Behind01P.Gap.Sec` now reconcile checkpoint precision onto TrackSec's direction/lap branch without changing H2HTrack consumption.
 - Published `PositionInClass` for `H2HRace.*` and `H2HTrack.*` now includes both target rows and `Player.*` rows, and follows effective/live race-order semantics when available (RaceProgress-first context from Opponents), with local selector/native fallback only when effective context is unavailable.
 - `LiveDeltaToBestSec = 0` when insufficient data exists.
