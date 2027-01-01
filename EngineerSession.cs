@@ -126,6 +126,7 @@ namespace LaunchPlugin
             get
             {
                 if (_failed) return "Unsaved · " + (_store?.Blocked == true ? "history read-only" : "check history");
+                if (!HistoryVisible) return "MONITOR ONLY · authority unavailable";
                 if (_startOnly) return _committing ? "Saving · not yet recorded" :
                     _store.Previous == null ? "History read-only · MONITOR ONLY · no local recording" :
                     "History read-only · MONITOR ONLY · prior file isolated";
@@ -219,6 +220,10 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
+                // Observe withdrawal before dropping the last eligible frame. An
+                // unchanged, still-qualified interval can survive a short gap.
+                if (_historyEpoch > 0 && !_heldTransaction.HasValue && _lastObservation?.Fresh == true &&
+                    !AuthorityFor(_lastObservation).HasValue) RevokeHistory();
                 _decision++;
                 EndObservation(EngineerFuelResult.Interrupted);
                 InterruptRecovery();
@@ -245,6 +250,10 @@ namespace LaunchPlugin
         private void Open(EngineerFrame f, string folder)
         {
             Suspend();
+            ForgetRecoveryPlan();
+            BindHistory(null);
+            _heldTransaction = null;
+            _monitorEdited = _startReset = false;
             _successorOf = null;
             _startOnly = false;
             _start = null;
@@ -286,25 +295,66 @@ namespace LaunchPlugin
             Progress = null;
         }
 
+        // An event on disk and the live monitor have different lifetimes. Never
+        // promote the result of a previously held read when a provider appears.
+        private Guid? _heldTransaction;
+        private double _heldProgress;
+        private bool _heldRecording, _monitorEdited;
+        private long? _historyEpoch;
+        private void BindHistory(long? epoch) => _historyEpoch = epoch;
+
+        // A removed delegate cannot revive its old interval by being reinstalled.
+        // Zero is a local veto only. AuthorityFor accepts positive provider epochs.
+        private void RevokeHistory()
+        {
+            if (_historyEpoch.HasValue) _historyEpoch = 0;
+        }
+
+        // Between observations withhold dependent values until the next Update
+        // can replace the protected record and publish independent inputs.
+        internal bool HistoryVisible => !_historyEpoch.HasValue || _heldTransaction.HasValue ||
+            (Available && AuthorityFor(_lastObservation).HasValue);
+
         private bool Loaded(EngineerFrame f, double? progress)
         {
+            if (_loading == null && _heldTransaction.HasValue && !_monitorEdited &&
+                progress >= _heldProgress && Admit != null && !_ending)
+            {
+                var epoch = AuthorityFor(f, _heldRecording);
+                if (epoch.HasValue)
+                {
+                    BindHistory(epoch);
+                    var store = _store;
+                    string key = Record.Key;
+                    bool CurrentStore() { lock (Sync) return store == _store && !_monitorEdited; }
+                    _loading = _tail.ContinueWith(_ => store.Read(key, current: CurrentStore),
+                        System.Threading.Tasks.TaskScheduler.Default);
+                    _tail = _loading;
+                }
+            }
             if (_loading == null) return true;
-            if (!_loading.IsCompleted) return false;
+            if (!_loading.IsCompleted) return _heldTransaction.HasValue;
             try
             {
                 var saved = _loading.GetAwaiter().GetResult();
-                if (saved.Through > f.Time) throw new InvalidDataException();
+                if (saved.Through > f.Time || (_heldTransaction.HasValue &&
+                    (_monitorEdited || saved.Transaction != _heldTransaction))) throw new InvalidDataException();
                 if (saved.Recording != null || saved.Recovery != null || saved.ProtectedReserve)
                 {
                     var epoch = AuthorityFor(f, saved.Recording != null);
                     if (Admit == null || !epoch.HasValue || !progress.HasValue ||
                         progress < saved.Recording?.Progress || progress < saved.Recovery?.Progress)
                     {
-                        // Independent joins can monitor with an empty event. The load
-                        // inhibits writes until a qualified publication arrives.
-                        Storage = saved.Recording != null || saved.Recovery != null ? "Recovery held" : "Reserve held";
-                        return saved.Recording != null || saved.Recovery != null;
+                        _store.Stop();
+                        _heldTransaction = saved.Transaction;
+                        _heldRecording = saved.Recording != null;
+                        _heldProgress = Math.Max(saved.Recording?.Progress ?? 0, saved.Recovery?.Progress ?? 0);
+                        _loading = null;
+                        BindHistory(null);
+                        Storage = _heldRecording || saved.Recovery != null ? "Recovery held" : "Reserve held";
+                        return true;
                     }
+                    BindHistory(epoch);
                     if (saved.ProtectedReserve) saved.ReserveEpoch = epoch;
                     if (Available)
                     {
@@ -326,8 +376,10 @@ namespace LaunchPlugin
             {
                 RecoveryMessage = _store.Hold ?? (ex is IOException ? "Storage busy or inaccessible" : "Reconciliation required");
                 _store = null;
+                BindHistory(null);
                 Storage = "Recovery required";
             }
+            _heldTransaction = null;
             _loading = null;
             return true;
         }
@@ -353,15 +405,36 @@ namespace LaunchPlugin
 
         // Set only by isolated qualification fixtures. The same provider owns
         // every protected snapshot, including reserve changes within recovery.
-        internal Func<EngineerWrite, EngineerFrame, IEngineerAdmission> Admit { private get; set; }
+        private Func<EngineerWrite, EngineerFrame, IEngineerAdmission> _admit;
+        internal Func<EngineerWrite, EngineerFrame, IEngineerAdmission> Admit
+        {
+            private get => _admit;
+            set
+            {
+                lock (Sync)
+                {
+                    if (_admit != value) RevokeHistory();
+                    _admit = value;
+                }
+            }
+        }
         private bool _ending;
         private double _savedThrough;
         private EngineerCheckpoint _successorOf;
 
+        private bool _startReset;
         private bool ProtectReserve()
         {
             var epoch = QualifiedEpoch();
             if (Admit == null || !epoch.HasValue) return false;
+            if (_startOnly)
+            {
+                // Keep a deliberate reset distinct from untouched inheritance.
+                // Only the separately acknowledged START can bind or save it.
+                _startReset = !_reservePercent.HasValue;
+                return false;
+            }
+            BindHistory(epoch);
             Record.ReserveEpoch = epoch;
             Record.ProtectedReserve = true;
             Record.PitReservePercent = _reservePercent;
@@ -371,7 +444,7 @@ namespace LaunchPlugin
         private void Save(EngineerCheckpoint retired = null, long? epoch = null)
         {
             var store = _store;
-            if (_startOnly || store == null || _loading != null || _ending || store.Blocked) return;
+            if (_startOnly || store == null || _loading != null || _heldTransaction.HasValue || _ending || store.Blocked) return;
             bool protect = Record.Recording != null || Record.Recovery != null || Record.ProtectedReserve || Admit != null;
             if (protect)
             {
@@ -505,6 +578,52 @@ namespace LaunchPlugin
             }, System.Threading.Tasks.TaskScheduler.Default);
         }
 
+        // Never cancel an irreversible admission. Retire the session's reference
+        // first so neither Suspend nor the old writer can publish to the monitor.
+        private bool WithdrawHistory(EngineerFrame f, double? next, bool lane)
+        {
+            bool continuous = !lane && _lane == false && !_gap && _lastObservation?.Fresh == true &&
+                f.Active == _lastObservation.Active && f.Local == _lastObservation.Local &&
+                f.Player == _lastObservation.Player && f.Driving == _lastObservation.Driving &&
+                f.Spectating == _lastObservation.Spectating && f.Time >= Clock && f.Time - Clock <= 2 &&
+                next >= Progress && next - Progress < .5 && !_skewSince.HasValue;
+            bool keepQuantity = continuous && _pendingQuantity.HasValue &&
+                (_workingBurn.HasValue || !Ops.Burn.HasValue);
+            bool keepBurn = continuous && _dirty && _workingBurn.HasValue;
+            _store.Stop();
+            _store = null;
+            _failed |= !_tail.IsCompleted;
+            BindHistory(null);
+            _successorOf = null;
+            _start = null;
+            _startOnly = false;
+            Suspend();
+            ForgetRecoveryPlan();
+            WithdrawGuidance(false);
+            _returning = false;
+            ClearFollowContext();
+            ForecastRevision++;
+            _driver = _lap = _eligibleCrossing = null;
+            _lane = null;
+            _observedEntry = _canAssume = _dismissPit = false;
+            _exitProgress = _laneFuel = _skewSince = null;
+            _excludeLap = true;
+            if (Record.ProtectedReserve) _reservePercent = null;
+            Record = new EngineerEvent { Key = Record.Key };
+            if (!keepQuantity)
+            {
+                ClearPending();
+                _workingFuel = _workingAt = null;
+            }
+            if (!keepBurn) _workingBurn = null;
+            _dirty = keepQuantity || keepBurn;
+            _fromReport = false;
+            _editGeneration++;
+            Storage = "Recovery required";
+            RecoveryMessage = "History held · reopen with qualified authority";
+            return _dirty;
+        }
+
         private static object Indexed(Func<string, object> read, string field, int index)
         {
             var a = read(EngineerContext.T + field) as Array;
@@ -532,22 +651,19 @@ namespace LaunchPlugin
                     Open(f, folder);
                 double? next = lap.HasValue && pct >= 0 && pct < 1 ? lap + pct : null;
                 if (!Loaded(f, next)) return;
-                if (Record.Recording != null && (!AuthorityFor(f).HasValue || f.Time < Record.Through))
+                bool keepWorking = false;
+                if (!_heldTransaction.HasValue &&
+                    (Record.Recording != null || Record.Recovery != null || Record.ProtectedReserve))
                 {
-                    Suspend();
-                    _store.Stop();
-                    _store = null;
-                    Record = new EngineerEvent { Key = Record.Key };
-                    _reservePercent = _driver = null;
-                    _returning = false;
-                    Storage = "Recovery required";
-                    RecoveryMessage = "Recording held · reopen with qualified authority";
-                }
-                if (Record.Recovery != null && (!AuthorityFor(f).HasValue || f.Time < Record.Through ||
-                    (_returning && !(next >= Record.Recovery.Progress))))
-                {
-                    Suspend();
-                    return;
+                    if (Admit == null || !AuthorityFor(f).HasValue ||
+                        (Record.Recording != null && f.Time < Record.Through))
+                        keepWorking = WithdrawHistory(f, next, lane);
+                    else if (Record.Recovery != null && (f.Time < Record.Through ||
+                        (_returning && !(next >= Record.Recovery.Progress))))
+                    {
+                        Suspend();
+                        return;
+                    }
                 }
                 // A silent host can resume with an advancing clock and no stale callback.
                 if (_lastObservation?.Fresh == false) Suspend();
@@ -605,7 +721,7 @@ namespace LaunchPlugin
                         if (withdraw) _published = null;
                     }
                 }
-                if (reset) BreakAnchor();
+                if (reset && !keepWorking) BreakAnchor();
                 if (lane && _lane != true && _published != null)
                 {
                     foreach (string side in new[] { "Ahead.", "Behind." })

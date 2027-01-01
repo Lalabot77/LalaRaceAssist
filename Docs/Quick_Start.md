@@ -1,6 +1,6 @@
 # Quick Start
 
-Race Engineer 004F1 candidate · Joining mid-race offers [a monitor-only preview](Features/Race_Engineer_Guide.md#joining-a-race-in-progress) when eligible. Protected recording still requires separate authority. On a history fault or **Unsaved**, stop edits and [preserve event history and independent evidence separately](Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Operational recovery remains disabled.
+Race Engineer 004H candidate · [Held history](Features/Race_Engineer_Guide.md#when-history-is-held) still allows valid live monitoring. Recheck fuel and reserve after any interruption. Joining mid-race offers [a monitor-only preview](Features/Race_Engineer_Guide.md#joining-a-race-in-progress) when eligible. Protected recording still requires separate authority. On a history fault or **Unsaved**, stop edits and [preserve event history and independent evidence separately](Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Operational recovery remains disabled.
 
 **Engineer 005B candidate** · [Tap the centre value](Features/Race_Engineer_Guide.md#confirm-fuel-by-touch) on Screen 10. Set burn first if both values are unknown. Grey means confirmation is unavailable. Verify the source and press CONFIRM FUEL only for a genuine report. RETURN and WIDGETS keep the edits. Check the reserve after reconnecting.
 

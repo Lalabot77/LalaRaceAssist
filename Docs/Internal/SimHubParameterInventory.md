@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+004H · [Authority loss](../Subsystems/Race_Engineer.md#004h--authority-loss-and-monitoring) allows live timing and traffic during Reserve held or Recovery held. RE.Storage can indicate Recovery required or Unsaved after withdrawal. Dependent values can be unavailable until recalculated. Property Snapshot list reviewed: yes. Existing RE.* routing to CarOppH2H is unchanged.
+
 004F1 · [Independent recording](../Subsystems/Race_Engineer.md#004f1--independent-mid-race-recording) reuses RE.Storage. Recovery required includes preview-only first use. A qualified recording uses Local only after both receipts. Held cold history can coexist with fresh monitoring. Property Snapshot list reviewed: yes. Existing RE.* selection in CarOppH2H covers the route. No new keys or actions.
 
 004F · [Continuity](../Subsystems/Race_Engineer.md#004f--restoration-continuity) refines the WPF header only. RE.Storage retains Local, Recovery required and Unsaved for verified, held and failed storage respectively. Property Snapshot list reviewed: yes. Existing RE.* → CarOppH2H in ResolvePropertySnapshotGroup covers these values. No new fields, actions or routing.

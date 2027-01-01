@@ -1,6 +1,6 @@
 # Lala Race Assist Plugin
 
-Race Engineer 004F1 candidate · Joining mid-race offers [a monitor-only preview](Docs/Features/Race_Engineer_Guide.md#joining-a-race-in-progress) when eligible. Protected recording still requires separate authority. On a history fault or **Unsaved**, stop edits and [preserve event history and independent evidence separately](Docs/Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Operational recovery remains disabled.
+Race Engineer 004H candidate · [Held history](Docs/Features/Race_Engineer_Guide.md#when-history-is-held) still allows valid live monitoring. Recheck fuel and reserve after any interruption. Joining mid-race offers [a monitor-only preview](Docs/Features/Race_Engineer_Guide.md#joining-a-race-in-progress) when eligible. Protected recording still requires separate authority. On a history fault or **Unsaved**, stop edits and [preserve event history and independent evidence separately](Docs/Features/Race_Engineer_Guide.md#3--application-or-storage-failure). Operational recovery remains disabled.
 
 [ENGINEER 005B · Fuel confirmation](Docs/Reviews/2026-12-28_Race_Engineer_005B/README.md) · [Operator steps](Docs/Features/Race_Engineer_Guide.md#confirm-fuel-by-touch). Match the DLL and tablet. Edits affect estimates immediately. Confirm reports separately. Offline draft #1030 on HOLD.
 
