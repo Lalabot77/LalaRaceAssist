@@ -1,0 +1,15 @@
+# WORKFLOW 004EA · Decision before implementation
+
+Continue [004DA](https://github.com/Lalabot77/LalaRaceAssist/commit/3196839874fafa03d03dee8db41f8dcfe8450361) independently. The frozen card and event reducer in Test-Director.html already own active time, attempts and results. The 004C readers retain original timestamps, record locations and hashes. Their optional proximity links cannot establish an objective outcome. The 004B numeric input is a synthetic exercise. Keep that path separate.
+
+## Bounded design
+
+- Use a local, synthetic replay manifest. Only read named basenames in an explicitly selected fixture directory through browser File System Access. Poll while that choice is active. Where directory handles are unavailable, accept an explicit batch of files through the same ingestion path. No recursive listing, unrestricted paths, native watcher, listener or new Windows permission. The companion continues to provide only input, voice and display.
+- Reuse the documented Monitor, Snapshot, SessionTrace and counted Debug/Dash parsers. Read bounded file versions. Commit complete rows only and retain a content cursor and stable record references in the ledger. Newline termination and a matching manifest hash gate a complete fixture. Handle incomplete writes and inaccessible files conservatively. Retain conflicting versions for review.
+- Raw exports lack a universal run ID. Bind explicit fixture session and generation to the campaign and define disjoint UTC windows per point. A replay ACK opens that window. Evaluate freshness against its recorded close, never today's browser time. The log needs an explicit UTC offset. Lap traces lack reliable UTC. Treat a counted receipt, a latch echo and a one-shot file separately. Rolling capture can coincide. No latch-duration assumption or production command.
+- Add typed rules to the existing editor and a new library/session version. Recompute decisions during ledger replay. A completed verdict stays frozen, with separate reasoned revisions and late evidence review. Only sealed unambiguous input may justify PASS. A missing event cannot prove absence. Sampled intervals cannot prove continuous state.
+- Use two bounded rotating browser storage entries for recovery. Preserve the last valid generation if publication fails. Store ledger and cursor together. Restore only on explicit request, held and disarmed, without pending END or speech. Retain portable JSON independently. Browser storage is local to the profile and origin and may be unavailable or evicted. No native durability claim.
+
+## Producer review
+
+[LalaLaunch.cs](../../LalaLaunch.cs) writes UTC one-shot filenames with simulator seconds, rolling UTC columns and the 15-column MonitorSystem header. It registers Fuel.LiveFuelPerLap_Stable, Pit.Box.ElapsedSec and Debug.EventMarkerPressed. Counted Debug receipts and Dash messages are distinct. [SessionSummaryLogger.cs](../../SessionSummaryLogger.cs) owns the nine-field lap trace. [Evidence.md](Evidence.md) describes exact layouts, unavailable values and CORE limitations. The manifest is a WORKFLOW fixture contract, never a production format.

@@ -141,8 +141,9 @@ summary{color:var(--blue);cursor:pointer}
 <div id="notice" role="alert"></div>
 <div class="line"><small id="context"></small><small id="state"></small></div>
 <article id="assistPanel" hidden></article>
-<div id="content"></div>
+<article id="feed" hidden></article><input type="file" multiple hidden id="batch"><div id="content"></div>
 <div id="log"></div>
+<div class="row block"><button id="storage">Local recovery</button><button id="recover" hidden>Recover checkpoint</button><span class="amber" id="durability"></span></div>
 <p class="muted">MARK records a local annotation only. No SimHub receipt, Snapshot, telemetry or simulator response. Save a session file before closing.</p>
 </main>
 <input hidden type="file" accept=".json,application/json" id="file">
@@ -267,7 +268,11 @@ function uniqueIds(list,max){
  }
 }
 function validateCard(card){
- fields(card,'id revision title description points');
+ fields(card,'id revision title description points'+(card.replay?' replay':''));
+ if(card.replay){
+  fields(card.replay,'session generation');
+  demand(validId(card.replay.session)&&validId(card.replay.generation),'Invalid replay identity');
+ }
  demand(validId(card.id)&&integer(card.revision,1,999999)&&string(card.title,80)&&string(card.description,500,true),'Check the card title, revision and description');
  uniqueIds(card.points,100);
  for(const p of card.points){
@@ -275,17 +280,20 @@ function validateCard(card){
   demand(string(p.title,60)&&string(p.instruction,500)&&string(p.initial)&&string(p.expected)&&
    typeof p.ack==='boolean'&&typeof p.enabled==='boolean'&&integer(p.limitSec,0,86400),'Check point '+p.id+' for missing text or an invalid time limit');
   const c=p.condition;
-  if(c!==null){
+  if(c?.op)validateReplay(c,p,card);
+  else if(c!==null){
    fields(c,'key unit target tolerance sample maxAgeSec');
    demand(string(c.key,100)&&string(c.unit,24)&&numeric(c.target)&&numeric(c.tolerance)&&c.tolerance>=0&&
     (c.sample===null||numeric(c.sample))&&integer(c.maxAgeSec,1,3600),'Invalid synthetic condition on '+p.id);
   }
  }
+ const windows=card.points.filter(p=>p.enabled&&p.condition?.op).map(p=>p.condition).sort((a,b)=>a.from.localeCompare(b.from));
+ demand(windows.every((w,i)=>!i||windows[i-1].until<w.from),'Replay windows overlap');
  demand(card.points.some(p=>p.enabled),'Enable at least one point');
 }
 function validateLibrary(lib){
  fields(lib,'schema cards');
- demand(lib.schema===librarySchema,'Unsupported library version');
+ demand(lib.schema===(lib.cards?.some(c=>c.replay)?replaySchema:librarySchema),'Unsupported library version');
  uniqueIds(lib.cards,40);
  lib.cards.forEach(validateCard);
  return lib;
@@ -586,14 +594,14 @@ function lastVerdict(s,attempt){
  return s.audit.revisions.findLast(r=>r.attempt===attempt)?.result??s.attempts[attempt-1].result;
 }
 function reviewEvent(s,e){
- demand(s.held||s.ended,'Review requires a held or ended session');
+ demand(e.type==='INGEST'||s.held||s.ended,'Review requires a held or ended session');
  const d=e.data,a=s.audit;
  e.point=null;e.attempt=null;
  if(e.type==='REJECT'){
   fields(d,'name reason');
   demand(string(d.name,512)&&string(d.reason,500));e.outcome='UNAVAILABLE';return;
  }
- if(e.type==='IMPORT'){
+ if(isImport(e)){
   validateSource(s,d);
   const bytes=new TextEncoder().encode(JSON.stringify(d)).length;
   demand(a.bytes+bytes<=7500000,'Normalised source limit. Import a smaller selection.');
@@ -647,7 +655,7 @@ function recordTime(r){
 }
 function reviewDescription(e){
  const d=e.data;
- if(e.type==='IMPORT')return d.name+' · '+d.format+' · '+(d.synthetic?'SYNTHETIC':'OBSERVED source');
+ if(isImport(e))return d.name+' · '+d.format+' · '+(d.synthetic?'SYNTHETIC':'OBSERVED source');
  if(e.type==='REJECT')return d.name+' · '+d.reason;
  if(e.type==='ASSOCIATE')return d.id+' · manual · '+d.reason+(d.contradicts?' · CONTRADICTORY':'');
  return 'Manual review · '+d.ids.join(', ')+' · '+d.reason;
@@ -655,7 +663,7 @@ function reviewDescription(e){
 function reviewReport(s){
  const out=['','EVIDENCE REVIEW',evidenceLimits];
  for(const c of reviewData(s).coverage)out.push('A'+c.attempt+' · '+c.point+' · '+c.status+' · original '+(c.original||'OUTSTANDING')+' · current '+(c.reviewed||'OUTSTANDING')+' · '+c.support.join(', '));
- for(const e of s.events.filter(e=>e.type==='IMPORT')){
+ for(const e of s.events.filter(isImport)){
   const f=e.data;
   out.push('','#'+e.seq+' '+reviewDescription(e)+' · imported '+e.utc+' · SHA-256 '+f.hash,
    'Scope '+JSON.stringify(f.scope)+' · '+(f.warnings.join(' / ')||'Parsed'));
@@ -878,7 +886,7 @@ function apply(s,type,data,ms,utc){
  demand(integer(ms,s.elapsed,Number.MAX_SAFE_INTEGER)&&(!s.held&&!s.ended||ms===s.elapsed));
  demand(!!s.events.length===(type!=='START') && (ms<deadline||type==='TIMEOUT'));
  const e={seq:s.events.length+1,session:s.id,point:p?.id??null,attempt:a?.id??null,utc,ms,type,data,outcome:''};
- if(!reviewTypes.includes(type)&&!['NOTE','SAMPLE','ASSESS','OBSERVATION','ASSIST'].includes(type)) fields(data,'');
+ if(!replayTypes.includes(type)&&!reviewTypes.includes(type)&&!['NOTE','SAMPLE','ASSESS','OBSERVATION','ASSIST'].includes(type)) fields(data,'');
  switch(type){
   case 'ASSIST':
    fields(data,'kind source detail');
@@ -894,7 +902,7 @@ function apply(s,type,data,ms,utc){
    demand(pending&&p.ack&&a.ackAt===null);
    a.ackAt=ms; s.floor=ms; break;
   case 'SAMPLE': {
-   demand(ready&&p.condition);
+   demand(ready&&p.condition&&!p.condition.op);
    e.outcome=evaluate(p.condition,data,ms-s.floor);
    if(verdicts.includes(e.outcome)){
     decide(a,ms,e.outcome,'synthetic automatic',data.value+' '+data.unit);
@@ -937,7 +945,8 @@ function apply(s,type,data,ms,utc){
    e.attempt=data.attempt; e.point=s.attempts[data.attempt-1]?.point??null; break;
   }
   case 'END': demand(!s.ended); s.ended=true; s.held=false; break;
-  default: demand(reviewTypes.includes(type),'Unknown session action');reviewEvent(s,e);
+  default: if(replayTypes.includes(type)){applyReplay(s,e);break;}
+   demand(reviewTypes.includes(type),'Unknown session action');reviewEvent(s,e);
  }
  s.elapsed=ms; s.events.push(e);
  return e;
@@ -953,22 +962,24 @@ function summary(s){
 const limits='Standalone offline exercise. Observations are synthetic or manual. MARK is a local annotation only. No simulator, plugin or dashboard qualification.';
 function portable(s,schema=sessionSchema){
  const assisted=s.events.some(e=>e.type==='ASSIST');
- const enhanced=assisted||s.events.some(e=>reviewTypes.includes(e.type));
+ const replay=replayMode(s)||s.events.some(e=>replayTypes.includes(e.type));
+ const enhanced=replay||assisted||s.events.some(e=>reviewTypes.includes(e.type));
  const extension=enhanced?{evidence:reviewData(s)}:{};
- return {schema:enhanced?schema.replace('/1',assisted?'/3':'/2'):schema,limits:enhanced?evidenceLimits:limits,...extension,id:s.id,mode:s.mode,metadata:s.metadata,card:s.card,events:s.events,
+ return {schema:enhanced?schema.replace('/1',replay?'/4':assisted?'/3':'/2'):schema,limits:enhanced?evidenceLimits:limits,...extension,id:s.id,mode:s.mode,metadata:s.metadata,card:s.card,events:s.events,
   state:{elapsedMs:s.elapsed,held:s.held,ended:s.ended,position:point(s)?.id??null},results:summary(s)};
 }
-function restore(obj){
- demand([sessionSchema,resultSchema,'lala.session/2','lala.results/2','lala.session/3','lala.results/3'].includes(obj.schema)&&Array.isArray(obj.events)&&obj.events.length>0&&obj.events.length<=50000,'Unsupported session or result file');
+function restore(obj,recovery=false){
+ demand([sessionSchema,resultSchema,'lala.session/2','lala.results/2','lala.session/3','lala.results/3','lala.results/4','lala.session/4'].includes(obj.schema)&&Array.isArray(obj.events)&&obj.events.length>0&&obj.events.length<=50000,'Unsupported session or result file');
  const s=newRun(obj.id,obj.mode,obj.card,obj.metadata);
  for(const e of obj.events){
   demand(string(e.utc,30)&&new Date(e.utc).toISOString()===e.utc);
   demand(same(e,apply(s,e.type,e.data,e.ms,e.utc)),'Event is inconsistent at row '+e.seq);
  }
- demand((s.held||s.ended)&&same(portable(s,obj.schema.replace(/\/[23]$/,'/1')),obj),'Session results or position disagree with history');
+ demand((recovery||s.held||s.ended)&&same(portable(s,obj.schema.replace(/\/[234]$/,'/1')),obj),'Session results or position disagree with history');
  return s;
 }
 function describe(e){
+ if(replayTypes.includes(e.type))return replayText(e);
  if(reviewTypes.includes(e.type))return reviewDescription(e);
  const d=e.data;
  switch(e.type){
@@ -987,6 +998,7 @@ function eventText(e){
 }
 function rule(p){
  const c=p.condition;
+ if(c?.op)return criterion(c);
  return c?c.key+' = '+c.target+' ± '+c.tolerance+' '+c.unit+' · age ≤ '+c.maxAgeSec+' s':'Manual assessment';
 }
 function report(s){
@@ -1004,10 +1016,19 @@ function report(s){
  }
  out.push('TIMELINE  /  UTC · ACTIVE MS · POINT / ATTEMPT');
  for(const e of s.events) out.push(e.utc+'  +'+e.ms+'  '+eventText(e));
- if(s.events.some(e=>reviewTypes.includes(e.type)))out.push(...reviewReport(s));
+ if(s.events.some(e=>reviewTypes.includes(e.type)||isImport(e)))out.push(...reviewReport(s));
+ if(replayMode(s)){
+  out.unshift('SYNTHETIC REPLAY · NO PRODUCTION QUALIFICATION');
+  out.push('','DISCREPANCIES AND OUTSTANDING REQUIREMENTS');
+  for(const r of summary(s))if(r.status!=='PASS')out.push(r.title+' · '+r.status+' · '+r.expected);
+  for(const e of s.events.filter(e=>e.type==='JUDGE'))out.push('A'+e.attempt+' · '+e.outcome+' · '+e.data.reason+' · '+e.data.ids.join(', '));
+  out.push('Late evidence cannot change an original verdict. Compare scan versions and manual revisions before drawing conclusions.');
+ }
  return out.join('\n');
 }
 
+const replayTypes=['INGEST','SCAN','REQUEST','JUDGE','RECOVER'];
+const replaySchema='lala.library/2';
 let library=validateLibrary(JSON.parse($('examples').textContent)),selected=0,run=null,view='DIRECT';
 let metadata={vehicle:'McLaren 720S GT3 Evo',circuit:'Lime Rock Classic',label:'Synthetic practice'};
 let anchor=0,dirty=false,toastTimer,libraryDirty=false;
@@ -1034,7 +1055,7 @@ function log(type,data={},ms=elapsed()){
   if(['ASSESS','SAMPLE'].includes(type)){draw();throw new Error('Time limit reached');}
  }
  const e=apply(run,type,data,ms,new Date().toISOString());
- anchor=performance.now(); dirty=true;
+ anchor=performance.now(); dirty=true;checkpoint();
  return e;
 }
 function checkTimeout(){
@@ -1062,6 +1083,7 @@ function action(type,data={},confirmedSeq=null){
    }
   }
   if(type==='MARK') {renderLog();toast('Local MARK recorded');return;}
+  automatic();
   if(run.ended) view='REVIEW';
   draw();
  }catch(err){warn(err.message);}
@@ -1074,6 +1096,9 @@ function clock(){
 }
 function start(mode){
  if(run)return;
+ if(library.cards[selected].replay&&!autoStore){
+  autoStore=confirm('Enable automatic local recovery for this replay? Selected evidence is kept in this browser and replaces previous recovery copies. Cancel to run without recovery.');
+ }
  run=newRun(uuid(),mode,library.cards[selected],copy(metadata)); view=mode;
  log('START',{},0); draw();
 }
@@ -1092,12 +1117,12 @@ function exportRun(schema){
 function option(v,t,yes){return `<option value="${esc(v)}" ${yes?'selected':''}>${esc(t)}</option>`;}
 function confirmReplace(){
  if(run&&!confirm('Replace the open session? Save a portable JSON file first to keep any changes.'))return false;
- discardEnd('session change');
+ discardEnd('session change');reader=null;autoStore=false;
  return true;
 }
 function newSession(){
  if(!confirmReplace())return;
- run=null;dirty=false;view='DIRECT';warn();draw();
+ reader=null;autoStore=false;run=null;dirty=false;view='DIRECT';warn();draw();
 }
 function choose(mode){
  if(mode===view)return;
@@ -1155,7 +1180,7 @@ function directPanel(){
  </article>
  <article>
   <div class="line"><small>OBSERVATIONS</small><small class="${c?'blue':'amber'}">${c?'SYNTHETIC · AUTO':'MANUAL'}</small></div>
-  ${c?`<p class="hint">${esc(c.key)}</p>
+  ${c?.op?`<p class="blue">SYNTHETIC · RECORDED WINDOW</p><p>${esc(criterion(c))}</p><p class="hint">${done?'Decision frozen · see event log for supporting records.':ack?'Acknowledge to evaluate this window.':'Waiting for verified fixture files. No built-in sample is used.'}</p>`:c?`<p class="hint">${esc(c.key)}</p>
    <div class="obs">${observation('Target',c.target+' ± '+c.tolerance+' '+c.unit)}
     ${observation('Maximum age',c.maxAgeSec+' s')}</div>
    <div class="grid block">
@@ -1236,7 +1261,7 @@ function draw(){
  const progress=s?.mode==='DIRECT'?summary(s).filter(r=>verdicts.includes(r.status)).length+' / '+enabled(s).length+' COMPLETE · ':'';
  $('state').innerHTML=s?`${s.ended?'ENDED':s.held?'ON HOLD':s.mode} · ${progress}<span id="clock"></span>`:'READY · '+view;
  $('content').innerHTML=(view==='REVIEW'?reviewPanel():view==='DIRECT'?directPanel():observePanel())+ledger();
- syncAssist();renderLog();clock();bindControls();if(view==='REVIEW')bindEvidence();
+ syncAssist();renderLog();clock();bindControls();paintFeed();recoveryLabel();if(view==='REVIEW')bindEvidence();
 }
 function bindControls(){
  on('start',()=>start(view)); on('setup',setup);
@@ -1303,7 +1328,7 @@ function closeEditor(){
  if(!edited||confirm('Discard changes to this library?'))$('dialog').close();
 }
 function paintEditor(){
- const c=draft.cards[ci],p=c.points[pi],q=p.condition;
+ const c=draft.cards[ci],p=c.points[pi],ruleData=p.condition?.op?p.condition:null,q=ruleData?null:p.condition;
  modal('Test-card library',`
  <div class="line"><select aria-label="Edit card" id="cardList" class="flex">${draft.cards.map((x,i)=>option(i,x.title,i===ci)).join('')}</select>
  <button id="newCard">+ New card</button><button id="importLib">Import library</button><button id="defaults">Examples</button>
@@ -1326,7 +1351,14 @@ function paintEditor(){
  ${field('expected','EXPECTED OUTCOME',p.expected,'area')}
  <div class="row wide">${check('enabled','ENABLED',p.enabled)}${check('ackRequired','ACK REQUIRED',p.ack)}${check('automatic','SYNTHETIC AUTO',q)}</div>
  </div>
- <div id="condition" class="grid" ${q?'':'hidden'}>
+ <details ${c.replay?'open':''}><summary>Recorded evidence · synthetic replay</summary>
+ ${check('useFeed','Use an evidence rule for this point',!!ruleData)}
+ <div class="grid">
+ ${field('sid','FIXTURE SESSION',c.replay?.session??'practice-17')}
+ ${field('gen','GENERATION',c.replay?.generation??'segment-1')}
+ ${field('ruleJson','RULE · EDIT JSON',JSON.stringify(ruleData||{op:'near',source:'Snapshot',key:'Fuel.LiveFuelPerLap_Stable',unit:'L/lap',target:'2.6',tolerance:0.05,maxAgeSec:5,from:'2027-01-01T10:00:00.000Z',until:'2027-01-01T10:00:02.000Z',durationSec:0},null,2),'area',2000)}
+ <p class="hint">Rule types · near, min, max, state, transition, maintained, event, mark. Replay requires ACK and uses recorded UTC windows.</p></div></details>
+ <div id="condition" class="grid"  ${q?'':'hidden'}>
  ${field('parameter','PARAMETER',q?.key??'synthetic.value','text',100)}
  ${field('unit','UNIT',q?.unit??'units','text',24)}
  ${field('target','TARGET',q?.target??0,'number')}
@@ -1342,15 +1374,19 @@ function paintEditor(){
  on('close',closeEditor);
  $('automatic').onchange=()=>$('condition').hidden=!$('automatic').checked;
  function read(){
+  const recorded=$('useFeed').checked;
+  if(recorded||c.replay)c.replay={session:$('sid').value,generation:$('gen').value};
   c.title=$('cardTitle').value;c.description=$('description').value;
   Object.assign(p,{title:$('pointTitle').value,instruction:$('instruction').value,initial:$('initial').value,
    expected:$('expected').value,limitSec:$('limit').valueAsNumber,enabled:$('enabled').checked,ack:$('ackRequired').checked,
-   condition:$('automatic').checked?{key:$('parameter').value,unit:$('unit').value,target:$('target').valueAsNumber,
+   condition:recorded?parseFile($('ruleJson').value):$('automatic').checked?{key:$('parameter').value,unit:$('unit').value,target:$('target').valueAsNumber,
     tolerance:$('tolerance').valueAsNumber,sample:$('sampleValue').value===''&&!$('sampleValue').validity.badInput?null:$('sampleValue').valueAsNumber,
     maxAgeSec:$('maxAge').valueAsNumber}:null});
+  if(recorded){p.ack=true;p.limitSec=0;}
+  draft.schema=draft.cards.some(x=>x.replay)?replaySchema:librarySchema;
  }
  function change(fn,edit=true){
-  read();fn();if(edit)edited=true;paintEditor();
+  try{read();fn();if(edit)edited=true;paintEditor();}catch(err){$('error').textContent=err.message;}
  }
  $('cardList').onchange=()=>change(()=>{ci=Number($('cardList').value);pi=0;},false);
  dlg.querySelectorAll('[data-point]').forEach(el=>el.onclick=()=>change(()=>pi=Number(el.dataset.point),false));
@@ -1397,7 +1433,7 @@ $('file').onchange=async()=>{
  try{
   demand(file.size<=32*1024*1024,'Choose a JSON file under 32 MiB');
   const data=parseFile(await file.text());
-  if(data?.schema===librarySchema){
+  if([librarySchema,replaySchema].includes(data?.schema)){
    validateLibrary(data);
    if(libraryDirty&&!confirm('Replace the unsaved library in this tab?'))return;
    if(!libraryOnly&&!confirmReplace())return;
@@ -1456,7 +1492,7 @@ function stopCue(){
 function discardEnd(reason){
  if(!deck.endSeq)return false;
  auditAssist('Control',inputSource(),'END CANCELLED · request #'+deck.endSeq+' · '+reason);
- deck.endSeq=null;
+ deck.endSeq=null;checkpoint();
  stopCue();
  resetButtons();
  return true;
@@ -1472,7 +1508,7 @@ function instruction(){
  const last=run.events.findLast(e=>e.attempt===a.id&&e.type==='SAMPLE');
  if(last&&!verdicts.includes(last.outcome))return p.title+'. Sample '+last.outcome.toLowerCase()+'. Choose inconclusive or retry.';
  const suffix=p.ack&&a.ackAt===null?' Acknowledge when ready.':
-  p.condition?' Continue for the synthetic sample.':' Pass, fail or inconclusive.';
+  p.condition?.op?' Waiting for evidence.':p.condition?' Continue for the synthetic sample.':' Pass, fail or inconclusive.';
  return 'Point '+(run.index+1)+'. '+p.title+'. '+p.instruction.slice(0,170).replace(/[.?!]+$/,'')+'.'+suffix;
 }
 function speak(text){
@@ -1526,7 +1562,7 @@ function primary(){
  const a=current(run),p=point(run);
  if(a.result)return run.index===enabled(run).length-1?'Finish':'Next';
  if(p.ack&&a.ackAt===null)return 'Acknowledge';
- return p.condition?'Demo sample':'Await verdict';
+ return p.condition?.op?'Evidence':p.condition?'Demo sample':'Await verdict';
 }
 function renderAssist(){
  const sim=settings.device==='demo',audio=settings.voice!=='off';
@@ -1599,7 +1635,7 @@ function intent(index,long,duration){
    if(long)type='CUE';
    else if(a.result)type='NEXT';
    else if(ack)type='ACK';
-   else if(c){
+   else if(c&&!c.op){
     type='SAMPLE';
     data={key:c.key,unit:c.unit,value:c.sample,ageMs:0,quality:'valid',source:'synthetic'};
    }
@@ -1616,7 +1652,7 @@ function intent(index,long,duration){
  const event=auditAssist('Control',inputSource(),detail);
  if(!event){checkTimeout();return;}
  if(type==='END REQUEST'){
-  deck.endSeq=event.seq;
+  deck.endSeq=event.seq;checkpoint();
   syncAssist();renderLog();
   $('assistPanel').scrollIntoView({block:'nearest'});
   return;
@@ -1735,6 +1771,341 @@ if(bridge){
 }
 window.addEventListener('pagehide',()=>{if(deck.ready)sendHost({type:'stop'});});
 
+// 004EA · sealed synthetic replay. The live card, ledger and reducer remain authoritative.
+const operations=['near','min','max','state','event','transition','maintained','mark'];
+const sources=['Snapshot','Rolling Snapshot','MonitorSystem','SimHub log'];
+const replayMode=s=>!!s?.card.replay;
+const when=t=>Date.parse(t);
+function validateReplay(c,p,card){
+ fields(c,'op source key unit target tolerance maxAgeSec from until durationSec');
+ demand(card.replay&&operations.includes(c.op)&&sources.includes(c.source)&&p.ack&&p.limitSec===0,'Evidence rules need a replay scope, ACK and a recorded UTC window instead of a live timer');
+ demand(string(c.key,150)&&string(c.unit,24)&&string(c.target,200)&&numeric(c.tolerance)&&c.tolerance>=0&&integer(c.maxAgeSec,1,3600)&&integer(c.durationSec,0,3600),'Invalid rule fields');
+ demand(utcTime(c.from)===c.from&&utcTime(c.until)===c.until&&c.from<c.until,'Use ordered UTC dates with milliseconds and Z');
+ if(['near','min','max'].includes(c.op))demand(numeric(Number(c.target)),'Use a numeric target');
+ if(c.op==='transition')demand(c.target.split(' → ').length===2&&c.target.split(' → ').every(x=>x.trim()),'Use start → end');
+ if(c.op==='maintained')demand(c.durationSec>0,'Supply the sampled duration');
+ demand((c.op==='mark')===(c.source==='SimHub log')&&(c.op==='event')===(c.source==='MonitorSystem'),'Match event to MonitorSystem and mark to SimHub log');
+}
+function criterion(c){
+ return c.source+' · '+c.key+' · '+c.op+' '+c.target+(c.op==='near'?' ± '+c.tolerance:'')+' '+c.unit+
+ (c.op==='maintained'?' for '+c.durationSec+' s sampled':'')+' · age ≤ '+c.maxAgeSec+' s · '+c.from+' to '+c.until;
+}
+const isImport=e=>e.type==='IMPORT'||e.type==='INGEST';
+function signature(f,r){
+ return JSON.stringify([f.format,r.kind,r.key,r.stamp,r.sim,r.lap,r.value,r.detail]);
+}
+function ingest(s,e){
+ const f=e.data;
+ demand(replayMode(s)&&f.synthetic&&!f.scope&&f.format!=='lala.references/1','Only synthetic local files');
+ const before=s.audit.items.size;
+ reviewEvent(s,e);
+ let n=0;
+ for(const i of s.audit.items.values()){
+  if(++n<=before)continue;
+  i.feed=true;
+ }
+ s.scan=null;
+}
+function scanState(s,e){
+ const d=e.data;
+ fields(d,'session generation offset files problem');
+ demand(replayMode(s)&&d.session===s.card.replay.session&&d.generation===s.card.replay.generation&&
+  (d.offset===null||integer(d.offset,-840,840))&&string(d.problem,500,true)&&Array.isArray(d.files)&&d.files.length<=16,'Invalid scan scope');
+ for(const f of d.files){
+  fields(f,'name hash expected bytes status ids');
+  demand(string(f.name,180)&&string(f.status,500)&&integer(f.bytes,0,8388608)&&Array.isArray(f.ids)&&
+   f.ids.every(id=>s.audit.items.get(id)?.feed),'Invalid file cursor');
+ }
+ const ok=!d.problem&&d.files.length&&d.files.every(f=>f.status==='SEALED'&&/^[0-9a-f]{64}$/.test(f.hash)&&f.hash===f.expected&&f.ids.length);
+ e.outcome=ok?'SEALED':'WAITING';
+ s.scan={...d,seq:e.seq,ready:!!ok};
+}
+function replayStamp(i,offset){
+ const r=i.row;
+ if(i.file.format!=='SimHub log')return r.utc;
+ if(offset===null)return null;
+ return new Date(when(r.stamp.replace(' ','T').replace(',','.')+'Z')-offset*60000).toISOString();
+}
+function assess(s){
+ const p=point(s),c=p.condition,a=current(s),scan=s.scan;
+ const ids=new Set(scan.files.flatMap(f=>f.ids)), data=[], older=[];
+ const mark=c.op==='mark';
+ let unknown=false;
+ for(const i of s.audit.items.values()){
+  const r=i.row,f=i.file;
+  if(mark? !['Snapshot','SimHub log','Rolling Snapshot'].includes(f.format):
+   f.format!==c.source||r.key!==c.key)continue;
+  const stamp=replayStamp(i,scan.offset);
+  if(!stamp){if(ids.has(i.id))unknown=true;continue;}
+  if(stamp<c.from||stamp>c.until)continue;
+  const entry={id:i.id,utc:stamp,ageMs:when(c.until)-when(stamp),value:r.value,status:r.status,kind:r.kind};
+  if(ids.has(i.id))data.push(entry);
+  else older.push(entry);
+ }
+ data.sort((a,b)=>a.utc.localeCompare(b.utc));
+ const assessment={card:s.card.id,revision:s.card.revision,point:p.id,attempt:a.id,rule:c,expected:p.expected,
+  scan:scan.seq,scope:s.card.replay,synthetic:true,observations:data,ids:data.map(r=>r.id),prior:older.map(r=>r.id)};
+ const finish=(reason,result='INCONCLUSIVE')=>({...assessment,result,reason});
+ if(mark){
+  const receipts=data.filter(r=>r.kind==='Plugin receipt'), echoes=data.filter(r=>r.kind==='Dash corroboration');
+  const captures=new Map(),rolling=new Set();
+  for(const x of data){
+   const i=s.audit.items.get(x.id);
+   if(x.kind==='Snapshot value')captures.set(i.file.name,x.utc);
+   if(x.kind==='Rolling value')rolling.add(x.utc);
+  }
+  const requested=s.events.find(e=>e.type==='REQUEST'&&e.attempt===a.id);
+  assessment.marker={request:requested?.seq??null,receipts:receipts.map(x=>x.id),echoes:echoes.map(x=>x.id),
+   captures:[...captures.keys()],rolling:[...rolling],association:'UNAVAILABLE'};
+  const values=new Map();
+  for(const x of data){
+   const i=s.audit.items.get(x.id), k=JSON.stringify([i.row.key,x.utc]);
+   if(values.has(k)&&values.get(k)!==x.value)return finish('Conflicting observations at capture time');
+   values.set(k,x.value);
+  }
+  if(!requested||unknown||older.length)return finish('MARK scope or clock uncertain. Inspect versions.');
+  if(receipts.length!==1||captures.size!==1)return finish(receipts.length+' counted receipts / '+captures.size+' one-shot captures · missing or ambiguous');
+  const t=[...captures.values()][0];
+  if(t<receipts[0].utc||when(c.until)-when(receipts[0].utc)>c.maxAgeSec*1000)return finish('Capture precedes receipt or receipt stale');
+  assessment.marker.association='INFERRED';
+  return finish('One receipt and one subsequent one-shot in the declared window. Timing association only. No causal or physical claim.','PASS');
+ }
+ if(!data.length||unknown)return finish('Missing observation or unknown source time. Absence cannot establish failure.');
+ if(older.length)return finish('Superseded or additional evidence in window. Resolve source identity before scoring.');
+ if(data.some(x=>x.status!=='valid'||s.audit.items.get(x.id).conflict))return finish('Missing, invalid or contradictory record');
+ if(data.some((r,k)=>k&&data[k-1].utc===r.utc&&data[k-1].value!==r.value))return finish('Contradictory values at one instant');
+ const last=data.at(-1);
+ if(last.ageMs>c.maxAgeSec*1000)return finish('Stale at recorded close');
+ if(c.op==='event'){
+  return data.some(r=>r.value===c.target&&r.ageMs<=c.maxAgeSec*1000)?finish('Expected event observed','PASS'):finish('No fresh matching event. Coverage cannot establish absence.');
+ }
+ if(c.op==='transition'){
+  const [before,after]=c.target.split(' → ');
+  const first=data.find(r=>r.value===before);
+  return first&&data.some(r=>r.utc>first.utc&&r.value===after&&r.ageMs<=c.maxAgeSec*1000)?
+   finish('Ordered samples observed','PASS'):finish('Ordered transition not established');
+ }
+ if(c.op==='maintained'){
+  if(when(last.utc)-when(data[0].utc)<c.durationSec*1000||data.some((r,k)=>k&&when(r.utc)-when(data[k-1].utc)>c.maxAgeSec*1000))return finish('Insufficient span or gap between samples');
+  return data.every(r=>r.value===c.target)?finish('State held at all sampled instants only','PASS'):finish('Counterexample in sampled interval','FAIL');
+ }
+ if(new Set(data.map(r=>r.value)).size!==1)return finish('Ambiguous observations · different values in window');
+ let pass=last.value===c.target;
+ if(c.op!=='state'){
+  const value=Number(last.value),target=Number(c.target);
+  if(!numeric(value)||!last.value.trim())return finish('Invalid numeric observation');
+  pass=c.op==='near'?Math.abs(value-target)<=c.tolerance+Number.EPSILON*Math.max(1,Math.abs(value),Math.abs(target)):
+   c.op==='min'?value>=target:value<=target;
+ }
+ return pass?finish('Observed value meets the recorded criterion','PASS'):finish('Observed value outside the recorded criterion','FAIL');
+}
+function applyReplay(s,e){
+ const d=e.data,a=current(s),p=point(s);
+ if(e.type==='RECOVER'){
+  fields(d,'previous pending');
+  demand(d.previous===s.events.at(-1).utc&&typeof d.pending==='boolean','Invalid interruption');
+  if(!s.ended)s.held=true;
+  e.outcome=s.ended?'Review restored':'Restored on hold';return;
+ }
+ demand(replayMode(s),'No replay scope');
+ if(e.type==='INGEST'){ingest(s,e);return;}
+ if(e.type==='SCAN'){scanState(s,e);return;}
+ demand(!s.held&&!s.ended&&!a.result&&a.ackAt!==null&&p.condition?.op,'Inactive assessment');
+ if(e.type==='REQUEST'){
+  fields(d,'from');
+  demand(p.condition.op==='mark'&&p.condition.from===d.from&&!s.events.some(x=>x.type==='REQUEST'&&x.attempt===a.id),'Invalid MARK request');
+  e.outcome='Synthetic request only';return;
+ }
+ demand(s.scan?.ready&&same(d,assess(s)),'Evidence decision differs from replay');
+ for(const id of d.ids){
+  const item=s.audit.items.get(id);
+  if(!item.link)item.link=match(a.point,a.id,d.marker?'INFERRED':'EXACT','Synthetic replay window · scan #'+d.scan);
+ }
+ flagConflicts(s.audit);
+ const observation=d.marker?d.marker.receipts.length+' receipts / '+d.marker.captures.length+' captures':
+  d.observations.map(x=>x.value+' '+p.condition.unit).join(', ').slice(0,500);
+ decide(a,e.ms,d.result,'SYNTHETIC · evidence',observation+' · '+d.reason);
+ e.outcome=d.result;
+ if(d.result==='PASS')advance(s,e.ms);
+}
+function automatic(){
+ if(!activeDrive()||run.held||deck.endSeq||!replayMode(run))return;
+ const p=point(run),a=current(run);
+ if(!p.condition?.op||a.result||a.ackAt===null)return;
+ if(p.condition.op==='mark'&&!run.events.some(e=>e.type==='REQUEST'&&e.attempt===a.id))log('REQUEST',{from:p.condition.from});
+ if(!run.scan?.ready)return;
+ const d=assess(run);
+ log('JUDGE',d);
+ if(run.ended)view='REVIEW';
+}
+function replayText(e){
+ const d=e.data;
+ if(e.type==='INGEST')return reviewDescription(e);
+ if(e.type==='SCAN')return 'SYNTHETIC · '+d.session+' / '+d.generation+' · '+(d.problem||d.files.map(f=>f.name+' '+f.status).join(' · '));
+ if(e.type==='REQUEST')return 'MARK requested for '+d.from+' · no action sent';
+ if(e.type==='RECOVER')return 'Last durable event '+d.previous+' · closed time excluded'+(d.pending?' · END discarded':'');
+ return 'SYNTHETIC · '+d.card+' v'+d.revision+' · '+criterion(d.rule)+' · '+d.reason+' · '+d.observations.map(x=>x.id+' '+x.utc+' age '+x.ageMs+' ms '+x.value).join(' / ')+(d.marker?' · '+JSON.stringify(d.marker):'');
+}
+
+// Never enumerate a directory. Read only the manifest and its bounded list.
+let reader=null,reading=false,notice='',autoStore=false;
+const digest=async buffer=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),b=>b.toString(16).padStart(2,'0')).join('');
+const manifestName='feed.json';
+async function pollEvidence(){
+ if(!reader||reading||reader.run!==run||deck.endSeq||$('dialog').open||document.hidden)return;
+ const source=reader,s=run;
+ reading=true;
+ const d={...s.card.replay,offset:null,files:[],problem:''};
+ const incoming=[];
+ try{
+  const index=await source.get(manifestName);
+  demand(index.size<=32768,'Manifest too large');
+  const manifest=parseFile(await index.text());
+  fields(manifest,'schema synthetic session generation offset files');
+  demand(manifest.schema==='lala.feed/1'&&manifest.synthetic===true&&manifest.session===d.session&&manifest.generation===d.generation,'Wrong session, generation or fixture version');
+  demand((manifest.offset===null||integer(manifest.offset,-840,840))&&Array.isArray(manifest.files)&&manifest.files.length&&manifest.files.length<=16,'Invalid source list or clock');
+  d.offset=manifest.offset;
+  const names=new Set();
+  for(const spec of manifest.files){
+   fields(spec,'name hash');
+   demand(/^SYNTHETIC_[a-zA-Z0-9_.-]{1,150}\.(csv|log|txt)$/.test(spec.name)&&!names.has(spec.name.toLowerCase())&&
+    (spec.hash===null||/^[0-9a-f]{64}$/.test(spec.hash)),'Unsafe or duplicate source name or invalid SHA-256');
+   names.add(spec.name.toLowerCase());
+  }
+  for(const spec of manifest.files){
+   const f={name:spec.name,hash:'',expected:spec.hash,bytes:0,status:'Unavailable',ids:[]};
+   d.files.push(f);
+   try{
+    const file=await source.get(f.name);
+    demand(file.size<=8388608,'Over 8 MiB');
+    const buf=await file.arrayBuffer();
+    f.hash=await digest(buf);f.bytes=buf.byteLength;
+    const bytes=new Uint8Array(buf),end=bytes.lastIndexOf(10)+1;
+    demand(end>0,'Waiting for a complete line');
+    const src=await readEvidence(new File([buf.slice(0,end)],f.name),{synthetic:true,aligned:false,filter:[]},s);
+    src.hash=f.hash;
+    f.status=end!==bytes.length?'Partial tail':spec.hash===f.hash?'SEALED':'Open or replaced · hash pending';
+    incoming.push({f,src});
+   }catch(err){f.status=('Unavailable · '+err.message).slice(0,450);}
+  }
+ }catch(err){d.problem=String(err.message).slice(0,440)||'Source unavailable';}
+ try{
+  if(reader!==source||run!==s||deck.endSeq||$('dialog').open||document.hidden)return;
+  const known=new Map();
+  for(const i of s.audit.items.values())if(i.feed)known.set(signature(i.file,i.row),i.id);
+  for(const {f,src} of incoming){
+   const keys=src.rows.map(r=>signature(src,r));
+   const seen=new Set(),delta=[];
+   for(const [n,k] of keys.entries()){
+    if(seen.has(k))f.status='Ambiguous duplicate record';
+    else if(!known.has(k))delta.push(src.rows[n]);
+    seen.add(k);
+   }
+   if(delta.length){
+    try{
+     const e=log('INGEST',{...src,rows:delta});
+     delta.forEach((r,n)=>known.set(signature(src,r),'E'+e.seq+'.'+(n+1)));
+    }catch(err){f.status=('Rejected · '+err.message).slice(0,450);}
+   }
+   f.ids=[...seen].map(k=>known.get(k)).filter(Boolean);
+  }
+  if(!same(s.events.findLast(e=>e.type==='SCAN')?.data,d)||!s.scan){
+   log('SCAN',d);notice='';automatic();draw();
+  }else{notice='No changes · duplicate records skipped';paintFeed();}
+ }catch(err){notice=err.message;paintFeed();}
+ finally{reading=false;}
+}
+function selectReader(get,watch){
+ reader={get,watch,run};notice='Reading listed fixtures…';paintFeed();pollEvidence();
+}
+function paintFeed(){
+ const box=$('feed');
+ if(!box)return;
+ const s=run,visible=replayMode(s);
+ box.hidden=!visible;
+ if(!visible)return;
+ const watching=reader?.run===s&&reader.watch;
+ const scan=s.scan;
+ const count=[...s.audit.items.values()].filter(i=>i.feed).length;
+ box.innerHTML=`<div class="line"><small class="blue">SYNTHETIC REPLAY · ${esc(s.card.replay.session)} / ${esc(s.card.replay.generation)}</small>
+ <div class="row"><button id="pickBatch">Select files</button>
+ ${window.showDirectoryPicker?'<button id="pickFeed">Watch folder</button>':''}
+ ${watching?'<button id="stopFeed">Stop watching</button>':''}</div></div>
+ <div class="hint">${watching?'Polling every 2 s · ':''}${scan?.ready?'Sealed fixture':scan?'Waiting for complete files':'Choose feed.json and its listed files'} · ${count} records · ${esc(notice)}</div>
+ ${scan&&!scan.ready?`<div class="amber">${esc(scan.problem||scan.files.filter(f=>f.status!=='SEALED').map(f=>f.name+' · '+f.status).join(' / '))}</div>`:''}`;
+ on('pickBatch',()=>{$('batch').value='';$('batch').click();});
+ on('stopFeed',()=>{reader=null;notice='Stopped';paintFeed();});
+ on('pickFeed',async()=>{
+  try{
+   const dir=await window.showDirectoryPicker({mode:'read'});
+   if(s===run)selectReader(async name=>(await dir.getFileHandle(name)).getFile(),true);
+  }catch(err){notice='Folder unavailable · use Select files';paintFeed();}
+ });
+}
+$('batch').onchange=()=>{
+ const files=new Map([...$('batch').files].map(f=>[f.name,f]));
+ selectReader(async name=>{demand(files.has(name),'Missing file');return files.get(name);},false);
+};
+setInterval(()=>{if(reader?.watch)pollEvidence();},2000);
+
+// Two independent atomic entries. Never serialise a file handle or a control binding.
+const slots=['lala.recovery.ea.0','lala.recovery.ea.1'];
+let storageFault='';
+function checkpoints(){
+ const entries=[];
+ for(const k of slots){
+  try{
+   const text=localStorage.getItem(k);
+   if(text){const entry=parseFile(text);if(integer(entry.serial,1,Number.MAX_SAFE_INTEGER))entries.push(entry);}
+  }catch(err){storageFault='Storage unavailable or damaged · keep portable exports';}
+ }
+ return entries.sort((a,b)=>b.serial-a.serial);
+}
+let serialEA=checkpoints()[0]?.serial||0;
+function checkpoint(){
+ if(!autoStore||!run)return;
+ try{
+  const serial=serialEA+1;
+  const entry=JSON.stringify({serial,pending:!!deck.endSeq,record:portable(run)});
+  demand(entry.length<=900000,'Recovery limit reached');
+  localStorage.setItem(slots[serial%2],entry);
+  serialEA=serial;storageFault='';
+ }catch(err){storageFault='Checkpoint failed · export JSON now. '+err.message;}
+ recoveryLabel();
+}
+function recoveryLabel(){
+ $('recover').hidden=!serialEA;
+ $('durability').textContent=storageFault||(autoStore?'Local checkpoint '+serialEA+' · private to this browser':'');
+}
+function recover(){
+ if(!confirmReplace())return;
+ for(const entry of checkpoints()){
+  let restored;
+  try{restored=restore(entry.record,true);}catch{continue;}
+  reader=null;deck.endSeq=null;stopCue();resetButtons();
+  Object.assign(settings,{device:'off',voice:'off',mute:true,passive:false,top:false});
+  deck.armed=false;deck.status='';deck.speechStatus='';
+  if(deck.ready)sendHost({type:'configure',device:'',buttons:[],top:false,passive:false});
+  run=restored;autoStore=true;metadata=copy(run.metadata);
+  view=run.ended?'REVIEW':run.mode;
+  log('RECOVER',{previous:run.events.at(-1).utc,pending:!!entry.pending});
+  draw();warn('Recovered checkpoint '+entry.serial+' · controls and speech off. Verify the session before resuming.');return;
+ }
+ warn('No valid recovery checkpoint · use a portable JSON file');
+}
+on('recover',recover);
+on('storage',()=>{
+ if(autoStore){
+  if(!confirm('Stop automatic recovery and remove both local copies? Portable exports stay untouched.'))return;
+  try{slots.forEach(k=>localStorage.removeItem(k));serialEA=0;storageFault='';}catch{storageFault='Could not remove recovery data';}
+  autoStore=false;
+ }else{
+  if(!confirm('Keep two local copies of this session including selected evidence? New copies replace older recovery points.'))return;
+  autoStore=true;checkpoint();
+ }
+ recoveryLabel();
+});
+recoveryLabel();
 draw();
 setInterval(clock,200);
 </script>

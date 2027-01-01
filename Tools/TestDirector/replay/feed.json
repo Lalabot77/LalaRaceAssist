@@ -1,0 +1,33 @@
+{
+  "schema": "lala.feed/1",
+  "synthetic": true,
+  "session": "practice-17",
+  "generation": "segment-1",
+  "offset": 60,
+  "files": [
+    {
+      "name": "SYNTHETIC_MonitorSystem_Events.csv",
+      "hash": "07e8cc1ae96df66bc580cd3e47281c6f6c7b74df00c976a5ef1da01d18117556"
+    },
+    {
+      "name": "SYNTHETIC_PropertySnapshot_2027-01-01_10-00-02-000_Sess802.00.csv",
+      "hash": "4cd531b89d032843550090b1914c9c6abbf11d0ddd2d36ecbbb59bf13f5741fa"
+    },
+    {
+      "name": "SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv",
+      "hash": "4cd531b89d032843550090b1914c9c6abbf11d0ddd2d36ecbbb59bf13f5741fa"
+    },
+    {
+      "name": "SYNTHETIC_Rolling.csv",
+      "hash": "ebbb46fdc95fc0ba414be237c76687dcf3e26fb45785430b59eaf56b4aa68da3"
+    },
+    {
+      "name": "SYNTHETIC_SessionTrace.csv",
+      "hash": "3c36221a0107975d20738fb8d3320beebc9c45f4305a994d12cdcc43806c772e"
+    },
+    {
+      "name": "SYNTHETIC_SimHub.txt",
+      "hash": "9afed0c517d21d0acf592db1c4c71bc977722f46cd16c0d3d4ced0ed6872f433"
+    }
+  ]
+}
