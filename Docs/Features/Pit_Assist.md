@@ -1,6 +1,10 @@
 # Pit Assist
 
-**Racing DEV** · Guidance can appear during a temporary session or SimHub Replay. Physical pit commands remain unavailable in either case. A zero session ID cannot establish command ownership.
+**Racing DEV candidate** · Offline Testing and AI races with two explicit zero session IDs can accept pit inputs once your live driving seat is verified and time advances. Replay and spectator sessions remain read-only. Custom messages still need positive IDs.
+
+- **PIT CMD LOCKED** means the plugin cannot verify permission. Check that you are seated in the live car and telemetry is advancing.
+- **FUEL TARGET N/A** means STRAT lacks a valid fuel calculation. From STBY it stays there. You can still use manual fuel adjustments and tyres with command permission.
+- **SENT** reports a local attempt. Check the native MFD to see what changed. A pit command window, chat or send failure reports a local transport problem. Check for an open chat before trying again.
 
 This page covers the driver-facing pit support in Lala Race Assist Plugin.
 
@@ -100,7 +104,7 @@ Pit Fuel Control behavior notes for these bindings:
 - `LalaLaunch.Pit.FuelSetMax` is now a true transport toggle: press sequence alternates **MAX**, **ZERO**, **MAX**, **ZERO** ...
 - Full-tank short-circuit only applies to the MAX phase; ZERO phase still sends (so a full tank does not block `#fuel 0.01`).
 - `LalaLaunch.Pit.FuelControl.ModeCycle` now uses explicit raw fuel command ownership (no internal fuel-toggle semantics):
-  - `OFF -> MAN` explicitly sends refuel ON (`#+fuel$`) and then mirrors `MAN STBY`,
+  - `OFF -> MAN` explicitly sends refuel ON (`#fuel$`) and then mirrors `MAN STBY`,
   - `MAN -> AUTO` enters plugin AUTO ownership,
   - `AUTO -> OFF` attempts explicit `#-fuel$`; successful send exits AUTO, failed send leaves AUTO unchanged.
 - AUTO entry send behavior:

@@ -8,6 +8,9 @@ using System.Windows.Forms;
 
 namespace LaunchPlugin
 {
+    // Capture before AUTO reads its inputs, just as a manual action does.
+    internal delegate Func<string, string, string, bool> PreparePitSender();
+
     internal enum PitCommandAction
     {
         ClearAll,
@@ -114,7 +117,7 @@ namespace LaunchPlugin
                 return false;
             }
 
-            bool effectConfirmed = ConfirmAndPublishFeedback(generation.Value, action, pluginManager, before, tankSpaceLitres, transportUsed);
+            bool effectConfirmed = ConfirmAndPublishFeedback(generation.Value, action, pluginManager, before, transportUsed);
             if (IsStatefulAction(action))
             {
                 string delivery = effectConfirmed ? "verified" : "unverified";
@@ -131,7 +134,7 @@ namespace LaunchPlugin
         public bool ExecuteCustomMessage(string actionName, string messageText, string feedbackLabel, PitCommandTransportMode transportMode,
             int? expectedGeneration = null)
         {
-            int? generation = ReadAuthority();
+            int? generation = Authority?.CustomMessageGeneration();
             if (!generation.HasValue || (expectedGeneration.HasValue && generation != expectedGeneration)) return false;
             LastAction = string.IsNullOrWhiteSpace(actionName) ? "CustomMessage" : actionName.Trim();
             string normalized = NormalizeCustomMessage(messageText);
@@ -190,7 +193,18 @@ namespace LaunchPlugin
 
             PublishMessage(string.IsNullOrWhiteSpace(feedbackLabel) ? "FUEL SET" : feedbackLabel.Trim(), PitCommandSeverity.Advisory);
             SimHub.Logging.Current.Info($"[LalaPlugin:PitCommand] raw-command transport={transportUsed} attempted=true delivery=unverified effect-confirmed=false raw='{rawCommandText ?? string.Empty}' normalized='{normalized}'");
-            return true;
+            return ReadAuthority() == generation;
+        }
+
+        internal void PublishAuthorityUnavailable()
+        {
+            SimHub.Logging.Current.Info("[LalaPlugin:PitCommand] executed=false reason=authority-unavailable");
+            PublishMessage("PIT CMD LOCKED", PitCommandSeverity.Warning);
+        }
+
+        internal void PublishTargetUnavailable()
+        {
+            PublishMessage("FUEL TARGET N/A", PitCommandSeverity.Warning);
         }
 
         public void PublishFeedback(string message)
@@ -212,12 +226,11 @@ namespace LaunchPlugin
             Severity = (int)PitCommandSeverity.None;
         }
 
-        private bool ConfirmAndPublishFeedback(int generation, PitCommandAction action, PluginManager pluginManager, bool? before, double tankSpaceLitres, string transportUsed)
+        private bool ConfirmAndPublishFeedback(int generation, PitCommandAction action, PluginManager pluginManager, bool? before, string transportUsed)
         {
             if (!IsStatefulAction(action))
             {
-                bool reachedFuelMax = WillFuelAddReachMax(action, tankSpaceLitres);
-                PublishMessage(GetStatelessFeedback(action, reachedFuelMax), PitCommandSeverity.Advisory);
+                PublishMessage(GetStatelessFeedback(action, FuelSetMaxToggleState) + " SENT", PitCommandSeverity.Advisory);
                 return false;
             }
 
@@ -298,27 +311,6 @@ namespace LaunchPlugin
             return normalized;
         }
 
-        private bool WillFuelAddReachMax(PitCommandAction action, double tankSpaceLitres)
-        {
-            if (!IsFuelAddAction(action))
-            {
-                return false;
-            }
-
-            if (action == PitCommandAction.FuelSetMax)
-            {
-                return FuelSetMaxToggleState;
-            }
-
-            if (tankSpaceLitres <= 0.05)
-            {
-                return true;
-            }
-
-            double requestedAddLitres = action == PitCommandAction.FuelAdd10 ? 10.0 : 1.0;
-            return tankSpaceLitres <= requestedAddLitres + 0.05;
-        }
-
         private static string GetStatelessFeedback(PitCommandAction action, bool reachedFuelMax)
         {
             switch (action)
@@ -326,10 +318,10 @@ namespace LaunchPlugin
                 case PitCommandAction.ClearAll: return "PIT CLEAR ALL";
                 case PitCommandAction.ClearTyres: return "TYRE CHANGE OFF";
                 case PitCommandAction.FuelSetZero: return "REFUEL SET ZERO";
-                case PitCommandAction.FuelAdd1: return reachedFuelMax ? "REFUEL SET MAX" : "REFUEL ADD 1L";
-                case PitCommandAction.FuelRemove1: return "REFUEL REMOVE   1L";
-                case PitCommandAction.FuelAdd10: return reachedFuelMax ? "REFUEL SET MAX" : "REFUEL ADD 10L";
-                case PitCommandAction.FuelRemove10: return "REFUEL REMOVE  10L";
+                case PitCommandAction.FuelAdd1: return "FUEL +1L";
+                case PitCommandAction.FuelRemove1: return "FUEL -1L";
+                case PitCommandAction.FuelAdd10: return "FUEL +10L";
+                case PitCommandAction.FuelRemove10: return "FUEL -10L";
                 case PitCommandAction.FuelSetMax: return reachedFuelMax ? "REFUEL SET MAX" : "REFUEL SET ZERO";
                 default: return BuildPitCommandFailText(PitCommandFailReason.Send);
             }

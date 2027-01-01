@@ -138,12 +138,12 @@ namespace LaunchPlugin
             DashboardVersions = DashboardVersionManifest.Load();
             _pitFuelControlEngine = new PitFuelControlEngine(
                 BuildPitFuelControlSnapshot,
-                SendPitFuelControlCommand,
+                PrepareAutomaticPitSender,
                 (actionName, message, raw) => _pitCommandEngine.PublishActionFeedback(actionName, message, raw),
-                () => IsVerboseDebugLoggingOn);
+                () => IsVerboseDebugLoggingOn, _pitCommandEngine.PublishTargetUnavailable);
             _pitTyreControlEngine = new PitTyreControlEngine(
                 BuildPitTyreControlSnapshot,
-                SendPitTyreControlCommand,
+                PrepareAutomaticPitSender,
                 (actionName, message, raw) => _pitCommandEngine.PublishActionFeedback(actionName, message, raw),
                 message => SimHub.Logging.Current.Info(message));
         }
@@ -395,13 +395,15 @@ namespace LaunchPlugin
 
         // Capture before logging, configuration or snapshot reads. An offline
         // configuration press can never become a send when telemetry returns.
-        private bool TryPreparePitAction(out Func<string, string, string, bool> send, out Func<bool> stillCurrent)
+        private bool TryPreparePitAction(out Func<string, string, string, bool> send, out Func<bool> stillCurrent, bool automatic = false)
         {
             int? generation = _driverAuthority.CommandGeneration();
             stillCurrent = () => generation.HasValue && _driverAuthority.CommandGeneration() == generation;
             send = (action, raw, feedback) => generation.HasValue &&
                 _pitCommandEngine.ExecuteRawPitCommand(action, raw, feedback, ResolvePitCommandTransportMode(), generation.Value);
-            return _driverAuthority.CanConfigure;
+            if (generation.HasValue) return true;
+            if (!automatic) _pitCommandEngine.PublishAuthorityUnavailable();
+            return false;
         }
 
         public void PitFuelControlSourceCycle()
@@ -413,15 +415,19 @@ namespace LaunchPlugin
 
         public void PitFuelControlModeCycle()
         {
-            if (!TryPreparePitAction(out var send, out _)) return;
+            if (!TryPreparePitAction(out var send, out var stillCurrent)) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlModeCycle action received");
-            _pitFuelControlEngine.ModeCycle(send);
+            _pitFuelControlEngine.ModeCycle(send, stillCurrent);
         }
 
         public void PitFuelControlSetMax()
         {
             int? generation = _driverAuthority.CommandGeneration();
-            if (!generation.HasValue) return;
+            if (!generation.HasValue)
+            {
+                _pitCommandEngine.PublishAuthorityUnavailable();
+                return;
+            }
             var input = ReadPitFuelMaxSnapshot();
             if (_driverAuthority.CommandGeneration() != generation) return;
             _pitFuelControlEngine.SetMax(input, (action, raw, feedback) =>
@@ -538,10 +544,10 @@ namespace LaunchPlugin
         public void PitTyreControlSetOff() { if (TryPreparePitAction(out var send, out _)) _pitTyreControlEngine.SetOff(send); }
         public void PitTyreControlSetDry() { if (TryPreparePitAction(out var send, out _)) _pitTyreControlEngine.SetDry(send); }
         public void PitTyreControlSetWet() { if (TryPreparePitAction(out var send, out _)) _pitTyreControlEngine.SetWet(send); }
-        public void PitTyreControlSetAuto() { if (_driverAuthority.CanConfigure) _pitTyreControlEngine.SetAuto(); }
+        public void PitTyreControlSetAuto() { if (_driverAuthority.CanConfigureTyreAuto) _pitTyreControlEngine.SetAuto(); else _pitCommandEngine.PublishAuthorityUnavailable(); }
         public void TriggerCustomMessageSlot(int slotNumber)
         {
-            int? generation = _driverAuthority.CommandGeneration();
+            int? generation = _driverAuthority.CustomMessageGeneration();
             if (!generation.HasValue) return;
             string customActionName = $"CustomMessage{slotNumber:00}";
             if (Settings == null || Settings.CustomMessages == null)
@@ -579,23 +585,23 @@ namespace LaunchPlugin
         private bool ExecutePitCommand(PitCommandAction action)
         {
             int? generation = _driverAuthority.CommandGeneration();
-            return generation.HasValue && _pitCommandEngine.Execute(action, PluginManager, Pit_TankSpaceAvailable,
+            if (!generation.HasValue)
+            {
+                _pitCommandEngine.PublishAuthorityUnavailable();
+                return false;
+            }
+            return _pitCommandEngine.Execute(action, PluginManager, Pit_TankSpaceAvailable,
                 ResolvePitCommandTransportMode(), generation.Value);
         }
 
-        private bool SendPitFuelControlCommand(string actionName, string messageText, string feedbackLabel)
+        private Func<string, string, string, bool> PrepareAutomaticPitSender()
         {
-            return _pitCommandEngine.ExecuteRawPitCommand(actionName, messageText, feedbackLabel, ResolvePitCommandTransportMode());
+            return TryPreparePitAction(out var send, out _, automatic: true) ? send : null;
         }
 
         private bool SendPitFuelToggleCommand()
         {
             return ExecutePitCommand(PitCommandAction.ToggleFuel);
-        }
-
-        private bool SendPitTyreControlCommand(string actionName, string messageText, string feedbackLabel)
-        {
-            return _pitCommandEngine.ExecuteRawPitCommand(actionName, messageText, feedbackLabel, ResolvePitCommandTransportMode());
         }
 
         private PitCommandTransportMode ResolvePitCommandTransportMode()
@@ -12455,11 +12461,14 @@ namespace LaunchPlugin
                 SessionSummaryRuntime.Interrupt();
                 InterruptFuelMeasurements();
             }
-            if (_driverAuthority.Revoked)
+            if (_driverAuthority.ResetPitControls)
             {
                 _pitFuelControlEngine?.ResetToOffStby();
                 _pitTyreControlEngine?.ResetToOff();
                 _pitCommandEngine.ResetFeedbackState();
+            }
+            if (_driverAuthority.Revoked)
+            {
                 InterruptPitMeasurement();
                 _tyreLearnState = TyreLearnState.Idle;
                 ResetTyreLearnTimingSamples();

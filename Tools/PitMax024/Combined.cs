@@ -244,10 +244,13 @@ namespace LaunchPlugin
             Check(double.IsNaN((double)Get("Tank")), "missing host");
             Attempts.Clear();
             control.SetNorm();
-            Check(Attempts.Count == 0, "missing measurement cannot become target");
+            Check(Attempts.Count == 0 && control.Source == PitFuelControlSource.Stby &&
+                _pitCommandEngine.DisplayText == "FUEL TARGET N/A", "missing measurement cannot become target");
+            _pitCommandEngine.ResetFeedbackState();
             Level(30);
             control.SetNorm();
-            Check(Attempts.Count == 1 && Attempts[0] == "#fuel 0", "real balanced target");
+            Check(Attempts.Count == 1 && Attempts[0] == "#fuel 0" &&
+                _pitCommandEngine.DisplayText == "NORM 0L SENT", "real balanced target");
             control.SetDataPlan();
             control.SetNorm();
             Check(Attempts.Count == 1, "old DATA refused");

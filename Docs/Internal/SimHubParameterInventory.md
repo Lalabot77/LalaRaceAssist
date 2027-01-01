@@ -2,7 +2,7 @@
 
 [CORE 030D](Racing_DEV_030D.md#race-distance) · Existing surface retained. Compare the current lap budget, PitStopsRequiredByFuel and PitStopsRequiredByPlan separately. A valid zero shortfall differs from a missing requirement. RE.RaceRemaining can show laps. RE.RaceRemainingSec is then unavailable. Player timing can lag a physical line. Treat Race.EndPhase and Race.LastLapLikely as finish evidence independently of a dashboard countdown. No new Snapshot property or control.
 
-[CORE 030C](Racing_DEV_030C.md) retains all eleven Debug.Host fields. Samples covers in-memory driver evidence. CommandEligible requires independent clearance and two positive session identifiers. Neither flag gates car and track display. RE.Event can contain a temporary generation label. Never store that label as a durable identity.
+[CORE 030C](Racing_DEV_030C.md) retains all eleven Debug.Host fields. Samples covers in-memory driver evidence. [CORE 033D](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md) uses CommandEligible for a current pit service ticket. An explicit zero pair needs an advancing, verified local driving seat with independent host clearance. Custom chat still requires positive IDs. Check the fuel row separately. Neither flag gates car and track display. RE.Event can contain a temporary generation label. Never store that label as a durable identity.
 
 ## Racing DEV host evidence
 

@@ -63,7 +63,7 @@
                 Check(laps==i+1 && captures==laps && _conditionPace.Fresh==laps, "fresh pace and snapshot");
                 Check(HasFreshBurn(false,false,_freshDrySamplesInWindow) && _validDryLaps==laps &&
                     Math.Abs(LiveFuelPerLap-2.2)<1e-6, "live burn window");
-                Check(!_driverAuthority.CommandGeneration().HasValue == (zero || mode=="Replay"), "command separation");
+                Check(_driverAuthority.CommandGeneration().HasValue == (mode!="Replay"), "command separation");
                 if (mode=="Replay")
                 {
                     Check(trackRecord.AvgLapTimeDry==86000 && trackRecord.DryLapTimeSampleCount==0 &&

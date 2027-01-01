@@ -1630,7 +1630,7 @@ internal static class StrategyRegression
             System.Linq.Expressions.Expression.Constant(snapshot, snapshotType)).Compile();
         foreach (string source in new[] { "Push", "Norm", "Save" })
         {
-            var engine = Activator.CreateInstance(type, provider, null, null, null);
+            var engine = Activator.CreateInstance(type, provider, null, null, null, null);
             type.GetProperty("Source").SetValue(engine, Enum.Parse(type.GetProperty("Source").PropertyType, source));
             snapshotType.GetField("MaxTankLitres").SetValue(snapshot, 30d);
             snapshotType.GetField("TankSpaceLitres").SetValue(snapshot, 22d);

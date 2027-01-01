@@ -15,7 +15,7 @@ def once(src, old, new):
 
 
 def member(src, name):
-    result, = re.findall(r"^        (?:private|public) [\w ]+ " + name +
+    result, = re.findall(r"^        (?:private|public) [\w ,<>]+ " + name +
                          r"\([^{;]*?\)\n        \{\n[\s\S]*?^        \}$", src, re.M)
     return result
 
@@ -28,13 +28,14 @@ def build(out):
         (out / (name + ".cs")).write_text(code, encoding="utf-8")
 
     launch = src("LalaLaunch")
-    members = """ExecutePitCommand SendPitFuelControlCommand SendPitTyreControlCommand
+    members = """ExecutePitCommand PrepareAutomaticPitSender
                  ResolvePitCommandTransportMode PitFuelControlSetPush PitFuelControlSetSave PitFuelControlSetNorm
                  PitFuelControlModeCycle PitFuelControlSourceCycle TryPreparePitAction TriggerCustomMessageSlot""".split()
     members += """PitFuelControlSetMax ReadPitFuelMaxSnapshot NormalizeSessionTypeName
                   IsOfflineTestingSession ResolvePitFuelControlSuppression IsFinitePositive IsFiniteNonNegative HasMeasuredFuel ReadFuelNumber
                   TryNormalizeDriverCarMaxFuelPct ComputeLiveMaxFuelFromSimhub FuelHalfStep SafeReadDouble""".split()
-    for mark in ['_pitCommandEngine.Authority = _driverAuthority;', '_driverAuthority.Observe(_engineer.Current);',
+    for mark in ['if (_driverAuthority.ResetPitControls)', '_pitCommandEngine.PublishTargetUnavailable);',
+                 '_pitCommandEngine.Authority = _driverAuthority;', '_driverAuthority.Observe(_engineer.Current);',
                  'this.AddAction("Pit.ClearAll", (a, b) => PitClearAll());',
                  'this.AddAction("Pit.FuelControl.SetPush", (a, b) => PitFuelControlSetPush());',
                  'this.AddAction("Pit.ToggleAutoFuel", (a, b) => PitToggleAutoFuel());',
@@ -42,9 +43,9 @@ def build(out):
         if launch.count(mark) != 1:
             raise ValueError(mark)
     actions = [re.findall(r"^        public void " + name + r"\(\) => .*;$", launch, re.M)[0]
-               for name in ("PitClearAll", "PitToggleAutoFuel", "PitFuelSetMax", "PitFuelSetZero")]
+               for name in ("PitClearAll", "PitFuelAdd1", "PitFuelRemove1", "PitToggleAutoFuel", "PitFuelSetMax", "PitFuelSetZero")]
     actions.extend(re.findall(r"^        public void PitTyreControl.*$", launch, re.M))
-    if len(actions) != 9:
+    if len(actions) != 11:
         raise ValueError("Review tyre entry points")
     emit("Actions", "using System; using SimHub.Plugins; namespace LaunchPlugin { partial class Probe {\n" +
          re.search(r"private const double FuelNoiseEps = [^;]+;", launch).group() + "\n" +
