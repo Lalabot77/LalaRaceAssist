@@ -57,7 +57,9 @@ namespace LaunchPlugin
                 _historyOwner = record;
                 Filter.Text = "";
             }
-            HistoryGaps.ItemsSource = record?.Recovery?.Gaps;
+            InitialGap.Text = record?.Recording?.Summary;
+            HistoryGaps.ItemsSource = record?.Recovery?.Gaps != null && record.Interruptions?.Count > 0
+                ? record.Recovery.Gaps.Concat(record.Interruptions) : record?.Recovery?.Gaps ?? record?.Interruptions;
             var current = record?.Current;
             Stints.Text = EngineerSession.Comparison(record);
             Drivers.Text = record == null ? "No observations" : string.Join("     →     ", record.Drivers.Select(d =>

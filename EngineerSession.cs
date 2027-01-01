@@ -72,6 +72,10 @@ namespace LaunchPlugin
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public EngineerCheckpoint Recovery;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public EngineerRecording Recording;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public List<EngineerGap> Interruptions;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public int? PitReservePercent;
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
         internal bool ProtectedReserve;
@@ -122,12 +126,16 @@ namespace LaunchPlugin
             get
             {
                 if (_failed) return "Unsaved · " + (_store?.Blocked == true ? "history read-only" : "check history");
-                if (_storage == "Recovery required") return "History read-only · " + RecoveryMessage;
+                if (_startOnly) return _committing ? "Saving · not yet recorded" :
+                    _store.Previous == null ? "History read-only · MONITOR ONLY · no local recording" :
+                    "History read-only · MONITOR ONLY · prior file isolated";
+                if (_storage == "Recovery required") return "History read-only · MONITOR ONLY · " + RecoveryMessage;
+                if (_storage == "Recovery held" || _storage == "Reserve held") return "MONITOR ONLY · " + _storage;
                 if (_storage != "Local") return _storage;
                 if (Record?.Recovery?.Gaps.Count > 0 && FollowKey == null &&
                     Record.Recovery.Superseded == false && InspectRecovery() is RecoveryPreview preview && preview.Block == null)
                     return "Continuity verified · recovery available";
-                return "Continuity verified";
+                return Record?.Recording != null ? "Recording · partial history" : "Continuity verified";
             }
         }
         private EngineerStore _store;
@@ -238,6 +246,8 @@ namespace LaunchPlugin
         {
             Suspend();
             _successorOf = null;
+            _startOnly = false;
+            _start = null;
             _returning = false;
             RecoveryMessage = null;
             _failed = false;
@@ -263,7 +273,7 @@ namespace LaunchPlugin
                 // Reads queue behind earlier writes, even on a rapid return to the same entry.
                 bool firstUse = EngineerStore.CanStart(f);
                 bool CurrentStore() { lock (Sync) return store == _store; }
-                _loading = _tail.ContinueWith(_ => store.Read(key, firstUse, current: CurrentStore),
+                _loading = _tail.ContinueWith(_ => store.Read(key, firstUse, current: CurrentStore, offerStart: true),
                     System.Threading.Tasks.TaskScheduler.Default);
                 _tail = _loading;
             }
@@ -284,22 +294,33 @@ namespace LaunchPlugin
             {
                 var saved = _loading.GetAwaiter().GetResult();
                 if (saved.Through > f.Time) throw new InvalidDataException();
-                if (saved.Recovery != null && (Admit == null || !AuthorityFor(f).HasValue || !(progress >= saved.Recovery.Progress)))
+                if (saved.Recording != null || saved.Recovery != null || saved.ProtectedReserve)
                 {
-                    Storage = "Recovery held";
-                    return false;
+                    var epoch = AuthorityFor(f, saved.Recording != null);
+                    if (Admit == null || !epoch.HasValue || !progress.HasValue ||
+                        progress < saved.Recording?.Progress || progress < saved.Recovery?.Progress)
+                    {
+                        // Independent joins can monitor with an empty event. The load
+                        // inhibits writes until a qualified publication arrives.
+                        Storage = saved.Recording != null || saved.Recovery != null ? "Recovery held" : "Reserve held";
+                        return saved.Recording != null || saved.Recovery != null;
+                    }
+                    if (saved.ProtectedReserve) saved.ReserveEpoch = epoch;
+                    if (Available)
+                    {
+                        Suspend();
+                        _lane = null;
+                        _lap = null;
+                        _observedEntry = false;
+                    }
                 }
-                if (saved.ProtectedReserve && (Admit == null || !AuthorityFor(f).HasValue || !progress.HasValue))
-                {
-                    Storage = "Reserve held";
-                    return false;
-                }
-                if (saved.ProtectedReserve) saved.ReserveEpoch = AuthorityFor(f);
                 _reservePercent = saved.PitReservePercent;
                 Record = saved;
-                _returning = saved.Recovery != null && !saved.Recovery.Superseded;
+                _returning = saved.Recording != null || (saved.Recovery != null && !saved.Recovery.Superseded);
+                _savedThrough = saved.Through;
                 _driver = Record.Drivers.LastOrDefault()?.User;
-                Storage = "Local";
+                _startOnly = _store.StartOnly;
+                Storage = _startOnly ? "Recovery required" : "Local";
             }
             catch (Exception ex)
             {
@@ -320,7 +341,8 @@ namespace LaunchPlugin
             lock (Sync)
             {
                 // Plugin End may be the final callback, without an explicit Suspend.
-                if (!_committing && !_returning && Record?.Recovery?.Superseded == false && Clock > Record.Recovery.Through)
+                if (!_committing && !_returning && ((Record?.Recording != null && Clock > _savedThrough) ||
+                    (Record?.Recovery?.Superseded == false && Clock > Record.Recovery.Through)))
                     Save();
                 if (shutdown) _ending = true;
                 pending = _tail;
@@ -333,6 +355,7 @@ namespace LaunchPlugin
         // every protected snapshot, including reserve changes within recovery.
         internal Func<EngineerWrite, EngineerFrame, IEngineerAdmission> Admit { private get; set; }
         private bool _ending;
+        private double _savedThrough;
         private EngineerCheckpoint _successorOf;
 
         private bool ProtectReserve()
@@ -348,8 +371,8 @@ namespace LaunchPlugin
         private void Save(EngineerCheckpoint retired = null, long? epoch = null)
         {
             var store = _store;
-            if (store == null || _loading != null || _ending || store.Blocked) return;
-            bool protect = Record.Recovery != null || Record.ProtectedReserve || Admit != null;
+            if (_startOnly || store == null || _loading != null || _ending || store.Blocked) return;
+            bool protect = Record.Recording != null || Record.Recovery != null || Record.ProtectedReserve || Admit != null;
             if (protect)
             {
                 epoch = epoch ?? QualifiedEpoch();
@@ -363,6 +386,7 @@ namespace LaunchPlugin
             string kind = retired != null ? "Successor" : _returning ? "Return" :
                 Record.Recovery?.Superseded == true ? "Retired" : Record.Recovery != null ? "Checkpoint" : "Save";
             StampObservation();
+            _savedThrough = Record.Through;
             _saveVersion++;
             var snapshot = Record.Snapshot();
             snapshot.Proposal = new EngineerOperation(store);
@@ -381,16 +405,17 @@ namespace LaunchPlugin
             var source = retired ?? Record.Recovery;
             int forecast = ForecastRevision;
             int visits = Record.Actual.Count;
+            bool starting = kind == "Start";
             bool CurrentRequest()
             {
                 if (_store != store || _loading != null || authority != RecoveryAuthority || provider != Admit ||
-                    !epoch.HasValue || QualifiedEpoch() != epoch || _decision != decision ||
+                    (starting && _ending) || !epoch.HasValue || QualifiedEpoch() != epoch || _decision != decision ||
                     _lastObservation.Active != origin.Active || _lastObservation.Local != origin.Local ||
                     _lastObservation.Player != origin.Player || _lastObservation.Driving != origin.Driving ||
                     _lastObservation.Spectating != origin.Spectating || _lastObservation.Generation != origin.Generation ||
                     _lastObservation.Time < origin.Time || snapshot.Key != Record.Key ||
                     snapshot.Operations.Revision != Ops.Revision || visits != Record.Actual.Count ||
-                    snapshot.ProtectedReserve != Record.ProtectedReserve ||
+                    (!starting && snapshot.ProtectedReserve != Record.ProtectedReserve) ||
                     (snapshot.ProtectedReserve && (snapshot.ReserveEpoch != epoch || snapshot.PitReservePercent != _reservePercent)))
                     return false;
                 // An explicit retirement may already have a dependent successor queued.
@@ -414,6 +439,10 @@ namespace LaunchPlugin
                 {
                     if (store.Blocked || !CurrentStore()) return;
                     BeforeWrite?.Invoke();
+                    if (starting)
+                    {
+                        lock (Sync) if (!CurrentRequest()) return;
+                    }
                     committed = store.Write(snapshot, retired, origin, epoch, preview?.Acknowledgement(), kind,
                         epoch.HasValue ? (Func<EngineerWrite, IEngineerAdmission>)Enter : null, CurrentStore);
                 }
@@ -450,7 +479,8 @@ namespace LaunchPlugin
                                 if (current && !_ending)
                                 {
                                     _failed = false;
-                                    if (preview != null) PublishRecovery(snapshot.Recovery, preview);
+                                    if (starting) PublishStart(snapshot, preview);
+                                    else if (preview != null) PublishRecovery(snapshot.Recovery, preview);
                                     else
                                     {
                                         Record.Recovery = snapshot.Recovery;
@@ -502,6 +532,17 @@ namespace LaunchPlugin
                     Open(f, folder);
                 double? next = lap.HasValue && pct >= 0 && pct < 1 ? lap + pct : null;
                 if (!Loaded(f, next)) return;
+                if (Record.Recording != null && (!AuthorityFor(f).HasValue || f.Time < Record.Through))
+                {
+                    Suspend();
+                    _store.Stop();
+                    _store = null;
+                    Record = new EngineerEvent { Key = Record.Key };
+                    _reservePercent = _driver = null;
+                    _returning = false;
+                    Storage = "Recovery required";
+                    RecoveryMessage = "Recording held · reopen with qualified authority";
+                }
                 if (Record.Recovery != null && (!AuthorityFor(f).HasValue || f.Time < Record.Through ||
                     (_returning && !(next >= Record.Recovery.Progress))))
                 {
@@ -512,7 +553,8 @@ namespace LaunchPlugin
                 if (_lastObservation?.Fresh == false) Suspend();
                 bool discontinuity = f.Time < Clock || f.Time - Clock > 2;
                 if (discontinuity || lane) _pad = null;
-                if (discontinuity && Record.Recovery != null && RecoveryAuthority != null) Suspend();
+                if (discontinuity && _startOnly) _decision++;
+                if (discontinuity && (Record.Recovery != null || Record.Recording != null) && RecoveryAuthority != null) Suspend();
                 else if (discontinuity) InterruptComparisons();
                 var e = Record;
                 Clock = f.Time;
@@ -534,7 +576,7 @@ namespace LaunchPlugin
                     _lastObservation.Local != f.Local || _lastObservation.Player != f.Player ||
                     _lastObservation.Spectating != f.Spectating || _lastObservation.Driving != f.Driving))
                 {
-                    if (e.Recovery != null) _decision++;
+                    if (e.Recovery != null || _startOnly || e.Recording != null) _decision++;
                     _editGeneration++;
                     CloseTablet();
                     ClearPending();
@@ -542,6 +584,7 @@ namespace LaunchPlugin
                 _lastObservation = f;
                 if (f.SessionState < 4)
                 {
+                    if (_startOnly) _decision++;
                     CloseTablet();
                     _gridSeen = f.SessionState == 3;
                     _greenSeen = true;
@@ -702,7 +745,7 @@ namespace LaunchPlugin
                         }
                         else _eligibleCrossing = null;
                         if (_lap.HasValue && lap != _lap + 1) stint.Partial = true;
-                        _excludeLap = invalid || !lap.HasValue;
+                        _excludeLap = invalid || !lap.HasValue || (e.Recording != null && _gap);
                         dirty = true;
                     }
                 }
@@ -734,7 +777,7 @@ namespace LaunchPlugin
                 _lane = lane;
                 e.Total = points;
                 e.Through = Clock.Value;
-                if (dirty || (_returning && QualifiedEpoch().HasValue && Clock > Record.Recovery.Through)) Save();
+                if (dirty || (_returning && QualifiedEpoch().HasValue && Clock > (Record.Recovery?.Through ?? _savedThrough))) Save();
             }
         }
     }

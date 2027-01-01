@@ -180,6 +180,11 @@
                         <Button Content="DETACH" Click="SetFollow" ToolTip="Return to the offline schedule."/>
                         <TextBlock x:Name="DriftLabel" VerticalAlignment="Center"/>
                     </WrapPanel>
+                    <TextBlock x:Name="RecordingStatus" Foreground="#FFC247"/>
+                    <WrapPanel x:Name="StartOptions" Visibility="Collapsed">
+                        <Button Click="PreviewStart" Content="PREVIEW START FROM NOW" ToolTip="Review a separate partial recording without a plan. Follow stays detached."/>
+                        <Button Click="PreviewStart" Tag="Original" Content="PREVIEW WITH SAVED ORIGINAL" ToolTip="Read the latest original without replacing the working schedule. Check entry, local date and UTC."/>
+                    </WrapPanel>
                     <Expander x:Name="RecoveryPanel" Visibility="Collapsed" Foreground="#39D9F5" FontWeight="Bold">
                         <StackPanel Margin="6" TextElement.FontWeight="Normal">
                             <TextBlock x:Name="RecoveryFacts" FontSize="18"/>
@@ -214,6 +219,7 @@
                                 Content="I acknowledge the gap. Unverified work stays open."/>
                             <WrapPanel HorizontalAlignment="Right">
                                 <Button x:Name="Stay" Content="STAY DETACHED" Click="CancelRecovery"/>
+                                <Button x:Name="StartNow" Visibility="Collapsed" Background="#007D9E" Content="START FROM NOW" Click="CommitRecovery" IsEnabled="False"/>
                                 <Button x:Name="Resume" Background="#007D9E" Content="RESUME FROM NOW" Click="CommitRecovery" IsEnabled="False"/>
                                 <Button x:Name="UndoAnchor" Content="UNDO RECOVERY" Click="CommitRecovery" IsEnabled="False"/>
                             </WrapPanel>
@@ -336,6 +342,7 @@
                         <TextBox x:Name="Filter" Width="165" ToolTip="Filter observed driver name"/>
                         <TextBlock Text="Filter driver  /  Team points during each run" VerticalAlignment="Center"/>
                     </WrapPanel>
+                    <TextBlock x:Name="InitialGap" Foreground="#FFC247"/>
                     <ItemsControl x:Name="HistoryGaps">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate><TextBlock Text="{Binding Summary}" Foreground="#FFC247"/></DataTemplate>

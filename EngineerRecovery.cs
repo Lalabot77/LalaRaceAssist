@@ -13,10 +13,69 @@ namespace LaunchPlugin
         [JsonRequired] public double From, Until;
         [JsonRequired] public DateTime StartUtc, EndUtc;
         [JsonRequired] public int Unverified;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool WithoutPlan;
         public string LastDriver;
         [JsonIgnore] public string Summary => "DATA GAP   " + StartUtc.ToString("dd MMM HHmm'Z'") + " – " +
             EndUtc.ToString("dd MMM HHmm'Z'") + "   ·   " + EngineerSession.Duration(Until - From) +
-            "   ·   " + Unverified + " planned stops unverified";
+            (WithoutPlan ? "" : "   ·   " + Unverified + " planned stops unverified");
+    }
+
+    // The recording begins at an observed instant. Neither plan UTC nor the
+    // simulation clock identifies green, or the length of the initial gap.
+    internal sealed class EngineerRecording
+    {
+        [JsonRequired] public Guid Id;
+        [JsonRequired] public int Operator, Driver, Generation;
+        [JsonRequired] public long Epoch;
+        [JsonRequired] public double At, Progress;
+        [JsonRequired] public DateTime Utc;
+        public string Previous;
+        public int? Unverified;
+
+        [JsonIgnore] public string Summary => "DATA GAP   ·   unknown start and duration   ·   local coverage from " +
+            Utc.ToString("dd MMM HH:mm:ss'Z'", CultureInfo.InvariantCulture) + "   ·   session " +
+            EngineerSession.Duration(At) + (Unverified.HasValue ? "   ·   " + Unverified + " planned stops unverified" : "");
+
+        internal void Validate(EngineerEvent e)
+        {
+            var first = e.Actual.FirstOrDefault() ?? e.Current;
+            EngineerPlan.Require(Id != Guid.Empty && Operator > 0 && Driver > 0 && Generation > 0 && Epoch > 0 &&
+                !e.FromStart && At >= 0 && At <= e.Through && Progress >= 0 && Progress < double.PositiveInfinity &&
+                Utc.Kind == DateTimeKind.Utc && Utc.Year >= 1999 && Utc.Year < 9999 &&
+                first != null && first.Partial && first.Start == At && first.User == Driver &&
+                first.FirstLap == Math.Floor(Progress) && e.Drivers.FirstOrDefault()?.User == Driver &&
+                e.Drivers[0].At == At && Unverified.HasValue == (e.Recovery != null) &&
+                e.Interruptions != null, "Invalid independent recording.");
+            if (e.Recovery != null)
+            {
+                var c = e.Recovery;
+                var a = c.Audit.FirstOrDefault();
+                EngineerPlan.Require(c.AnchorUtc == Utc && c.Origin == At && a != null && !a.Undo &&
+                    a.Request == Id && a.Operator == Operator && a.Driver == Driver && a.Generation == Generation &&
+                    a.Epoch == Epoch && a.At == At && a.Progress == Progress && a.Visits == 0 &&
+                    a.Index == Unverified && a.Index == c.OriginalPits.Count(t => t <= Utc) &&
+                    a.Before == c.OriginalPits[a.Index], "Invalid initial alignment.");
+            }
+            double last = e.Recovery?.Through ?? At;
+            foreach (var gap in e.Interruptions)
+            {
+                EngineerPlan.Require(e.Recovery?.Superseded != false && gap.From >= last && gap.Until > gap.From &&
+                    gap.Until <= e.Through && gap.StartUtc == Utc.AddSeconds(gap.From - At) &&
+                    gap.EndUtc == Utc.AddSeconds(gap.Until - At) && gap.WithoutPlan && gap.Unverified == 0, "Invalid independent coverage.");
+                last = gap.Until;
+            }
+        }
+    }
+
+    internal sealed class EngineerStart
+    {
+        internal EngineerCheckpoint Schedule;
+        internal DateTime Utc;
+        internal double Time;
+        internal int Revision, Decision;
+        internal EngineerStore Store;
+        internal EngineerPlan Original;
     }
 
     internal sealed class RecoveryAction
@@ -34,7 +93,16 @@ namespace LaunchPlugin
         [JsonRequired] public string Key;
         [JsonRequired] public Guid PlanId;
         [JsonRequired] public int OriginalRevision, Revision, Index, DriverId;
-        [JsonRequired] public double Green, Through, Progress;
+        // Existing checkpoints name the observed green. Independent ones
+        // explicitly name the first covered instant instead.
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public double? Green, CoverageFrom;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public DateTime? AnchorUtc;
+        [JsonIgnore] internal double Origin
+        {
+            get => CoverageFrom ?? Green ?? double.NaN;
+            set => CoverageFrom = value;
+        }
+        [JsonRequired] public double Through, Progress;
         public string Driver;
         public bool Superseded;
         [JsonRequired] public DateTime StartUtc;
@@ -45,7 +113,7 @@ namespace LaunchPlugin
         [JsonRequired] public List<RecoveryAction> Audit = new List<RecoveryAction>();
 
         internal EngineerCheckpoint Copy() => (EngineerCheckpoint)MemberwiseClone();
-        internal DateTime Utc(double time) => StartUtc.AddSeconds(time - Green);
+        internal DateTime Utc(double time) => (AnchorUtc ?? StartUtc).AddSeconds(time - Origin);
         internal int Next(DateTime now)
         {
             int i = Index;
@@ -63,8 +131,10 @@ namespace LaunchPlugin
             EngineerPlan.Require(Key == record.Key && PlanId != Guid.Empty && OriginalRevision > 0 &&
                 Revision >= OriginalRevision && Revision < int.MaxValue && Original.Start == Forecast.Start &&
                 StartUtc.Kind == DateTimeKind.Utc && StartUtc.Year >= 1999 && StartUtc.Year < 9999 &&
-                DriverId > 0 && Green >= 0 && Through >= Green && Through <= record.Through &&
-                Through - Green < 604800 && Progress >= 0 && Progress < double.PositiveInfinity &&
+                (record.Recording == null ? Green.HasValue && !CoverageFrom.HasValue && !AnchorUtc.HasValue :
+                    !Green.HasValue && CoverageFrom.HasValue && AnchorUtc.HasValue) &&
+                DriverId > 0 && Origin >= 0 && Through >= Origin && Through <= record.Through &&
+                Through - Origin < 604800 && Progress >= 0 && Progress < double.PositiveInfinity &&
                 Index >= 0 && Index < Rows.Count && Rows.Count == Forecast.Count &&
                 OriginalPits.SequenceEqual(originalRows.Select(r => Deadline(StartUtc, r))),
                 "Incomplete recovery checkpoint.");
@@ -80,12 +150,12 @@ namespace LaunchPlugin
                     r.PitUtc?.Kind == DateTimeKind.Utc && r.PitUtc > (i == 0 ? StartUtc : Rows[i-1].PitUtc) &&
                     r.PitUtc < StartUtc.AddDays(7)), "Invalid fixed schedule.");
             }
-            double last = Green;
+            double last = Origin;
             foreach (var gap in Gaps)
             {
                 EngineerPlan.Require(gap.From >= last && gap.Until > gap.From && gap.Until <= Through &&
                     gap.StartUtc == Utc(gap.From) && gap.EndUtc == Utc(gap.Until) &&
-                    gap.Unverified == OriginalPits.Count(t => t > gap.StartUtc && t <= gap.EndUtc), "Invalid coverage.");
+                    !gap.WithoutPlan && gap.Unverified == OriginalPits.Count(t => t > gap.StartUtc && t <= gap.EndUtc), "Invalid coverage.");
                 last = gap.Until;
             }
             var requests = new HashSet<Guid>();
@@ -93,7 +163,7 @@ namespace LaunchPlugin
             foreach (var a in Audit)
             {
                 EngineerPlan.Require(a.Request != Guid.Empty && requests.Add(a.Request) && a.Revision > revision &&
-                    a.Revision <= Revision && a.At >= Green && a.At <= Through && a.Index >= 0 && a.Index < Rows.Count &&
+                    a.Revision <= Revision && a.At >= Origin && a.At <= Through && a.Index >= 0 && a.Index < Rows.Count &&
                     a.PreviousIndex >= 0 && a.PreviousIndex < Rows.Count && a.Visits <= record.Actual.Count &&
                     a.Driver > 0 && a.Operator > 0 && a.Epoch > 0, "Invalid recovery audit.");
                 revision = a.Revision;
@@ -119,10 +189,11 @@ namespace LaunchPlugin
         internal bool IssuedFor(EngineerStore store) => store != null && Proposal.Store == store && Proposal.Id == Request;
         internal RecoveryPreview Freeze() => (RecoveryPreview)MemberwiseClone();
         internal string Acknowledgement() => JsonConvert.SerializeObject(new {
-            Request, Source.PlanId, Source.Revision, Forecast = Revision, Operations, Visits, Index, Decision,
+            Request, PlanId = Source?.PlanId, Revision = Source?.Revision, Independent = Start != null, Forecast = Revision, Operations, Visits, Index, Decision,
             Epoch, Progress, Time, Now, Pit, Following, Reach, Fuel, Burn, Laps, Reserve, Capacity, FollowingLaps,
             ReserveFraction, FuelSource, BurnSource, Mode, ReportAge, Range, Undo
         });
+        internal EngineerStart Start;
         internal EngineerCheckpoint Source;
         internal EngineerFrame Frame;
         internal int Revision, Operations, Visits, Index, Decision;
@@ -155,7 +226,8 @@ namespace LaunchPlugin
 
         // The prospective undo window has no original fuel advice of its own.
         // Its displayed preview still goes through SameDecision at Apply and commit.
-        internal bool SameContext(RecoveryPreview other) => other != null && Source == other.Source &&
+        internal bool SameContext(RecoveryPreview other) => other != null && Start == other.Start && Source == other.Source &&
+            Frame.Event == other.Frame.Event && Frame.Entry == other.Frame.Entry &&
             _provider == other._provider && _admission == other._admission &&
             Decision == other.Decision && Revision == other.Revision && Operations == other.Operations && Visits == other.Visits &&
             Index == other.Index && Epoch == other.Epoch && Frame.Generation == other.Frame.Generation &&
@@ -191,6 +263,181 @@ namespace LaunchPlugin
         private RecoveryPreview _undo;
         internal string RecoveryMessage { get; private set; }
 
+        private bool _startOnly;
+        private EngineerStart _start;
+        internal bool BusyRecording => _committing;
+        internal bool CanPreviewStart => _startOnly && !_failed && !_ending && _store?.Blocked == false;
+        internal bool SeparateHistory => _store?.Previous != null;
+
+        // The UI reads an optional archive outside Sync. Preparing or cancelling
+        // this selection never calls SetPlan, retires a checkpoint or saves.
+        internal void PrepareStart(EngineerPlan selected)
+        {
+            var plan = selected?.Copy();
+            var rows = plan?.Schedule();
+            DateTime start = default(DateTime);
+            if (plan != null)
+            {
+                EngineerPlan.Require(plan.Start.Kind == DateTimeKind.Utc ||
+                    (!TimeZoneInfo.Local.IsAmbiguousTime(plan.Start) && !TimeZoneInfo.Local.IsInvalidTime(plan.Start)),
+                    "Check the original local time and time zone.");
+                start = plan.Start.ToUniversalTime();
+                foreach (var r in rows) r.PitUtc = EngineerCheckpoint.Deadline(start, r);
+            }
+            lock (Sync)
+            {
+                EngineerPlan.Require(CanPreviewStart && !_committing && Clock.HasValue && Available && _lastObservation.Fresh,
+                    "Wait for a current live observation.");
+                var draft = new EngineerStart {
+                    Store = _store, Time = Clock.Value, Utc = DateTime.UtcNow, Revision = ForecastRevision,
+                    Decision = _decision, Original = Original
+                };
+                if (plan != null)
+                {
+                    EngineerPlan.Require(plan.EntryKey == null || plan.EntryKey == Record.Key,
+                        "Original belongs to another event or entry.");
+                    draft.Schedule = new EngineerCheckpoint {
+                        Key = Record.Key, PlanId = Guid.NewGuid(), OriginalRevision = checked(ForecastRevision + 1),
+                        Revision = ForecastRevision + 1, Original = plan, Forecast = plan.Copy(), StartUtc = start,
+                        Rows = rows, OriginalPits = rows.Select(r => r.PitUtc).ToList()
+                    };
+                }
+                _start = draft;
+                RecoveryMessage = null;
+            }
+        }
+
+        internal void CancelStart()
+        {
+            lock (Sync) if (!_committing) _start = null;
+        }
+
+        internal RecoveryPreview InspectStart(string edit = null)
+        {
+            lock (Sync)
+            {
+                var draft = _start;
+                var f = _lastObservation;
+                if (!CanPreviewStart || draft == null || draft.Store != _store || f == null || !f.Fresh ||
+                    !Available || !(Clock >= draft.Time && Clock - draft.Time < 604800) ||
+                    draft.Decision != _decision || draft.Revision != ForecastRevision || draft.Original != Original)
+                    return null;
+                var c = draft.Schedule;
+                var p = new RecoveryPreview(_store, RecoveryAuthority, Admit) {
+                    Start = draft, Source = c, Frame = f, Epoch = QualifiedEpoch(), Revision = ForecastRevision,
+                    Operations = Ops.Revision, Visits = Record.Actual.Count, Decision = _decision,
+                    Time = Clock.Value, Now = draft.Utc.AddSeconds(Clock.Value - draft.Time), Progress = Progress ?? -1
+                };
+                if (c != null)
+                {
+                    p.Index = c.Next(p.Now);
+                    var pit = c.Rows[p.Index].PitUtc;
+                    p.Pit = edit == null || !pit.HasValue ? pit : RecoveryPreview.Edit(pit.Value, edit);
+                    p.Following = c.Rows.ElementAtOrDefault(p.Index + 1)?.PitUtc;
+                    var end = c.Rows.Last();
+                    if (p.Now < c.StartUtc || p.Now >= c.StartUtc.AddSeconds(end.Start + end.Seconds) ||
+                        (Ready && _inputs.Capacity < c.Original.Capacity))
+                        p.Block = "Check original date, capacity and event · or preview without a plan";
+                    else if (pit.HasValue && !(p.Pit > p.Now &&
+                        p.Pit < (p.Following ?? c.StartUtc.AddSeconds(end.Start + end.Seconds))))
+                        p.Block = "Enter a future UTC time before the next fixed boundary";
+                }
+                if (!Editable || Record.Current == null || !Equals(Read("Lane"), false) ||
+                    _published.Entry != f.Entry || _published.Player != f.Player || FollowKey != null ||
+                    Record.Actual.Any(a => a.Decision != null && !a.Decision.Advances))
+                    p.Block = "Wait for qualified progress clear of pit and service activity";
+                else
+                {
+                    Advise(p);
+                    if (!p.Epoch.HasValue || Admit == null)
+                        p.Block = p.Block ?? "MONITOR ONLY · qualified CORE 026 admission unavailable";
+                }
+                return p;
+            }
+        }
+
+        internal bool RequestStart(RecoveryPreview p, bool acknowledged)
+        {
+            lock (Sync)
+            {
+                if (!acknowledged || p?.Start == null || p.Start != _start || p.Submitted || !p.IssuedFor(_store) ||
+                    !_tail.IsCompleted || _committing || Admit == null || !p.Epoch.HasValue || !Current(p)) return false;
+                var f = _lastObservation;
+                var now = p.Now.AddSeconds(Clock.Value - p.Time);
+                var lap = (int)Math.Floor(Progress.Value);
+                var start = new EngineerRecording {
+                    Id = p.Request, Operator = f.Local.Value, Driver = f.Active.Value, Generation = f.Generation,
+                    Epoch = p.Epoch.Value, At = Clock.Value, Utc = now, Progress = Progress.Value,
+                    Previous = _store.Previous, Unverified = p.Source == null ? (int?)null : p.Index
+                };
+                // Retain independent local reports and working inputs only. Never
+                // clone the monitor's visits, samples, stint or driver sequence.
+                var snapshot = new EngineerEvent {
+                    Key = Record.Key, Recording = start, Through = start.At, Transaction = p.Request, Proposal = p.Proposal,
+                    Operations = Ops.Copy(), Total = Record.Total, Limit = Record.Limit,
+                    ProtectedReserve = _reservePercent.HasValue || Record.ProtectedReserve,
+                    PitReservePercent = _reservePercent, ReserveEpoch = p.Epoch,
+                    Drivers = { new EngineerDriverChange { User = f.Active, Name = f.Driver, At = start.At } },
+                    Current = new EngineerStint { User = f.Active, Driver = f.Driver, Start = start.At,
+                        FirstLap = lap, LastLap = lap, Partial = true, InitialPoints = Record.Total,
+                        CounterGap = !Record.Total.HasValue, Points = Record.Total.HasValue ? (int?)0 : null }
+                };
+                snapshot.Interruptions = new List<EngineerGap>();
+                if (p.Source != null)
+                {
+                    var c = snapshot.Recovery = p.Source.Copy();
+                    c.AnchorUtc = now;
+                    c.Origin = c.Through = start.At;
+                    c.Progress = start.Progress;
+                    c.Driver = f.Driver;
+                    c.DriverId = start.Driver;
+                    c.Index = p.Index;
+                    c.Rows = c.Rows.Select(r => r.Copy()).ToList();
+                    c.Rows[p.Index].PitUtc = p.Pit;
+                    c.Audit = new List<RecoveryAction> { new RecoveryAction {
+                        Request = p.Request, Revision = ++c.Revision, Epoch = start.Epoch, At = start.At,
+                        Operator = start.Operator, Driver = start.Driver, Driving = f.Driving.Value,
+                        Progress = start.Progress, Generation = start.Generation, PreviousIndex = p.Index,
+                        Index = p.Index, Before = c.OriginalPits[p.Index], After = p.Pit
+                    }};
+                }
+                p.Submitted = _committing = true;
+                RecoveryMessage = "Saving independent recording…";
+                QueueWrite(snapshot, null, p.Epoch, "Start", p.Freeze());
+                return true;
+            }
+        }
+
+        private void PublishStart(EngineerEvent snapshot, RecoveryPreview preview)
+        {
+            _start = null;
+            _startOnly = false;
+            _savedThrough = snapshot.Through;
+            _excludeLap = true;
+            _eligibleCrossing = null;
+            _canAssume = false;
+            _exitProgress = null;
+            snapshot.Operations = Ops;
+            snapshot.Through = Clock.Value;
+            if (snapshot.Total != Record.Total)
+            {
+                snapshot.Current.CounterGap = true;
+                snapshot.Current.Points = null;
+                snapshot.Total = Record.Total;
+            }
+            Record = snapshot;
+            _driver = snapshot.Recording.Driver;
+            _editGeneration++;
+            Storage = "Local";
+            ForecastRevision++;
+            if (snapshot.Recovery != null)
+            {
+                PublishRecovery(snapshot.Recovery, preview);
+                foreach (var row in Runs.Take(_advanced)) row.Status = "Planned · unverified";
+            }
+            RecoveryMessage = "Recording · PARTIAL history · Follow detached";
+        }
+
         private void RetireCheckpoint()
         {
             var prior = Record?.Recovery;
@@ -210,15 +457,20 @@ namespace LaunchPlugin
         private long? QualifiedEpoch() => Available && _lastObservation?.Time == Clock && Progress >= 0 &&
             !_skewSince.HasValue && _loading == null ? AuthorityFor(_lastObservation) : null;
 
-        private long? AuthorityFor(EngineerFrame f)
+        private long? AuthorityFor(EngineerFrame f, bool openingRecording = false)
         {
             if (RecoveryAuthority == null || f == null || !f.Fresh || f.Replay != false ||
-                f.SimulatorPlayback != false || f.TeamRace != true || !(f.Team > 0 && f.Local > 0 && f.Active > 0) ||
-                f.Entry != f.Team + "-" + f.Number || string.IsNullOrWhiteSpace(f.Number) ||
+                f.SimulatorPlayback != false || !(f.Local > 0 && f.Active > 0) ||
+                (f.TeamRace == true ? !(f.Team > 0) || f.Entry != f.Team + "-" + f.Number :
+                    f.TeamRace != false || !(openingRecording || _startOnly || Record.Recording != null) ||
+                    f.Driving != true || f.Entry != f.Active + "-" + f.Number) || string.IsNullOrWhiteSpace(f.Number) ||
                 string.IsNullOrWhiteSpace(f.Event) || f.Event + "/" + f.Entry != Record.Key ||
                 !f.Driving.HasValue || !f.Spectating.HasValue || !(f.Player >= 0) ||
                 (f.Driving == true && (f.Spectating == true || f.Local != f.Active)) || f.SessionState != 4 || f.Generation != _generation ||
                 !(f.Time >= 0 && f.Time < double.PositiveInfinity) || _store == null) return null;
+            if ((openingRecording || _startOnly || Record.Recording != null) &&
+                (!f.Event.StartsWith("live-", StringComparison.Ordinal) || f.Generation <= 0 ||
+                 (f.DriverIndex.HasValue && f.DriverIndex != f.Player))) return null;
             var epoch = RecoveryAuthority(f);
             return epoch > 0 ? epoch : null;
         }
@@ -265,8 +517,18 @@ namespace LaunchPlugin
         private void StampObservation()
         {
             var prior = Record.Recovery;
+            var start = Record.Recording;
+            if (start != null && _returning && (prior == null || prior.Superseded) && Clock > _savedThrough)
+            {
+                Record.Interruptions = new List<EngineerGap>(Record.Interruptions) {
+                    new EngineerGap { WithoutPlan = true, From = _savedThrough, Until = Clock.Value,
+                        StartUtc = start.Utc.AddSeconds(_savedThrough - start.At),
+                        EndUtc = start.Utc.AddSeconds(Clock.Value - start.At) }
+                };
+                _returning = false;
+            }
             if (prior == null || prior.Superseded || Clock != Record.Through ||
-                !(Clock >= prior.Through && Clock - prior.Green < 604800 && Progress >= prior.Progress)) return;
+                !(Clock >= prior.Through && Clock - prior.Origin < 604800 && Progress >= prior.Progress)) return;
             var c = prior.Copy();
             if (_returning)
             {
@@ -290,9 +552,9 @@ namespace LaunchPlugin
 
         private void InterruptRecovery()
         {
-            if (Record?.Recovery != null && !Record.Recovery.Superseded && !_returning)
+            if ((Record?.Recording != null || Record?.Recovery?.Superseded == false) && !_returning)
             {
-                if (Clock > Record.Recovery.Through) Save();
+                if (Clock > (Record.Recording == null ? Record.Recovery.Through : _savedThrough)) Save();
                 _returning = true;
             }
             _undo = null;
@@ -304,8 +566,9 @@ namespace LaunchPlugin
             {
                 var c = Record?.Recovery;
                 var f = _lastObservation;
-                if (_store == null || _store.Blocked || c == null || c.Gaps.Count == 0 || f == null || f.Event + "/" + f.Entry != c.Key ||
-                    !(Clock >= c.Through && Clock - c.Green < 604800) || _returning) return null;
+                bool alignment = undo && Record?.Recording != null && _undo != null && FollowKey == null;
+                if (_store == null || _store.Blocked || c == null || (!alignment && c.Gaps.Count == 0) || f == null || f.Event + "/" + f.Entry != c.Key ||
+                    !(Clock >= c.Through && Clock - c.Origin < 604800) || _returning) return null;
                 var p = new RecoveryPreview(_store, RecoveryAuthority, Admit) {
                     Source = c, Frame = f, Epoch = QualifiedEpoch(), Revision = ForecastRevision, Decision = _decision,
                     Operations = Ops.Revision, Visits = Record.Actual.Count, Time = Clock.Value,
@@ -318,6 +581,8 @@ namespace LaunchPlugin
                 if (!Ready || _published.Active != f.Active || _published.Driving != f.Driving ||
                     _published.Local != f.Local || _published.Player != f.Player || _published.Entry != f.Entry)
                     p.Epoch = null;
+                // Independent recording cannot grant solo historical recovery.
+                if (f.TeamRace != true) p.Epoch = null;
                 if (!p.Epoch.HasValue)
                     p.Block = "Waiting for qualified CORE 026 authority";
                 else if (_failed || c.Superseded || p.Progress < c.Progress ||
@@ -326,7 +591,7 @@ namespace LaunchPlugin
                 else if (Record.Current == null || _lane != false || !Equals(Read("Lane"), false) ||
                     _visit != null || _observedEntry || _visitPending)
                     p.Block = "Resolve active visit or pending measurement";
-                else if (undo ? !_fixedSchedule || _undo == null || !_undo.SameContext(p) ||
+                else if (undo ? (!_fixedSchedule && !alignment) || _undo == null || !_undo.SameContext(p) ||
                     p.Pit <= p.Now || c.Audit.Last().Before <= p.Now :
                     FollowKey != null || (pit.HasValue && !(p.Pit > p.Now && (!p.Following.HasValue || p.Pit < p.Following))))
                     p.Block = undo ? "Reconciliation required" : "Enter a future UTC time before the following stop";
@@ -365,8 +630,9 @@ namespace LaunchPlugin
 
         private bool Current(RecoveryPreview preview)
         {
-            var check = InspectRecovery(preview.Pit.HasValue && preview.Pit != preview.Source.Rows[preview.Index].PitUtc
-                ? RecoveryPreview.Z(preview.Pit) : null, preview.Undo);
+            string edit = preview.Pit.HasValue && preview.Pit != preview.Source.Rows[preview.Index].PitUtc
+                ? RecoveryPreview.Z(preview.Pit) : null;
+            var check = preview.Start == null ? InspectRecovery(edit, preview.Undo) : InspectStart(edit);
             return preview.Block == null && preview.SameDecision(check);
         }
 
@@ -375,7 +641,7 @@ namespace LaunchPlugin
         {
             lock (Sync)
             {
-                if (p == null || !acknowledged || _ending || Admit == null || Record?.Recovery == null ||
+                if (p == null || p.Start != null || !acknowledged || _ending || Admit == null || Record?.Recovery == null ||
                     !p.IssuedFor(_store) || p.Source?.Key != Record.Key || _store.Blocked) return false;
                 // The audit is historical evidence, never a substitute acknowledgement.
                 if (p.Submitted || Record.Recovery.Audit.Any(a => a.Request == p.Request))
@@ -423,15 +689,15 @@ namespace LaunchPlugin
             Forecast = c.Forecast;
             ForecastRevision = c.Revision;
             ClearFollowContext();
-            _fixedSchedule = !p.Undo;
-            _followingEpoch = p.Undo ? null : p.Epoch;
-            FollowKey = p.Undo ? null : c.Key;
-            _advanced = p.Undo ? 0 : c.Index;
+            _fixedSchedule = !p.Undo && p.Start == null;
+            _followingEpoch = _fixedSchedule ? p.Epoch : null;
+            FollowKey = _fixedSchedule ? c.Key : null;
+            _advanced = p.Undo && Record.Recording == null ? 0 : c.Index;
             _anchorVisits = action.Visits;
             Runs = c.Rows.Select(r => r.Copy()).ToList();
             if (_fixedSchedule) FixedStatus();
             else Drift = "DETACHED / PARTIAL HISTORY";
-            _undo = p.Undo ? null : new RecoveryPreview(_store, RecoveryAuthority, Admit) {
+            _undo = p.Undo || (p.Start != null && action.Before == action.After) ? null : new RecoveryPreview(_store, RecoveryAuthority, Admit) {
                 Source = c, Epoch = p.Epoch, Frame = p.Frame, Revision = c.Revision, Time = action.At, Decision = _decision,
                 Operations = p.Operations, Visits = action.Visits, Progress = action.Progress,
                 Index = c.Index, Pit = action.After, Undo = true

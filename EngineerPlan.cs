@@ -54,6 +54,7 @@ namespace LaunchPlugin
     {
         [JsonRequired] public int Schema = 1;
         public string Source;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string EntryKey;
         public DateTime Start;
         public double Capacity, Burn, Pace, Lane, Rate, TyreTime, Reserve, Formation;
         public int Count, Cadence;
@@ -254,12 +255,16 @@ namespace LaunchPlugin
             EngineerPlan.Require(!string.IsNullOrEmpty(PlanFolder), "Local plan folder unavailable.");
             Directory.CreateDirectory(PlanFolder);
             string file = Path.Combine(PlanFolder, DateTime.UtcNow.ToString("yyyyMMddHHmmssfffffff",CultureInfo.InvariantCulture) + ".json");
-            File.WriteAllText(file + ".tmp", JsonConvert.SerializeObject(plan, Formatting.Indented));
+            var archive = plan.Copy();
+            lock (Sync)
+                if (archive.EntryKey == null && Available && _lastObservation?.Fresh == true && _lastObservation.Replay == false)
+                    archive.EntryKey = Record.Key;
+            File.WriteAllText(file + ".tmp", JsonConvert.SerializeObject(archive, Formatting.Indented));
             File.Move(file + ".tmp", file);
             lock (Sync)
             {
                 RetireCheckpoint();
-                Original = plan.Copy();
+                Original = archive;
                 _originalOffsetSec = null;
             }
         }

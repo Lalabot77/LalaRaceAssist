@@ -48,9 +48,10 @@ namespace LaunchPlugin
                 !string.Equals(root, folder, StringComparison.OrdinalIgnoreCase));
 #endif
             _station = Hash("Engineer/1/" + Environment.MachineName + "\n" + root);
+            string shared = Path.Combine(root, Path.GetFileNameWithoutExtension(_normal) + ".head");
             _proofPath = Path.Combine(root, Path.GetFileNameWithoutExtension(_path) + ".head");
             Directory.CreateDirectory(root);
-            var lease = new FileStream(_proofPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            var lease = new FileStream(shared + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
             Hold = "Reconciliation required";
             return lease;
         }
