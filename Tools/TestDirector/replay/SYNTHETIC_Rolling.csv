@@ -1,0 +1,4 @@
+SimHubProperty,2027-01-01_10-00-06-000,2027-01-01_10-00-09-000,2027-01-01_10-00-18-000
+Pit.Box.ElapsedSec,21.4,0,0
+Fuel.LiveFuelPerLap_Stable,2.62,2.61,2.62
+Debug.EventMarkerPressed,false,false,true

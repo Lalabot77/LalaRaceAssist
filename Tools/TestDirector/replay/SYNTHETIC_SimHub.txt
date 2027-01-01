@@ -1,0 +1,2 @@
+[2027-01-01 11:00:17,000] INFO - [LalaPlugin:Debug] Event Marker press registered (count=7).
+[2027-01-01 11:00:17,001] INFO - [LalaPlugin:Dash] Event marker action fired (pressed latched).

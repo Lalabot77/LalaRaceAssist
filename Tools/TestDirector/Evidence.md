@@ -1,4 +1,6 @@
-# Local evidence in Test Director 004C
+# Manual evidence review from 004C
+
+For 004EA use the [automatic fixture reader](Automatic.md) and [owner walkthrough](README.md). The manual path below remains available independently.
 
 [Owner checklist](README.md) · [004B formats](Formats.md) · [Six synthetic sources](fixtures/) · [Reopenable review](examples/evidence-results.json) · [Text report](examples/evidence-report.txt)
 
@@ -50,4 +52,4 @@ Valid owner-declared file content is OBSERVED. Development content is SYNTHETIC.
 - evidence.coverage lists original and reviewed verdicts per attempt, current support IDs and LINKED, CONTRADICTORY or UNAVAILABLE. LINKED conveys presence only. Historical revisions persist after later link changes. No automatic verdict comes from an import. An engineer revision needs a completed attempt and linked support. Conflicts, unavailable records and inferred links block a revised PASS.
 - **Text report** includes original outcomes, timeline, coverage, sources, limits and records. **JSON results** keeps the machine-readable history and projection. Both can contain sensitive data, including rejected filenames. Keep raw originals and exports private. Share only authorised, reviewed extracts.
 
-Limits are 8 MiB per UTF-8 file, 12,000 selected records and 7,500,000 bytes of normalised sources per session. Use exact comma-separated Snapshot keys for wide files. Unsupported layouts, malformed quoting, incomplete rows, empty selections and duplicate bytes are rejected. Identical one-shot values with distinct recognised UTC filenames are separate captures. Renaming a file can change this clock, so preserve producer names. The digest covers even excluded properties. Reopen a pre-import save to change the selection. No directory access, watcher, remote upload or live collection.
+Limits are 8 MiB per UTF-8 file, 12,000 selected records and 7,500,000 bytes of normalised sources per session. Use exact comma-separated Snapshot keys for wide files. Unsupported layouts, malformed quoting, incomplete rows, empty selections and duplicate bytes are rejected. Identical one-shot values with distinct recognised UTC filenames are separate captures. Renaming a file can change this clock, so preserve producer names. The digest covers even excluded properties. Reopen a pre-import save to change the selection. Manual import reads selected files once. No remote upload or live collection.

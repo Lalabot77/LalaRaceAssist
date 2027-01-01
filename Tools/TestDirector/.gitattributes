@@ -1,0 +1,2 @@
+# Preserve the bytes identified by the synthetic fixture manifest.
+replay/* text eol=lf

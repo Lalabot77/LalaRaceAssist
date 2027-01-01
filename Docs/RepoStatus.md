@@ -1,3 +1,7 @@
+## WORKFLOW 004EA — Automatic Evidence Collection, Assessment and Interruption Recovery (#881)
+
+**TECHNICAL REVIEW** · [#1077](https://github.com/Lalabot77/LalaRaceAssist/pull/1077) depends on the preserved 004DA candidate at `3196839`. Six offline suites passed. [Evidence](Reviews/2027-01-01_Test_Director_004EA/README.md) · [Owner walkthrough](../Tools/TestDirector/README.md). Native qualification remains separate.
+
 ## WORKFLOW 004DA — END TEST Confirmation and Native Qualification Preparation (#881)
 
 **OWNER REVIEW** · [#1066](https://github.com/Lalabot77/LalaRaceAssist/pull/1066) continues the accepted 004D checkpoint. A long release requests END. A fresh short first-button release confirms. Four offline suites passed. 004DB remains unallocated. [Walkthrough](../Tools/TestDirector/README.md) · [004DB proposal](../Tools/TestDirector/Qualification.md)

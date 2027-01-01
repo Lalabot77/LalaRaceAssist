@@ -1,0 +1,2 @@
+Utc,SessionTimeSec,SessionType,SessionState,MonitorEnum,MonitorSeverityText,MonitorText,MonitorState,Category,Reason,CurrentFuelLitres,OnPitRoad,InPitStall,PlayerCarIdx,ExtraDetail
+2027-01-01T10:00:22.0000000Z,822.000,Race,4,3,CAUTION,CHECK FUEL DATA,ON,Fuel,fixture,28.700,0,0,1,Synthetic

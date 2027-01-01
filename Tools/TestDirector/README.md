@@ -1,10 +1,25 @@
-# WORKFLOW 004DA — END TEST Confirmation and Native Qualification Preparation
+# WORKFLOW 004EA — Automatic Evidence Collection, Assessment and Interruption Recovery
 
 **Owner evaluation · 1 January 2027 · independent offline tool · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)**
 
 Download [Test-Director.html](Test-Director.html) and double-click the saved file. From GitHub use **Download raw file**, not Save page on the source viewer. If prompted, open the file with a current desktop Chromium browser that permits local HTML and downloads. Everything needed is inside the file. No installation, build, server, sign-in or SimHub component is required.
 
 Start with the browser demonstration while stationary. It needs no hardware, sound or Windows host. The optional [Windows companion](Windows.md) adds a local wheel, voice and display path for separate qualification. No SimHub, simulator, plugin, network server or remote tablet connection.
+
+## Five recorded checks · 004EA
+
+Use the extracted **004EA** folder for this stationary synthetic exercise. Keep the Saturday **004DA** package separate. The example needs the [editable campaign](examples/replay.json) and all seven files in [replay](replay/). The older exercises below still work with the HTML alone.
+
+1. Choose **Open JSON → examples/replay.json**. Inspect **Replay checks**. To experiment, use **Library & editor → Recorded evidence**, change the fuel tolerance and expected text, then **Apply library**. For the reference results keep the original revision.
+2. Choose **Start test** and accept local recovery for this exercise. Use **Select files** to select all seven files together, including feed.json. Expect **Sealed fixture** and 17 records. Alternatively choose **Watch folder** where offered and select only the replay folder.
+3. **Acknowledge & begin** twice. Fuel passes at 2.62 L/lap. The box timer fails at 21.4 s. Reselect the same files and check that the record count and two decisions stay unchanged.
+4. Check that local recovery is active below the event log. Close the tab without saving this disposable exercise. Reopen the same HTML in the same profile and choose **Recover checkpoint**. Check HOLD, both results and disabled controls. Reselect the files, **Resume** and choose **Next**.
+5. Acknowledge stale fuel. Expect INCONCLUSIVE. Choose **Next** and acknowledge the MARK check. One counted receipt, a separate latch echo and a one-shot support an inferred timing link. No action is sent. Acknowledge the Monitor event to finish.
+6. In REVIEW choose **Revise assessment · A2**, set INCONCLUSIVE and enter a reason. Export **Text report** and **JSON results**. Reopen the JSON with **Open JSON**. Verify the original FAIL and the revision. Keep your exports and **Clear local recovery** when finished.
+
+For delayed arrival, copy the fixture directory, move the Monitor CSV outside the copy and watch that copy. Acknowledge fuel. It waits for the complete set. Restore the unchanged CSV and check that fuel passes on the next successful read. With file selection, select all files again after restoring the CSV.
+
+[Illustrated demonstration](../../Docs/Reviews/2027-01-01_Test_Director_004EA/README.md) · [Text report](examples/replay-report.txt) · [Reopenable results](examples/replay-results.json) · [Rules, limits, recovery and 004EB proposal](Automatic.md)
 
 ## First assisted card · disconnected
 
@@ -64,7 +79,7 @@ For actual files, save a checkpoint first. Import only closed sources you can id
 - A session freezes one card. Start another with **New session**. Opening a library replaces the library in memory. Keep exported originals. The **Examples** button restores the bundled cards to the editor draft. Editing a library never changes an existing session.
 - REVIEW pauses an active session. Use **Return to session**, then RESUME. Hiding the page also requests a hold. Save explicitly before suspension. Only submitted observations and recorded decisions count. Finish typing and submit before switching views. A note or reference is local text, never an uploaded attachment.
 - **REPEAT** opens a new attempt on the current point. An unfinished superseded attempt becomes inconclusive. Prior results stay visible. A successful automatic condition advances immediately. NEXT follows a manual decision, timeout or automatic failure. END TEST leaves unfinished work outstanding. An ended session can receive review notes but cannot be restarted in place.
-- No autosave, browser storage or remote copy. Keep files private. Browser download settings determine destination. Save creates a new snapshot of the run, never updates the original file. A cancelled or blocked download is not a backup. An older file opens at its own checkpoint. There is no branch merge or tamper-proof audit guarantee.
+- Local recovery is opt-in and limited to this browser. Export portable files even when it is enabled. There is no remote copy. Keep files private. Browser download settings determine destination. Save creates a new snapshot of the run, never updates the original file. A cancelled or blocked download is not a backup. An older file opens at its own checkpoint. There is no branch merge or tamper-proof audit guarantee.
 - MARK records a local annotation only. Future touchscreen MARK must reuse the existing SimHub Snapshot action and preserve the physical binding and PER LAP ownership. [#954](https://github.com/Lalabot77/LalaRaceAssist/issues/954) is independent. CORE owns operational decisions, calculations and telemetry interpretation.
 
 ## Review and continuation

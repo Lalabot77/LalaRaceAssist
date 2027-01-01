@@ -1,0 +1,127 @@
+{
+  "schema": "lala.library/2",
+  "cards": [
+    {
+      "id": "offline-window",
+      "revision": 1,
+      "title": "Replay checks",
+      "description": "SYNTHETIC \u00b7 five recorded windows",
+      "replay": {
+        "session": "practice-17",
+        "generation": "segment-1"
+      },
+      "points": [
+        {
+          "id": "fuel",
+          "title": "Fuel burn",
+          "enabled": true,
+          "instruction": "Check fuel burn",
+          "initial": "SYNTHETIC \u00b7 use only the selected replay files.",
+          "expected": "Expect 2.60 \u00b1 0.05 L/lap.",
+          "ack": true,
+          "limitSec": 0,
+          "condition": {
+            "op": "near",
+            "source": "Snapshot",
+            "key": "Fuel.LiveFuelPerLap_Stable",
+            "unit": "L/lap",
+            "target": "2.60",
+            "tolerance": 0.05,
+            "maxAgeSec": 4,
+            "from": "2027-01-01T10:00:00.000Z",
+            "until": "2027-01-01T10:00:03.000Z",
+            "durationSec": 0
+          }
+        },
+        {
+          "id": "service",
+          "title": "Box timer",
+          "enabled": true,
+          "instruction": "Check box timer",
+          "initial": "SYNTHETIC \u00b7 use only the selected replay files.",
+          "expected": "Expect 20.0 \u00b1 0.5 seconds.",
+          "ack": true,
+          "limitSec": 0,
+          "condition": {
+            "op": "near",
+            "source": "Rolling Snapshot",
+            "key": "Pit.Box.ElapsedSec",
+            "unit": "s",
+            "target": "20",
+            "tolerance": 0.5,
+            "maxAgeSec": 4,
+            "from": "2027-01-01T10:00:04.000Z",
+            "until": "2027-01-01T10:00:07.000Z",
+            "durationSec": 0
+          }
+        },
+        {
+          "id": "stale",
+          "title": "Fresh fuel",
+          "enabled": true,
+          "instruction": "Check fresh fuel",
+          "initial": "SYNTHETIC \u00b7 use only the selected replay files.",
+          "expected": "At least 2 L/lap within four seconds.",
+          "ack": true,
+          "limitSec": 0,
+          "condition": {
+            "op": "min",
+            "source": "Rolling Snapshot",
+            "key": "Fuel.LiveFuelPerLap_Stable",
+            "unit": "L/lap",
+            "target": "2",
+            "tolerance": 0,
+            "maxAgeSec": 4,
+            "from": "2027-01-01T10:00:08.000Z",
+            "until": "2027-01-01T10:00:15.000Z",
+            "durationSec": 0
+          }
+        },
+        {
+          "id": "marker",
+          "title": "MARK evidence",
+          "enabled": true,
+          "instruction": "Check mark evidence",
+          "initial": "SYNTHETIC \u00b7 use only the selected replay files.",
+          "expected": "One counted receipt followed by one one-shot file.",
+          "ack": true,
+          "limitSec": 0,
+          "condition": {
+            "op": "mark",
+            "source": "SimHub log",
+            "key": "EventMarker",
+            "unit": "pair",
+            "target": "receipt + capture",
+            "tolerance": 0,
+            "maxAgeSec": 4,
+            "from": "2027-01-01T10:00:16.000Z",
+            "until": "2027-01-01T10:00:19.000Z",
+            "durationSec": 0
+          }
+        },
+        {
+          "id": "monitor",
+          "title": "Monitor message",
+          "enabled": true,
+          "instruction": "Check monitor message",
+          "initial": "SYNTHETIC \u00b7 use only the selected replay files.",
+          "expected": "Observe the recorded caution.",
+          "ack": true,
+          "limitSec": 0,
+          "condition": {
+            "op": "event",
+            "source": "MonitorSystem",
+            "key": "CAUTION \u00b7 Fuel",
+            "unit": "event",
+            "target": "CHECK FUEL DATA",
+            "tolerance": 0,
+            "maxAgeSec": 4,
+            "from": "2027-01-01T10:00:20.000Z",
+            "until": "2027-01-01T10:00:24.000Z",
+            "durationSec": 0
+          }
+        }
+      ]
+    }
+  ]
+}
