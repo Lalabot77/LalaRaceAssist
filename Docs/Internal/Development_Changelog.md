@@ -1,3 +1,7 @@
+## STRATEGY 020C — Service-Aware Fuel Guidance Implementation (#1074 / #881)
+
+User-facing and internal candidate. Added [18 service properties](../Subsystems/Strategy/Fuel_Service_Guidance.md) for DASH 008A. Estimate only the unfulfilled part of a supported manual request on fresh CORE 022 rises. Keep the visit measurement visible through departure and retire forecasts on ambiguity. Property Snapshot uses Fuel/Strategy. No changes to 020A, packaged dashboards, physical accounting or commands.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 Internal only · Updated [programme assignments and checkpoint](Programme_Consolidation_012/Programme_Status.md#task-allocation) and [integration evidence](Programme_Consolidation_012/Integration/034B.md) after activation and #1067. No product or installation change.

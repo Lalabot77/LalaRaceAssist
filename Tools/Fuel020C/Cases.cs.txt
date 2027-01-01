@@ -1,0 +1,419 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+
+namespace LaunchPlugin
+{
+    // PHASE
+    enum PitFuelControlMode { Off, Auto }
+    sealed class Control { internal PitFuelControlMode Mode; }
+    sealed class PluginManager : Dictionary<string, object>
+    {
+        public object GetPropertyValue(string key) => TryGetValue(key, out var value) ? value : null;
+    }
+
+    sealed class Cases
+    {
+        // MEMBERS
+        const string T = EngineerContext.T, G = EngineerContext.G, D = EngineerContext.Y + "DriverInfo.";
+        readonly PluginManager PluginManager = new PluginManager();
+        readonly Control _pitFuelControlEngine = new Control();
+        readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        readonly EngineerContext _engineer = new EngineerContext();
+        readonly PitObservation _pitObservation = new PitObservation();
+        readonly Dictionary<string, Func<object>> bindings = new Dictionary<string, Func<object>>();
+        FuelGuidance _guidance;
+        bool? _fuelFillEvidence;
+        double time;
+        bool lane;
+        static int checks;
+
+        // Only the continuity fields are needed from the host's learning and timer resets.
+        void InterruptFuelMeasurements() { _fuelFrame = null; _fuelAwaitOutside = true; _fuelGridSeen = false; }
+        void BeginFuelEpoch() { InterruptFuelMeasurements(); _fuelRaceProgressed = false; }
+        void AttachCore(string key, Func<object> read) => bindings.Add(key, read);
+        object Read(string key) => bindings["Fuel.Service." + key]();
+        static void Check(bool ok, string label)
+        {
+            if (!ok) throw new Exception(label);
+            checks++;
+        }
+        void Expect(string key, object expected)
+        {
+            var actual = Read(key);
+            bool ok = actual is double x && expected is double y ?
+                x.Equals(y) || Math.Abs(x - y) < 1e-9 : Equals(actual, expected);
+            Check(ok, key + " expected " + expected + ", got " + actual);
+        }
+        void Hidden()
+        {
+            Expect("ProjectionValid", false);
+            Expect("RemainingLitres", double.NaN);
+            Expect("ExitFuelLitres", double.NaN);
+            Expect("GuidanceRevision", 0L);
+            Expect("ExitMargin.Norm", double.NaN);
+            Expect("ExitMargin.NormStatus", "UNAVAILABLE");
+        }
+        void Unavailable()
+        {
+            Hidden();
+            Expect("State", "UNAVAILABLE");
+            Expect("Revision", 0L);
+            Expect("Visit", 0L);
+            Expect("DeliveredValid", false);
+            Expect("DeliveredLitres", double.NaN);
+            Expect("RequestedLitres", double.NaN);
+        }
+        static FuelBasis Basis(double reserve = 2, bool laps = false, string source = "LIVE", double save = 2.9)
+        {
+            return new FuelBasis(10, source, new FuelRate(3.1, "LIVE"), new FuelRate(3, "LIVE"),
+                new FuelRate(save, "LIVE"), reserve, laps, false);
+        }
+        void Guidance(FuelBasis basis, string source = "LIVE", bool assumed = false, double capacity = 60, long revision = 77)
+        {
+            // Deliberately older tank and a different Plan including its own reserve.
+            _guidance = new FuelGuidance(revision, 12, true, capacity, source, true, true, false, true,
+                basis, Basis(4), assumed);
+        }
+        Cases(double request = 20, bool fill = true)
+        {
+            AttachFuelService();
+            PluginManager[D + "DriverCarFuelMaxLtr"] = 120d;
+            PluginManager[D + "DriverCarMaxFuelPct"] = 50d;
+            PluginManager[T + "dpAutoFuel"] = false;
+            PluginManager[T + "dpFuelFill"] = fill;
+            PluginManager[T + "PitSvFuel"] = request;
+            Guidance(Basis());
+        }
+
+        void Tick(double fuel, PitPhase phase = PitPhase.InBox, bool? service = true, double dt = .1,
+            bool authorised = true, int driver = 1, bool missing = false, bool sessionChanged = false,
+            bool unknownStall = false)
+        {
+            if (_fuelService.Current != null && CurrentFuelService == null) _fuelService.Reset();
+            time += dt;
+            var frame = new EngineerFrame { Entry = "test", Player = 0, Generation = 1,
+                Driving = authorised, Spectating = !authorised, Local = driver, Active = driver,
+                SessionState = 4, Time = time, Received = Stopwatch.GetTimestamp(), Replay = false };
+            _engineer.Current = frame;
+            _driverAuthority.Observe(frame);
+            PluginManager[G + "Fuel"] = missing ? (object)null : fuel;
+            PluginManager[T + "PitstopActive"] = service;
+            IsRefuelSelected(PluginManager);
+            bool was = lane;
+            lane = phase != PitPhase.None;
+            bool? stall = unknownStall ? (bool?)null : phase == PitPhase.InBox;
+            _pitObservation.Update(frame, lane, lane, 10);
+            bool continuous = ObserveFuelFrame(frame, sessionChanged, _driverAuthority.Samples &&
+                _pitObservation.Learn, true, 4, 1, time, fuel, lane, out _);
+            var result = _actualFuel.Observe(continuous, _fuelFrame != null && authorised, was,
+                lane, phase, stall, stall == true ? 0 : 10, fuel, 60, MaxDeltaPerTickLit);
+            UpdateFuelService(PluginManager, result, continuous, lane, stall, phase, fuel);
+        }
+        void Approach(double level)
+        {
+            Tick(level, PitPhase.None, false);
+            Tick(level, PitPhase.EnteringPits, false);
+            Tick(level, PitPhase.ApproachingBox, false);
+        }
+        static Cases Flow()
+        {
+            var c = new Cases();
+            c.Approach(12);
+            for (int i = 13; i <= 20; i++) c.Tick(i);
+            return c;
+        }
+
+        static void Main()
+        {
+            var c = new Cases();
+            c.Unavailable();
+            Check(c.bindings.Count == 18, "registration count");
+            foreach (var key in c.bindings.Keys)
+                Check(ResolvePropertySnapshotGroup(key) == "FuelStrategy", key);
+            c.Approach(12);
+            c.Expect("State", "APPROACH");
+            c.Expect("RequestState", "ON");
+            c.Expect("RequestedLitres", 20d);
+            c.Expect("DeliveredValid", false);
+            c.Hidden();
+
+            // A, J. A rise on the first boxed sample belongs to this visit.
+            long before = (long)c.Read("Revision");
+            c.Tick(13);
+            c.Expect("DeliveredLitres", 1d);
+            c.Expect("RemainingLitres", 19d);
+            for (int i = 14; i <= 20; i++) c.Tick(i);
+            Check((long)c.Read("Revision") > before && before > 0, "publication changed");
+            c.Expect("Visit", 1L);
+            c.Expect("State", "ESTIMATING");
+            c.Expect("ProjectionValid", true);
+            c.Expect("DeliveredValid", true);
+            c.Expect("TankLitres", 20d);
+            c.Expect("DeliveredLitres", 8d);
+            c.Expect("RemainingLitres", 12d);
+            c.Expect("ExitFuelLitres", 32d);
+            c.Expect("GuidanceRevision", 77L);
+            c.Expect("ExitMargin.Norm", 0d);
+            c.Expect("ExitMargin.Push", -1d);
+            c.Expect("ExitMargin.Save", 1d);
+            c.Expect("ExitMargin.NormStatus", "VALID");
+            Console.WriteLine("A/J: entry 12, requested 20, delivered 8, tank 20, remaining 12, exit 32, margin 0");
+
+            // Row-specific reserve once, independently degraded/missing rows, no stale basis.
+            c._guidance = null;
+            c.Expect("GuidanceRevision", 0L);
+            c.Expect("ExitMargin.Norm", double.NaN);
+            c.Guidance(Basis(1, true, "SIM", 0), revision: 78);
+            c.Expect("GuidanceRevision", 78L);
+            c.Expect("DeliveredLitres", 8d);
+            c.Expect("ExitFuelLitres", 32d);
+            c.Expect("ExitMargin.Norm", -1d);
+            c.Tick(21);
+            c.Expect("ExitMargin.Push", -2.1d);
+            c.Expect("ExitMargin.Norm", -1d);
+            c.Expect("ExitMargin.NormStatus", "DEGRADED");
+            c.Expect("ExitMargin.SaveStatus", "UNAVAILABLE");
+            c.Expect("ExitMargin.Save", double.NaN);
+            foreach (var source in new[] { "HELD", "OVERRIDE", "ASSUMED", "MISMATCH", "NONE" })
+            {
+                c = Flow();
+                c.Guidance(Basis(), source == "HELD" || source == "OVERRIDE" ? source : "LIVE",
+                    source == "ASSUMED", source == "MISMATCH" ? 61 : 60);
+                if (source == "NONE") c._guidance = null;
+                c.Tick(21);
+                c.Expect("ExitFuelLitres", 32d);
+                c.Expect("ExitMargin.PushStatus", "UNAVAILABLE");
+                c.Expect("GuidanceRevision", 0L);
+            }
+
+            // B. Tyre progress is deliberately not an operand. Fuel can continue after
+            // tyres. When fuel ends first, active general service alone proves nothing.
+            c = Flow();
+            for (int i = 21; i <= 32; i++) c.Tick(i);
+            c.Expect("RemainingLitres", 0d);
+            c.Expect("State", "ESTIMATING");
+            c.Tick(32);
+            c.Expect("State", "IN_BOX");
+            c.Expect("DeliveredLitres", 20d);
+            c.Hidden();
+            c.Tick(32, service: false);
+            c.Hidden();
+
+            // C, M. OFF and a flat measured stop, penalty hold, and drive-through.
+            c = new Cases(fill: false);
+            c.Approach(12);
+            c.Tick(12);
+            c.Expect("RequestState", "OFF");
+            c.Expect("RequestedLitres", 0d);
+            c.Hidden();
+            c.Tick(12, PitPhase.LeavingBox, false);
+            c.Expect("DeliveredValid", true);
+            c.Expect("DeliveredLitres", 0d);
+            c = new Cases();
+            c.Approach(12);
+            c.Tick(12, service: false);
+            c.Hidden();
+            c = new Cases();
+            c.Approach(12);
+            c.Tick(12, PitPhase.None, false);
+            c.Unavailable();
+
+            // D. Live 50% restriction, full tank, top-off, mismatched or missing cap.
+            c = new Cases();
+            c.Approach(48);
+            for (int i = 49; i <= 53; i++) c.Tick(i);
+            c.Expect("RequestedLitres", 20d);
+            c.Expect("RemainingLitres", 7d);
+            c.Expect("ExitFuelLitres", 60d);
+            for (int i = 54; i <= 60; i++) c.Tick(i);
+            c.Expect("RemainingLitres", 0d);
+            c.Tick(60);
+            c.Hidden();
+            foreach (object restriction in new object[] { null, 0, 101, 45, double.NaN })
+            {
+                c = Flow();
+                c.PluginManager[D + "DriverCarMaxFuelPct"] = restriction;
+                c.Tick(21);
+                c.Hidden();
+                c.Expect("DeliveredLitres", 9d);
+                c.PluginManager[D + "DriverCarMaxFuelPct"] = 50;
+                c.Tick(22);
+                c.Hidden();
+            }
+
+            // E. Pause with idle burn, credible resumption, partial departure.
+            c = Flow();
+            c.Tick(19.95);
+            c.Hidden();
+            c.Expect("DeliveredLitres", 8d);
+            c.Tick(20);
+            c.Hidden();
+            c.Tick(21);
+            c.Expect("RemainingLitres", 11d);
+            c.Tick(21, PitPhase.LeavingBox, false);
+            c.Expect("DeliveredLitres", 9d);
+            c.Hidden();
+
+            // F, G. Edits, a countdown, unavailable selection and same-value reselection.
+            foreach (object q in new object[] { 14, 24, 12, 0, null, -1, double.NaN, double.PositiveInfinity })
+            {
+                c = Flow();
+                c.PluginManager[T + "PitSvFuel"] = q;
+                c.Tick(21);
+                c.Hidden();
+                c.Expect("RequestState", q is int n && n >= 0 ? "ON" : "UNAVAILABLE");
+                c.PluginManager[T + "PitSvFuel"] = 20;
+                c.Tick(22);
+                c.Hidden();
+                c.Expect("DeliveredLitres", 10d);
+            }
+            foreach (object enabled in new object[] { false, null, 2 })
+            {
+                c = Flow();
+                c.PluginManager[T + "dpFuelFill"] = enabled;
+                c.Tick(20);
+                c.Hidden();
+                c.Expect("RequestedLitres", Equals(enabled, false) ? 0d : double.NaN);
+                c.PluginManager[T + "dpFuelFill"] = true;
+                c.Tick(22);
+                c.Hidden();
+                c.Expect("DeliveredLitres", 10d);
+            }
+
+            // H, I. Native auto, plugin AUTO, missing evidence and a late positive target.
+            foreach (object auto in new object[] { true, null, 2, "plugin" })
+            {
+                c = Flow();
+                if (Equals(auto, "plugin")) c._pitFuelControlEngine.Mode = PitFuelControlMode.Auto;
+                else c.PluginManager[T + "dpAutoFuel"] = auto;
+                c.Tick(21);
+                c.Hidden();
+                c.Expect("RequestedLitres", 20d);
+            }
+            c = new Cases(0);
+            c.Approach(0);
+            c.Tick(0);
+            c.Expect("TankLitres", 0d);
+            c.Expect("RequestedLitres", 0d);
+            c.PluginManager[T + "PitSvFuel"] = 20;
+            c.Tick(1);
+            c.Hidden();
+            c.Expect("DeliveredLitres", 1d);
+
+            // K. No bridging lost samples or unsupported service evidence.
+            c = Flow();
+            c.Tick(21, dt: .51);
+            c.Unavailable();
+            c.Tick(22);
+            c.Unavailable();
+            c = Flow();
+            c.Tick(21, missing: true);
+            c.Expect("TankLitres", double.NaN);
+            c.Hidden();
+            c = Flow();
+            c.Tick(21, service: null);
+            c.Hidden();
+            c = Flow();
+            c.Tick(21, unknownStall: true);
+            c.Hidden();
+            c.Expect("DeliveredValid", false);
+            c.Tick(22, PitPhase.LeavingBox, false);
+            c.Expect("DeliveredLitres", double.NaN);
+            c = Flow();
+            c.Tick(25);
+            c.Expect("DeliveredValid", false);
+            c.Hidden();
+            c = new Cases();
+            c.Tick(12);
+            c.Unavailable();
+
+            // Positive intent alone cannot substitute for a witnessed pre-flow interval.
+            c = new Cases();
+            c.Approach(12);
+            c.Tick(13, PitPhase.ApproachingBox, false);
+            c.Tick(14);
+            c.Hidden();
+            c = new Cases();
+            c.Approach(12);
+            c.Tick(12, service: true);
+            c.Hidden();
+            c.Tick(13, service: true);
+            c.Expect("ExitFuelLitres", 32d);
+            c.Tick(14, service: false);
+            c.Hidden();
+            c.Tick(15);
+            c.Hidden();
+            c = Flow();
+            c.Tick(20, dt: 0);
+            c.Hidden();
+            c.Tick(21, dt: .5);
+            c.Expect("RemainingLitres", 11d);
+            c.Tick(22, dt: 0);
+            c.Unavailable();
+            c = new Cases(1);
+            c.Approach(12);
+            c.Tick(14);
+            c.Hidden();
+            c.Expect("DeliveredLitres", 2d);
+            c = new Cases();
+            c.Approach(60);
+            c.Tick(60);
+            c.Expect("DeliveredLitres", 0d);
+            c.Hidden();
+            c = Flow();
+            c.Tick(21, PitPhase.LeavingBox, false);
+            c.Tick(22);
+            c.Unavailable();
+
+            // L. Departure sample, completed retention, bounded exit and a fresh visit.
+            c = Flow();
+            c.Tick(21, PitPhase.LeavingBox, false);
+            c.Expect("State", "DEPARTED");
+            c.Expect("RequestedLitres", double.NaN);
+            c.Hidden();
+            c.Tick(20.9, PitPhase.ExitingPits, false);
+            c.Expect("DeliveredLitres", 9d);
+            c.Tick(20.8, PitPhase.None, false);
+            c.Expect("DeliveredLitres", 9d);
+            for (int i = 0; i < 5; i++) c.Tick(20.8, PitPhase.None, false, .5);
+            c.Unavailable();
+            c = Flow();
+            c.Tick(21, PitPhase.None, false);
+            c.Expect("DeliveredLitres", 9d);
+            c.Approach(20);
+            c.Expect("Visit", 2L);
+            c.Expect("DeliveredValid", false);
+            c.Tick(21);
+            c.Expect("DeliveredLitres", 1d);
+            c.Expect("ExitFuelLitres", 40d);
+
+            // N. Authority loss, identity/session changes, rewind, silent expiry and recovery.
+            c = Flow();
+            c.Tick(21, authorised: false);
+            c.Unavailable();
+            c.Tick(22);
+            c.Unavailable();
+            c = Flow();
+            c.Tick(21, driver: 2);
+            c.Unavailable();
+            c = Flow();
+            c.Tick(21, sessionChanged: true);
+            c.Unavailable();
+            c = Flow();
+            c.Tick(21, dt: -.1);
+            c.Unavailable();
+            c = Flow();
+            c._engineer.Current.Received -= 3 * Stopwatch.Frequency;
+            c.Unavailable();
+            c.Tick(21);
+            c.Unavailable();
+            c = Flow();
+            c.Tick(20, PitPhase.LeavingBox, false);
+            c.Tick(20, PitPhase.ExitingPits, false, driver: 2);
+            c.Unavailable();
+            Console.WriteLine("STRATEGY 020C PASS " + checks + " checks, A-N, 18 bindings");
+        }
+    }
+}

@@ -1,3 +1,7 @@
+## STRATEGY 020C — Service-Aware Fuel Guidance Implementation (#1074)
+
+**OWNER REVIEW · offline topic from Racing DEV `45f21c85`.** [DASH 008A contract](Subsystems/Strategy/Fuel_Service_Guidance.md) separates intent, CORE 022 uplift, conditional remaining delivery, predicted exit and runtime margins. 18 additive properties. The [isolated suite](../Tools/Fuel020C/test.py) passed cases A–N. Existing dashboards still use legacy bindings. Windows build, full Strategy and supervised CORE 033C evidence remain open. No deployment or acceptance.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 **Racing DEV governance active.** #1067 passed offline qualification at `e0e2159d`. Native and connected verification remain deferred. [Current checkpoint and allocations](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) supersede the historical entries below. Main remains `1946bf3d`. All nine production holds continue.

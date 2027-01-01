@@ -8067,6 +8067,85 @@ namespace LaunchPlugin
             catch (Exception) { return false; }
         }
 
+        private readonly FuelServiceGuidance _fuelService = new FuelServiceGuidance();
+
+        private FuelServiceGuidance.Sample CurrentFuelService
+        {
+            get
+            {
+                var sample = _fuelService.Current;
+                return sample != null && sample.Frame == _engineer.Current && sample.Frame == _fuelFrame &&
+                    HasFuelAuthority() ? sample : null;
+            }
+        }
+
+        private void UpdateFuelService(PluginManager pm, PitFuelMeasurement.Result result, bool continuous,
+            bool inLane, object stallSignal, PitPhase phase, double fuel)
+        {
+            if (!_actualFuel.Started && _fuelService.Current == null) return;
+            if (!continuous || !HasFuelAuthority() || !_pitObservation.Learn || _pitObservation.Lane != inLane)
+            {
+                _fuelService.Reset();
+                return;
+            }
+
+            double tank = HasMeasuredFuel(pm, fuel) ? fuel : double.NaN;
+            double request = double.NaN, capacity = double.NaN;
+            bool? service = null;
+            bool manual = false;
+            if (_actualFuel.Started || (inLane && result == PitFuelMeasurement.Result.None &&
+                _fuelService.Current?.State != "DEPARTED"))
+            {
+                if (TryReadRawMfdSelectedFuelRequestLitres(out double quantity)) request = quantity;
+                capacity = ComputeLiveMaxFuelFromSimhub(pm, out _, out _, requireRestriction: true);
+                try
+                {
+                    service = EngineerContext.Flag(pm.GetPropertyValue(EngineerContext.T + "PitstopActive"));
+                    manual = (!_actualFuel.Open || phase == PitPhase.InBox) &&
+                        _pitFuelControlEngine != null && _pitFuelControlEngine.Mode != PitFuelControlMode.Auto &&
+                        EngineerContext.Flag(pm.GetPropertyValue(EngineerContext.T + "dpAutoFuel")) == false;
+                }
+                catch (Exception) { manual = false; }
+            }
+            _fuelService.Observe(_fuelFrame, _actualFuel, result, inLane, EngineerContext.Flag(stallSignal),
+                service, tank, capacity, _fuelFillEvidence, request, manual, FuelNoiseEps);
+        }
+
+        private void AttachFuelService()
+        {
+            AttachCore("Fuel.Service.Revision", () => CurrentFuelService?.Revision ?? 0L);
+            AttachCore("Fuel.Service.Visit", () => CurrentFuelService?.Visit ?? 0L);
+            AttachCore("Fuel.Service.State", () => CurrentFuelService?.State ?? "UNAVAILABLE");
+            AttachCore("Fuel.Service.RequestState", () => CurrentFuelService?.RequestState ?? "UNAVAILABLE");
+            AttachCore("Fuel.Service.RequestedLitres", () => CurrentFuelService?.Requested ?? double.NaN);
+            AttachCore("Fuel.Service.TankLitres", () => CurrentFuelService?.Tank ?? double.NaN);
+            AttachCore("Fuel.Service.DeliveredValid", () => !double.IsNaN(CurrentFuelService?.Delivered ?? double.NaN));
+            AttachCore("Fuel.Service.DeliveredLitres", () => CurrentFuelService?.Delivered ?? double.NaN);
+            AttachCore("Fuel.Service.ProjectionValid", () => CurrentFuelService?.ProjectionValid == true);
+            AttachCore("Fuel.Service.RemainingLitres", () => CurrentFuelService?.Remaining ?? double.NaN);
+            AttachCore("Fuel.Service.ExitFuelLitres", () => CurrentFuelService?.ExitFuel ?? double.NaN);
+
+            // Snapshot collection can precede the fuel poll. Pair the current immutable
+            // publications at read time so a later poll never replays the delivery edge.
+            FuelGuidance Matched() => CurrentFuelService?.Match(CurrentGuidance);
+            AttachCore("Fuel.Service.GuidanceRevision", () => Matched()?.Revision ?? 0L);
+            void AttachMargin(string name, Func<FuelBasis, FuelRequirement> select)
+            {
+                string key = "Fuel.Service.ExitMargin." + name;
+                AttachCore(key, () =>
+                {
+                    var sample = CurrentFuelService;
+                    var basis = sample?.Match(CurrentGuidance)?.Runtime;
+                    return basis == null ? double.NaN : sample.Margin(select(basis));
+                });
+                AttachCore(key + "Status", () => Matched()?.Runtime is FuelBasis basis
+                    ? basis.Status(select(basis)) : "UNAVAILABLE");
+            }
+            AttachMargin("Push", b => b.Push);
+            AttachMargin("Norm", b => b.Norm);
+            AttachMargin("Save", b => b.Save);
+        }
+
         private bool HasFuelAuthority()
         {
             var frame = _engineer.Current;
@@ -8870,6 +8949,7 @@ namespace LaunchPlugin
 
             // --- DELEGATES FOR LIVE FUEL CALCULATOR (CORE) ---
             AttachFuelGuidance();
+            AttachFuelService();
             AttachCore("Fuel.LiveFuelPerLap", () => LiveFuelPerLap);
             AttachCore("Fuel.LiveFuelPerLap_Stable", () => LiveFuelPerLap_Stable);
             AttachCore("Fuel.LiveFuelPerLap_StableSource", () => LiveFuelPerLap_StableSource);
@@ -12442,6 +12522,7 @@ namespace LaunchPlugin
         {
             // A matching refresh must not revive a publication that expired in silence.
             if (_guidance != null && !_engineer.Current.Fresh) InvalidateGuidance("STALE");
+            if (_fuelService.Current != null && CurrentFuelService == null) _fuelService.Reset();
             _engineer.Update(data.GameRunning && data.NewData != null
                 ? new Func<string, object>(key => pluginManager.GetPropertyValue(key)) : null, ReadHostEvidence(pluginManager, data));
             if (!_engineer.Current.Fresh) Engineer.Suspend();
@@ -12707,6 +12788,10 @@ namespace LaunchPlugin
                 stall.Value && _pit.CurrentPitPhase == PitPhase.InBox,
                 !stall.Value && _pit.CurrentPitPhase == PitPhase.LeavingBox))
                 _summaryPitStopIndex++;
+
+            // Include this frame in both per-lap and periodic Property Snapshots.
+            UpdateFuelService(pluginManager, fuelVisit, flowContinuous && onPitSurface, inLane,
+                stallSignal, _pit.CurrentPitPhase, data.NewData?.Fuel ?? double.NaN);
 
             UpdateFinishTiming(
                 pluginManager,

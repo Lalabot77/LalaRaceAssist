@@ -122,6 +122,15 @@ Phase 1 reports the existing start/runtime fuel-health check only while `Monitor
 | Exported name | Type | Units / meaning | Update cadence | Defined in |
 | --- | --- | --- | --- | --- |
 | Fuel.LiveFuelPerLap | double | Rolling average burn per accepted lap (wet/dry windows, rejects pit/warmup/off-track/outliers). When accepted laps are unavailable, runtime uses profile condition burn before SimHub/DataCore fallback. | 500 ms poll (`UpdateLiveFuelCalcs`). | `LalaLaunch.cs` — `UpdateLiveFuelCalcs` + `AttachCore`【F:LalaLaunch.cs†L1895-L2143】【F:LalaLaunch.cs†L2672-L2955】 |
+| Fuel.Service.Revision / Fuel.Service.Visit | Int64 | Positive sample and local visit tokens. Zero unavailable. [All 18 bindings and read order](../Subsystems/Strategy/Fuel_Service_Guidance.md). Fuel/Strategy group. | Per service frame and authority veto | AttachFuelService |
+| Fuel.Service.State | string | UNAVAILABLE, APPROACH, IN_BOX, ESTIMATING or DEPARTED | Per service frame | FuelServiceGuidance |
+| Fuel.Service.RequestState / Fuel.Service.RequestedLitres | string / double | ON with enabled MFD litres before clamp, OFF with zero or UNAVAILABLE with NaN | Per service frame | FuelServiceGuidance |
+| Fuel.Service.TankLitres | double | Measured tank in L or NaN | Per service frame | HasMeasuredFuel |
+| Fuel.Service.DeliveredValid / Fuel.Service.DeliveredLitres | bool / double | CORE 022 measured visit uplift in L, including zero. NaN unknown. Retained through departure. | Per service frame | PitFuelMeasurement via FuelServiceGuidance |
+| Fuel.Service.ProjectionValid / Fuel.Service.RemainingLitres / Fuel.Service.ExitFuelLitres | bool / double / double | Gated estimated remaining and predicted exit in L. Both NaN if false. | Per service frame | FuelServiceGuidance |
+| Fuel.Service.GuidanceRevision | Int64 | Matching positive READY Fuel.Guidance.Revision for margins or zero | At read | AttachFuelService |
+| Fuel.Service.ExitMargin.{Push,Norm,Save} | double | Predicted exit less matching runtime total in L. NaN if unavailable. | Service and fuel revisions | FuelServiceGuidance.Sample |
+| Fuel.Service.ExitMargin.{Push,Norm,Save}Status | string | VALID, DEGRADED or UNAVAILABLE per row | Service and fuel revisions | FuelBasis.Status |
 | Fuel.Guidance.Revision / State / Data / Condition | long / text | [DASH 003 contract and exact expansion](../Subsystems/Strategy/DASH_003_Fuel_Contract.md). Read a positive unchanged revision, READY, and row status. | Fuel poll and authority veto | AttachFuelGuidance |
 | Fuel.Guidance.Tank / Capacity / CapacitySource / SpaceValid / Request / EnduranceValid | L / L / text / bool / text / bool | NaN absent measurement, zero absent capacity. LIVE, HELD, OVERRIDE or NONE. Assumed LIVE, HELD and OVERRIDE degrade supported WillAdd margins. ON, OFF or UNAVAILABLE. | 500 ms and authority veto | FuelGuidance |
 | Fuel.Guidance.{Runtime,Plan}.DistanceSource / Fuel.Guidance.Plan.Laps | text / double | Distance provenance and selected fractional laps. Reuse Fuel.LiveLapsRemainingInRace_Stable for Runtime. | 500 ms | FuelBasis |

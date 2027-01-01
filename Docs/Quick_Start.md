@@ -62,6 +62,8 @@ Set the race format, fuel, reserve and pit service assumptions in Strategy. Chec
 
 For a timed race, check the [predicted laps, finish fuel and any conditional stop](Features/Strategy_System.md#reading-a-timed-plan) before setting the starting load. For a [lap-limited race](Features/Strategy_System.md#reading-a-lap-limited-plan), enter the winning distance. Both formats already account for expected laps down. Do not subtract those laps from your fuel plan.
 
+During service, use the measured tank and crew confirmation. [WILL ADD](Features/Fuel_Guidance.md#fuel-during-a-stop) can still include fuel already delivered.
+
 See [Strategy](Systems/Strategy.md), [Strategy System](Features/Strategy_System.md), and [Fuel Guidance](Features/Fuel_Guidance.md).
 
 ## 8. First smoke test
