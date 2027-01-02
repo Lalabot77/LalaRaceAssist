@@ -58,6 +58,8 @@ Use the Driver Dash as your immediate awareness tool. Before a pit stop, it help
 
 ### Strategy Dash
 
+In the 034C candidate, a live Offline Testing driver should see the practice view after finishing the out-lap. The session stays Offline Testing. Race-distance guidance may still be unavailable.
+
 The Strategy Dash is the race-management surface. It is where fuel, stint, pit, timing, and race-context information can take more space because the decisions are larger than the next braking zone. It is especially useful before the race, during practice, on straights, in cautions or quiet moments, and for a support crew or second screen.
 
 Use the Strategy Dash to understand the plan, not just the latest number. A refuel value is more useful when you also know whether the plugin trusts the data, what reserve or contingency is being applied, and whether the race format or pit assumptions match the session.

@@ -1,0 +1,160 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+
+namespace LaunchPlugin
+{
+    // FRAME
+    class Phase
+    {
+        enum PitPhase { None }
+        class PitEngine
+        {
+            public enum PaceDeltaState { None, AwaitingOutLap }
+            public PaceDeltaState CurrentState;
+            public PitPhase CurrentPitPhase;
+        }
+        class PluginManager
+        {
+            public bool? Garage = false, Spectating = false;
+            public int State = 4;
+            public object GetPropertyValue(string name)
+            {
+                switch (name)
+                {
+                    case "DataCorePlugin.GameRawData.Telemetry.SessionState": return State;
+                    case "DataCorePlugin.GameRawData.Telemetry.IsInGarage": return Garage;
+                    case "DataCorePlugin.GameData.Spectating": return Spectating;
+                    default: throw new Exception(name);
+                }
+            }
+        }
+        class Data
+        {
+            public string SessionTypeName = "Offline Testing";
+            public int IsInPitLane, CompletedLaps;
+        }
+        class GameData { public Data NewData = new Data(); }
+        class Context { public EngineerFrame Current; }
+        readonly Context _engineer = new Context();
+        readonly DriverAuthority _driverAuthority = new DriverAuthority();
+        readonly PitEngine _pit = new PitEngine();
+        readonly PluginManager pm = new PluginManager();
+        readonly GameData data = new GameData();
+        int SafeReadIntProperty(string key, int fallback) => fallback;
+        int RaceEndPhase, StrategyDash_Phase = 3, PitStopsRequiredByFuel, SessionType, ActivityPhase, VehicleClass;
+        int _activityResolverOutLapStartCompletedLaps;
+        bool _activityResolverWasInPitLane, _activityResolverOutLapActive, _pitStopsRequiredByFuelValid;
+        bool _raceFinishPlayerSnapshotActive, OverallLeaderHasFinished;
+        string SessionTypeName, ActivityPhaseName, _activityResolverSessionToken, _currentSessionToken = "first";
+        static int checks;
+
+        // PRODUCTION
+
+        void Sample(int expected, int type = 100, bool driving = true, bool replay = false,
+            bool blocked = false, bool stale = false, bool bound = true, int active = 7, int id = 0)
+        {
+            var f = new EngineerFrame {
+                Received = Stopwatch.GetTimestamp() - (stale ? Stopwatch.Frequency * 3 : 0),
+                Entry = bound ? "entry" : null, Local = 7, Active = active, Driving = driving,
+                Replay = replay, Spectating = pm.Spectating, ObservationBlocked = blocked,
+                SimulatorPlayback = blocked, SessionId = id, SubSessionId = id, Generation = 1
+            };
+            _engineer.Current = f;
+            _driverAuthority.Observe(f);
+            int? prior = _driverAuthority.CommandGeneration();
+            UpdateDashboardStateResolver(pm, data);
+            checks++;
+            if (SessionType != type || ActivityPhase != expected ||
+                (expected == 310 && ActivityPhaseName != "PRACTICE RUNNING") ||
+                (type == 100 && SessionTypeName != "OFFLINE TESTING") ||
+                prior != _driverAuthority.CommandGeneration())
+                throw new Exception($"#{checks} expected {type}/{expected}, got {SessionType}/{ActivityPhase}");
+        }
+
+        void Run()
+        {
+            var d = data.NewData;
+            d.SessionTypeName = "";
+            Sample(0, 0, bound:false);
+            d.SessionTypeName = " Offline Testing ";
+            pm.Garage = true;
+            Sample(10, driving:false);
+            pm.Garage = false;
+            foreach (int id in new[] {0, 14})
+            {
+                d.IsInPitLane = 1;
+                Sample(710, id:id);
+                for (int i = 1; i <= 5; i++)
+                {
+                    _pit.CurrentPitPhase = (PitPhase)i;
+                    Sample(new[] {0, 700, 715, 720, 725, 730}[i], id:id);
+                }
+                _pit.CurrentPitPhase = PitPhase.None;
+                d.IsInPitLane = 0;
+                Sample(400, id:id);
+                d.CompletedLaps++;
+                Sample(310, id:id);
+                d.CompletedLaps++;
+                Sample(310, id:id);
+            }
+            Sample(0, driving:false);
+            Sample(310);
+            Sample(0, active:8);
+            Sample(0, bound:false);
+            Sample(0, stale:true);
+            Sample(0, replay:true);
+            Sample(0, blocked:true);
+            pm.Spectating = true;
+            Sample(20);
+            pm.Spectating = null;
+            Sample(0);
+            pm.Spectating = false;
+            pm.Garage = null;
+            Sample(0);
+            pm.Garage = true;
+            Sample(10, driving:false);
+            pm.Garage = false;
+            Sample(310);
+            _pit.CurrentState = PitEngine.PaceDeltaState.AwaitingOutLap;
+            Sample(400);
+            _pit.CurrentState = PitEngine.PaceDeltaState.None;
+            d.IsInPitLane = 1;
+            Sample(710);
+            d.IsInPitLane = 0;
+            Sample(400);
+            _currentSessionToken = "second";
+            d.CompletedLaps = 0;
+            Sample(310);
+            StrategyDash_Phase = 1;
+            d.SessionTypeName = "Race"; pm.State = 1;
+            Sample(100, 400);
+            StrategyDash_Phase = 3; pm.State = 4;
+            d.SessionTypeName = "Practice"; Sample(310, 200);
+            d.SessionTypeName = "Warmup"; Sample(310, 200);
+            d.SessionTypeName = "Lone Qualify"; Sample(320, 310);
+            d.SessionTypeName = "Open Qualify"; Sample(330, 320);
+            d.SessionTypeName = "Qualifying"; Sample(0, 300);
+            d.SessionTypeName = "Race";
+            pm.State = 2;
+            StrategyDash_Phase = 2; Sample(110, 400);
+            StrategyDash_Phase = 3; Sample(120, 400);
+            pm.State = 3; Sample(200, 400);
+            pm.State = 4; Sample(300, 400); Sample(300, 400, id:42);
+            _pitStopsRequiredByFuelValid = true;
+            Sample(300, 410);
+            PitStopsRequiredByFuel = 1; Sample(300, 420);
+            PitStopsRequiredByFuel = 2; Sample(300, 430);
+            d.IsInPitLane = 1;
+            OverallLeaderHasFinished = true; Sample(850, 430);
+            _raceFinishPlayerSnapshotActive = true; Sample(800, 430);
+            RaceEndPhase = 4; Sample(900, 430);
+        }
+
+        static void Main()
+        {
+            new Phase().Run();
+            Console.WriteLine("Phase034 PASS " + checks);
+        }
+    }
+}

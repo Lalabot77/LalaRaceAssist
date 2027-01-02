@@ -1,5 +1,7 @@
 # Dashboards
 
+**034C DEV.** Offline Testing keeps its session label when the out-lap ends. Both Strategy home layouts can then show the normal practice view. Fuel targets still depend on available data.
+
 For the team display, see the [Race Engineer dashboard map](Race_Engineer_Guide.md#dashboard-map), [message priorities](Race_Engineer_Guide.md#message-priority-and-colour) and [local pit plan](Race_Engineer_Guide.md#prepare-the-stop).
 
 [Dash Studio maintenance](Race_Engineer_Dash_Studio.md) · [Overview comparison](../Reviews/2026-12-17_Race_Engineer_Overview/README.md)

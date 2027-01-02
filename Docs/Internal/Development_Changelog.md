@@ -1,3 +1,7 @@
+## CORE 034C — Morning Driving Regression Corrections · A · Offline Testing phase
+
+Both user-facing and internal · #904 · The running phase for a verified Offline Testing driver is 310 after the out-lap. Session 100 and all existing command and observer gates remain separate. [Windows verification](../../Tools/Phase034/README.md).
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 Internal only · Updated [programme assignments and checkpoint](Programme_Consolidation_012/Programme_Status.md#task-allocation) and [integration evidence](Programme_Consolidation_012/Integration/034B.md) after activation and #1067. No product or installation change.
