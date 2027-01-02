@@ -72,7 +72,7 @@ namespace LaunchPlugin
             _driverAuthority.Observe(Driver());
             _pitCommandEngine.Authority = _driverAuthority;
             _pitFuelControlEngine = new PitFuelControlEngine(() => combined ? BuildPitFuelControlSnapshot() : mirror,
-                () => (a, r, f) => _pitCommandEngine.ExecuteRawPitCommand(a, r, f, Direct),
+                stage => (a, r, f) => _pitCommandEngine.ExecuteRawPitCommand(a, r, f, Direct, stage: stage),
                 _pitCommandEngine.PublishActionFeedback, targetUnavailable: _pitCommandEngine.PublishTargetUnavailable);
             PluginManager[Session] = "Race";
             PluginManager[T+"PitstopActive"] = false;

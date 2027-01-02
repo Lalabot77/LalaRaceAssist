@@ -196,6 +196,8 @@ Before joining the race, set the broad assumptions. In practice, let the plugin 
 
 In the 034C candidate, a matching native response to a relative fuel button should leave SENT on screen. Check the MFD for the actual request. A later edit there should still report the change.
 
+**033F candidate** · [Fuel AUTO](Features/Pit_Assist.md#other-fuel-bindings) waits for a changed target on an eligible lap crossing. Cancelling AUTO parks the source at STBY. If MAN appears, the simulator still has refuelling checked. Confirm the requested amount before the stop.
+
 The Pit System covers the full stop: finding pit entry, reaching the box, timing the service, sending or reviewing pit commands, and understanding the stop afterward. Pit stops are high-risk because many small mistakes produce large race losses. The plugin's job is to make the process more deliberate.
 
 ### Pit entry

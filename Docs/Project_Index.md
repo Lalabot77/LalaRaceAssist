@@ -1,5 +1,7 @@
 # Project Index
 
+[CORE 033F · Fuel AUTO](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#fuel-auto) · [Cancellation evidence and driving card](../Tools/Command025/README.md#core-033f-fuel-auto)
+
 [CORE 034C · Relative fuel attribution](../Tools/Command025/Relative034.md)
 
 [CORE 033E · Pit command attribution and confirmed MAX/ZERO](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#confirmed-max-and-zero) · [DASH 008B and AI test](../Tools/Command025/README.md#combined-ai-race-and-dashboard-card) · [Reconciliation](Internal/Programme_Consolidation_012/Integration/033E.md)

@@ -1,3 +1,7 @@
+## C CORE 033F — AUTO Cancellation and Command Policy Correction
+
+**OWNER REVIEW · Cloud candidate on #1090** · #903, #1069. Local arming and cancellation replace the previous entry resend and attempted native OFF. [Inert reproduction and Windows gates](../Tools/Command025/README.md#core-033f-fuel-auto). Visual Studio rebuild, integration and live evidence remain open. No deployment or acceptance.
+
 ## CORE 034C — Morning Driving Regression Corrections · B · Relative fuel attribution
 
 **OWNER REVIEW · #903 · offline only.** A pending relative adjustment can recognise the observed single-precision representation of whole litres. Genuine divergent edits retain takeover. Transport and fuel targets are unchanged. [Evidence and repeat card](../Tools/Command025/Relative034.md). Native qualification pending. No installation, shared integration or release.

@@ -32,6 +32,8 @@ Dashboards present plugin-owned outputs. They do not own strategy math, fuel lea
 
 Bind the controls you expect to use while driving, including dashboard controls, pit commands, Strategy controls, Standing Start Assist controls, Shift Assist controls, and message acknowledgement.
 
+**033F candidate** · [Fuel ModeCycle](Features/Pit_Assist.md#other-fuel-bindings) cancels AUTO locally. Verify the native refuel checkbox and amount separately.
+
 For a one-way MAX button, look for `LalaLaunch.Pit.FuelControl.SetMax` in SimHub Controls & Events. If unavailable, leave the button unbound. The older `Pit.FuelSetMax` alternates with ZERO. [Check the conditions](Features/Pit_Assist.md#one-way-max).
 
 For current installs, use the plugin-owned pit/custom command actions documented in the Bindings UI and Pit System docs. Older `iRacingExtraProperties` pit/custom command actions should not be used for the v1.1 plugin-owned workflow. If you are upgrading existing dashboards, Stream Deck pages, button boxes, or wheel bindings, review them for old action IDs before assuming the new plugin flow is in control.

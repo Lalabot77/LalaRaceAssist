@@ -330,7 +330,13 @@ namespace LaunchPlugin
                     case "source": p.PitFuelControlSourceCycle(); break;
                     default: p.PitFuelControlModeCycle(); break;
                 }
-                Check(p.beforeFuelSnapshot == null && p.trace == "", "expired preparation " + path);
+                if (path == "disable")
+                {
+                    Check(p.beforeFuelSnapshot != null && p.trace == "" && !p._pitFuelControlEngine.AutoArmed,
+                        "AUTO STBY cancellation must not read a snapshot");
+                    p.beforeFuelSnapshot = null;
+                }
+                else Check(p.beforeFuelSnapshot == null && p.trace == "", "expired preparation " + path);
                 p._pitFuelControlEngine.OnTelemetryTick();
                 p._pitFuelControlEngine.OnLapCross();
                 Check(p.trace == "", "no queued fuel work " + path);
@@ -842,8 +848,198 @@ namespace LaunchPlugin
             }
         }
 
+        // CORE 033F. Use the registered handlers and the same inert posts as the
+        // transport expiry cases. Distinguish a local cancellation from a new press.
+        static Probe ArmedPush(Probe p)
+        {
+            p.PitFuelControlSetPush();
+            p.Expect("#fuel 8", "manual PUSH");
+            p.trace = "";
+            p.waits = 0;
+            p.PitFuelControlModeCycle();
+            var f = p._pitFuelControlEngine;
+            Check(f.AutoArmed && f.Mode == PitFuelControlMode.Auto && f.LastSentFuelLitres == 8 &&
+                p.trace == "" && p.Message == "AUTO REFUEL ARMED", "ON must not repeat 8 L");
+            f.OnLapCross();
+            Check(p.trace == "" && p.waits == 0, "unchanged crossing");
+            return p;
+        }
+
+        static void FuelAutoPolicy()
+        {
+            foreach (string failure in new[] { "window", "submit", "expired", "no-target" })
+            {
+                var p = ArmedPush(new Probe());
+                var f = p._pitFuelControlEngine;
+                p.failure = failure;
+                if (failure == "expired") Clock.Ms = 2000;
+                if (failure == "no-target") p.fuel.TargetPushLitres = double.NaN;
+                p.beforeFuelSnapshot = () => { throw new Exception("OFF read telemetry"); };
+                p.window = () => { throw new Exception("OFF attempted transport"); };
+                p.PitFuelControlModeCycle();
+                Check(!f.AutoArmed && f.Source == PitFuelControlSource.Stby && p.Message == "AUTO REFUEL CANCELLED" &&
+                    !f.TryCancelAuto() && p.trace == "", "local and repeat OFF " + failure);
+                if (failure == "expired")
+                {
+                    p.PitFuelControlModeCycle();
+                    Check(!f.AutoArmed && p.trace == "", "repeat press while still ineligible");
+                }
+                p.beforeFuelSnapshot = p.window = null;
+                p.failure = null;
+                if (failure == "expired") p.Observe(12.1);
+                p.fuel.TargetPushLitres = 9;
+                f.OnLapCross();
+                Check(p.Ticket.HasValue && f.Mode == PitFuelControlMode.Man && f.LastSentFuelLitres == -1 &&
+                    p.trace == "", "no unintended 9 L " + failure);
+            }
+
+            foreach (string key in new[] { "Mode", "ModeText", "Source", "SourceText", "TargetLitres", "OverrideActive" })
+                Check(ResolvePropertySnapshotGroup("Pit.FuelControl." + key) == "PitPitExit", "snapshot " + key);
+
+            var max = ArmedPush(new Probe());
+            max.Advance(1000);
+            max.Poll(8);
+            max.Disabled("ECHO");
+            max.Advance(1100);
+            max.Poll(8);
+            max.Disabled("SETTLING");
+            max.Advance(1000);
+            max.Poll(8);
+            max.Disabled("AUTO");
+            max.PitFuelControlModeCycle();
+            max.Poll(8);
+            max.Ready("INTERMEDIATE", "MAX");
+            Check(max.trace == "", "cancellation restores eligible MAN without pressing MAX");
+
+            var parked = new Probe();
+            parked.PitFuelControlSetSave();
+            parked.PitFuelControlModeCycle();
+            parked.trace = "";
+            Clock.Ms = 2000;
+            parked.PitFuelControlSourceCycle();
+            parked.Observe(12.1);
+            parked.fuel.TargetSaveLitres = 5;
+            parked._pitFuelControlEngine.OnLapCross();
+            Check(parked.trace == "" && !parked._pitFuelControlEngine.AutoArmed &&
+                parked._pitFuelControlEngine.Source == PitFuelControlSource.Stby, "STBY during authority gap");
+
+            foreach (var p in new Func<Probe>[] { () => new Probe(), () => Local(), () => Local("Record") })
+            {
+                var q = ArmedPush(p());
+                var f = q._pitFuelControlEngine;
+                q.fuel.TargetPushLitres = 9;
+                f.OnLapCross();
+                f.OnLapCross();
+                q.Expect("#fuel 9", "one changed target");
+                q.trace = "";
+                q.PitFuelControlModeCycle();
+                q.fuel.TargetPushLitres = double.NaN;
+                q.PitFuelAdd1();
+                q.PitFuelRemove1();
+                q.PitTyreControlSetWet();
+                Check(q.trace == Open+"#fuel +1"+Submit+Open+"#fuel -1"+Submit+Open+"#t tc 2"+Submit &&
+                    !f.AutoArmed, "independent manual service after cancellation");
+            }
+
+            foreach (bool selector in new[] { false, true })
+            {
+                var p = ArmedPush(new Probe());
+                p.Advance(1000);
+                p.Poll(8);
+                Check(p._pitFuelControlEngine.AutoArmed, "owned MAN echo after arming");
+                p.fuel.TelemetryFuelFillEnabled = !selector;
+                p.Poll(selector ? 8 : 7);
+                Check(!p._pitFuelControlEngine.AutoArmed && p.Message == "AUTO REFUEL CANCELLED BY MFD" &&
+                    p.trace == "", "native takeover " + selector);
+            }
+
+            foreach (bool local in new[] { false, true })
+            {
+                var p = ArmedPush(local ? Local() : new Probe());
+                p.Observe(0, true);
+                p.Observe(11);
+                p.Observe(12);
+                p.fuel.TargetPushLitres = 9;
+                p._pitFuelControlEngine.OnLapCross();
+                Check(p.Ticket.HasValue && !p._pitFuelControlEngine.AutoArmed && p.trace == "",
+                    "disconnect and restoration cannot resurrect AUTO");
+            }
+        }
+
+        static void PendingFuelAuto()
+        {
+            foreach (string point in new[] { "snapshot", "window", "open", "character", "submit", "rearm" })
+            {
+                var p = ArmedPush(new Probe());
+                var f = p._pitFuelControlEngine;
+                p.fuel.TargetPushLitres = 9;
+                bool cancelled = false;
+                Action cancel = () => {
+                    p.beforeFuelSnapshot = p.window = p.beforeCharacter = null;
+                    p.atWait = null;
+                    Task.Run(p.PitFuelControlModeCycle).GetAwaiter().GetResult();
+                    cancelled = true;
+                    Check(!f.AutoArmed && f.Source == PitFuelControlSource.Stby, "cancel at " + point);
+                    if (point == "rearm")
+                    {
+                        p.PitFuelControlModeCycle();
+                        p.PitFuelControlSetNorm();
+                    }
+                };
+                switch (point)
+                {
+                    case "snapshot": p.beforeFuelSnapshot = cancel; break;
+                    case "window": p.window = cancel; break;
+                    case "character": p.beforeCharacter = cancel; break;
+                    default: p.atWait = (n, ms) => { if (n == (point == "open" ? 1 : 3)) cancel(); }; break;
+                }
+                f.OnLapCross();
+                f.OnLapCross();
+                string prefix = point == "open" ? "<Escape+><Escape->" : point == "character" ? Open :
+                    point == "submit" || point == "rearm" ? Open+"#fuel 9" : "";
+                if (point == "rearm") prefix += Open+"#fuel 6"+Submit;
+                Check(cancelled && p.trace == prefix && f.AutoArmed == (point == "rearm") &&
+                    p.Message == "AUTO REFUEL CANCELLED" &&
+                    f.LastSentFuelLitres == (point == "rearm" ? 6 : -1), "old lap retired at " + point + " " + p.trace);
+            }
+
+            var late = ArmedPush(new Probe());
+            late.fuel.StopsRequiredToEnd = 2;
+            int reads = 0;
+            late.beforeFuelSnapshot = () => {
+                if (++reads != 5) return;
+                late.beforeFuelSnapshot = null;
+                late.PitFuelControlModeCycle();
+            };
+            late._pitFuelControlEngine.OnLapCross();
+            Check(reads == 5 && late.trace == "" && !late._pitFuelControlEngine.OverrideActive &&
+                !late._pitFuelControlEngine.AutoArmed, "cancel during final MAX override read");
+
+            var q = new Probe();
+            q.PitFuelControlSetSave();
+            q.PitFuelControlModeCycle();
+            q.trace = "";
+            q.waits = 0;
+            q.fuel.TargetSaveLitres = 5;
+            q.atWait = (n, ms) => {
+                if (n != 3) return;
+                q.atWait = null;
+                Task.Run(q.PitFuelControlSourceCycle).GetAwaiter().GetResult();
+                q._pitFuelControlEngine.OnLapCross();
+                Check(q.trace == Open+"#fuel 5" && !q._pitFuelControlEngine.AutoArmed &&
+                    q._pitFuelControlEngine.Source == PitFuelControlSource.Stby, "park before submit");
+                q.PitFuelControlSourceCycle();
+            };
+            q._pitFuelControlEngine.OnLapCross();
+            q._pitFuelControlEngine.OnLapCross();
+            Check(q.trace == Open+"#fuel 5"+Open+"#fuel 6"+Submit && q._pitFuelControlEngine.AutoArmed &&
+                q._pitFuelControlEngine.Source == PitFuelControlSource.Norm, "only the new NORM selection leaves STBY");
+        }
+
         static void Main()
         {
+            FuelAutoPolicy();
+            PendingFuelAuto();
             RelativeRepro();
             RelativeSeries();
             Selection();

@@ -10,6 +10,39 @@ For [CORE 024B](../PitMax024/Integration.md), run `python3 -B Tools/Command025/t
 
 [The runner](test.py) compiles checkout context, authority, command, observation, measurement and controller code plus selected LalaLaunch entry points. [The fixture](Command.cs.txt) adapts the 025B reproductions into acceptance checks. It substitutes monotonic and UTC clocks, waits, synthetic settings, telemetry, logging, window lookup and the native PostMessage sink. One test hook allows an observation between successive characters outside the authority lock. The real key pairing, sender loops, checks, feedback, controller decisions and candidate exclusion lock execute. A test worker delivers observations at controlled points. These interleavings establish logic behaviour without measuring live host scheduling.
 
+## CORE 033F fuel AUTO
+
+**Cloud · offline candidate · #881, #903, #1069** · [Fuel AUTO policy](../../Docs/Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#fuel-auto). Dependent on #1080 → #1084 → [#1090](https://github.com/Lalabot77/LalaRaceAssist/pull/1090). Parent and candidate rollback point `85c0cc08fd42efecb21d3217e2dfca38cbbd963b`. Racing DEV remains at `45f21c8593c88928b2bfa54a5d31a7d067cba1ec`.
+
+### Inert reconstruction
+
+Start in MAN with fuel selected, 2 L requested and a supported 8 L PUSH target. Use the command probe's fake window and key sink. In separate runs fail window resolution, refuse Enter or advance the clock to exactly 2,000 ms before cancelling. Clear the failure, refresh expired authority with an advancing frame, change PUSH to 9 L and call OnLapCross. The table counts submissions at the inert Enter boundary. It cannot establish simulator acceptance.
+
+|Step|#1090 before correction|033F|
+|---|---|---|
+|Select PUSH manually|`#fuel 8` once|Same|
+|ModeCycle to AUTO|`#fuel 8` again|Armed with no posts|
+|ModeCycle out of AUTO|Window failure, unsubmitted `#-fuel` text or locked ticket. All three leave AUTO armed.|No snapshot, transport or ticket required. MAN/STBY with the selector still checked.|
+|Next eligible 9 L crossing|`#fuel 9`|Silent|
+|Separate control with AUTO left armed|Changed target permitted|One `#fuel 9` across two crossings at 9 L|
+
+### Regression and integration
+
+Run `python -B Tools/Command025/test.py` and `python -B Tools/PitMax024/test.py` from the checkout with SDK 8. The first compiles the controller and action methods with native calls removed. The second replaces the native sender with an inert attempt recorder. Keep the native exclusions in both runners.
+
+* Cloud Roslyn C# 7.3 with .NET 8 references. Parent passed 1,206 command checks despite the reproduction. Candidate passed 1,318. Both passed 302 MAX, 86 combined and 2,034 precision checks. Four CS0649 warnings concern unused HostEvidence fields in the MAX fixture. The previous preparation assertion now requires zero snapshot reads on cancellation. The combined count excludes the former duplicate submission.
+* `FuelAutoPolicy` and `PendingFuelAuto` in [Command.cs.txt](Command.cs.txt) cover authority gaps, repeated cancellation, manual fuel and tyres, zero-pair Live and Record, session resets, native edits, MAX eligibility and interruption before Enter. A rearmed controller cannot finish the old submission. Earlier tests retain [#1090 precision](Relative034.md), expiry, exclusion and ZERO checks.
+* No changed bindings, properties, snapshot groups, fuel calculations or project inputs. Only Pit Fuel Control supplies a revocable guard to the existing sender. A partial chat prefix may remain after interruption. No cleanup command or retry is emitted.
+* Windows gate open. Verify the exact tip and dependency chain. Locate Visual Studio MSBuild.exe with vswhere. Rebuild LaunchPlugin.sln Release / Any CPU with the existing x86 target, .NET Framework 4.8, C# 7.3, SimHub references, isolated outputs and deployment disabled. Record diagnostics and DLL identity. Repeat both inert suites on that revision and on any separately authorised combined result. CORE must reconcile shared LalaLaunch callbacks and documents against the then-current DEV checkpoint. No runtime, deployment, integration or acceptance in this task.
+
+### Owner driving card
+
+Only after separate host release and supervised installation. Use a private AI race with a verified driver, stable target, native AutoFuel off and no active service. Compare the native Add amount and checkbox with dashboard mode, source and timestamped attempt logs. Stop on unexpected input.
+
+1. Confirm one manual request. Arm AUTO and check the native selection stays unchanged. At a later eligible crossing with a changed target, verify one matching native update.
+2. Cancel AUTO. Verify STBY, unchanged checkbox and Add, then no update at a changed crossing. Check one deliberate adjustment still works. In Offline Testing confirm manual service with verified 0:0 if available.
+3. On a fresh AUTO selection, change Add independently on the MFD. Confirm takeover with no corrective send. A coincident matching edit cannot prove authorship.
+
 ## CORE 033E request checks
 
 [Command and DASH 008B contract](../../Docs/Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#confirmed-max-and-zero) · [parallel work register](../../Docs/Internal/Programme_Consolidation_012/Integration/033E.md) · [accepted 033D live scope](https://github.com/Lalabot77/LalaRaceAssist/issues/903#issuecomment-8294683997).
