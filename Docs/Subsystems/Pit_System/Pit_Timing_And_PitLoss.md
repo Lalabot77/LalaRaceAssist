@@ -1,5 +1,7 @@
 # Pit Timing and Pit Loss
 
+[Rapid lane return](../../../Tools/ActualFuel022/README.md#rapid-return-1082) takes priority over a previous exit timer. Once in lane, publish the current approach, stall, missed box or departure. The timer still starts on lane exit and expires normally. Pit loss, the early lap guard and timer ownership are unchanged.
+
 [CORE 030D](../../Internal/Racing_DEV_030D.md#scoring) matches PitCycleLite in/out timing to the completed player lap. A newly published result can follow a lane transition. The lap number distinguishes equal adjacent times. Physical entry, service, exit and accounting keep their existing owners. No pit command or service policy changes.
 
 Team handover (#915). A scalar lane dropout used to finalise a cycle immediately. PitObservation holds an interrupted lane until a fresh matching indexed departure with positive speed. Disputed samples clear the untrusted stall stopwatch, suppress direct timing publication, reset PitCycleLite and suppress marker, tyre, refuel and loss learning. The next clean trip can learn again. A missing indexed exit leaves disputed timing unavailable. The first 1× handover run kept one Engineer stop, but raw lane flags still split pit screen and monitor transitions. Both now follow PitObservation during disputed team service only. Raw diagnostic inputs remain available. The repeat 1× replay produced one monitor entry, one exit and one pit screen activation through driver substitution. The team remained bound. Connected handover and full learning parity are still outstanding.

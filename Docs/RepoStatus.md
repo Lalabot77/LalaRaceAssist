@@ -1,3 +1,7 @@
+## CORE 022 — Rapid pit return measurement (#1082)
+
+Offline candidate on Racing DEV `45f21c85`. [Phase and measurement controls](../Tools/ActualFuel022/README.md) reproduce the 0 L defect and verify the 2 L correction. Native reachability, direction reporting and integrated DASH confirmation remain open.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 **Racing DEV governance active.** #1067 passed offline qualification at `e0e2159d`. Native and connected verification remain deferred. [Current checkpoint and allocations](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) supersede the historical entries below. Main remains `1946bf3d`. All nine production holds continue.
