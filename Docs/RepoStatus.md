@@ -1,3 +1,7 @@
+## CORE 033E — Pit Command Attribution and Confirmed MAX/ZERO
+
+**OWNER REVIEW · dependent on [#1080](https://github.com/Lalabot77/LalaRaceAssist/pull/1080).** The [033D live return](https://github.com/Lalabot77/LalaRaceAssist/issues/903#issuecomment-8294683997) supersedes the earlier Offline Testing status below within its demonstrated scope. [033E contract](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#confirmed-max-and-zero) and [Windows comparison](Internal/Programme_Consolidation_012/Integration/033E.md) are offline only. Hold native attribution, explicit AutoFuel evidence, DEV rendering, AI qualification and the independent [rapid re-entry defect](https://github.com/Lalabot77/LalaRaceAssist/issues/1082). No installation, shared-branch integration or release.
+
 ## CORE 033D — Pit Command Feedback Correction and Race Qualification Preparation
 
 **OWNER REVIEW on Racing DEV** · #903, #1069. Isolated [local command and feedback checks](../Tools/Command025/README.md#core-033d-local-driver-checks) passed on Windows. Live Offline Testing and AI race acceptance remain unverified. Separate #1076 containment is held. No deployment or integration.

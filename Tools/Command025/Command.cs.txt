@@ -48,7 +48,7 @@ namespace LaunchPlugin
         const string D = Y + "DriverInfo.", Row = D + "Drivers01.";
         const string Open = "<Escape+><Escape-><T+><T->", Submit = "<Enter+><Enter->";
         class Slot { internal string Name = "sample";
-            internal string MessageText { get { current.beforeSlot?.Invoke(); return "test"; } } }
+            internal string MessageText { get { current.beforeSlot?.Invoke(); return current.customText; } } }
         class Config { internal List<Slot> CustomMessages = new List<Slot> { new Slot() }; }
         readonly Config Settings = new Config();
         readonly PluginManager PluginManager = new PluginManager();
@@ -83,6 +83,7 @@ namespace LaunchPlugin
             checks++;
         }
 
+        string customText = "test";
         string failure;
         Action beforeCharacter, beforeSlot;
         internal static void BeforeCharacter() => current.beforeCharacter?.Invoke();
@@ -131,6 +132,8 @@ namespace LaunchPlugin
             _pitFuelControlEngine = new PitFuelControlEngine(() => { beforeFuelSnapshot?.Invoke(); return fuel; },
                 PrepareAutomaticPitSender, _pitCommandEngine.PublishActionFeedback,
                 targetUnavailable: () => { warnings++; _pitCommandEngine.PublishTargetUnavailable(); });
+            _pitFuelControlEngine.Requests.Bind(_driverAuthority.CommandGeneration,
+                () => _driverAuthority.Samples ? ReadPitFuelMaxSnapshot(polling: true) : null);
             _pitTyreControlEngine = new PitTyreControlEngine(() => tyre, PrepareAutomaticPitSender,
                 _pitCommandEngine.PublishActionFeedback, null);
             var v = PluginManager;
@@ -819,8 +822,35 @@ namespace LaunchPlugin
             }
         }
 
+        static void RelativeRepro()
+        {
+            foreach (bool local in new[] { false, true })
+            foreach (int delta in new[] { 1, -1 })
+            {
+                var p = local ? Local() : new Probe();
+                p.fuel.TelemetryRequestedFuelLitres = delta > 0 ? 0 : 1;
+                p.PluginManager[T+"PitSvFuel"] = (float)p.fuel.TelemetryRequestedFuelLitres;
+                p._pitFuelControlEngine.OnTelemetryTick();
+                if (delta > 0) p.PitFuelAdd1(); else p.PitFuelRemove1();
+                string sent = p._pitCommandEngine.DisplayText;
+                Check(sent.EndsWith(" SENT"), "relative attempt");
+                p.fuel.TelemetryRequestedFuelLitres += delta;
+                p.PluginManager[T+"PitSvFuel"] = (float)p.fuel.TelemetryRequestedFuelLitres;
+                p._pitFuelControlEngine.OnTelemetryTick();
+                Console.WriteLine("local=" + local + " " + sent + " -> " + p._pitCommandEngine.DisplayText);
+                Check(p._pitCommandEngine.DisplayText == sent, "compatible request");
+            }
+        }
+
         static void Main()
         {
+            RelativeRepro();
+            RelativeSeries();
+            Selection();
+            ConfirmedButton();
+            InterruptedRequests();
+            RepeatedRequests();
+            Continuity();
             LocalControls();
             LocalBoundaries();
             Dispatch();

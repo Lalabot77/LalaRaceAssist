@@ -82,6 +82,12 @@ Technical contract note: this page is driver-facing usage guidance. The canonica
 
 These actions replace any old dashboard bindings that directly called `IRacingExtraProperties` pit-command actions.
 
+### Confirmed MAX and ZERO on Strategy DEV
+
+[CORE 033E candidate](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#confirmed-max-and-zero) · Use only the blue lower action. The grey upper label is inactive. With manual refuelling selected, MAX requests all available space. Once the native request covers that space the next action is ZERO, which keeps refuelling enabled. A disabled button means wait or check the native fuel selection and ownership. Always verify the native Add amount. An older dashboard still uses its original bindings.
+
+A +1, −1, +10 or −10 attempt can leave SENT on screen when the next selection is consistent with it. An uncertain result may say FUEL REQUEST CHANGED. Check the MFD before making a further adjustment. If you take over manually, check STBY before using a calculated strategy again.
+
 ### One-way MAX
 
 **Racing DEV** · Strategy 005 DEV still uses the MAX / ZERO toggle. To evaluate one-way MAX, use the separate action below on a spare control in a private session. Confirm the actual simulator selection before relying on feedback. The existing dashboard does not show the new Fuel Guidance fields.

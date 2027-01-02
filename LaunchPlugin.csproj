@@ -134,6 +134,7 @@
     <Compile Include="PitDebriefEngine.cs" />
     <Compile Include="PitFuelMeasurement.cs" />
     <Compile Include="PitFuelControlEngine.cs" />
+    <Compile Include="PitFuelRequests.cs" />
     <Compile Include="PitServiceTimeModel.cs" />
     <Compile Include="PitTyreControlEngine.cs" />
     <Compile Include="PlannerLiveSessionMatchHelper.cs" />

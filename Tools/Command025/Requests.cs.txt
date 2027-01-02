@@ -1,0 +1,558 @@
+using System;
+using System.Threading.Tasks;
+
+namespace LaunchPlugin
+{
+    partial class Probe
+    {
+        PitFuelRequests.View Button => _pitFuelControlEngine.Requests.Current;
+        string Message => _pitCommandEngine.DisplayText;
+
+        void Poll(double raw)
+        {
+            fuel.TelemetryRequestedFuelLitres = raw;
+            PluginManager[T+"PitSvFuel"] = raw;
+            _pitFuelControlEngine.OnTelemetryTick();
+        }
+
+        void Advance(int ms)
+        {
+            Clock.Ms += ms;
+            Observe(11 + Clock.Ms / 1000.0);
+        }
+
+        void Ready(string state, string next)
+        {
+            var b = Button;
+            Check(b.Eligible && !b.Pending && b.State == state && b.Next == next && b.Reason == "READY",
+                "expected " + state + "/" + next + ", got " + b.State + "/" + b.Reason + "/" + b.Outcome);
+        }
+
+        void Disabled(string reason)
+        {
+            Check(!Button.Eligible && Button.Next == "NONE" && Button.Reason == reason,
+                "expected disabled " + reason + ", got " + Button.State + "/" + Button.Reason);
+            string previous = trace;
+            PitFuelControlApplyMaxZero();
+            Check(trace == previous, "disabled press dispatched " + reason);
+        }
+
+        static void RelativeSeries()
+        {
+            foreach (bool local in new[] {false, true})
+            foreach (bool split in new[] {false, true})
+            {
+                var p = local ? Local() : new Probe();
+                p.Poll(2);
+                p.PitFuelAdd();
+                p.PitFuelAdd1();
+                p.PitFuelAdd10();
+                p.PitFuelRemove();
+                Check(p.trace == Open+"#fuel +1"+Submit+Open+"#fuel +1"+Submit+Open+"#fuel +10"+Submit+
+                    Open+"#fuel -1"+Submit, "aliases, burst and alternating");
+                if (split) foreach (var value in new[] {3,4,14})
+                {
+                    p.Poll(value);
+                    Check(p.Message == "FUEL -1L SENT", "ordered burst " + value);
+                }
+                p.Poll(13);
+                Check(p.Message == "FUEL -1L SENT", "coalesced");
+                p.PitFuelRemove10();
+                p.Poll(3);
+                Check(p.Message == "FUEL -10L SENT", "remove ten");
+                p.Poll(4);
+                Check(p.Message == "FUEL CHANGED BY MFD", "one shot after echo");
+            }
+
+            foreach (bool missing in new[] {false,true})
+            {
+                var p = new Probe();
+                p.Poll(2);
+                p.PitFuelAdd1();
+                p.Disabled("ECHO");
+                p.Advance(1500);
+                p.Poll(2);
+                p.Advance(missing ? 1500 : 1499);
+                p.Poll(3);
+                Check(p.Message == (missing ? "FUEL CHANGED BY MFD" : "FUEL +1L SENT"), "exact expiry");
+                p.Expect("#fuel +1", "no retry");
+            }
+
+            var q = new Probe();
+            q.Poll(5);
+            q.PitFuelAdd1();
+            q.Poll(3);
+            Check(q.Message == "FUEL CHANGED BY MFD", "divergent edit first");
+            q._pitCommandEngine.ResetFeedbackState();
+            q.Poll(6);
+            Check(q.Message == "FUEL CHANGED BY MFD", "mismatch consumes expectation");
+
+            q = new Probe();
+            q.Poll(2);
+            q.failure = "submit";
+            q.PitFuelAdd1();
+            Check(!q.Message.EndsWith(" SENT"), "failed");
+            q._pitCommandEngine.ResetFeedbackState();
+            q.Poll(3);
+            Check(q.Message == "FUEL CHANGED BY MFD", "failed does not own echo");
+
+            foreach (double raw in new[] {2.25, 2.999999, 12.0})
+            {
+                q = new Probe();
+                q.Poll(2.125);
+                q.PitFuelAdd10();
+                q.Poll(raw);
+                Check(q.Message == "FUEL REQUEST CHANGED" && q._pitFuelControlEngine.Source == PitFuelControlSource.Stby,
+                    "partial / rounded / clamped " + raw + " " + q.Message);
+            }
+
+            q = new Probe();
+            q.Poll(2);
+            q.PitFuelControlSetNorm();
+            q.Poll(6);
+            q.Advance(1000);
+            q.Poll(6);
+            q.PitFuelAdd1();
+            q.Poll(7);
+            Check(q.Message == "FUEL +1L SENT" && q._pitFuelControlEngine.Source == PitFuelControlSource.Stby,
+                "same quantity driver edit parks source without invented attribution");
+            q.Poll(6.75);
+            Check(q.Message == "FUEL CHANGED BY MFD", "raw takeover within rounded bucket");
+
+            foreach (string op in new[] {"clear", "zero", "data", "auto", "source", "toggle", "legacy", "one-way", "macro"})
+            {
+                q = new Probe();
+                q.Poll(2);
+                q.PitFuelAdd1();
+                switch (op)
+                {
+                    case "clear": q.PitClearAll(); break;
+                    case "macro": q.customText = "#fuel +1"; q.TriggerCustomMessageSlot(1); break;
+                    case "zero": q.PitFuelSetZero(); break;
+                    case "data": q._pitFuelControlEngine.SetDataPlan(); break;
+                    case "auto": q.PitToggleAutoFuel(); break;
+                    case "source": q.PitFuelControlSetNorm(); break;
+                    case "toggle": q.ExecutePitCommand(PitCommandAction.ToggleFuel); break;
+                    case "legacy": q.PitFuelSetMax(); break;
+                    case "one-way": q.PitFuelControlSetMax(); break;
+                }
+                // Unmirrored legacy toggles correctly hold a higher-priority warning.
+                if (op == "auto" || op == "toggle")
+                {
+                    Check(q.Message == "PIT CMD CONFIRM FAIL", "legacy confirmation");
+                    q._pitCommandEngine.ResetFeedbackState();
+                }
+                q.Advance(1000);
+                q.Poll(3);
+                Check(q.Message == "FUEL CHANGED BY MFD", "superseded by " + op + " " + q.Message);
+            }
+        }
+
+        static void Selection()
+        {
+            foreach (var field in "Next Eligible Pending State Outcome Reason".Split(' '))
+                Check(ResolvePropertySnapshotGroup("Pit.FuelControl.MaxZero." + field) == "PitPitExit", "snapshot " + field);
+            var p = new Probe();
+            p.Disabled("STALE");
+            p._pitCommandEngine.ResetFeedbackState();
+            foreach (double r in new[] {0, .01, 2, 11.99, 12, 12.01, 60, 500})
+            {
+                p.Poll(r);
+                p.Ready(r == 0 ? "ZERO" : r < 12 ? "INTERMEDIATE" : "MAX", r < 12 ? "MAX" : "ZERO");
+            }
+            p.PluginManager[D+"DriverCarFuelMaxLtr"] = 1200;
+            p.Poll(0);
+            p.Disabled("RANGE");
+            p.PluginManager[D+"DriverCarFuelMaxLtr"] = 120;
+            p.PluginManager[T+"FuelLevel"] = 48f;
+            p.Poll(11.9999999);
+            p.Disabled("PRECISION");
+            p.PluginManager[T+"FuelLevel"] = 59.96;
+            p.Poll(0);
+            p.Disabled("FULL");
+            p.PluginManager[T+"FuelLevel"] = 48;
+            p.PluginManager[D+"DriverCarMaxFuelPct"] = 75;
+            p.Poll(12);
+            p.Ready("INTERMEDIATE", "MAX");
+            p.Poll(42);
+            p.Ready("MAX", "ZERO");
+            p.PluginManager[D+"DriverCarMaxFuelPct"] = null;
+            p.Poll(12);
+            p.Disabled("TELEMETRY");
+            foreach (string key in new[] {T+"dpFuelFill", T+"dpAutoFuel", T+"PitstopActive", T+"PlayerCarInPitStall",
+                T+"FuelLevel", D+"DriverCarFuelMaxLtr"})
+            {
+                p = new Probe();
+                p.PluginManager[key] = null;
+                p.Poll(0);
+                p.Disabled(key == T+"dpAutoFuel" ? "AUTO_UNKNOWN" : key == T+"dpFuelFill" ? "REFUEL" :
+                    key.Contains("Pit") ? "SERVICE" : "TELEMETRY");
+            }
+            foreach (double bad in new[] {-1, double.NaN, double.PositiveInfinity})
+            {
+                p = new Probe();
+                p.Poll(bad);
+                Check(!p.Button.Eligible, "invalid raw");
+                p.PitFuelControlApplyMaxZero();
+                Check(p.trace == "", "invalid press");
+            }
+            p = new Probe();
+            p.fuel.TelemetryFuelFillEnabled = false;
+            p.Poll(0);
+            p.Disabled("REFUEL");
+            p = new Probe();
+            p.PluginManager[T+"dpAutoFuel"] = true;
+            p.Poll(0);
+            p.Disabled("AUTO");
+            p = new Probe();
+            p._pit.CurrentPitPhase = PitPhase.InBox;
+            p.Poll(0);
+            p.Disabled("SERVICE");
+            p = new Probe();
+            p.Poll(0);
+            p.PitFuelControlModeCycle();
+            p.Poll(0);
+            p.Disabled("AUTO");
+            p = Local();
+            p.Poll(2);
+            p.Disabled("TELEMETRY");
+            p = Local("Record");
+            p.Poll(2);
+            p.Ready("INTERMEDIATE", "MAX");
+            p.PitFuelControlApplyMaxZero();
+            p.Expect("#fuel +500", "eligible zero-ID race fixture");
+        }
+
+        static void ConfirmedButton()
+        {
+            var p = new Probe();
+            p.Poll(0);
+            p.Ready("ZERO", "MAX");
+            p.atWait = (n, ms) => {
+                if (n != 2) return;
+                Task.Run(() => {
+                    p.Disabled("SENDING");
+                    p.PitFuelAdd1();
+                    p.Poll(0);
+                }).GetAwaiter().GetResult();
+            };
+            p.PitFuelControlApplyMaxZero();
+            p.Expect("#fuel +500", "exclusive action");
+            Check(p.Button.Pending && p.Button.Outcome == "PENDING" && p.Message == "MAX REQUEST SENT", "pending");
+            p.Disabled("ECHO");
+            p.Poll(12);
+            p.Disabled("SETTLING");
+            p.Advance(750);
+            p.Poll(12);
+            p.Ready("MAX", "ZERO");
+            Check(p.Button.Outcome == "OBSERVED" && p.Message == "MAX REQUEST SENT", "no fake ACK");
+            p.trace = "";
+            p.PitFuelControlApplyMaxZero();
+            p.Expect("#fuel 0.01", "zero retains selection");
+            Check(p.Button.Pending && !p._pitCommandEngine.FuelSetMaxToggleState, "no legacy toggle");
+            p.Advance(800);
+            p.Poll(0);
+            p.Ready("ZERO", "MAX");
+            Check(p.Button.Outcome == "OBSERVED" && p.Message == "ZERO REQUEST SENT", "zero observed");
+            p.Poll(25);
+            p.Ready("MAX", "ZERO");
+            Check(p.Message == "FUEL CHANGED BY MFD", "native edit");
+            p.Poll(1);
+            p.Ready("INTERMEDIATE", "MAX");
+
+            foreach (string fail in new[] {"window", "chat", "char", "submit"})
+            {
+                p = new Probe();
+                p.Poll(12);
+                p.failure = fail;
+                p.PitFuelControlApplyMaxZero();
+                Check(p.Button.Outcome == "FAILED" && !p.Button.Eligible && !p.Message.EndsWith(" SENT"), fail);
+                string trace = p.trace;
+                p.Advance(800);
+                p.Poll(12);
+                p.Ready("MAX", "ZERO");
+                Check(p.trace == trace && p.Button.Outcome == "FAILED", "failure recovery");
+            }
+            p = new Probe();
+            p.Poll(2);
+            p.PitFuelControlApplyMaxZero();
+            for (int i = 1; i <= 6; i++)
+            {
+                p.Advance(500);
+                p.Poll(2);
+                if (i < 6) p.Disabled("ECHO");
+            }
+            p.Expect("#fuel +500", "no auto retry");
+            Check(p.Button.Outcome == "UNCONFIRMED", "timeout");
+            p.Ready("INTERMEDIATE", "MAX");
+            p.Poll(12);
+            Check(p.Message == "FUEL CHANGED BY MFD", "late not attributed");
+            p = new Probe();
+            p.Poll(12);
+            p.PitFuelControlApplyMaxZero();
+            p.Advance(800);
+            p.Poll(.01);
+            Check(p.Button.Outcome == "UNCONFIRMED" && p.Message == "FUEL REQUEST CHANGED", "no fabricated zero");
+            p.Ready("INTERMEDIATE", "MAX");
+        }
+
+        static void InterruptedRequests()
+        {
+            var p = new Probe();
+            p.Poll(2);
+            p.Advance(1250);
+            p.Disabled("STALE");
+            p.Poll(2);
+            p.Ready("INTERMEDIATE", "MAX");
+            p.PluginManager[T+"PitSvFuel"] = 12;
+            p.PitFuelControlApplyMaxZero();
+            Check(p.trace == "" && p.Button.Outcome == "DENIED", "cached direction invalidated");
+            p.Poll(12);
+            p.Disabled("SETTLING");
+
+            foreach (var change in new[] {"expiry", "seat", "session", "stale", "replay", "service", "auto", "off", "capacity"})
+            {
+                p = new Probe();
+                p.Poll(2);
+                p.PluginManager.BeforeRead = key => {
+                    if (key != T+"PitSvFuel") return;
+                    p.PluginManager.BeforeRead = null;
+                    switch (change)
+                    {
+                        case "expiry": Clock.Ms = 2000; break;
+                        case "stale": Clock.Ms = 1250; break;
+                        case "seat": p.PluginManager[T+"IsOnTrackCar"] = false; break;
+                        case "session": p.PluginManager[T+"SessionNum"] = 2; break;
+                        case "replay": p.PluginManager[T+"IsReplayPlaying"] = true; break;
+                        case "service": p.PluginManager[T+"PitstopActive"] = true; break;
+                        case "auto": p.PluginManager[T+"dpAutoFuel"] = true; break;
+                        case "off": p.PluginManager[T+"dpFuelFill"] = false; break;
+                        case "capacity": p.PluginManager[D+"DriverCarMaxFuelPct"] = null; break;
+                    }
+                    p.Observe(11);
+                };
+                p.PitFuelControlApplyMaxZero();
+                Check(p.trace == "", "stale revalidation " + change);
+            }
+
+            foreach (bool local in new[] {false, true})
+            foreach (bool button in new[] {false, true})
+            foreach (string change in new[] {"gap", "disconnect", "session", "host", "playback"})
+            {
+                p = local ? Local("Record") : new Probe();
+                int original = p.Ticket.Value;
+                p.Poll(2);
+                if (button) p.PitFuelControlApplyMaxZero(); else p.PitFuelAdd1();
+                string trace = p.trace;
+                Check(trace.EndsWith(Submit), "first attempt");
+                if (change == "gap") Clock.Ms = 2000;
+                if (change == "session") p.PluginManager[T+"SessionNum"] = 2;
+                if (change == "host") p.clear = false;
+                if (change == "playback") p.PluginManager[T+"IsReplayPlaying"] = true;
+                if (change != "gap") p.Observe(11, change == "disconnect");
+                Check(!p.Button.Pending && !p.Button.Eligible, "retire " + change);
+                p.clear = true;
+                p.PluginManager[T+"IsReplayPlaying"] = false;
+                p.Observe(12);
+                p.Observe(13);
+                Check(p.Ticket.HasValue && p.Ticket != original, "new generation " + change);
+                p.PitFuelControlApplyMaxZero();
+                Check(p.trace == trace, "no inherited press");
+                p.Poll(2);
+                p.Poll(3);
+                Check(p.Button.Outcome == "IDLE" && p.Message == "FUEL CHANGED BY MFD",
+                    "old expectation retired " + change + " " + p.Message);
+            }
+
+            p = new Probe();
+            p.Poll(2);
+            p.atWait = (n, ms) => { if (n == 3) p.Resume(); };
+            p.PitFuelControlApplyMaxZero();
+            Check(p.trace == Open+"#fuel +500" && !p.Button.Pending && !p.Button.Eligible, "revoked before submit");
+
+            p = new Probe();
+            p.Poll(2);
+            p.PluginManager.BeforeRead = key => {
+                if (key != T+"PitSvFuel") return;
+                p.PluginManager.BeforeRead = null;
+                Task.Run(() => p.PitFuelAdd1()).GetAwaiter().GetResult();
+            };
+            p.Poll(2);
+            p.Poll(3);
+            Check(p.Message == "FUEL +1L SENT", "poll straddles send");
+        }
+
+        static void Continuity()
+        {
+            var p = new Probe();
+            p.PitFuelSetZero();
+            p.Poll(2);
+            p.Disabled("SETTLING");
+            p.Expect("#fuel 0.01", "legacy writer before initial poll");
+            p = new Probe();
+            p.Poll(2);
+            p.PitFuelAdd1();
+            p.PitFuelRemove1();
+            p.PitFuelAdd1();
+            foreach (double raw in new[] {3, 2, 3})
+            {
+                p.Poll(raw);
+                Check(p.Message == "FUEL +1L SENT", "alternating ordered prefixes");
+            }
+            p.Poll(2);
+            Check(p.Message == "FUEL CHANGED BY MFD", "no repeated claim");
+
+            p = new Probe();
+            p.Poll(2);
+            p.PitFuelAdd1();
+            p.failure = "window";
+            p.PitFuelAdd1();
+            p._pitCommandEngine.ResetFeedbackState();
+            p.Poll(3);
+            Check(p.Message != "FUEL CHANGED BY MFD", "failed second press preserves first");
+            p.Poll(4);
+            Check(p.Message == "FUEL CHANGED BY MFD", "no expectation for failed step");
+
+            p = new Probe();
+            p.Poll(2);
+            p.PitFuelAdd1();
+            p.Poll(double.NaN);
+            Check(p.Message == "FUEL +1L SENT", "missing raw cannot create a zero");
+            p.Disabled("TELEMETRY");
+            p.Poll(3);
+            Check(p.Message == "FUEL CHANGED BY MFD", "raw gap retires expectation");
+
+            p = new Probe();
+            p.Poll(2);
+            p.PitFuelControlSetPush();
+            p.PitFuelAdd1();
+            p.Poll(6);
+            Check(p.Message == "FUEL CHANGED BY MFD", "no inherited settle suppression");
+            p.Advance(1500);
+            p.Advance(1500);
+            Check(!p._pitFuelControlEngine.TryClearExpiredPendingOwnedRequest("probe"), "old numeric retired");
+
+            p = new Probe();
+            p.Poll(2);
+            p.PitFuelControlSetNorm();
+            p.PitFuelControlModeCycle();
+            Check(p._pitFuelControlEngine.AutoArmed, "AUTO established");
+            p.Poll(6);
+            p.Advance(1000);
+            p.Poll(6);
+            p.PitFuelRemove1();
+            p.Poll(5);
+            Check(!p._pitFuelControlEngine.AutoArmed && p._pitFuelControlEngine.Source == PitFuelControlSource.Stby &&
+                p.Message == "FUEL -1L SENT", "manual takeover cancels AUTO");
+            string old = p.trace;
+            p.fuel.TargetNormLitres = 9;
+            p._pitFuelControlEngine.OnLapCross();
+            Check(p.trace == old, "no rearm");
+
+            p = new Probe();
+            p.Poll(0);
+            p.PitFuelControlApplyMaxZero();
+            p._pitFuelControlEngine.SetDataPlan();
+            p.Advance(500);
+            p.Poll(0);
+            p.Disabled("SETTLING");
+            p.Expect("#fuel +500", "DATA cannot unlock duplicate");
+            p.Poll(12);
+            Check(p.Message == "FUEL CHANGED BY MFD", "DATA retires ownership");
+
+            p = new Probe();
+            p.Poll(2);
+            p.PitFuelControlApplyMaxZero();
+            p.Advance(800);
+            p.Poll(5);
+            p.Ready("INTERMEDIATE", "MAX");
+            Check(p.Button.Outcome == "UNCONFIRMED" && p.Message == "FUEL REQUEST CHANGED", "driver changed pending request");
+            p.Poll(12);
+            Check(p.Message == "FUEL CHANGED BY MFD", "old max expectation gone");
+
+            p = new Probe();
+            p.Poll(2);
+            p.PitFuelControlApplyMaxZero();
+            p.fuel.TelemetryFuelFillEnabled = false;
+            p.PluginManager[T+"dpFuelFill"] = false;
+            p.Poll(0);
+            p.Disabled("REFUEL");
+            Check(p.Message == "REFUEL SET OFF BY MFD", "independent OFF");
+            p.Advance(900);
+            p.PluginManager[T+"dpFuelFill"] = p.fuel.TelemetryFuelFillEnabled = true;
+            p.Poll(0);
+            p.Ready("ZERO", "MAX");
+
+            p = new Probe();
+            p.Poll(2);
+            p.PluginManager.BeforeRead = key => {
+                if (key != T+"PitSvFuel") return;
+                p.PluginManager.BeforeRead = null;
+                p.Resume();
+            };
+            p.PitFuelAdd1();
+            Check(p.trace == "" && !p.Button.Pending, "relative interrupted during read");
+            p = new Probe();
+            p.Poll(2);
+            p.atWait = (n, ms) => {
+                if (n == 2) Task.Run(() => p.Poll(3)).GetAwaiter().GetResult();
+            };
+            p.PitFuelAdd1();
+            Check(p.Button.Outcome == "UNCONFIRMED", "pre-submit change invalidates attribution");
+            p.Poll(3);
+            Check(p.Message == "FUEL +1L SENT" && !p._pitFuelControlEngine.AutoArmed,
+                "coincident edit remains unattributed");
+            p.Poll(2);
+            Check(p.Message == "FUEL CHANGED BY MFD", "next edit surfaced");
+
+            p = new Probe();
+            p.Poll(2);
+            p.PitFuelAdd1();
+            p.Advance(1500);
+            p.Poll(2);
+            p.Advance(1400);
+            p.PitFuelAdd1();
+            p.Advance(36);
+            p.Poll(4);
+            Check(p.Message == "FUEL CHANGED BY MFD", "burst cannot extend the original deadline");
+
+            p = new Probe();
+            p.Poll(2);
+            p.PitFuelControlApplyMaxZero();
+            p.PluginManager[T+"dpAutoFuel"] = null;
+            p.Advance(800);
+            p.Poll(12);
+            p.Disabled("AUTO_UNKNOWN");
+            Check(!p.Button.Pending, "missing ownership retires MAX");
+
+            p = new Probe();
+            p.Poll(2);
+            for (int i = 0; i < 33; ++i)
+            {
+                if (i == 20) p.Observe(11.5);
+                p.PitFuelAdd1();
+            }
+            p.Poll(35);
+            Check(p.Message == "FUEL CHANGED BY MFD" && p.trace.Split(new[]{Submit}, StringSplitOptions.None).Length == 34,
+                "overflow retires attribution without losing sends");
+        }
+
+        static void RepeatedRequests()
+        {
+            var p = new Probe();
+            p.Poll(0);
+            for (int i = 0; i < 100; ++i)
+            {
+                p.trace = "";
+                bool max = i % 2 == 0;
+                p.PitFuelControlApplyMaxZero();
+                p.PitFuelControlApplyMaxZero();
+                p.Expect(max ? "#fuel +500" : "#fuel 0.01", "single press " + i);
+                p.Advance(800);
+                p.Poll(max ? 60 : 0);
+                Check(p.Button.Outcome == "OBSERVED" && p.Button.Next == (max ? "ZERO" : "MAX") &&
+                    !p._pitFuelControlEngine.AutoArmed, "repeated switch " + i);
+            }
+        }
+    }
+}

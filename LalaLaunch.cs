@@ -141,6 +141,8 @@ namespace LaunchPlugin
                 PrepareAutomaticPitSender,
                 (actionName, message, raw) => _pitCommandEngine.PublishActionFeedback(actionName, message, raw),
                 () => IsVerboseDebugLoggingOn, _pitCommandEngine.PublishTargetUnavailable);
+            _pitFuelControlEngine.Requests.Bind(_driverAuthority.CommandGeneration,
+                () => _driverAuthority.Samples ? ReadPitFuelMaxSnapshot(polling: true) : null);
             _pitTyreControlEngine = new PitTyreControlEngine(
                 BuildPitTyreControlSnapshot,
                 PrepareAutomaticPitSender,
@@ -399,8 +401,14 @@ namespace LaunchPlugin
         {
             int? generation = _driverAuthority.CommandGeneration();
             stillCurrent = () => generation.HasValue && _driverAuthority.CommandGeneration() == generation;
-            send = (action, raw, feedback) => generation.HasValue &&
-                _pitCommandEngine.ExecuteRawPitCommand(action, raw, feedback, ResolvePitCommandTransportMode(), generation.Value);
+            send = (action, raw, feedback) =>
+            {
+                if (!generation.HasValue) return false;
+                bool Dispatch() => _pitCommandEngine.ExecuteRawPitCommand(action, raw, feedback,
+                    ResolvePitCommandTransportMode(), generation.Value);
+                return action.StartsWith("Pit.FuelControl.", StringComparison.Ordinal)
+                    ? _pitFuelControlEngine.Requests.Other(Dispatch) : Dispatch();
+            };
             if (generation.HasValue) return true;
             if (!automatic) _pitCommandEngine.PublishAuthorityUnavailable();
             return false;
@@ -431,6 +439,19 @@ namespace LaunchPlugin
             var input = ReadPitFuelMaxSnapshot();
             if (_driverAuthority.CommandGeneration() != generation) return;
             _pitFuelControlEngine.SetMax(input, (action, raw, feedback) =>
+                _pitCommandEngine.ExecuteRawPitCommand(action, raw, feedback,
+                    ResolvePitCommandTransportMode(), generation.Value, exclusive: true));
+        }
+
+        public void PitFuelControlApplyMaxZero()
+        {
+            int? generation = _driverAuthority.CommandGeneration();
+            if (!generation.HasValue)
+            {
+                _pitCommandEngine.PublishAuthorityUnavailable();
+                return;
+            }
+            _pitFuelControlEngine.ApplyMaxZero(generation.Value, (action, raw, feedback) =>
                 _pitCommandEngine.ExecuteRawPitCommand(action, raw, feedback,
                     ResolvePitCommandTransportMode(), generation.Value, exclusive: true));
         }
@@ -574,7 +595,16 @@ namespace LaunchPlugin
                 ? $"Custom Msg {slotNumber}"
                 : slot.Name.Trim();
 
-            _pitCommandEngine.ExecuteCustomMessage(customActionName, slot.MessageText, feedbackLabel, ResolvePitCommandTransportMode(), generation.Value);
+            // Free-form pit macros have no typed quantity. Invalidate any earlier
+            // fuel attribution without interpreting or granting ownership to chat.
+            string text = slot.MessageText;
+            bool Dispatch() => _pitCommandEngine.ExecuteCustomMessage(customActionName, text, feedbackLabel,
+                ResolvePitCommandTransportMode(), generation.Value);
+            if (text != null && text.IndexOf('#') >= 0 &&
+                (text.IndexOf("fuel", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 text.IndexOf("#clear", StringComparison.OrdinalIgnoreCase) >= 0))
+                _pitFuelControlEngine.Requests.Other(Dispatch);
+            else Dispatch();
         }
 
         // Compatibility aliases retained for existing dash bindings.
@@ -590,8 +620,26 @@ namespace LaunchPlugin
                 _pitCommandEngine.PublishAuthorityUnavailable();
                 return false;
             }
-            return _pitCommandEngine.Execute(action, PluginManager, Pit_TankSpaceAvailable,
+            bool Dispatch() => _pitCommandEngine.Execute(action, PluginManager, Pit_TankSpaceAvailable,
                 ResolvePitCommandTransportMode(), generation.Value);
+            var requests = _pitFuelControlEngine.Requests;
+            int delta;
+            switch (action)
+            {
+                case PitCommandAction.FuelAdd1: delta = 1; break;
+                case PitCommandAction.FuelRemove1: delta = -1; break;
+                case PitCommandAction.FuelAdd10: delta = 10; break;
+                case PitCommandAction.FuelRemove10: delta = -10; break;
+                case PitCommandAction.ClearAll:
+                case PitCommandAction.ToggleFuel:
+                case PitCommandAction.ToggleAutoFuel:
+                case PitCommandAction.FuelSetMax:
+                case PitCommandAction.FuelSetZero:
+                    return requests.Other(Dispatch);
+                default: return Dispatch();
+            }
+            return _pitFuelControlEngine.Adjust(generation.Value, delta,
+                () => ReadFuelNumber(PluginManager, EngineerContext.T + "PitSvFuel", out _), Dispatch);
         }
 
         private Func<string, string, string, bool> PrepareAutomaticPitSender()
@@ -8706,6 +8754,7 @@ namespace LaunchPlugin
             this.AddAction("Pit.FuelControl.SourceCycle", (a, b) => PitFuelControlSourceCycle());
             this.AddAction("Pit.FuelControl.ModeCycle", (a, b) => PitFuelControlModeCycle());
             this.AddAction("Pit.FuelControl.SetMax", (a, b) => PitFuelControlSetMax());
+            this.AddAction("Pit.FuelControl.ApplyMaxZero", (a, b) => PitFuelControlApplyMaxZero());
             this.AddAction("Pit.FuelControl.SetPush", (a, b) => PitFuelControlSetPush());
             this.AddAction("Pit.FuelControl.SetNorm", (a, b) => PitFuelControlSetNorm());
             this.AddAction("Pit.FuelControl.SetSave", (a, b) => PitFuelControlSetSave());
@@ -9213,6 +9262,12 @@ namespace LaunchPlugin
             AttachCore("Pit.FuelControl.TargetText", () => _pitFuelControlEngine.TargetText ?? "0L");
             AttachCore("Pit.FuelControl.OverrideActive", () => _pitFuelControlEngine.OverrideActive);
             AttachCore("Pit.FuelControl.Fault", () => _pitFuelControlEngine.Fault);
+            AttachCore("Pit.FuelControl.MaxZero.Next", () => _pitFuelControlEngine.Requests.Current.Next);
+            AttachCore("Pit.FuelControl.MaxZero.Eligible", () => _pitFuelControlEngine.Requests.Current.Eligible);
+            AttachCore("Pit.FuelControl.MaxZero.Pending", () => _pitFuelControlEngine.Requests.Current.Pending);
+            AttachCore("Pit.FuelControl.MaxZero.State", () => _pitFuelControlEngine.Requests.Current.State);
+            AttachCore("Pit.FuelControl.MaxZero.Outcome", () => _pitFuelControlEngine.Requests.Current.Outcome);
+            AttachCore("Pit.FuelControl.MaxZero.Reason", () => _pitFuelControlEngine.Requests.Current.Reason);
             AttachCore("Pit.TyreControl.Mode", () => (int)_pitTyreControlEngine.Mode);
             AttachCore("Pit.TyreControl.ModeText", () => _pitTyreControlEngine.ModeText);
             AttachCore("Pit.TyreControl.Fault", () => _pitTyreControlEngine.Fault);
@@ -11778,7 +11833,7 @@ namespace LaunchPlugin
             return "unknown";
         }
 
-        private PitFuelMaxSnapshot ReadPitFuelMaxSnapshot()
+        private PitFuelMaxSnapshot ReadPitFuelMaxSnapshot(bool polling = false)
         {
             var pm = PluginManager;
             if (pm == null) return null;
@@ -11792,6 +11847,7 @@ namespace LaunchPlugin
                 var phase = _pit?.CurrentPitPhase;
                 double fuel = ReadFuelNumber(pm, t + "FuelLevel", out bool single);
                 if (!HasMeasuredFuel(pm, fuel, requireHost: false, single: single)) return null;
+                double request = ReadFuelNumber(pm, t + "PitSvFuel", out bool singleRequest);
                 return new PitFuelMaxSnapshot
                 {
                     FuelEnabled = EngineerContext.Flag(pm.GetPropertyValue(t + "dpFuelFill")),
@@ -11799,7 +11855,8 @@ namespace LaunchPlugin
                     Capacity = ComputeLiveMaxFuelFromSimhub(pm, out _, out double capError, requireRestriction: true),
                     HeadroomUncertainty = capError + FuelHalfStep(fuel, single),
                     Fuel = fuel,
-                    Request = ReadFuelNumber(pm, t + "PitSvFuel", out _),
+                    Request = request,
+                    RequestUncertainty = FuelHalfStep(request, singleRequest),
                     // No in-stall edits until STRATEGY 020B establishes service semantics.
                     ServiceClear = _pitObservation.Learn && !_actualFuel.Open && !_isRefuelling &&
                         (phase == PitPhase.None || phase == PitPhase.EnteringPits ||
@@ -11810,7 +11867,7 @@ namespace LaunchPlugin
             }
             catch (Exception ex)
             {
-                SimHub.Logging.Current.Warn($"[LalaPlugin:PitFuelControl] blocked action=SetMax telemetry={ex.GetType().Name}");
+                if (!polling) SimHub.Logging.Current.Warn($"[LalaPlugin:PitFuelControl] blocked action=SetMax telemetry={ex.GetType().Name}");
                 return null;
             }
         }
@@ -11853,7 +11910,7 @@ namespace LaunchPlugin
             snapshot.CurrentFuelLitres = Math.Max(0.0, _lastFuelLevel);
             snapshot.TankSpaceLitres = Math.Max(0.0, Pit_TankSpaceAvailable);
             snapshot.MaxTankLitres = Math.Max(0.0, ResolveRuntimeLiveMaxTankCapacity());
-            snapshot.TelemetryRequestedFuelLitres = SafeReadDouble(PluginManager, "DataCorePlugin.GameRawData.Telemetry.PitSvFuel", 0.0);
+            snapshot.TelemetryRequestedFuelLitres = ReadFuelNumber(PluginManager, EngineerContext.T + "PitSvFuel", out _);
 
             // The legacy margin exports use 0 for both unavailable and genuinely balanced.
             // Check the operands that feed numeric control, independent of MFD request validity.

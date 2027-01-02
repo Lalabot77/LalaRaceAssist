@@ -41,7 +41,7 @@ namespace LaunchPlugin
         public double TelemetryRequestedFuelLitres;
     }
 
-    // Read only on a driver press. Unknown telemetry must not inherit planner or display defaults.
+    // Read on a driver press and for manual request publication. Unknown telemetry must not inherit planner or display defaults.
     internal sealed class PitFuelMaxSnapshot
     {
         public bool? FuelEnabled;
@@ -49,17 +49,20 @@ namespace LaunchPlugin
         public bool ServiceClear;
         public double Capacity;
         public double HeadroomUncertainty;
+        public double RequestUncertainty;
         public double Fuel;
         public double Request;
     }
 
     internal sealed class PitFuelControlEngine
     {
+        internal readonly PitFuelRequests Requests = new PitFuelRequests();
+
         private const double OverrideArmStopsThreshold = 1.10;
         private const double OverrideDisarmStopsThreshold = 1.05;
         private const int PluginSendSuppressionMs = 900;
         private const int PendingOwnedRequestConfirmationMs = 3000;
-        private const int MaxFuelOvershootLitres = 500;
+        internal const int MaxFuelOvershootLitres = 500;
 
         private readonly Func<PitFuelControlSnapshot> _snapshotProvider;
         private readonly PreparePitSender _prepareSender;
@@ -110,6 +113,7 @@ namespace LaunchPlugin
 
         public void ResetToOffStby()
         {
+            Requests.Reset();
             Source = PitFuelControlSource.Stby;
             Data = PitFuelControlData.Live;
             IsAutoModeActive = false;
@@ -150,6 +154,7 @@ namespace LaunchPlugin
             var next = NextSource(Source);
             if (next == PitFuelControlSource.Stby)
             {
+                Requests.CancelSelection();
                 Source = next;
                 RefreshDerivedState();
                 AutoArmed = false;
@@ -201,6 +206,7 @@ namespace LaunchPlugin
 
             if (effectiveMode == PitFuelControlMode.Man)
             {
+                Requests.CancelSelection();
                 IsAutoModeActive = true;
                 if (Source == PitFuelControlSource.Stby)
                 {
@@ -239,6 +245,25 @@ namespace LaunchPlugin
 
         private static string MaxCommand => string.Format("#fuel +{0}$", MaxFuelOvershootLitres);
 
+        internal bool Adjust(int epoch, int delta, Func<double> readRequest, Func<bool> send)
+        {
+            return Requests.Adjust(epoch, delta, readRequest, send, () =>
+            {
+                // A new relative send supersedes an older numeric target. Keep any
+                // independent fill-selector expectation until its own observation.
+                _hasPendingOwnedRequestedFuelLitres = false;
+                _suppressManualOverrideUntilUtc = DateTime.MinValue;
+            });
+        }
+
+        internal void ApplyMaxZero(int epoch, Func<string, string, string, bool> send)
+        {
+            Requests.Apply(epoch, () => !IsAutoModeActive && !AutoArmed && !_hasPendingOwnedRequestedFuelLitres &&
+                !_hasPendingOwnedFuelFillEnabled && DateTime.UtcNow >= _suppressManualOverrideUntilUtc,
+                max => send("Pit.FuelControl.ApplyMaxZero", max ? MaxCommand : PitCommandEngine.FuelSetZeroCommand,
+                    max ? "MAX REQUEST SENT" : "ZERO REQUEST SENT"));
+        }
+
         internal void SetMax(PitFuelMaxSnapshot input, Func<string, string, string, bool> send)
         {
             const string action = "Pit.FuelControl.SetMax";
@@ -261,7 +286,7 @@ namespace LaunchPlugin
                 return;
             }
 
-            if (!send(action, MaxCommand, "MAX REQUEST SENT")) return;
+            if (!Requests.Other(() => send(action, MaxCommand, "MAX REQUEST SENT"))) return;
 
             // Supersede only the old numeric target. Neither +500 nor headroom predicts PitSvFuel.
             // Keep the normal settle window, then let the existing MFD takeover logic decide.
@@ -331,8 +356,33 @@ namespace LaunchPlugin
 
         public void OnTelemetryTick()
         {
+            int revision = Requests.BeginSample(out int? epoch);
             RefreshDerivedState();
             var snapshot = _snapshotProvider();
+            var change = Requests.Observe(revision, epoch, snapshot, !IsAutoModeActive && !AutoArmed,
+                _hasPendingOwnedRequestedFuelLitres || _hasPendingOwnedFuelFillEnabled ||
+                DateTime.UtcNow < _suppressManualOverrideUntilUtc);
+            if (change == PitFuelRequests.Mirror.Deferred) return;
+            if (change != PitFuelRequests.Mirror.Normal)
+            {
+                // Even an exact echo could be a coincident driver edit. Park the
+                // old source as before, without assigning blame or claiming delivery.
+                ClearPendingOwnedMirrorExpectations();
+                _suppressManualOverrideUntilUtc = DateTime.MinValue;
+                if (change == PitFuelRequests.Mirror.External)
+                    HandleExternalMirrorChange(true, true);
+                else
+                {
+                    if (IsAutoModeActive) DisarmAutoAndForceStby(clearSuppressWindow: true);
+                    Source = PitFuelControlSource.Stby;
+                    AutoArmed = false;
+                    if (change == PitFuelRequests.Mirror.Uncertain)
+                        PublishSelectionFeedback("Pit.FuelControl.RequestChanged", "FUEL REQUEST CHANGED");
+                }
+                UpdateObservedExternalState(snapshot);
+                Fault = 0;
+                return;
+            }
 
             if (snapshot == null)
             {
@@ -475,6 +525,7 @@ namespace LaunchPlugin
 
         public void SetData(PitFuelControlData requestedData, string actionName, bool publishFeedback = true)
         {
+            Requests.CancelSelection();
             string label = DataToActionLabel(actionName);
             LogActionEntry(label);
             Data = requestedData;
