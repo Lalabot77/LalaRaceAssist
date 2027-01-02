@@ -1,3 +1,7 @@
+## DASH 007C — Native Qualification Defect Corrections
+
+**OWNER REVIEW · 2 January 2027 · HOLD.** [Eight dependent DEV copies](Reviews/2027-01-02_DASH_007C/README.md) retain the selected-rival changes sampled in 007B. Offline checks passed for the revised centre label, 008B viewport, Pit availability and final trigger. Native return, role, touch and timing checks and private 034B9 reconciliation remain open. #1091 is the rollback parent.
+
 ## DASH 007A — H2H Expression and Rival Identity Correction
 
 **OWNER REVIEW · 2 January 2027 · operational HOLD**. Eight [isolated native-format candidates](Reviews/2027-01-02_H2H_DASH_007A/README.md) passed offline expression and structural regression against the Racing DEV and CORE 031A interfaces. The inherited package contract findings, native renderer checks and installed comparisons remain open. No plugin, production archive or deployment change.

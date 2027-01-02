@@ -1,0 +1,13 @@
+2 parents, 6 tab placements, 54 hit probes. Native return IDs preserved.
+Parent Parsed 2114 JS sites. NCalc is inspected structurally only.
+FINAL PASS 4396 assertions, 8063 JS evaluations, 203 distinct executed expressions, 23 synthetic frames.
+Additional pit checks 44
+008B home checks passed 32
+007C Parsed 2116 JS sites. NCalc is inspected structurally only.
+FINAL PASS 4396 assertions, 8063 JS evaluations, 203 distinct executed expressions, 23 synthetic frames.
+Additional pit checks 96
+Player identity 16 bindings 448 checks
+Retained 007A cases {'compiled': 3857, 'changedJS': 1049, 'evaluations': 16920, 'checks': 8192, 'legacyMinutes': 32, 'primaryRows': 3744, 'skipped': 1248}
+Native action/behaviour sites 1490 Changed formulas 1068
+Short aliases in archived Strategy Counter({'IsInPitLane': 2382, 'GameRunning': 1079, 'SpeedKmh': 799, 'PitLimiterOn': 773, 'RoadTemperature': 25, 'AirTemperature': 23, 'EngineStarted': 12, 'EngineIgnitionOn': 11, 'Gear': 10, 'CompletedLaps': 8, 'PitLimiterSpeed': 5, 'SessionTypeName': 4, 'Fuel': 2, 'PlayerClassOpponentsCount': 2, 'CarSettings_CurrentGearRedLineRPM': 2, 'FuelPercent': 1, 'TrackName': 1, 'SessionTimeLeft': 1, 'Rpms': 1})
+PASS · simulated JS and static package checks only

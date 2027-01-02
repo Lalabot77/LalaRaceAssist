@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+[007C](../Reviews/2027-01-02_DASH_007C/README.md) retains existing plugin tooltips and commands. The player-name withdrawal is a dashboard indication.
+
 [DASH 007A](../Reviews/2027-01-02_H2H_DASH_007A/README.md) changes dashboard comparison labels only. Plugin controls, tooltips and command bindings are unchanged.
 
 Racing DEV · [Pit Debrief on restart](Racing_DEV_023A.md) uses the existing pending and final wording. No tooltip, control or binding changes.
