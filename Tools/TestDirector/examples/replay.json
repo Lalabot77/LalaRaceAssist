@@ -2,7 +2,7 @@
   "schema": "lala.library/2",
   "cards": [
     {
-      "id": "offline-window",
+      "id": "offline-integrity",
       "revision": 1,
       "title": "Replay checks",
       "description": "SYNTHETIC \u00b7 five recorded windows",
@@ -79,11 +79,11 @@
         },
         {
           "id": "marker",
-          "title": "MARK evidence",
+          "title": "MARK timing",
           "enabled": true,
-          "instruction": "Check mark evidence",
+          "instruction": "Check receipt and capture order",
           "initial": "SYNTHETIC \u00b7 use only the selected replay files.",
-          "expected": "One counted receipt followed by one one-shot file.",
+          "expected": "One counted receipt strictly before one one-shot capture. Timing only.",
           "ack": true,
           "limitSec": 0,
           "condition": {
@@ -96,7 +96,8 @@
             "maxAgeSec": 4,
             "from": "2027-01-01T10:00:16.000Z",
             "until": "2027-01-01T10:00:19.000Z",
-            "durationSec": 0
+            "durationSec": 0,
+            "relation": "after"
           }
         },
         {
