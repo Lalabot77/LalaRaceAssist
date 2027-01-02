@@ -26,7 +26,7 @@ namespace LaunchPlugin
                     var next = Notice("Pit settings", SaveOutcome.Pending);
                     SetOutcome(next, i % 2 == 0 ? SaveOutcome.Refused : SaveOutcome.Committed);
                 }
-                check(_saveCounts.Count == 2 && SaveSummary(out var prior) == "Pit settings · Refused 50001",
+                check(SaveSummary(out var prior) == "Pit settings · Refused 50001" && _saveCounts.Count == 2,
                     "fixed label count under repeated outcomes");
                 ClearNotices();
                 Notice("Pit settings");
