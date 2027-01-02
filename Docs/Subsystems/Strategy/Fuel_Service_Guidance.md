@@ -1,5 +1,7 @@
 # STRATEGY 020C — Service-Aware Fuel Guidance Implementation
 
+[020E selected delta, capacity comparison and delivery states](Service_Display.md) add 16 display bindings for DASH 008A Revision 3 and 008B. The original 18 bindings below keep their meanings.
+
 **Offline candidate for DASH 008A** · [#1074 investigation and 24 controls](https://github.com/Lalabot77/LalaRaceAssist/issues/1074#issuecomment-8292382764) · [Binding checkpoint](https://github.com/Lalabot77/LalaRaceAssist/issues/1074#issuecomment-8293463481) · [020A tactical contract](DASH_003_Fuel_Contract.md)
 
 The tank already contains the fuel delivered so far. With 12 L on arrival, an unchanged original request of 20 L and 8 L delivered, the tank reads 20 L. With sufficient space the crew could add another 12 L. The predicted exit is **32 L**, giving **0 L** against a runtime total of 32 L. Applying the original request again gives 40 L and a false +8 L margin.

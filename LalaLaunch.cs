@@ -8082,7 +8082,9 @@ namespace LaunchPlugin
         private void UpdateFuelService(PluginManager pm, PitFuelMeasurement.Result result, bool continuous,
             bool inLane, object stallSignal, PitPhase phase, double fuel)
         {
-            if (!_actualFuel.Started && _fuelService.Current == null) return;
+            bool preview = !inLane && _fuelService.Current == null &&
+                (phase == PitPhase.EnteringPits || (phase == PitPhase.None && _pitScreenActive));
+            if (!preview && !_actualFuel.Started && _fuelService.Current == null) return;
             if (!continuous || !HasFuelAuthority() || !_pitObservation.Learn || _pitObservation.Lane != inLane)
             {
                 _fuelService.Reset();
@@ -8092,12 +8094,17 @@ namespace LaunchPlugin
             double tank = HasMeasuredFuel(pm, fuel) ? fuel : double.NaN;
             double request = double.NaN, capacity = double.NaN;
             bool? service = null;
-            bool manual = false;
-            if (_actualFuel.Started || (inLane && result == PitFuelMeasurement.Result.None &&
+            bool manual = false, assumed = false;
+            double previewCapacity = double.NaN;
+            if (preview || _actualFuel.Started || (inLane && result == PitFuelMeasurement.Result.None &&
                 _fuelService.Current?.State != "DEPARTED"))
             {
                 if (TryReadRawMfdSelectedFuelRequestLitres(out double quantity)) request = quantity;
-                capacity = ComputeLiveMaxFuelFromSimhub(pm, out _, out _, requireRestriction: true);
+                capacity = ComputeLiveMaxFuelFromSimhub(pm, out assumed, out _, requireRestriction: true);
+                // Only the preview may use the ordinary guidance fallback. Never
+                // promote an assumed restriction into an active service estimate.
+                previewCapacity = assumed && !_actualFuel.Open
+                    ? ComputeLiveMaxFuelFromSimhub(pm, out assumed, out _) : capacity;
                 try
                 {
                     service = EngineerContext.Flag(pm.GetPropertyValue(EngineerContext.T + "PitstopActive"));
@@ -8108,11 +8115,50 @@ namespace LaunchPlugin
                 catch (Exception) { manual = false; }
             }
             _fuelService.Observe(_fuelFrame, _actualFuel, result, inLane, EngineerContext.Flag(stallSignal),
-                service, tank, capacity, _fuelFillEvidence, request, manual, FuelNoiseEps);
+                service, tank, capacity, _fuelFillEvidence, request, manual, FuelNoiseEps,
+                _pitFuelControlEngine?.Source, _guidanceRevision, previewCapacity, assumed, preview);
+        }
+
+        private FuelServiceGuidance.Display CurrentServiceDisplay
+        {
+            get
+            {
+                var value = _fuelService.Readout;
+                return value != null && value.Frame == _engineer.Current && value.Frame == _fuelFrame &&
+                    value.Source == _pitFuelControlEngine?.Source && HasFuelAuthority() ? value : null;
+            }
         }
 
         private void AttachFuelService()
         {
+            const string view = "Fuel.Service.Display.";
+            AttachCore(view + "Revision", () => CurrentServiceDisplay?.Revision ?? 0L);
+            AttachCore(view + "Visit", () => CurrentServiceDisplay?.Visit ?? 0L);
+            AttachCore(view + "Delivery", () => CurrentServiceDisplay?.Delivery ?? "UNAVAILABLE");
+            AttachCore(view + "ObservedRise", () => CurrentServiceDisplay?.ObservedRise == true);
+            AttachCore(view + "RequestState", () => CurrentServiceDisplay?.Selection ?? "UNAVAILABLE");
+            AttachCore(view + "RequestedLitres", () => CurrentServiceDisplay?.Requested ?? double.NaN);
+            AttachCore(view + "SpaceLitres", () => CurrentServiceDisplay?.Space ?? double.NaN);
+            AttachCore(view + "CapacityStatus", () => CurrentServiceDisplay?.CapacityStatus ?? "UNAVAILABLE");
+            AttachCore(view + "ComparisonValid", () => !double.IsNaN(CurrentServiceDisplay?.Excess ?? double.NaN));
+            AttachCore(view + "ExceedsCapacity", () => CurrentServiceDisplay?.Excess > 0);
+            AttachCore(view + "ExcessLitres", () => CurrentServiceDisplay?.Excess ?? double.NaN);
+            AttachCore(view + "Strategy", () => CurrentServiceDisplay?.Strategy ?? "UNAVAILABLE");
+            AttachCore(view + "Basis", () => CurrentServiceDisplay?.Basis ?? "UNAVAILABLE");
+            AttachCore(view + "DeltaLitres", () => CurrentServiceDisplay?.Delta(CurrentGuidance, out _) ?? double.NaN);
+            AttachCore(view + "DeltaStatus", () =>
+            {
+                string status = "UNAVAILABLE";
+                CurrentServiceDisplay?.Delta(CurrentGuidance, out status);
+                return status;
+            });
+            AttachCore(view + "GuidanceRevision", () =>
+            {
+                var guidance = CurrentGuidance;
+                double delta = CurrentServiceDisplay?.Delta(guidance, out _) ?? double.NaN;
+                return double.IsNaN(delta) ? 0L : guidance.Revision;
+            });
+
             AttachCore("Fuel.Service.Revision", () => CurrentFuelService?.Revision ?? 0L);
             AttachCore("Fuel.Service.Visit", () => CurrentFuelService?.Visit ?? 0L);
             AttachCore("Fuel.Service.State", () => CurrentFuelService?.State ?? "UNAVAILABLE");

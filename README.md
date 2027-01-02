@@ -4,7 +4,7 @@
 
 [Manual pit fuel bindings](Docs/Features/Pit_Assist.md#one-way-max) distinguish the new one-way MAX request from the existing MAX / ZERO toggle. Live acceptance is pending.
 
-The [pit fuel guidance candidate](Docs/Features/Fuel_Guidance.md#fuel-during-a-stop) separates requested fuel from measured delivery. Existing dashboard packages still use their original bindings.
+The [pit fuel guidance candidate](Docs/Features/Fuel_Guidance.md#fuel-during-a-stop) separates requested fuel from measured delivery. The [display contract](Docs/Subsystems/Strategy/Service_Display.md) adds capacity warnings and a selected fuel margin. Existing dashboard packages still use their original bindings.
 
 [Calibrate fuel in practice](Docs/Features/Fuel_Guidance.md#learn-validate-and-lock). Validate and lock consumption for each track condition and refuel rate for the car. The lock leaves measured fuel added available to Pit Debrief and Session Summary. A qualifying replay fill can update an unlocked rate. Include the grid and green flag when repeating a race in replay so [Pit Debrief](Docs/Features/Pit_Assist.md#completed-stop-debrief) can start the next race at visit 1.
 

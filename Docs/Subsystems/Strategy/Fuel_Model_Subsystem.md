@@ -20,6 +20,8 @@ The poll invalidates the old revision before recalculation and commits the new i
 
 ## Pit service guidance
 
+[020E display contract](Service_Display.md) adds a pre-service capacity comparison, evidence states and a selected runtime delta. A sealed stop waits for a newer fuel poll. The departure deadline is compared directly with session time.
+
 [STRATEGY 020C service contract](Fuel_Service_Guidance.md) adds per-frame Fuel.Service outputs for DASH 008A. PitFuelMeasurement owns visit identity edges and actual uplift. Strategy subtracts delivered litres from a supported pre-flow request, limits the balance to current space and adds only that balance to the measured tank. Runtime row totals include reserve once. Withdraw estimates on ambiguous intent, inactive delivery or departure. Keep the measured result available through departure. The tactical and gauge contracts below remain unchanged.
 
 ## Tactical fuel guidance

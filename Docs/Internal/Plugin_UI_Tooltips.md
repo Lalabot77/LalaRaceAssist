@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+STRATEGY 020E · The existing Fuel/Strategy Snapshot option includes [Fuel.Service.Display](../Subsystems/Strategy/Service_Display.md). No new control or tooltip.
+
 STRATEGY 020C · No new control or tooltip. The existing Fuel/Strategy Property Snapshot option includes [Fuel.Service](../Subsystems/Strategy/Fuel_Service_Guidance.md). Dashboard labels and navigation remain with DASH 008A.
 
 Racing DEV · [Pit Debrief on restart](Racing_DEV_023A.md) uses the existing pending and final wording. No tooltip, control or binding changes.
