@@ -1,3 +1,7 @@
+## WORKFLOW 004EC — Automatic Evidence Integrity and Recovery Feedback (#881)
+
+2 January 2027 · Exact producer tick comparisons, explicit MARK relationships, historical decision flags, reviewed and supported totals and bounded recovery feedback. [Compatibility](../../Tools/TestDirector/Formats.md). Independent HTML only. Internal changelog, no production release effect.
+
 ## WORKFLOW 004EA — Automatic Evidence Collection, Assessment and Interruption Recovery (#881)
 
 1 January 2027 · Added explicit synthetic fixture selection, timed polling, objective replay windows, MARK timing review, discrepancy exports and optional rotating browser recovery. [Scope and limitations](../../Tools/TestDirector/Automatic.md). Production and Saturday’s 004DA candidate unchanged. Internal only.

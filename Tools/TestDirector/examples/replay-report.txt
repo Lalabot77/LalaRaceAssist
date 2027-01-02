@@ -1,98 +1,108 @@
 SYNTHETIC REPLAY · NO PRODUCTION QUALIFICATION
+Original decisions · PASS 3 · FAIL 1 · INCONCLUSIVE 1 · OUTSTANDING 0
+Reviewed decisions · PASS 3 · FAIL 0 · INCONCLUSIVE 2 · OUTSTANDING 0
+Supported now · PASS 3 · FAIL 0 · INCONCLUSIVE 2 · OUTSTANDING 0
+Outstanding discrepancies · service, stale
+A1 · supported PASS · Recorded observations
+A2 · supported INCONCLUSIVE · Recorded observations
+A3 · supported INCONCLUSIVE · Recorded observations
+A4 · supported PASS · TIMING ONLY · receipt strictly before capture · order RECEIPT_BEFORE_CAPTURE · association INFERRED · causation UNPROVEN
+A5 · supported PASS · Recorded observations
+
 LALA  /  TEST DIRECTOR     DIRECT
 Offline review only. OBSERVED describes file content. INFERRED links and manual judgements are interpretations. SYNTHETIC data cannot qualify production. UNAVAILABLE indicates absent or unusable support. MARK is local only.
 
 Synthetic practice · McLaren 720S GT3 Evo / Lime Rock Classic
-Session 28a0c95f5f56aced706c86e0dbf5b034 · Ended · 681 active ms
-Card Replay checks (offline-window v1)
+Session 22da6b7bf5103802594ddcc151819ed1 · Ended · 524 active ms
+Card Replay checks (offline-integrity v1)
 SYNTHETIC · five recorded windows
 
 ORIGINAL POINT OUTCOMES · See EVIDENCE REVIEW for subsequent judgements
 
-PASS  /  Fuel burn [fuel]
+Original · PASS  /  Fuel burn [fuel]
 Check fuel burn
 Initial: SYNTHETIC · use only the selected replay files.
 Expected: Expect 2.60 ± 0.05 L/lap.
 Snapshot · Fuel.LiveFuelPerLap_Stable · near 2.60 ± 0.05 L/lap · age ≤ 4 s · 2027-01-01T10:00:00.000Z to 2027-01-01T10:00:03.000Z
-  A1 · PASS · SYNTHETIC · evidence · Actual: 2.62 L/lap · Observed value meets the recorded criterion · ACK: 138 ms
+  A1 · PASS · SYNTHETIC · evidence · Actual: 2.62 L/lap · Observed value meets the recorded criterion · ACK: 88 ms
 
-FAIL  /  Box timer [service]
+Original · FAIL  /  Box timer [service]
 Check box timer
 Initial: SYNTHETIC · use only the selected replay files.
 Expected: Expect 20.0 ± 0.5 seconds.
 Rolling Snapshot · Pit.Box.ElapsedSec · near 20 ± 0.5 s · age ≤ 4 s · 2027-01-01T10:00:04.000Z to 2027-01-01T10:00:07.000Z
-  A2 · FAIL · SYNTHETIC · evidence · Actual: 21.4 s · Observed value outside the recorded criterion · ACK: 190 ms
+  A2 · FAIL · SYNTHETIC · evidence · Actual: 21.4 s · Observed value outside the recorded criterion · ACK: 136 ms
 
-INCONCLUSIVE  /  Fresh fuel [stale]
+Original · INCONCLUSIVE  /  Fresh fuel [stale]
 Check fresh fuel
 Initial: SYNTHETIC · use only the selected replay files.
 Expected: At least 2 L/lap within four seconds.
 Rolling Snapshot · Fuel.LiveFuelPerLap_Stable · min 2 L/lap · age ≤ 4 s · 2027-01-01T10:00:08.000Z to 2027-01-01T10:00:15.000Z
-  A3 · INCONCLUSIVE · SYNTHETIC · evidence · Actual: 2.61 L/lap · Stale at recorded close · ACK: 536 ms
+  A3 · INCONCLUSIVE · SYNTHETIC · evidence · Actual: 2.61 L/lap · Stale at recorded close · ACK: 380 ms
 
-PASS  /  MARK evidence [marker]
-Check mark evidence
+Original · PASS  /  MARK timing [marker]
+Check receipt and capture order
 Initial: SYNTHETIC · use only the selected replay files.
-Expected: One counted receipt followed by one one-shot file.
-SimHub log · EventMarker · mark receipt + capture pair · age ≤ 4 s · 2027-01-01T10:00:16.000Z to 2027-01-01T10:00:19.000Z
-  A4 · PASS · SYNTHETIC · evidence · Actual: 1 receipts / 1 captures · One receipt and one subsequent one-shot in the declared window. Timing association only. No causal or physical claim. · ACK: 634 ms
+Expected: One counted receipt strictly before one one-shot capture. Timing only.
+TIMING ONLY · receipt strictly before capture · SimHub log · EventMarker · mark receipt + capture pair · age ≤ 4 s · 2027-01-01T10:00:16.000Z to 2027-01-01T10:00:19.000Z
+  A4 · PASS · SYNTHETIC · evidence · Actual: 1 receipts / 1 captures · Timing only · receipt strictly before capture. Association inferred. Causation unproven. · ACK: 474 ms
 
-PASS  /  Monitor message [monitor]
+Original · PASS  /  Monitor message [monitor]
 Check monitor message
 Initial: SYNTHETIC · use only the selected replay files.
 Expected: Observe the recorded caution.
 MonitorSystem · CAUTION · Fuel · event CHECK FUEL DATA event · age ≤ 4 s · 2027-01-01T10:00:20.000Z to 2027-01-01T10:00:24.000Z
-  A5 · PASS · SYNTHETIC · evidence · Actual: CHECK FUEL DATA event · Expected event observed · ACK: 681 ms
+  A5 · PASS · SYNTHETIC · evidence · Actual: CHECK FUEL DATA event · Expected event observed · ACK: 524 ms
 
 TIMELINE  /  UTC · ACTIVE MS · POINT / ATTEMPT
-2027-01-01T21:32:58.130Z  +0  fuel / A1 · START
-2027-01-01T21:32:58.231Z  +100  INGEST · SYNTHETIC_MonitorSystem_Events.csv · MonitorSystem · SYNTHETIC · 1 records · 0 linked
-2027-01-01T21:32:58.233Z  +100  INGEST · SYNTHETIC_PropertySnapshot_2027-01-01_10-00-02-000_Sess802.00.csv · Snapshot · SYNTHETIC · 1 records · 0 linked
-2027-01-01T21:32:58.233Z  +100  INGEST · SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv · Snapshot · SYNTHETIC · 1 records · 0 linked
-2027-01-01T21:32:58.234Z  +100  INGEST · SYNTHETIC_Rolling.csv · Rolling Snapshot · SYNTHETIC · 9 records · 0 linked
-2027-01-01T21:32:58.234Z  +100  INGEST · SYNTHETIC_SessionTrace.csv · SessionTrace · SYNTHETIC · 3 records · 0 linked
-2027-01-01T21:32:58.235Z  +100  INGEST · SYNTHETIC_SimHub.txt · SimHub log · SYNTHETIC · 2 records · 0 linked
-2027-01-01T21:32:58.235Z  +100  fuel / A1 · SCAN · SYNTHETIC · practice-17 / segment-1 · SYNTHETIC_MonitorSystem_Events.csv SEALED · SYNTHETIC_PropertySnapshot_2027-01-01_10-00-02-000_Sess802.00.csv SEALED · SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv SEALED · SYNTHETIC_Rolling.csv SEALED · SYNTHETIC_SessionTrace.csv SEALED · SYNTHETIC_SimHub.txt SEALED · SEALED
-2027-01-01T21:32:58.274Z  +138  fuel / A1 · ACK
-2027-01-01T21:32:58.275Z  +139  fuel / A1 · JUDGE · SYNTHETIC · offline-window v1 · Snapshot · Fuel.LiveFuelPerLap_Stable · near 2.60 ± 0.05 L/lap · age ≤ 4 s · 2027-01-01T10:00:00.000Z to 2027-01-01T10:00:03.000Z · Observed value meets the recorded criterion · E3.1 2027-01-01T10:00:02.000Z age 1000 ms 2.62 · PASS
-2027-01-01T21:32:58.326Z  +190  service / A2 · ACK
-2027-01-01T21:32:58.327Z  +190  service / A2 · JUDGE · SYNTHETIC · offline-window v1 · Rolling Snapshot · Pit.Box.ElapsedSec · near 20 ± 0.5 s · age ≤ 4 s · 2027-01-01T10:00:04.000Z to 2027-01-01T10:00:07.000Z · Observed value outside the recorded criterion · E5.1 2027-01-01T10:00:06.000Z age 1000 ms 21.4 · FAIL
-2027-01-01T21:32:58.573Z  +436  service / A2 · HOLD
-2027-01-01T21:32:58.750Z  +436  service / A2 · RECOVER · Last durable event 2027-01-01T21:32:58.573Z · closed time excluded · Restored on hold
-2027-01-01T21:32:58.990Z  +436  service / A2 · RESUME
-2027-01-01T21:32:59.041Z  +486  service / A2 · NEXT
-2027-01-01T21:32:59.092Z  +536  stale / A3 · ACK
-2027-01-01T21:32:59.092Z  +536  stale / A3 · JUDGE · SYNTHETIC · offline-window v1 · Rolling Snapshot · Fuel.LiveFuelPerLap_Stable · min 2 L/lap · age ≤ 4 s · 2027-01-01T10:00:08.000Z to 2027-01-01T10:00:15.000Z · Stale at recorded close · E5.5 2027-01-01T10:00:09.000Z age 6000 ms 2.61 · INCONCLUSIVE
-2027-01-01T21:32:59.141Z  +584  stale / A3 · NEXT
-2027-01-01T21:32:59.191Z  +634  marker / A4 · ACK
-2027-01-01T21:32:59.191Z  +634  marker / A4 · REQUEST · MARK requested for 2027-01-01T10:00:16.000Z · no action sent · Synthetic request only
-2027-01-01T21:32:59.192Z  +634  marker / A4 · JUDGE · SYNTHETIC · offline-window v1 · SimHub log · EventMarker · mark receipt + capture pair · age ≤ 4 s · 2027-01-01T10:00:16.000Z to 2027-01-01T10:00:19.000Z · One receipt and one subsequent one-shot in the declared window. Timing association only. No causal or physical claim. · E7.1 2027-01-01T10:00:17.000Z age 2000 ms Event Marker press registered (count=7). / E7.2 2027-01-01T10:00:17.001Z age 1999 ms Event marker action fired (pressed latched). / E4.1 2027-01-01T10:00:18.000Z age 1000 ms 2.62 / E5.3 2027-01-01T10:00:18.000Z age 1000 ms 0 / E5.6 2027-01-01T10:00:18.000Z age 1000 ms 2.62 / E5.9 2027-01-01T10:00:18.000Z age 1000 ms true · {"request":21,"receipts":["E7.1"],"echoes":["E7.2"],"captures":["SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv"],"rolling":["2027-01-01T10:00:18.000Z"],"association":"INFERRED"} · PASS
-2027-01-01T21:32:59.240Z  +681  monitor / A5 · ACK
-2027-01-01T21:32:59.240Z  +681  monitor / A5 · JUDGE · SYNTHETIC · offline-window v1 · MonitorSystem · CAUTION · Fuel · event CHECK FUEL DATA event · age ≤ 4 s · 2027-01-01T10:00:20.000Z to 2027-01-01T10:00:24.000Z · Expected event observed · E2.1 2027-01-01T10:00:22.000Z age 2000 ms CHECK FUEL DATA · PASS
-2027-01-01T21:32:59.359Z  +681  service / A2 · REVISE · Manual review · E5.1 · Verify the timer reference before accepting the discrepancy. · FAIL → INCONCLUSIVE
-2027-01-01T21:32:59.556Z  +681  monitor / A5 · SAVE · Session export requested
+2027-01-02T11:38:33.085Z  +0  fuel / A1 · START
+2027-01-02T11:38:33.137Z  +50  INGEST · SYNTHETIC_MonitorSystem_Events.csv · MonitorSystem · SYNTHETIC · 1 records · 0 linked
+2027-01-02T11:38:33.138Z  +50  INGEST · SYNTHETIC_PropertySnapshot_2027-01-01_10-00-02-000_Sess802.00.csv · Snapshot · SYNTHETIC · 1 records · 0 linked
+2027-01-02T11:38:33.139Z  +50  INGEST · SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv · Snapshot · SYNTHETIC · 1 records · 0 linked
+2027-01-02T11:38:33.139Z  +50  INGEST · SYNTHETIC_Rolling.csv · Rolling Snapshot · SYNTHETIC · 9 records · 0 linked
+2027-01-02T11:38:33.139Z  +50  INGEST · SYNTHETIC_SessionTrace.csv · SessionTrace · SYNTHETIC · 3 records · 0 linked
+2027-01-02T11:38:33.140Z  +50  INGEST · SYNTHETIC_SimHub.txt · SimHub log · SYNTHETIC · 2 records · 0 linked
+2027-01-02T11:38:33.140Z  +50  fuel / A1 · SCAN · SYNTHETIC · practice-17 / segment-1 · SYNTHETIC_MonitorSystem_Events.csv SEALED · SYNTHETIC_PropertySnapshot_2027-01-01_10-00-02-000_Sess802.00.csv SEALED · SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv SEALED · SYNTHETIC_Rolling.csv SEALED · SYNTHETIC_SessionTrace.csv SEALED · SYNTHETIC_SimHub.txt SEALED · SEALED
+2027-01-02T11:38:33.179Z  +88  fuel / A1 · ACK
+2027-01-02T11:38:33.180Z  +89  fuel / A1 · JUDGE · SYNTHETIC · offline-integrity v1 · Snapshot · Fuel.LiveFuelPerLap_Stable · near 2.60 ± 0.05 L/lap · age ≤ 4 s · 2027-01-01T10:00:00.000Z to 2027-01-01T10:00:03.000Z · Observed value meets the recorded criterion · E3.1 2027-01-01T10:00:02.000Z age 1000 ms 2.62 · PASS
+2027-01-02T11:38:33.228Z  +136  service / A2 · ACK
+2027-01-02T11:38:33.229Z  +136  service / A2 · JUDGE · SYNTHETIC · offline-integrity v1 · Rolling Snapshot · Pit.Box.ElapsedSec · near 20 ± 0.5 s · age ≤ 4 s · 2027-01-01T10:00:04.000Z to 2027-01-01T10:00:07.000Z · Observed value outside the recorded criterion · E5.1 2027-01-01T10:00:06.000Z age 1000 ms 21.4 · FAIL
+2027-01-02T11:38:33.388Z  +294  service / A2 · HOLD
+2027-01-02T11:38:33.558Z  +294  service / A2 · RECOVER · Last durable event 2027-01-02T11:38:33.388Z · closed time excluded · Restored on hold
+2027-01-02T11:38:33.779Z  +294  service / A2 · RESUME
+2027-01-02T11:38:33.812Z  +327  service / A2 · NEXT
+2027-01-02T11:38:33.865Z  +380  stale / A3 · ACK
+2027-01-02T11:38:33.866Z  +380  stale / A3 · JUDGE · SYNTHETIC · offline-integrity v1 · Rolling Snapshot · Fuel.LiveFuelPerLap_Stable · min 2 L/lap · age ≤ 4 s · 2027-01-01T10:00:08.000Z to 2027-01-01T10:00:15.000Z · Stale at recorded close · E5.5 2027-01-01T10:00:09.000Z age 6000 ms 2.61 · INCONCLUSIVE
+2027-01-02T11:38:33.912Z  +425  stale / A3 · NEXT
+2027-01-02T11:38:33.961Z  +474  marker / A4 · ACK
+2027-01-02T11:38:33.962Z  +474  marker / A4 · REQUEST · MARK requested for 2027-01-01T10:00:16.000Z · no action sent · Synthetic request only
+2027-01-02T11:38:33.963Z  +475  marker / A4 · JUDGE · SYNTHETIC · offline-integrity v1 · TIMING ONLY · receipt strictly before capture · SimHub log · EventMarker · mark receipt + capture pair · age ≤ 4 s · 2027-01-01T10:00:16.000Z to 2027-01-01T10:00:19.000Z · Timing only · receipt strictly before capture. Association inferred. Causation unproven. · E7.1 2027-01-01T10:00:17.000Z age 2000 ms Event Marker press registered (count=7). / E7.2 2027-01-01T10:00:17.001Z age 1999 ms Event marker action fired (pressed latched). / E4.1 2027-01-01T10:00:18.000Z age 1000 ms 2.62 / E5.3 2027-01-01T10:00:18.000Z age 1000 ms 0 / E5.6 2027-01-01T10:00:18.000Z age 1000 ms 2.62 / E5.9 2027-01-01T10:00:18.000Z age 1000 ms true · {"request":21,"receipts":["E7.1"],"echoes":["E7.2"],"captures":["SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv"],"rolling":["2027-01-01T10:00:18.000Z"],"association":"INFERRED","order":"RECEIPT_BEFORE_CAPTURE","causation":"UNPROVEN"} · PASS
+2027-01-02T11:38:34.012Z  +524  monitor / A5 · ACK
+2027-01-02T11:38:34.013Z  +524  monitor / A5 · JUDGE · SYNTHETIC · offline-integrity v1 · MonitorSystem · CAUTION · Fuel · event CHECK FUEL DATA event · age ≤ 4 s · 2027-01-01T10:00:20.000Z to 2027-01-01T10:00:24.000Z · Expected event observed · E2.1 2027-01-01T10:00:22.000Z age 2000 ms CHECK FUEL DATA · PASS
+2027-01-02T11:38:34.113Z  +524  service / A2 · REVISE · Manual review · E5.1 · Verify the timer reference before accepting the discrepancy. · FAIL → INCONCLUSIVE
+2027-01-02T11:38:34.246Z  +524  monitor / A5 · SAVE · Session export requested
 
 EVIDENCE REVIEW
 Offline review only. OBSERVED describes file content. INFERRED links and manual judgements are interpretations. SYNTHETIC data cannot qualify production. UNAVAILABLE indicates absent or unusable support. MARK is local only.
-A1 · fuel · LINKED · original PASS · current PASS · E3.1
-A2 · service · LINKED · original FAIL · current INCONCLUSIVE · E5.1
-A3 · stale · LINKED · original INCONCLUSIVE · current INCONCLUSIVE · E5.5
-A4 · marker · LINKED · original PASS · current PASS · E4.1, E5.3, E5.6, E5.9, E7.1, E7.2
-A5 · monitor · LINKED · original PASS · current PASS · E2.1
+A1 · fuel · LINKED · original PASS · reviewed PASS · E3.1
+A2 · service · LINKED · original FAIL · reviewed INCONCLUSIVE · E5.1
+A3 · stale · LINKED · original INCONCLUSIVE · reviewed INCONCLUSIVE · E5.5
+A4 · marker · LINKED · original PASS · reviewed PASS · E4.1, E5.3, E5.6, E5.9, E7.1, E7.2
+A5 · monitor · LINKED · original PASS · reviewed PASS · E2.1
 
-#2 SYNTHETIC_MonitorSystem_Events.csv · MonitorSystem · SYNTHETIC · imported 2027-01-01T21:32:58.231Z · SHA-256 07e8cc1ae96df66bc580cd3e47281c6f6c7b74df00c976a5ef1da01d18117556
+#2 SYNTHETIC_MonitorSystem_Events.csv · MonitorSystem · SYNTHETIC · imported 2027-01-02T11:38:33.137Z · SHA-256 07e8cc1ae96df66bc580cd3e47281c6f6c7b74df00c976a5ef1da01d18117556
 Scope null · Parsed
 E2.1 · row 2 · SYNTHETIC · valid · Monitor event · 2027-01-01T10:00:22.000Z · sim 822 s · 2027-01-01T10:00:22.0000000Z · CAUTION · Fuel = CHECK FUEL DATA · SessionType=Race · SessionState=4 · MonitorEnum=3 · MonitorSeverityText=CAUTION · MonitorText=CHECK FUEL DATA · MonitorState=ON · Category=Fuel · Reason=fixture · CurrentFuelLitres=28.700 · OnPitRoad=0 · InPitStall=0 · PlayerCarIdx=1 · ExtraDetail=Synthetic · Session unverified · manual only · EXACT · monitor / A5 · Synthetic replay window · scan #8
 
-#3 SYNTHETIC_PropertySnapshot_2027-01-01_10-00-02-000_Sess802.00.csv · Snapshot · SYNTHETIC · imported 2027-01-01T21:32:58.233Z · SHA-256 4cd531b89d032843550090b1914c9c6abbf11d0ddd2d36ecbbb59bf13f5741fa
+#3 SYNTHETIC_PropertySnapshot_2027-01-01_10-00-02-000_Sess802.00.csv · Snapshot · SYNTHETIC · imported 2027-01-02T11:38:33.138Z · SHA-256 4cd531b89d032843550090b1914c9c6abbf11d0ddd2d36ecbbb59bf13f5741fa
 Scope null · Parsed
 E3.1 · row 2 · SYNTHETIC · valid · Snapshot value · 2027-01-01T10:00:02.000Z · sim 802 s · 2027-01-01_10-00-02-000 · Fuel.LiveFuelPerLap_Stable = 2.62 · Source Fuel.LiveFuelPerLap_Stable · group FuelStrategy · Session unverified · manual only · EXACT · fuel / A1 · Synthetic replay window · scan #8
 
-#4 SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv · Snapshot · SYNTHETIC · imported 2027-01-01T21:32:58.233Z · SHA-256 4cd531b89d032843550090b1914c9c6abbf11d0ddd2d36ecbbb59bf13f5741fa
+#4 SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv · Snapshot · SYNTHETIC · imported 2027-01-02T11:38:33.139Z · SHA-256 4cd531b89d032843550090b1914c9c6abbf11d0ddd2d36ecbbb59bf13f5741fa
 Scope null · Parsed
 E4.1 · row 2 · SYNTHETIC · valid · Snapshot value · 2027-01-01T10:00:18.000Z · sim 818 s · 2027-01-01_10-00-18-000 · Fuel.LiveFuelPerLap_Stable = 2.62 · Source Fuel.LiveFuelPerLap_Stable · group FuelStrategy · Session unverified · manual only · INFERRED · marker / A4 · Synthetic replay window · scan #8
 
-#5 SYNTHETIC_Rolling.csv · Rolling Snapshot · SYNTHETIC · imported 2027-01-01T21:32:58.234Z · SHA-256 ebbb46fdc95fc0ba414be237c76687dcf3e26fb45785430b59eaf56b4aa68da3
+#5 SYNTHETIC_Rolling.csv · Rolling Snapshot · SYNTHETIC · imported 2027-01-02T11:38:33.139Z · SHA-256 ebbb46fdc95fc0ba414be237c76687dcf3e26fb45785430b59eaf56b4aa68da3
 Scope null · Parsed
 E5.1 · row 2 col 2 · SYNTHETIC · valid · Rolling value · 2027-01-01T10:00:06.000Z · 2027-01-01_10-00-06-000 · Pit.Box.ElapsedSec = 21.4 · Session unverified · manual only · EXACT · service / A2 · Synthetic replay window · scan #8
 E5.2 · row 2 col 3 · SYNTHETIC · valid · Rolling value · 2027-01-01T10:00:09.000Z · 2027-01-01_10-00-09-000 · Pit.Box.ElapsedSec = 0 · Session unverified · manual only · Unlinked
@@ -104,24 +114,24 @@ E5.7 · row 4 col 2 · SYNTHETIC · valid · Rolling value · 2027-01-01T10:00:0
 E5.8 · row 4 col 3 · SYNTHETIC · valid · Rolling value · 2027-01-01T10:00:09.000Z · 2027-01-01_10-00-09-000 · Debug.EventMarkerPressed = false · Session unverified · manual only · Unlinked
 E5.9 · row 4 col 4 · SYNTHETIC · valid · Rolling value · 2027-01-01T10:00:18.000Z · 2027-01-01_10-00-18-000 · Debug.EventMarkerPressed = true · Session unverified · manual only · INFERRED · marker / A4 · Synthetic replay window · scan #8
 
-#6 SYNTHETIC_SessionTrace.csv · SessionTrace · SYNTHETIC · imported 2027-01-01T21:32:58.234Z · SHA-256 3c36221a0107975d20738fb8d3320beebc9c45f4305a994d12cdcc43806c772e
+#6 SYNTHETIC_SessionTrace.csv · SessionTrace · SYNTHETIC · imported 2027-01-02T11:38:33.139Z · SHA-256 3c36221a0107975d20738fb8d3320beebc9c45f4305a994d12cdcc43806c772e
 Scope null · Parsed
 E6.1 · row 2 · SYNTHETIC · valid · Lap trace · No UTC · lap 27 · Lap 27 = 55.412 s · FuelRemaining=28.55 · StableFuelPerLap=2.55 · FuelConfidence=0.92 · LapsRemainingEstimate=3 · PitStopIndex=1 · PitStopPhase=None · AfterZeroUsageSeconds=0 · Session unverified · manual only · Unlinked
 E6.2 · row 3 · SYNTHETIC · valid · Lap trace · No UTC · lap 28 · Lap 28 = 82.102 s · FuelRemaining=37.35 · StableFuelPerLap=2.55 · FuelConfidence=0.92 · LapsRemainingEstimate=2 · PitStopIndex=2 · PitStopPhase=ExitingPits · AfterZeroUsageSeconds=0 · Session unverified · manual only · Unlinked
 E6.3 · row 4 · SYNTHETIC · valid · Lap trace · No UTC · lap 29 · Lap 29 = 65.21 s · FuelRemaining=34.8 · StableFuelPerLap=2.55 · FuelConfidence=0.92 · LapsRemainingEstimate=1 · PitStopIndex=2 · PitStopPhase=ExitingPits · AfterZeroUsageSeconds=0 · Session unverified · manual only · Unlinked
 
-#7 SYNTHETIC_SimHub.txt · SimHub log · SYNTHETIC · imported 2027-01-01T21:32:58.235Z · SHA-256 9afed0c517d21d0acf592db1c4c71bc977722f46cd16c0d3d4ced0ed6872f433
+#7 SYNTHETIC_SimHub.txt · SimHub log · SYNTHETIC · imported 2027-01-02T11:38:33.140Z · SHA-256 9afed0c517d21d0acf592db1c4c71bc977722f46cd16c0d3d4ced0ed6872f433
 Scope null · Local log clock, zone unknown. Only counted receipts and Dash corroboration retained.
 E7.1 · line 1 · SYNTHETIC · valid · Plugin receipt · 2027-01-01 11:00:17,000 local · 2027-01-01 11:00:17,000 · EventMarker = Event Marker press registered (count=7). · Session unverified · manual only · INFERRED · marker / A4 · Synthetic replay window · scan #8
 E7.2 · line 2 · SYNTHETIC · valid · Dash corroboration · 2027-01-01 11:00:17,001 local · 2027-01-01 11:00:17,001 · Latch log = Event marker action fired (pressed latched). · Session unverified · manual only · INFERRED · marker / A4 · Synthetic replay window · scan #8
 
 DISCREPANCIES AND OUTSTANDING REQUIREMENTS
-Box timer · FAIL · Expect 20.0 ± 0.5 seconds.
-Fresh fuel · INCONCLUSIVE · At least 2 L/lap within four seconds.
+Box timer · INCONCLUSIVE · Expect 20.0 ± 0.5 seconds. · Review required
+Fresh fuel · INCONCLUSIVE · At least 2 L/lap within four seconds. · Review required
 A1 · original PASS · reviewed PASS · Observed value meets the recorded criterion · E3.1
 A2 · original FAIL · reviewed INCONCLUSIVE · Observed value outside the recorded criterion · E5.1
 A3 · original INCONCLUSIVE · reviewed INCONCLUSIVE · Stale at recorded close · E5.5
-A4 · original PASS · reviewed PASS · One receipt and one subsequent one-shot in the declared window. Timing association only. No causal or physical claim. · E7.1, E7.2, E4.1, E5.3, E5.6, E5.9
+A4 · original PASS · reviewed PASS · Timing only · receipt strictly before capture. Association inferred. Causation unproven. · E7.1, E7.2, E4.1, E5.3, E5.6, E5.9
 A5 · original PASS · reviewed PASS · Expected event observed · E2.1
 Scan #8 · SEALED · log offset minutes 60
 SYNTHETIC_MonitorSystem_Events.csv · 290 bytes · 07e8cc1ae96df66bc580cd3e47281c6f6c7b74df00c976a5ef1da01d18117556 · SEALED · E2.1

@@ -1,5 +1,7 @@
 # Project Index
 
+[WORKFLOW 004EC — Automatic Evidence Integrity and Recovery Feedback](../Tools/TestDirector/Requalification.md) · [Review](Reviews/2027-01-02_Test_Director_004EC/README.md) · [Draft #1088](https://github.com/Lalabot77/LalaRaceAssist/pull/1088)
+
 [WORKFLOW 004EA — Automatic Evidence Collection, Assessment and Interruption Recovery](../Tools/TestDirector/README.md) · [Review](Reviews/2027-01-01_Test_Director_004EA/README.md) · [Dependent draft #1077](https://github.com/Lalabot77/LalaRaceAssist/pull/1077) · synthetic offline evaluation only.
 
 [WORKFLOW 004DA — END TEST Confirmation and Native Qualification Preparation](../Tools/TestDirector/README.md) · [Prompt and verification](Reviews/2027-01-01_Test_Director_004DA/README.md) · [Proposed 004DB](../Tools/TestDirector/Qualification.md) · independent offline tool.

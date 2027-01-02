@@ -1,14 +1,22 @@
-# WORKFLOW 004EA — Automatic Evidence Collection, Assessment and Interruption Recovery
+# WORKFLOW 004EC — Automatic Evidence Integrity and Recovery Feedback
 
-**Owner evaluation · 1 January 2027 · independent offline tool · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)**
+**Owner evaluation · 2 January 2027 · independent offline tool · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)**
 
 Download [Test-Director.html](Test-Director.html) and double-click the saved file. From GitHub use **Download raw file**, not Save page on the source viewer. If prompted, open the file with a current desktop Chromium browser that permits local HTML and downloads. Everything needed is inside the file. No installation, build, server, sign-in or SimHub component is required.
 
 Start with the browser demonstration while stationary. It needs no hardware, sound or Windows host. The optional [Windows companion](Windows.md) adds a local wheel, voice and display path for separate qualification. No SimHub, simulator, plugin, network server or remote tablet connection.
 
-## Five recorded checks · 004EA
+## Start here · evidence integrity
 
-Use the extracted **004EA** folder for this stationary synthetic exercise. Keep the Saturday **004DA** package separate. The example needs the [editable campaign](examples/replay.json) and all seven files in [replay](replay/). The older exercises below still work with the HTML alone.
+[Short owner demonstration and requalification card](Requalification.md) · [Before and after](../../Docs/Reviews/2027-01-02_Test_Director_004EC/README.md) · [Compatibility and migration](Formats.md)
+
+Run the same ordered records against [a causal question](examples/causal.json) and the timing-only check in the evaluation ZIP. The first is **INCONCLUSIVE**. Only the second can pass. A legacy MARK question needs an explicit contract. Monitor events keep up to seven fractional digits.
+
+Review **Original**, **Reviewed** and **Supported now** separately. A historical or contradicted PASS can remain in the ledger and require investigation. If recovery is incomplete, choose **Save session** and verify the downloaded file before closing. The status shows the last checkpoint and the in-memory count.
+
+## Five recorded checks · 004EC
+
+Use the extracted **004EC** folder for this stationary synthetic exercise. Keep all earlier candidates separate. The example needs the [editable campaign](examples/replay.json) and all seven files in [replay](replay/). The older exercises below still work with the HTML alone.
 
 1. Choose **Open JSON → examples/replay.json**. Inspect **Replay checks**. To experiment, use **Library & editor → Recorded evidence**, change the fuel tolerance and expected text, then **Apply library**. For the reference results keep the original revision.
 2. Choose **Start test** and accept local recovery for this exercise. Use **Select files** to select all seven files together, including feed.json. Expect **Sealed fixture** and 17 records. Alternatively choose **Watch folder** where offered and select only the replay folder.
@@ -19,7 +27,7 @@ Use the extracted **004EA** folder for this stationary synthetic exercise. Keep 
 
 For delayed arrival, copy the fixture directory, move the Monitor CSV outside the copy and watch that copy. Acknowledge fuel. It waits for the complete set. Restore the unchanged CSV and check that fuel passes on the next successful read. With file selection, select all files again after restoring the CSV.
 
-[Illustrated demonstration](../../Docs/Reviews/2027-01-01_Test_Director_004EA/README.md) · [Text report](examples/replay-report.txt) · [Reopenable results](examples/replay-results.json) · [Rules, limits, recovery and 004EB proposal](Automatic.md)
+[Illustrated demonstration](../../Docs/Reviews/2027-01-02_Test_Director_004EC/README.md) · [Text report](examples/replay-report.txt) · [Reopenable results](examples/replay-results.json) · [Rules, limits and recovery](Automatic.md)
 
 ## First assisted card · disconnected
 

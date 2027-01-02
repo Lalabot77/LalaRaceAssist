@@ -1,3 +1,7 @@
+## WORKFLOW 004EC — Automatic Evidence Integrity and Recovery Feedback (#881)
+
+**TECHNICAL REVIEW** · [Draft #1088](https://github.com/Lalabot77/LalaRaceAssist/pull/1088) depends on #1077. Seven offline browser suites passed. [Synthetic comparison](Reviews/2027-01-02_Test_Director_004EC/README.md) · [Disconnected requalification](../Tools/TestDirector/Requalification.md). Native checks pending.
+
 ## WORKFLOW 004EA — Automatic Evidence Collection, Assessment and Interruption Recovery (#881)
 
 **TECHNICAL REVIEW** · [#1077](https://github.com/Lalabot77/LalaRaceAssist/pull/1077) depends on the preserved 004DA candidate at `3196839`. Six offline suites passed. [Evidence](Reviews/2027-01-01_Test_Director_004EA/README.md) · [Owner walkthrough](../Tools/TestDirector/README.md). Native qualification remains separate.

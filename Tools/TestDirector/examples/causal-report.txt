@@ -1,0 +1,55 @@
+SYNTHETIC REPLAY · NO PRODUCTION QUALIFICATION
+Original decisions · PASS 0 · FAIL 0 · INCONCLUSIVE 1 · OUTSTANDING 0
+Reviewed decisions · PASS 0 · FAIL 0 · INCONCLUSIVE 1 · OUTSTANDING 0
+Supported now · PASS 0 · FAIL 0 · INCONCLUSIVE 1 · OUTSTANDING 0
+Outstanding discrepancies · marker
+A1 · supported INCONCLUSIVE · CAUSAL · authoritative link required · order RECEIPT_BEFORE_CAPTURE · association INFERRED · causation UNPROVEN
+
+LALA  /  TEST DIRECTOR     DIRECT
+Offline review only. OBSERVED describes file content. INFERRED links and manual judgements are interpretations. SYNTHETIC data cannot qualify production. UNAVAILABLE indicates absent or unusable support. MARK is local only.
+
+Synthetic practice · McLaren 720S GT3 Evo / Lime Rock Classic
+Session 1c17a0a42feed1e8ab47ec3ee166acef · Ended · 109 active ms
+Card MARK causation (offline-causal v1)
+SYNTHETIC · causation cannot be established by these files.
+
+ORIGINAL POINT OUTCOMES · See EVIDENCE REVIEW for subsequent judgements
+
+Original · INCONCLUSIVE  /  MARK causation [marker]
+Check causal evidence
+Initial: SYNTHETIC · use only the selected replay files.
+Expected: Prove that MARK caused the one-shot capture.
+CAUSAL · authoritative link required · SimHub log · EventMarker · mark receipt + capture pair · age ≤ 4 s · 2027-01-01T10:00:16.000Z to 2027-01-01T10:00:19.000Z
+  A1 · INCONCLUSIVE · SYNTHETIC · evidence · Actual: 1 receipts / 1 captures · Causation unproven. The observed order and inferred association lack an authoritative action-to-capture link. · ACK: 61 ms
+
+TIMELINE  /  UTC · ACTIVE MS · POINT / ATTEMPT
+2027-01-02T11:38:19.883Z  +0  marker / A1 · START
+2027-01-02T11:38:19.905Z  +21  INGEST · SYNTHETIC_SimHub.txt · SimHub log · SYNTHETIC · 2 records · 0 linked
+2027-01-02T11:38:19.905Z  +21  INGEST · SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv · Snapshot · SYNTHETIC · 1 records · 0 linked
+2027-01-02T11:38:19.905Z  +21  marker / A1 · SCAN · SYNTHETIC · practice-17 / segment-1 · SYNTHETIC_SimHub.txt SEALED · SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv SEALED · SEALED
+2027-01-02T11:38:19.946Z  +61  marker / A1 · ACK
+2027-01-02T11:38:19.946Z  +61  marker / A1 · REQUEST · MARK requested for 2027-01-01T10:00:16.000Z · no action sent · Synthetic request only
+2027-01-02T11:38:19.946Z  +61  marker / A1 · JUDGE · SYNTHETIC · offline-causal v1 · CAUSAL · authoritative link required · SimHub log · EventMarker · mark receipt + capture pair · age ≤ 4 s · 2027-01-01T10:00:16.000Z to 2027-01-01T10:00:19.000Z · Causation unproven. The observed order and inferred association lack an authoritative action-to-capture link. · E2.1 2027-01-01T10:00:17.000Z age 2000 ms Event Marker press registered (count=7). / E2.2 2027-01-01T10:00:17.001Z age 1999 ms Event marker action fired (pressed latched). / E3.1 2027-01-01T10:00:18.000Z age 1000 ms 2.62 · {"request":6,"receipts":["E2.1"],"echoes":["E2.2"],"captures":["SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv"],"rolling":[],"association":"INFERRED","order":"RECEIPT_BEFORE_CAPTURE","causation":"UNPROVEN"} · INCONCLUSIVE
+2027-01-02T11:38:19.995Z  +109  marker / A1 · NEXT
+2027-01-02T11:38:23.429Z  +109  marker / A1 · SAVE · Session export requested
+
+EVIDENCE REVIEW
+Offline review only. OBSERVED describes file content. INFERRED links and manual judgements are interpretations. SYNTHETIC data cannot qualify production. UNAVAILABLE indicates absent or unusable support. MARK is local only.
+A1 · marker · LINKED · original INCONCLUSIVE · reviewed INCONCLUSIVE · E2.1, E2.2, E3.1
+
+#2 SYNTHETIC_SimHub.txt · SimHub log · SYNTHETIC · imported 2027-01-02T11:38:19.905Z · SHA-256 9afed0c517d21d0acf592db1c4c71bc977722f46cd16c0d3d4ced0ed6872f433
+Scope null · Local log clock, zone unknown. Only counted receipts and Dash corroboration retained.
+E2.1 · line 1 · SYNTHETIC · valid · Plugin receipt · 2027-01-01 11:00:17,000 local · 2027-01-01 11:00:17,000 · EventMarker = Event Marker press registered (count=7). · Session unverified · manual only · INFERRED · marker / A1 · Synthetic replay window · scan #4
+E2.2 · line 2 · SYNTHETIC · valid · Dash corroboration · 2027-01-01 11:00:17,001 local · 2027-01-01 11:00:17,001 · Latch log = Event marker action fired (pressed latched). · Session unverified · manual only · INFERRED · marker / A1 · Synthetic replay window · scan #4
+
+#3 SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv · Snapshot · SYNTHETIC · imported 2027-01-02T11:38:19.905Z · SHA-256 4cd531b89d032843550090b1914c9c6abbf11d0ddd2d36ecbbb59bf13f5741fa
+Scope null · Parsed
+E3.1 · row 2 · SYNTHETIC · valid · Snapshot value · 2027-01-01T10:00:18.000Z · sim 818 s · 2027-01-01_10-00-18-000 · Fuel.LiveFuelPerLap_Stable = 2.62 · Source Fuel.LiveFuelPerLap_Stable · group FuelStrategy · Session unverified · manual only · INFERRED · marker / A1 · Synthetic replay window · scan #4
+
+DISCREPANCIES AND OUTSTANDING REQUIREMENTS
+MARK causation · INCONCLUSIVE · Prove that MARK caused the one-shot capture. · Review required
+A1 · original INCONCLUSIVE · reviewed INCONCLUSIVE · Causation unproven. The observed order and inferred association lack an authoritative action-to-capture link. · E2.1, E2.2, E3.1
+Scan #4 · SEALED · log offset minutes 60
+SYNTHETIC_SimHub.txt · 189 bytes · 9afed0c517d21d0acf592db1c4c71bc977722f46cd16c0d3d4ced0ed6872f433 · SEALED · E2.1, E2.2
+SYNTHETIC_PropertySnapshot_2027-01-01_10-00-18-000_Sess818.00.csv · 118 bytes · 4cd531b89d032843550090b1914c9c6abbf11d0ddd2d36ecbbb59bf13f5741fa · SEALED · E3.1
+Late evidence cannot change an original verdict. Compare scan versions and manual revisions before drawing conclusions.
