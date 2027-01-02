@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+STRATEGY 020E · No new events. Check [Display revisions, delivery evidence and delta validity](../Subsystems/Strategy/Service_Display.md) in Fuel/Strategy snapshots. A cleared selection cannot establish fuel completion.
+
 STRATEGY 020C · No new log events. Existing PitFuel completion and interruption diagnostics describe CORE 022 physical accounting. Inspect [Fuel.Service revisions and availability](../Subsystems/Strategy/Fuel_Service_Guidance.md) in Fuel/Strategy snapshots for conditional estimates.
 
 CORE 030E · Race timing logs After0Result once at the first verified driver finish. Keep driver, overall, class and the derived leader distinct. Missing zero origin gives n/a. An observed simultaneous finish gives 0.0s. Leader-only progress cannot supply the driver time. The existing numeric Summary boundary still uses zero when elapsed time is unavailable. A notification does not prove that the writer persisted a row.

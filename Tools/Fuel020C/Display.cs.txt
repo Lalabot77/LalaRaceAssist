@@ -1,0 +1,247 @@
+        void View(string name, object expected) => Expect("Display." + name, expected);
+        void NoComparison()
+        {
+            View("ComparisonValid", false);
+            View("ExcessLitres", double.NaN);
+            View("ExceedsCapacity", false);
+        }
+        void NoDelta()
+        {
+            View("DeltaStatus", "UNAVAILABLE");
+            View("DeltaLitres", double.NaN);
+            View("GuidanceRevision", 0L);
+        }
+
+        static void TestDisplay()
+        {
+            var c = new Cases();
+            c._pitScreenActive = true;
+            c.Tick(48, PitPhase.None, false);
+            c.View("Visit", 0L);
+            c.Expect("Revision", 0L);
+            c.View("Delivery", "BEFORE");
+            c.View("Strategy", "STBY");
+            c.View("RequestedLitres", 20d);
+            c.View("SpaceLitres", 12d);
+            c.View("ExceedsCapacity", true);
+            c.View("ExcessLitres", 8d);
+            c.View("DeltaLitres", 28d);
+            c._pitScreenActive = false;
+            c.Tick(48, PitPhase.None, false);
+            c.View("Revision", 0L);
+            c.NoDelta();
+            c.Tick(48, PitPhase.ApproachingBox, false);
+            c.View("Visit", 1L);
+            foreach (double level in new[]{0d, 12, 48, 60})
+            foreach (double amount in new[]{0d, 12, 12.000001, 11.999999, 20, 60, 61})
+            foreach (bool enabled in new[]{true, false})
+            {
+                c = new Cases(amount, enabled);
+                c.Approach(level);
+                c.View("CapacityStatus", "VALID");
+                c.View("ComparisonValid", true);
+                c.View("RequestState", enabled ? "ON" : "OFF");
+                c.View("RequestedLitres", enabled ? amount : 0d);
+                c.View("SpaceLitres", 60-level);
+                double excess = enabled ? Math.Max(0,amount-(60-level)) : 0;
+                c.View("ExceedsCapacity", excess > 0);
+                c.View("ExcessLitres", excess);
+                c.View("Basis", "WILL_ADD");
+                c.View("DeltaLitres", Math.Min(level + (enabled ? amount : 0),60)-32);
+                c.View("DeltaStatus", "VALID");
+                c.View("GuidanceRevision", 77L);
+            }
+            c = new Cases();
+            c.Approach(12);
+            c.PluginManager[T+"PitSvFuel"] = null;
+            c.Tick(12, PitPhase.ApproachingBox, false);
+            c.View("SpaceLitres", 48d);
+            c.NoComparison();
+            c.NoDelta();
+            c.PluginManager[T+"dpFuelFill"] = false;
+            c.Tick(12, PitPhase.ApproachingBox, false);
+            c.View("RequestedLitres", 0d);
+            c.View("DeltaLitres", -20d);
+            c.PluginManager[T+"dpFuelFill"] = null;
+            c.Tick(12, PitPhase.ApproachingBox, false);
+            c.NoComparison();
+            c.NoDelta();
+            c = new Cases();
+            c.PluginManager[D+"DriverCarMaxFuelPct"] = null;
+            c.Approach(48);
+            c.View("CapacityStatus", "UNAVAILABLE");
+            c.NoComparison();
+            c.NoDelta();
+            c.PluginManager[G+"MaxFuel"] = 60;
+            c.Tick(48, PitPhase.ApproachingBox, false);
+            c.View("CapacityStatus", "DEGRADED");
+            c.View("ExcessLitres", 8d);
+            c.View("DeltaStatus", "DEGRADED");
+            c.Tick(49);
+            c.NoComparison();
+            c.NoDelta();
+            c = new Cases();
+            c.Approach(61);
+            c.NoComparison();
+            c.NoDelta();
+            c = new Cases();
+            c.Approach(48);
+            c.Tick(48, PitPhase.ApproachingBox, false, missing:true);
+            c.NoComparison();
+            c.NoDelta();
+
+            foreach (var source in new[]{PitFuelControlSource.Push, PitFuelControlSource.Norm,
+                PitFuelControlSource.Save, PitFuelControlSource.Stby})
+            {
+                c = new Cases();
+                c._pitFuelControlEngine.Source = source;
+                c.Approach(12);
+                double margin = source == PitFuelControlSource.Push ? -1d :
+                    source == PitFuelControlSource.Save ? 1d : 0d;
+                c.View("Strategy", source.ToString().ToUpperInvariant());
+                c.View("DeltaLitres", margin);
+                c.Tick(12);
+                c.View("Delivery", "WAITING");
+                c.NoDelta();
+                c.NoComparison();
+                for (int i = 13; i <= 20; i++)
+                {
+                    c.Tick(i);
+                    c.View("ObservedRise", true);
+                    c.View("Delivery", "RISING");
+                    c.View("Basis", "ESTIMATE");
+                    c.View("DeltaLitres", margin);
+                    c.NoComparison();
+                    c.Tick(i);
+                    c.View("ObservedRise", false);
+                    c.View("Delivery", "STEP_GAP");
+                    c.NoDelta();
+                    c.Expect("DeliveredLitres", (double)i - 12);
+                }
+                c.Tick(21, PitPhase.LeavingBox, false);
+                c.View("Delivery", "SEALED");
+                c.View("Basis", "ACTUAL");
+                c.NoDelta();
+                c.NoComparison();
+                c.Guidance(Basis(), revision:76);
+                c.NoDelta();
+                c.Guidance(Basis(), revision:78);
+                c.View("DeltaLitres", margin - 11);
+                c.View("GuidanceRevision", 78L);
+                c.Tick(20.95, PitPhase.None, false);
+                c.View("DeltaLitres", margin - 11.05);
+                c.Tick(20.95, PitPhase.ApproachingBox, false);
+                c.View("Visit", 2L);
+                c.View("Delivery", "BEFORE");
+                c.View("Basis", "WILL_ADD");
+                c.Expect("DeliveredValid", false);
+            }
+            c = Flow();
+            c.Tick(21, missing:true);
+            c.View("ObservedRise", false);
+            c.View("Delivery", "UNKNOWN");
+            c.NoDelta();
+            c = Flow();
+            c.Tick(20, PitPhase.LeavingBox, false);
+            c.Guidance(Basis(), revision:78);
+            c.Tick(20, PitPhase.None, false, missing:true);
+            c.NoDelta();
+            for (int i = 0; i < 3; i++) c.Tick(20, PitPhase.None, false, dt:.5);
+            c.View("Basis", "ACTUAL");
+            c.Tick(20, PitPhase.None, false, dt:.5);
+            c.View("Revision", 0L);
+            c.NoDelta();
+            c = new Cases();
+            c.Approach(48);
+            c.Tick(48, PitPhase.ApproachingBox, true);
+            c.NoComparison();
+            c.Tick(48, PitPhase.ApproachingBox, false);
+            c.NoComparison();
+            c = new Cases();
+            c.Approach(48);
+            c.Tick(49, PitPhase.ApproachingBox, false);
+            c.NoComparison();
+            c.Tick(49, PitPhase.ApproachingBox, false);
+            c.NoComparison();
+            c = Flow();
+            long rev = (long)c.Read("Display.Revision");
+            Check(rev > 0, "positive revision");
+            c.Guidance(Basis(1,true,"SIM"), revision:78);
+            c.View("Revision", rev);
+            c.View("GuidanceRevision", 78L);
+            c.View("DeltaStatus", "DEGRADED");
+            c.View("DeltaLitres", -1d);
+            c._pitFuelControlEngine.Source = PitFuelControlSource.Save;
+            c.View("Revision", 0L);
+            c.NoDelta();
+            c.Tick(21);
+            Check((long)c.Read("Display.Revision") > rev, "reject mixed frame");
+            c.View("DeltaLitres", .1d); // 32 - (10 + 1 reserve lap) * 2.9
+            c.Guidance(Basis(save:0), revision:79);
+            c.NoDelta();
+            c._pitFuelControlEngine.Source = (PitFuelControlSource)3;
+            c.Tick(22);
+            c.View("Strategy", "UNAVAILABLE");
+            c.NoDelta();
+            foreach (var cause in new[]{"plus","minus","countdown","cancel","auto","missing","plugin"})
+            {
+                c = Flow();
+                if (cause == "cancel") c.PluginManager[T+"dpFuelFill"] = false;
+                else if (cause == "auto") c.PluginManager[T+"dpAutoFuel"] = true;
+                else if (cause == "missing") c.PluginManager[T+"dpAutoFuel"] = null;
+                else if (cause == "plugin") c._pitFuelControlEngine.Mode = PitFuelControlMode.Auto;
+                else c.PluginManager[T+"PitSvFuel"] = cause == "plus" ? 21 : cause == "minus" ? 19 : 12;
+                c.Tick(21);
+                c.View("Delivery", "WITHDRAWN");
+                c.View("ObservedRise", true);
+                c.NoDelta();
+                c.NoComparison();
+                c.PluginManager[T+"dpFuelFill"] = true;
+                c.PluginManager[T+"dpAutoFuel"] = false;
+                c.PluginManager[T+"PitSvFuel"] = 20;
+                c._pitFuelControlEngine.Mode = PitFuelControlMode.Off;
+                c.Tick(22);
+                c.NoDelta();
+                c.Expect("DeliveredLitres", 10d);
+            }
+            c = new Cases(2);
+            c.Approach(13);
+            c.Tick(14);
+            c.Tick(15);
+            c.View("Basis", "ESTIMATE");
+            c.Expect("RemainingLitres", 0d);
+            c.Tick(15);
+            c.View("Delivery", "WITHDRAWN");
+            c.NoDelta();
+            c.Tick(15, service:false);
+            c.NoDelta();
+            c.Tick(15, PitPhase.LeavingBox, false);
+            c.Expect("DeliveredLitres", 2d);
+            c.NoDelta();
+            c.Guidance(Basis(), revision:78);
+            c.View("DeltaLitres", -17d);
+            c = new Cases(fill:false);
+            c.Approach(13);
+            c.Tick(13);
+            c.Tick(13, PitPhase.None, false);
+            c.View("Delivery", "SEALED");
+            c.Expect("DeliveredLitres", 0d);
+            c.Guidance(Basis(), revision:78);
+            c.View("DeltaLitres", -19d);
+            c = Flow();
+            c.Tick(25);
+            c.Tick(25, PitPhase.None, false);
+            c.View("Delivery", "UNKNOWN");
+            c.Guidance(Basis(), revision:78);
+            c.NoDelta();
+            foreach (string cause in new[]{"stale","driver","gap","seek","restart"})
+            {
+                c = Flow();
+                if (cause == "stale") c._engineer.Current.Received -= 3 * Stopwatch.Frequency;
+                else c.Tick(21, driver:cause == "driver" ? 2 : 1,
+                    dt:cause == "gap" ? .5001 : cause == "seek" ? -.1 : .1, sessionChanged:cause == "restart");
+                c.View("Revision", 0L);
+                c.NoComparison();
+                c.NoDelta();
+            }
+        }

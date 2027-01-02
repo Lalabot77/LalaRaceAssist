@@ -40,6 +40,10 @@ for name in ('FuelNoiseEps', 'StartWindowSec', 'MaxDeltaPerTickLit'):
     members += section('private const double ' + name + ' =', ';') + ';\n'
 phase = (root / 'RejoinAssistEngine.cs').read_text().split('public enum PitPhase')[1].split('}')[0]
 cases = (here / 'Cases.cs.txt').read_text().replace('// MEMBERS', members).replace('// PHASE', 'public enum PitPhase' + phase + '}')
+control = (root / 'PitFuelControlEngine.cs').read_text()
+cases = cases.replace('// SOURCE', 'internal enum PitFuelControlSource' +
+                      control.split('internal enum PitFuelControlSource')[1].split('}')[0] + '}')
+cases = cases.replace('// DISPLAY', (here / 'Display.cs.txt').read_text())
 with tempfile.TemporaryDirectory() as temp:
     work = Path(temp)
     for name in ('FuelServiceGuidance', 'PitFuelMeasurement', 'FuelGuidance', 'DriverAuthority',

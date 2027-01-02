@@ -145,7 +145,7 @@ These pages are the GitHub-facing driver/user layer. They explain what the drive
 Subsystem pages are the technical/canonical implementation layer. They explain internal ownership, inputs, outputs, calculations, persistence, caching, architecture boundaries, and plugin-vs-dash contracts.
 
 - [Subsystem ownership map](Subsystems/README.md)
-- [Strategy / Service-aware fuel guidance](Subsystems/Strategy/Fuel_Service_Guidance.md) · DASH 008A binding contract and legacy migration · [020C offline checks](../Tools/Fuel020C/test.py)
+- [Strategy / Service-aware fuel guidance](Subsystems/Strategy/Fuel_Service_Guidance.md) · [DASH 008A R3 and 008B display contract](Subsystems/Strategy/Service_Display.md) · [020C offline checks](../Tools/Fuel020C/test.py)
 - [Strategy / Fuel Model](Subsystems/Strategy/Fuel_Model_Subsystem.md) · [DASH 003 operands and validity](Subsystems/Strategy/DASH_003_Fuel_Contract.md) · [020A offline controls](../Tools/Fuel020A/README.md)
 - [Strategy / Fuel Planner Tab](Subsystems/Strategy/Fuel_Planner_Tab.md)
 - [Strategy / Pace and Projection](Subsystems/Strategy/Pace_And_Projection.md)

@@ -172,7 +172,7 @@ The key is to avoid overreacting to every small fluctuation. Let live data settl
 
 ### Fuel in the pit box
 
-Read [fuel during a stop](Features/Fuel_Guidance.md#fuel-during-a-stop) before interpreting an exit estimate. A request can stay visible as the tank fills. Watch measured fuel added through the tyre change. If the request changes or a reading disappears, confirm the target with the crew. Use native controls while the new guidance awaits qualification.
+Read [fuel during a stop](Features/Fuel_Guidance.md#fuel-during-a-stop) before interpreting an exit estimate. A request can stay visible as the tank fills. Watch measured fuel added through the tyre change. A gap between fuel updates can hide the margin. The departure margin needs a fresh calculation. If the request changes or a reading disappears, confirm the target with the crew. Use native controls while the new guidance awaits qualification.
 
 ### Fuel philosophy
 

@@ -1,3 +1,7 @@
+## STRATEGY 020E — Service Guidance Completion and CORE 022 Measurement Reconciliation (#1074)
+
+**OWNER REVIEW · dependent on #1079 at 732bd8cb.** [DASH contract and remaining evidence](Subsystems/Strategy/Service_Display.md). Windows Release and full Strategy passed. 671 original and 1,396 additional display checks. Separate [CORE #1083](https://github.com/Lalabot77/LalaRaceAssist/pull/1083) required for rapid visits. Detached combined tests passed. No installed host, native acceptance or integration.
+
 ## STRATEGY 020C — Service-Aware Fuel Guidance Implementation (#1074)
 
 **OWNER REVIEW · offline topic from Racing DEV `45f21c85`.** [DASH 008A contract](Subsystems/Strategy/Fuel_Service_Guidance.md) separates intent, CORE 022 uplift, conditional remaining delivery, predicted exit and runtime margins. 18 additive properties. The [isolated suite](../Tools/Fuel020C/test.py) passed cases A–N. Existing dashboards still use legacy bindings. Windows build, full Strategy and supervised CORE 033C evidence remain open. No deployment or acceptance.

@@ -1,3 +1,7 @@
+## STRATEGY 020E — Service Guidance Completion and CORE 022 Measurement Reconciliation (#1074 / #881)
+
+Both user-facing and internal. [16 Display properties](../Subsystems/Strategy/Service_Display.md) compare same-frame intent and space, separate step gaps from withdrawn estimates and select a runtime margin. A newer poll is required after measured departure. Compare session time to the departure deadline directly to avoid subtraction rounding at two seconds. No physical ownership, learning, command, AUTO or dashboard changes.
+
 ## STRATEGY 020C — Service-Aware Fuel Guidance Implementation (#1074 / #881)
 
 User-facing and internal candidate. Added [18 service properties](../Subsystems/Strategy/Fuel_Service_Guidance.md) for DASH 008A. Estimate only the unfulfilled part of a supported manual request on fresh CORE 022 rises. Keep the visit measurement visible through departure and retire forecasts on ambiguity. Property Snapshot uses Fuel/Strategy. No changes to 020A, packaged dashboards, physical accounting or commands.

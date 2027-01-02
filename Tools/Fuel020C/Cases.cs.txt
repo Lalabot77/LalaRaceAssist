@@ -7,7 +7,12 @@ namespace LaunchPlugin
 {
     // PHASE
     enum PitFuelControlMode { Off, Auto }
-    sealed class Control { internal PitFuelControlMode Mode; }
+    // SOURCE
+    sealed class Control
+    {
+        internal PitFuelControlMode Mode;
+        internal PitFuelControlSource Source = PitFuelControlSource.Stby;
+    }
     sealed class PluginManager : Dictionary<string, object>
     {
         public object GetPropertyValue(string key) => TryGetValue(key, out var value) ? value : null;
@@ -24,6 +29,8 @@ namespace LaunchPlugin
         readonly PitObservation _pitObservation = new PitObservation();
         readonly Dictionary<string, Func<object>> bindings = new Dictionary<string, Func<object>>();
         FuelGuidance _guidance;
+        long _guidanceRevision;
+        bool _pitScreenActive;
         bool? _fuelFillEvidence;
         double time;
         bool lane;
@@ -73,6 +80,7 @@ namespace LaunchPlugin
         void Guidance(FuelBasis basis, string source = "LIVE", bool assumed = false, double capacity = 60, long revision = 77)
         {
             // Deliberately older tank and a different Plan including its own reserve.
+            _guidanceRevision = revision;
             _guidance = new FuelGuidance(revision, 12, true, capacity, source, true, true, false, true,
                 basis, Basis(4), assumed);
         }
@@ -125,13 +133,15 @@ namespace LaunchPlugin
             return c;
         }
 
+        // DISPLAY
         static void Main()
         {
             var c = new Cases();
             c.Unavailable();
-            Check(c.bindings.Count == 18, "registration count");
+            Check(c.bindings.Count == 34, "registration count");
             foreach (var key in c.bindings.Keys)
-                Check(ResolvePropertySnapshotGroup(key) == "FuelStrategy", key);
+                if (!key.StartsWith("Fuel.Service.Display."))
+                    Check(ResolvePropertySnapshotGroup(key) == "FuelStrategy", key);
             c.Approach(12);
             c.Expect("State", "APPROACH");
             c.Expect("RequestState", "ON");
@@ -414,6 +424,11 @@ namespace LaunchPlugin
             c.Tick(20, PitPhase.ExitingPits, false, driver: 2);
             c.Unavailable();
             Console.WriteLine("STRATEGY 020C PASS " + checks + " checks, A-N, 18 bindings");
+            foreach (var key in c.bindings.Keys)
+                if (key.StartsWith("Fuel.Service.Display."))
+                    Check(ResolvePropertySnapshotGroup(key) == "FuelStrategy", key);
+            TestDisplay();
+            Console.WriteLine("STRATEGY 020E PASS " + (checks - 671) + " additional, " + checks + " total");
         }
     }
 }
