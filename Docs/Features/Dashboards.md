@@ -1,5 +1,7 @@
 # Dashboards
 
+[H2H review packages](../Reviews/2027-01-02_H2H_DASH_007A/README.md) carry 007A DEV in the title. Use the Strategy 008B derivative for pit compatibility review. The original Strategy derivative is a comparison copy. Keep the Engineer forks paired with their respective plugin candidates.
+
 For the team display, see the [Race Engineer dashboard map](Race_Engineer_Guide.md#dashboard-map), [message priorities](Race_Engineer_Guide.md#message-priority-and-colour) and [local pit plan](Race_Engineer_Guide.md#prepare-the-stop).
 
 [Dash Studio maintenance](Race_Engineer_Dash_Studio.md) · [Overview comparison](../Reviews/2026-12-17_Race_Engineer_Overview/README.md)

@@ -1,3 +1,7 @@
+## DASH 007A — H2H Expression and Rival Identity Correction
+
+**OWNER REVIEW · 2 January 2027 · operational HOLD**. Eight [isolated native-format candidates](Reviews/2027-01-02_H2H_DASH_007A/README.md) passed offline expression and structural regression against the Racing DEV and CORE 031A interfaces. The inherited package contract findings, native renderer checks and installed comparisons remain open. No plugin, production archive or deployment change.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 **Racing DEV governance active.** #1067 passed offline qualification at `e0e2159d`. Native and connected verification remain deferred. [Current checkpoint and allocations](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) supersede the historical entries below. Main remains `1946bf3d`. All nine production holds continue.

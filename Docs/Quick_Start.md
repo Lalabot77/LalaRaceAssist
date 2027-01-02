@@ -1,5 +1,7 @@
 # Quick Start
 
+The [007A dashboard copies](Reviews/2027-01-02_H2H_DASH_007A/README.md) are review assets. Keep your installed dashboards and customisations during normal setup.
+
 **Racing DEV** · At Go to Grid, check the detected car, track and profile in **Strategy → LIVE**. Fresh fuel use and pace need driving evidence. A simulator playback flag can be present in the menu. [Connected checks](Internal/Racing_DEV_030C.md#connected-checks).
 
 **Racing DEV only** · Open **Lala Plugin → Race Engineer → Race Plan → Examples → Open Copy** to try an [offline schedule](Features/Race_Engineer_Guide.md#racing-dev-examples). Exit Example returns to your workspace.

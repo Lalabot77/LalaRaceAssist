@@ -1,0 +1,15 @@
+Head2Head v1.1.0.7 members 49 screens 9 items 223 widgets 5 changed sites 132
+Driver v1.1.1.7 members 79 screens 35 items 937 widgets 21 changed sites 238
+Strategy 008B v0.8.2.7 members 25 screens 132 items 7117 widgets 16 changed sites 132
+008B pit regression FINAL PASS 4396 assertions, 8063 JS evaluations, 203 distinct executed expressions, 23 synthetic frames.
+Strategy Original v1.1.1.7 members 79 screens 47 items 2212 widgets 21 changed sites 138
+Engineer Original v0.1.0.7 members 12 screens 24 items 762 widgets 18 changed sites 132
+Engineer 003G v0.1.1.7 members 32 screens 46 items 2091 widgets 51 changed sites 136
+Engineer 004O v0.1.0.7 members 34 screens 46 items 2175 widgets 51 changed sites 136
+Engineer 006A v0.1.0.7 members 34 screens 46 items 2595 widgets 51 changed sites 136
+Preserved native TriggerAction or Behavior objects 1490
+Archive JS {'compiled': 3831, 'changedJS': 1049, 'evaluations': 16920, 'checks': 8192, 'legacyMinutes': 32, 'primaryRows': 3744, 'skipped': 1248}
+45f21c8593c88928b2bfa54a5d31a7d067cba1ec 216 changed-site property names registered
+101030301413d382df33af29e06d41f90a70c2dc 216 changed-site property names registered
+Scoped formula inventory 3461 sites 859 unique bodies
+PASS. Offline only. No native NCalc, Jint, rendering or commands.

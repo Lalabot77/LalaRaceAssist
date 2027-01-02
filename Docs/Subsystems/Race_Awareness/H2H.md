@@ -1,5 +1,7 @@
 # Head-to-Head (H2H)
 
+[DASH 007A dashboard candidates](../../Reviews/2027-01-02_H2H_DASH_007A/README.md) pair each live side with its own LiveGapSec. On #1075 a valid Track target can lack timing. Earlier DEV may publish zero for that case. A matching live Track slot confirms a zero only. Opponents and CarSA retain selection authority. The standalone release package still has the older physical-slot bindings.
+
 > Product name: **Traffic Awareness / Race Awareness**. Technical implementation name: **H2H**. Contract warning: do not rename SimHub exports/actions, persisted settings, dashboard JSON contracts, profile/preset schema fields, or code contracts from documentation wording alone.
 
 

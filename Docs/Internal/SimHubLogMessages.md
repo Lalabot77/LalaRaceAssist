@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+[DASH 007A](../Reviews/2027-01-02_H2H_DASH_007A/README.md) adds no plugin log event. During qualification pair a Dash Studio conversion error with its typed formula argument, package, screen and side. The 2 January reports alone cannot identify the exact input.
+
 CORE 030E · Race timing logs After0Result once at the first verified driver finish. Keep driver, overall, class and the derived leader distinct. Missing zero origin gives n/a. An observed simultaneous finish gives 0.0s. Leader-only progress cannot supply the driver time. The existing numeric Summary boundary still uses zero when elapsed time is unavailable. A notification does not prove that the writer persisted a row.
 
 [CORE 030D](Racing_DEV_030D.md#scoring) · A lap diagnostic can follow the physical line. `lap_s=unavailable` identifies a graded interval without a verified score. `[LalaPlugin:Pace] result retired lap=` identifies a pending interval lost at a boundary. Correlate lap, mode, generation and session clock. A shutdown can end observation before either message appears. Negative countdown sentinels at green cannot establish AfterZeroLeaderRunning.
