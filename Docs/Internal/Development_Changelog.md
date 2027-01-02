@@ -1,3 +1,7 @@
+## DASH 008B — Native Strategy Pit Display Implementation (#1074, #881)
+
+**2 January 2027 · Both user-facing and internal · DEV only.** [Distinct 008B package](../Reviews/2027-01-02_Strategy_Dash_008B/README.md) derived from 005B. Shared manual and automatic pit display, independent measured tank, conditional 020C estimates, traffic, two progressive debrief opportunities and guarded contacts. Removed the alternating MAX binding, shared ACK from AutoPit and duplicate timed feedback. The plugin and production assets are unchanged. [Offline verification and open contract findings](../Reviews/2027-01-02_Strategy_Dash_008B/Verification.md). No deployment or native acceptance.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 Internal only · Updated [programme assignments and checkpoint](Programme_Consolidation_012/Programme_Status.md#task-allocation) and [integration evidence](Programme_Consolidation_012/Integration/034B.md) after activation and #1067. No product or installation change.

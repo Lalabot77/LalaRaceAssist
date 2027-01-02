@@ -1,3 +1,7 @@
+## DASH 008B — Native Strategy Pit Display Implementation
+
+**2 January 2027 · OWNER REVIEW · HOLD.** [008B v0.8.2](Reviews/2027-01-02_Strategy_Dash_008B/README.md) is a separate offline Strategy DEV package. Synthetic checks and structural audit passed. [Expanded contracts](Reviews/2027-01-02_Strategy_Dash_008B/Verification.md) remain red. #1079 is conditional, #1082 and CORE 033 containment remain open. [Native qualification](Reviews/2027-01-02_Strategy_Dash_008B/Windows.md) outstanding. No change to installed or released state.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 **Racing DEV governance active.** #1067 passed offline qualification at `e0e2159d`. Native and connected verification remain deferred. [Current checkpoint and allocations](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) supersede the historical entries below. Main remains `1946bf3d`. All nine production holds continue.

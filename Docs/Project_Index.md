@@ -1,5 +1,7 @@
 # Project Index
 
+[DASH 008B · Native Strategy pit display](Reviews/2027-01-02_Strategy_Dash_008B/README.md) · [Offline results and open dependencies](Reviews/2027-01-02_Strategy_Dash_008B/Verification.md) · [Windows card](Reviews/2027-01-02_Strategy_Dash_008B/Windows.md)
+
 [CORE 023A · Pit Debrief restart qualification](Internal/Racing_DEV_023A.md) · [Driver guidance](Features/Pit_Assist.md#completed-stop-debrief) · [Pit/PitExit ownership](Subsystems/Pit_System/Pit_Timing_And_PitLoss.md#pit-debrief-consumer-layer)
 
 [Current programme and allocations](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) · [CORE 034A integration register](Internal/Programme_Consolidation_012/Integration/README.md) · [Approved governance and activation procedure](Internal/Programme_Consolidation_012/Integration/Governance.md)

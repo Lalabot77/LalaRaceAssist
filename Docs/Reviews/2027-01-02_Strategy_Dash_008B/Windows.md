@@ -1,0 +1,11 @@
+# DASH 008B · Windows qualification card
+
+**HOLD · Live action identifiers · No permission to send commands**
+
+1. Obtain a separate supervised allocation. Close the host, compare installed DEV identity, editable source and resources against the last retained export. Protect all owner edits and production copies. Preserve the previous Strategy DEV and rollback package outside the active desktop installation. Stop on any conflict.
+2. Verify [hashes](SHA256SUMS.txt), then import the distinct Lala-Strategy 008B DEV v0.8.2 export in the allocated host. Confirm root ID a29266d0-4977-5fa5-b94f-4461e288a5fb, 1060 × 540, 114 root screens, Roboto and nested widgets. Reopen and compare the saved copy. Retain one approved active Strategy DEV per desktop policy.
+3. Record actual host and plugin versions. Compare Racing DEV 45f21c85 with an independently authorised 732bd8cb build if available. Never substitute an unverified DLL. Check all 18 service properties, revision types, actual dpAutoFuel availability, invalid values, command eligibility and provider cadence. A missing forecast must disappear immediately.
+4. With transmission prevented, check Basic and Advanced routes, correct return, pre-line abort, lane bridge, dismissal, separate warning preferences, dimmer, Rejoin enabled and disabled and normal restoration. Inspect traffic tag alignment at 0, 25 and beyond, close cars, colour, long text, scaling and native logs.
+5. In an authorised inert input setup, check down, hold, repeat, simultaneous touch, release across transitions and covered contacts on all pages. No key fallback or action through disabled faces. Confirm CORE denial and message priority. Any unexpected contact ends the run.
+6. Check fuel only, tyres only, both service orders, steps, cancellation, request change, repairs, session break, repeated stops and #1082 rapid re-entry. Confirm no false fitting, DONE or release. Check immediate data during departure and one five-second FINAL after the out-lap, including warning coverage and retained results.
+7. Record evidence privately. Restore previous DEV if necessary after closing the host and checking identity. Verify rollback by hashes. Keep CORE 033 containment, #1070, #1071, #1074, #1069 and #1082 open pending independent acceptance.

@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+[DASH 008B DEV consumer inventory](../Reviews/2027-01-02_Strategy_Dash_008B/Verification.md) maps the conditional 18 Fuel.Service fields from #1079. No new registration, action, snapshot group or change to the Racing DEV producer inventory.
+
 [CORE 030D](Racing_DEV_030D.md#race-distance) · Existing surface retained. Compare the current lap budget, PitStopsRequiredByFuel and PitStopsRequiredByPlan separately. A valid zero shortfall differs from a missing requirement. RE.RaceRemaining can show laps. RE.RaceRemainingSec is then unavailable. Player timing can lag a physical line. Treat Race.EndPhase and Race.LastLapLikely as finish evidence independently of a dashboard countdown. No new Snapshot property or control.
 
 [CORE 030C](Racing_DEV_030C.md) retains all eleven Debug.Host fields. Samples covers in-memory driver evidence. CommandEligible requires independent clearance and two positive session identifiers. Neither flag gates car and track display. RE.Event can contain a temporary generation label. Never store that label as a durable identity.

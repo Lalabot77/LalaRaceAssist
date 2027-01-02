@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+[DASH 008B DEV](../Reviews/2027-01-02_Strategy_Dash_008B/README.md) reuses Strategy visibility settings. No settings, plugin tooltips or default values changed. The display distinguishes MFD selection from independent service evidence.
+
 Racing DEV · [Pit Debrief on restart](Racing_DEV_023A.md) uses the existing pending and final wording. No tooltip, control or binding changes.
 
 Racing DEV · LIVE car and track can appear at Go to Grid before a driver sample. A temporary session has no restart recovery. SimHub Replay can show calculated values without permanent learning. No new control, binding or tooltip string.

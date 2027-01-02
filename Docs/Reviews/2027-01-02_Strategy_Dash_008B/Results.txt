@@ -1,0 +1,10 @@
+SHA256 3ac5e9a6d1a2825fd9ea0e30ef2768766f38010445176c4421a8f0679bb6c0f4
+14 definitions, 16 widget sites, 755 buttons, 3028 formula sites {'NCalc': 1034, 'JS': 1994} 1091 unique expressions
+DEV screens 114 Production assets outside this archive.
+Parsed 1994 JS sites. NCalc is inspected structurally only.
+FINAL PASS 4396 assertions, 8063 JS evaluations, 203 distinct executed expressions, 23 synthetic frames.
+Structural Audit-Dashboard.py PASS
+Expanded --contracts FAIL (exit 1). Both DEV inputs and manifest combined. 9 ERROR, 29 WARNING, 2 UNRESOLVED, 26 INFORMATION. See Verification.md.
+test_dashboard_contracts.py 16 passed
+Renderer 23 frames at 1060 x 540. No sampled text or canvas overflow.
+No host, native commands, compilation or deployment.

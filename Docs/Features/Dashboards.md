@@ -39,6 +39,8 @@ Current driver-facing warning texts include `CHECK FUEL DATA`, `REFUEL OFF`, `MF
 
 ## Dashboard package versions
 
+**Separate development candidate.** [Strategy 008B DEV](../Reviews/2027-01-02_Strategy_Dash_008B/README.md) preserves Basic and Advanced Pit return routes. AutoPit can open before the line. Lane traffic and the immediate stop summary yield to configured Rejoin Assist. A matched out-lap result is eligible for five seconds. [Qualification and holds](../Reviews/2027-01-02_Strategy_Dash_008B/Verification.md) apply only to this candidate.
+
 Lala Race Assist separates bundled compatibility information from locally installed dashboard packages:
 
 For releases, the repository stores official SimHub `.simhubdash` export packages under `Dash Files/`; unpacked dashboard folders are not required in the repository release source. That release-audit source is separate from runtime installed detection, which reads the dashboards a user has imported into SimHub.

@@ -1,5 +1,7 @@
 # Quick Start
 
+The [008B Strategy pit display](Reviews/2027-01-02_Strategy_Dash_008B/README.md) is a supervised DEV candidate with live contact bindings. Leave it out of routine installation. Use the existing released package.
+
 **Racing DEV** · At Go to Grid, check the detected car, track and profile in **Strategy → LIVE**. Fresh fuel use and pace need driving evidence. A simulator playback flag can be present in the menu. [Connected checks](Internal/Racing_DEV_030C.md#connected-checks).
 
 **Racing DEV only** · Open **Lala Plugin → Race Engineer → Race Plan → Examples → Open Copy** to try an [offline schedule](Features/Race_Engineer_Guide.md#racing-dev-examples). Exit Example returns to your workspace.

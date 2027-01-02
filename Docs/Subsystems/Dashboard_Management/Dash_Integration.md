@@ -1,5 +1,11 @@
 # Dash Integration
 
+## Strategy 008B DEV candidate
+
+[Native routes and gallery](../../Reviews/2027-01-02_Strategy_Dash_008B/README.md) · [Binding inventory](../../Reviews/2027-01-02_Strategy_Dash_008B/Inventory.zip) · [Dependency register](../../Reviews/2027-01-02_Strategy_Dash_008B/Verification.md)
+
+In this separate package, StrategyPit is shared by the manual hosts and AutoPit. Only the hosts own the service contacts. AutoPit honours the Strategy screen preference and the existing lane dismissal latch. The final overlay is a separate, age-limited consumer of Pit.Debrief. The existing Rejoin trigger wins. Other dashboards retain their own timing and configuration. CORE owns measurements and command authority. STRATEGY owns projections and margins. DASH cannot confirm service edits, completion or release. No production overlay or version manifest changes.
+
 [CORE 029](../../Internal/Connected_Race_029.md) uses the external 005B development pair. Select **Lala-Strategy 005 DEV** for live evaluation. PREVIEW uses fixed examples without operational inputs. The saved Shift Assist switch and current runtime state can differ.
 
 Use the [Dash Studio development standard](Dash_Studio_Development_Standard.md) for construction, verification and packaging.
