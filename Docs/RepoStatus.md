@@ -1,3 +1,7 @@
+## CORE 034C — Morning Driving Regression Corrections · B · Relative fuel attribution
+
+**OWNER REVIEW · #903 · offline only.** A pending relative adjustment can recognise the observed single-precision representation of whole litres. Genuine divergent edits retain takeover. Transport and fuel targets are unchanged. [Evidence and repeat card](../Tools/Command025/Relative034.md). Native qualification pending. No installation, shared integration or release.
+
 ## CORE 033E — Pit Command Attribution and Confirmed MAX/ZERO
 
 **OWNER REVIEW · dependent on [#1080](https://github.com/Lalabot77/LalaRaceAssist/pull/1080).** The [033D live return](https://github.com/Lalabot77/LalaRaceAssist/issues/903#issuecomment-8294683997) supersedes the earlier Offline Testing status below within its demonstrated scope. [033E contract](Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#confirmed-max-and-zero) and [Windows comparison](Internal/Programme_Consolidation_012/Integration/033E.md) are offline only. Hold native attribution, explicit AutoFuel evidence, DEV rendering, AI qualification and the independent [rapid re-entry defect](https://github.com/Lalabot77/LalaRaceAssist/issues/1082). No installation, shared-branch integration or release.

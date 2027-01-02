@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+034C · The [relative echo checks](../../Tools/Command025/Relative034.md) distinguish a compatible native representation from a divergent edit. The existing send log records an attempt only. No new log events.
+
 CORE 033E · Correlate `Pit.FuelControl.ApplyMaxZero` raw attempts and `FuelAdd1`, `FuelRemove1`, `FuelAdd10`, `FuelRemove10` with [request state](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#confirmed-max-and-zero) and native Add. A compatible change leaves SENT alone. Ambiguous changes can publish `FUEL REQUEST CHANGED`. Inspect the six MaxZero properties for denials and pending operations. A disabled press need not reach the sender. No per-poll logging added.
 
 CORE 033D · A denied manual pit action logs `[LalaPlugin:PitCommand] executed=false reason=authority-unavailable`. An unsupported manual fuel row logs `[LalaPlugin:PitFuelControl] blocked action=... reason=target-invalid` once without a second send failure. Correlate the eligible action and raw transport logs with the native MFD. A local attempt does not establish acceptance. [Command contract](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#feedback-state).

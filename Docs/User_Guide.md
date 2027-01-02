@@ -194,6 +194,8 @@ Before joining the race, set the broad assumptions. In practice, let the plugin 
 
 ## 7. Pit System
 
+In the 034C candidate, a matching native response to a relative fuel button should leave SENT on screen. Check the MFD for the actual request. A later edit there should still report the change.
+
 The Pit System covers the full stop: finding pit entry, reaching the box, timing the service, sending or reviewing pit commands, and understanding the stop afterward. Pit stops are high-risk because many small mistakes produce large race losses. The plugin's job is to make the process more deliberate.
 
 ### Pit entry
