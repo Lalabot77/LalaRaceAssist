@@ -186,7 +186,7 @@ namespace LaunchPlugin
                 Ops.Assumed = assumed;
                 if (!assumed) Report(quantity, origin.Value, Clock.Value);
                 _canAssume = false;
-                return CommitOperation();
+                return CommitOperation(edit: assumed ? "Fuel assumption" : FuelReport);
             }
         }
 
@@ -242,7 +242,7 @@ namespace LaunchPlugin
                 _workingFuel = _workingAt = _workingBurn = null;
                 _dirty = _canAssume = false;
                 ClearPending();
-                return CommitOperation();
+                return CommitOperation(edit: FuelReport);
             }
         }
 
@@ -272,7 +272,7 @@ namespace LaunchPlugin
                         }
                         if (next == _reservePercent) return false;
                         _reservePercent = next;
-                        return CommitOperation(ProtectReserve());
+                        return CommitOperation(ProtectReserve(), "Pit reserve");
                     case "ConfirmFuel": return ConfirmFuel(token);
                     default: return false;
                 }
@@ -297,13 +297,14 @@ namespace LaunchPlugin
             _tabletToken = EditToken;
         }
 
-        private bool CommitOperation(bool persist = true)
+        private bool CommitOperation(bool persist = true, string edit = null)
         {
             if (_heldTransaction.HasValue) _monitorEdited = true;
             _pad = null;
             Ops.Revision++;
             _previewToken = null;
-            if (persist) Save();
+            if (persist) Save(edit: edit);
+            else if (edit != null) Notice(edit).Outcome = "Session only · not saved";
             return true;
         }
 
@@ -366,10 +367,10 @@ namespace LaunchPlugin
                         if ((action == "Push" && !(Push > 0)) || (action == "Save" && !(Economy > 0)))
                             return false;
                         o.Mode = action.ToUpperInvariant();
-                        break;
+                        return CommitOperation(edit: "Fuel mode");
                     default: return false;
                 }
-                return CommitOperation();
+                return CommitOperation(edit: "Pit settings");
             }
         }
 

@@ -214,7 +214,7 @@ namespace LaunchPlugin
         internal double? Clock { get; private set; }
         internal bool Available { get; private set; }
 
-        internal bool FollowExpired => FollowKey != null && (!Available || _lastObservation?.Fresh != true);
+        internal bool FollowExpired => FollowKey != null && (!Available || _lastObservation?.Fresh != true || !HistoryVisible);
 
         internal void Suspend()
         {
@@ -253,6 +253,7 @@ namespace LaunchPlugin
             ForgetRecoveryPlan();
             BindHistory(null);
             _heldTransaction = null;
+            _reportNotice = _editNotice = null;
             _monitorEdited = _startReset = false;
             _successorOf = null;
             _startOnly = false;
@@ -303,6 +304,13 @@ namespace LaunchPlugin
         private long? _historyEpoch;
         private void BindHistory(long? epoch) => _historyEpoch = epoch;
 
+        // Previews and queued requests can precede the first protected record.
+        private void ProviderChanged()
+        {
+            _decision++;
+            RevokeHistory();
+        }
+
         // A removed delegate cannot revive its old interval by being reinstalled.
         // Zero is a local veto only. AuthorityFor accepts positive provider epochs.
         private void RevokeHistory()
@@ -312,8 +320,15 @@ namespace LaunchPlugin
 
         // Between observations withhold dependent values until the next Update
         // can replace the protected record and publish independent inputs.
-        internal bool HistoryVisible => !_historyEpoch.HasValue || _heldTransaction.HasValue ||
-            (Available && AuthorityFor(_lastObservation).HasValue);
+        internal bool HistoryVisible
+        {
+            get
+            {
+                // View commands can run between observations and outside Refresh.
+                lock (Sync) return !_historyEpoch.HasValue || _heldTransaction.HasValue ||
+                    (Available && AuthorityFor(_lastObservation).HasValue);
+            }
+        }
 
         private bool Loaded(EngineerFrame f, double? progress)
         {
@@ -413,7 +428,7 @@ namespace LaunchPlugin
             {
                 lock (Sync)
                 {
-                    if (_admit != value) RevokeHistory();
+                    if (_admit != value) ProviderChanged();
                     _admit = value;
                 }
             }
@@ -441,9 +456,37 @@ namespace LaunchPlugin
             return true;
         }
 
-        private void Save(EngineerCheckpoint retired = null, long? epoch = null)
+        // One notice per explicit request, owned by that write's continuation.
+        // A later snapshot may include the same values but has its own outcome.
+        // Keep the last fuel report visible independently of other edits.
+        private sealed class SaveNotice
         {
+            internal readonly string Label;
+            internal string Outcome = "Refused";
+            internal SaveNotice(string label) { Label = label; }
+            internal string Message => Label + " · " + Outcome;
+        }
+
+        private const string FuelReport = "Fuel report";
+        private SaveNotice _reportNotice, _editNotice;
+        internal string ReportFeedback => HistoryVisible ? _reportNotice?.Message : null;
+        internal string EditFeedback => HistoryVisible ? _editNotice?.Message : null;
+
+        private SaveNotice Notice(string label)
+        {
+            if (label == null) return null; // automatic observation
+            var notice = new SaveNotice(label);
+            if (label == FuelReport) _reportNotice = notice;
+            else _editNotice = notice;
+            return notice;
+        }
+
+        private void Save(EngineerCheckpoint retired = null, long? epoch = null, string edit = null)
+        {
+            var notice = Notice(edit);
             var store = _store;
+            if (notice != null && (_startOnly || store == null || _heldTransaction.HasValue))
+                notice.Outcome = "Session only · not saved";
             if (_startOnly || store == null || _loading != null || _heldTransaction.HasValue || _ending || store.Blocked) return;
             bool protect = Record.Recording != null || Record.Recovery != null || Record.ProtectedReserve || Admit != null;
             if (protect)
@@ -464,12 +507,14 @@ namespace LaunchPlugin
             var snapshot = Record.Snapshot();
             snapshot.Proposal = new EngineerOperation(store);
             snapshot.Transaction = snapshot.Proposal.Id;
-            QueueWrite(snapshot, retired, epoch, kind, null);
+            QueueWrite(snapshot, retired, epoch, kind, null, notice);
         }
 
         private void QueueWrite(EngineerEvent snapshot, EngineerCheckpoint retired, long? epoch,
-            string kind, RecoveryPreview preview)
+            string kind, RecoveryPreview preview, SaveNotice notice = null)
         {
+            if (preview != null) notice = Notice(kind);
+            if (notice != null) notice.Outcome = "Pending";
             var store = _store;
             var origin = preview?.Frame ?? _lastObservation;
             var provider = Admit;
@@ -533,6 +578,13 @@ namespace LaunchPlugin
                         if (_store == store)
                         {
                             bool current = committed && (epoch == null || CurrentRequest());
+                            // Write returns true only after the receipt and the
+                            // independent outcome have both been verified.
+                            if (notice != null)
+                                notice.Outcome = error != null ? "Failed · verify history" :
+                                    !committed ? "Refused" :
+                                    (preview != null || retired != null) && (!current || _ending) ?
+                                        "Committed · reopen event" : "Committed";
                             if (retired != null) _successorOf = null;
                             if (!committed)
                             {
@@ -593,6 +645,7 @@ namespace LaunchPlugin
             _store.Stop();
             _store = null;
             _failed |= !_tail.IsCompleted;
+            _reportNotice = _editNotice = null;
             BindHistory(null);
             _successorOf = null;
             _start = null;

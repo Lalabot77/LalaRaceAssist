@@ -1,0 +1,255 @@
+    if (operation == "feedback")
+    {
+        if (args[3] == "driver") local = driver;
+        reserve = .05;
+        Restart(0, cut != "ordinary");
+        Tick(1);
+        session.Flush();
+        EngineerEvent Cold() => reader.Read(storageKey);
+        void Drain(int time) { Tick(time); session.Flush(); }
+        void Follow()
+        {
+            session.SetPlan(plan, true, true);
+            session.Flush();
+            check(Equals(session.Read("Plan.Mode"), "EST"), "live estimate");
+        }
+        void CurrentMonitor()
+        {
+            check(session.Available && session.Read("Overview.Driver") != null && session.FollowKey == null &&
+                !Equals(session.Read("Plan.Mode"), "EST") && session.Record.Recovery == null &&
+                session.InspectRecovery() == null, "independent monitor");
+        }
+        if (cut == "ordinary")
+        {
+            Follow();
+            check(Cold().Recovery == null, "ordinary local Follow has no protected checkpoint");
+            Drain(2);
+            check(Equals(session.Read("Plan.Mode"), "EST"), "ordinary Follow stays independent");
+            return;
+        }
+        if (cut == "queued" || cut == "post-admission")
+        {
+            int beforeL = Receipts();
+            Arm();
+            Probe.Cut = "none";
+            Probe.Step = point => {
+                if (point == (cut == "queued" ? "pending" : "admitted")) epoch++;
+            };
+            session.SetPlan(plan, true, true);
+            session.Flush();
+            int effectL = cut == "queued" ? 0 : 1;
+            check(session.Read("Plan.Mode") == null && Receipts() == beforeL + effectL, "withdrawn queue");
+            check((Cold().Recovery != null) == (effectL == 1), "admitted write only");
+            Probe.Check(effectL, effectL, effectL, effectL);
+            Drain(2);
+            CurrentMonitor();
+            return;
+        }
+        if (cut == "initial" || cut == "epoch" || cut == "authority" || cut == "admission" ||
+            cut == "reinstall" || cut == "successor" || cut == "retirement")
+        {
+            Follow();
+            var originalL = Cold().Recovery.PlanId;
+            if (cut == "successor" || cut == "retirement")
+            {
+                session.SetPlan(plan, false, false);
+                session.Flush();
+                if (cut == "successor")
+                {
+                    Follow();
+                    check(Cold().Recovery.PlanId != originalL, "new qualified lineage");
+                }
+            }
+            var beforeL = Cold();
+            int countL = Receipts();
+            if (cut == "authority") session.RecoveryAuthority = null;
+            else if (cut == "admission") session.Admit = null;
+            else if (cut == "reinstall") { session.Admit = null; session.Admit = Gate; }
+            else epoch++;
+            if (cut != "initial")
+            {
+                check(session.Read("Plan.Mode") == null && session.Read("Plan.TargetSec") == null &&
+                    session.Operation("Reserve") == null && session.EditFeedback == null, "between callbacks");
+                Reject(() => session.SetPlan(plan, false, true), "no rebind by reprojecting");
+                Reject(() => session.Preview(false,null,null,104,null,null,null),"no stale trial");
+            }
+            Drain(2);
+            CurrentMonitor();
+            session.RecoveryAuthority = f => epoch;
+            session.Admit = Gate;
+            foreach (var newPaceL in new[] {107,108})
+            {
+                Drain(newPaceL-104);
+                var changeL = plan.Copy();
+                changeL.Pace = newPaceL;
+                Reject(() => session.SetPlan(changeL, false, true), "fresh qualification required");
+            }
+            check(Cold().Transaction == beforeL.Transaction && Receipts() == countL, "old grant cannot rotate history");
+            Restart(5);
+            check(session.Record.Recovery?.PlanId == beforeL.Recovery.PlanId && session.FollowKey == null,
+                "revalidated, still detached");
+            return;
+        }
+        if (cut == "held")
+        {
+            Follow();
+            Restart(2,false);
+            int beforeL = Receipts();
+            check(session.Storage=="Recovery held" && session.Confirm(session.EditToken,42,3.2) &&
+                session.ReportFeedback.Contains("Session only"),"no durable claim on held monitor");
+            session.Flush();
+            check(Receipts()==beforeL && !Cold().Operations.Quantity.HasValue,"no held write");
+            return;
+        }
+        if (cut == "local-report")
+        {
+            Restart(2,false);
+            check(session.Confirm(session.EditToken,0,3.2),"ordinary zero report");
+            session.Flush();
+            check(session.ReportFeedback=="Fuel report · Committed" && Cold().Operations.Quantity==0,"local verified zero");
+            return;
+        }
+        if (cut == "retry-retirement")
+        {
+            Follow();
+            var idL=Cold().Recovery.PlanId;
+            commit=false;
+            session.SetPlan(plan,false,false);
+            session.Flush();
+            check(session.EditFeedback=="Retirement · Refused" && !Cold().Recovery.Superseded,"refused retirement");
+            commit=true;
+            Follow();
+            check(session.EditFeedback=="Replacement · Committed" && Cold().Recovery.PlanId!=idL,
+                "ordered retirement before same-interval successor");
+            return;
+        }
+        if (cut == "monitor")
+        {
+            session.RecoveryAuthority = null;
+            session.Admit = null;
+            Follow();
+            check(session.AdjustFuel(session.EditToken,"ReserveUp") &&
+                session.EditFeedback.Contains("Session only"), "local reserve");
+            return;
+        }
+        if (cut == "reserve")
+        {
+            commit = false;
+            check(session.AdjustFuel(session.EditToken,"ReserveUp"),"request protected reserve");
+            session.Flush();
+            check(session.EditFeedback=="Pit reserve · Refused" && !Cold().ProtectedReserve,"refused reserve");
+            return;
+        }
+        if (cut == "tablet")
+        {
+            check(session.EditFuel(session.EditToken,42,3.2) && session.Act("OpenFuel") &&
+                session.Act("ConfirmFuel"),"tablet report");
+            session.Flush();
+            check(session.ReportFeedback=="Fuel report · Committed" && Cold().Operations.Quantity==42,"tablet receipt");
+            return;
+        }
+
+        string _entryMessage = null, _feedbackToken = null, _edit = null, shown = "";
+        var _state = session;
+        void ConfirmL(double litres)
+        {
+            check(session.EditFuel(session.EditToken,litres,3.2), "explicit working quantity");
+            var _shownToken = session.EditToken;
+            string action = "ConfirmFuel";
+            // CONFIRM
+            check(_entryMessage == null, "report accepted locally");
+        }
+        string Display()
+        {
+            lock (session.Sync)
+            {
+                // REFRESH
+                check(_edit == null,"no unsubmitted entry");
+                return shown;
+            }
+        }
+        var parkedL = new System.Threading.ManualResetEventSlim();
+        var releaseL = new System.Threading.ManualResetEventSlim();
+        int writesL = 0;
+        string pendingL = null;
+        session.BeforeWrite = () => {
+            if (cut == "late-first")
+            {
+                if (++writesL == 2)
+                {
+                    pendingL = Display();
+                    commit = false;
+                }
+                return;
+            }
+            if (++writesL != 1) return;
+            parkedL.Set();
+            if (!releaseL.Wait(5000)) throw new TimeoutException();
+            if (cut == "failed") throw new IOException();
+        };
+        if (cut == "receipt" || cut == "independent" || cut == "late-first")
+        {
+            Arm();
+            Probe.Cut = "none";
+            Probe.Step = point => {
+                if (cut == "late-first")
+                {
+                    if (point == "admitted")
+                    {
+                        parkedL.Set();
+                        if (!releaseL.Wait(5000)) throw new TimeoutException();
+                    }
+                }
+                else if (point == (cut == "receipt" ? "replaced" : "before-proof"))
+                {
+                    pendingL = Display();
+                    throw new IOException();
+                }
+            };
+        }
+        try
+        {
+            commit = cut != "refused";
+            ConfirmL(42);
+            check(parkedL.Wait(3000) && Display()=="Fuel report · Pending", "parked writer");
+            if (cut == "superseded") check(session.Act("Select"), "newer distinct snapshot");
+            if (cut == "two-reports" || cut == "late-first") ConfirmL(39);
+            if (cut == "new-event") { race += "-B"; generation++; Tick(2); }
+        }
+        finally { releaseL.Set(); }
+        session.Flush();
+        if (cut == "new-event")
+        {
+            Drain(3);
+            check(session.ReportFeedback == null && Display() == "", "no stale completion in another session");
+        }
+        else if (cut == "late-first")
+        {
+            check(pendingL=="Fuel report · Pending" && Display()=="Fuel report · Refused" &&
+                Cold().Operations.Quantity==42, "an older commit cannot confirm a second report");
+        }
+        else if (cut == "failed" || cut == "receipt" || cut == "independent")
+        {
+            if (cut != "failed") check(pendingL=="Fuel report · Pending","both proofs required");
+            check(Display().Contains("Failed") && session.Storage == "Unsaved", "uncertain delivery");
+            if (cut == "failed") check(!Cold().Operations.Quantity.HasValue, "failed write absent on disk");
+        }
+        else if (cut == "refused" || cut == "superseded")
+        {
+            if (cut == "refused")
+            {
+                check(Display()=="Fuel report · Refused" && !Cold().Operations.Quantity.HasValue,"denied admission");
+                commit = true;
+                check(session.Act("Select"),"later save");
+                session.Flush();
+            }
+            check(Display()=="Fuel report · Refused" && session.EditFeedback=="Pit settings · Committed" &&
+                Cold().Operations.Max && Cold().Operations.Quantity==42,"no retroactive acknowledgement");
+        }
+        else
+        {
+            check(Display()=="Fuel report · Committed" && Cold().Operations.Quantity==(cut=="two-reports"?39:42),
+                "verified matching report");
+        }
+        return;
+    }

@@ -2,7 +2,7 @@
 
 ## Joining a race in progress
 
-**004H review candidate · Race Engineer → Race Plan in the plugin.** The live plugin can preview a late start. It has no qualified CORE 026 admission provider, so the protected START, RESUME and Undo steps below are for offline qualification only. Keep a separate crew log. No tablet action starts a recording.
+**004L review candidate · Race Engineer → Race Plan in the plugin.** The live plugin can preview a late start. It has no qualified CORE 026 admission provider, so the protected START, RESUME and Undo steps below are for offline qualification only. Keep a separate crew log. No tablet action starts a recording.
 
 |What you see|What to do|What it means|
 |---|---|---|
@@ -20,13 +20,27 @@
 
 [Offline example and limits](../Reviews/2027-01-01_Race_Engineer_004F1/README.md) · [Windows qualification](../Reviews/2027-01-01_Race_Engineer_004F1/Windows.md)
 
+## Check the save outcome
+
+**CONFIRM FUEL** accepts a reading for local use. In the plugin, check **Fuel report** below the fuel controls for the outcome of that request. The history header shows the latest other edit separately. A reported quantity, a running estimate or **Local** storage alone cannot verify a save.
+
+|Message|What to do|
+|---|---|
+|Pending|Keep your crew note. Wait for the result before relying on the file.|
+|Committed|The writer verified this request. Check the entry and time before using it. If prompted to reopen, keep Follow detached and recheck the event.|
+|Refused|The request did not commit. Check the entry, authority and storage status. A later save can include the current values without approving this request.|
+|Failed · verify history|The final result is uncertain. Stop edits and [preserve the evidence](#3--application-or-storage-failure). Never repeat an uncertain operation.|
+|Session only · not saved|Keep an independent record. The change is available locally without a write.|
+
+A new fuel report replaces the previous report message. Other edits and automatic observations cannot change its outcome. If history becomes unavailable, check the hold or **Unsaved** warning before considering any further action.
+
 ## When history is held
 
 **Reserve held** or **Recovery held** means you can still follow current timing, traffic and the represented driver when those readings are valid. Treat the stint as partial. Keep your own service and driver log. A moving clock does not confirm saved history. Changing camera or reconnecting cannot approve a recovery.
 
 If the authority for an adopted record disappears, disregard its plan, visits, fuel report and reserve. Check **Race Plan** and the reserve source again. A valid local zero is deliberate. After a protected zero is withdrawn, an independent **10%** setting at **3.20 L/lap** gives **0.32 L**. A dash means the calculation is unavailable. Reconfirm any working fuel entry against current evidence.
 
-Keep Follow detached. A newly qualified open must verify withdrawn history again. Unless that happens, use the separate crew log. For **Recovery required** after withdrawal or **Unsaved**, stop edits and [preserve the evidence](#3--application-or-storage-failure). Never retry an uncertain write or use START to bypass a hold.
+Keep Follow detached. A change of authority ends protected Follow, even for the first schedule or a replacement. A newly qualified open must verify withdrawn history again. Unless that happens, use the separate crew log. For **Recovery required** after withdrawal or **Unsaved**, stop edits and [preserve the evidence](#3--application-or-storage-failure). Never retry an uncertain write or use START to bypass a hold.
 
 ## Check history before using the plan
 
@@ -705,7 +719,7 @@ Changing 3.20 to 3.10 L/lap after ten laps from 60 L leaves 28 L. One lap later 
 [Compare all report states on one screen](../Reviews/2026-12-28_Race_Engineer_005B/10-comparison.png)
 
 * **Grey** means you cannot confirm. For ENTER BURN FIRST, tap WORKING BURN. For ENTER FUEL QUANTITY, tap the centre quantity and enter litres. Finish or cancel keypad entry before confirming.
-* **REPORT LOCKED** shows the reason. Trust measured fuel, including zero. For EDIT LOCKED, check your role and progress, then reopen the editor. For REPORT RECORDED, check the last report before making another observation.
+* **REPORT LOCKED** shows the reason. Trust measured fuel, including zero. For EDIT LOCKED, check your role and progress, then reopen the editor. **REPORT RECORDED** on the tablet identifies a local report. Check the [save outcome in the plugin](#check-the-save-outcome) before relying on the history file.
 * **Amber** means confirmation is available and changes are unconfirmed or an update is due. When both apply, the button shows UNCONFIRMED CHANGES. A separate fuel alert can still require attention while the button is grey.
 * **Cyan** means confirmation is available for the current working estimate.
 

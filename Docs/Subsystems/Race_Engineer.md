@@ -1,5 +1,17 @@
 # Race Engineer
 
+## 004L · Authority continuity and save feedback
+
+[Operator guidance](../Features/Race_Engineer_Guide.md#check-the-save-outcome) · [Portable regression](../../Tools/Engineer004L/run.py) · dependent draft on [#1078](https://github.com/Lalabot77/LalaRaceAssist/pull/1078).
+
+**Checkpoint lifetime.** EngineerSession binds the first protected Follow checkpoint to the current qualified interval before exposing its rows. Subsequent projections, retirement and replacement stay within that interval. A replacement needs explicit eligible Follow and cannot renew authority. Replacing either provider invalidates the prior decision, including a queued request. Dependent reads and schedule commands recheck validity between observations. Withdrawal uses the existing 004H monitor path. A new opening still requires fresh proof and retains all coverage checks. An ordinary independent plan can operate without creating a protected checkpoint.
+
+**Feedback.** The session owns separate, transient notices for the latest local fuel report and the latest other explicit edit. Each queued request captures its own notice. The same writer continuation updates it under the session lock. Automatic observations leave the notices alone. The view reads the current notice on refresh. Accepting local values or finding them in another snapshot cannot establish that this particular request committed. Report values, calculations and existing RE properties keep their original meaning.
+
+**Completion.** Pending covers queued work through receipt and independent outcome verification. A verified write yields Committed. A late verified decision can still require reopening. Refused includes an ineligible request or a denied admission. An exception yields Failed because final installation may be uncertain. Session-only edits have no write to acknowledge. A new event or withdrawal clears the previous notices. Unsaved and history holds remain independent warnings. No new records on disk, retries, polling, queue policy or admission rights.
+
+Run `python3 -B Tools/Engineer004L/run.py` from the repository root with the existing offline SDK prerequisites. It uses temporary projections and synthetic stores. It exercises the confirmation branch and refresh text without a Windows dispatcher. Retain compiled WPF and native storage requalification as separate gates.
+
 ## 004H · Authority loss and monitoring
 
 [Review and checks](../Reviews/2027-01-01_Race_Engineer_004H/README.md) · [Operator response](../Features/Race_Engineer_Guide.md#when-history-is-held). This candidate changes the lifetime of protected state in EngineerSession. The live adapter has no protected admission provider.

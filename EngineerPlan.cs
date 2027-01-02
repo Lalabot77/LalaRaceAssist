@@ -239,15 +239,15 @@ namespace LaunchPlugin
                     // Do not expose successor authority until both writes are verified.
                     FollowKey = null;
                     _successorOf = prior;
-                    CaptureRows(replacement);
-                    Save(prior, epoch);
+                    CaptureRows(replacement, epoch.Value);
+                    Save(prior, epoch, "Replacement");
                     Record.Recovery = prior;
                     _loadedPlan = Guid.Empty;
                 }
                 else if (follow && RecoveryAuthority != null)
                 {
                     CaptureSchedule();
-                    if (Record.Recovery != null) Save();
+                    if (Record.Recovery != null) Save(edit: "Follow");
                 }
             }
         }

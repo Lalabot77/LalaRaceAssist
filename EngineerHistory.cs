@@ -15,7 +15,7 @@ namespace LaunchPlugin
                     note.Length > 500 || _loading != null || _heldTransaction.HasValue || !HistoryVisible ||
                     _store?.Blocked == true || _storage == "Recovery required") return false;
                 item.Note = note;
-                Save();
+                Save(edit: "Stint note");
                 return true;
             }
         }
@@ -113,7 +113,7 @@ namespace LaunchPlugin
         private void WriteNote(object sender, RoutedEventArgs e)
         {
             StintDetail.Text = _state.Annotate(_historyOwner,_chosenStint,Note.Text) ?
-                "Note updated · " + _state.Storage : "Select a completed stint with writable history.";
+                "Note edited locally · check history status" : "Select a completed stint with writable history.";
         }
 
         private static string Totals(EngineerEvent record)

@@ -1,3 +1,9 @@
+## ENGINEER 004L — Authority Continuity and Truthful Persistence Feedback (#1034 #1078 #881)
+
+User-facing · [Check the save outcome](../Features/Race_Engineer_Guide.md#check-the-save-outcome) separately from local fuel confirmation. The plugin shows the last fuel request and other edits separately. Protected Follow stops when its authority changes. Independent live monitoring continues when the current observations qualify.
+
+Internal · [Checkpoint lifetime and feedback](../Subsystems/Race_Engineer.md#004l--authority-continuity-and-save-feedback) bind Follow to its original interval and associate each notice with its own write. The storage protocol, FIFO order, service ownership and host permissions are unchanged.
+
 ## ENGINEER 004H — Authority Loss and Monitoring Continuity Correction (#1034 #1059 #881)
 
 User-facing · [Monitoring during a hold](../Features/Race_Engineer_Guide.md#when-history-is-held) continues with valid live data. Withdrawal clears protected plans and fuel advice. Recheck inherited reserve and partial coverage.
