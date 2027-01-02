@@ -194,6 +194,8 @@ Before joining the race, set the broad assumptions. In practice, let the plugin 
 
 ## 7. Pit System
 
+**Strategy 008B DEV review only.** REQUESTED is MFD intent. ADDED is supported uplift. EST. TO GO can disappear during a flat step. A dash means unavailable. A zero countdown never releases the car. Use native service confirmation. [Display phases and limits](Reviews/2027-01-02_Strategy_Dash_008B/README.md).
+
 The Pit System covers the full stop: finding pit entry, reaching the box, timing the service, sending or reviewing pit commands, and understanding the stop afterward. Pit stops are high-risk because many small mistakes produce large race losses. The plugin's job is to make the process more deliberate.
 
 ### Pit entry
