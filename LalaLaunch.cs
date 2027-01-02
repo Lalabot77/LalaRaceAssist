@@ -8116,7 +8116,7 @@ namespace LaunchPlugin
             }
             _fuelService.Observe(_fuelFrame, _actualFuel, result, inLane, EngineerContext.Flag(stallSignal),
                 service, tank, capacity, _fuelFillEvidence, request, manual, FuelNoiseEps,
-                _pitFuelControlEngine?.Source, _guidanceRevision, previewCapacity, assumed, preview);
+                _pitFuelControlEngine?.Source, _guidanceRevision, previewCapacity, assumed, preview, phase);
         }
 
         private FuelServiceGuidance.Display CurrentServiceDisplay

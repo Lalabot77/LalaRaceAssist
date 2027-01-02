@@ -1,0 +1,40 @@
+        // Optional hand-off to a disconnected dashboard fixture. Read the registered
+        // delegates, including their authority checks, rather than serializing internals.
+        void Emit(string scene)
+        {
+            var fields = new Dictionary<string, object>();
+            foreach (var pair in bindings)
+            {
+                var value = pair.Value();
+                fields[pair.Key] = value is double x && !double.IsFinite(x) ? null : value;
+            }
+            fields["Fuel.Guidance.Revision"] = _guidanceRevision;
+            fields["Fuel.Guidance.State"] = "READY";
+            fields["Fuel.Guidance.Tank"] = _guidance.Tank;
+            fields["Pit.FuelControl.SourceText"] = _pitFuelControlEngine.Source.ToString().ToUpperInvariant();
+            Console.WriteLine("FRAME " + System.Text.Json.JsonSerializer.Serialize(new { scene, fields }));
+        }
+
+        static void EmitFrames()
+        {
+            var c = new Cases();
+            c.Guidance(Basis(9.4));
+            c.Approach(41.7);
+            c.Emit("capacity");
+            c = Flow();
+            c.Emit("rise");
+            c.Tick(20);
+            c.Emit("gap");
+            c._pitFuelControlEngine.Source = PitFuelControlSource.Save;
+            c.Tick(21);
+            c.Emit("resume");
+            c.PluginManager[T+"PitSvFuel"] = 19d;
+            c.Tick(22);
+            c.Emit("edit");
+            c.Tick(22, PitPhase.LeavingBox, false);
+            c.Emit("depart");
+            c.Guidance(Basis(), revision:78);
+            c.Emit("fresh");
+            c.Tick(22, PitPhase.None, false, sessionChanged:true);
+            c.Emit("restart");
+        }

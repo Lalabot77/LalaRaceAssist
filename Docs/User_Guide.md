@@ -1,5 +1,7 @@
 # User Guide
 
+**Strategy 020F review** · [Pit fuel](Features/Fuel_Guidance.md) distinguishes requested litres, measured addition and an estimate. Check native service settings when evidence is missing.
+
 **Racing DEV** · [Try the four editable schedules](Features/Race_Engineer_Guide.md#racing-dev-examples), [check average pace](Systems/Profiles.md) or [identify the correct MAX binding](Features/Pit_Assist.md#one-way-max). Connected qualification remains open.
 
 Engineering a team car? Use the [illustrated Race Engineer guide](Features/Race_Engineer_Guide.md) for the plugin and dashboard, from roster setup to [engineer handover](Features/Race_Engineer_Guide.md#hand-over-the-shift). Find [What If under Engineer Strategy](Features/Race_Engineer_Guide.md#what-if), [spectator fuel reporting](Features/Race_Engineer_Guide.md#confirm-fuel-by-keyboard) and the [printable edition](Features/Race_Engineer_Guide.pdf).

@@ -1,3 +1,7 @@
+## STRATEGY 020F — Service Display Contract and Dashboard Reconciliation (#1074)
+
+Both user-facing and internal. [020F](../Subsystems/Strategy/Service_Display.md#020f-approach-and-consumer-checks) retires the comparison and unfulfilled target when lane phase contradicts approach. Current request and CORE uplift remain independent. Added synthetic provider frames for dashboard verification and a separate CORE scanner proposal. No registration, command, AUTO, authority, service measurement or installed dashboard change.
+
 ## STRATEGY 020E — Service Guidance Completion and CORE 022 Measurement Reconciliation (#1074 / #881)
 
 Both user-facing and internal. [16 Display properties](../Subsystems/Strategy/Service_Display.md) compare same-frame intent and space, separate step gaps from withdrawn estimates and select a runtime margin. A newer poll is required after measured departure. Compare session time to the departure deadline directly to avoid subtraction rounding at two seconds. No physical ownership, learning, command, AUTO or dashboard changes.

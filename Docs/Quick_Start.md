@@ -1,5 +1,7 @@
 # Quick Start
 
+**020F review** · Compare the request with tank space before service. [Reading the fuel figures](Features/Fuel_Guidance.md) explains when a margin can be used.
+
 **Racing DEV** · At Go to Grid, check the detected car, track and profile in **Strategy → LIVE**. Fresh fuel use and pace need driving evidence. A simulator playback flag can be present in the menu. [Connected checks](Internal/Racing_DEV_030C.md#connected-checks).
 
 **Racing DEV only** · Open **Lala Plugin → Race Engineer → Race Plan → Examples → Open Copy** to try an [offline schedule](Features/Race_Engineer_Guide.md#racing-dev-examples). Exit Example returns to your workspace.

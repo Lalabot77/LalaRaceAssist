@@ -1,0 +1,30 @@
+diff --git a/Tools/dashboard_inventory.py b/Tools/dashboard_inventory.py
+index da4c696..32e3f63 100644
+--- a/Tools/dashboard_inventory.py
++++ b/Tools/dashboard_inventory.py
+@@ -132,2 +132,7 @@ def inventory(root=ROOT):
+                        segmentLabel=segments.get('H2H' if 'H2H' in method else 'LapRef', []))
++            if method == 'AttachFuelService':
++                # The frame display prefix and three ExitMargin rows live only here.
++                views = re.findall(r'const string view = "(Fuel\.Service\.Display\.)";', code)
++                stems = re.findall(r'string key = "(Fuel\.Service\.ExitMargin\.)" \+ name;', code)
++                env.update(view=views, key=[stem + row for stem in stems for row in arguments('AttachMargin')])
+             if method == 'AttachFuelGuidance':
+diff --git a/Tools/test_dashboard_contracts.py b/Tools/test_dashboard_contracts.py
+index ef679ae..2e0a37c 100644
+--- a/Tools/test_dashboard_contracts.py
++++ b/Tools/test_dashboard_contracts.py
+@@ -83,2 +83,13 @@ class Contracts(unittest.TestCase):
+
++    def test_service_registrations(self):
++        props = self.names['property']
++        service = {k for k in props if k.startswith('Fuel.Service.')}
++        self.assertEqual(34, len(service))
++        self.assertEqual(16, sum(k.startswith('Fuel.Service.Display.') for k in service))
++        self.assertTrue(all(props[k]['group'] == 'FuelStrategy' for k in service))
++        self.assertIn('Fuel.Service.Display.DeltaLitres', service)
++        for row in ('Push', 'Norm', 'Save'):
++            for suffix in ('', 'Status'):
++                self.assertIn('Fuel.Service.ExitMargin.' + row + suffix, service)
++
+     def test_custom_message_metadata(self):

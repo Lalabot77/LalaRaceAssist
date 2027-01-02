@@ -32,6 +32,24 @@
             c.NoDelta();
             c.Tick(48, PitPhase.ApproachingBox, false);
             c.View("Visit", 1L);
+            // A missed or departing phase cannot be a fresh approach within this visit.
+            foreach (var phase in new[] { PitPhase.MissedBoxShort, PitPhase.MissedBoxLong,
+                PitPhase.MissedBoxLeft, PitPhase.MissedBoxRight, PitPhase.ExitingPits, PitPhase.LeavingBox })
+            {
+                c = new Cases();
+                c.Approach(48);
+                c.Tick(48, phase, false);
+                c.View("Delivery", "UNKNOWN");
+                c.NoComparison();
+                c.NoDelta();
+                c.Tick(48, PitPhase.ApproachingBox, false);
+                c.NoComparison();
+                c.Tick(49);
+                c.Expect("DeliveredLitres", 1d);
+                c.View("ObservedRise", true);
+                c.Expect("ProjectionValid", false);
+                c.NoDelta();
+            }
             foreach (double level in new[]{0d, 12, 48, 60})
             foreach (double amount in new[]{0d, 12, 12.000001, 11.999999, 20, 60, 61})
             foreach (bool enabled in new[]{true, false})
