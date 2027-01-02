@@ -74,6 +74,16 @@
             <Setter Property="Padding" Value="7,5"/>
         </Style>
     </UserControl.Resources>
+    <DockPanel>
+        <Border x:Name="SavePanel" DockPanel.Dock="Bottom" Background="#153441"
+                BorderBrush="#407283" BorderThickness="0,1,0,0" Padding="10,5" Visibility="Collapsed">
+            <DockPanel>
+                <Button x:Name="ReviewSaves" DockPanel.Dock="Right" Content="ACKNOWLEDGE"
+                        Click="ReviewSaveOutcomes" VerticalAlignment="Center"
+                        ToolTip="Clear the displayed refusal and failure counts only. Verify history before retrying."/>
+                <TextBlock x:Name="SaveSummary" VerticalAlignment="Center" FontWeight="Bold"/>
+            </DockPanel>
+        </Border>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="16">
             <DockPanel Background="#063541" LastChildFill="True">
@@ -403,4 +413,5 @@
             </Border>
         </StackPanel>
     </ScrollViewer>
+    </DockPanel>
 </UserControl>

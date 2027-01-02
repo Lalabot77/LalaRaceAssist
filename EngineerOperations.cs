@@ -304,7 +304,7 @@ namespace LaunchPlugin
             Ops.Revision++;
             _previewToken = null;
             if (persist) Save(edit: edit);
-            else if (edit != null) Notice(edit).Outcome = "Session only · not saved";
+            else if (edit != null) Notice(edit, SaveOutcome.SessionOnly);
             return true;
         }
 

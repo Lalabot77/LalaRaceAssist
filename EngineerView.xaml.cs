@@ -295,6 +295,14 @@ namespace LaunchPlugin
 
         }
 
+        private object _shownReview;
+
+        private void ReviewSaveOutcomes(object sender, RoutedEventArgs args)
+        {
+            _state.AcknowledgeSaves(_shownReview);
+            Refresh();
+        }
+
         internal void Refresh()
         {
             lock (_state.Sync)
@@ -319,6 +327,10 @@ namespace LaunchPlugin
                 Status.Text = teamVisible ? _state.HistoryStatus.ToUpperInvariant() + "     /     " + Op("FuelSource") +
                     "     /     TEAM POINTS   " + Read("Points") : "WAITING FOR A VERIFIED RACE ENTRY";
                 if (teamVisible && _state.EditFeedback != null) Status.Text += "     /     " + _state.EditFeedback;
+                SaveSummary.Text = _state.SaveSummary(out _shownReview);
+                SavePanel.Visibility = SaveSummary.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                ReviewSaves.Visibility = _shownReview == null ? Visibility.Collapsed : Visibility.Visible;
+                SaveSummary.Foreground = _shownReview == null ? Brushes.LightCyan : Brushes.Orange;
                 // With no callbacks the view can age out before the session sees the gap.
                 if (!_state.HistoryVisible || _state.FollowExpired || (_state.Forecast == null && Schedule.ItemsSource != null))
                 {

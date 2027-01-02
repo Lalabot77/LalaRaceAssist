@@ -1,0 +1,38 @@
+using System;
+
+namespace LaunchPlugin
+{
+    // Compiled in the disposable regression projection only.
+    internal sealed partial class EngineerSession
+    {
+        internal void CheckSaveSummary(Action<bool, string> check)
+        {
+            lock (Sync)
+            {
+                var first = Notice(FuelReport, SaveOutcome.Pending);
+                var second = Notice(FuelReport, SaveOutcome.Pending);
+                SetOutcome(first, SaveOutcome.Failed);
+                check(SaveSummary(out var review).Contains("Failed 1 / Pending 1"), "failure and outstanding report");
+                SetOutcome(second, SaveOutcome.Committed);
+                check(ReportFeedback == "Fuel report · Committed" && SaveSummary(out _) == "Fuel report · Failed 1",
+                    "later success cannot cover failure");
+
+                var pending = Notice("Pit settings", SaveOutcome.Pending);
+                AcknowledgeSaves(review);
+                check(SaveSummary(out _) == "Pit settings · Pending 1", "review leaves pending work alone");
+                SetOutcome(pending, SaveOutcome.Refused);
+                for (int i = 0; i < 100000; i++)
+                {
+                    var next = Notice("Pit settings", SaveOutcome.Pending);
+                    SetOutcome(next, i % 2 == 0 ? SaveOutcome.Refused : SaveOutcome.Committed);
+                }
+                check(_saveCounts.Count == 2 && SaveSummary(out var prior) == "Pit settings · Refused 50001",
+                    "fixed label count under repeated outcomes");
+                ClearNotices();
+                Notice("Pit settings");
+                AcknowledgeSaves(prior);
+                check(SaveSummary(out _) == "Pit settings · Refused 1", "previous session review cannot clear a new one");
+            }
+        }
+    }
+}

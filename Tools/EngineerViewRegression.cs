@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -108,7 +109,7 @@ internal static class EngineerViewRegression
                 default:
                     throw new InvalidOperationException("Unsupported EngineerSession.Publish signature.");
             }
-            Call(session,"Confirm","1/1",41.0,3.15,false,null,null);
+            if(!(bool)Call(session,"Confirm",Read(session,"EditToken"),41.0,3.15,false)) throw new Exception("Initial confirmation");
             Call(session,"Act","Select");
             var control=(UserControl)Activator.CreateInstance(dll.GetType("LaunchPlugin.EngineerView"),all,null,new object[]{session,null},null);
             foreach(var width in new[]{900,680})
@@ -262,9 +263,10 @@ internal static class EngineerViewRegression
             trials.IsExpanded=false;
             Tap(control,"PlanTab");
             control.UpdateLayout();
-            ((ScrollViewer)control.Content).ScrollToBottom();
+            var scroll = ((DockPanel)control.Content).Children.OfType<ScrollViewer>().Single();
+            scroll.ScrollToBottom();
             Render(control,1050,Path.Combine(args[2],"Forecast.png"));
-            ((ScrollViewer)control.Content).ScrollToTop();
+            scroll.ScrollToTop();
             var decision = Make("EngineerServiceDecision");
             Set(decision,"Run",1);
             Set(decision,"Request","MAX / DRY");
@@ -295,7 +297,7 @@ internal static class EngineerViewRegression
             var drift=(TextBlock)control.FindName("DriftLabel");
             Set(frame,"Received",Stopwatch.GetTimestamp()-3*Stopwatch.Frequency);
             Call(control,"Refresh");
-            if(grid.Items.Count!=0 || !drift.Text.Contains("expired") || Read(session,"FollowKey")==null)
+            if(grid.Items.Count!=0 || drift.Text!="Follow unavailable · review current authority" || Read(session,"FollowKey")==null)
                 throw new Exception("silent Follow withdrawal");
             try { Call(control,"ScheduleText"); throw new Exception("expired schedule exported"); }
             catch(TargetInvocationException ex) when(ex.InnerException is InvalidDataException) { }
