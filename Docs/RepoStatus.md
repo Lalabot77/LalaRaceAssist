@@ -1,6 +1,6 @@
 ## STRATEGY 020F — Service Display Contract and Dashboard Reconciliation (#1074)
 
-**Cloud · OWNER REVIEW · HOLD** · [Service display](Subsystems/Strategy/Service_Display.md#020f-approach-and-consumer-checks) on #1085. Offline service checks passed alone and with #1083 and the #1084 stack. Separate dashboard review on #1092. CORE scanner patch proposed only. Windows build, native replay and physical controls remain open.
+**Cloud · OWNER REVIEW · HOLD** · [Service display](Subsystems/Strategy/Service_Display.md#020f-approach-and-consumer-checks) on #1085. Offline service checks passed alone and with #1083 and the #1084 stack. Separate dashboard review on #1092. Preserve the 034B11 scanner. Windows build, native replay and physical controls remain open.
 
 ## STRATEGY 020E — Service Guidance Completion and CORE 022 Measurement Reconciliation (#1074)
 

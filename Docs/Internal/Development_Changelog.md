@@ -1,6 +1,6 @@
 ## STRATEGY 020F — Service Display Contract and Dashboard Reconciliation (#1074)
 
-Both user-facing and internal. [020F](../Subsystems/Strategy/Service_Display.md#020f-approach-and-consumer-checks) retires the comparison and unfulfilled target when lane phase contradicts approach. Current request and CORE uplift remain independent. Added synthetic provider frames for dashboard verification and a separate CORE scanner proposal. No registration, command, AUTO, authority, service measurement or installed dashboard change.
+Both user-facing and internal. [020F](../Subsystems/Strategy/Service_Display.md#020f-approach-and-consumer-checks) retires the comparison and unfulfilled target when lane phase contradicts approach. Current request and CORE uplift remain independent. Added synthetic provider frames for dashboard verification and checked the scanner gap independently. Preserve CORE 034B11’s reconciliation. No registration, command, AUTO, authority, service measurement or installed dashboard change.
 
 ## STRATEGY 020E — Service Guidance Completion and CORE 022 Measurement Reconciliation (#1074 / #881)
 
