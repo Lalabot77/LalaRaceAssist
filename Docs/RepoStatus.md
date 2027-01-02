@@ -1,3 +1,7 @@
+## CORE 034C — Morning Driving Regression Corrections · A · Offline Testing phase
+
+**OWNER REVIEW · #904 · offline only.** The running phase for a verified Offline Testing driver is 310 after the out-lap. Session 100 and all existing command and observer gates remain separate. [Evidence and repeat card](../Tools/Phase034/README.md). Native qualification pending. No installation, shared integration or release.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 **Racing DEV governance active.** #1067 passed offline qualification at `e0e2159d`. Native and connected verification remain deferred. [Current checkpoint and allocations](Internal/Programme_Consolidation_012/Programme_Status.md#task-allocation) supersede the historical entries below. Main remains `1946bf3d`. All nine production holds continue.

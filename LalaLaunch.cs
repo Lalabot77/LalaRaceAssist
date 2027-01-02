@@ -2117,6 +2117,9 @@ namespace LaunchPlugin
             else if (raceContext && hasSessionState && sessionState >= 1 && sessionState < 4 && StrategyDash_Phase == 2) activity = 110;
             else if (raceContext && hasSessionState && sessionState == 4 && confirmedDrivingContext) activity = 300;
             else if (IsPracticeLikeSession(sessionType) && confirmedDrivingContext) activity = 310;
+            // Offline Testing shares the running display only. Keep its session and command rules separate.
+            else if (SessionType == 100 && confirmedDrivingContext && _driverAuthority.Samples &&
+                !_driverAuthority.Revoked && _engineer.Current.Fresh && _engineer.Current.Replay == false) activity = 310;
             else if (string.Equals(sessionType, "Lone Qualify", StringComparison.OrdinalIgnoreCase) && confirmedDrivingContext) activity = 320;
             else if (string.Equals(sessionType, "Open Qualify", StringComparison.OrdinalIgnoreCase) && confirmedDrivingContext) activity = 330;
             else if (inGarage == true) activity = 10;
