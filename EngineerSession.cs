@@ -253,7 +253,7 @@ namespace LaunchPlugin
             ForgetRecoveryPlan();
             BindHistory(null);
             _heldTransaction = null;
-            _reportNotice = _editNotice = null;
+            ClearNotices();
             _monitorEdited = _startReset = false;
             _successorOf = null;
             _startOnly = false;
@@ -456,44 +456,139 @@ namespace LaunchPlugin
             return true;
         }
 
-        // One notice per explicit request, owned by that write's continuation.
-        // A later snapshot may include the same values but has its own outcome.
-        // Keep the last fuel report visible independently of other edits.
+        // Only fixed operation labels are keys. The queue already owns each pending
+        // notice. Keep counts and the last affected quantity, never a list of writes.
+        private sealed class SaveCounts
+        {
+            internal long Pending, Refused, Failed;
+            internal double? LastPending, LastRefused, LastFailed;
+
+            internal string Summary(string label)
+            {
+                string Quantity(double? value) => value.HasValue ? $" (last {value:0.##} L)" : "";
+                var parts = new List<string>();
+                if (Failed > 0) parts.Add($"Failed {Failed}" + Quantity(LastFailed));
+                if (Refused > 0) parts.Add($"Refused {Refused}" + Quantity(LastRefused));
+                if (Pending > 0) parts.Add($"Pending {Pending}" + Quantity(LastPending));
+                return parts.Count == 0 ? null : label + " · " + string.Join(" / ", parts);
+            }
+        }
+
+        private enum SaveOutcome { SessionOnly, Pending, Committed, Reopen, Refused, Failed }
+
         private sealed class SaveNotice
         {
-            internal readonly string Label;
-            internal string Outcome = "Refused";
-            internal SaveNotice(string label) { Label = label; }
-            internal string Message => Label + " · " + Outcome;
+            internal string Label;
+            internal SaveOutcome Outcome = SaveOutcome.SessionOnly;
+            internal double? Quantity;
+            internal SaveCounts Counts;
+            internal string Message => Label + " · " +
+                (Outcome == SaveOutcome.Failed ? "Failed · verify history" :
+                 Outcome == SaveOutcome.Reopen ? "Committed · reopen event" :
+                 Outcome == SaveOutcome.SessionOnly ? "Session only · not saved" : Outcome.ToString());
         }
 
         private const string FuelReport = "Fuel report";
+        private readonly Dictionary<string, SaveCounts> _saveCounts = new Dictionary<string, SaveCounts>();
         private SaveNotice _reportNotice, _editNotice;
+        private object _review;
         internal string ReportFeedback => HistoryVisible ? _reportNotice?.Message : null;
         internal string EditFeedback => HistoryVisible ? _editNotice?.Message : null;
 
-        private SaveNotice Notice(string label)
+        private void ClearNotices()
+        {
+            _reportNotice = _editNotice = null;
+            _saveCounts.Clear();
+            _review = null;
+        }
+
+        internal string SaveSummary(out object review)
+        {
+            lock (Sync)
+            {
+                review = null;
+                if (!HistoryVisible) return "";
+                review = _review;
+                return string.Join("     •     ", _saveCounts.Select(x => x.Value.Summary(x.Key)).Where(x => x != null));
+            }
+        }
+
+        internal void AcknowledgeSaves(object review)
+        {
+            lock (Sync)
+            {
+                // A refusal or failure since the displayed summary needs a new review.
+                if (review == null || review != _review || !HistoryVisible) return;
+                foreach (var counts in _saveCounts.Values)
+                {
+                    counts.Failed = counts.Refused = 0;
+                    counts.LastFailed = counts.LastRefused = null;
+                }
+                _review = null;
+            }
+        }
+
+        private SaveNotice Notice(string label, SaveOutcome outcome = SaveOutcome.Refused)
         {
             if (label == null) return null; // automatic observation
-            var notice = new SaveNotice(label);
-            if (label == FuelReport) _reportNotice = notice;
+            if (!_saveCounts.TryGetValue(label, out var counts))
+                _saveCounts.Add(label, counts = new SaveCounts());
+            var notice = new SaveNotice { Label = label, Counts = counts };
+            if (label == FuelReport)
+            {
+                notice.Quantity = Ops.Quantity;
+                _reportNotice = notice;
+            }
             else _editNotice = notice;
+            SetOutcome(notice, outcome);
             return notice;
+        }
+
+        private void SetOutcome(SaveNotice notice, SaveOutcome outcome)
+        {
+            var counts = notice.Counts;
+            if (notice.Outcome == SaveOutcome.Pending) counts.Pending--;
+            notice.Outcome = outcome;
+            if (outcome == SaveOutcome.Pending)
+            {
+                counts.Pending++;
+                // FIFO finishes the latest request for this label last.
+                counts.LastPending = notice.Quantity;
+            }
+            else if (outcome == SaveOutcome.Refused)
+            {
+                counts.Refused++;
+                counts.LastRefused = notice.Quantity;
+                _review = new object();
+            }
+            else if (outcome == SaveOutcome.Failed)
+            {
+                counts.Failed++;
+                counts.LastFailed = notice.Quantity;
+                _review = new object();
+            }
         }
 
         private void Save(EngineerCheckpoint retired = null, long? epoch = null, string edit = null)
         {
-            var notice = Notice(edit);
             var store = _store;
-            if (notice != null && (_startOnly || store == null || _heldTransaction.HasValue))
-                notice.Outcome = "Session only · not saved";
-            if (_startOnly || store == null || _loading != null || _heldTransaction.HasValue || _ending || store.Blocked) return;
+            if (_startOnly || store == null || _heldTransaction.HasValue)
+            {
+                Notice(edit, SaveOutcome.SessionOnly);
+                return;
+            }
+            if (_loading != null || _ending || store.Blocked)
+            {
+                Notice(edit);
+                return;
+            }
             bool protect = Record.Recording != null || Record.Recovery != null || Record.ProtectedReserve || Admit != null;
             if (protect)
             {
                 epoch = epoch ?? QualifiedEpoch();
                 if (!epoch.HasValue || Admit == null)
                 {
+                    Notice(edit);
                     _failed = true;
                     RecoveryMessage = "No current admission · changes unsaved";
                     return;
@@ -507,14 +602,13 @@ namespace LaunchPlugin
             var snapshot = Record.Snapshot();
             snapshot.Proposal = new EngineerOperation(store);
             snapshot.Transaction = snapshot.Proposal.Id;
-            QueueWrite(snapshot, retired, epoch, kind, null, notice);
+            QueueWrite(snapshot, retired, epoch, kind, null, edit);
         }
 
         private void QueueWrite(EngineerEvent snapshot, EngineerCheckpoint retired, long? epoch,
-            string kind, RecoveryPreview preview, SaveNotice notice = null)
+            string kind, RecoveryPreview preview, string edit = null)
         {
-            if (preview != null) notice = Notice(kind);
-            if (notice != null) notice.Outcome = "Pending";
+            var notice = Notice(preview != null ? kind : edit, SaveOutcome.Pending);
             var store = _store;
             var origin = preview?.Frame ?? _lastObservation;
             var provider = Admit;
@@ -581,10 +675,10 @@ namespace LaunchPlugin
                             // Write returns true only after the receipt and the
                             // independent outcome have both been verified.
                             if (notice != null)
-                                notice.Outcome = error != null ? "Failed · verify history" :
-                                    !committed ? "Refused" :
+                                SetOutcome(notice, error != null ? SaveOutcome.Failed :
+                                    !committed ? SaveOutcome.Refused :
                                     (preview != null || retired != null) && (!current || _ending) ?
-                                        "Committed · reopen event" : "Committed";
+                                        SaveOutcome.Reopen : SaveOutcome.Committed);
                             if (retired != null) _successorOf = null;
                             if (!committed)
                             {
@@ -645,7 +739,7 @@ namespace LaunchPlugin
             _store.Stop();
             _store = null;
             _failed |= !_tail.IsCompleted;
-            _reportNotice = _editNotice = null;
+            ClearNotices();
             BindHistory(null);
             _successorOf = null;
             _start = null;

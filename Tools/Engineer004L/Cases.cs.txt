@@ -19,6 +19,28 @@
                 !Equals(session.Read("Plan.Mode"), "EST") && session.Record.Recovery == null &&
                 session.InspectRecovery() == null, "independent monitor");
         }
+        string Summary() => session.SaveSummary(out _);
+        if (cut == "outcomes")
+        {
+            session.CheckSaveSummary(check);
+            return;
+        }
+        if (cut == "review")
+        {
+            commit = false;
+            check(session.Confirm(session.EditToken, 40, 3.2), "first local report");
+            session.Flush();
+            check(session.SaveSummary(out var older).Contains("Refused 1"), "first refusal");
+            check(session.Confirm(session.EditToken, 39, 3.2), "second local report");
+            session.Flush();
+            session.AcknowledgeSaves(older);
+            check(session.SaveSummary(out var latest).Contains("Refused 2"), "stale review cannot clear another refusal");
+            string health = session.HistoryStatus;
+            session.AcknowledgeSaves(latest);
+            check(Summary() == "" && session.HistoryStatus == health && session.Storage == "Unsaved" &&
+                session.ReportFeedback == "Fuel report · Refused", "only counts cleared");
+            return;
+        }
         if (cut == "ordinary")
         {
             Follow();
@@ -214,6 +236,9 @@
             check(parkedL.Wait(3000) && Display()=="Fuel report · Pending", "parked writer");
             if (cut == "superseded") check(session.Act("Select"), "newer distinct snapshot");
             if (cut == "two-reports" || cut == "late-first") ConfirmL(39);
+            if (cut == "two-reports") check(Summary().Contains("Pending 2"), "both reports outstanding");
+            if (cut == "superseded") check(Summary().Contains("Fuel report · Pending") &&
+                Summary().Contains("Pit settings · Pending"), "both categories visible");
             if (cut == "new-event") { race += "-B"; generation++; Tick(2); }
         }
         finally { releaseL.Set(); }
@@ -221,7 +246,7 @@
         if (cut == "new-event")
         {
             Drain(3);
-            check(session.ReportFeedback == null && Display() == "", "no stale completion in another session");
+            check(session.ReportFeedback == null && Display() == "" && Summary() == "", "no stale completion in another session");
         }
         else if (cut == "late-first")
         {
@@ -231,7 +256,7 @@
         else if (cut == "failed" || cut == "receipt" || cut == "independent")
         {
             if (cut != "failed") check(pendingL=="Fuel report · Pending","both proofs required");
-            check(Display().Contains("Failed") && session.Storage == "Unsaved", "uncertain delivery");
+            check(Summary().Contains("Failed 1") && Display().Contains("Failed") && session.Storage == "Unsaved", "uncertain delivery");
             if (cut == "failed") check(!Cold().Operations.Quantity.HasValue, "failed write absent on disk");
         }
         else if (cut == "refused" || cut == "superseded")
@@ -243,11 +268,15 @@
                 check(session.Act("Select"),"later save");
                 session.Flush();
             }
+            check(Summary().Contains("Refused 1"), "later edit cannot acknowledge the report");
             check(Display()=="Fuel report · Refused" && session.EditFeedback=="Pit settings · Committed" &&
                 Cold().Operations.Max && Cold().Operations.Quantity==42,"no retroactive acknowledgement");
         }
         else
         {
+            if (cut == "two-reports")
+                check(Summary().Contains("Refused 1 (last 42 L)") && !Summary().Contains("Pending"),
+                    "earlier refusal survives later commitment");
             check(Display()=="Fuel report · Committed" && Cold().Operations.Quantity==(cut=="two-reports"?39:42),
                 "verified matching report");
         }

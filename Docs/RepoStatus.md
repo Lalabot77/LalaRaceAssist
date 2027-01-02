@@ -1,3 +1,7 @@
+## ENGINEER 004O — Persistent Operation Outcome Visibility
+
+[Outstanding saves](Subsystems/Race_Engineer.md#004o--outstanding-save-outcomes) · dependent on #1081 at 04c9d44737bfc71e32f5a49171f4a511070d345d. DRAFT HOLD. Offline qualification only. #1034 remains open. Operational performance and connected qualification remain separate gates. No integration, deployment or acceptance.
+
 ## ENGINEER 004L — Authority Continuity and Truthful Persistence Feedback
 
 [Authority continuity and save feedback](Subsystems/Race_Engineer.md#004l--authority-continuity-and-save-feedback) · Cloud candidate dependent on [#1078](https://github.com/Lalabot77/LalaRaceAssist/pull/1078) at a344aa5d. #1034 open, #1059 and #1078 draft hold. Compiled Windows qualification remains separate. 004M owns operational overload investigation. No integration, deployment or acceptance.

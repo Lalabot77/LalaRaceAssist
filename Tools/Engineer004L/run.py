@@ -6,7 +6,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-CASES = ("initial", "epoch", "authority", "admission", "reinstall", "successor", "retirement",
+CASES = ("outcomes", "review", "initial", "epoch", "authority", "admission", "reinstall", "successor", "retirement",
          "queued", "post-admission", "ordinary", "confirmed", "refused", "failed", "receipt", "independent", "late-first",
          "superseded", "two-reports", "new-event", "monitor", "reserve", "tablet", "held", "local-report", "retry-retirement")
 
@@ -28,6 +28,9 @@ def project(out):
     assert "Feedback.Text" in refresh and "confirmation recorded" not in view.lower()
     code = (HERE / "Cases.cs.txt").read_text()
     code = code.replace("// CONFIRM", action).replace("// REFRESH", refresh.replace("Feedback.Text", "shown"))
+    # The store correctly stops on failure. Exercise later success at the
+    # notice boundary without bypassing the writer's stop in any store test.
+    (out / "SummaryChecks.cs").write_text((HERE / "SummaryChecks.cs.txt").read_text())
     src = out / "RecoveryCases.cs"
     text = src.read_text()
     marker = '    if (operation == "blocked" || operation == "busy")'

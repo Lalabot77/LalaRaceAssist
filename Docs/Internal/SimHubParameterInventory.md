@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+004O · [Outstanding counts](../Subsystems/Race_Engineer.md#004o--outstanding-save-outcomes) and ACKNOWLEDGE are plugin UI only. No new properties, bindings or Property Snapshot group changes.
+
 004L · [Save outcomes](../Subsystems/Race_Engineer.md#004l--authority-continuity-and-save-feedback) use existing plugin controls. RE.Storage describes the store. RE.Confirmed describes the local report. Neither identifies the result of an individual write. Property Snapshot list reviewed: yes. Existing RE.* routing to CarOppH2H remains unchanged.
 
 004H · [Authority loss](../Subsystems/Race_Engineer.md#004h--authority-loss-and-monitoring) allows live timing and traffic during Reserve held or Recovery held. RE.Storage can indicate Recovery required or Unsaved after withdrawal. Dependent values can be unavailable until recalculated. Property Snapshot list reviewed: yes. Existing RE.* routing to CarOppH2H is unchanged.
