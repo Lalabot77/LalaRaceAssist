@@ -1,5 +1,7 @@
 # Dashboards
 
+Use the [007C DEV review copies](../Reviews/2027-01-02_DASH_007C/README.md) for driver handover and Strategy Pit requalification. The two Strategy 008B H2H pages keep their own returns. A missing service estimate can show a dash while box timing remains available. Preserve local changes before any supervised comparison.
+
 [H2H review packages](../Reviews/2027-01-02_H2H_DASH_007A/README.md) carry 007A DEV in the title. Use the Strategy 008B derivative for pit compatibility review. The original Strategy derivative is a comparison copy. Keep the Engineer forks paired with their respective plugin candidates.
 
 For the team display, see the [Race Engineer dashboard map](Race_Engineer_Guide.md#dashboard-map), [message priorities](Race_Engineer_Guide.md#message-priority-and-colour) and [local pit plan](Race_Engineer_Guide.md#prepare-the-stop).

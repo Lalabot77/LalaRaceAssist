@@ -1,5 +1,7 @@
 # Dash Integration
 
+[007C review](../../Reviews/2027-01-02_DASH_007C/README.md) pairs a 1:1 native 848 × 432 wrapper with scaled non-interactive H2H leaves. The dedicated 008B Pit gate reads DataCorePlugin.GameRunning. A valid witnessed final overlay uses the remaining CORE AgeSec interval, including time spent behind warnings. Keep the private 034B9 binding comparison separate.
+
 [DASH 007A](../../Reviews/2027-01-02_H2H_DASH_007A/README.md) contains isolated review copies and a route and property inventory. Keep the selected H2H gap separate from the physical Driver slot. Only the 008B derivative includes the current Strategy pit work. Preserve the original template and any local edits. Native qualification is pending.
 
 [CORE 029](../../Internal/Connected_Race_029.md) uses the external 005B development pair. Select **Lala-Strategy 005 DEV** for live evaluation. PREVIEW uses fixed examples without operational inputs. The saved Shift Assist switch and current runtime state can differ.

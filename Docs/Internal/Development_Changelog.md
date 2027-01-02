@@ -1,3 +1,7 @@
+## DASH 007C — Native Qualification Defect Corrections (#1071 / #904)
+
+Both user-facing and internal, review copies only. [Evidence and Windows card](../Reviews/2027-01-02_DASH_007C/README.md). Show only the confirmed local driver in the centre, use a native 848 × 432 Strategy wrapper, qualify GameRunning and retain first-stall and split-final witnesses. Adjusted Driver heading and Original Strategy mode gates. Preserved gap formulas, commands, separate Engineer lines, production archives and plugin.
+
 ## DASH 007A — H2H Expression and Rival Identity Correction (#1071)
 
 Both user-facing and internal, DEV copies only. [Archive inventory and regression](../Reviews/2027-01-02_H2H_DASH_007A/README.md). Selected Race and Track gaps stay with the identified car. Finite signed clocks retain genuine zero, withdraw unavailable values and carry through minute boundaries. Driver physical cards stay physical. Comparison labels need valid evidence. Reused the #1086 pit package without altering its pit screens or commands. Hold native qualification separately from the #1075 plugin review.

@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+[007C review](../Reviews/2027-01-02_DASH_007C/README.md) adds no plugin log. A final debrief log confirms calculation. Verify the overlay with same-window AgeSec, stop identity and renderer evidence.
+
 [DASH 007A](../Reviews/2027-01-02_H2H_DASH_007A/README.md) adds no plugin log event. During qualification pair a Dash Studio conversion error with its typed formula argument, package, screen and side. The 2 January reports alone cannot identify the exact input.
 
 CORE 030E · Race timing logs After0Result once at the first verified driver finish. Keep driver, overall, class and the derived leader distinct. Missing zero origin gives n/a. An observed simultaneous finish gives 0.0s. Leader-only progress cannot supply the driver time. The existing numeric Summary boundary still uses zero when elapsed time is unavailable. A notification does not prove that the writer persisted a row.

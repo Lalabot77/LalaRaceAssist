@@ -1,5 +1,7 @@
 # Project Index
 
+[DASH 007C · Native qualification corrections](Reviews/2027-01-02_DASH_007C/README.md) · H2H identity and viewport, Strategy Pit and timed debrief · #1071 / #904
+
 [DASH 007A · H2H rival identity and gap correction](Reviews/2027-01-02_H2H_DASH_007A/README.md) · Offline dashboard candidates and Windows qualification · #1071
 
 [CORE 023A · Pit Debrief restart qualification](Internal/Racing_DEV_023A.md) · [Driver guidance](Features/Pit_Assist.md#completed-stop-debrief) · [Pit/PitExit ownership](Subsystems/Pit_System/Pit_Timing_And_PitLoss.md#pit-debrief-consumer-layer)

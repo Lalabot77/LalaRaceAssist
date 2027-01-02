@@ -1,6 +1,6 @@
 # Lala Race Assist Plugin
 
-[H2H dashboard review](Docs/Reviews/2027-01-02_H2H_DASH_007A/README.md) · Standalone, Driver, Strategy and Engineer 007A DEV copies are available for offline review. Native qualification is pending.
+[H2H dashboard review](Docs/Reviews/2027-01-02_DASH_007C/README.md) · Standalone, Driver, Strategy and Engineer 007C DEV copies are available for offline review. Native qualification is pending.
 
 **Racing DEV evaluation** · [Four offline Race Plan examples](Docs/Features/Race_Engineer_Guide.md#racing-dev-examples) and [connected verification notes](Docs/Internal/Racing_DEV_030C.md) apply to this development branch. Production acceptance remains open.
 
