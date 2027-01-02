@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import sys
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
@@ -44,6 +45,7 @@ control = (root / 'PitFuelControlEngine.cs').read_text()
 cases = cases.replace('// SOURCE', 'internal enum PitFuelControlSource' +
                       control.split('internal enum PitFuelControlSource')[1].split('}')[0] + '}')
 cases = cases.replace('// DISPLAY', (here / 'Display.cs.txt').read_text())
+cases = cases.replace('// FRAMES', (here / 'Frames.cs.txt').read_text())
 with tempfile.TemporaryDirectory() as temp:
     work = Path(temp)
     for name in ('FuelServiceGuidance', 'PitFuelMeasurement', 'FuelGuidance', 'DriverAuthority',
@@ -55,4 +57,4 @@ with tempfile.TemporaryDirectory() as temp:
     (work / 'Test.csproj').write_text('''<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
 <TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><LangVersion>7.3</LangVersion>
 <RestoreSources>$(MSBuildProjectDirectory)</RestoreSources></PropertyGroup></Project>''')
-    subprocess.run(['dotnet', 'run', '-c', 'Release'], cwd=work, check=True)
+    subprocess.run(['dotnet', 'run', '-c', 'Release', '--', *sys.argv[1:]], cwd=work, check=True)

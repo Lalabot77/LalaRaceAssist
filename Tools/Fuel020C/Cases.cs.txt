@@ -134,7 +134,8 @@ namespace LaunchPlugin
         }
 
         // DISPLAY
-        static void Main()
+        // FRAMES
+        static void Main(string[] args)
         {
             var c = new Cases();
             c.Unavailable();
@@ -428,7 +429,8 @@ namespace LaunchPlugin
                 if (key.StartsWith("Fuel.Service.Display."))
                     Check(ResolvePropertySnapshotGroup(key) == "FuelStrategy", key);
             TestDisplay();
-            Console.WriteLine("STRATEGY 020E PASS " + (checks - 671) + " additional, " + checks + " total");
+            if (args.Length == 1 && args[0] == "--frames") EmitFrames();
+            Console.WriteLine("STRATEGY 020E/F PASS " + (checks - 671) + " additional, " + checks + " total");
         }
     }
 }

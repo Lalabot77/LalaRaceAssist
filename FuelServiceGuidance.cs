@@ -136,7 +136,7 @@ namespace LaunchPlugin
         internal void Observe(EngineerFrame frame, PitFuelMeasurement measurement, PitFuelMeasurement.Result result,
             bool inLane, bool? stall, bool? service, double tank, double capacity, bool? fill,
             double request, bool manual, double noise, PitFuelControlSource? source, long guidanceRevision,
-            double previewCapacity, bool assumed, bool preview)
+            double previewCapacity, bool assumed, bool preview, PitPhase phase)
         {
             Readout = null;
             if (result == PitFuelMeasurement.Result.Interrupted || !frame.Fresh || !frame.Time.HasValue)
@@ -202,10 +202,13 @@ namespace LaunchPlugin
             bool sameIntent = manual && selection == "ON" && request > 0 && request == _target;
             bool supportedTank = capacity == _capacity && capacity > 0 && capacity < double.PositiveInfinity &&
                 tank >= 0 && tank <= capacity;
+            // An open lane visit can outlast a missed box. Retire the forecast
+            // without disturbing CORE's independent observation of this visit.
+            bool approaching = phase == PitPhase.EnteringPits || phase == PitPhase.ApproachingBox;
             bool consistent = boxed
                 ? stall == true && service.HasValue && delivered >= 0 && delivered <= request + noise &&
                     (delivered <= noise || service == true)
-                : stall == false && service == false && (previous == null || tank <= previous.Tank + noise);
+                : approaching && stall == false && service == false && (previous == null || tank <= previous.Tank + noise);
             _before &= !boxed && consistent;
             if (!sameIntent || !supportedTank || !consistent)
             {

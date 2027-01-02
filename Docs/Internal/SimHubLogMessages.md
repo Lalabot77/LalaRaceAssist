@@ -1,6 +1,6 @@
 # SimHub Log Messages
 
-STRATEGY 020E · No new events. Check [Display revisions, delivery evidence and delta validity](../Subsystems/Strategy/Service_Display.md) in Fuel/Strategy snapshots. A cleared selection cannot establish fuel completion.
+STRATEGY 020E/F · No new events. Check [Display revisions, delivery evidence and delta validity](../Subsystems/Strategy/Service_Display.md) in Fuel/Strategy snapshots. A cleared selection cannot establish fuel completion.
 
 STRATEGY 020C · No new log events. Existing PitFuel completion and interruption diagnostics describe CORE 022 physical accounting. Inspect [Fuel.Service revisions and availability](../Subsystems/Strategy/Fuel_Service_Guidance.md) in Fuel/Strategy snapshots for conditional estimates.
 
