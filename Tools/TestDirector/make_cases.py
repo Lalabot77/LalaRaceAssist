@@ -47,6 +47,11 @@ def build(folder):
         source(name, {MONITOR: csv.replace('22.0000000', clock)})
     source('capacity', {MONITOR: large_monitor()})
     capture, = FEED.glob('*PropertySnapshot*Sess818*')
+    source('two-captures', {
+        LOG: (FEED / LOG).read_text(),
+        capture.name: capture.read_text(),
+        capture.name.replace('-18-000', '-18-500'): capture.read_text(),
+    })
     for name, sec in [('ordered', '17,'), ('equal', '18,')]:
         source(name, {LOG: (FEED / LOG).read_text().replace('17,', sec),
                       capture.name: capture.read_text()})

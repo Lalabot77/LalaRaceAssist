@@ -763,7 +763,8 @@ function reviseDialog(id){
  const a=run.attempts[id-1],prior=lastVerdict(run,id);
  modal('Manual assessment · A'+id,`<p>${esc(a.expected)}</p>
  <p>Original · ${a.result} · ${esc(a.actual)}<br>Current · ${prior}</p>
- <small>SUPPORT AT THIS REVISION</small>
+ ${run.card.points.find(p=>p.id===a.point)?.condition?.op?'<p class="amber">Your decision is recorded separately. Supported PASS requires eligible evidence for this attempt.</p>':''}
+ <small>LINKED RECORDS AT THIS REVISION</small>
  ${items.map(i=>`<p>${i.id} · ${statusOf(i)} · ${esc(i.row.key)} · ${esc(i.row.value)}${i.conflict?' · CONTRADICTORY':''}</p>`).join('')}
  <label>REVISED JUDGEMENT<select id="verdict">${verdicts.filter(v=>v!==prior&&(v!=='PASS'||run.card.points.find(p=>p.id===a.point)?.condition?.op!=='mark')).map(v=>option(v,v,v==='INCONCLUSIVE')).join('')}</select></label>
  ${field('reason','WHY HAS THE ASSESSMENT CHANGED?','','area',500)}
@@ -1001,6 +1002,12 @@ function restore(obj,recovery=false){
  }
  delete s.restoring;
  const rebuilt=portable(s,obj.schema.replace(/\/[234]$/,'/1'));
+ // Validate the old aggregate against its original rules, then discard it.
+ // Every display, fresh export and checkpoint reads the current projection.
+ if(obj.integrity?.policy==='004EC'&&replayMode(s)){
+  rebuilt.integrity=integrityData(s,true);
+  rebuilt.analysis.late=lateRecords(s,false,true);
+ }
  // Initial 004EA demonstration stored the same ledger without a derived analysis index.
  if(!Object.hasOwn(obj,'analysis'))delete rebuilt.analysis;
  if(!Object.hasOwn(obj,'integrity')&&!s.events.some(e=>e.type==='JUDGE'&&e.data.policy)){
@@ -1268,7 +1275,7 @@ function reviewPanel(){
  <button id="text">Text report</button><button id="json" class="primary">JSON results</button></div></div>
  <p class="muted">${esc(run.metadata.label)} · ${esc(run.card.title)} v${run.card.revision} · ${run.id}<br>${evidenceLimits}</p>
  ${annotations(null)}
- ${rows.length?`<small>ORIGINAL POINT OUTCOMES · REVIEW CHANGES SHOWN PER ATTEMPT</small><div class="summary">${[...verdicts,'OUTSTANDING'].map(v=>`<div><small>${v}</small><strong class="${v}">${rows.filter(r=>r.status===v).length}</strong></div>`).join('')}</div>`:'<p>Passive session · no test points scored.</p>'}
+ ${rows.length?`<small>ORIGINAL POINT OUTCOMES · REVIEW CHANGES SHOWN PER ATTEMPT</small><div class="summary">${[...verdicts,'OUTSTANDING'].map(v=>`<div><small>${v}</small><strong class="${audit&&v==='PASS'?'':v}">${rows.filter(r=>r.status===v).length}</strong></div>`).join('')}</div>`:'<p>Passive session · no test points scored.</p>'}
  ${audit?`<article id="integrity"><strong>Evidence integrity · original history retained</strong>
  ${integrityLines(audit).slice(1).map(line=>`<div>${esc(line)}</div>`).join('')}
  ${audit.attempts.filter(a=>a.warnings.length).map(a=>`<p class="amber">A${a.attempt} · ${esc(a.warnings.join(' · '))}</p>`).join('')}</article>`:''}
@@ -1276,7 +1283,7 @@ function reviewPanel(){
  ${rows.map(r=>`<article class="review"><div class="line"><strong>${esc(r.title)}</strong><b class="${supported(r)}">${audit?'Supported · ':''}${supported(r)}</b></div>
  ${linkedHTML(run,r.point,null)}
  <p>Expected · ${esc(r.expected)}</p><small>${esc(rule(r))}</small>
- ${r.attempts.map(a=>`<p><b>A${a.id}</b> · ${audit?'Original · ':''}${esc(a.assessment||'Unassessed')} · <span class="${a.result}">${a.result||'OUTSTANDING'}</span> · ${esc(a.actual||'No result')}</p>${annotations(a.id)}${linkedHTML(run,r.point,a.id)}`).join('')}
+ ${r.attempts.map(a=>`<p><b>A${a.id}</b> · ${audit?'Original · ':''}${esc(a.assessment||'Unassessed')} · <span class="${audit&&a.result==='PASS'?'':a.result}">${a.result||'OUTSTANDING'}</span> · ${esc(a.actual||'No result')}</p>${annotations(a.id)}${linkedHTML(run,r.point,a.id)}`).join('')}
  </article>`).join('')}`;
 }
 function renderLog(){
@@ -1311,7 +1318,9 @@ function draw(){
   el.disabled=mode==='REVIEW'?!s:!!s&&(s.ended||mode!==s.mode);
  }
  $('context').textContent=[metadata.vehicle,metadata.circuit,card.title+' · v'+card.revision].filter(Boolean).join('  /  ').toUpperCase();
- const progress=s?.mode==='DIRECT'?summary(s).filter(r=>verdicts.includes(r.status)).length+' / '+enabled(s).length+' COMPLETE · ':'';
+ const tally=replayMode(s)&&s.mode==='DIRECT'?integrityData(s):null;
+ const progress=s?.mode==='DIRECT'?summary(s).filter(r=>verdicts.includes(r.status)).length+' / '+enabled(s).length+' COMPLETE · '+
+  (tally?tally.supported.PASS+' SUPPORTED PASS · '+tally.outstanding.length+' OPEN · ':''):'';
  $('state').innerHTML=s?`${s.ended?'ENDED':s.held?'ON HOLD':s.mode} · ${progress}<span id="clock"></span>`:'READY · '+view;
  $('content').innerHTML=(view==='REVIEW'?reviewPanel():view==='DIRECT'?directPanel():observePanel())+ledger();
  syncAssist();renderLog();clock();bindControls();paintFeed();recoveryLabel();if(view==='REVIEW')bindEvidence();
@@ -1942,8 +1951,10 @@ function replayStamp(i,offset,legacy=false){
  if(offset===null)return null;
  return new Date(Date.parse(r.stamp.replace(' ','T').replace(',','.')+'Z')-offset*60000).toISOString();
 }
-function assess(s,legacy=false){
- const p=point(s),c=p.condition,a=current(s),scan=s.scan;
+// Review evaluates the frozen point for this attempt, even if the live cursor moved.
+function assess(s,legacy=false,reviewAttempt=null){
+ const a=reviewAttempt||current(s),p=reviewAttempt?s.card.points.find(x=>x.id===a.point):point(s);
+ const c=p.condition,scan=s.scan;
  const ids=new Set(scan.files.flatMap(f=>f.ids)), data=[], older=[];
  const mark=c.op==='mark';
  let unknown=false,excluded=null;
@@ -1967,8 +1978,8 @@ function assess(s,legacy=false){
   scan:scan.seq,scope:s.card.replay,synthetic:true,observations:data,ids:data.map(r=>r.id),prior:older.map(r=>r.id)};
  if(!legacy)assessment.policy='004EC';
  const finish=(reason,result='INCONCLUSIVE')=>({...assessment,result,reason});
- if(attemptsFor(s,p.id).length>1)return finish('A retry needs a new recorded window. Prior evidence cannot resolve a new attempt.');
- if(data.some(x=>s.audit.items.get(x.id).link))return finish('Record already associated. Verify the intended attempt.');
+ if(attemptsFor(s,p.id)[0]!==a)return finish('A retry needs a new recorded window. Prior evidence cannot resolve a new attempt.');
+ if(!reviewAttempt&&data.some(x=>s.audit.items.get(x.id).link))return finish('Record already associated. Verify the intended attempt.');
  if(!mark){
   for(const i of s.audit.items.values()){
    const r=i.row;
@@ -2097,7 +2108,6 @@ function automatic(afterScan=false){
  if(reader?.run!==run)return;
  if(!afterScan&&(reading||reader.watch)){if(!reading)pollEvidence();return;}
  if(!run.scan?.ready)return;
- if(afterScan)pendingNote();
  const d=assess(run);
  log('JUDGE',d);
  if(run.ended)view='REVIEW';
@@ -2115,6 +2125,24 @@ function replayText(e){
 let reader=null,reading=false,notice='',autoStore=false;
 const digest=async buffer=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),b=>b.toString(16).padStart(2,'0')).join('');
 const manifestName='feed.json';
+// The normal render updates navigation, progress, review, discrepancies and feed
+// together. A background read must not submit or discard an operator's draft.
+function drawEvidence(){
+ const edits=['actual','value','age','invalid','key','reading','note','ref','attach'].map(id=>$(id)).filter(Boolean);
+ const focus=document.activeElement;
+ const caret=focus?.selectionStart===null?null:[focus?.selectionStart,focus?.selectionEnd];
+ draw();
+ for(const old of edits){
+  const el=$(old.id);
+  if(!el)continue;
+  el.value=old.value;
+  if(el.type==='checkbox')el.checked=old.checked;
+  if(old===focus){
+   el.focus({preventScroll:true});
+   if(caret&&el.setSelectionRange)el.setSelectionRange(...caret);
+  }
+ }
+}
 async function pollEvidence(){
  if(!reader||reading||reader.run!==run||deck.endSeq||$('dialog').open||document.hidden)return;
  const source=reader,s=run;
@@ -2175,34 +2203,33 @@ async function pollEvidence(){
    f.ids=[...seen].map(k=>known.get(k)).filter(Boolean);
    f.locations=src.rows.map((r,n)=>[r.loc,known.get(keys[n])]).filter(x=>x[1]);
   }
+  const before=s.events.length;
   if(!same(s.events.findLast(e=>e.type==='SCAN')?.data,d)||!s.scan){
    log('SCAN',d);notice='';
-   const before=s.events.length;
-   automatic(true);
-   if(before!==s.events.length)draw();
-   else{
-    paintFeed();
-    if(view==='REVIEW'){
-     const edits=['note','ref','attach'].map(id=>[id,$(id)?.value]);
-     draw();
-     for(const [id,v] of edits)if($(id)&&v!==undefined)$(id).value=v;
-    }else renderLog();
-   }
-  }else{
-   notice='No changes · duplicate records skipped';
-   const before=s.events.length;
-   automatic(true);
-   if(before===s.events.length)paintFeed();else draw();
-  }
- }catch(err){reader=null;notice=err.message;paintFeed();}
+  }else notice='No changes · duplicate records skipped';
+  automatic(true);
+  if(before!==s.events.length)drawEvidence();
+  else paintFeed();
+ }catch(err){reader=null;notice=err.message;drawEvidence();}
  finally{reading=false;}
 }
 function selectReader(get,watch){
  if(reading){notice='Wait for the current read to finish';paintFeed();return;}
  reader={get,watch,run};notice='Reading listed fixtures…';paintFeed();pollEvidence();
 }
-function lateRecords(s,legacy=false){
+function lateRecords(s,legacy=false,previous=false){
  const decisions=s.events.filter(e=>e.type==='JUDGE');
+ if(!legacy&&!previous){
+  // Without JUDGE, compare arrivals with the latest explicit PASS review.
+  // The rule check still considers earlier versions and contradictions.
+  const seen=new Set(decisions.map(e=>e.attempt));
+  for(const r of [...s.audit.revisions].reverse()){
+   if(r.result!=='PASS'||seen.has(r.attempt))continue;
+   const rule=s.card.points.find(p=>p.id===s.attempts[r.attempt-1].point).condition;
+   if(rule?.op)decisions.push({seq:r.seq,attempt:r.attempt,data:{rule}});
+   seen.add(r.attempt);
+  }
+ }
  const ids=[];
  for(const [id,item] of s.audit.items){
   const imported=Number(id.slice(1,id.indexOf('.')));
@@ -2219,9 +2246,33 @@ function lateRecords(s,legacy=false){
  }
  return ids;
 }
-// Frozen decisions never change. Keep a separate, reproducible view of usable results.
-function integrityData(s){
- const late=new Set(lateRecords(s).map(x=>x.attempt));
+// A review changes a decision, never the field, clock, scope or proof it requires.
+function passRequirement(s,a,c,decision,revision){
+ if(!c)return ''; // The operator's own observation is the manual criterion.
+ if(!c.op)return a.result==='PASS'?'':'No passing synthetic sample for this attempt';
+ if(a.ackAt===null)return 'Required acknowledgement missing';
+ for(const item of s.audit.items.values()){
+  const link=item.link;
+  if(link?.point===a.point&&(link.attempt===null||link.attempt===a.id)&&item.conflict)
+   return 'Unresolved contradiction · '+item.id+' linked to '+targetName(link);
+ }
+ if(!s.scan?.ready)return 'Required evidence missing or incomplete · select a sealed source';
+ const verdict=assess(s,false,a);
+ if(verdict.result!=='PASS')return verdict.reason;
+ const cited=new Set((revision??decision)?.ids);
+ if(!verdict.ids.length||verdict.ids.some(id=>{
+  const item=s.audit.items.get(id);
+  return !cited.has(id)||item.link?.attempt!==a.id||item.link.point!==a.point||item.conflict;
+ }))return 'Required evidence is unlinked, reassigned, conflicting or absent from the decision';
+ if(revision&&revision.ids.some(id=>{
+  const item=s.audit.items.get(id);
+  return item.link?.attempt!==a.id||item.conflict||item.row.status!=='valid';
+ }))return 'Review evidence changed · verify the associated records';
+ return '';
+}
+// Historical projections are reconstructed only to validate older files.
+function integrityData(s,previous=false){
+ const late=new Set(lateRecords(s,false,previous).map(x=>x.attempt));
  const decisions=new Map(s.events.filter(e=>e.type==='JUDGE').map(e=>[e.attempt,e.data]));
  const attempts=s.attempts.map(a=>{
   const d=decisions.get(a.id),reviewed=lastVerdict(s,a.id)||'OUTSTANDING';
@@ -2239,15 +2290,20 @@ function integrityData(s){
   if(d&&reviewed==='PASS'&&d.result!=='PASS')warnings.push('Manual revision · automatic criterion remains unconfirmed');
   if(mark&&reviewed==='PASS'&&(!declaredTiming(s.card.points.find(p=>p.id===a.point))||d?.result!=='PASS'||!d.policy))
    warnings.push('Unsupported MARK claim · no causal authority');
+  if(!previous&&reviewed==='PASS'&&!warnings.length){
+   const revision=s.audit.revisions.findLast(r=>r.attempt===a.id);
+   const gap=passRequirement(s,a,c,d,revision);
+   if(gap)warnings.push('Evidence required · '+gap);
+  }
   const supported=warnings.length&&reviewed==='PASS'?'INCONCLUSIVE':reviewed;
   return {attempt:a.id,point:a.point,original:a.result||'OUTSTANDING',reviewed,supported,warnings,
-   basis:mark?markScope(c):d?'Recorded observations':'Operator or exercise',
+   basis:mark?markScope(c):d||(!previous&&c?.op)?'Recorded observations':'Operator or exercise',
    ...(mark?{order:d?.marker?.order||'UNRESOLVED',association:d?.marker?.association||'UNAVAILABLE',causation:'UNPROVEN'}:{})};
  });
  const latest=new Map(attempts.map(a=>[a.point,a]));
  const points=enabled(s).map(p=>latest.get(p.id)||{point:p.id,original:'OUTSTANDING',reviewed:'OUTSTANDING',supported:'OUTSTANDING',warnings:[]});
  const totals=k=>Object.fromEntries([...verdicts,'OUTSTANDING'].map(v=>[v,points.filter(p=>p[k]===v).length]));
- return {policy:'004EC',attempts,original:totals('original'),reviewed:totals('reviewed'),supported:totals('supported'),
+ return {policy:previous?'004EC':'004EE',attempts,original:totals('original'),reviewed:totals('reviewed'),supported:totals('supported'),
   outstanding:points.filter(p=>p.supported!=='PASS'||p.warnings.length).map(p=>p.point)};
 }
 function totalsText(t){
