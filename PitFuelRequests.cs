@@ -32,7 +32,7 @@ namespace LaunchPlugin
         private static long FreshFor => Stopwatch.Frequency * 5 / 4;
         private static long Debounce => Stopwatch.Frequency * 3 / 4;
         private readonly object _gate = new object();
-        private readonly List<double> _steps = new List<double>();
+        private readonly List<RelativeStep> _steps = new List<RelativeStep>();
         private Func<int?> _ticket;
         private Func<PitFuelMaxSnapshot> _read;
         private int? _epoch;
@@ -42,6 +42,39 @@ namespace LaunchPlugin
         private string _pending;
         private bool _sending;
         private View _view = Locked;
+
+        // A relative command can echo whole litres or the observed binary32 scale
+        // (one litre = the next Single above 1). Match discrete values, never a band.
+        // Only a round-trip through that scale can decode an encoded starting value.
+        private readonly struct RelativeStep
+        {
+            private const double Unit = 1.00000012f; // exactly 1 + 2^-23
+            internal readonly double Raw;
+            private readonly double _litres;
+            private static double Encoded(double litres) => (float)(litres * Unit);
+
+            internal RelativeStep(double before)
+            {
+                Raw = before;
+                double whole = Math.Round(before);
+                _litres = before == Encoded(whole) ? whole : before;
+            }
+
+            private RelativeStep(double raw, double litres) { Raw = raw; _litres = litres; }
+
+            internal RelativeStep Add(int delta) => new RelativeStep(
+                Math.Max(0, Raw + delta), Math.Max(0, _litres + delta));
+
+            internal bool Matches(double raw) => raw == Raw || raw == _litres ||
+                (_litres == Math.Truncate(_litres) && raw == Encoded(_litres));
+        }
+
+        private int RelativeIndex(double raw)
+        {
+            for (int i = 0; i < _steps.Count; i++)
+                if (_steps[i].Matches(raw)) return i;
+            return -1;
+        }
 
         internal void Bind(Func<int?> ticket, Func<PitFuelMaxSnapshot> read)
         {
@@ -162,19 +195,19 @@ namespace LaunchPlugin
                         _view = Stale;
                         if (sent) supersede();
                         if (_epoch != epoch || _pending != null || !Valid(before) ||
-                            Now >= _expires || (_raw != before && !_steps.Contains(before)))
+                            Now >= _expires || (_raw != before && RelativeIndex(before) < 0))
                             Forget();
                         if (_epoch != epoch || !Valid(_raw)) _raw = before;
                         _epoch = epoch;
-                        if (sent && Valid(before) && (_raw == before || _steps.Contains(before)))
+                        if (sent && Valid(before) && (_raw == before || RelativeIndex(before) >= 0))
                         {
                             // One deadline for the entire burst. Later presses cannot keep a
                             // missing echo alive. Ordered prefixes permit coalesced polls.
                             if (_steps.Count == 0) _expires = Now + Window;
-                            double basis = _steps.Count == 0 ? before : _steps[_steps.Count - 1];
-                            double next = Math.Max(0, basis + delta);
+                            var basis = _steps.Count == 0 ? new RelativeStep(before) : _steps[_steps.Count - 1];
+                            var next = basis.Add(delta);
                             if (_steps.Count >= 32) Forget();
-                            else if (next != basis) _steps.Add(next);
+                            else if (next.Raw != basis.Raw) _steps.Add(next);
                         }
                         if (_steps.Count > 0) _view = new View("ECHO", "PENDING");
                         _settle = Now + Debounce;
@@ -339,7 +372,7 @@ namespace LaunchPlugin
                         {
                             // Consume in order. A revisited value may still be followed
                             // by the remaining alternating steps before the same deadline.
-                            int match = _steps.IndexOf(raw);
+                            int match = RelativeIndex(raw);
                             if (match >= 0)
                             {
                                 _steps.RemoveRange(0, match + 1);
@@ -348,8 +381,8 @@ namespace LaunchPlugin
                             else
                             {
                                 // Partial / clamped requests cannot prove either origin.
-                                bool partial = _steps.Exists(x => (before < raw && raw < x) ||
-                                    (x < raw && raw < before) || (float)x == raw);
+                                bool partial = _steps.Exists(x => (before < raw && raw < x.Raw) ||
+                                    (x.Raw < raw && raw < before) || (float)x.Raw == raw);
                                 result = partial ? Mirror.Uncertain : Mirror.External;
                                 Forget();
                             }

@@ -1,5 +1,7 @@
 # Pit Assist
 
+**034C DEV.** After a relative adjustment, a compatible native litre value keeps the SENT feedback. A separate MFD change still takes over. Always check the requested quantity in iRacing.
+
 **Racing DEV candidate** · Offline Testing and AI races with two explicit zero session IDs can accept pit inputs once your live driving seat is verified and time advances. Replay and spectator sessions remain read-only. Custom messages still need positive IDs.
 
 - **PIT CMD LOCKED** means the plugin cannot verify permission. Check that you are seated in the live car and telemetry is advancing.

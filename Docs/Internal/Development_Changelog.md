@@ -1,3 +1,7 @@
+## CORE 034C — Morning Driving Regression Corrections · B · Relative fuel attribution
+
+Both user-facing and internal · #903 · A pending relative adjustment can recognise the observed single-precision representation of whole litres. Genuine divergent edits retain takeover. Transport and fuel targets are unchanged. [Windows verification](../../Tools/Command025/Relative034.md).
+
 ## CORE 033E — Pit Command Attribution and Confirmed MAX/ZERO
 
 Both user-facing and internal · #903, #1069, #1074. Scope relative fuel expectations to a current command epoch and finite burst. Keep takeover active without labelling a compatible response as a driver edit. Add [one independently guarded DEV action and six Pit/PitExit properties](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#confirmed-max-and-zero). Preserve existing button commands, AUTO strategy, measurement and forecasts. [Windows evidence and concurrent work](Programme_Consolidation_012/Integration/033E.md). No dashboard or installation change.

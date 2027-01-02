@@ -37,8 +37,170 @@ namespace LaunchPlugin
             Check(trace == previous, "disabled press dispatched " + reason);
         }
 
+        void NativeRequest(float value)
+        {
+            PluginManager[T+"PitSvFuel"] = value;
+            fuel.TelemetryRequestedFuelLitres = ReadFuelNumber(PluginManager, T+"PitSvFuel", out bool single);
+            Check(single, "preserve native single");
+            _pitFuelControlEngine.OnTelemetryTick();
+        }
+
+        void At(int ms)
+        {
+            Check(ms >= Clock.Ms, "clock reversal");
+            while (Clock.Ms + 100 < ms) Advance(100);
+            if (Clock.Ms < ms) Advance(ms - Clock.Ms);
+        }
+
+        static void NativeSeries()
+        {
+            // Offset from an arbitrary second. Sample times are mirror classifications,
+            // not transport acknowledgements or claims about the driver's input device.
+            foreach (bool local in new[] {false, true})
+            {
+                var p = local ? Local() : new Probe();
+                p.PluginManager[T+"dpAutoFuel"] = null;
+                p.At(10);
+                p.NativeRequest(0);
+                int[] received = {808, 1266, 2228}, submitted = {883, 1336, 2303}, observed = {974, 1491, 2524};
+                float[] amounts = {1.00000012f, 2.00000024f, 1.00000012f};
+                for (int j = 0; j < amounts.Length; j++)
+                {
+                    p.At(received[j]);
+                    // Pin the last fake transport delay to the recorded attempt offset.
+                    p.atWait = (n, delay) => { if (n % 3 == 0) Clock.Ms = submitted[j]; };
+                    if (j == 2) p.PitFuelRemove1(); else p.PitFuelAdd1();
+                    Check(Clock.Ms == submitted[j] && p.Button.Reason == "ECHO", "attempt timing or expectation");
+                    p.At(observed[j]);
+                    p.NativeRequest(amounts[j]);
+                    Check(p.Button.Reason != "ECHO" && p.Message == (j == 2 ? "FUEL -1L SENT" : "FUEL +1L SENT") &&
+                        p._pitFuelControlEngine.Source == PitFuelControlSource.Stby &&
+                        !p._pitFuelControlEngine.AutoArmed, "native mirror " + j + " " + p.Message);
+                }
+                Check(p.trace == Open+"#fuel +1"+Submit+Open+"#fuel +1"+Submit+Open+"#fuel -1"+Submit,
+                    "exact relative trace");
+                p.NativeRequest(1);
+                Check(p.Message == "FUEL CHANGED BY MFD", "adjacent takeover after consumption");
+            }
+
+            var q = new Probe();
+            q.NativeRequest(0);
+            for (int i = 1; i <= 32; i++)
+            {
+                q.PitFuelAdd1();
+                q.NativeRequest((float)(i * (double)1.00000012f));
+                Check(q.Button.Reason != "ECHO" && q.Message == "FUEL +1L SENT", "successive single " + i);
+                q.Advance(50);
+            }
+            for (int i = 22; i >= 2; i -= 10)
+            {
+                q.PitFuelRemove10();
+                q.NativeRequest((float)(i * (double)1.00000012f));
+                Check(q.Message == "FUEL -10L SENT", "native subtract ten " + i);
+            }
+            q.PitFuelRemove10();
+            q.NativeRequest(0);
+            Check(q.Message == "FUEL -10L SENT", "zero floor");
+            q.PitFuelAdd10();
+            q.NativeRequest(10.000001f);
+            Check(q.Message == "FUEL +10L SENT", "native ten");
+            q.PitFuelAdd10();
+            q.NativeRequest(12);
+            Check(q.Message == "FUEL REQUEST CHANGED", "capacity clamp is ambiguous");
+
+            foreach (bool split in new[] {false, true})
+            {
+                q = new Probe();
+                q.NativeRequest(0);
+                q.PitFuelAdd1();
+                // Next action may read a reflection before the telemetry callback polls it.
+                q.PluginManager[T+"PitSvFuel"] = 1.00000012f;
+                q.PitFuelAdd1();
+                if (split) q.NativeRequest(1.00000012f);
+                q.NativeRequest(2.00000024f);
+                Check(q.Message == "FUEL +1L SENT", "burst before poll");
+                q.PitFuelRemove1();
+                q.NativeRequest(1.00000012f);
+                q.PitFuelRemove1();
+                q.NativeRequest(0);
+                Check(q.Message == "FUEL -1L SENT", "encoded one down to zero");
+                q.PitFuelAdd1(); q.PitFuelRemove1(); q.PitFuelAdd1();
+                foreach (float raw in new[] {1.00000012f, 0f, 1.00000012f})
+                {
+                    q.NativeRequest(raw);
+                    Check(q.Message == "FUEL +1L SENT", "alternating echoes");
+                }
+            }
+
+            foreach (double edit in new[] {1.00000012, 1.00000024f, 1.001, 1.25, 2.0})
+            {
+                q = new Probe();
+                q.NativeRequest(0);
+                q.PitFuelAdd1();
+                q.Poll(edit);
+                Check(q.Message == "FUEL CHANGED BY MFD", "nearby external " + edit);
+            }
+            q = new Probe();
+            q.NativeRequest(0);
+            q.PitFuelAdd1();
+            q.NativeRequest(0.99999994f);
+            Check(q.Message == "FUEL REQUEST CHANGED", "one single below is partial");
+            foreach (bool late in new[] {false, true})
+            {
+                q = new Probe();
+                q.NativeRequest(0);
+                q.PitFuelAdd1();
+                q.Advance(1500); q.NativeRequest(0);
+                q.Advance(late ? 1500 : 1499);
+                q.NativeRequest(1.00000012f);
+                Check(q.Message == (late ? "FUEL CHANGED BY MFD" : "FUEL +1L SENT"), "native deadline");
+            }
+            q = new Probe();
+            q.NativeRequest(0);
+            q.atWait = (n, ms) => {
+                if (n == 2) Task.Run(() => q.NativeRequest(1.00000012f)).GetAwaiter().GetResult();
+            };
+            q.PitFuelAdd1();
+            Check(q.Button.Outcome == "UNCONFIRMED", "in-flight change stays ambiguous");
+            q.NativeRequest(1);
+            Check(q.Message == "FUEL CHANGED BY MFD", "no credit after race");
+
+            q = new Probe();
+            q.NativeRequest(1.00000024f);
+            q.PitFuelAdd1();
+            q.NativeRequest(2);
+            Check(q.Message == "FUEL REQUEST CHANGED", "unrecognised baseline stays fractional");
+
+            q = new Probe();
+            q.NativeRequest(1.00000012f);
+            q.PitFuelAdd1();
+            q.Poll((double)1.00000012f + 1);
+            Check(q.Message == "FUEL +1L SENT", "exact original arithmetic remains compatible");
+
+            q = new Probe();
+            q.NativeRequest(0);
+            q.PitFuelAdd1();
+            q.clear = false;
+            q.Observe(11);
+            q.clear = true;
+            q.Observe(12);
+            q.NativeRequest(0);
+            q.NativeRequest(1.00000012f);
+            Check(q.Message == "FUEL CHANGED BY MFD", "host withdrawal retires native expectation");
+
+            q = Local();
+            q.NativeRequest(0);
+            q.PitFuelAdd1();
+            q.Observe(11, true);
+            q.Observe(12); q.Observe(13);
+            q.NativeRequest(0);
+            q.NativeRequest(1.00000012f);
+            Check(q.Message == "FUEL CHANGED BY MFD", "new zero session cannot inherit echo");
+        }
+
         static void RelativeSeries()
         {
+            NativeSeries();
             foreach (bool local in new[] {false, true})
             foreach (bool split in new[] {false, true})
             {
