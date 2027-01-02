@@ -1,5 +1,7 @@
 # Fuel Model
 
+On the Racing DEV candidate, a quick return to pit lane starts a fresh fuel measurement. Check the addition for the new stop only. A dash means the evidence was incomplete. A measured 0 L means no increase was observed.
+
 ### Racing DEV · Reading the race distance
 
 A lap race can have a long administrative clock. Use the remaining race laps to check fuel to the finish. If both limits count, a genuinely shorter time limit can reduce the estimate. The number of stops needed for fuel can differ from the stops in your plan. Check fuel on board and the selected consumption rate before interpreting zero stops.

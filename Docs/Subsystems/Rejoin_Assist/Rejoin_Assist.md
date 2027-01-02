@@ -51,7 +51,7 @@ Branch: work
 - **LaunchModeActive (5):** Applied when the launch module is active; follows suppressed-state path to avoid overlapping driver aids.
 - **MsgCxPressed (6):** Manual cancel button. First second forces a full reset and then holds the override for up to 30 s (priority 1). During the hold, reason code stays `MsgCxPressed` and all alerts are suppressed. After 30 s, the override timer self-expires.
 - **None (50):** Neutral state. Any lingering timers must clear before returning here (time + speed gates).
-- **PitExit (60):** Mirrors `PitEngine` phase `ExitingPits`; outranks linger/new detections (priority 3). Dismisses when phase ends; no delay/linger timers applied.
+- **PitExit (60):** Mirrors `PitEngine` phase `ExitingPits` outside the lane and clears on a new lane entry even during exit linger; outranks linger/new detections (priority 3). Dismisses when phase ends; no delay/linger timers applied.
 - **StoppedOnTrack (100):** Speed <20 kph on track surface; uses a 2.0 s arming delay before latching and then obeys linger/time-to-clear rules. Message: “STOPPED ON TRACK - HAZARD!”.
 - **OffTrackLowSpeed (110):** Off-track surface (>=15) and speed below threshold; uses 1.0 s delay before latching. Message: “OFF TRACK - REJOIN WHEN SAFE”.
 - **OffTrackHighSpeed (120):** Off-track surface (>=15) and speed at/above threshold; uses 1.5 s delay before latching. Message: “OFF TRACK - CHECK TRAFFIC”.

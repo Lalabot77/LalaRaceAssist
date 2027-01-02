@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+CORE 022 #1082 changes the timing of existing phase values on rapid lane return. No tooltip, setting or control changes.
+
 Racing DEV · [Pit Debrief on restart](Racing_DEV_023A.md) uses the existing pending and final wording. No tooltip, control or binding changes.
 
 Racing DEV · LIVE car and track can appear at Go to Grid before a driver sample. A temporary session has no restart recovery. SimHub Replay can show calculated values without permanent learning. No new control, binding or tooltip string.

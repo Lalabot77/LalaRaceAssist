@@ -1701,8 +1701,9 @@ namespace LaunchPlugin
                 return;
             }
 
-            // Exiting linger
-            if (_pitExitTimer.IsRunning)
+            // Exit linger describes the previous visit only while outside. Never mask
+            // the next approach, missed box, first stall sample or departure.
+            if (!isInPitLane && _pitExitTimer.IsRunning)
             {
                 CurrentPitPhase = PitPhase.ExitingPits;
                 _prevInPitLane = isInPitLane;

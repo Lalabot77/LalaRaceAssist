@@ -20,7 +20,9 @@ namespace LaunchPlugin
             bool boxed = inLane && phase == PitPhase.InBox;
             bool usable = level >= 0 && level <= capacity && capacity > 0 && capacity < double.PositiveInfinity;
             bool outside = authorised && !inLane && stall == false && speed > 0;
-            if (!continuous || !authorised)
+            // A disputed lane exit cannot seal a visit. Reverse movement is not a
+            // new approach or a witnessed departure, even with a positive speed magnitude.
+            if (!continuous || !authorised || speed < 0 || (!inLane && stall != false && Open))
             {
                 bool lost = Open || _approach || (boxed && !_consumed);
                 Open = _approach = false;
@@ -40,8 +42,9 @@ namespace LaunchPlugin
 
             if (boxed && !Open && !_consumed)
             {
-                if (!_approach)
+                if (!_approach || stall != true)
                 {
+                    _approach = false;
                     _consumed = true;
                     Litres = null;
                     return Result.Interrupted;
@@ -71,7 +74,8 @@ namespace LaunchPlugin
             }
             else if (_approach)
             {
-                _valid = usable && stall.HasValue;
+                // Do not replace an obscured first stall with a later flat baseline.
+                _valid = (Started || _valid) && usable && stall.HasValue;
             }
 
             if (!inLane)

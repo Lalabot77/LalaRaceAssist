@@ -1,0 +1,145 @@
+using System;
+using System.Globalization;
+using S = LaunchPlugin.SessionSummaryRuntime;
+
+namespace LaunchPlugin
+{
+    class Rapid
+    {
+        class GameData
+        {
+            public GameData NewData => this;
+            public int PitLimiterOn => 0;
+            public int StintOdo => 200;
+        }
+        class PluginManager
+        {
+            public int Status;
+            public object GetPropertyValue(string key) => key.EndsWith("Status") ? Status : 0;
+        }
+        void SeedPitPhaseIfNeeded(GameData d, PluginManager p) { } // already tracking
+        bool _prevInPitLane, _prevInPitStall, _afterBoxThisLane;
+        double PlayerTrackPercentNormalized => double.NaN;
+        double PlayerPitBoxTrackPct => double.NaN;
+        PitPhase CurrentPitPhase;
+        readonly System.Diagnostics.Stopwatch _pitExitTimer = new System.Diagnostics.Stopwatch();
+        // PHASE
+
+        readonly PitFuelMeasurement fuel = new PitFuelMeasurement();
+        readonly PitDebriefEngine debrief = new PitDebriefEngine();
+        int completed, interrupted;
+        static int checks;
+        static void Check(bool ok, string name)
+        {
+            checks++;
+            if (!ok) throw new Exception(name);
+        }
+        void Tick(double level, bool lane, bool? stall, int status = 0, bool continuous = true,
+            bool driver = true, double speed = 20)
+        {
+            bool before = _prevInPitLane;
+            if (before && !lane) _pitExitTimer.Restart();
+            UpdatePitPhase(new GameData(), new PluginManager { Status = status }, lane, stall == true);
+            var result = fuel.Observe(continuous, driver, before, lane, CurrentPitPhase, stall,
+                stall == true ? 0 : speed, level, 100, 2);
+            if (fuel.Started) debrief.StartPitEntry(20, 1, "", 0, 0, 0, 0);
+            if (fuel.Open) debrief.LatchBoxEntry(99, 0, 10);
+            if (result == PitFuelMeasurement.Result.None) return;
+            if (result == PitFuelMeasurement.Result.Completed) completed++;
+            else interrupted++;
+            debrief.SetActualFuel(fuel.Litres);
+            S.OnFuelAdded("race", fuel.Litres);
+            debrief.LatchBoxExit(30, 2.5, 10, 1, CurrentPitPhase);
+            debrief.FinalizeDebrief(31, "direct", DateTime.UtcNow);
+        }
+        static Rapid Again(double speed = 20)
+        {
+            var p = new Rapid();
+            p.Tick(12, false, false);
+            p.Tick(12, true, false);
+            p.Tick(13, true, true);
+            p.Tick(13, true, false);
+            p.Tick(13, false, false);
+            Check(p.CurrentPitPhase == PitPhase.ExitingPits && p.completed == 1 &&
+                p.debrief.ServiceFuelAddedLitres == 1, "first stop and outside linger");
+            p.Tick(13, true, false, speed:speed);
+            Check(!p.fuel.Litres.HasValue, "old uplift retired");
+            return p;
+        }
+
+        static void Main(string[] args)
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            S.OnRaceSessionStart("race", "Race", "car", "track", "name", "rapid", null, true, 10, 0);
+            var p = Again();
+            p.Tick(14, true, true);
+            var first = p.CurrentPitPhase;
+            p.Tick(15, true, true);
+            p._pitExitTimer.Reset();
+            p.Tick(15, true, true);
+            p.Tick(15, true, false);
+            Console.WriteLine("13/14/15 first stall {0}, CORE {1}, Debrief {2}",
+                first, p.fuel.Litres, p.debrief.ServiceFuelAddedLitres);
+            double expected = args.Length == 0 ? 2 : 0;
+            Check(p.completed == 2 && p.fuel.Litres == expected &&
+                p.debrief.ServiceFuelAddedLitres == expected, "rapid result");
+            S.OnValidFuelLap("race", 3);
+            S.OnDriverCheckered("race", 4, 1, 0, null, true, 100, false);
+            if (args.Length > 0) return;
+
+            foreach (int expiry in new[]{0,1,2,3,4})
+            foreach (bool direct in new[]{true,false})
+            foreach (int amount in new[]{0,2})
+            {
+                p = Again();
+                Check(p.CurrentPitPhase == PitPhase.ApproachingBox, "approach");
+                for (int j = 0; j < 3; j++)
+                {
+                    if (expiry == j) p._pitExitTimer.Reset();
+                    p.Tick(13 + Math.Min(j+1,amount), true, true);
+                    Check(p.CurrentPitPhase == PitPhase.InBox && p.fuel.Open, "box");
+                }
+                if (expiry == 3) p._pitExitTimer.Reset();
+                p.Tick(13+amount, !direct, false);
+                Check(p.completed == 2 && p.fuel.Litres == amount, "departure");
+                if (!direct)
+                {
+                    p.Tick(15, true, true);
+                    p.Tick(16, true, false);
+                    p.Tick(16, false, false);
+                }
+                Check(p.completed == 2 && p.CurrentPitPhase == PitPhase.ExitingPits, "no double credit");
+                p._pitExitTimer.Reset();
+                p.Tick(16, false, false);
+                Check(p.CurrentPitPhase == PitPhase.None, "elapsed");
+            }
+            foreach (int status in new[]{0,100,101,102,103})
+            {
+                p = Again();
+                p.Tick(14, true, status != 0, status);
+                p.Tick(15, true, false);
+                p.Tick(15, false, false);
+                Check(p.completed == 1, "transit or missed box");
+            }
+            foreach (var cause in new[]{"seek","handover","reverse","missing","spike","contradiction",
+                "reverse departure","missing approach","missing exit"})
+            {
+                p = Again(cause == "reverse" ? -2 : 20);
+                if (cause == "missing approach")
+                {
+                    p.Tick(13, true, null);
+                    p.Tick(13, true, false);
+                }
+                p.Tick(14, true, true);
+                p.Tick(cause == "spike" ? 17 : 15, cause != "contradiction" && cause != "missing exit",
+                    cause.StartsWith("missing") && cause != "missing approach" ? (bool?)null : cause != "reverse departure",
+                    continuous:cause != "seek", driver:cause != "handover", speed:cause == "reverse departure" ? -2 : 20);
+                p.Tick(15, true, false);
+                bool unknown = cause == "missing" || cause == "missing approach" || cause == "spike";
+                Check(unknown ? p.completed == 2 && double.IsNaN(p.debrief.ServiceFuelAddedLitres)
+                    : p.completed == 1 && p.interrupted == 1, cause);
+            }
+            Console.WriteLine("Rapid checks {0}", checks);
+        }
+    }
+}

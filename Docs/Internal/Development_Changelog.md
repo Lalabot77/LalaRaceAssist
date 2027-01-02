@@ -1,3 +1,7 @@
+## CORE 022 — Rapid pit return measurement (#1082)
+
+Both user-facing and internal. Exit linger now applies outside the lane. The next visit can measure first-sample uplift. Reject disputed departures, moving reverse evidence and obscured approaches. No new properties, timers, commands or changes to learning policy.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 Internal only · Updated [programme assignments and checkpoint](Programme_Consolidation_012/Programme_Status.md#task-allocation) and [integration evidence](Programme_Consolidation_012/Integration/034B.md) after activation and #1067. No product or installation change.

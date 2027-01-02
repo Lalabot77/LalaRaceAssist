@@ -8,7 +8,7 @@ Use this table and the latest #881 decision at commissioning and closeout. They 
 
 |Workstream|Current and assigned work|Next independent|
 |---|---|---|
-|CORE|034B administration proposals only. 034C inventory complete. Desktop preservation and 034D laptop inventory independently allocated. 030G/H complete within scope. #1067 integrated offline. P1 031A and 033A–C await commissioning. Preserve 031B, conservative 032, 026J and profile gates.|035 reserved for finish integrity|
+|CORE|022 follow-up [#1082](https://github.com/Lalabot77/LalaRaceAssist/issues/1082) on 45f21c85 in offline review under STRATEGY 020E. 034B administration proposals only. 034C inventory complete. Desktop preservation and 034D laptop inventory independently allocated. 030G/H complete within scope. #1067 integrated offline. P1 031A and 033A–C await commissioning. Preserve 031B, conservative 032, 026J and profile gates.|035 reserved for finish integrity|
 |STRATEGY|019M evidence held. 020A present on DEV. Prioritise 020B service investigation and independent representative learning review. Preserve #972, #1013 and Algarve.|021|
 |ENGINEER|004F offline accepted. 004F1 START FROM NOW approved on #1059 but uncommissioned, then 004G and priority 008. Preserve 006A. 007 requirements and design may continue independently.|009|
 |DASH|#1015 separate. Preserve #1018 → #1038 → #1053. 004 shelved, 006 cosmetics deferred. 005D depends on 032. 007 H2H depends on 031A. Prioritise control availability and navigation.|Check #881 before any number beyond 007|

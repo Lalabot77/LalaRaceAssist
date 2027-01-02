@@ -1,5 +1,13 @@
 # TASK 022 — CORE — Actual Fuel Accounting
 
+## Rapid return #1082
+
+Run `python -B Tools/ActualFuel022/rapid.py` on Windows. For the historical failure run the same script by absolute path with `--baseline` from clean 45f21c85 and 732bd8cb trees. The fixture extracts UpdatePitPhase, controls the existing stopwatch and supplies synthetic authority and stall inputs. Counting starts after seeding. There is no native playback.
+
+After a 1 L stop, observe moving outside and inside at 13 L, then stalls at 14 and 15 L. Expire the old timer, remain boxed at 15 L and depart. Both parents showed ExitingPits at 14 L, 0 L in CORE and Debrief and 1 L in the sealed Summary. The candidate shows InBox, 2 L in both and 3 L in Summary. 225 checks cover expiry before, during and after service, direct and lane departures, zero, chatter, transit, missed box codes 100–103, negative movement, missing and contradictory observations, interruption and authority loss.
+
+Rejoin follows outside linger. PitEngine still owns the stop and lane clocks. Learning still needs its own continuous approach and qualified rise. CORE 021 resets, 030F travel/scoring and 023A Debrief retirement remain independent. A rapid entry can now expose InBox to those consumers. A same-lane re-box does not grant a second CORE 022 result. Verify host gear representation, continuous same-driver re-entry and command interactions separately. No production or native acceptance.
+
 20 December 2026 · LALA-MSI-LAPTOP · [Package C](../../Docs/Internal/Audits/Shared_Fuel_019/README.md#proposed-sequence-and-acceptance) · [Fuel Model](../../Docs/Subsystems/Strategy/Fuel_Model_Subsystem.md#actual-fuel-added) · [Future Follow contract](../../Docs/Subsystems/Race_Engineer.md#actual-fuel-for-future-follow-work)
 
 ## Reproduction

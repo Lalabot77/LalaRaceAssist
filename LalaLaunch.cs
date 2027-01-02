@@ -12677,9 +12677,11 @@ namespace LaunchPlugin
             double speedKph = data.NewData?.SpeedKmh ?? 0.0;
             bool onPitSurface = isOnTrackCar && (!inLane ||
                 !SafeReadBool(pluginManager, "DataCorePlugin.GameRawData.Telemetry.IsInGarage", true));
+            string visitGear = data.NewData?.Gear;
+            bool reversing = speedKph > 0 && (string.Equals(visitGear, "R", StringComparison.OrdinalIgnoreCase) || visitGear == "-1");
             var fuelVisit = _actualFuel.Observe(flowContinuous, _fuelFrame != null && onPitSurface && pitSubject.Fresh &&
                 pitSubject.Driving == true, wasInLane, inLane, _pit.CurrentPitPhase, TryReadNullableBool(stallSignal),
-                speedKph, currentFuel, LiveCarMaxFuel, MaxDeltaPerTickLit);
+                reversing ? -speedKph : speedKph, currentFuel, LiveCarMaxFuel, MaxDeltaPerTickLit);
             if (fuelVisit != PitFuelMeasurement.Result.None)
             {
                 // An interruption withdraws evidence. It must never count as a completed visit.
