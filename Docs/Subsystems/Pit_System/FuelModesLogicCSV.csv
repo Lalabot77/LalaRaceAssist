@@ -1,5 +1,5 @@
 Current mode,Current data,Current source,Action,Expected result,Feedback,Command send,Target basis,Notes
-OFF,any,any,ModeCycle,MAN / STBY,FUEL MAN STBY,Sends #fuel$,n/a,MODE behavior unchanged; DATA is not changed by ModeCycle.
+OFF,any,any,ModeCycle,MAN / STBY,FUEL MAN SENT,Sends #fuel$,n/a,MODE behavior unchanged; DATA is not changed by ModeCycle.
 OFF,LIVE/PLAN,any,SourceCycle,OFF / STBY,None,No send,n/a,OFF hard guard blocks source sends.
 OFF,LIVE/PLAN,any,SetPush/SetNorm/SetSave,OFF / STBY,None,No send,n/a,OFF hard guard blocks direct source sends.
 OFF,any,any,SetDataLive,OFF / LIVE / STBY,FUEL DATA LIVE,No send,n/a,DATA change forces SOURCE STBY.
@@ -20,11 +20,9 @@ MAN,PLAN,any,SetPush/SetSave,MAN / PLAN / PUSH or SAVE,REFUEL SET <SRC> X L,Send
 MAN,any,any,SetDataLive/SetDataPlan/CycleData,MAN / selected DATA / STBY,FUEL DATA <LIVE|PLAN>,No send,n/a,Changing DATA always parks SOURCE at STBY.
 MAN,any,any,SetPlan compatibility,MAN / PLAN / STBY,FUEL DATA PLAN,No send,n/a,Old dashboards keep working but must migrate from SOURCE PLAN to DATA PLAN plus explicit source.
 MAN,LIVE/PLAN,STBY,ModeCycle,AUTO / same DATA / STBY,AUTO REFUEL STBY,No send,n/a,AUTO mode entry unchanged for STBY.
-MAN,LIVE,NORM/PUSH/SAVE,ModeCycle,AUTO / LIVE / same SOURCE,AUTO REFUEL SET <SRC> X L,Sends #fuel X$,Runtime/live for NORM/PUSH/SAVE,AUTO arms on successful send.
-MAN,PLAN,NORM,ModeCycle,AUTO / PLAN / NORM,AUTO REFUEL SET NORM X L,Sends #fuel X$,Runtime/live NORM,NORM ignores DATA.
-MAN,PLAN,PUSH/SAVE,ModeCycle,AUTO / PLAN / same SOURCE,AUTO REFUEL SET <SRC> X L,Sends #fuel X$,Planner/profile PUSH/SAVE,AUTO arms on successful send.
-AUTO,LIVE/PLAN,STBY,ModeCycle,OFF / same DATA / STBY,REFUEL OFF,Sends #-fuel$,n/a,MODE behavior unchanged.
-AUTO,LIVE/PLAN,NORM/PUSH/SAVE,ModeCycle,OFF / same DATA / STBY,REFUEL OFF,Sends #-fuel$,n/a,MODE behavior unchanged.
+MAN,LIVE/PLAN,NORM/PUSH/SAVE,ModeCycle,AUTO / same DATA / same SOURCE,AUTO REFUEL ARMED,No send,Supported current source,Wait for a later eligible crossing with a changed target.
+MAN,LIVE/PLAN,unsupported target,ModeCycle,AUTO / same DATA / STBY,FUEL TARGET N/A,No send,n/a,Disarmed until a fresh eligible selection.
+AUTO,LIVE/PLAN,any,ModeCycle,MAN or OFF / same DATA / STBY,AUTO REFUEL CANCELLED,No send,n/a,Local cancellation even without authority. Native fill selection determines mode.
 AUTO,LIVE/PLAN,STBY,SourceCycle,AUTO / same DATA / NORM,AUTO REFUEL SET NORM X L,Sends #fuel X$,Runtime/live NORM,STBY clears by selecting NORM.
 AUTO,LIVE,NORM,SourceCycle,AUTO / LIVE / PUSH,AUTO REFUEL SET PUSH X L,Sends #fuel X$,Runtime/live PUSH,AUTO remains armed on successful send.
 AUTO,LIVE,PUSH,SourceCycle,AUTO / LIVE / SAVE,AUTO REFUEL SET SAVE X L,Sends #fuel X$,Runtime/live SAVE,AUTO remains armed on successful send.

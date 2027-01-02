@@ -1,3 +1,7 @@
+## C CORE 033F — AUTO Cancellation and Command Policy Correction
+
+Both user-facing and internal · #903, #1069. [Fuel AUTO](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#fuel-auto) arms without resending, cancels without command authority and retires pending lap work even across rearming. Preserve independent manual service, native fill truth, relative attribution and MAX/ZERO guards. [Regression evidence](../../Tools/Command025/README.md#core-033f-fuel-auto).
+
 ## CORE 034C — Morning Driving Regression Corrections · B · Relative fuel attribution
 
 Both user-facing and internal · #903 · A pending relative adjustment can recognise the observed single-precision representation of whole litres. Genuine divergent edits retain takeover. Transport and fuel targets are unchanged. [Windows verification](../../Tools/Command025/Relative034.md).

@@ -32,6 +32,16 @@ The [ten dashboard bindings](../../Internal/SimHubParameterInventory.md#custom-m
 
 `Configured` tests for nonblank message text only. It can remain true while idle, in replay, while spectating or with stale telemetry. Only the existing action path checks dispatch authority and publishes feedback. The metadata omits the chat text. Existing post-action `Pit.Command.LastRaw` diagnostics are unchanged.
 
+## Fuel AUTO
+
+**CORE 033F candidate** · [Mode table](FuelModesLogicCSV.csv) · [Inert evidence and owner card](../../../Tools/Command025/README.md#core-033f-fuel-auto)
+
+* `ModeCycle` from MAN uses the existing ticket and source eligibility. A supported PUSH, NORM or SAVE selection arms with `AUTO REFUEL ARMED`. Preserve the last submitted whole-litre target and its existing echo window. Entry sends nothing. An unsupported target parks with `FUEL TARGET N/A`. STBY enters `AUTO REFUEL STBY` without arming.
+* An eligible later lap crossing can send a changed rounded target. Unchanged targets stay silent. A deliberate source press is still a fresh request, including NORM when cycling out of STBY. It must pass its own checks. DATA changes park the source.
+* `ModeCycle` in AUTO cancels locally, even in AUTO STBY. The controller disarms before any driver, target or window lookup, retires the previous decision, clears the active target and override, and reports `AUTO REFUEL CANCELLED`. The native request and fill selector are untouched. Mode follows `dpFuelFill` again. Repeated cancellation is inert. A subsequent eligible ModeCycle press is a new mode selection.
+* Cycling AUTO from SAVE to STBY also works during an authority gap. It parks without leaving AUTO. Cancellation and parking retain mirror evidence for existing submissions. An echo cannot schedule a new send.
+* A lap decision captures the armed selection revision and the existing driver ticket before input reads. Cancelling, parking, resetting or committing a replacement selection invalidates the revision. Each immediate post including Enter requires both permissions. No controller lock spans a host read or transport wait. Already posted input may remain in chat. An already submitted request cannot be recalled.
+
 ## Confirmed MAX and ZERO
 
 **CORE 033E · dependent DEV candidate · no dashboard package change.** [DASH 008B proposal](https://github.com/Lalabot77/LalaRaceAssist/issues/903#issuecomment-8295112999) · [isolated checks and supervised card](../../../Tools/Command025/README.md#core-033e-request-checks).
@@ -64,7 +74,7 @@ Use the one-way MAX live inputs and vetoes below, including the named Offline Te
 
 Typed `Pit.FuelAdd1`, `Pit.FuelRemove1`, `Pit.FuelAdd10`, `Pit.FuelRemove10` and the short Add/Remove aliases share the same path. They remain independent of a race target. A successful attempt with a usable baseline can establish a bounded series of raw values, including subtraction down to zero. At most 32 outstanding steps share the first three-second monotonic deadline. A poll may consume an ordered prefix or a coalesced result. No timer alone hides an edit. No failed step adds a claim. Missing observations cannot synthesize zero. No guessed clamp or display rounding can establish attribution.
 
-A compatible change keeps the attempt message while relinquishing the prior source and cancelling AUTO ownership as for manual takeover. Partial, clamped or uncertain changes use neutral `FUEL REQUEST CHANGED`. Divergent edits retain normal takeover, including a raw edit within a displayed litre. No input stream identifies the author of a coincident edit. Ordered expectations expire, are consumed or are retired on conflicting evidence, other fuel operations, DATA or standby cancellation, reset and authority changes. Free-form fuel/clear macros invalidate typed attribution and retain their separate positive-ID authority. A concurrent typed adjustment or DEV press is refused while the other is sending. Legacy shared admission and existing one-way MAX exclusivity remain separate.
+A compatible change keeps the attempt message while relinquishing the prior source and cancelling AUTO ownership as for manual takeover. Partial, clamped or uncertain changes use neutral `FUEL REQUEST CHANGED`. Divergent edits retain normal takeover, including a raw edit within a displayed litre. No input stream identifies the author of a coincident edit. Ordered expectations expire, are consumed or are retired on conflicting evidence, other fuel operations, DATA or manual standby selection, reset and authority changes. Free-form fuel/clear macros invalidate typed attribution and retain their separate positive-ID authority. A concurrent typed adjustment or DEV press is refused while the other is sending. Legacy shared admission and existing one-way MAX exclusivity remain separate.
 
 ## One-way MAN MAX
 
@@ -179,7 +189,7 @@ The selected numeric source needs a measured, current sample with matching DATA 
    - all pit/fuel/tyre/custom feedback severity classification is centralized in `PitCommandEngine` (dash consumers should not parse text for behavior).
 5. Maintain Pit Fuel Control ownership rules:
    - AUTO can cancel on external requested-fuel or MFD-enable edges,
-   - lifecycle resets (`IsOnTrackCar` edges, iRacing AutoFuel ownership, offline suppression) force inert/disarmed safety state.
+   - lifecycle resets (`IsOnTrackCar` edges, iRacing AutoFuel ownership, session suppression) force inert/disarmed safety state.
 6. Maintain Tyre Control enforcement:
    - OFF sends one clear command (`#cleartires$`) and uses settle-hold before reconciliation,
    - DRY sends one combined command (`#t tc 0$`),
@@ -257,8 +267,8 @@ An armed AUTO fuel controller continues to use its committed source during a man
   - `OFF -> MAN` explicitly sends MFD refuel ON (`#fuel$`) and then mirrors MAN truth (`Source=STBY`, AUTO disarmed);
   - OFF is a hard guard: `SourceCycle`/`SetPush`/`SetNorm`/`SetSave` send nothing and hold `OFF STBY`;
   - DATA actions (`SetDataLive`, `SetDataPlan`, `CycleData`, and legacy `SetPlan`) never send fuel commands; they publish `FUEL DATA <LIVE|PLAN>` and force `SOURCE=STBY`;
-  - `MAN -> AUTO`: `PUSH`/`NORM`/`SAVE` send immediately and arm AUTO on success with `AUTO REFUEL SET <SRC> X L` feedback; `STBY` enters `AUTO STBY` with no send and `AUTO REFUEL STBY` feedback;
-  - `AUTO -> OFF` always attempts explicit raw OFF command `#-fuel$`; on send failure AUTO remains unchanged, on success exits AUTO and mirrors OFF truth with `FUEL OFF SENT` feedback;
+  - `MAN -> AUTO` arms a supported committed source locally. STBY stays parked. See [Fuel AUTO](#fuel-auto).
+  - Leaving AUTO cancels local authority and returns to STBY with native MAN/OFF truth. Only the separate manual fuel control changes the native selector.
   - AUTO source sends (`SourceCycle`/`SetPush`/`SetNorm`/`SetSave`) use AUTO feedback wording (`AUTO REFUEL SET <SRC> X L`) and AUTO over-space wording (`AUTO FUEL <requested>L >MAX`), while MAN over-space wording is `<SRC> <requested>L >MAX SENT`;
   - Source cycle order is `STBY -> NORM -> PUSH -> SAVE -> STBY` in both MAN and AUTO; landing on `STBY` is a no-send parked state.
   - diagnostics-only instrumentation now logs every action-path early return reason before returning; command payload semantics remain unchanged.

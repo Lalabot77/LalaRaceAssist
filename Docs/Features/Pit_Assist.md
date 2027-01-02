@@ -111,13 +111,10 @@ MAX needs an explicit restriction of at least 1%. If telemetry precision leaves 
 Pit Fuel Control behavior notes for these bindings:
 - `LalaLaunch.Pit.FuelSetMax` is now a true transport toggle: press sequence alternates **MAX**, **ZERO**, **MAX**, **ZERO** ...
 - Full-tank short-circuit only applies to the MAX phase; ZERO phase still sends (so a full tank does not block `#fuel 0.01`).
-- `LalaLaunch.Pit.FuelControl.ModeCycle` now uses explicit raw fuel command ownership (no internal fuel-toggle semantics):
-  - `OFF -> MAN` explicitly sends refuel ON (`#fuel$`) and then mirrors `MAN STBY`,
-  - `MAN -> AUTO` enters plugin AUTO ownership,
-  - `AUTO -> OFF` attempts explicit `#-fuel$`; successful send exits AUTO, failed send leaves AUTO unchanged.
-- AUTO entry send behavior:
-  - entering AUTO from `PUSH`/`NORM`/`SAVE` sends immediately and arms AUTO only on successful send,
-  - entering AUTO from `STBY` remains disarmed (`FUEL AUTO STBY`) until a live source is selected.
+- **CORE 033F candidate** · Use `LalaLaunch.Pit.FuelControl.ModeCycle` to change fuel mode.
+  - From OFF, an eligible press still requests refuel ON. Check the native selection.
+  - From MAN, AUTO arms the selected valid strategy without repeating its request. Expect an automatic update only on a later eligible lap crossing with a changed target. AUTO STBY is parked.
+  - To stop AUTO, press once while AUTO is shown. Check STBY and the native Add amount. MAN means refuelling is still selected. OFF means it is unchecked. Cancelling AUTO leaves both the amount and checkbox alone, even when command authority is unavailable.
 - OFF hard guard:
   - while effective mode is `OFF`, source actions (`SourceCycle`, `SetPush`, `SetNorm`, `SetSave`) do not send `#fuel` commands and remain `OFF STBY`.
 - DATA/SOURCE contract:
@@ -135,7 +132,7 @@ Pit Fuel Control behavior notes for these bindings:
   - AUTO cancels to `STBY` (with `AutoArmed=false`) when iRacing AutoFuel is active,
   - outside AUTO, external mirror events publish `REFUEL SET OFF BY MFD`, `REFUEL SET ON BY MFD`, or `FUEL CHANGED BY MFD` and mirror to OFF/MAN STBY,
   - MAN-owned Fuel Control sends are tracked and consumed as owned mirror echoes so delayed telemetry does not trigger false external-takeover resets,
-  - Offline Testing suppresses Pit Fuel Control to inert `STBY` with mode still derived from MFD truth,
+  - a verified local driver in Offline Testing can still adjust fuel and tyres without a calculated target,
   - any `Telemetry.IsOnTrackCar` edge (`false -> true` or `true -> false`) resets to `Source=STBY` + `AutoArmed=false` without forcing plugin-owned `OFF`/`MAN`.
 - In `AUTO`, explicitly selecting `PUSH`, `NORM`, or `SAVE` immediately sends and keeps AUTO armed on successful send.
 

@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+CORE 033F · [Fuel mode](../Features/Pit_Assist.md#other-fuel-bindings) retains the existing binding and tooltips. ARMED and CANCELLED are command feedback. After cancellation MAN means the native refuel box is still checked.
+
 Racing DEV · [Pit Debrief on restart](Racing_DEV_023A.md) uses the existing pending and final wording. No tooltip, control or binding changes.
 
 Racing DEV · LIVE car and track can appear at Go to Grid before a driver sample. A temporary session has no restart recovery. SimHub Replay can show calculated values without permanent learning. No new control, binding or tooltip string.

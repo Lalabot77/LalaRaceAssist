@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+CORE 033F · ModeCycle receipt can report local `AUTO REFUEL ARMED`, `AUTO REFUEL STBY` or `AUTO REFUEL CANCELLED` feedback without a raw attempt. Look for `Pit.FuelControl.AutoUpdate` only on eligible changed lap targets. A withdrawn in-flight post can produce the existing transport abort diagnostic. Check for submit before inferring an attempt. [Fuel AUTO](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#fuel-auto).
+
 034C · The [relative echo checks](../../Tools/Command025/Relative034.md) distinguish a compatible native representation from a divergent edit. The existing send log records an attempt only. No new log events.
 
 CORE 033E · Correlate `Pit.FuelControl.ApplyMaxZero` raw attempts and `FuelAdd1`, `FuelRemove1`, `FuelAdd10`, `FuelRemove10` with [request state](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#confirmed-max-and-zero) and native Add. A compatible change leaves SENT alone. Ambiguous changes can publish `FUEL REQUEST CHANGED`. Inspect the six MaxZero properties for denials and pending operations. A disabled press need not reach the sender. No per-poll logging added.

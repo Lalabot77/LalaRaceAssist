@@ -40,6 +40,8 @@ def build(out):
                  'this.AddAction("Pit.FuelControl.ApplyMaxZero", (a, b) => PitFuelControlApplyMaxZero());',
                  'this.AddAction("Pit.FuelAdd", (a, b) => PitFuelAdd1());',
                  'this.AddAction("Pit.FuelRemove", (a, b) => PitFuelRemove1());',
+                 'this.AddAction("Pit.FuelControl.ModeCycle", (a, b) => PitFuelControlModeCycle());',
+                 'this.AddAction("Pit.FuelControl.SourceCycle", (a, b) => PitFuelControlSourceCycle());',
                  'this.AddAction("Pit.FuelControl.SetPush", (a, b) => PitFuelControlSetPush());',
                  'this.AddAction("Pit.ToggleAutoFuel", (a, b) => PitToggleAutoFuel());',
                  'this.AddAction("Pit.FuelControl.SetMax", (a, b) => PitFuelControlSetMax());']:
@@ -66,8 +68,8 @@ def build(out):
             code = once(code, "using Stopwatch = System.Diagnostics.Stopwatch;", "using Stopwatch = LaunchPlugin.Clock;")
         if name == "PitCommandEngine":
             # Insert a scheduler boundary between characters outside the authority lock.
-            code = once(code, "                if (!Authority.RunWhileCurrent(generation, () => PostMessage(",
-                        "                Probe.BeforeCharacter();\n                if (!Authority.RunWhileCurrent(generation, () => PostMessage(")
+            code = once(code, "                if (!PostWhileCurrent(() => PostMessage(",
+                        "                Probe.BeforeCharacter();\n                if (!PostWhileCurrent(() => PostMessage(")
             # Keep the window call, each gate, key pair, loop, submit and confirmation.
             start = code.index("        private static bool TryResolveIracingMainWindow(")
             end = code.index("        internal void PublishFailure(", start)
@@ -87,7 +89,8 @@ def build(out):
     }
 }
 """
-            if code.count("Thread.Sleep(") != 4 or code.count("Authority.RunWhileCurrent(") != 4:
+            if (code.count("Thread.Sleep(") != 4 or code.count("Authority.RunWhileCurrent(") != 1
+                    or code.count("PostWhileCurrent(() =>") != 4):
                 raise ValueError("Review stages")
             code = code.replace("using System.Windows.Forms;", "").replace("Thread.Sleep(", "Probe.Wait(")
         if any(token in code for token in ["user32", "DllImport", "extern bool", "SendInput(", "Process.Get"]):

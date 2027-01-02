@@ -397,7 +397,8 @@ namespace LaunchPlugin
 
         // Capture before logging, configuration or snapshot reads. An offline
         // configuration press can never become a send when telemetry returns.
-        private bool TryPreparePitAction(out Func<string, string, string, bool> send, out Func<bool> stillCurrent, bool automatic = false)
+        private bool TryPreparePitAction(out Func<string, string, string, bool> send, out Func<bool> stillCurrent, bool automatic = false,
+            PitCommandStage stage = null)
         {
             int? generation = _driverAuthority.CommandGeneration();
             stillCurrent = () => generation.HasValue && _driverAuthority.CommandGeneration() == generation;
@@ -405,7 +406,7 @@ namespace LaunchPlugin
             {
                 if (!generation.HasValue) return false;
                 bool Dispatch() => _pitCommandEngine.ExecuteRawPitCommand(action, raw, feedback,
-                    ResolvePitCommandTransportMode(), generation.Value);
+                    ResolvePitCommandTransportMode(), generation.Value, stage: stage);
                 return action.StartsWith("Pit.FuelControl.", StringComparison.Ordinal)
                     ? _pitFuelControlEngine.Requests.Other(Dispatch) : Dispatch();
             };
@@ -416,16 +417,23 @@ namespace LaunchPlugin
 
         public void PitFuelControlSourceCycle()
         {
-            if (!TryPreparePitAction(out var send, out var stillCurrent)) return;
+            bool cancelled = _pitFuelControlEngine.TryCancelAuto(standbyOnly: true);
+            Func<string, string, string, bool> send = null;
+            Func<bool> stillCurrent = null;
+            if (!cancelled && !TryPreparePitAction(out send, out stillCurrent)) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlSourceCycle action received");
-            _pitFuelControlEngine.SourceCycle(send, stillCurrent);
+            if (!cancelled) _pitFuelControlEngine.SourceCycle(send, stillCurrent);
         }
 
         public void PitFuelControlModeCycle()
         {
-            if (!TryPreparePitAction(out var send, out var stillCurrent)) return;
+            // Local surrender must work even when no command ticket can be issued.
+            bool cancelled = _pitFuelControlEngine.TryCancelAuto();
+            Func<string, string, string, bool> send = null;
+            Func<bool> stillCurrent = null;
+            if (!cancelled && !TryPreparePitAction(out send, out stillCurrent)) return;
             SimHub.Logging.Current.Info("[LalaPlugin:PitFuelControl] PitFuelControlModeCycle action received");
-            _pitFuelControlEngine.ModeCycle(send, stillCurrent);
+            if (!cancelled) _pitFuelControlEngine.ModeCycle(send, stillCurrent);
         }
 
         public void PitFuelControlSetMax()
@@ -642,9 +650,9 @@ namespace LaunchPlugin
                 () => ReadFuelNumber(PluginManager, EngineerContext.T + "PitSvFuel", out _), Dispatch);
         }
 
-        private Func<string, string, string, bool> PrepareAutomaticPitSender()
+        private Func<string, string, string, bool> PrepareAutomaticPitSender(PitCommandStage stage = null)
         {
-            return TryPreparePitAction(out var send, out _, automatic: true) ? send : null;
+            return TryPreparePitAction(out var send, out _, automatic: true, stage: stage) ? send : null;
         }
 
         private bool SendPitFuelToggleCommand()

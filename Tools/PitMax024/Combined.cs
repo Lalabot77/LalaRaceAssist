@@ -258,21 +258,21 @@ namespace LaunchPlugin
             control.SetNorm();
             Check(Attempts.Count == 2 && Attempts[1] == "#fuel 2", "fresh DATA fallback");
             control.ModeCycle();
-            Check(control.AutoArmed && Attempts.Count == 3, "armed");
+            Check(control.AutoArmed && Attempts.Count == 2, "armed without another submission");
             Poll(28, 0);
             control.OnLapCross();
             Check(control.TargetText == "N/A", "unavailable target shown");
             control.SetSave();
             control.SourceCycle();
-            Check(Attempts.Count == 3 && control.AutoArmed && control.Source == PitFuelControlSource.Norm,
+            Check(Attempts.Count == 2 && control.AutoArmed && control.Source == PitFuelControlSource.Norm,
                 "unsupported AUTO and selection preserve committed source");
             Level(25);
             control.OnLapCross();
-            Check(Attempts.Count == 4 && Attempts[3] == "#fuel 5", "new crossing");
+            Check(Attempts.Count == 3 && Attempts[2] == "#fuel 5", "new crossing");
             _engineer.Current.Received = 0;
             Check((long)Get("Revision") == 0 && (string)Get("State") == "STALE", "expired");
             control.OnLapCross();
-            Check(Attempts.Count == 4, "no stale command");
+            Check(Attempts.Count == 3, "no stale command");
             InvalidateGuidance("STALE");
             _engineer.Current = _fuelFrame = Driver();
             Check((long)Get("Revision") == 0, "no resurrection");

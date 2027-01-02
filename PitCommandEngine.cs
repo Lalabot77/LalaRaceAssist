@@ -9,7 +9,11 @@ using System.Windows.Forms;
 namespace LaunchPlugin
 {
     // Capture before AUTO reads its inputs, just as a manual action does.
-    internal delegate Func<string, string, string, bool> PreparePitSender();
+    internal delegate Func<string, string, string, bool> PreparePitSender(PitCommandStage stage = null);
+
+    // An automatic controller may withdraw its own permission independently
+    // of the driver's ticket. Only the immediate post runs inside this guard.
+    internal delegate bool PitCommandStage(Func<bool> post);
 
     internal enum PitCommandAction
     {
@@ -164,7 +168,7 @@ namespace LaunchPlugin
         }
 
         public bool ExecuteRawPitCommand(string actionName, string rawCommandText, string feedbackLabel, PitCommandTransportMode transportMode,
-            int? expectedGeneration = null, bool exclusive = false)
+            int? expectedGeneration = null, bool exclusive = false, PitCommandStage stage = null)
         {
             int? generation = ReadAuthority();
             if (!generation.HasValue || (expectedGeneration.HasValue && generation != expectedGeneration)) return false;
@@ -182,8 +186,9 @@ namespace LaunchPlugin
             string transportUsed;
             string reason;
             string fallbackFrom;
-            bool transportAttempted = TryInjectChatCommand(generation.Value, normalized, transportMode, out transportUsed, out reason, out fallbackFrom, exclusive: exclusive);
-            if (ReadAuthority() != generation) return false;
+            bool transportAttempted = TryInjectChatCommand(generation.Value, normalized, transportMode,
+                out transportUsed, out reason, out fallbackFrom, exclusive: exclusive, stage: stage);
+            if (ReadAuthority() != generation || (stage != null && !stage(() => true))) return false;
             if (!transportAttempted)
             {
                 PublishFailure(MapTransportFailureReason(reason));
@@ -464,7 +469,8 @@ namespace LaunchPlugin
         // chat characters with another send. No command waits or gets queued on contention.
         private readonly ReaderWriterLockSlim _dispatch = new ReaderWriterLockSlim(LockRecursionPolicy.SupportsRecursion);
 
-        private bool TryInjectChatCommand(int generation, string command, PitCommandTransportMode transportMode, out string transportUsed, out string reason, out string fallbackFrom, bool exclusive = false)
+        private bool TryInjectChatCommand(int generation, string command, PitCommandTransportMode transportMode,
+            out string transportUsed, out string reason, out string fallbackFrom, bool exclusive = false, PitCommandStage stage = null)
         {
             transportUsed = "none";
             reason = "unknown";
@@ -491,7 +497,7 @@ namespace LaunchPlugin
             }
             try
             {
-                return TryPostMessageChatCommand(generation, command, out reason, out _);
+                return TryPostMessageChatCommand(generation, command, out reason, out _, stage);
             }
             finally
             {
@@ -500,8 +506,11 @@ namespace LaunchPlugin
             }
         }
 
-        private bool TryPostMessageChatCommand(int generation, string command, out string reason, out bool chatStateMutated)
+        private bool TryPostMessageChatCommand(int generation, string command, out string reason, out bool chatStateMutated, PitCommandStage stage)
         {
+            bool PostWhileCurrent(Func<bool> post) =>
+                Authority.RunWhileCurrent(generation, () => stage == null ? post() : stage(post));
+
             chatStateMutated = false;
             IntPtr iracingWindow;
             if (!TryResolveIracingMainWindow(out iracingWindow, out reason))
@@ -518,7 +527,7 @@ namespace LaunchPlugin
             bool chatOpenSucceeded = false;
 
             preCloseAttempted = true;
-            if (Authority.RunWhileCurrent(generation, () => PostVirtualKey(iracingWindow, Keys.Escape)))
+            if (PostWhileCurrent(() => PostVirtualKey(iracingWindow, Keys.Escape)))
             {
                 preCloseSucceeded = true;
                 chatStateMutated = true;
@@ -526,7 +535,7 @@ namespace LaunchPlugin
 
             Thread.Sleep(12);
             chatOpenAttempted = true;
-            if (!Authority.RunWhileCurrent(generation, () => PostVirtualKey(iracingWindow, Keys.T)))
+            if (!PostWhileCurrent(() => PostVirtualKey(iracingWindow, Keys.T)))
             {
                 reason = "postmessage-open-chat-failed";
                 SimHub.Logging.Current.Warn($"[LalaPlugin:PitCommand] transport=postmessage abort=true reason={reason} pre-close-attempted={preCloseAttempted} pre-close-succeeded={preCloseSucceeded} chat-open-attempted={chatOpenAttempted} text-send-attempted={textSendAttempted} submit-attempted={submitAttempted}");
@@ -540,7 +549,7 @@ namespace LaunchPlugin
             textSendAttempted = true;
             foreach (char c in command)
             {
-                if (!Authority.RunWhileCurrent(generation, () => PostMessage(iracingWindow, WmChar, (IntPtr)c, IntPtr.Zero)))
+                if (!PostWhileCurrent(() => PostMessage(iracingWindow, WmChar, (IntPtr)c, IntPtr.Zero)))
                 {
                     reason = "postmessage-char-failed";
                     SimHub.Logging.Current.Warn($"[LalaPlugin:PitCommand] transport=postmessage abort=true reason={reason} pre-close-attempted={preCloseAttempted} pre-close-succeeded={preCloseSucceeded} chat-open-attempted={chatOpenAttempted} text-send-attempted={textSendAttempted} submit-attempted={submitAttempted}");
@@ -552,7 +561,7 @@ namespace LaunchPlugin
 
             Thread.Sleep(12);
             submitAttempted = true;
-            if (!Authority.RunWhileCurrent(generation, () => PostVirtualKey(iracingWindow, Keys.Enter)))
+            if (!PostWhileCurrent(() => PostVirtualKey(iracingWindow, Keys.Enter)))
             {
                 reason = "postmessage-submit-failed";
                 SimHub.Logging.Current.Warn($"[LalaPlugin:PitCommand] transport=postmessage abort=true reason={reason} pre-close-attempted={preCloseAttempted} pre-close-succeeded={preCloseSucceeded} chat-open-attempted={chatOpenAttempted} text-send-attempted={textSendAttempted} submit-attempted={submitAttempted}");

@@ -40,9 +40,10 @@ def build(tmp):
             # Remove all native helpers up to the failure mapper, leaving feedback intact.
             end = src.index('        internal void PublishFailure', start)
             src = src[:start] + """
-        private bool TryPostMessageChatCommand(int epoch, string command, out string reason, out bool changed)
+        private bool TryPostMessageChatCommand(int epoch, string command, out string reason, out bool changed, PitCommandStage stage)
         {
             changed = false;
+            if (stage != null && !stage(() => true)) { reason = "cancelled"; return false; }
             return Fixture.Post(epoch, command, out reason);
         }
 """ + src[end:]
