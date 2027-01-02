@@ -150,6 +150,69 @@ def exercise(browser, checks, before, out):
     assert js('integrityData(run)')==live_report['integrity']
     print('PASS · rendered live update, retained drafts, manual-only criterion, summary, review and recovery')
 
+    first=p.locator('[data-preview="0"]')
+    # A manual point does not need a file. Explicit conflicts still matter.
+    mixedlib=deepcopy(monitor)
+    mixedlib['cards'][0]['points'].insert(0,deepcopy(manual))
+    if out:(out/'mixed.json').write_text(json.dumps(mixedlib,indent=2)+'\n')
+    observed=[]
+    mixed_records=[]
+    for sample in (False,True):
+        candidate=deepcopy(mixedlib)
+        if sample:
+            candidate['cards'][0]['points'][0]['condition']=dict(key='demo',unit='s',target=2,tolerance=0,sample=2,maxAgeSec=4)
+        start(candidate)
+        click('ack')
+        if sample:click('sample')
+        else:
+            el('actual').fill('Display text confirmed by driver')
+            click('pass','next')
+        assert result()=='PASS' and js('run.audit.items.size===0')
+        expect(first).to_contain_text('✓')
+        click('review')
+        batch('on-close')
+        assert result()=='PASS'
+        link()
+        assert result()=='PASS'  # unrelated, unflagged optional evidence
+        link('a:1',conflict=True)
+        observed.append(result())
+        assert js('integrityData(run).attempts[0].reviewed')=='PASS'
+        if not sample:shot('manual-conflict')
+        mixed_records.append(json.loads(save('json')))
+        link('p:observation',conflict=True)
+        observed.append(result())
+        link('p:monitor',conflict=True)
+        assert result()=='PASS'  # a different point's unresolved issue
+        link(None)
+        assert result()=='PASS'
+        click('back')
+        expect(first).to_contain_text('✓')
+    for required in (True,False):
+        candidate=deepcopy(mixedlib)
+        candidate['cards'][0]['points'][0]['ack']=required
+        start(candidate)
+        click('inconclusive','next','review')
+        batch('on-close')
+        link()
+        revise('PASS')
+        observed.append(result())
+        assert js('integrityData(run).attempts[0].reviewed')=='PASS'
+        if required:mixed_records.append(json.loads(save('json')))
+    print('Mixed · manual attempt/point, sample attempt/point, required/optional ACK',observed)
+    assert observed==['INCONCLUSIVE']*5+['PASS']
+    prior=json.loads((ROOT/'fixtures/old-mixed.json').read_text())
+    assert prior['integrity']['supported']['PASS']==1
+    mixed_records.append(prior)
+    for portable in mixed_records:
+        load(portable)
+        expect(el('integrity')).to_contain_text('Supported now · PASS 0')
+        assert js('run.events.slice(0,-1)')==portable['events']
+        assert js('integrityData(run).attempts[0].reviewed')=='PASS'
+        click('back')
+        expect(first).to_contain_text('?')
+    print('PASS · manual observation without files, explicit and unrelated conflicts, required and optional ACK, mixed portable history')
+
+
     old=json.loads((ROOT/'fixtures/old-reviewed.json').read_text())
     load(old)
     expect(el('integrity')).to_contain_text('outside window')

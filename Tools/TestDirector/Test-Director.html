@@ -1005,9 +1005,11 @@ function restore(obj,recovery=false){
  // Validate the old aggregate against its original rules, then discard it.
  // Every display, fresh export and checkpoint reads the current projection.
  if(obj.integrity?.policy==='004EC'&&replayMode(s)){
-  rebuilt.integrity=integrityData(s,true);
+  rebuilt.integrity=integrityData(s,'004EC');
   rebuilt.analysis.late=lateRecords(s,false,true);
  }
+ if(obj.integrity?.policy==='004EE'&&!Object.hasOwn(obj.integrity,'revision')&&replayMode(s))
+  rebuilt.integrity=integrityData(s,'004EE');
  // Initial 004EA demonstration stored the same ledger without a derived analysis index.
  if(!Object.hasOwn(obj,'analysis'))delete rebuilt.analysis;
  if(!Object.hasOwn(obj,'integrity')&&!s.events.some(e=>e.type==='JUDGE'&&e.data.policy)){
@@ -2247,15 +2249,18 @@ function lateRecords(s,legacy=false,previous=false){
  return ids;
 }
 // A review changes a decision, never the field, clock, scope or proof it requires.
-function passRequirement(s,a,c,decision,revision){
- if(!c)return ''; // The operator's own observation is the manual criterion.
- if(!c.op)return a.result==='PASS'?'':'No passing synthetic sample for this attempt';
- if(a.ackAt===null)return 'Required acknowledgement missing';
+function passRequirement(s,a,p,decision,revision){
+ const c=p.condition;
+ if(p.ack&&a.ackAt===null)return 'Required acknowledgement missing';
  for(const item of s.audit.items.values()){
   const link=item.link;
-  if(link?.point===a.point&&(link.attempt===null||link.attempt===a.id)&&item.conflict)
+  if(link?.point!==a.point||link.attempt!==null&&link.attempt!==a.id)continue;
+  if(link.contradicts||c?.op&&item.conflict)
    return 'Unresolved contradiction · '+item.id+' linked to '+targetName(link);
  }
+ // Observation and sample criteria do not require any file.
+ if(!c)return '';
+ if(!c.op)return a.result==='PASS'?'':'No passing synthetic sample for this attempt';
  if(!s.scan?.ready)return 'Required evidence missing or incomplete · select a sealed source';
  const verdict=assess(s,false,a);
  if(verdict.result!=='PASS')return verdict.reason;
@@ -2271,12 +2276,13 @@ function passRequirement(s,a,c,decision,revision){
  return '';
 }
 // Historical projections are reconstructed only to validate older files.
-function integrityData(s,previous=false){
+function integrityData(s,oldPolicy=''){
+ const previous=oldPolicy==='004EC';
  const late=new Set(lateRecords(s,false,previous).map(x=>x.attempt));
  const decisions=new Map(s.events.filter(e=>e.type==='JUDGE').map(e=>[e.attempt,e.data]));
  const attempts=s.attempts.map(a=>{
   const d=decisions.get(a.id),reviewed=lastVerdict(s,a.id)||'OUTSTANDING';
-  const c=s.card.points.find(p=>p.id===a.point).condition;
+  const p=s.card.points.find(p=>p.id===a.point),c=p.condition;
   const mark=c?.op==='mark';
   const warnings=[];
   if(s.incompatible?.[a.id])warnings.push(s.incompatible[a.id]);
@@ -2292,7 +2298,9 @@ function integrityData(s,previous=false){
    warnings.push('Unsupported MARK claim · no causal authority');
   if(!previous&&reviewed==='PASS'&&!warnings.length){
    const revision=s.audit.revisions.findLast(r=>r.attempt===a.id);
-   const gap=passRequirement(s,a,c,d,revision);
+   // Reconstruct the first draft only when checking its stored index on import.
+   const gap=oldPolicy==='004EE'&&!c?.op?
+    (c&&a.result!=='PASS'?'No passing synthetic sample for this attempt':''):passRequirement(s,a,p,d,revision);
    if(gap)warnings.push('Evidence required · '+gap);
   }
   const supported=warnings.length&&reviewed==='PASS'?'INCONCLUSIVE':reviewed;
@@ -2303,7 +2311,7 @@ function integrityData(s,previous=false){
  const latest=new Map(attempts.map(a=>[a.point,a]));
  const points=enabled(s).map(p=>latest.get(p.id)||{point:p.id,original:'OUTSTANDING',reviewed:'OUTSTANDING',supported:'OUTSTANDING',warnings:[]});
  const totals=k=>Object.fromEntries([...verdicts,'OUTSTANDING'].map(v=>[v,points.filter(p=>p[k]===v).length]));
- return {policy:previous?'004EC':'004EE',attempts,original:totals('original'),reviewed:totals('reviewed'),supported:totals('supported'),
+ return {policy:previous?'004EC':'004EE',...(!oldPolicy?{revision:2}:{}),attempts,original:totals('original'),reviewed:totals('reviewed'),supported:totals('supported'),
   outstanding:points.filter(p=>p.supported!=='PASS'||p.warnings.length).map(p=>p.point)};
 }
 function totalsText(t){

@@ -1,0 +1,50 @@
+{
+  "schema": "lala.library/2",
+  "cards": [
+    {
+      "id": "mixed-observation",
+      "revision": 1,
+      "title": "Manual observation and Monitor",
+      "description": "SYNTHETIC \u00b7 operator observation followed by a recorded check",
+      "replay": {
+        "session": "practice-17",
+        "generation": "segment-1"
+      },
+      "points": [
+        {
+          "id": "observation",
+          "title": "Driver check",
+          "instruction": "Record the display text",
+          "expected": "Driver observes the selected display",
+          "enabled": true,
+          "initial": "SYNTHETIC \u00b7 offline observation",
+          "ack": true,
+          "limitSec": 0,
+          "condition": null
+        },
+        {
+          "id": "monitor",
+          "title": "Monitor message",
+          "enabled": true,
+          "instruction": "Check monitor message",
+          "initial": "SYNTHETIC \u00b7 use only the selected replay files.",
+          "expected": "Observe the recorded caution.",
+          "ack": true,
+          "limitSec": 0,
+          "condition": {
+            "op": "event",
+            "source": "MonitorSystem",
+            "key": "CAUTION \u00b7 Fuel",
+            "unit": "event",
+            "target": "CHECK FUEL DATA",
+            "tolerance": 0,
+            "maxAgeSec": 4,
+            "from": "2027-01-01T10:00:20.000Z",
+            "until": "2027-01-01T10:00:24.000Z",
+            "durationSec": 0
+          }
+        }
+      ]
+    }
+  ]
+}
