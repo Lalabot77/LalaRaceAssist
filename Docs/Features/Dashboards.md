@@ -1,5 +1,7 @@
 # Dashboards
 
+[Strategy 020F review copy](../Reviews/Strategy_020F/README.md) keeps the fuel widget and marks excess separately. TANK Δ is the balance on board. EST. FUEL Δ includes supported future fuel. A grey MAX/ZERO tile offers no action.
+
 Use the [007C DEV review copies](../Reviews/2027-01-02_DASH_007C/README.md) for driver handover and Strategy Pit requalification. The two Strategy 008B H2H pages keep their own returns. A missing service estimate can show a dash while box timing remains available. Preserve local changes before any supervised comparison.
 
 [H2H review packages](../Reviews/2027-01-02_H2H_DASH_007A/README.md) carry 007A DEV in the title. Use the Strategy 008B derivative for pit compatibility review. The original Strategy derivative is a comparison copy. Keep the Engineer forks paired with their respective plugin candidates.

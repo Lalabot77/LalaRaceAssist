@@ -1,5 +1,7 @@
 # Quick Start
 
+The [020F Strategy review](Reviews/Strategy_020F/README.md) contains live action identifiers. Keep the installed package during normal setup.
+
 The [007C dashboard copies](Reviews/2027-01-02_DASH_007C/README.md) are review assets. Keep your installed dashboards and customisations during normal setup.
 
 **Racing DEV** · At Go to Grid, check the detected car, track and profile in **Strategy → LIVE**. Fresh fuel use and pace need driving evidence. A simulator playback flag can be present in the menu. [Connected checks](Internal/Racing_DEV_030C.md#connected-checks).

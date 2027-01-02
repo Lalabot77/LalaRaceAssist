@@ -1,3 +1,7 @@
+## STRATEGY 020F — Service Display Contract and Dashboard Reconciliation (#1074)
+
+Both user-facing and internal, review copy only. [020F](../Reviews/Strategy_020F/README.md) separates the capacity warning, measured addition, intent and selected margin. The three Pit routes consume confirmed MAX/ZERO. No production package, DLL, policy or deployment change.
+
 ## DASH 007C — Native Qualification Defect Corrections (#1071 / #904)
 
 Both user-facing and internal, review copies only. [Evidence and Windows card](../Reviews/2027-01-02_DASH_007C/README.md). Show only the confirmed local driver in the centre, use a native 848 × 432 Strategy wrapper, qualify GameRunning and retain first-stall and split-final witnesses. Adjusted Driver heading and Original Strategy mode gates. Preserved gap formulas, commands, separate Engineer lines, production archives and plugin.
