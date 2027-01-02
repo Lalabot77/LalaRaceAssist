@@ -1,5 +1,15 @@
 # Race Engineer
 
+## 004O · Outstanding save outcomes
+
+[Operator steps](../Features/Race_Engineer_Guide.md#check-the-save-outcome) · [Regression cases](../../Tools/Engineer004L/Cases.cs.txt) · dependent draft on #1081.
+
+EngineerSession keeps the latest report and other edit messages. Alongside these it counts pending, refused and failed requests by fixed operation label. Each queued notice captures its own label and, for reports, the original fuel quantity. Its writer continuation settles its count under the session lock. FIFO order means the latest pending quantity remains current until its count reaches zero. The session keeps only counters and last quantities per label. Automatic saves leave this summary alone.
+
+The WPF view shows the summary across tabs. ACKNOWLEDGE presents the review token from the displayed summary to the session. A new failure or refusal invalidates that token. A current acknowledgement clears refused and failed counts only. It cannot complete pending requests, retry a write, clear warnings or change the latest individual outcomes. Opening a new event or withdrawing protected history clears the summary and review token along with the earlier notices. The summary is transient and carries no authority. The storage protocol, order, eligibility checks and independent proofs are unchanged.
+
+Run the extended 004L suite in both roles. Its isolated notice test covers a failure followed by success without resuming a stopped store. Verify the compiled view separately, including concurrent completions and acknowledgement between refreshes.
+
 ## 004L · Authority continuity and save feedback
 
 [Operator guidance](../Features/Race_Engineer_Guide.md#check-the-save-outcome) · [Portable regression](../../Tools/Engineer004L/run.py) · dependent draft on [#1078](https://github.com/Lalabot77/LalaRaceAssist/pull/1078).

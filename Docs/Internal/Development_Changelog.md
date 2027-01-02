@@ -1,3 +1,9 @@
+## ENGINEER 004O — Persistent Operation Outcome Visibility (#1034, #1081, #881)
+
+User-facing · Race Engineer keeps [outstanding save counts](../Features/Race_Engineer_Guide.md#check-the-save-outcome) visible across tabs. Review refusals and failures independently of the latest report or edit. ACKNOWLEDGE leaves pending work and storage warnings in place.
+
+Internal · Bounded session counts retain the last fuel quantity per outcome. Stale acknowledgement and old session completion are isolated. Extended outcome and WPF regression controls. No storage, authority, transport, export or calculation changes.
+
 ## ENGINEER 004L — Authority Continuity and Truthful Persistence Feedback (#1034 #1078 #881)
 
 User-facing · [Check the save outcome](../Features/Race_Engineer_Guide.md#check-the-save-outcome) separately from local fuel confirmation. The plugin shows the last fuel request and other edits separately. Protected Follow stops when its authority changes. Independent live monitoring continues when the current observations qualify.

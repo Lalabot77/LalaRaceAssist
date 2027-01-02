@@ -2,7 +2,7 @@
 
 ## Joining a race in progress
 
-**004L review candidate · Race Engineer → Race Plan in the plugin.** The live plugin can preview a late start. It has no qualified CORE 026 admission provider, so the protected START, RESUME and Undo steps below are for offline qualification only. Keep a separate crew log. No tablet action starts a recording.
+**004O review candidate · Race Engineer → Race Plan in the plugin.** The live plugin can preview a late start. It has no qualified CORE 026 admission provider, so the protected START, RESUME and Undo steps below are for offline qualification only. Keep a separate crew log. No tablet action starts a recording.
 
 |What you see|What to do|What it means|
 |---|---|---|
@@ -32,7 +32,11 @@
 |Failed · verify history|The final result is uncertain. Stop edits and [preserve the evidence](#3--application-or-storage-failure). Never repeat an uncertain operation.|
 |Session only · not saved|Keep an independent record. The change is available locally without a write.|
 
-A new fuel report replaces the previous report message. Other edits and automatic observations cannot change its outcome. If history becomes unavailable, check the hold or **Unsaved** warning before considering any further action.
+The latest report and the latest other edit each have their own message. Check the strip at the bottom of Race Engineer on any tab. It counts pending requests and keeps refused and failed counts by operation until you acknowledge them. For fuel reports, each count shows the last quantity in that state. A newer **Committed** message can appear alongside an earlier refusal. A later observation may save the same values without changing that refusal.
+
+1. Check each affected operation against your crew notes. Keep independent records of pending requests. For a failure or **Unsaved**, stop editing and preserve the evidence.
+2. Choose **ACKNOWLEDGE** when you have reviewed all the displayed problems. It clears only those counts. Pending requests, the latest individual messages and independent history warnings remain. If another problem arrived during review, check the updated counts before trying again.
+3. Treat the counts as local to this session. Leaving the tab preserves them. Withdrawal of protected history or opening another session clears them. An empty strip after reopening proves nothing about the previous writes. Check the event, entry and verified history before proceeding.
 
 ## When history is held
 

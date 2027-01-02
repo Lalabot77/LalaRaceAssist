@@ -1,5 +1,7 @@
 # Plugin UI Tooltips
 
+004O · **ACKNOWLEDGE** — “Clear the displayed refusal and failure counts only. Verify history before retrying.” The [save summary](../Features/Race_Engineer_Guide.md#check-the-save-outcome) remains available across Engineer tabs. Pending counts and independent warnings survive acknowledgement.
+
 004L · [CONFIRM FUEL](../Features/Race_Engineer_Guide.md#check-the-save-outcome) updates the local report. Read Fuel report for Pending, Committed, Refused, Failed or Session only. A separate header message identifies the latest other edit.
 
 [004H Race Plan](../Features/Race_Engineer_Guide.md#when-history-is-held) · MONITOR ONLY permits current readings. Review the reserve source again. Pit reserve unavailable means no usable current projection. A dash for litres leaves the amount unknown.

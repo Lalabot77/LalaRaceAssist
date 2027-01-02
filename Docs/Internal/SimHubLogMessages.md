@@ -1,5 +1,7 @@
 # SimHub Log Messages
 
+004O · The [save summary](../Subsystems/Race_Engineer.md#004o--outstanding-save-outcomes) and acknowledgement are session-local. No new host messages or changes to logging.
+
 004L · No new host logs. Read the [request outcome](../Features/Race_Engineer_Guide.md#check-the-save-outcome) in the plugin and preserve evidence privately if a write is uncertain.
 
 [004H monitoring](../Features/Race_Engineer_Guide.md#when-history-is-held) · No new log messages. Check the history status and reserve source. Preserve both evidence domains on an uncertain write.
