@@ -56,7 +56,7 @@ namespace LaunchPlugin
         }
 
         private const int FuelSetMaxCommandLitres = 150;
-        private const string FuelSetZeroCommand = "#fuel 0.01$";
+        internal const string FuelSetZeroCommand = "#fuel 0.01$";
         internal DriverAuthority Authority { get; set; }
         private int? ReadAuthority() => Authority?.CommandGeneration();
         private const int ConfirmationDelayMs = 180;

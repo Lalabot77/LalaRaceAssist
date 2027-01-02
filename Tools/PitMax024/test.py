@@ -33,7 +33,7 @@ def build(tmp):
     assert host.index('PublishFuelGuidance(currentFuel,') < host.index('_pitFuelControlEngine.OnLapCross();')
     (tmp / 'Host.cs').write_text('using System; using System.Globalization; using SimHub.Plugins; namespace LaunchPlugin { partial class Fixture {\n' +
                                 fields + '\n'.join(member(host, name) for name in members).replace('DateTime.UtcNow', 'Fixture.Now') + '\n}}')
-    for name in ['FuelGuidance', 'EngineerContext', 'PitObservation', 'PitFuelMeasurement', 'DriverAuthority', 'PitFuelControlEngine', 'PitCommandEngine']:
+    for name in ['FuelGuidance', 'EngineerContext', 'PitObservation', 'PitFuelMeasurement', 'DriverAuthority', 'PitFuelControlEngine', 'PitFuelRequests', 'PitCommandEngine']:
         src = (root / (name + '.cs')).read_text()
         if name == 'PitCommandEngine':
             start = src.index('        private bool TryPostMessageChatCommand(')

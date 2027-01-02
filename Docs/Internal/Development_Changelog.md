@@ -1,3 +1,7 @@
+## CORE 033E — Pit Command Attribution and Confirmed MAX/ZERO
+
+Both user-facing and internal · #903, #1069, #1074. Scope relative fuel expectations to a current command epoch and finite burst. Keep takeover active without labelling a compatible response as a driver edit. Add [one independently guarded DEV action and six Pit/PitExit properties](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md#confirmed-max-and-zero). Preserve existing button commands, AUTO strategy, measurement and forecasts. [Windows evidence and concurrent work](Programme_Consolidation_012/Integration/033E.md). No dashboard or installation change.
+
 ## CORE 033D — Pit Command Feedback Correction and Race Qualification Preparation
 
 Both user-facing and internal · #903 and #1069. [Pit service](../Subsystems/Pit_System/Pit_Commands_And_Fuel_Control.md) can use an advancing, verified local 0:0 driving seat. Anonymous boundaries retire pending work and AUTO. Keep custom chat positive-only. Separate authority denial, unavailable STRAT, local failure and an attempted submission. Manual adjustments remain independent of race distance. No fuel math, dashboard, transport sequence, storage or learning change. Connected verification pending.

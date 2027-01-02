@@ -32,6 +32,38 @@ The [ten dashboard bindings](../../Internal/SimHubParameterInventory.md#custom-m
 
 `Configured` tests for nonblank message text only. It can remain true while idle, in replay, while spectating or with stale telemetry. Only the existing action path checks dispatch authority and publishes feedback. The metadata omits the chat text. Existing post-action `Pit.Command.LastRaw` diagnostics are unchanged.
 
+## Confirmed MAX and ZERO
+
+**CORE 033E · dependent DEV candidate · no dashboard package change.** [DASH 008B proposal](https://github.com/Lalabot77/LalaRaceAssist/issues/903#issuecomment-8295112999) · [isolated checks and supervised card](../../../Tools/Command025/README.md#core-033e-request-checks).
+
+Use exactly one press action, `LalaLaunch.Pit.FuelControl.ApplyMaxZero`. In the table below each name starts with `LalaLaunch.Pit.FuelControl.MaxZero.`. These six read-only fields belong to Pit/PitExit in Property Snapshot.
+
+|Field|Type|Meaning|
+|---|---|---|
+|Next|String|MAX, ZERO or NONE. The plugin chooses the direction.|
+|Eligible|Boolean|True only while a direction is available.|
+|Pending|Boolean|True during admission, waiting for a request or settling. Does not promise a send.|
+|State|String|ZERO, INTERMEDIATE, MAX, PENDING, AMBIGUOUS or UNAVAILABLE.|
+|Outcome|String|IDLE, PENDING, OBSERVED, DENIED, FAILED or UNCONFIRMED. Last operation status can outlive the sample. Losing authority withdraws it.|
+|Reason|String|Current gate, e.g. READY, AUTHORITY, STALE, TELEMETRY, REFUEL, AUTO, AUTO_UNKNOWN, SERVICE, RANGE, FULL, PRECISION, SENDING, ECHO, SETTLING, CHANGED or TRANSPORT.|
+
+DASH owns presentation. Require coherent current live-driver MAN data, Eligible true, Pending false and a matching pair. For ZERO or INTERMEDIATE with Next MAX, show grey ZERO above blue MAX. For MAX with Next ZERO, show grey MAX above blue ZERO. In all other combinations, including missing properties or an unsupported plugin, mute both and disable the entire hit area. No second action, repeat, release event, simulated key, dashboard arithmetic or remembered direction. Keep the established pit command message area.
+
+### Physical request evidence
+
+Use the one-way MAX live inputs and vetoes below, including the named Offline Testing exclusion, plus current driving samples. Zero-ID **race** evidence can qualify if every guard passes. Do not infer explicit AutoFuel off from an absent property. The [033D return](https://github.com/Lalabot77/LalaRaceAssist/issues/903#issuecomment-8294683997) qualifies basic controls only. Verify native ownership before expecting the DEV button to work.
+
+* At the existing fuel poll, compare unrounded selected `PitSvFuel` in litres with live restricted capacity minus measured `FuelLevel`. A request can exceed space. MAX means that the stored request covers the achievable fill at that instant. An exact equality of the raw represented quantities qualifies. For unequal values require separation beyond the combined capacity, fuel and request precision bounds. Overlapping intervals, full or effectively full tanks (0.05 L boundary including measurement uncertainty), insufficient +500 range, invalid restriction, disputed measurements or active service cannot offer a direction.
+* Selected exact zero is ZERO. Positive quantities below space are INTERMEDIATE. OFF has no request direction. This describes the current selection only. Never use a rounded display, future burn, remaining uplift, WILL ADD, delivered fuel, mode history or `FuelSetMaxToggleState` to decide it.
+* Expire the displayed offer at 1.25 s without a poll or immediately on ticket loss. Re-read the live inputs at press, require the same authority epoch, request and classification, MAN, no AUTO, no earlier unresolved operation and exclusive transport admission. MAX sends the existing `#fuel +500$` overshoot. ZERO sends the existing `#fuel 0.01$` and never disables refuelling. If native telemetry retains 0.01, it is positive and the ZERO result stays unconfirmed. The legacy alternating `Pit.FuelSetMax` (+150 / 0.01), `Pit.FuelSetZero` and one-way `Pit.FuelControl.SetMax` keep their commands and independent behaviour.
+* No optimistic change or retry. A compatible changed selection within three seconds yields OBSERVED. A divergent selection, interrupted evidence or expiry cannot certify the request. Suppress repeat admission while waiting and for at least 750 ms after dispatch, then use a fresh sample. A failed attempt does not change direction. External edits can replace the selection. SENT means attempted transport only. A matching edit by the driver is observationally indistinguishable from an echo. Neither SENT nor OBSERVED proves execution, delivery or service.
+
+### Relative adjustments
+
+Typed `Pit.FuelAdd1`, `Pit.FuelRemove1`, `Pit.FuelAdd10`, `Pit.FuelRemove10` and the short Add/Remove aliases share the same path. They remain independent of a race target. A successful attempt with a usable baseline can establish a bounded series of raw values, including subtraction down to zero. At most 32 outstanding steps share the first three-second monotonic deadline. A poll may consume an ordered prefix or a coalesced result. No timer alone hides an edit. No failed step adds a claim. Missing observations cannot synthesize zero. No guessed clamp or display rounding can establish attribution.
+
+A compatible change keeps the attempt message while relinquishing the prior source and cancelling AUTO ownership as for manual takeover. Partial, clamped or uncertain changes use neutral `FUEL REQUEST CHANGED`. Divergent edits retain normal takeover, including a raw edit within a displayed litre. No input stream identifies the author of a coincident edit. Ordered expectations expire, are consumed or are retired on conflicting evidence, other fuel operations, DATA or standby cancellation, reset and authority changes. Free-form fuel/clear macros invalidate typed attribution and retain their separate positive-ID authority. A concurrent typed adjustment or DEV press is refused while the other is sending. Legacy shared admission and existing one-way MAX exclusivity remain separate.
+
 ## One-way MAN MAX
 
 [CORE 024A fixture and acceptance gates](../../../Tools/PitMax024/README.md) · [Driver binding guide](../../Features/Pit_Assist.md#one-way-max)
