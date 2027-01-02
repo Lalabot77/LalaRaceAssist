@@ -1,3 +1,7 @@
+## DASH 007A — H2H Expression and Rival Identity Correction (#1071)
+
+Both user-facing and internal, DEV copies only. [Archive inventory and regression](../Reviews/2027-01-02_H2H_DASH_007A/README.md). Selected Race and Track gaps stay with the identified car. Finite signed clocks retain genuine zero, withdraw unavailable values and carry through minute boundaries. Driver physical cards stay physical. Comparison labels need valid evidence. Reused the #1086 pit package without altering its pit screens or commands. Hold native qualification separately from the #1075 plugin review.
+
 ## C CORE 034B — GitHub Administration and Post-Activation Programme Reconciliation (#881)
 
 Internal only · Updated [programme assignments and checkpoint](Programme_Consolidation_012/Programme_Status.md#task-allocation) and [integration evidence](Programme_Consolidation_012/Integration/034B.md) after activation and #1067. No product or installation change.

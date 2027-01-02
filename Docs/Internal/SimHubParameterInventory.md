@@ -1,5 +1,7 @@
 # SimHub Parameter Inventory
 
+[DASH 007A](../Reviews/2027-01-02_H2H_DASH_007A/README.md) reuses H2HTrack and H2HRace Valid, CarIdx, IdentityKey, CarNumber, Name and LiveGapSec on the same side. Track zero confirmation uses the matching Car slot’s Gap.TrackSec. No property registration or Property Snapshot grouping change.
+
 [CORE 030D](Racing_DEV_030D.md#race-distance) · Existing surface retained. Compare the current lap budget, PitStopsRequiredByFuel and PitStopsRequiredByPlan separately. A valid zero shortfall differs from a missing requirement. RE.RaceRemaining can show laps. RE.RaceRemainingSec is then unavailable. Player timing can lag a physical line. Treat Race.EndPhase and Race.LastLapLikely as finish evidence independently of a dashboard countdown. No new Snapshot property or control.
 
 [CORE 030C](Racing_DEV_030C.md) retains all eleven Debug.Host fields. Samples covers in-memory driver evidence. CommandEligible requires independent clearance and two positive session identifiers. Neither flag gates car and track display. RE.Event can contain a temporary generation label. Never store that label as a durable identity.

@@ -270,6 +270,8 @@ For league racing, check League Class before the race rather than discovering a 
 
 ### H2H
 
+In [007A DEV](Features/H2H_System.md), a gap of 0.0 is a measured result. Wait for a fresh comparison when the gap shows --. A physical neighbour may differ from the selected class rival.
+
 H2H, or head-to-head, focuses on selected comparisons. It is useful when you care about a particular opponent, class rival, or race battle. Unlike general traffic, H2H is not only about proximity; it is about relationship and trend.
 
 Use H2H when you want to know whether the race is coming toward you or moving away from you. It can help you judge whether to defend, save, push, or wait for a pit cycle to resolve.

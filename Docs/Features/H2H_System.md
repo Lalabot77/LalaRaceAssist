@@ -1,5 +1,7 @@
 # H2H System
 
+**[007A review copies](../Reviews/2027-01-02_H2H_DASH_007A/README.md)** show the selected rival’s gap in Race and Track. A dash means the comparison is unavailable. A confirmed zero reads 0.0. A driver can still have a name, position and last lap while the gap is missing. The physical Driver panel can show a nearer car from another class. Current production packages retain their existing displays.
+
 This page explains the driver-facing purpose of the H2H tools in Lala Race Assist Plugin.
 
 ![Primary Dash track situational awareness](../Images/Head2HeadOverlay.png)
