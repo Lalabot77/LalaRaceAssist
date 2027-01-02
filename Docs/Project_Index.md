@@ -1,5 +1,7 @@
 # Project Index
 
+[Strategy 020F disposable dashboard, provider pins and checks](Reviews/Strategy_020F/README.md)
+
 [DASH 007C · Native qualification corrections](Reviews/2027-01-02_DASH_007C/README.md) · H2H identity and viewport, Strategy Pit and timed debrief · #1071 / #904
 
 [DASH 007A · H2H rival identity and gap correction](Reviews/2027-01-02_H2H_DASH_007A/README.md) · Offline dashboard candidates and Windows qualification · #1071

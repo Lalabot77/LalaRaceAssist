@@ -1,3 +1,7 @@
+## STRATEGY 020F — Service Display Contract and Dashboard Reconciliation (#1074)
+
+**OWNER REVIEW · HOLD** · [Disposable 020F copy](Reviews/Strategy_020F/README.md) on #1092. Offline binding checks passed. Seven inherited package error groups, private comparison and native verification remain open.
+
 ## DASH 007C — Native Qualification Defect Corrections
 
 **OWNER REVIEW · 2 January 2027 · HOLD.** [Eight dependent DEV copies](Reviews/2027-01-02_DASH_007C/README.md) retain the selected-rival changes sampled in 007B. Offline checks passed for the revised centre label, 008B viewport, Pit availability and final trigger. Native return, role, touch and timing checks and private 034B9 reconciliation remain open. #1091 is the rollback parent.

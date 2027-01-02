@@ -1,5 +1,7 @@
 # Lala Race Assist Plugin
 
+[Strategy 020F disposable review](Docs/Reviews/Strategy_020F/README.md) · Pit service bindings and confirmed MAX/ZERO require unmerged providers.
+
 [H2H dashboard review](Docs/Reviews/2027-01-02_DASH_007C/README.md) · Standalone, Driver, Strategy and Engineer 007C DEV copies are available for offline review. Native qualification is pending.
 
 **Racing DEV evaluation** · [Four offline Race Plan examples](Docs/Features/Race_Engineer_Guide.md#racing-dev-examples) and [connected verification notes](Docs/Internal/Racing_DEV_030C.md) apply to this development branch. Production acceptance remains open.
