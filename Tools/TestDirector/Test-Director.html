@@ -287,8 +287,8 @@ function validateCard(card){
     (c.sample===null||numeric(c.sample))&&integer(c.maxAgeSec,1,3600),'Invalid synthetic condition on '+p.id);
   }
  }
- const windows=card.points.filter(p=>p.enabled&&p.condition?.op).map(p=>p.condition).sort((a,b)=>a.from.localeCompare(b.from));
- demand(windows.every((w,i)=>!i||windows[i-1].until<w.from),'Replay windows overlap');
+ const windows=card.points.filter(p=>p.enabled&&p.condition?.op).map(p=>p.condition).sort((a,b)=>cmpTime(a.from,b.from));
+ demand(windows.every((w,i)=>!i||cmpTime(windows[i-1].until,w.from)<0),'Replay windows overlap');
  demand(card.points.some(p=>p.enabled),'Enable at least one point');
 }
 function validateLibrary(lib){
@@ -333,8 +333,20 @@ function utcTime(raw){
  demand(typeof raw==='string'&&utcPattern.test(raw),'Expected explicit UTC');
  const iso=raw.slice(0,19)+'.'+(raw.slice(19,-1).slice(1)+'000').slice(0,3)+'Z';
  demand(Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString()===iso,'Invalid UTC date');
- return iso;
+ const extra=raw.slice(19,-1).slice(4).padEnd(4,'0');
+ return extra==='0000'?iso:iso.slice(0,-1)+extra+'Z';
 }
+// Exact 100 ns producer ticks. Never form an epoch-scale fractional Number.
+function ticks(t){
+ const fraction=t.slice(19,-1).slice(1).padEnd(7,'0');
+ return BigInt(Date.parse(t.slice(0,19)+'Z'))*10000n+BigInt(fraction);
+}
+const deltaTicks=(a,b)=>ticks(a)-ticks(b);
+const cmpTime=(a,b)=>a===b?0:ticks(a)<ticks(b)?-1:ticks(a)>ticks(b)?1:0;
+const inWindow=(t,c)=>cmpTime(t,c.from)>=0&&cmpTime(t,c.until)<=0;
+const ageMs=(a,b)=>Number(deltaTicks(a,b))/10000;
+const overAge=(a,b,seconds)=>deltaTicks(a,b)>BigInt(seconds)*10000000n;
+
 function snapshotUTC(t){
  demand(/^\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d-\d{3}$/.test(t),'Invalid Snapshot timestamp');
  return utcTime(t.slice(0,10)+'T'+t.slice(11,19).replaceAll('-',':')+'.'+t.slice(20)+'Z');
@@ -536,7 +548,7 @@ function correlate(s,src){
   if(r.seq!==null){
    const e=s.events[r.seq-1];
    if(e.ms!==r.ms||!events.includes(e)||(r.point!==null&&e.point!==r.point)||(r.attempt!==null&&e.attempt!==r.attempt)||
-     (scope.alignedUtc&&r.utc&&Math.abs(Date.parse(r.utc)-Date.parse(e.utc))>1000)){
+     (scope.alignedUtc&&r.utc&&Math.abs(ageMs(r.utc,e.utc))>1000)){
     item.basis='Clock or event identity mismatch';continue;
    }
    item.link=match(e.point,e.attempt,'EXACT','Ledger #'+e.seq+' · '+e.type+' · +'+e.ms+' ms');
@@ -559,7 +571,7 @@ function correlate(s,src){
   const byTime=new Map();
   if(scope.alignedUtc&&r.utc&&utcCredible){
    for(const e of events){
-    const dt=Date.parse(r.utc)-Date.parse(e.utc);
+    const dt=ageMs(r.utc,e.utc);
     if(Math.abs(dt)<=1000&&!byTime.has(e.attempt))byTime.set(e.attempt,{e,dt});
    }
   }
@@ -629,6 +641,8 @@ function reviewEvent(s,e){
   fields(d,'attempt previous result reason ids');
   demand(integer(d.attempt,1,s.attempts.length)&&s.attempts[d.attempt-1].result&&
    d.previous===lastVerdict(s,d.attempt)&&verdicts.includes(d.result)&&d.result!==d.previous&&string(d.reason,500),'Choose a changed verdict and give a reason');
+  const rule=s.card.points.find(p=>p.id===s.attempts[d.attempt-1].point)?.condition;
+  demand(s.restoring||d.result!=='PASS'||rule?.op!=='mark','A manual link cannot prove MARK order or causation');
   const lines=[...a.items.values()].filter(i=>i.link?.attempt===d.attempt);
   demand(lines.length&&same(d.ids,lines.map(i=>i.id)),'Link supporting records to this attempt first');
   demand(d.result!=='PASS'||lines.every(i=>!i.conflict&&i.row.status==='valid'&&i.link.method!=='INFERRED'),'Resolve conflicting, unavailable or approximate links before a manual PASS');
@@ -662,7 +676,7 @@ function reviewDescription(e){
 }
 function reviewReport(s){
  const out=['','EVIDENCE REVIEW',evidenceLimits];
- for(const c of reviewData(s).coverage)out.push('A'+c.attempt+' · '+c.point+' · '+c.status+' · original '+(c.original||'OUTSTANDING')+' · current '+(c.reviewed||'OUTSTANDING')+' · '+c.support.join(', '));
+ for(const c of reviewData(s).coverage)out.push('A'+c.attempt+' · '+c.point+' · '+c.status+' · original '+(c.original||'OUTSTANDING')+(replayMode(s)?' · reviewed ':' · current ')+(c.reviewed||'OUTSTANDING')+' · '+c.support.join(', '));
  for(const e of s.events.filter(isImport)){
   const f=e.data;
   out.push('','#'+e.seq+' '+reviewDescription(e)+' · imported '+e.utc+' · SHA-256 '+f.hash,
@@ -751,7 +765,7 @@ function reviseDialog(id){
  <p>Original · ${a.result} · ${esc(a.actual)}<br>Current · ${prior}</p>
  <small>SUPPORT AT THIS REVISION</small>
  ${items.map(i=>`<p>${i.id} · ${statusOf(i)} · ${esc(i.row.key)} · ${esc(i.row.value)}${i.conflict?' · CONTRADICTORY':''}</p>`).join('')}
- <label>REVISED JUDGEMENT<select id="verdict">${verdicts.filter(v=>v!==prior).map(v=>option(v,v,v==='INCONCLUSIVE')).join('')}</select></label>
+ <label>REVISED JUDGEMENT<select id="verdict">${verdicts.filter(v=>v!==prior&&(v!=='PASS'||run.card.points.find(p=>p.id===a.point)?.condition?.op!=='mark')).map(v=>option(v,v,v==='INCONCLUSIVE')).join('')}</select></label>
  ${field('reason','WHY HAS THE ASSESSMENT CHANGED?','','area',500)}
  <div class="actions"><button class="primary" id="recordRevision">Record manual revision</button></div>`);
  on('recordRevision',()=>{
@@ -763,7 +777,7 @@ function reviseDialog(id){
 }
 function browse(id,group=false){
  pendingNote();
- const items=[...run.audit.items.values()].sort((a,b)=>(a.row.utc||'~').localeCompare(b.row.utc||'~'));
+ const items=[...run.audit.items.values()].sort((a,b)=>a.row.utc&&b.row.utc?cmpTime(a.row.utc,b.row.utc):Number(!a.row.utc)-Number(!b.row.utc));
  const focus=run.audit.items.get(id);
  let selected=focus||items[0],page=0;
  modal('Evidence records',`<div class="row">
@@ -970,20 +984,29 @@ function portable(s,schema=sessionSchema){
  const replay=replayMode(s)||s.events.some(e=>replayTypes.includes(e.type));
  const enhanced=replay||assisted||s.events.some(e=>reviewTypes.includes(e.type));
  const extension=enhanced?{evidence:reviewData(s)}:{};
- if(replayMode(s))extension.analysis=analysisData(s);
+ if(replayMode(s)){
+  extension.analysis=analysisData(s);
+  extension.integrity=integrityData(s);
+ }
  return {schema:enhanced?schema.replace('/1',replay?'/4':assisted?'/3':'/2'):schema,limits:enhanced?evidenceLimits:limits,...extension,id:s.id,mode:s.mode,metadata:s.metadata,card:s.card,events:s.events,
   state:{elapsedMs:s.elapsed,held:s.held,ended:s.ended,position:point(s)?.id??null},results:summary(s)};
 }
 function restore(obj,recovery=false){
  demand([sessionSchema,resultSchema,'lala.session/2','lala.results/2','lala.session/3','lala.results/3','lala.results/4','lala.session/4'].includes(obj.schema)&&Array.isArray(obj.events)&&obj.events.length>0&&obj.events.length<=50000,'Unsupported session or result file');
  const s=newRun(obj.id,obj.mode,obj.card,obj.metadata);
+ s.restoring=true;
  for(const e of obj.events){
   demand(string(e.utc,30)&&new Date(e.utc).toISOString()===e.utc);
   demand(same(e,apply(s,e.type,e.data,e.ms,e.utc)),'Event is inconsistent at row '+e.seq);
  }
+ delete s.restoring;
  const rebuilt=portable(s,obj.schema.replace(/\/[234]$/,'/1'));
  // Initial 004EA demonstration stored the same ledger without a derived analysis index.
  if(!Object.hasOwn(obj,'analysis'))delete rebuilt.analysis;
+ if(!Object.hasOwn(obj,'integrity')&&!s.events.some(e=>e.type==='JUDGE'&&e.data.policy)){
+  delete rebuilt.integrity;
+  if(rebuilt.analysis)rebuilt.analysis.late=lateRecords(s,true);
+ }
  demand((recovery||s.held||s.ended)&&same(rebuilt,obj),'Session results or position disagree with history');
  return s;
 }
@@ -1018,7 +1041,7 @@ function report(s){
  if(s.audit.files.length)out.push("ORIGINAL POINT OUTCOMES · See EVIDENCE REVIEW for subsequent judgements","");
  for(const row of summary(s)){
   const p=s.card.points.find(p=>p.id===row.point);
-  out.push(row.status+'  /  '+row.title+' ['+row.point+']',p.instruction,'Initial: '+p.initial,'Expected: '+row.expected,rule(p));
+  out.push((replayMode(s)?'Original · ':'')+row.status+'  /  '+row.title+' ['+row.point+']',p.instruction,'Initial: '+p.initial,'Expected: '+row.expected,rule(p));
   for(const a of row.attempts) out.push('  A'+a.id+' · '+(a.result||'OUTSTANDING')+' · '+(a.assessment||'unassessed')+
     ' · Actual: '+(a.actual||'—')+' · ACK: '+(a.ackAt===null?'—':a.ackAt+' ms'));
   out.push('');
@@ -1027,9 +1050,17 @@ function report(s){
  for(const e of s.events) out.push(e.utc+'  +'+e.ms+'  '+eventText(e));
  if(s.events.some(e=>reviewTypes.includes(e.type)||isImport(e)))out.push(...reviewReport(s));
  if(replayMode(s)){
-  out.unshift('SYNTHETIC REPLAY · NO PRODUCTION QUALIFICATION');
+  const audit=integrityData(s);
+  out.unshift('SYNTHETIC REPLAY · NO PRODUCTION QUALIFICATION',...integrityLines(audit),
+   ...audit.attempts.map(a=>'A'+a.attempt+' · supported '+a.supported+' · '+a.basis+
+    (a.causation?' · order '+a.order+' · association '+a.association+' · causation '+a.causation:'')+
+    (a.warnings.length?' · '+a.warnings.join(' · '):'')),'');
   out.push('','DISCREPANCIES AND OUTSTANDING REQUIREMENTS');
-  for(const r of summary(s))if(r.status!=='PASS')out.push(r.title+' · '+r.status+' · '+r.expected);
+  for(const id of audit.outstanding){
+   const r=s.card.points.find(p=>p.id===id);
+   const v=audit.attempts.findLast(a=>a.point===id);
+   out.push(r.title+' · '+(v?.supported||'OUTSTANDING')+' · '+r.expected+' · '+(v?.warnings.join(' · ')||'Review required'));
+  }
   for(const e of s.events.filter(e=>e.type==='JUDGE'))out.push('A'+e.attempt+' · original '+e.outcome+' · reviewed '+lastVerdict(s,e.attempt)+' · '+e.data.reason+' · '+e.data.ids.join(', '));
   for(const x of lateRecords(s))out.push('LATE · A'+x.attempt+' · '+x.id+' · inspect against frozen decision');
   for(const e of s.events.filter(e=>e.type==='SCAN')){
@@ -1166,16 +1197,18 @@ function directPanel(){
  const a=s&&current(s),done=a?.result,ack=p.ack&&a?.ackAt==null;
  const last=s?.events.findLast(e=>e.type==='SAMPLE'&&e.attempt===a.id);
  const resumed=s?.events.some(e=>e.attempt===a.id&&e.type==='RESUME');
+ const audit=replayMode(s)?integrityData(s):null;
+ const shown=audit?.attempts.at(-1)?.supported||done;
  const tabs=list.map((t,j)=>{
-  const status=s&&attemptsFor(s,t.id).at(-1)?.result;
+  const status=audit?audit.attempts.findLast(a=>a.point===t.id)?.supported: s&&attemptsFor(s,t.id).at(-1)?.result;
   return `<button data-preview="${j}" class="${i===j?'active':''}" title="View point details">
-    ${status?`<span class="${status}">${{PASS:'✓',FAIL:'✕',INCONCLUSIVE:'?'}[status]}</span>`:''}${pad(j+1)} · ${esc(t.title)}</button>`;
+    ${status&&status!=='OUTSTANDING'?`<span class="${status}">${{PASS:'✓',FAIL:'✕',INCONCLUSIVE:'?'}[status]}</span>`:''}${pad(j+1)} · ${esc(t.title)}</button>`;
  }).join('');
  const blocked=!s||s.held||ack||done;
  let task='';
  if(!s) task=`<div class="actions"><button id="start" class="primary">Start test →</button><button id="setup">Session details</button></div>`;
  else if(s.held) task='<div class="segment amber">On hold · Resume to continue this attempt.</div>';
- else if(done) task=`<div class="segment"><strong class="${done}">${done}</strong> · ${esc(a.assessment)}<br>${esc(a.actual)}</div>`;
+ else if(done) task=`<div class="segment"><strong class="${shown}">${shown}</strong> · ${shown!==done?'Original '+done+' · ' :''}${esc(a.assessment)}<br>${esc(a.actual)}</div>`;
  else {
   if(ack)task='<button class="primary full" id="ack">Acknowledge &amp; begin</button>';
   else if(!c)task=`<label>ACTUAL OBSERVATION<input id="actual" maxlength="1000" placeholder="Describe what you observed"></label>`;
@@ -1190,6 +1223,7 @@ function directPanel(){
   <h1>${esc(p.instruction)}</h1>
   <p>${esc(p.initial)}</p>
   <small>ACCEPTANCE CHECK</small><p>${esc(p.expected)}</p>
+  ${c?.op==='mark'?`<p class="amber">${esc(markScope(c))} · ${declaredTiming(p)?'No causal claim':'No automatic PASS available'}</p>`:''}
   ${task}
  </article>
  <article>
@@ -1220,6 +1254,8 @@ function observePanel(){
 }
 function reviewPanel(){
  const rows=summary(run);
+ const audit=replayMode(run)?integrityData(run):null;
+ const supported=r=>audit?.attempts.findLast(a=>a.point===r.point)?.supported||r.status;
  const notes=new Map();
  for(const e of run.events){
   if(e.type!=='NOTE')continue;
@@ -1233,11 +1269,14 @@ function reviewPanel(){
  <p class="muted">${esc(run.metadata.label)} · ${esc(run.card.title)} v${run.card.revision} · ${run.id}<br>${evidenceLimits}</p>
  ${annotations(null)}
  ${rows.length?`<small>ORIGINAL POINT OUTCOMES · REVIEW CHANGES SHOWN PER ATTEMPT</small><div class="summary">${[...verdicts,'OUTSTANDING'].map(v=>`<div><small>${v}</small><strong class="${v}">${rows.filter(r=>r.status===v).length}</strong></div>`).join('')}</div>`:'<p>Passive session · no test points scored.</p>'}
+ ${audit?`<article id="integrity"><strong>Evidence integrity · original history retained</strong>
+ ${integrityLines(audit).slice(1).map(line=>`<div>${esc(line)}</div>`).join('')}
+ ${audit.attempts.filter(a=>a.warnings.length).map(a=>`<p class="amber">A${a.attempt} · ${esc(a.warnings.join(' · '))}</p>`).join('')}</article>`:''}
  ${evidenceBar(run)}
- ${rows.map(r=>`<article class="review"><div class="line"><strong>${esc(r.title)}</strong><b class="${r.status}">${r.status}</b></div>
+ ${rows.map(r=>`<article class="review"><div class="line"><strong>${esc(r.title)}</strong><b class="${supported(r)}">${audit?'Supported · ':''}${supported(r)}</b></div>
  ${linkedHTML(run,r.point,null)}
  <p>Expected · ${esc(r.expected)}</p><small>${esc(rule(r))}</small>
- ${r.attempts.map(a=>`<p><b>A${a.id}</b> · ${esc(a.assessment||'Unassessed')} · <span class="${a.result}">${a.result||'OUTSTANDING'}</span> · ${esc(a.actual||'No result')}</p>${annotations(a.id)}${linkedHTML(run,r.point,a.id)}`).join('')}
+ ${r.attempts.map(a=>`<p><b>A${a.id}</b> · ${audit?'Original · ':''}${esc(a.assessment||'Unassessed')} · <span class="${a.result}">${a.result||'OUTSTANDING'}</span> · ${esc(a.actual||'No result')}</p>${annotations(a.id)}${linkedHTML(run,r.point,a.id)}`).join('')}
  </article>`).join('')}`;
 }
 function renderLog(){
@@ -1373,6 +1412,11 @@ function paintEditor(){
  ${field('gen','GENERATION',c.replay?.generation??'segment-1')}
  <label>SOURCE<select id="rSource">${sources.map(v=>option(v,v,r.source===v)).join('')}</select></label>
  <label>RULE<select id="rOp">${operations.map(v=>option(v,v,r.op===v)).join('')}</select></label>
+ <label id="relationBox">MARK ACCEPTANCE<select id="relation">
+ ${option('','Unspecified · cannot pass',!r.relation)}
+ ${option('after','Timing only · receipt before capture',r.relation==='after')}
+ ${option('caused','Causation · requires authoritative proof',r.relation==='caused')}
+ </select></label>
  ${field('rKey','PROPERTY OR EVENT KEY',r.key)}
  ${field('rTarget','EXPECTED VALUE OR START → END',r.target)}
  ${field('rUnit','UNIT',r.unit)}
@@ -1403,6 +1447,16 @@ function paintEditor(){
   $('condition').hidden=active||!$('automatic').checked;
  }
  $('useFeed').onchange=ruleMode;ruleMode();
+ function relationship(){
+  $('relationBox').hidden=$('rOp').value!=='mark';
+ }
+ $('rOp').onchange=relationship;relationship();
+ $('relation').onchange=()=>{
+  const terms=markContracts[$('relation').value];
+  if(!terms)return;
+  $('pointTitle').value=terms.title;$('instruction').value=terms.instruction;$('expected').value=terms.expected;
+  $('rSource').value='SimHub log';$('rKey').value='EventMarker';$('rTarget').value='receipt + capture';$('rUnit').value='pair';
+ };
  function read(){
   const recorded=$('useFeed').checked;
   if(recorded||c.replay)c.replay={session:$('sid').value,generation:$('gen').value};
@@ -1414,7 +1468,10 @@ function paintEditor(){
     from:$('rFrom').value,until:$('rUntil').value,durationSec:$('rSpan').valueAsNumber}:$('automatic').checked?{key:$('parameter').value,unit:$('unit').value,target:$('target').valueAsNumber,
     tolerance:$('tolerance').valueAsNumber,sample:$('sampleValue').value===''&&!$('sampleValue').validity.badInput?null:$('sampleValue').valueAsNumber,
     maxAgeSec:$('maxAge').valueAsNumber}:null});
-  if(recorded){p.ack=true;p.limitSec=0;}
+  if(recorded){
+   p.ack=true;p.limitSec=0;
+   if(p.condition.op==='mark'&&$('relation').value)p.condition.relation=$('relation').value;
+  }
   if(!c.points.some(x=>x.condition?.op))delete c.replay;
   draft.schema=draft.cards.some(x=>x.replay)?replaySchema:librarySchema;
  }
@@ -1808,17 +1865,28 @@ window.addEventListener('pagehide',()=>{if(deck.ready)sendHost({type:'stop'});})
 const operations=['near','min','max','state','event','transition','maintained','mark'];
 const sources=['Snapshot','Rolling Snapshot','MonitorSystem','SimHub log'];
 const replayMode=s=>!!s?.card.replay;
-const when=t=>Date.parse(t);
+const markContracts={
+ after:{title:'MARK timing',instruction:'Check receipt and capture order',expected:'One counted receipt strictly before one one-shot capture. Timing only.'},
+ caused:{title:'MARK causation',instruction:'Check causal evidence',expected:'Prove that MARK caused the one-shot capture.'}
+};
+function declaredTiming(p){
+ return p.condition.relation==='after'&&Object.entries(markContracts.after).every(([k,v])=>p[k]===v);
+}
+function markScope(c){
+ return c.relation==='after'?'TIMING ONLY · receipt strictly before capture':
+  c.relation==='caused'?'CAUSAL · authoritative link required':'LEGACY · relationship unspecified';
+}
 const evidenceNumber=/^[+-]?(?:\d+\.?\d*|\.\d+)(?:E[+-]?\d+)?$/i;
 function recordedNumber(text){
  const v=text.trim();
  return v.length<=100&&evidenceNumber.test(v)&&numeric(Number(v))&&Math.abs(Number(v.split(/e/i)[1]||0))<=308;
 }
 function validateReplay(c,p,card){
- fields(c,'op source key unit target tolerance maxAgeSec from until durationSec');
+ fields(c,'op source key unit target tolerance maxAgeSec from until durationSec'+(Object.hasOwn(c,'relation')?' relation':''));
+ if(Object.hasOwn(c,'relation'))demand(c.op==='mark'&&['after','caused'].includes(c.relation),'Unsupported evidence relationship');
  demand(card.replay&&operations.includes(c.op)&&sources.includes(c.source)&&p.ack&&p.limitSec===0,'Evidence rules need a replay scope, ACK and a recorded UTC window instead of a live timer');
  demand(string(c.key,150)&&string(c.unit,24)&&string(c.target,200)&&numeric(c.tolerance)&&c.tolerance>=0&&integer(c.maxAgeSec,1,3600)&&integer(c.durationSec,0,3600),'Invalid rule fields');
- demand(utcTime(c.from)===c.from&&utcTime(c.until)===c.until&&c.from<c.until,'Use ordered UTC dates with milliseconds and Z');
+ demand(utcTime(c.from)&&utcTime(c.until)&&cmpTime(c.from,c.until)<0,'Use ordered UTC dates with Z and up to seven fractional digits');
  if(['near','min','max'].includes(c.op))demand(recordedNumber(c.target),'Use a numeric target');
  if(c.op==='mark')demand(c.key==='EventMarker'&&c.target==='receipt + capture','MARK uses EventMarker and receipt + capture');
  if(c.op==='transition')demand(c.target.split(' → ').length===2&&c.target.split(' → ').every(x=>x.trim()),'Use start → end');
@@ -1826,7 +1894,7 @@ function validateReplay(c,p,card){
  demand((c.op==='mark')===(c.source==='SimHub log')&&(c.op==='event')===(c.source==='MonitorSystem'),'Match event to MonitorSystem and mark to SimHub log');
 }
 function criterion(c){
- return c.source+' · '+c.key+' · '+c.op+' '+c.target+(c.op==='near'?' ± '+c.tolerance:'')+' '+c.unit+
+ return (c.op==='mark'?markScope(c)+' · ':'')+c.source+' · '+c.key+' · '+c.op+' '+c.target+(c.op==='near'?' ± '+c.tolerance:'')+' '+c.unit+
  (c.op==='maintained'?' for '+c.durationSec+' s sampled':'')+' · age ≤ '+c.maxAgeSec+' s · '+c.from+' to '+c.until;
 }
 const isImport=e=>e.type==='IMPORT'||e.type==='INGEST';
@@ -1866,38 +1934,45 @@ function scanState(s,e){
  e.outcome=ok?'SEALED':'WAITING';
  s.scan={...d,seq:e.seq,ready:!!ok};
 }
-function replayStamp(i,offset){
+function replayStamp(i,offset,legacy=false){
  const r=i.row;
+ // Old exports retain the original Monitor timestamp beside a truncated UTC projection.
+ if(!legacy&&i.file.format==='MonitorSystem')return r.stamp?utcTime(r.stamp):null;
  if(i.file.format!=='SimHub log')return r.utc;
  if(offset===null)return null;
- return new Date(when(r.stamp.replace(' ','T').replace(',','.')+'Z')-offset*60000).toISOString();
+ return new Date(Date.parse(r.stamp.replace(' ','T').replace(',','.')+'Z')-offset*60000).toISOString();
 }
-function assess(s){
+function assess(s,legacy=false){
  const p=point(s),c=p.condition,a=current(s),scan=s.scan;
  const ids=new Set(scan.files.flatMap(f=>f.ids)), data=[], older=[];
  const mark=c.op==='mark';
- let unknown=false;
+ let unknown=false,excluded=null;
  for(const i of s.audit.items.values()){
   const r=i.row,f=i.file;
   if(mark? !['Snapshot','SimHub log','Rolling Snapshot'].includes(f.format):
    f.format!==c.source||r.key!==c.key)continue;
-  const stamp=replayStamp(i,scan.offset);
+  const stamp=replayStamp(i,scan.offset,legacy);
   if(!stamp){if(ids.has(i.id))unknown=true;continue;}
-  if(stamp<c.from||stamp>c.until)continue;
-  const entry={id:i.id,utc:stamp,ageMs:when(c.until)-when(stamp),value:r.value,status:r.status,kind:r.kind};
+  if(!inWindow(stamp,c)){
+   if(!legacy&&ids.has(i.id)&&!mark&&r.value===c.target&&!excluded)
+    excluded={id:i.id,stamp:r.stamp,utc:stamp,edge:cmpTime(stamp,c.from)<0?'before opening':'after closing'};
+   continue;
+  }
+  const entry={id:i.id,utc:stamp,ageMs:ageMs(c.until,stamp),value:r.value,status:r.status,kind:r.kind};
   if(ids.has(i.id))data.push(entry);
   else older.push(entry);
  }
- data.sort((a,b)=>a.utc.localeCompare(b.utc));
+ data.sort((a,b)=>cmpTime(a.utc,b.utc));
  const assessment={card:s.card.id,revision:s.card.revision,point:p.id,attempt:a.id,rule:c,expected:p.expected,
   scan:scan.seq,scope:s.card.replay,synthetic:true,observations:data,ids:data.map(r=>r.id),prior:older.map(r=>r.id)};
+ if(!legacy)assessment.policy='004EC';
  const finish=(reason,result='INCONCLUSIVE')=>({...assessment,result,reason});
  if(attemptsFor(s,p.id).length>1)return finish('A retry needs a new recorded window. Prior evidence cannot resolve a new attempt.');
  if(data.some(x=>s.audit.items.get(x.id).link))return finish('Record already associated. Verify the intended attempt.');
  if(!mark){
   for(const i of s.audit.items.values()){
    const r=i.row;
-   if(r.key!==c.key||!r.utc||r.utc<c.from||r.utc>c.until||i.file.format===c.source)continue;
+   if(r.key!==c.key||!r.utc||!inWindow(r.utc,c)||i.file.format===c.source)continue;
    if(data.some(x=>x.utc===r.utc&&x.value!==r.value)){
     assessment.prior.push(i.id);
     return finish('Contradictory source at the same UTC');
@@ -1926,27 +2001,44 @@ function assess(s){
   if(!requested||unknown||older.length||data.some(x=>x.status!=='valid'||s.audit.items.get(x.id).conflict))return finish('MARK scope or clock uncertain. Inspect versions.');
   if(receipts.length!==1||captures.size!==1)return finish(receipts.length+' counted receipts / '+captures.size+' one-shot captures · missing or ambiguous');
   const t=[...captures.values()][0];
-  if(t<receipts[0].utc||when(c.until)-when(receipts[0].utc)>c.maxAgeSec*1000)return finish('Capture precedes receipt or receipt stale');
+  const order=cmpTime(t,receipts[0].utc);
+  if(!legacy){
+   assessment.marker.order=order===0?'UNRESOLVED':order>0?'RECEIPT_BEFORE_CAPTURE':'CAPTURE_BEFORE_RECEIPT';
+   assessment.marker.causation='UNPROVEN';
+  }
+  if(!legacy&&order===0)return finish('Equal timestamps cannot establish order or causation');
+  if(order<0||overAge(c.until,receipts[0].utc,c.maxAgeSec))return finish('Capture precedes receipt or receipt stale');
   assessment.marker.association='INFERRED';
+  if(!legacy){
+   if(!c.relation)return finish('Legacy MARK has no declared relationship. Select timing or causation in the editor.');
+   if(c.relation==='caused')return finish('Causation unproven. The observed order and inferred association lack an authoritative action-to-capture link.');
+   if(!declaredTiming(p))return finish('Acceptance text differs from the timing contract. Reconfirm the relationship in the editor.');
+   return finish('Timing only · receipt strictly before capture. Association inferred. Causation unproven.','PASS');
+  }
   return finish('One receipt and one subsequent one-shot in the declared window. Timing association only. No causal or physical claim.','PASS');
+ }
+ if(!data.length&&excluded&&!unknown){
+  assessment.excluded=excluded;
+  return finish(excluded.id+' · '+excluded.stamp+' outside window · '+excluded.edge);
  }
  if(!data.length||unknown)return finish('Missing observation or unknown source time. Absence cannot establish failure.');
  if(older.length)return finish('Superseded or additional evidence in window. Resolve source identity before scoring.');
  if(data.some(x=>x.status!=='valid'||s.audit.items.get(x.id).conflict))return finish('Missing, invalid or contradictory record');
  if(data.some((r,k)=>k&&data[k-1].utc===r.utc&&data[k-1].value!==r.value))return finish('Contradictory values at one instant');
  const last=data.at(-1);
- if(last.ageMs>c.maxAgeSec*1000)return finish('Stale at recorded close');
+ if(overAge(c.until,last.utc,c.maxAgeSec))return finish('Stale at recorded close');
  if(c.op==='event'){
-  return data.some(r=>r.value===c.target&&r.ageMs<=c.maxAgeSec*1000)?finish('Expected event observed','PASS'):finish('No fresh matching event. Coverage cannot establish absence.');
+  return data.some(r=>r.value===c.target&&!overAge(c.until,r.utc,c.maxAgeSec))?finish('Expected event observed','PASS'):finish('No fresh matching event. Coverage cannot establish absence.');
  }
  if(c.op==='transition'){
   const [before,after]=c.target.split(' → ');
+  if(!legacy&&before===after)return finish('A transition requires distinct states');
   const first=data.find(r=>r.value===before);
-  return first&&data.some(r=>r.utc>first.utc&&r.value===after&&r.ageMs<=c.maxAgeSec*1000)?
+  return first&&data.some(r=>cmpTime(r.utc,first.utc)>0&&r.value===after&&!overAge(c.until,r.utc,c.maxAgeSec))?
    finish('Ordered samples observed','PASS'):finish('Ordered transition not established');
  }
  if(c.op==='maintained'){
-  if(when(last.utc)-when(data[0].utc)<c.durationSec*1000||data.some((r,k)=>k&&when(r.utc)-when(data[k-1].utc)>c.maxAgeSec*1000))return finish('Insufficient span or gap between samples');
+  if(deltaTicks(last.utc,data[0].utc)<BigInt(c.durationSec)*10000000n||data.some((r,k)=>k&&overAge(r.utc,data[k-1].utc,c.maxAgeSec)))return finish('Insufficient span or gap between samples');
   return data.every(r=>r.value===c.target)?finish('State held at all sampled instants only','PASS'):finish('Counterexample in sampled interval','FAIL');
  }
  if(new Set(data.map(r=>r.value)).size!==1)return finish('Ambiguous observations · different values in window');
@@ -1976,7 +2068,16 @@ function applyReplay(s,e){
   demand(p.condition.op==='mark'&&p.condition.from===d.from&&!s.events.some(x=>x.type==='REQUEST'&&x.attempt===a.id),'Invalid MARK request');
   e.outcome='Synthetic request only';return;
  }
- demand(s.scan?.ready&&same(d,assess(s)),'Evidence decision differs from replay');
+ // Only a pre-existing ledger may reproduce the old decision, for audit.
+ const legacy=s.restoring&&!Object.hasOwn(d,'policy')&&!p.condition.relation;
+ demand(s.scan?.ready&&same(d,assess(s,legacy)),'Evidence decision differs from replay');
+ if(legacy&&d.result==='PASS'){
+  const corrected=assess(s);
+  if(corrected.result!=='PASS'){
+   s.incompatible??={};
+   s.incompatible[a.id]='Historical 004EA decision · recheck required. '+corrected.reason;
+  }
+ }
  for(const id of d.ids){
   const item=s.audit.items.get(id);
   if(!item.link)item.link=match(a.point,a.id,d.marker?'INFERRED':'EXACT','Synthetic replay window · scan #'+d.scan);
@@ -2100,7 +2201,7 @@ function selectReader(get,watch){
  if(reading){notice='Wait for the current read to finish';paintFeed();return;}
  reader={get,watch,run};notice='Reading listed fixtures…';paintFeed();pollEvidence();
 }
-function lateRecords(s){
+function lateRecords(s,legacy=false){
  const decisions=s.events.filter(e=>e.type==='JUDGE');
  const ids=[];
  for(const [id,item] of s.audit.items){
@@ -2109,13 +2210,52 @@ function lateRecords(s){
   for(const e of decisions){
    const c=e.data.rule;
    if(imported<=e.seq||c.op!=='mark'&&r.key!==c.key)continue;
-   const t=replayStamp(item,s.scan?.offset??null);
-   if(!t||t>=c.from&&t<=c.until){
+   if(!legacy&&c.op==='mark'&&!['Snapshot','Rolling Snapshot','SimHub log'].includes(item.file.format))continue;
+   const t=replayStamp(item,s.scan?.offset??null,legacy);
+   if(!t||inWindow(t,c)){
     ids.push({attempt:e.attempt,id});break;
    }
   }
  }
  return ids;
+}
+// Frozen decisions never change. Keep a separate, reproducible view of usable results.
+function integrityData(s){
+ const late=new Set(lateRecords(s).map(x=>x.attempt));
+ const decisions=new Map(s.events.filter(e=>e.type==='JUDGE').map(e=>[e.attempt,e.data]));
+ const attempts=s.attempts.map(a=>{
+  const d=decisions.get(a.id),reviewed=lastVerdict(s,a.id)||'OUTSTANDING';
+  const c=s.card.points.find(p=>p.id===a.point).condition;
+  const mark=c?.op==='mark';
+  const warnings=[];
+  if(s.incompatible?.[a.id])warnings.push(s.incompatible[a.id]);
+  if(late.has(a.id))warnings.push('Later evidence · investigate before acceptance');
+  if(d?.ids.some(id=>{
+   const i=s.audit.items.get(id);
+   return i.conflict||i.link?.attempt!==a.id;
+  }))warnings.push('Evidence links changed or conflict');
+  if(mark&&d&&s.events.some(e=>e.type==='SCAN'&&e.seq>d.scan&&e.data.offset!==null&&e.data.offset!==s.events[d.scan-1].data.offset))
+   warnings.push('Log clock changed after assessment');
+  if(d&&reviewed==='PASS'&&d.result!=='PASS')warnings.push('Manual revision · automatic criterion remains unconfirmed');
+  if(mark&&reviewed==='PASS'&&(!declaredTiming(s.card.points.find(p=>p.id===a.point))||d?.result!=='PASS'||!d.policy))
+   warnings.push('Unsupported MARK claim · no causal authority');
+  const supported=warnings.length&&reviewed==='PASS'?'INCONCLUSIVE':reviewed;
+  return {attempt:a.id,point:a.point,original:a.result||'OUTSTANDING',reviewed,supported,warnings,
+   basis:mark?markScope(c):d?'Recorded observations':'Operator or exercise',
+   ...(mark?{order:d?.marker?.order||'UNRESOLVED',association:d?.marker?.association||'UNAVAILABLE',causation:'UNPROVEN'}:{})};
+ });
+ const latest=new Map(attempts.map(a=>[a.point,a]));
+ const points=enabled(s).map(p=>latest.get(p.id)||{point:p.id,original:'OUTSTANDING',reviewed:'OUTSTANDING',supported:'OUTSTANDING',warnings:[]});
+ const totals=k=>Object.fromEntries([...verdicts,'OUTSTANDING'].map(v=>[v,points.filter(p=>p[k]===v).length]));
+ return {policy:'004EC',attempts,original:totals('original'),reviewed:totals('reviewed'),supported:totals('supported'),
+  outstanding:points.filter(p=>p.supported!=='PASS'||p.warnings.length).map(p=>p.point)};
+}
+function totalsText(t){
+ return Object.entries(t).map(([key,v])=>key+' '+v).join(' · ');
+}
+function integrityLines(t){
+ return ['Original decisions · '+totalsText(t.original),'Reviewed decisions · '+totalsText(t.reviewed),
+  'Supported now · '+totalsText(t.supported),'Outstanding discrepancies · '+(t.outstanding.join(', ')||'none')];
 }
 function analysisData(s){
  return {synthetic:true,scope:s.card.replay,
@@ -2133,6 +2273,7 @@ function paintFeed(){
  if(!visible)return;
  const watching=reader?.run===s&&reader.watch;
  const later=lateRecords(s);
+ const alerts=integrityData(s).attempts.filter(a=>a.warnings.length);
  const reselect=s.scan&&reader?.run!==s&&!s.ended;
  const scan=s.scan;
  const count=[...s.audit.items.values()].filter(i=>i.feed).length;
@@ -2140,9 +2281,10 @@ function paintFeed(){
  <div class="row"><button id="pickBatch">Select files</button>
  ${window.showDirectoryPicker?'<button id="pickFeed">Watch folder</button>':''}
  ${watching?'<button id="stopFeed">Stop watching</button>':''}</div></div>
- <div class="hint">${watching?'Polling every 2 s · ':''}${reselect?'Reselect the files to continue':scan?.ready?'Sealed fixture':scan?'Waiting for complete files':'Choose feed.json and its listed files'} · ${count} records · ${esc(notice)}</div>
+ <div class="hint">${watching?'Polling every 2 s · ':''}${reselect?'Reselect the files to continue':scan?.ready?'Sealed fixture':scan?'Assessment waiting for listed sources':'Choose feed.json and its listed files'} · ${count} records · ${esc(notice)}</div>
+ ${alerts.length&&view!=='REVIEW'?`<div class="amber">Check REVIEW · ${alerts.map(a=>'A'+a.attempt+' supported '+a.supported).join(' / ')}</div>`:''}
  ${later.length?`<div class="amber">Later evidence · review ${later.slice(0,8).map(x=>x.id+' / A'+x.attempt).join(', ')}. Original outcomes retained.</div>`:''}
- ${scan&&!scan.ready?`<div class="amber">${esc(scan.problem||scan.files.filter(f=>f.status!=='SEALED').map(f=>f.name+' · '+f.status).join(' / '))}</div>`:''}`;
+ ${scan&&!scan.ready?`<div class="amber">${esc(scan.problem?'feed.json · '+scan.problem:scan.files.filter(f=>f.status!=='SEALED').map(f=>f.name+' · '+f.status).join(' / '))}</div>`:''}`;
  on('pickBatch',()=>{$('batch').value='';$('batch').click();});
  on('stopFeed',()=>{reader=null;notice='Stopped';paintFeed();});
  on('pickFeed',async()=>{
@@ -2173,26 +2315,48 @@ function checkpoints(){
  }
  return entries.sort((a,b)=>b.serial-a.serial);
 }
-let serialEA=checkpoints()[0]?.serial||0;
+function checkpointInfo(entry){
+ if(!entry)return null;
+ const file=entry.record;
+ return {id:file?.id,serial:entry.serial,time:entry.written||file?.events?.at(-1)?.utc,
+  seq:file?.events?.length,count:file?.evidence?.records?.length||0,point:file?.state?.position||'review'};
+}
+let stored=checkpointInfo(checkpoints()[0]),serialEA=stored?.serial||0;
 function checkpoint(){
  if(!autoStore||!run)return;
  try{
   const serial=serialEA+1;
   const sampled=Math.min(elapsed(),expiry(run)-1);
-  const entry=JSON.stringify({serial,pending:!!deck.endSeq,at:Math.max(run.elapsed,sampled),record:portable(run)});
-  demand(entry.length<=900000,'Recovery limit reached');
+  const next={serial,written:new Date().toISOString(),pending:!!deck.endSeq,at:Math.max(run.elapsed,sampled),record:portable(run)};
+  const entry=JSON.stringify(next);
+  demand(entry.length<=900000,'Session exceeds checkpoint capacity (900,000 characters)');
   localStorage.setItem(slots[serial%2],entry);
-  serialEA=serial;storageFault='';
- }catch(err){storageFault='Checkpoint failed · export JSON now. '+err.message;}
+  serialEA=serial;stored=checkpointInfo(next);storageFault='';
+ }catch(err){
+  storageFault='Checkpoint failed · '+(err.name==='QuotaExceededError'?'Browser storage quota exhausted':
+   err.name==='SecurityError'?'Browser storage denied':err.message);
+ }
  recoveryLabel();
 }
 function recoveryLabel(){
  $('recover').hidden=!serialEA;
  const bar=$('recoveryBar');
- if(storageFault||serialEA&&!run)$('notice').before(bar);
+ if(storageFault||serialEA&&!run||autoStore||replayMode(run))$('notice').before(bar);
  else $('log').after(bar);
  $('storage').textContent=autoStore||!run&&serialEA?'Clear local recovery':'Enable local recovery';
- $('durability').textContent=storageFault||(autoStore?'Local checkpoint '+serialEA+' · private to this browser':'');
+ const local=stored&&(!run||stored.id===run.id);
+ const last=local?'#'+stored.serial+' · '+stored.time+' · '+stored.point+' · event '+stored.seq+' · '+stored.count+' records':'';
+ const status=$('durability');
+ status.className=autoStore&&!storageFault&&local?'blue':'amber';
+ if(!run){
+  status.textContent=[storageFault,last?'Stored checkpoint '+last+' · verify completeness after recovery':''].filter(Boolean).join(' · ');
+ }else if(!autoStore){
+  status.textContent='Recovery off · use Save session for portable JSON'+(storageFault?' · '+storageFault:'');
+ }else if(storageFault||!local||stored.seq!==run.events.length){
+  status.textContent=(local?'Recovery incomplete · changes newer than '+last:'Recovery unavailable for this run')+
+   ' · '+storageFault+' · '+run.audit.items.size+' records in memory · use Save session now and verify the download.';
+ }else status.textContent='Recovery current · '+last;
+
 }
 function recover(){
  if(!confirmReplace())return;
@@ -2203,11 +2367,11 @@ function recover(){
   Object.assign(settings,{device:'off',voice:'off',mute:true,passive:false,top:false});
   deck.armed=false;deck.status='';deck.speechStatus='';
   if(deck.ready)sendHost({type:'configure',device:'',buttons:[],top:false,passive:false});
-  serialEA=entry.serial;run=restored;autoStore=true;metadata=copy(run.metadata);
+  stored=checkpointInfo(entry);serialEA=entry.serial;run=restored;autoStore=true;metadata=copy(run.metadata);
   view=run.ended?'REVIEW':run.mode;
   const at=!run.held&&!run.ended&&integer(entry.at,run.elapsed,Math.min(Number.MAX_SAFE_INTEGER,expiry(run)-1))?entry.at:run.elapsed;
   log('RECOVER',{previous:run.events.at(-1).utc,pending:!!entry.pending},at);
-  draw();warn('Recovered checkpoint '+entry.serial+' · controls and speech off. Verify the session before resuming.');return;
+  draw();warn('Recovered checkpoint '+entry.serial+' · '+run.audit.items.size+' records restored. Later unsaved changes may be missing. Controls and speech off. Verify before resuming.');return;
  }
  warn('No valid recovery checkpoint · use a portable JSON file');
 }
@@ -2218,7 +2382,7 @@ on('recover',recover);
 on('storage',()=>{
  if(autoStore||!run&&serialEA){
   if(!confirm('Stop automatic recovery and remove both local copies? Portable exports stay untouched.'))return;
-  try{slots.forEach(k=>localStorage.removeItem(k));serialEA=0;storageFault='';}catch{storageFault='Could not remove recovery data';}
+  try{slots.forEach(k=>localStorage.removeItem(k));serialEA=0;stored=null;storageFault='';}catch{storageFault='Could not remove recovery data';}
   autoStore=false;
  }else{
   if(!confirm('Keep two local copies of this session including selected evidence? New copies replace older recovery points.'))return;

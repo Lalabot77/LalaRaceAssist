@@ -1,11 +1,20 @@
 # Test Director portable formats
 
+## 004EC compatibility and migration
+
+- Existing v1–v3 and earlier v4 histories open without changing their original decisions. The 004EC reader extends library/2 and session/results/4. Keep originals for rollback. Earlier readers may reject the new fields.
+- A MARK rule declares `relation` as `after` or `caused`. Other values and a relation on another operation are invalid. Omission on a legacy MARK leaves its acceptance ambiguous and INCONCLUSIVE. No keyword inference is used. For new timing campaigns use the exact title, instruction and expected statement in [the timing point](examples/replay.json). A mismatch cannot pass. The [causal example](examples/causal.json) always requires authority beyond observed timing.
+- To migrate, open the library in the editor, select the MARK point and choose **MARK acceptance**. The selection fills the contract wording. Re-select the intended relation after changing it if restoring the standard wording. Review the clock, change the revision when authoring externally and save a new library. Never edit an existing session to migrate it.
+- New JUDGE data carries policy 004EC. The timestamp parser preserves the original string and compares UTC instants exactly to seven fractional places. Previous JUDGE events replay through their historical rules for verification only. A separate check applies current policy against the original source stamps. Incompatible historical passes remain in the original totals and are flagged in the supported view.
+- Replay JSON adds `integrity` with per-attempt original, reviewed and supported outcomes, warnings, proof basis and MARK order, association and causation. `original`, `reviewed` and `supported` totals count the latest attempt per enabled point. `outstanding` here lists discrepancies and unfinished requirements. The existing analysis index lists unfinished points separately. Ledger replay validates the derived data on reopen.
+- Recovery uses the original two storage slots and 900,000-character cap per slot. New entries record publication time. Older entries show their last event time when available. Only successfully stored state counts toward recovery. No source rows are dropped to fit.
+
 ## 004EA recorded evidence and recovery
 
 [Editable library](examples/replay.json) · [Fixture contract and rule semantics](Automatic.md) · [Results](examples/replay-results.json)
 
 - A library containing a card with replay scope uses `lala.library/2`. The card adds replay.session and replay.generation. Each evidence condition has source, op, key, unit, string target, numeric tolerance, maxAgeSec, from, until and durationSec. Include zero for unused tolerance and duration. A recorded point requires ACK and limitSec zero. Built-in samples cannot resolve it.
-- A replay or a recovered run uses `lala.session/4` or `lala.results/4`. Earlier portable v1–v3 sessions and results still open. Without these additions their versions stay unchanged. Use 004EA to reopen v4.
+- A replay or a recovered run uses `lala.session/4` or `lala.results/4`. Earlier portable v1–v3 sessions and results still open. Without these additions their versions stay unchanged. Use 004EC to reopen both generations of v4.
 - INGEST contains new normalised records. SCAN binds the active set to the session, generation and clock offset. Resolve each file's locations pairs as original address and record ID. E12.3 means the third new record in event 12. Versions can share IDs. REQUEST identifies an acknowledged synthetic MARK window. MARK itself remains a local annotation.
 - JUDGE stores a frozen rule, campaign and attempt, source scan, observations, ages, support IDs, earlier evidence and the original result with its reason. The reducer recomputes the decision on import. The evidence projection includes manual revisions. Replay exports also provide an analysis index of decisions, late records, interruptions and outstanding points. The first demonstration predates this optional index and the per-version location map.
 - RECOVER records the last event UTC and whether END was pending. Local checkpoints add a serial and a sampled active time outside the portable record. Only explicit recovery can open an active checkpoint. Portable export first holds unfinished work. Neither path authorises replay of controls, speech or file access.
