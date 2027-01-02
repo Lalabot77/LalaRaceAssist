@@ -1,0 +1,48 @@
+SYNTHETIC REPLAY · NO PRODUCTION QUALIFICATION
+Original decisions · PASS 0 · FAIL 0 · INCONCLUSIVE 1 · OUTSTANDING 0
+Reviewed decisions · PASS 1 · FAIL 0 · INCONCLUSIVE 0 · OUTSTANDING 0
+Supported now · PASS 0 · FAIL 0 · INCONCLUSIVE 1 · OUTSTANDING 0
+Outstanding discrepancies · monitor
+A1 · supported INCONCLUSIVE · Recorded observations · Evidence required · E5.1 · 2027-01-01T10:00:24.0000001Z outside window · after closing
+
+LALA  /  TEST DIRECTOR     DIRECT
+Offline review only. OBSERVED describes file content. INFERRED links and manual judgements are interpretations. SYNTHETIC data cannot qualify production. UNAVAILABLE indicates absent or unusable support. MARK is local only.
+
+Synthetic practice · McLaren 720S GT3 Evo / Lime Rock Classic
+Session 127649711bf21c508734402a77eb04f0 · Ended · 150 active ms
+Card Check monitor (check-monitor v1)
+SYNTHETIC · one recorded window
+
+ORIGINAL POINT OUTCOMES · See EVIDENCE REVIEW for subsequent judgements
+
+Original · INCONCLUSIVE  /  Monitor message [monitor]
+Check monitor message
+Initial: SYNTHETIC · use only the selected replay files.
+Expected: Observe the recorded caution.
+MonitorSystem · CAUTION · Fuel · event CHECK FUEL DATA event · age ≤ 4 s · 2027-01-01T10:00:20.000Z to 2027-01-01T10:00:24.000Z
+  A1 · INCONCLUSIVE · manual · Actual: Evidence insufficient · ACK: 56 ms
+
+TIMELINE  /  UTC · ACTIVE MS · POINT / ATTEMPT
+2027-01-02T13:30:04.244Z  +0  monitor / A1 · START
+2027-01-02T13:30:04.300Z  +56  monitor / A1 · ACK
+2027-01-02T13:30:04.348Z  +103  monitor / A1 · ASSESS · Manual · Evidence insufficient · INCONCLUSIVE
+2027-01-02T13:30:04.396Z  +150  monitor / A1 · NEXT
+2027-01-02T13:30:04.553Z  +150  INGEST · SYNTHETIC_MonitorSystem_Events.csv · MonitorSystem · SYNTHETIC · 1 records · 0 linked
+2027-01-02T13:30:04.555Z  +150  monitor / A1 · SCAN · SYNTHETIC · practice-17 / segment-1 · SYNTHETIC_MonitorSystem_Events.csv SEALED · SEALED
+2027-01-02T13:30:04.719Z  +150  monitor / A1 · ASSOCIATE · E5.1 · manual · Inspect the synthetic observation against the declared criterion · Unlinked → monitor / A1
+2027-01-02T13:30:05.006Z  +150  monitor / A1 · REVISE · Manual review · E5.1 · Operator decision from the disconnected exercise · INCONCLUSIVE → PASS
+2027-01-02T13:30:07.682Z  +150  monitor / A1 · SAVE · Session export requested
+
+EVIDENCE REVIEW
+Offline review only. OBSERVED describes file content. INFERRED links and manual judgements are interpretations. SYNTHETIC data cannot qualify production. UNAVAILABLE indicates absent or unusable support. MARK is local only.
+A1 · monitor · LINKED · original INCONCLUSIVE · reviewed PASS · E5.1
+
+#5 SYNTHETIC_MonitorSystem_Events.csv · MonitorSystem · SYNTHETIC · imported 2027-01-02T13:30:04.553Z · SHA-256 24cc19db9bc2eb649dc48021de2864d5ae507b17a0c4d8095166acc4cad73a33
+Scope null · Parsed
+E5.1 · row 2 · SYNTHETIC · valid · Monitor event · 2027-01-01T10:00:24.0000001Z · sim 822 s · 2027-01-01T10:00:24.0000001Z · CAUTION · Fuel = CHECK FUEL DATA · SessionType=Race · SessionState=4 · MonitorEnum=3 · MonitorSeverityText=CAUTION · MonitorText=CHECK FUEL DATA · MonitorState=ON · Category=Fuel · Reason=fixture · CurrentFuelLitres=28.700 · OnPitRoad=0 · InPitStall=0 · PlayerCarIdx=1 · ExtraDetail=Synthetic · Session unverified · manual only · MANUAL · monitor / A1 · Inspect the synthetic observation against the declared criterion
+
+DISCREPANCIES AND OUTSTANDING REQUIREMENTS
+Monitor message · INCONCLUSIVE · Observe the recorded caution. · Evidence required · E5.1 · 2027-01-01T10:00:24.0000001Z outside window · after closing
+Scan #6 · SEALED · log offset minutes 60
+SYNTHETIC_MonitorSystem_Events.csv · 290 bytes · 24cc19db9bc2eb649dc48021de2864d5ae507b17a0c4d8095166acc4cad73a33 · SEALED · E5.1
+Late evidence cannot change an original verdict. Compare scan versions and manual revisions before drawing conclusions.

@@ -14,7 +14,15 @@ Continue [004DA](https://github.com/Lalabot77/LalaRaceAssist/commit/3196839874fa
 
 [LalaLaunch.cs](../../LalaLaunch.cs) writes UTC one-shot filenames with simulator seconds, rolling UTC columns and the 15-column MonitorSystem header. It registers Fuel.LiveFuelPerLap_Stable, Pit.Box.ElapsedSec and Debug.EventMarkerPressed. Counted Debug receipts and Dash messages are distinct. [SessionSummaryLogger.cs](../../SessionSummaryLogger.cs) owns the nine-field lap trace. [Evidence.md](Evidence.md) describes exact layouts, unavailable values and CORE limitations. The manifest is a WORKFLOW fixture contract, never a production format.
 
-## 004EC · current assessment policy
+## 004EE · current support policy
+
+The same assessment function evaluates a recorded rule at judgement and when checking a PASS against an earlier attempt. The latter reads the frozen point, original acknowledgement, current sealed scan, original timestamps, applicable rule and current links. The attempt must still own the cited eligible observations. A point-only link, withdrawn source or unresolved contradiction cannot provide support. An out-of-window record remains available for investigation. Its association and the operator reason cannot extend the window.
+
+Every criterion respects required ACK and explicit contradictions scoped to the attempt or point. An optional ACK can be omitted. An unflagged optional attachment to a manual point does not determine the verdict. A point with no condition accepts direct operator observation. A synthetic sample exercise requires a passing sample. A recorded criterion requires eligible evidence even when the operator recorded INCONCLUSIVE before automatic judgement. New evidence cannot silently promote the earlier decision. A fresh review can cite qualifying evidence on an attempt without an automatic verdict. Existing safeguards against overriding conflicting automatic judgements and claiming causal MARK authority remain.
+
+On each changed scan the page redraws the affected status through its normal renderer. Unsubmitted observation, note and reference fields, review attachment target and input focus are preserved across the update. Drafts are not checkpointed. If the selected source becomes incomplete, verify the files and links again. Re-discovery of the identical evidence does not add a judgement.
+
+## 004EC · timestamp and relationship policy
 
 [Owner check card](Requalification.md) · [Format migration](Formats.md). The original design above records the starting decision. The rules below govern new assessments. No change to the host, hardware binding or producer.
 

@@ -1,4 +1,4 @@
-# WORKFLOW 004EC — Automatic Evidence Integrity and Recovery Feedback
+# WORKFLOW 004EE — Supported Result Integrity and Live Status Correction
 
 **Owner evaluation · 2 January 2027 · independent offline tool · [#881](https://github.com/Lalabot77/LalaRaceAssist/issues/881)**
 
@@ -8,26 +8,30 @@ Start with the browser demonstration while stationary. It needs no hardware, sou
 
 ## Start here · evidence integrity
 
-[Short owner demonstration and requalification card](Requalification.md) · [Before and after](../../Docs/Reviews/2027-01-02_Test_Director_004EC/README.md) · [Compatibility and migration](Formats.md)
+[Short owner demonstration and requalification card](Requalification.md) · [Before and after](../../Docs/Reviews/2027-01-02_Test_Director_004EE/README.md) · [Compatibility and migration](Formats.md)
+
+**Operational acceptance is on hold pending Windows requalification.** Open [the historical reviewed result](fixtures/old-reviewed.json) for a quick check. The operator PASS and original INCONCLUSIVE both remain visible. The row falls one tick after close, so the current outcome is INCONCLUSIVE. Compare [text](examples/reviewed-report.txt) and [JSON](examples/reviewed-results.json).
+
+For the live demonstration open [examples/live.json](examples/live.json), use **checks/ordered** and acknowledge twice. Type the driver observation. Select **checks/two-captures** and verify the first tick disappears immediately while the draft stays intact. See [the Windows card](Requalification.md) for the native permission checks and exact sequence.
 
 Run the same ordered records against [a causal question](examples/causal.json) and the timing-only check in the evaluation ZIP. The first is **INCONCLUSIVE**. Only the second can pass. A legacy MARK question needs an explicit contract. Monitor events keep up to seven fractional digits.
 
 Review **Original**, **Reviewed** and **Supported now** separately. A historical or contradicted PASS can remain in the ledger and require investigation. If recovery is incomplete, choose **Save session** and verify the downloaded file before closing. The status shows the last checkpoint and the in-memory count.
 
-## Five recorded checks · 004EC
+## Five recorded checks · 004EE
 
-Use the extracted **004EC** folder for this stationary synthetic exercise. Keep all earlier candidates separate. The example needs the [editable campaign](examples/replay.json) and all seven files in [replay](replay/). The older exercises below still work with the HTML alone.
+Use the extracted **004EE** folder for this stationary synthetic exercise. Keep all earlier candidates separate. The example needs the [editable campaign](examples/replay.json) and all seven files in [replay](replay/). The older exercises below still work with the HTML alone.
 
 1. Choose **Open JSON → examples/replay.json**. Inspect **Replay checks**. To experiment, use **Library & editor → Recorded evidence**, change the fuel tolerance and expected text, then **Apply library**. For the reference results keep the original revision.
 2. Choose **Start test** and accept local recovery for this exercise. Use **Select files** to select all seven files together, including feed.json. Expect **Sealed fixture** and 17 records. Alternatively choose **Watch folder** where offered and select only the replay folder.
 3. **Acknowledge & begin** twice. Fuel passes at 2.62 L/lap. The box timer fails at 21.4 s. Reselect the same files and check that the record count and two decisions stay unchanged.
-4. Check that local recovery is active below the event log. Close the tab without saving this disposable exercise. Reopen the same HTML in the same profile and choose **Recover checkpoint**. Check HOLD, both results and disabled controls. Reselect the files, **Resume** and choose **Next**.
+4. Check that local recovery is current near the top of the page. Close the tab without saving this disposable exercise. Reopen the same HTML in the same profile and choose **Recover checkpoint**. Check HOLD, both results and disabled controls. Reselect the files, **Resume** and choose **Next**.
 5. Acknowledge stale fuel. Expect INCONCLUSIVE. Choose **Next** and acknowledge the MARK check. One counted receipt, a separate latch echo and a one-shot support an inferred timing link. No action is sent. Acknowledge the Monitor event to finish.
 6. In REVIEW choose **Revise assessment · A2**, set INCONCLUSIVE and enter a reason. Export **Text report** and **JSON results**. Reopen the JSON with **Open JSON**. Verify the original FAIL and the revision. Keep your exports and **Clear local recovery** when finished.
 
 For delayed arrival, copy the fixture directory, move the Monitor CSV outside the copy and watch that copy. Acknowledge fuel. It waits for the complete set. Restore the unchanged CSV and check that fuel passes on the next successful read. With file selection, select all files again after restoring the CSV.
 
-[Illustrated demonstration](../../Docs/Reviews/2027-01-02_Test_Director_004EC/README.md) · [Text report](examples/replay-report.txt) · [Reopenable results](examples/replay-results.json) · [Rules, limits and recovery](Automatic.md)
+[Illustrated demonstration](../../Docs/Reviews/2027-01-02_Test_Director_004EE/README.md) · [Text report](examples/replay-report.txt) · [Reopenable results](examples/replay-results.json) · [Rules, limits and recovery](Automatic.md)
 
 ## First assisted card · disconnected
 

@@ -1,5 +1,7 @@
 # Project Index
 
+[WORKFLOW 004EE — Supported Result Integrity and Live Status Correction](../Tools/TestDirector/Requalification.md) · [Synthetic comparison](Reviews/2027-01-02_Test_Director_004EE/README.md) · operational HOLD.
+
 [WORKFLOW 004EC — Automatic Evidence Integrity and Recovery Feedback](../Tools/TestDirector/Requalification.md) · [Review](Reviews/2027-01-02_Test_Director_004EC/README.md) · [Draft #1088](https://github.com/Lalabot77/LalaRaceAssist/pull/1088)
 
 [WORKFLOW 004EA — Automatic Evidence Collection, Assessment and Interruption Recovery](../Tools/TestDirector/README.md) · [Review](Reviews/2027-01-01_Test_Director_004EA/README.md) · [Dependent draft #1077](https://github.com/Lalabot77/LalaRaceAssist/pull/1077) · synthetic offline evaluation only.

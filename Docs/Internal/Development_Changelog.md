@@ -1,3 +1,7 @@
+## WORKFLOW 004EE — Supported Result Integrity and Live Status Correction (#881)
+
+2 January 2027 · Recheck support independently of operator review, validate older projections and redraw live indicators without losing drafts. [Compatibility](../../Tools/TestDirector/Formats.md). Internal only, no new production dependency.
+
 ## WORKFLOW 004EC — Automatic Evidence Integrity and Recovery Feedback (#881)
 
 2 January 2027 · Exact producer tick comparisons, explicit MARK relationships, historical decision flags, reviewed and supported totals and bounded recovery feedback. [Compatibility](../../Tools/TestDirector/Formats.md). Independent HTML only. Internal changelog, no production release effect.
